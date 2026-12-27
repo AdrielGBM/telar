@@ -1,0 +1,259 @@
+[session]
+new = "New session"
+start = "New session"
+thread = "Conversation"
+conversations = "Sessions"
+earlier = "Load earlier messages"
+latest = "Jump to latest"
+jump = "Jump to a message"
+download = "Download as Markdown"
+restore = "Restore to here"
+restore_hint = "Removes every message after this point"
+empty_title = "What are you working on?"
+empty_detail = "Ask about a file, or attach one."
+you = "You"
+agent = "Agent"
+
+[turn]
+files = "Attached files"
+copy = "Copy message"
+edit = "Edit message"
+
+[answer]
+actions = "Answer"
+copy = "Copy answer"
+copied = "Copied"
+good = "Good answer"
+bad = "Bad answer"
+retry = "Try again"
+versions = "Versions of the answer"
+previous = "Previous version"
+next = "Next version"
+version = "{shown} of {of}"
+reconnecting = "Reconnecting…"
+stopped = "Stopped"
+refused = "I can’t help with that."
+failed = "The answer was cut short"
+empty = "The agent had nothing to say."
+
+[reasoning]
+thinking = "Thinking…"
+thought = "Thought"
+
+[time]
+seconds = "{seconds} s"
+
+[state]
+running = "Running"
+
+[waiting]
+label = "Messages waiting"
+edit = "Edit waiting message"
+send_now = "Send now"
+remove = "Remove waiting message"
+
+[waiting.count]
+one = "{count} message waiting"
+other = "{count} messages waiting"
+
+[composer]
+label = "New message"
+message = "Message"
+placeholder = "Ask anything"
+files = "Files to send"
+attach = "Attach files"
+model = "Model"
+effort = "Effort"
+suggestions = "Suggestions"
+send = "Send"
+stop = "Stop"
+
+[effort]
+quick = "Quick"
+balanced = "Balanced"
+deep = "Deep"
+
+[context]
+title = "Context used"
+label = "{percent}% context"
+detail = "{used} of {limit} tokens"
+
+[call]
+whole_output = "Show the whole output"
+pending = "Will run {tool}"
+arriving = "Preparing {tool}…"
+refused = "Could not read the arguments of {tool}"
+running = "Running {tool}…"
+ran = "Ran {tool}"
+failed = "Failed to run {tool}"
+denied = "Denied {tool}"
+expired = "Expired: {tool}"
+allowed_elsewhere = "Allowed on another device: {tool}"
+stopped = "Stopped {tool}"
+arguments = "Arguments"
+output = "Result"
+why_refused = "“lines” is a number, and “two” is not one."
+
+[steps]
+looked = "Looked for the cause"
+searched = "Searched for frames that drift"
+read = "Read the code"
+code = "The code as it was"
+
+[steps.results]
+one = "{count} result"
+other = "{count} results"
+
+[approval]
+publish = "Publish the library?"
+publish_detail = "Every file that uses it is offered the update."
+publish_tool = "publish_library"
+install = "Install one package?"
+install_detail = "“rounding”, 14 KB, from the team’s registry."
+install_tool = "install_package"
+delete = "Delete src/rounding.rs?"
+delete_detail = "Nothing uses it any more."
+delete_tool = "delete_file"
+allow = "Allow"
+deny = "Deny"
+
+[approval.count]
+one = "{count} request needs your answer"
+other = "{count} requests need your answer"
+
+[command]
+running = "Running {command}…"
+exited = "{command} exited with code {code}"
+stopped = "Stopped {command}"
+output = "Command output"
+copy = "Copy output"
+clear = "Clear output"
+
+[tests]
+running = "Running tests…"
+stopped = "Stopped the tests"
+passed_of = "{passed} of {of} passed"
+
+[tests.ran]
+one = "Ran {count} test,"
+other = "Ran {count} tests,"
+
+[tests.failed]
+one = "{count} failed"
+other = "{count} failed"
+
+[trace]
+copy = "Copy the error"
+
+[trace.dependencies]
+one = "{count} call in dependencies"
+other = "{count} calls in dependencies"
+
+[subagent]
+running = "Running the research agent…"
+ran = "Ran the research agent"
+stopped = "Stopped the research agent"
+task = "Find how other editors keep a size while it is dragged."
+search = "Search"
+read = "Read pages"
+compared = "Compared four editors"
+checked = "Checked how each rounds"
+answer = "All four keep the size the drag **began** with, and round only what they draw."
+
+[sources.used]
+one = "Used {count} source"
+other = "Used {count} sources"
+
+[plan]
+copy = "Copy the plan"
+title = "Plan"
+words = "Find where the size is lost, fix it there, and cover it with a test."
+done = "{done} of {of} done"
+search = "Search for the cause"
+read = "Read the resize code"
+fix = "Fix where it rounds"
+build = "Build the editor"
+test = "Run the tests"
+
+[tasks]
+find = "Find the loss"
+find_step = "The size is rounded on each step"
+change = "Change the resize"
+change_step = "Start from the size the drag began with"
+cover = "Cover it with a test"
+cover_step = "Drag by 40 px and read the size"
+
+[todos]
+guide = "Update the guide"
+guide_detail = "The page on handles shows the old code."
+release = "Write the release note"
+release_detail = "One line, under “Fixed”."
+report = "Reproduce the report"
+report_detail = "A 100 px frame ends at 97 px."
+
+[todos.left]
+one = "{count} to do"
+other = "{count} to do"
+
+[todos.completed]
+one = "{count} completed"
+other = "{count} completed"
+
+[files]
+open = "Show what changed"
+copy_path = "Copy path"
+label = "Changed files"
+added = "Added"
+edited = "Edited"
+removed = "Removed"
+diff = "What changed"
+
+[work]
+progress = "Progress"
+title = "Fix frames that drift"
+stop = "Stop"
+again = "Run again"
+stopped = "Stopped"
+asked = "Frames drift while I resize them. Find why, fix it and run the tests."
+thought = "The report says the loss grows with the length of the drag, so something adds up. I will look for a size that is rounded and then used again."
+answer = "Frames no longer drift: the size now comes from where the drag **began**. One test still fails, on a frame drawn at half a pixel, and the release build could not write its file."
+
+[chat]
+you = "You"
+mira = "Mira Okafor"
+tomas = "Tomás Rivera"
+rooms = "Conversations"
+channels = "Channels"
+people = "People"
+poster = "Summer fair poster"
+library = "Shared library"
+online = "Online"
+messages = "Messages"
+earlier = "Load earlier messages"
+today = "Today"
+new = "New messages"
+latest = "Jump to latest"
+write = "New message"
+message = "Message"
+placeholder = "Message the channel"
+end_answer = "Cancel reply"
+send = "Send"
+typing = "{name} is typing…"
+like = "Like"
+answer = "Reply"
+sending = "Sending…"
+not_sent = "Not sent"
+try_again = "Try again"
+kickoff = "Who has the poster this week?"
+kickoff_answer = "Mira does. I review it on Thursday."
+draft = "The second draft of the poster is in the file. The date moved under the title."
+draft_size = "It is A2, with 3 mm of bleed."
+bigger = "Can the date be larger? I could not read it from across the room."
+agreed = "Agreed, twice the size at least."
+print_date = "The printer closes on Friday at noon."
+will_send = "I will send the final one on Thursday night."
+reply = "Good, that works for me."
+
+[chat.likes]
+one = "{count} like"
+other = "{count} likes"

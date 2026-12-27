@@ -1,0 +1,744 @@
+frame 393x780 lang=en
+element group
+  rect 0,0 393x780 fill=#ffffffff
+  element group
+    element group
+      element group
+        element main
+          element group
+            element group
+              rect 0,0 393x48 border=0,0,1,0 border-color=#dbdeedff
+              element group
+                element group
+                  element group
+                    element group
+                      element button
+                        element drawing
+                          matrix 1,0,0,1,20,16
+                            matrix 1,0,0,1,1,1
+                              path M0,0 L14,0 L14,14 L0,14 Z M4.9,0 L4.9,14 stroke=1.5 stroke-color=#171a2eff
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,52,8
+                  text 0,7 265x19.2 "Frames that drift" size=16 family=sans-serif weight=600 color=#171a2eff clamp=1 ellipsis=true lang=en
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element button
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,331,18
+                              path M6.5,2.5 L10.5,2.5 M6.5,6 L10.5,6 M6.5,9.5 L10.5,9.5 M1.5,8.5 L2.5,9.5 L4.5,7.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                              path M2,2 L4,2 C4.28,2 4.5,2.22 4.5,2.5 L4.5,4.5 C4.5,4.78 4.28,5 4,5 L2,5 C1.72,5 1.5,4.78 1.5,4.5 L1.5,2.5 C1.5,2.22 1.72,2 2,2 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element button
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,363,18
+                          path M6,7.5 L6,1.5 M10.5,7.5 L10.5,9.5 C10.5,10.05 10.05,10.5 9.5,10.5 L2.5,10.5 C1.95,10.5 1.5,10.05 1.5,9.5 L1.5,7.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                          path M3.5,5 L6,7.5 L8.5,5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element scrollarea
+                layer mask=source
+                  rect 0,48 393x608 fill=linear(0,48>0,656;#00000000@0;#000000ff@0.04;#000000ff@1)
+                  rect 385,194.5 6x461.5 fill=#000000ff
+                end
+                layer mask=apply
+                  clip 0,48 393x608
+                    matrix 1,0,0,1,0,-145
+                      element group
+                        element log
+                          element button
+                            element group
+                              matrix 1,0,0,1,131,20
+                                text 0,5 131.11x14.7 "Load earlier messages" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    rect 108,68 265x42 fill=#61668014 border=1 border-color=#00000000 radius=12
+                                    element group
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,120,72
+                                            text 0,0 241x33.6 "Frames drift by a few pixels while I resize them. Where should I look?" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        element button
+                                          element group
+                                            element group
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,329,120
+                                                    path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                    path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element status
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,355,120
+                                              path M10.59,3.41 C11.14,2.86 11.14,1.96 10.59,1.41 C10.04,0.86 9.14,0.86 8.59,1.41 L1.92,8.09 C1.8,8.2 1.72,8.35 1.67,8.5 L1.01,10.68 C0.98,10.77 1.01,10.86 1.07,10.93 C1.14,10.99 1.23,11.02 1.32,10.99 L3.5,10.33 C3.66,10.28 3.8,10.2 3.91,10.08 Z M7.5,2.5 L9.5,4.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element status
+                                        element button
+                                          element group
+                                            element group
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,28,162
+                                                    matrix 1,0,0,1,3,3
+                                                      path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                            element group
+                                              element group
+                                                matrix 1,0,0,1,52,161
+                                                  text 0,0 55.44x16.8 "Thought" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true wrap=none lang=en
+                                                end
+                                              end
+                                            end
+                                            element group
+                                              matrix 1,0,0,1,115,160
+                                                text 0,3 17x14.28 "2 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                              end
+                                            end
+                                            element group
+                                              element drawing
+                                                matrix 1,0,0,1,140,162
+                                                  matrix 1,0,0,1,2,5
+                                                    path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,20,194
+                                          text 0,0 353x50.4 "The frame drifts because each step of the drag starts from the size the step before rounded, so the loss adds up." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..84[] span=84..91[weight=600] span=91..113[]
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,20,256
+                                          text 0,0 353x33.6 "Work the size out from the one the drag began with, and round only what is drawn:" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..81[]
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        element group
+                                          element section
+                                            clip 20,302 353x149 radius=12
+                                              rect 20,302 353x149 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+                                              element group
+                                                element group
+                                                  element group
+                                                    matrix 1,0,0,1,28,313
+                                                      text 0,0 26x16.8 "rust" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true lang=en
+                                                    end
+                                                  end
+                                                end
+                                                element group
+                                                  element group
+                                                    element group
+                                                      element button
+                                                        element group
+                                                          element drawing
+                                                            matrix 1,0,0,1,341,314
+                                                              path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                                              path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                rect 20,342 353x1 fill=#dbdeedff
+                                              end
+                                              element scrollarea
+                                                clip 20,343 353x108
+                                                  matrix 1,0,0,1,20,343
+                                                    element list
+                                                      element group
+                                                        element listitem
+                                                          element group
+                                                            matrix 1,0,0,1,8,8
+                                                              text 0,0 364.47x15.46 "fn resize(frame: &mut Frame, drag: &Drag) {" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..2[weight=600 color=#992199ff] span=3..9[weight=600] span=18..21[weight=600 color=#992199ff] span=22..27[color=#736600ff] span=36..40[color=#736600ff]
+                                                            end
+                                                          end
+                                                        end
+                                                        element listitem
+                                                          element group
+                                                            matrix 1,0,0,1,8,23
+                                                              text 0,0 364.47x15.46 "    frame.size = drag.start_size + drag.offset;" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                                                            end
+                                                          end
+                                                        end
+                                                        element listitem
+                                                          element group
+                                                            matrix 1,0,0,1,8,39
+                                                              text 0,0 364.47x15.46 "}" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                                                            end
+                                                          end
+                                                        end
+                                                        element listitem
+                                                          element group
+                                                            matrix 1,0,0,1,8,54
+                                                              text 0,0 364.47x0 "" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                                                            end
+                                                          end
+                                                        end
+                                                        element listitem
+                                                          element group
+                                                            matrix 1,0,0,1,8,54
+                                                              text 0,0 364.47x15.46 "fn drawn(frame: &Frame) -> Size {" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=0..2[weight=600 color=#992199ff] span=3..8[weight=600] span=17..22[color=#736600ff] span=27..31[color=#736600ff]
+                                                            end
+                                                          end
+                                                        end
+                                                        element listitem
+                                                          element group
+                                                            matrix 1,0,0,1,8,69
+                                                              text 0,0 364.47x15.46 "    frame.size.round()" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en span=15..20[weight=600]
+                                                            end
+                                                          end
+                                                        end
+                                                        element listitem
+                                                          element group
+                                                            matrix 1,0,0,1,8,85
+                                                              text 0,0 364.47x15.46 "}" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                                rect 20,443 334.97x6 fill=#a8adc2ff radius=3
+                                              end
+                                              element status
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,20,463
+                                          text 0,0 353x41.6 "This is how the editor's own guide describes it ￼." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..48[] span=48..51[] box=148.41x24@16.81 span=51..52[]
+                                        end
+                                        element group
+                                          element group
+                                            element group
+                                              element link
+                                                rect 20,481 148x24 fill=#171a2e14 border=1.5 border-color=#00000000 radius=10
+                                                element group
+                                                  matrix 1,0,0,1,29,481
+                                                    text 0,5 115.41x14.7 "guide.atlas.example" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                                  end
+                                                end
+                                                element drawing
+                                                  matrix 1,0,0,1,147,487
+                                                    matrix 1,0,0,1,2,2
+                                                      path M3.2,0 L8,0 L8,4.8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element toolbar
+                                    element group
+                                      element group
+                                        element group
+                                          element group
+                                            element group
+                                              element button
+                                                element group
+                                                  element group
+                                                    element group
+                                                      element drawing
+                                                        matrix 1,0,0,1,26,519
+                                                          path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                          path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                          element status
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            element button
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,52,519
+                                                    path M7.5,2.94 L7,5 L9.91,5 C10.23,5 10.53,5.15 10.72,5.4 C10.9,5.65 10.96,5.98 10.88,6.28 L9.71,10.28 C9.59,10.71 9.19,11 8.75,11 L2,11 C1.45,11 1,10.55 1,10 L1,6 C1,5.45 1.45,5 2,5 L3.38,5 C3.76,5 4.11,4.78 4.28,4.45 L6,1 C6.48,1.01 6.93,1.23 7.22,1.61 C7.51,1.99 7.61,2.48 7.5,2.94 M3.5,5 L3.5,11 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            element button
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,78,519
+                                                    path M4.5,9.06 L5,7 L2.09,7 C1.77,7 1.47,6.85 1.28,6.6 C1.1,6.35 1.04,6.02 1.13,5.72 L2.29,1.72 C2.41,1.29 2.81,1 3.25,1 L10,1 C10.55,1 11,1.45 11,2 L11,6 C11,6.55 10.55,7 10,7 L8.62,7 C8.24,7 7.89,7.22 7.72,7.55 L6,11 C5.52,10.99 5.07,10.77 4.78,10.39 C4.49,10.01 4.39,9.52 4.5,9.06 M8.5,7 L8.5,1 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          element button
+                                            element drawing
+                                              matrix 1,0,0,1,104,519
+                                                matrix 1,0,0,1,1,1
+                                                  path M5,1.5 C6.93,1.5 8.5,3.07 8.5,5 C8.5,6.93 6.93,8.5 5,8.5 C3.07,8.5 1.5,6.93 1.5,5 M6.5,0 L5,1.5 L6.5,3 stroke=1.5 stroke-color=#171a2eff
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                rect 20,574 157x1 fill=#dbdeedff
+                              end
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,191,569
+                                              path M4.5,7 L2,4.5 L4.5,2 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                              path M2,4.5 L7.25,4.5 C8.77,4.5 10,5.73 10,7.25 C10,8.77 8.77,10 7.25,10 L5.5,10 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                rect 217,574 156x1 fill=#dbdeedff
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    rect 111,613 262x25 fill=#61668014 border=1 border-color=#00000000 radius=12
+                                    element group
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,123,617
+                                            text 0,0 238x16.8 "How do I keep it from coming back?" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        element button
+                                          element group
+                                            element group
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,329,648
+                                                    path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                    path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element status
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,355,648
+                                              path M10.59,3.41 C11.14,2.86 11.14,1.96 10.59,1.41 C10.04,0.86 9.14,0.86 8.59,1.41 L1.92,8.09 C1.8,8.2 1.72,8.35 1.67,8.5 L1.01,10.68 C0.98,10.77 1.01,10.86 1.07,10.93 C1.14,10.99 1.23,11.02 1.32,10.99 L3.5,10.33 C3.66,10.28 3.8,10.2 3.91,10.08 Z M7.5,2.5 L9.5,4.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,20,682
+                                          text 0,0 353x67.2 "Test what a person sees: drag the handle by a known distance and check the size the panel reads. A test on the private offset passes even while the frame drifts." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..161[]
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element toolbar
+                                    element group
+                                      element group
+                                        element group
+                                          element group
+                                            element group
+                                              element button
+                                                element group
+                                                  element group
+                                                    element group
+                                                      element drawing
+                                                        matrix 1,0,0,1,26,763
+                                                          path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                          path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                          element status
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            element button
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,52,763
+                                                    path M7.5,2.94 L7,5 L9.91,5 C10.23,5 10.53,5.15 10.72,5.4 C10.9,5.65 10.96,5.98 10.88,6.28 L9.71,10.28 C9.59,10.71 9.19,11 8.75,11 L2,11 C1.45,11 1,10.55 1,10 L1,6 C1,5.45 1.45,5 2,5 L3.38,5 C3.76,5 4.11,4.78 4.28,4.45 L6,1 C6.48,1.01 6.93,1.23 7.22,1.61 C7.51,1.99 7.61,2.48 7.5,2.94 M3.5,5 L3.5,11 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            element button
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,78,763
+                                                    path M4.5,9.06 L5,7 L2.09,7 C1.77,7 1.47,6.85 1.28,6.6 C1.1,6.35 1.04,6.02 1.13,5.72 L2.29,1.72 C2.41,1.29 2.81,1 3.25,1 L10,1 C10.55,1 11,1.45 11,2 L11,6 C11,6.55 10.55,7 10,7 L8.62,7 C8.24,7 7.89,7.22 7.72,7.55 L6,11 C5.52,10.99 5.07,10.77 4.78,10.39 C4.49,10.01 4.39,9.52 4.5,9.06 M8.5,7 L8.5,1 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          element button
+                                            element drawing
+                                              matrix 1,0,0,1,104,763
+                                                matrix 1,0,0,1,1,1
+                                                  path M5,1.5 C6.93,1.5 8.5,3.07 8.5,5 C8.5,6.93 6.93,8.5 5,8.5 C3.07,8.5 1.5,6.93 1.5,5 M6.5,0 L5,1.5 L6.5,3 stroke=1.5 stroke-color=#171a2eff
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                rect 385,194.5 6x461.5 fill=#a8adc2ff radius=3
+              end
+            end
+            element group
+              element group
+                element group
+                end
+                element form
+                  element group
+                    rect 12,676 369x92 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                    element group
+                      element group
+                        element group
+                        end
+                      end
+                    end
+                    element group
+                      element scrollarea
+                        clip 24,684 345x17
+                          matrix 1,0,0,1,24,684
+                            element textbox
+                              matrix 1,0,0,1,0,0
+                                clip 0,0 345x17
+                                  text 0,0 345x17 "Ask anything" size=14 family=sans-serif weight=400 color=#171a2eb3 line-height=1.2
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,26,714
+                                      path M8,3 L3.79,7.29 C3.4,7.68 3.4,8.32 3.79,8.71 C4.18,9.1 4.82,9.1 5.21,8.71 L9.41,4.41 C10.2,3.63 10.2,2.37 9.41,1.59 C8.63,0.8 7.37,0.8 6.59,1.59 L2.4,5.86 C1.63,6.62 1.32,7.73 1.6,8.77 C1.88,9.81 2.69,10.62 3.73,10.9 C4.77,11.18 5.88,10.87 6.64,10.1 L10.83,5.83 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,54,713
+                                      path M7,4.67 L7,2.33 L4.67,2.33 stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                      path M3.5,4.67 L10.5,4.67 C11.14,4.67 11.67,5.19 11.67,5.83 L11.67,10.5 C11.67,11.14 11.14,11.67 10.5,11.67 L3.5,11.67 C2.86,11.67 2.33,11.14 2.33,10.5 L2.33,5.83 C2.33,5.19 2.86,4.67 3.5,4.67 Z stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                      path M1.17,8.17 L2.33,8.17 M11.67,8.17 L12.83,8.17 M8.75,7.58 L8.75,8.75 M5.25,7.58 L5.25,8.75 stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element combobox
+                                  element group
+                                    clip 71,-1000000 76x2000000
+                                      matrix 1,0,0,1,71,708
+                                        text 0,5 76.56x14.7 "Harbor Large" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                  end
+                                end
+                              end
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,166,714
+                                    matrix 1,0,0,1,2,4
+                                      path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#171a2eb3
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,194,713
+                                      path M7,10.5 L7,2.92 M8.75,7.58 C7.71,7.28 7,6.33 7,5.25 C7,6.33 6.29,7.28 5.25,7.58 M10.33,3.67 C10.64,3.02 10.52,2.25 10.03,1.72 C9.54,1.2 8.78,1.03 8.11,1.29 C7.44,1.55 7,2.2 7,2.92 C7,2.2 6.56,1.55 5.89,1.29 C5.22,1.03 4.46,1.2 3.97,1.72 C3.48,2.25 3.36,3.02 3.67,3.67 stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                      path M10.5,2.99 C11.19,3.17 11.77,3.66 12.05,4.31 C12.34,4.97 12.31,5.72 11.97,6.36 stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                      path M10.5,10.5 C11.56,10.5 12.48,9.79 12.75,8.77 C13.03,7.75 12.58,6.67 11.67,6.15 stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                      path M11.65,10.2 C11.76,11.06 11.38,11.91 10.67,12.41 C9.96,12.91 9.03,12.97 8.26,12.57 C7.48,12.17 7,11.37 7,10.5 C7,11.37 6.52,12.17 5.74,12.57 C4.97,12.97 4.04,12.91 3.33,12.41 C2.62,11.91 2.24,11.06 2.35,10.2 stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                      path M3.5,10.5 C2.44,10.5 1.52,9.79 1.25,8.77 C0.97,7.75 1.42,6.67 2.33,6.15 stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                      path M3.5,2.99 C2.81,3.17 2.23,3.66 1.95,4.31 C1.66,4.97 1.69,5.72 2.03,6.36 stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element combobox
+                                  element group
+                                    clip 211,-1000000 53x2000000
+                                      matrix 1,0,0,1,211,708
+                                        text 0,5 53.63x14.7 "Balanced" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                  end
+                                end
+                              end
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,306,714
+                                    matrix 1,0,0,1,2,4
+                                      path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#171a2eb3
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element button
+                                  element group
+                                    matrix 1,0,0,1,265,736
+                                      text 0,5 71.2x14.7 "12% context" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element button
+                                  rect 349,736 24x24 fill=#61668014 radius=2.4
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,355,742
+                                        path M2.5,6 L6,2.5 L9.5,6 M6,9.5 L6,2.5 stroke=1 stroke-color=#616680ff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+        element group
+        end
+      end
+    end
+  end
+end

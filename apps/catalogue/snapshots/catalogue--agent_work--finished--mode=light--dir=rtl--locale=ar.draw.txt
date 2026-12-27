@@ -1,0 +1,1827 @@
+frame 1100x1280 dir=rtl lang=ar
+element group
+  rect 0,0 1100x1280 fill=#ffffffff
+  element group
+    element group
+      element group
+        element main
+          element group
+            element group
+              rect 300,0 800x48 border=0,0,1,0 border-color=#dbdeedff
+              element group
+                matrix 1,0,0,1,384,8
+                  text 0,7 704x19.2 "إصلاح الإطارات المنزاحة" size=16 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=ar
+                end
+              end
+              element group
+                element group
+                  element group
+                    element button
+                      rect 352,12 24x24 fill=#00000000 border=1.5 border-color=#171a2eff radius=10
+                      element drawing
+                        matrix 1,0,0,1,358,18
+                          matrix 1,0,0,1,1,1
+                            path M5,1.5 C6.93,1.5 8.5,3.07 8.5,5 C8.5,6.93 6.93,8.5 5,8.5 C3.07,8.5 1.5,6.93 1.5,5 M6.5,0 L5,1.5 L6.5,3 stroke=1.5 stroke-color=#171a2eff
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element group
+                      element button
+                        element drawing
+                          matrix 1,0,0,1,320,16
+                            matrix 1,0,0,1,1,1
+                              path M0,0 L14,0 L14,14 L0,14 Z M4.9,0 L4.9,14 stroke=1.5 stroke-color=#171a2eff
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element scrollarea
+              layer mask=source
+                rect 300,48 800x1232 fill=linear(300,48>300,1280;#00000000@0;#000000ff@0.02;#000000ff@1)
+                rect 302,113.34 6x1166.66 fill=#000000ff
+              end
+              layer mask=apply
+                clip 300,48 800x1232
+                  matrix 1,0,0,1,300,-21
+                    element group
+                      element group
+                        element group
+                          element group
+                            rect 60,20 510x42 fill=#61668014 border=1 border-color=#00000000 radius=12
+                            element group
+                              element group
+                                element group
+                                  matrix 1,0,0,1,72,24
+                                    text 0,0 486x33.6 "تنزاح الإطارات وأنا أغي\u{650}\u{651}ر حجمها. اعرف السبب وأصلحه وشغ\u{650}\u{651}ل الاختبارات." size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              element status
+                                element button
+                                  element group
+                                    element group
+                                      element group
+                                        element drawing
+                                          matrix 1,0,0,1,716,86
+                                            matrix 1,0,0,1,3,3
+                                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,683,85
+                                          text 0,0 25.3x16.8 "فك\u{64e}\u{651}ر" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      matrix 1,0,0,1,657,84
+                                        text 0,3 18x14.28 "2 ث" size=11.9 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,633,86
+                                          matrix 1,0,0,1,2,5
+                                            path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                              end
+                            end
+                          end
+                        end
+                        element log
+                          element group
+                            element group
+                              element status
+                                element button
+                                  element group
+                                    element group
+                                      element group
+                                        element drawing
+                                          matrix 1,0,0,1,716,134
+                                            matrix 1,0,0,1,3,3
+                                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,616,133
+                                          text 0,0 92.17x16.8 "بحث عن السبب" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,592,134
+                                          matrix 1,0,0,1,2,5
+                                            path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        element group
+                                          element group
+                                            element drawing
+                                              matrix 1,0,0,1,693,167
+                                                path M12.83,7 C12.83,10.22 10.22,12.83 7,12.83 C3.78,12.83 1.17,10.22 1.17,7 C1.17,3.78 3.78,1.17 7,1.17 C10.22,1.17 12.83,3.78 12.83,7 Z stroke=1.17 stroke-color=#171a2eff cap=round join=round
+                                                path M7,1.17 C3.89,4.43 3.89,9.57 7,12.83 C10.11,9.57 10.11,4.43 7,1.17 M1.17,7 L12.83,7 stroke=1.17 stroke-color=#171a2eff cap=round join=round
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,504,165
+                                              text 0,0 180.39x16.8 "بحث عن الإطارات المنزاحة" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          matrix 1,0,0,1,449,165
+                                            text 0,2 47x14.28 "3 نتائج" size=11.9 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      rect 574,196 110x20 fill=#00000000 border=1 border-color=#616680ff radius=6
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,580,196
+                                            text 0,4 98.09x12.5 "guide.atlas.example" size=10.41 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                      element group
+                                      end
+                                    end
+                                    element group
+                                      rect 491,196 79x20 fill=#00000000 border=1 border-color=#616680ff radius=6
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,497,196
+                                            text 0,4 67x12.5 "drag.example" size=10.41 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                      element group
+                                      end
+                                    end
+                                    element group
+                                      rect 387,196 100x20 fill=#00000000 border=1 border-color=#616680ff radius=6
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,393,196
+                                            text 0,4 88.2x12.5 "rounding.example" size=10.41 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                      element group
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        element group
+                                          element group
+                                            element group
+                                              element drawing
+                                                matrix 1,0,0,1,693,231
+                                                  path M3.5,12.83 C2.86,12.83 2.33,12.31 2.33,11.67 L2.33,2.33 C2.33,1.69 2.86,1.17 3.5,1.17 L8.17,1.17 C8.54,1.17 8.9,1.31 9.16,1.58 L11.25,3.67 C11.52,3.93 11.67,4.29 11.67,4.67 L11.67,11.67 C11.67,12.31 11.14,12.83 10.5,12.83 Z stroke=1.17 stroke-color=#171a2eff cap=round join=round
+                                                  path M8.17,1.17 L8.17,4.08 C8.17,4.41 8.43,4.67 8.75,4.67 L11.67,4.67 M5.83,5.25 L4.67,5.25 M9.33,7.58 L4.67,7.58 M9.33,9.92 L4.67,9.92 stroke=1.17 stroke-color=#171a2eff cap=round join=round
+                                                end
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,596,229
+                                                text 0,0 88.23x16.8 "قرأ الشيفرة" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,508,229
+                                              text 0,2 80x14.28 "src/handles.rs" size=11.9 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element section
+                                        clip 60,260 624x62 radius=12
+                                          rect 60,260 624x62 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+                                          element scrollarea
+                                            clip 60,260 624x62
+                                              matrix 1,0,0,1,60,260
+                                                element list
+                                                  element group
+                                                    element listitem
+                                                      element group
+                                                        element group
+                                                          matrix 1,0,0,1,8,8
+                                                            text 0,0 16x15.46 "41" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=ar
+                                                          end
+                                                        end
+                                                      end
+                                                      element group
+                                                        matrix 1,0,0,1,36,8
+                                                          text 0,0 544.48x15.46 "pub fn resize(frame: &mut Frame, drag: &Drag) {" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=ar span=0..3[weight=600 color=#992199ff] span=4..6[weight=600 color=#992199ff] span=7..13[weight=600] span=22..25[weight=600 color=#992199ff] span=26..31[color=#736600ff] span=40..44[color=#736600ff]
+                                                        end
+                                                      end
+                                                    end
+                                                    element listitem
+                                                      element group
+                                                        element group
+                                                          matrix 1,0,0,1,8,23
+                                                            text 0,0 16x15.46 "42" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=ar
+                                                          end
+                                                        end
+                                                      end
+                                                      element group
+                                                        matrix 1,0,0,1,36,23
+                                                          text 0,0 544.48x15.46 "    frame.size = (frame.size + drag.step).round();" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=ar span=42..47[weight=600]
+                                                        end
+                                                      end
+                                                    end
+                                                    element listitem
+                                                      element group
+                                                        element group
+                                                          matrix 1,0,0,1,8,39
+                                                            text 0,0 16x15.46 "43" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#616680ff align=end wrap=none lang=ar
+                                                          end
+                                                        end
+                                                      end
+                                                      element group
+                                                        matrix 1,0,0,1,36,39
+                                                          text 0,0 544.48x15.46 "}" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=ar
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            layer opacity=0
+                                              element group
+                                                element group
+                                                  element button
+                                                    element group
+                                                      element drawing
+                                                        matrix 1,0,0,1,656,272
+                                                          path M6.67,5.33 L13.33,5.33 C14.07,5.33 14.67,5.93 14.67,6.67 L14.67,13.33 C14.67,14.07 14.07,14.67 13.33,14.67 L6.67,14.67 C5.93,14.67 5.33,14.07 5.33,13.33 L5.33,6.67 C5.33,5.93 5.93,5.33 6.67,5.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                                          path M2.67,10.67 C1.93,10.67 1.33,10.07 1.33,9.33 L1.33,2.67 C1.33,1.93 1.93,1.33 2.67,1.33 L9.33,1.33 C10.07,1.33 10.67,1.93 10.67,2.67 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                          element status
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element group
+                                  element button
+                                    element group
+                                      element group
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,716,336
+                                              matrix 1,0,0,1,1,1
+                                                path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,4.48 L9.52,9.52 M9.52,4.48 L4.48,9.52 stroke=1.5 stroke-color=#171a2eff cap=round join=round
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,513,336
+                                            text 0,0 195x16.8 "تعذرت قراءة مدخلات read_file" size=14 family=sans-serif weight=400 color=#cc3342ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element drawing
+                                          matrix 1,0,0,1,489,336
+                                            matrix 1,0,0,1,2,5
+                                              path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element status
+                                  element button
+                                    element group
+                                      element group
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,716,370
+                                              matrix 1,0,0,1,3,3
+                                                path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,628,370
+                                            text 0,0 80.45x16.8 "شغ\u{64e}\u{651}ل edit_file" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element drawing
+                                          matrix 1,0,0,1,604,370
+                                            matrix 1,0,0,1,2,5
+                                              path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,716,404
+                                          matrix 1,0,0,1,3,3
+                                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,582,404
+                                        text 0,0 126x16.8 "شغ\u{64e}\u{651}ل publish_library" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,716,438
+                                          matrix 1,0,0,1,3,3
+                                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,577,438
+                                        text 0,0 131.3x16.8 "شغ\u{64e}\u{651}ل install_package" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,716,472
+                                          matrix 1,0,0,1,3,3
+                                            path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,611,472
+                                        text 0,0 97x16.8 "شغ\u{64e}\u{651}ل delete_file" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                element status
+                                  element button
+                                    element group
+                                      element group
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,716,506
+                                              matrix 1,0,0,1,1,1
+                                                path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,4.48 L9.52,9.52 M9.52,4.48 L4.48,9.52 stroke=1.5 stroke-color=#171a2eff cap=round join=round
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,459,506
+                                            text 0,0 249.5x16.8 "انتهى cargo build --release بالرمز 1" size=14 family=sans-serif weight=400 color=#cc3342ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element drawing
+                                          matrix 1,0,0,1,435,506
+                                            matrix 1,0,0,1,2,5
+                                              path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element group
+                                            element group
+                                              element drawing
+                                                matrix 1,0,0,1,94,508
+                                                  path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                  path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element status
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element button
+                                      element drawing
+                                        matrix 1,0,0,1,66,508
+                                          matrix 1,0,0,1,2,2
+                                            path M0,0 L8,8 M8,0 L0,8 stroke=1.5 stroke-color=#171a2eff
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  element section
+                                    clip 60,534 648x120 radius=12
+                                      rect 60,534 648x120 fill=#f5f7fcff border=1 border-color=#dbdeedff radius=12
+                                      element scrollarea
+                                        clip 60,534 648x120
+                                          matrix 1,0,0,1,60,499
+                                            element list
+                                              element group
+                                                element listitem
+                                                  element group
+                                                    matrix 1,0,0,1,8,8
+                                                      text 0,0 628x15.46 "   Compiling geometry v0.4.0" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=ar span=0..12[color=#0d6b26ff]
+                                                    end
+                                                  end
+                                                end
+                                                element listitem
+                                                  element group
+                                                    matrix 1,0,0,1,8,23
+                                                      text 0,0 628x15.46 "   Compiling layers v0.4.0" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=ar span=0..12[color=#0d6b26ff]
+                                                    end
+                                                  end
+                                                end
+                                                element listitem
+                                                  element group
+                                                    matrix 1,0,0,1,8,39
+                                                      text 0,0 628x15.46 "   Compiling handles v0.4.0" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=ar span=0..12[color=#0d6b26ff]
+                                                    end
+                                                  end
+                                                end
+                                                element listitem
+                                                  element group
+                                                    matrix 1,0,0,1,8,54
+                                                      text 0,0 628x15.46 "warning: unused variable: `step`" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=ar span=0..7[color=#805c00ff]
+                                                    end
+                                                  end
+                                                end
+                                                element listitem
+                                                  element group
+                                                    matrix 1,0,0,1,8,70
+                                                      text 0,0 628x15.46 "  --> src/handles.rs:42:9" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=ar
+                                                    end
+                                                  end
+                                                end
+                                                element listitem
+                                                  element group
+                                                    matrix 1,0,0,1,8,85
+                                                      text 0,0 628x15.46 "   Compiling panels v0.4.0" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=ar span=0..12[color=#0d6b26ff]
+                                                    end
+                                                  end
+                                                end
+                                                element listitem
+                                                  element group
+                                                    matrix 1,0,0,1,8,101
+                                                      text 0,0 628x15.46 "   Compiling editor v0.4.0" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=ar span=0..12[color=#0d6b26ff]
+                                                    end
+                                                  end
+                                                end
+                                                element listitem
+                                                  element group
+                                                    matrix 1,0,0,1,8,116
+                                                      text 0,0 628x15.46 "error: could not write `target/release/editor`" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=ar span=0..5[color=#b81a1fff]
+                                                    end
+                                                  end
+                                                end
+                                                element listitem
+                                                  element group
+                                                    matrix 1,0,0,1,8,132
+                                                      text 0,0 628x15.46 "exit code 1" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff lang=ar
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        rect 700,561.1 6x92.9 fill=#a8adc2ff radius=3
+                                      end
+                                      element status
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element status
+                                element button
+                                  element group
+                                    element group
+                                      element group
+                                        element drawing
+                                          matrix 1,0,0,1,716,668
+                                            matrix 1,0,0,1,1,1
+                                              path M14,7 C14,10.87 10.87,14 7,14 C3.13,14 0,10.87 0,7 C0,3.13 3.13,0 7,0 C10.87,0 14,3.13 14,7 Z M4.48,4.48 L9.52,9.52 M9.52,4.48 L4.48,9.52 stroke=1.5 stroke-color=#171a2eff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,524,668
+                                          text 0,0 184.2x16.8 "شغ\u{64e}\u{651}ل 5 اختبارات، فشل واحد" size=14 family=sans-serif weight=400 color=#cc3342ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,500,668
+                                          matrix 1,0,0,1,2,5
+                                            path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        element group
+                                          element button
+                                            element group
+                                              element group
+                                              end
+                                              element group
+                                                element group
+                                                  matrix 1,0,0,1,585,700
+                                                    text 0,0 123x16.8 "src/handles.test.rs" size=14 family=sans-serif weight=400 color=#cc3342ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                matrix 1,0,0,1,517,698
+                                                  text 0,3 60.48x14.28 "نجح 2 من 3" size=11.9 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
+                                                end
+                                              end
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,493,700
+                                                    matrix 1,0,0,1,2,5
+                                                      path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element group
+                                                  element group
+                                                    element group
+                                                      element group
+                                                        element drawing
+                                                          matrix 1,0,0,1,668,732
+                                                            matrix 1,0,0,1,3,3
+                                                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                      element group
+                                                        element group
+                                                          matrix 1,0,0,1,430,732
+                                                            text 0,0 230x16.8 "a drag keeps the size it began with" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element group
+                                                  element group
+                                                    element group
+                                                      element group
+                                                        element drawing
+                                                          matrix 1,0,0,1,668,766
+                                                            matrix 1,0,0,1,3,3
+                                                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                      element group
+                                                        element group
+                                                          matrix 1,0,0,1,382,766
+                                                            text 0,0 278x16.8 "a turned frame resizes along its own edge" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element group
+                                                  element group
+                                                    element button
+                                                      element group
+                                                        element group
+                                                          element drawing
+                                                            matrix 1,0,0,1,668,800
+                                                              matrix 1,0,0,1,3,3
+                                                                path M0,0 L10,10 M10,0 L0,10 stroke=1.5 stroke-color=#171a2eff
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                        element group
+                                                          element group
+                                                            matrix 1,0,0,1,362,800
+                                                              text 0,0 298.23x16.8 "a frame drawn at half a pixel is rounded once" size=14 family=sans-serif weight=400 color=#cc3342ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                            end
+                                                          end
+                                                        end
+                                                        element group
+                                                          element drawing
+                                                            matrix 1,0,0,1,338,800
+                                                              matrix 1,0,0,1,2,5
+                                                                path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                  element group
+                                                    element group
+                                                      element group
+                                                        element group
+                                                          matrix 1,0,0,1,88,832
+                                                            text 0,0 572x15.6 "assertion failed: left is 101 px, right is 100 px" size=13 family="DejaVu Sans Mono",monospace weight=400 color=#cc3342ff dir=rtl lang=ar
+                                                          end
+                                                        end
+                                                        element group
+                                                          element group
+                                                            element group
+                                                              element button
+                                                                element group
+                                                                  element group
+                                                                    element group
+                                                                      element drawing
+                                                                        matrix 1,0,0,1,66,838
+                                                                          path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                                          path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                                        end
+                                                                      end
+                                                                    end
+                                                                  end
+                                                                end
+                                                              end
+                                                            end
+                                                          end
+                                                          element status
+                                                          end
+                                                        end
+                                                      end
+                                                      element group
+                                                        element button
+                                                          element group
+                                                            element group
+                                                            end
+                                                            element group
+                                                              element group
+                                                                matrix 1,0,0,1,547,865
+                                                                  text 0,0 89x14.7 "handles::drawn" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                                end
+                                                              end
+                                                            end
+                                                            element group
+                                                              matrix 1,0,0,1,455,865
+                                                                text 0,1 86.16x12.5 "src/handles.rs:48" size=10.41 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                      element group
+                                                        element button
+                                                          element group
+                                                            element group
+                                                            end
+                                                            element group
+                                                              element group
+                                                                matrix 1,0,0,1,466,893
+                                                                  text 0,0 170.09x14.7 "handles::tests::rounded_once" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                                end
+                                                              end
+                                                            end
+                                                            element group
+                                                              matrix 1,0,0,1,355,893
+                                                                text 0,1 105x12.5 "src/handles.test.rs:31" size=10.41 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                      element group
+                                                        element group
+                                                          element button
+                                                            element group
+                                                              element group
+                                                              end
+                                                              element group
+                                                                element group
+                                                                  matrix 1,0,0,1,489,921
+                                                                    text 0,0 147.03x14.7 "استدعاءان في التبعيات" size=12.25 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                                  end
+                                                                end
+                                                              end
+                                                              element group
+                                                                element drawing
+                                                                  matrix 1,0,0,1,471,922
+                                                                    matrix 1,0,0,1,2,4
+                                                                      path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#171a2eb3
+                                                                    end
+                                                                  end
+                                                                end
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                        element group
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          element button
+                                            element group
+                                              element group
+                                              end
+                                              element group
+                                                element group
+                                                  matrix 1,0,0,1,598,958
+                                                    text 0,0 110.25x16.8 "src/layers.test.rs" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                matrix 1,0,0,1,529,956
+                                                  text 0,3 61x14.28 "نجح 2 من 2" size=11.9 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
+                                                end
+                                              end
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,505,958
+                                                    matrix 1,0,0,1,2,5
+                                                      path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element status
+                                element button
+                                  element group
+                                    element group
+                                      element group
+                                        element drawing
+                                          matrix 1,0,0,1,716,992
+                                            matrix 1,0,0,1,3,3
+                                              path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,599,992
+                                          text 0,0 109.03x16.8 "شغ\u{64e}\u{651}ل وكيل البحث" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      matrix 1,0,0,1,573,990
+                                        text 0,3 18x14.28 "2 ث" size=11.9 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,549,992
+                                          matrix 1,0,0,1,2,5
+                                            path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,60,1020
+                                      text 0,0 648x16.8 "ابحث كيف تحافظ المحررات الأخرى على الحجم أثناء السحب." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      rect 617,1045 91x20 fill=#616680ff border=1 border-color=#00000000 radius=6
+                                      element group
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,690,1049
+                                              path M6,4 L6,2 L4,2 stroke=1 stroke-color=#ffffffff cap=round join=round
+                                              path M3,4 L9,4 C9.55,4 10,4.45 10,5 L10,9 C10,9.55 9.55,10 9,10 L3,10 C2.45,10 2,9.55 2,9 L2,5 C2,4.45 2.45,4 3,4 Z stroke=1 stroke-color=#ffffffff cap=round join=round
+                                              path M1,7 L2,7 M10,7 L11,7 M7.5,6.5 L7.5,7.5 M4.5,6.5 L4.5,7.5 stroke=1 stroke-color=#ffffffff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          matrix 1,0,0,1,623,1045
+                                            text 0,4 64x12.5 "Harbor Small" size=10.41 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                      element group
+                                      end
+                                    end
+                                    element group
+                                      rect 582,1045 31x20 fill=#00000000 border=1 border-color=#616680ff radius=6
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,588,1045
+                                            text 0,4 19x12.5 "بحث" size=10.41 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                      element group
+                                      end
+                                    end
+                                    element group
+                                      rect 488,1045 90x20 fill=#00000000 border=1 border-color=#616680ff radius=6
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,494,1045
+                                            text 0,4 78.16x12.5 "قراءة الصفحات" size=10.41 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                      element group
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        element group
+                                          element group
+                                            element group
+                                              element drawing
+                                                matrix 1,0,0,1,660,1081
+                                                  matrix 1,0,0,1,3,3
+                                                    path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,518,1080
+                                                text 0,0 134.31x16.8 "قارن أربعة محررات" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element drawing
+                                                  matrix 1,0,0,1,660,1115
+                                                    matrix 1,0,0,1,3,3
+                                                      path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                            element group
+                                              element group
+                                                matrix 1,0,0,1,409,1114
+                                                  text 0,0 243x16.8 "تحقق من طريقة التقريب في كل منها" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,60,1147
+                                            text 0,0 648x16.8 "تحتفظ الأربعة بالحجم الذي بدأ به السحب، ولا تقر\u{650}\u{651}ب إلا ما ترسمه." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar span=0..48[] span=48..54[weight=600] span=54..116[]
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element status
+                          end
+                          element group
+                          end
+                        end
+                        element group
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,60,1200
+                                  text 0,0 680x33.6 "لم تعد الإطارات تنزاح: ي\u{64f}حسب الحجم الآن من حيث بدأ السحب. لا يزال اختبار واحد يفشل مع إطار مرسوم عند نصف بكسل، ولم يتمكن البناء من كتابة ملفه." size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar span=0..84[] span=84..90[weight=600] span=90..254[]
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                            element button
+                              element group
+                                element group
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,717,1258
+                                        path M12.83,7 C12.83,10.22 10.22,12.83 7,12.83 C3.78,12.83 1.17,10.22 1.17,7 C1.17,3.78 3.78,1.17 7,1.17 C10.22,1.17 12.83,3.78 12.83,7 Z stroke=1.17 stroke-color=#171a2eff cap=round join=round
+                                        path M7,1.17 C3.89,4.43 3.89,9.57 7,12.83 C10.11,9.57 10.11,4.43 7,1.17 M1.17,7 L12.83,7 stroke=1.17 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,599,1257
+                                      text 0,0 109.25x16.8 "استخدم 3 مصادر" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,575,1257
+                                      matrix 1,0,0,1,2,5
+                                        path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              rect 302,113.34 6x1166.66 fill=#a8adc2ff radius=3
+            end
+          end
+        end
+        element complementary
+          element group
+            clip 0,0 300x1280
+              rect 0,0 300x1280 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+              element group
+                element scrollarea
+                  clip 0,6 300x1268
+                    matrix 1,0,0,1,0,6
+                      element group
+                        element group
+                          element group
+                            element group
+                              element group
+                                element group
+                                  matrix 1,0,0,1,8,2
+                                    text 0,0 284x33.6 "إيجاد موضع فقدان الحجم وإصلاحه وتغطيته باختبار." size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element group
+                                          end
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,242,47
+                                                text 0,0 42.16x16.8 "الخطة" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            matrix 1,0,0,1,167,46
+                                              text 0,3 67.16x14.28 "أ\u{64f}نجز 5 من 5" size=11.9 family=sans-serif weight=400 color=#171a2eb3 dir=rtl wrap=none lang=ar
+                                            end
+                                          end
+                                          element group
+                                            element drawing
+                                              matrix 1,0,0,1,143,48
+                                                matrix 1,0,0,1,2,5
+                                                  path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        element group
+                                          element button
+                                            element group
+                                              element group
+                                                element group
+                                                  element drawing
+                                                    matrix 1,0,0,1,14,50
+                                                      path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                      path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element status
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element group
+                                                  element drawing
+                                                    matrix 1,0,0,1,268,80
+                                                      matrix 1,0,0,1,3,3
+                                                        path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element group
+                                                  matrix 1,0,0,1,151,79
+                                                    text 0,0 109.03x16.8 "البحث عن السبب" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element group
+                                                  element drawing
+                                                    matrix 1,0,0,1,268,114
+                                                      matrix 1,0,0,1,3,3
+                                                        path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element group
+                                                  matrix 1,0,0,1,80,113
+                                                    text 0,0 180.39x16.8 "قراءة شيفرة تغيير الحجم" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element group
+                                                  element drawing
+                                                    matrix 1,0,0,1,268,148
+                                                      matrix 1,0,0,1,3,3
+                                                        path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element group
+                                                  matrix 1,0,0,1,126,147
+                                                    text 0,0 134.31x16.8 "إصلاح موضع التقريب" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element group
+                                                  element drawing
+                                                    matrix 1,0,0,1,268,182
+                                                      matrix 1,0,0,1,3,3
+                                                        path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element group
+                                                  matrix 1,0,0,1,172,181
+                                                    text 0,0 88.23x16.8 "بناء المحرر" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            element group
+                                              element group
+                                                element group
+                                                  element drawing
+                                                    matrix 1,0,0,1,268,216
+                                                      matrix 1,0,0,1,3,3
+                                                        path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element group
+                                                  matrix 1,0,0,1,138,215
+                                                    text 0,0 122x16.8 "تشغيل الاختبارات" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element separator
+                                rect 8,258 284x1 fill=#dbdeedff
+                              end
+                              element group
+                                element group
+                                  element status
+                                    element button
+                                      element group
+                                        element group
+                                          element group
+                                            element drawing
+                                              matrix 1,0,0,1,268,285
+                                                matrix 1,0,0,1,3,3
+                                                  path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,172,284
+                                              text 0,0 88.23x16.8 "إيجاد الفرق" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,148,285
+                                              matrix 1,0,0,1,2,5
+                                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                  end
+                                end
+                                element group
+                                  element status
+                                    element button
+                                      element group
+                                        element group
+                                          element group
+                                            element drawing
+                                              matrix 1,0,0,1,268,319
+                                                matrix 1,0,0,1,3,3
+                                                  path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,126,318
+                                              text 0,0 134.31x16.8 "تعديل تغيير الحجم" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,102,319
+                                              matrix 1,0,0,1,2,5
+                                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                  end
+                                end
+                                element group
+                                  element status
+                                    element button
+                                      element group
+                                        element group
+                                          element group
+                                            element drawing
+                                              matrix 1,0,0,1,268,353
+                                                matrix 1,0,0,1,3,3
+                                                  path M0,5.5 L3.8,9.5 L10,1 stroke=1.5 stroke-color=#171a2eff
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,146,352
+                                              text 0,0 114x16.8 "تغطيته باختبار" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element drawing
+                                            matrix 1,0,0,1,122,353
+                                              matrix 1,0,0,1,2,5
+                                                path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                  end
+                                end
+                              end
+                              element separator
+                                rect 8,395 284x1 fill=#dbdeedff
+                              end
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element group
+                                          end
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,162,421
+                                                text 0,0 122x16.8 "مهمتان متبقيتان" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            element drawing
+                                              matrix 1,0,0,1,138,422
+                                                matrix 1,0,0,1,2,5
+                                                  path M0,6 L6,0 L12,6 stroke=1.5 stroke-color=#171a2eb3
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        element group
+                                          element checkbox
+                                            element group
+                                              element group
+                                                element group
+                                                  rect 248,456 12x12 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                                                  element drawing
+                                                    matrix 1,0,0,1,251,459
+                                                      matrix 1,0,0,1,0,0
+                                                        path M0,3.3 L2.28,5.7 L6,0.6 stroke=1.5 stroke-color=#00000000
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element group
+                                                  element group
+                                                    matrix 1,0,0,1,157,450
+                                                      text 0,5 85x14.7 "تحديث الدليل" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+                                                    end
+                                                  end
+                                                end
+                                                element group
+                                                  element group
+                                                    element group
+                                                      matrix 1,0,0,1,45,472
+                                                        text 0,0 197x12.5 "صفحة المقابض تعرض الشيفرة القديمة." size=10.41 family=sans-serif weight=400 color=#171a2eb3 dir=rtl lang=ar
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                        element group
+                                          element checkbox
+                                            element group
+                                              element group
+                                                element group
+                                                  rect 248,494 12x12 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                                                  element drawing
+                                                    matrix 1,0,0,1,251,497
+                                                      matrix 1,0,0,1,0,0
+                                                        path M0,3.3 L2.28,5.7 L6,0.6 stroke=1.5 stroke-color=#00000000
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element group
+                                                  element group
+                                                    matrix 1,0,0,1,117,488
+                                                      text 0,5 125x14.7 "كتابة ملاحظة الإصدار" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl lang=ar
+                                                    end
+                                                  end
+                                                end
+                                                element group
+                                                  element group
+                                                    element group
+                                                      matrix 1,0,0,1,117,510
+                                                        text 0,0 125x12.5 "سطر واحد تحت “إصلاحات”." size=10.41 family=sans-serif weight=400 color=#171a2eb3 dir=rtl lang=ar
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element button
+                                        element group
+                                          element group
+                                          end
+                                          element group
+                                            element group
+                                              matrix 1,0,0,1,150,536
+                                                text 0,0 134.31x16.8 "اكتملت مهمة واحدة" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                              end
+                                            end
+                                          end
+                                          element group
+                                            element drawing
+                                              matrix 1,0,0,1,126,537
+                                                matrix 1,0,0,1,2,5
+                                                  path M0,0 L6,6 L12,0 stroke=1.5 stroke-color=#171a2eb3
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                              element separator
+                                rect 8,579 284x1 fill=#dbdeedff
+                              end
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element group
+                                        element tree
+                                          clip 8,598 284x108
+                                            matrix 1,0,0,1,8,598
+                                              element group
+                                                element group
+                                                  element group
+                                                    element group
+                                                      element treeitem
+                                                        element group
+                                                          element group
+                                                            element drawing
+                                                              matrix 1,0,0,1,263,7
+                                                                matrix 1,0,0,1,2,4
+                                                                  path M0,0 L4,4 L8,0 stroke=1.5 stroke-color=#171a2eb3
+                                                                end
+                                                              end
+                                                            end
+                                                          end
+                                                          element group
+                                                          end
+                                                        end
+                                                        element group
+                                                          element group
+                                                            element group
+                                                              element group
+                                                                element group
+                                                                  element drawing
+                                                                    matrix 1,0,0,1,246,6
+                                                                      path M11.67,11.67 C12.31,11.67 12.83,11.14 12.83,10.5 L12.83,4.67 C12.83,4.02 12.31,3.5 11.67,3.5 L7.06,3.5 C6.66,3.5 6.29,3.31 6.07,2.97 L5.6,2.28 C5.38,1.95 5.02,1.75 4.63,1.75 L2.33,1.75 C1.69,1.75 1.17,2.27 1.17,2.92 L1.17,10.5 C1.17,11.14 1.69,11.67 2.33,11.67 Z stroke=1.17 stroke-color=#616680ff cap=round join=round
+                                                                    end
+                                                                  end
+                                                                end
+                                                                element group
+                                                                  matrix 1,0,0,1,9,6
+                                                                    text 0,0 231x14.7 "src" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=ar
+                                                                  end
+                                                                end
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                  element group
+                                                    element group
+                                                      element treeitem
+                                                        element group
+                                                          rect 269,27 1x27 fill=#dbdeedff
+                                                        end
+                                                        element group
+                                                        end
+                                                        element group
+                                                          element group
+                                                            element group
+                                                              element group
+                                                                element group
+                                                                  element drawing
+                                                                    matrix 1,0,0,1,234,33
+                                                                      path M7.38,12.83 L10.5,12.83 C11.14,12.83 11.67,12.31 11.67,11.67 L11.67,4.67 C11.67,4.29 11.52,3.94 11.25,3.67 L9.16,1.58 C8.9,1.31 8.54,1.17 8.17,1.17 L3.5,1.17 C2.86,1.17 2.33,1.69 2.33,2.33 L2.33,7.78 stroke=1.17 stroke-color=#1f6bc7ff cap=round join=round
+                                                                      path M8.17,1.17 L8.17,4.08 C8.17,4.41 8.43,4.67 8.75,4.67 L11.67,4.67 M6.05,7.36 C6.54,6.88 7.32,6.88 7.8,7.36 C8.29,7.85 8.29,8.63 7.8,9.11 L4.88,12.04 C4.74,12.18 4.57,12.28 4.38,12.33 L2.71,12.82 C2.6,12.85 2.49,12.82 2.42,12.75 C2.34,12.67 2.31,12.56 2.34,12.46 L2.83,10.79 C2.89,10.6 2.99,10.43 3.13,10.29 Z stroke=1.17 stroke-color=#1f6bc7ff cap=round join=round
+                                                                    end
+                                                                  end
+                                                                end
+                                                                element group
+                                                                  matrix 1,0,0,1,47,33
+                                                                    text 0,0 181.11x14.7 "handles.rs" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=ar
+                                                                  end
+                                                                end
+                                                                element group
+                                                                  matrix 1,0,0,1,9,33
+                                                                    text 0,0 32x14.4 "\u{2066}+4 −1\u{2069}" size=12 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                                                  end
+                                                                end
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                  element group
+                                                    element group
+                                                      element treeitem
+                                                        element group
+                                                          rect 269,54 1x27 fill=#dbdeedff
+                                                        end
+                                                        element group
+                                                        end
+                                                        element group
+                                                          element group
+                                                            element group
+                                                              element group
+                                                                element group
+                                                                  element drawing
+                                                                    matrix 1,0,0,1,234,60
+                                                                      path M3.5,12.83 C2.86,12.83 2.33,12.31 2.33,11.67 L2.33,2.33 C2.33,1.69 2.86,1.17 3.5,1.17 L8.17,1.17 C8.54,1.17 8.9,1.31 9.16,1.58 L11.25,3.67 C11.52,3.93 11.67,4.29 11.67,4.67 L11.67,11.67 C11.67,12.31 11.14,12.83 10.5,12.83 Z stroke=1.17 stroke-color=#1a7a4dff cap=round join=round
+                                                                      path M8.17,1.17 L8.17,4.08 C8.17,4.41 8.43,4.67 8.75,4.67 L11.67,4.67 M5.25,8.75 L8.75,8.75 M7,10.5 L7,7 stroke=1.17 stroke-color=#1a7a4dff cap=round join=round
+                                                                    end
+                                                                  end
+                                                                end
+                                                                element group
+                                                                  matrix 1,0,0,1,30,60
+                                                                    text 0,0 198x14.7 "handles.test.rs" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=ar
+                                                                  end
+                                                                end
+                                                                element group
+                                                                  matrix 1,0,0,1,9,60
+                                                                    text 0,0 15.06x14.4 "\u{2066}+5\u{2069}" size=12 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                                                  end
+                                                                end
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                  element group
+                                                    element group
+                                                      element treeitem
+                                                        element group
+                                                          rect 269,81 1x27 fill=#dbdeedff
+                                                        end
+                                                        element group
+                                                        end
+                                                        element group
+                                                          element group
+                                                            element group
+                                                              element group
+                                                                element group
+                                                                  element drawing
+                                                                    matrix 1,0,0,1,234,87
+                                                                      path M3.5,12.83 C2.86,12.83 2.33,12.31 2.33,11.67 L2.33,2.33 C2.33,1.69 2.86,1.17 3.5,1.17 L8.17,1.17 C8.54,1.17 8.9,1.31 9.16,1.58 L11.25,3.67 C11.52,3.93 11.67,4.29 11.67,4.67 L11.67,11.67 C11.67,12.31 11.14,12.83 10.5,12.83 Z stroke=1.17 stroke-color=#cc3342ff cap=round join=round
+                                                                      path M8.17,1.17 L8.17,4.08 C8.17,4.41 8.43,4.67 8.75,4.67 L11.67,4.67 M8.46,7.29 L5.54,10.21 M5.54,7.29 L8.46,10.21 stroke=1.17 stroke-color=#cc3342ff cap=round join=round
+                                                                    end
+                                                                  end
+                                                                end
+                                                                element group
+                                                                  matrix 1,0,0,1,30,87
+                                                                    text 0,0 198x14.7 "rounding.rs" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=ar
+                                                                  end
+                                                                end
+                                                                element group
+                                                                  matrix 1,0,0,1,9,87
+                                                                    text 0,0 15.22x14.4 "\u{2066}−3\u{2069}" size=12 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                                                  end
+                                                                end
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                      end
+                                                    end
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element status
+                                        end
+                                        element group
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+        element group
+        end
+      end
+    end
+  end
+end

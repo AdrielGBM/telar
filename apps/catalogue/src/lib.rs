@@ -3,6 +3,7 @@ telar::app!(
     {
         theme::register_modes();
         telar::set_theme(theme::AppTheme::light());
+        telar_i18n::install();
     },
     telar::AppConfig::default(),
     app::Root

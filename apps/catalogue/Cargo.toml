@@ -37,14 +37,17 @@ tooling = [
 telar = { workspace = true, features = ["runtime"] }
 telar-components = { workspace = true, features = ["icons"] }
 telar-devtools = { workspace = true }
+telar-i18n = { workspace = true }
+telar-icons = { workspace = true }
 telar-markdown = { workspace = true }
 telar-navigate = { workspace = true }
 telar-workshop = { workspace = true, optional = true }
 
+web-time = { workspace = true }
+
 [dev-dependencies]
 renderer-core = { workspace = true }
 telar = { workspace = true, features = ["previews"] }
-telar-icons = { workspace = true }
 telar-project = { workspace = true }
 
 criterion = { workspace = true }

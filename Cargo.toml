@@ -173,6 +173,7 @@ telar-devtools = { path = "plugins/telar-devtools", version = "0.2.4" }
 telar-diagnostics = { path = "crates/tools/telar-diagnostics", version = "0.2.4" }
 telar-dynamic = { path = "plugins/telar-dynamic", version = "0.2.4" }
 telar-embed = { path = "crates/embed/telar-embed", version = "0.2.4" }
+telar-i18n = { path = "plugins/telar-i18n", version = "0.2.4" }
 telar-icons = { path = "plugins/telar-icons", version = "0.2.4" }
 telar-macros = { path = "crates/tools/telar-macros", version = "0.2.4" }
 telar-markdown = { path = "plugins/telar-markdown", version = "0.2.4" }

@@ -1,0 +1,259 @@
+[session]
+new = "Sesión nueva"
+start = "Sesión nueva"
+thread = "Conversación"
+conversations = "Sesiones"
+earlier = "Cargar mensajes anteriores"
+latest = "Ir a lo último"
+jump = "Ir a un mensaje"
+download = "Descargar como Markdown"
+restore = "Volver a este punto"
+restore_hint = "Quita todos los mensajes posteriores"
+empty_title = "¿En qué estás trabajando?"
+empty_detail = "Pregunta por un archivo o adjunta uno."
+you = "Tú"
+agent = "Agente"
+
+[turn]
+files = "Archivos adjuntos"
+copy = "Copiar mensaje"
+edit = "Editar mensaje"
+
+[answer]
+actions = "Respuesta"
+copy = "Copiar respuesta"
+copied = "Copiado"
+good = "Buena respuesta"
+bad = "Mala respuesta"
+retry = "Reintentar"
+versions = "Versiones de la respuesta"
+previous = "Versión anterior"
+next = "Versión siguiente"
+version = "{shown} de {of}"
+reconnecting = "Reconectando…"
+stopped = "Detenido"
+refused = "No puedo ayudar con eso."
+failed = "La respuesta se interrumpió"
+empty = "El agente no tuvo nada que decir."
+
+[reasoning]
+thinking = "Pensando…"
+thought = "Pensó"
+
+[time]
+seconds = "{seconds} s"
+
+[state]
+running = "En curso"
+
+[waiting]
+label = "Mensajes en espera"
+edit = "Editar mensaje en espera"
+send_now = "Enviar ahora"
+remove = "Quitar mensaje en espera"
+
+[waiting.count]
+one = "{count} mensaje en espera"
+other = "{count} mensajes en espera"
+
+[composer]
+label = "Mensaje nuevo"
+message = "Mensaje"
+placeholder = "Pregunta lo que quieras"
+files = "Archivos por enviar"
+attach = "Adjuntar archivos"
+model = "Modelo"
+effort = "Esfuerzo"
+suggestions = "Sugerencias"
+send = "Enviar"
+stop = "Detener"
+
+[effort]
+quick = "Rápido"
+balanced = "Equilibrado"
+deep = "Profundo"
+
+[context]
+title = "Contexto usado"
+label = "{percent} % del contexto"
+detail = "{used} de {limit} tokens"
+
+[call]
+whole_output = "Ver toda la salida"
+pending = "Ejecutará {tool}"
+arriving = "Preparando {tool}…"
+refused = "No se pudieron leer los argumentos de {tool}"
+running = "Ejecutando {tool}…"
+ran = "Ejecutó {tool}"
+failed = "No se pudo ejecutar {tool}"
+denied = "Denegado: {tool}"
+expired = "Caducado: {tool}"
+allowed_elsewhere = "Permitido en otro dispositivo: {tool}"
+stopped = "Detenido: {tool}"
+arguments = "Argumentos"
+output = "Resultado"
+why_refused = "“lines” es un número y “two” no lo es."
+
+[steps]
+looked = "Buscó la causa"
+searched = "Buscó marcos que se desplazan"
+read = "Leyó el código"
+code = "El código como estaba"
+
+[steps.results]
+one = "{count} resultado"
+other = "{count} resultados"
+
+[approval]
+publish = "¿Publicar la biblioteca?"
+publish_detail = "Se ofrecerá la actualización a todos los archivos que la usan."
+publish_tool = "publish_library"
+install = "¿Instalar un paquete?"
+install_detail = "“rounding”, 14 KB, del registro del equipo."
+install_tool = "install_package"
+delete = "¿Eliminar src/rounding.rs?"
+delete_detail = "Ya nada lo usa."
+delete_tool = "delete_file"
+allow = "Permitir"
+deny = "Denegar"
+
+[approval.count]
+one = "{count} solicitud espera tu respuesta"
+other = "{count} solicitudes esperan tu respuesta"
+
+[command]
+running = "Ejecutando {command}…"
+exited = "{command} terminó con el código {code}"
+stopped = "Detenido: {command}"
+output = "Salida del comando"
+copy = "Copiar salida"
+clear = "Limpiar salida"
+
+[tests]
+running = "Ejecutando pruebas…"
+stopped = "Pruebas detenidas"
+passed_of = "{passed} de {of} correctas"
+
+[tests.ran]
+one = "Ejecutó {count} prueba,"
+other = "Ejecutó {count} pruebas,"
+
+[tests.failed]
+one = "{count} falló"
+other = "{count} fallaron"
+
+[trace]
+copy = "Copiar el error"
+
+[trace.dependencies]
+one = "{count} llamada en dependencias"
+other = "{count} llamadas en dependencias"
+
+[subagent]
+running = "Ejecutando el agente de investigación…"
+ran = "Ejecutó el agente de investigación"
+stopped = "Agente de investigación detenido"
+task = "Averigua cómo conservan el tamaño otros editores al arrastrar."
+search = "Búsqueda"
+read = "Leer páginas"
+compared = "Comparó cuatro editores"
+checked = "Comprobó cómo redondea cada uno"
+answer = "Los cuatro conservan el tamaño con el que **empezó** el arrastre y redondean solo lo que dibujan."
+
+[sources.used]
+one = "Usó {count} fuente"
+other = "Usó {count} fuentes"
+
+[plan]
+copy = "Copiar el plan"
+title = "Plan"
+words = "Encontrar dónde se pierde el tamaño, corregirlo ahí y cubrirlo con una prueba."
+done = "{done} de {of} hechos"
+search = "Buscar la causa"
+read = "Leer el código de cambio de tamaño"
+fix = "Corregir dónde redondea"
+build = "Compilar el editor"
+test = "Ejecutar las pruebas"
+
+[tasks]
+find = "Encontrar la pérdida"
+find_step = "El tamaño se redondea en cada paso"
+change = "Cambiar el redimensionado"
+change_step = "Partir del tamaño con el que empezó el arrastre"
+cover = "Cubrirlo con una prueba"
+cover_step = "Arrastrar 40 px y leer el tamaño"
+
+[todos]
+guide = "Actualizar la guía"
+guide_detail = "La página de los controladores muestra el código anterior."
+release = "Escribir la nota de versión"
+release_detail = "Una línea, en “Corregido”."
+report = "Reproducir el informe"
+report_detail = "Un marco de 100 px acaba en 97 px."
+
+[todos.left]
+one = "{count} pendiente"
+other = "{count} pendientes"
+
+[todos.completed]
+one = "{count} completada"
+other = "{count} completadas"
+
+[files]
+open = "Ver qué cambió"
+copy_path = "Copiar ruta"
+label = "Archivos cambiados"
+added = "Añadido"
+edited = "Editado"
+removed = "Eliminado"
+diff = "Qué cambió"
+
+[work]
+progress = "Progreso"
+title = "Corregir marcos que se desplazan"
+stop = "Detener"
+again = "Ejecutar de nuevo"
+stopped = "Detenido"
+asked = "Los marcos se desplazan al cambiarles el tamaño. Averigua por qué, corrígelo y ejecuta las pruebas."
+thought = "El informe dice que la pérdida crece con la longitud del arrastre, así que algo se acumula. Buscaré un tamaño que se redondea y luego se vuelve a usar."
+answer = "Los marcos ya no se desplazan: el tamaño parte de donde **empezó** el arrastre. Una prueba sigue fallando, con un marco dibujado a medio píxel, y la compilación no pudo escribir su archivo."
+
+[chat]
+you = "Tú"
+mira = "Mira Okafor"
+tomas = "Tomás Rivera"
+rooms = "Conversaciones"
+channels = "Canales"
+people = "Personas"
+poster = "Cartel de la feria de verano"
+library = "Biblioteca compartida"
+online = "En línea"
+messages = "Mensajes"
+earlier = "Cargar mensajes anteriores"
+today = "Hoy"
+new = "Mensajes nuevos"
+latest = "Ir a lo último"
+write = "Mensaje nuevo"
+message = "Mensaje"
+placeholder = "Escribe al canal"
+end_answer = "Cancelar respuesta"
+send = "Enviar"
+typing = "{name} está escribiendo…"
+like = "Me gusta"
+answer = "Responder"
+sending = "Enviando…"
+not_sent = "No enviado"
+try_again = "Reintentar"
+kickoff = "¿Quién lleva el cartel esta semana?"
+kickoff_answer = "Mira. Yo lo reviso el jueves."
+draft = "El segundo borrador del cartel está en el archivo. La fecha pasó debajo del título."
+draft_size = "Es A2, con 3 mm de sangrado."
+bigger = "¿La fecha puede ser más grande? No la leía desde el otro lado de la sala."
+agreed = "De acuerdo, el doble por lo menos."
+print_date = "La imprenta cierra el viernes a mediodía."
+will_send = "Mando el definitivo el jueves por la noche."
+reply = "Bien, me parece perfecto."
+
+[chat.likes]
+one = "{count} me gusta"
+other = "{count} me gusta"

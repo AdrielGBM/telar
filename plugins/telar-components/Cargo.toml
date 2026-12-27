@@ -42,7 +42,7 @@ pictures = ["dep:telar-dynamic"]
 [dependencies]
 telar = { workspace = true, features = ["highlight", "runtime", "svg"] }
 telar-dynamic = { workspace = true, features = ["image"], optional = true }
-telar-i18n = { version = "0.2.4", path = "../telar-i18n" }
+telar-i18n = { workspace = true }
 telar-icons = { workspace = true, optional = true }
 
 anstyle-parse = "1.0.0"

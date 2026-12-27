@@ -3,7 +3,10 @@ app_id = "com.example.telar.catalogue"
 # "auto" draws with the GPU where there is one and the CPU where there is not.
 backend = "auto"
 # Crates whose components every `.rsx` file sees without a `use`.
-prelude = ["telar_components"]
+prelude = ["telar_components", "telar_icons", "telar_markdown"]
+
+[telar.icons]
+iconify = "icons"
 
 [telar.dev.window]
 title = "catalogue"

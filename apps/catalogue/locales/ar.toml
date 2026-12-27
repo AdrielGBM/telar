@@ -1,0 +1,294 @@
+[session]
+new = "جلسة جديدة"
+start = "جلسة جديدة"
+thread = "المحادثة"
+conversations = "الجلسات"
+earlier = "تحميل الرسائل السابقة"
+latest = "الانتقال إلى الأحدث"
+jump = "الانتقال إلى رسالة"
+download = "تنزيل بصيغة Markdown"
+restore = "العودة إلى هنا"
+restore_hint = "يحذف كل الرسائل التي تلي هذه النقطة"
+empty_title = "على ماذا تعمل؟"
+empty_detail = "اسأل عن ملف، أو أرفق واحدًا."
+you = "أنت"
+agent = "الوكيل"
+
+[turn]
+files = "الملفات المرفقة"
+copy = "نسخ الرسالة"
+edit = "تعديل الرسالة"
+
+[answer]
+actions = "الإجابة"
+copy = "نسخ الإجابة"
+copied = "نُسخ"
+good = "إجابة جيدة"
+bad = "إجابة سيئة"
+retry = "إعادة المحاولة"
+versions = "نسخ الإجابة"
+previous = "النسخة السابقة"
+next = "النسخة التالية"
+version = "{shown} من {of}"
+reconnecting = "جارٍ إعادة الاتصال…"
+stopped = "أُوقف"
+refused = "لا يمكنني المساعدة في ذلك."
+failed = "انقطعت الإجابة"
+empty = "لم يكن لدى الوكيل ما يقوله."
+
+[reasoning]
+thinking = "يفكر…"
+thought = "فكَّر"
+
+[time]
+seconds = "{seconds} ث"
+
+[state]
+running = "قيد التنفيذ"
+
+[waiting]
+label = "رسائل في الانتظار"
+edit = "تعديل الرسالة المنتظرة"
+send_now = "إرسال الآن"
+remove = "حذف الرسالة المنتظرة"
+
+[waiting.count]
+one = "رسالة واحدة في الانتظار"
+two = "رسالتان في الانتظار"
+few = "{count} رسائل في الانتظار"
+many = "{count} رسالة في الانتظار"
+other = "{count} رسالة في الانتظار"
+
+[composer]
+label = "رسالة جديدة"
+message = "الرسالة"
+placeholder = "اسأل عن أي شيء"
+files = "ملفات للإرسال"
+attach = "إرفاق ملفات"
+model = "النموذج"
+effort = "الجهد"
+suggestions = "اقتراحات"
+send = "إرسال"
+stop = "إيقاف"
+
+[effort]
+quick = "سريع"
+balanced = "متوازن"
+deep = "عميق"
+
+[context]
+title = "السياق المستخدم"
+label = "{percent}% من السياق"
+detail = "{used} من {limit} رمز"
+
+[call]
+whole_output = "عرض الناتج كاملًا"
+pending = "سيشغِّل {tool}"
+arriving = "يجهِّز {tool}…"
+refused = "تعذرت قراءة مدخلات {tool}"
+running = "يشغِّل {tool}…"
+ran = "شغَّل {tool}"
+failed = "تعذر تشغيل {tool}"
+denied = "رُفض {tool}"
+expired = "انتهت المهلة: {tool}"
+allowed_elsewhere = "سُمح به على جهاز آخر: {tool}"
+stopped = "أُوقف {tool}"
+arguments = "المدخلات"
+output = "النتيجة"
+why_refused = "الحقل “lines” رقم، و“two” ليست رقمًا."
+
+[steps]
+looked = "بحث عن السبب"
+searched = "بحث عن الإطارات المنزاحة"
+read = "قرأ الشيفرة"
+code = "الشيفرة كما كانت"
+
+[steps.results]
+one = "نتيجة واحدة"
+two = "نتيجتان"
+few = "{count} نتائج"
+many = "{count} نتيجة"
+zero = "لا نتائج"
+other = "{count} نتيجة"
+
+[approval]
+publish = "نشر المكتبة؟"
+publish_detail = "سيُعرض التحديث على كل ملف يستخدمها."
+publish_tool = "publish_library"
+install = "تثبيت حزمة واحدة؟"
+install_detail = "حزمة “rounding” بحجم 14 كيلوبايت من سجل الفريق."
+install_tool = "install_package"
+delete = "حذف src/rounding.rs؟"
+delete_detail = "لم يعد أي شيء يستخدمه."
+delete_tool = "delete_file"
+allow = "السماح"
+deny = "رفض"
+
+[approval.count]
+one = "طلب واحد ينتظر ردك"
+two = "طلبان ينتظران ردك"
+few = "{count} طلبات تنتظر ردك"
+many = "{count} طلبًا ينتظر ردك"
+other = "{count} طلب ينتظر ردك"
+
+[command]
+running = "يشغِّل {command}…"
+exited = "انتهى {command} بالرمز {code}"
+stopped = "أُوقف {command}"
+output = "مخرجات الأمر"
+copy = "نسخ المخرجات"
+clear = "مسح المخرجات"
+
+[tests]
+running = "يشغِّل الاختبارات…"
+stopped = "أُوقفت الاختبارات"
+passed_of = "نجح {passed} من {of}"
+
+[tests.ran]
+one = "شغَّل اختبارًا واحدًا،"
+two = "شغَّل اختبارين،"
+few = "شغَّل {count} اختبارات،"
+many = "شغَّل {count} اختبارًا،"
+other = "شغَّل {count} اختبار،"
+
+[tests.failed]
+one = "فشل واحد"
+two = "فشل اثنان"
+few = "فشلت {count}"
+many = "فشل {count}"
+zero = "لم يفشل أي منها"
+other = "فشل {count}"
+
+[trace]
+copy = "نسخ الخطأ"
+
+[trace.dependencies]
+one = "استدعاء واحد في التبعيات"
+two = "استدعاءان في التبعيات"
+few = "{count} استدعاءات في التبعيات"
+many = "{count} استدعاءً في التبعيات"
+other = "{count} استدعاء في التبعيات"
+
+[subagent]
+running = "يشغِّل وكيل البحث…"
+ran = "شغَّل وكيل البحث"
+stopped = "أُوقف وكيل البحث"
+task = "ابحث كيف تحافظ المحررات الأخرى على الحجم أثناء السحب."
+search = "بحث"
+read = "قراءة الصفحات"
+compared = "قارن أربعة محررات"
+checked = "تحقق من طريقة التقريب في كل منها"
+answer = "تحتفظ الأربعة بالحجم الذي **بدأ** به السحب، ولا تقرِّب إلا ما ترسمه."
+
+[sources.used]
+one = "استخدم مصدرًا واحدًا"
+two = "استخدم مصدرين"
+few = "استخدم {count} مصادر"
+many = "استخدم {count} مصدرًا"
+other = "استخدم {count} مصدر"
+
+[plan]
+copy = "نسخ الخطة"
+title = "الخطة"
+words = "إيجاد موضع فقدان الحجم وإصلاحه وتغطيته باختبار."
+done = "أُنجز {done} من {of}"
+search = "البحث عن السبب"
+read = "قراءة شيفرة تغيير الحجم"
+fix = "إصلاح موضع التقريب"
+build = "بناء المحرر"
+test = "تشغيل الاختبارات"
+
+[tasks]
+find = "إيجاد الفرق"
+find_step = "يُقرَّب الحجم في كل خطوة"
+change = "تعديل تغيير الحجم"
+change_step = "البدء من الحجم الذي بدأ به السحب"
+cover = "تغطيته باختبار"
+cover_step = "السحب 40 بكسلًا وقراءة الحجم"
+
+[todos]
+guide = "تحديث الدليل"
+guide_detail = "صفحة المقابض تعرض الشيفرة القديمة."
+release = "كتابة ملاحظة الإصدار"
+release_detail = "سطر واحد تحت “إصلاحات”."
+report = "إعادة إنتاج البلاغ"
+report_detail = "إطار بعرض 100 بكسل ينتهي عند 97."
+
+[todos.left]
+one = "مهمة واحدة متبقية"
+two = "مهمتان متبقيتان"
+few = "{count} مهام متبقية"
+many = "{count} مهمة متبقية"
+zero = "لا مهام متبقية"
+other = "{count} مهمة متبقية"
+
+[todos.completed]
+one = "اكتملت مهمة واحدة"
+two = "اكتملت مهمتان"
+few = "اكتملت {count} مهام"
+many = "اكتملت {count} مهمة"
+zero = "لم يكتمل شيء"
+other = "اكتملت {count} مهمة"
+
+[files]
+open = "عرض ما تغيَّر"
+copy_path = "نسخ المسار"
+label = "الملفات المتغيرة"
+added = "مضاف"
+edited = "معدَّل"
+removed = "محذوف"
+diff = "ما تغيَّر"
+
+[work]
+progress = "التقدم"
+title = "إصلاح الإطارات المنزاحة"
+stop = "إيقاف"
+again = "التشغيل من جديد"
+stopped = "أُوقف"
+asked = "تنزاح الإطارات وأنا أغيِّر حجمها. اعرف السبب وأصلحه وشغِّل الاختبارات."
+thought = "يقول البلاغ إن الفرق يزداد مع طول السحب، أي أن شيئًا يتراكم. سأبحث عن حجم يُقرَّب ثم يُستخدم من جديد."
+answer = "لم تعد الإطارات تنزاح: يُحسب الحجم الآن من حيث **بدأ** السحب. لا يزال اختبار واحد يفشل مع إطار مرسوم عند نصف بكسل، ولم يتمكن البناء من كتابة ملفه."
+
+[chat]
+you = "أنت"
+mira = "ميرا أوكافور"
+tomas = "توماس ريفيرا"
+rooms = "المحادثات"
+channels = "القنوات"
+people = "الأشخاص"
+poster = "ملصق معرض الصيف"
+library = "المكتبة المشتركة"
+online = "متصل"
+messages = "الرسائل"
+earlier = "تحميل الرسائل السابقة"
+today = "اليوم"
+new = "رسائل جديدة"
+latest = "الانتقال إلى الأحدث"
+write = "رسالة جديدة"
+message = "الرسالة"
+placeholder = "اكتب إلى القناة"
+end_answer = "إلغاء الرد"
+send = "إرسال"
+typing = "{name} يكتب الآن…"
+like = "إعجاب"
+answer = "رد"
+sending = "جارٍ الإرسال…"
+not_sent = "لم تُرسل"
+try_again = "إعادة المحاولة"
+kickoff = "من يعمل على الملصق هذا الأسبوع؟"
+kickoff_answer = "ميرا. سأراجعه يوم الخميس."
+draft = "المسودة الثانية للملصق في الملف. انتقل التاريخ إلى أسفل العنوان."
+draft_size = "مقاسه A2 مع هامش قص 3 مم."
+bigger = "هل يمكن تكبير التاريخ؟ لم أتمكن من قراءته من آخر الغرفة."
+agreed = "أوافق، ضعف الحجم على الأقل."
+print_date = "تغلق المطبعة ظهر الجمعة."
+will_send = "سأرسل النسخة النهائية ليلة الخميس."
+reply = "جيد، هذا يناسبني."
+
+[chat.likes]
+one = "إعجاب واحد"
+two = "إعجابان"
+few = "{count} إعجابات"
+many = "{count} إعجابًا"
+zero = "لا إعجابات"
+other = "{count} إعجاب"
