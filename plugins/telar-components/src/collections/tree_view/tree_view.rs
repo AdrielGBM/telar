@@ -12,8 +12,9 @@ use telar::{
     Accessible, AlignItems, Border, BorderRadius, BoxText, ChildSlot, Children, Clip, ClippedItem,
     ConsumedKeys, Container, Declared, Direction, DropPlace, FocusRing, Handler, JustifyContent,
     Key, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, PressedBy,
-    Props, Reactive, ReadSignal, Rect, RectStyle, Region, RwSignal, ShapeStyle, StyledContainer,
-    Template, Text, TextLength, TextWrap, Toggled, Tone, Transform, box_item, detached, effect,
+    Props, Reactive, ReadSignal, Rect, RectStyle, Region, RwSignal, ShapeStyle, Sought,
+    StyledContainer, Template, Text, TextLength, TextWrap, Toggled, Tone, Transform, batch,
+    box_item, detached, effect,
     focus::{self, ReachedBy, Role, SetPosition},
     fragment_positional, layout_signal, memo, owner_in_force, owner_is_alive, signal, spawn_future,
     use_direction_at, with_owner,
@@ -21,6 +22,7 @@ use telar::{
 
 use super::tree_drag::{Dragging, TreeDrag, TreeRows};
 use crate::EmptyContent;
+use crate::collections::rows_handle::RowsHandle;
 use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::feedback::spinner::spinner::{SpinnerProps, spinner};
 use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused_rect};
@@ -30,7 +32,9 @@ use crate::shared::collection::{
 };
 use crate::shared::disclosure_chevron::open_mark_or;
 use crate::shared::row_cells::{ActionColumns, CellRows, action_cells, corner_keys};
-use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_wash, with_empty_state};
+use crate::shared::rows::{
+    Line, Overscan, RowKey, RowPlaces, RowState, row_wash, with_empty_state,
+};
 use crate::shared::selection::{Gesture, RowSelection, Selection, every_key};
 use crate::strings;
 use telar::{Binding, ControlSize};
@@ -262,9 +266,12 @@ impl<K: RowKey> TreeLoader<K> {
             let id = node.id.clone();
             let loaded = Rc::clone(&loaded);
             let children = fetch(node);
+            // One change: between the two, the branch would be neither loading nor hold what was loaded.
             let settle = move |outcome: Result<Vec<TreeNode<K>>, E>| {
-                asked.tell(outcome.as_deref().ok());
-                loaded(id, outcome);
+                batch(|| {
+                    asked.tell(outcome.as_deref().ok());
+                    loaded(id, outcome);
+                });
             };
             let start = || spawn_future(children, settle);
             match owner {
@@ -341,6 +348,9 @@ pub struct TreeViewProps<K: RowKey> {
     /// A control the caller acts on a row's node with, built for each row on screen from that row's node and set at the row's end: a "Show" toggle, a remove button. A tree handed one is a tree grid, each row a row of its node's cell and its action's, and stays the one Tab stop: the arrows reach the action, which a reader hears by its own name and Enter or Space presses. It brings its own name, behavior and pointer target, the whole of its cell pressing it; a press on it neither chooses the row nor moves the cursor. Not handed (the default), a row holds none.
     #[props(default)]
     pub action: Template<TreeNode<K>>,
+    /// What the application brings a node into view with, by its key, moving neither the focus nor the selection: the branches it is under open for it, and one still loading is waited for. See [`RowsHandle`]. `None` (the default) leaves the view to the person and the keyboard.
+    #[props(some, default)]
+    pub handle: Option<RowsHandle<K>>,
     /// How the rows take part in a [`DragSession`](telar::DragSession): carried between siblings and into branches, and taking payloads from any other widget of the session. `None` (the default) drags nothing and takes nothing.
     #[props(some, default)]
     pub drag: Option<TreeDrag<K>>,
@@ -375,6 +385,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         row,
         action,
         open_mark,
+        handle,
         drag,
         wrap,
         label,
@@ -410,11 +421,19 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         }
     });
     let row_height = TreeViewTokens::current().row_height(size);
+    let loading = signal(HashSet::new());
+    let reach = Reach {
+        nodes,
+        shown,
+        expanded,
+        loading,
+    };
 
     let menu = telar::use_membership::<ContextMenuContext>();
     let mut made: Option<Rc<Tree<K>>> = None;
     let scroll = LayoutScrollArea::new_with(fill(), |viewport| {
         let places = RowPlaces::new(viewport, size, row_height, wrap).unfolding();
+        places.led_by(handle, move |id| reach.sought(id));
         let drag = drag.map(|drag| {
             drag.bind(TreeRows {
                 shown,
@@ -438,7 +457,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             columns,
             expanded,
             checks,
-            loading: signal(HashSet::new()),
+            loading,
             load,
             on_context,
             menu,
@@ -475,7 +494,7 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             }
         };
         let rows = tree.state.places().clone().list(
-            OVERSCAN,
+            Overscan::Rows(OVERSCAN),
             source,
             |row: &Rc<Row<K>>| row.node.id.clone(),
             |_| None,
@@ -554,6 +573,52 @@ impl<K> PartialEq for Nodes<K> {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)
     }
+}
+
+/// What a node is found in: the tree as given, the rows its open branches show, and the branches whose nodes are on their way.
+struct Reach<K: RowKey> {
+    nodes: Memo<Nodes<K>>,
+    shown: Memo<ShownRows<K>>,
+    expanded: Binding<HashSet<K>>,
+    loading: RwSignal<HashSet<K>>,
+}
+
+impl<K: RowKey> Reach<K> {
+    /// The node `id`: its row, or the branches to open for it to have one.
+    fn sought(&self, id: &K) -> Sought<K> {
+        if self.shown.with(|rows| rows.position(id).is_some()) {
+            return Sought::Row(id.clone());
+        }
+        let mut above = Vec::new();
+        if self
+            .nodes
+            .with(|nodes| branches_over(&nodes.0, id, &mut above))
+        {
+            let expanded = self.expanded;
+            return Sought::Shut(Rc::new(move || {
+                expanded.update(|open| open.extend(above.iter().cloned()));
+            }));
+        }
+        match self.loading.with(HashSet::is_empty) {
+            true => Sought::Gone,
+            false => Sought::Coming,
+        }
+    }
+}
+
+/// Whether the node `id` is among `nodes` or under them, `above` then holding every branch it is under, outermost first.
+fn branches_over<K: RowKey>(nodes: &[TreeNode<K>], id: &K, above: &mut Vec<K>) -> bool {
+    nodes.iter().any(|node| {
+        if node.id == *id {
+            return true;
+        }
+        above.push(node.id.clone());
+        let holds = branches_over(node.child_nodes(), id, above);
+        if !holds {
+            above.pop();
+        }
+        holds
+    })
 }
 
 /// One row the open branches show.

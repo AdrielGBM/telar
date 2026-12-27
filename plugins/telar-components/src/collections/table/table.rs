@@ -10,13 +10,14 @@ use telar::{
     Accessible, Align, AlignItems, Border, BorderRadius, Clip, ClippedItem, ConsumedKeys,
     Container, Direction, Handler, JustifyContent, Key, KeyNav, KeyNavMove, LayoutError,
     LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, PressedBy, Props, Reactive,
-    ReactiveList, ReadSignal, Rect, RectStyle, Region, RwSignal, ScrollbarStyle, ShapeStyle, Size,
-    SortDirection, StyledContainer, Text, TextAlign, TextWrap, Tone, box_item, children,
+    ReadSignal, Rect, RectStyle, Region, RwSignal, ScrollbarStyle, ShapeStyle, Size, SortDirection,
+    Sought, StyledContainer, Text, TextAlign, TextWrap, Tone, box_item, children,
     focus::{self, Role, SetPosition},
     layout_signal, memo, signal, untrack, use_direction_at,
 };
 
 use crate::EmptyContent;
+use crate::collections::rows_handle::RowsHandle;
 use crate::collections::table::content::{
     ColumnDecl, ColumnWidth, Declared, SortKey, TableContent, TableLine,
 };
@@ -25,7 +26,9 @@ use crate::layout::resizable::resize_handle::{
 };
 use crate::shared::collection::{Collection, CollectionState, GridCell, KeyboardOn};
 use crate::shared::row_cells::corner_keys;
-use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_wash, with_empty_state};
+use crate::shared::rows::{
+    Line, Overscan, RowKey, RowPlaces, RowState, row_wash, with_empty_state,
+};
 use crate::shared::selection::{Gesture, RowSelection, Selection, every_key};
 use crate::{shared, strings};
 use telar::{Binding, ControlSize};
@@ -109,6 +112,9 @@ pub struct TableProps<K: RowKey> {
     /// Fired with the key of a row acted on: Enter on one of its cells, or a second press on it soon after a first, each choosing it alone. Makes the table a grid. The header is never activated: Enter or a press there sorts.
     #[props(some, default)]
     pub on_activate: Option<Handler<fn(K)>>,
+    /// What the application brings a row into view with, by its key, built or not, moving neither the focus nor the selection: see [`RowsHandle`]. `None` (the default) leaves the view to the person and the keyboard.
+    #[props(some, default)]
+    pub handle: Option<RowsHandle<K>>,
     /// What a reader calls the table: "Assets", "Version history".
     #[props(into)]
     pub label: Reactive<String>,
@@ -160,6 +166,7 @@ struct Setup<K: RowKey> {
     sort_rows: bool,
     widths: Binding<ColumnWidths>,
     grid: Option<Walked<K>>,
+    handle: Option<RowsHandle<K>>,
     label: Reactive<String>,
     empty: EmptyContent,
 }
@@ -179,6 +186,7 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
         selection,
         on_change,
         on_activate,
+        handle,
         label,
         empty,
     } = props;
@@ -205,6 +213,7 @@ pub fn table<K: RowKey>(props: TableProps<K>) -> Result<Box<dyn LayoutItem>, Lay
                 on_activate,
             }
         }),
+        handle,
         label,
         empty,
     });
@@ -270,6 +279,12 @@ fn built<K: RowKey>(
             row_height,
         });
         made = Some(table.clone());
+        table.places.led_by(setup.handle, move |key: &K| {
+            ordered.with(|rows| match rows.position(key) {
+                Some(at) => Sought::Row(rows[at].built_under()),
+                None => Sought::Gone,
+            })
+        });
         let header = header_row(&table)?;
         let body = match table.grid.is_some() {
             true => grid_body(&table)?,
@@ -1009,7 +1024,7 @@ fn grid_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, Lay
     let body = {
         let table = table.clone();
         table.places.clone().list(
-            OVERSCAN,
+            Overscan::Rows(OVERSCAN),
             source,
             |row: &Rc<TableLine<K>>| row.built_under(),
             |_| None,
@@ -1077,11 +1092,13 @@ fn grid_row<K: RowKey>(
 /// The rows of a table: every one of them built, each saying where it stands among them as they are ordered now.
 fn table_body<K: RowKey>(table: &Rc<Table<K>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let (rows, table) = (table.rows, table.clone());
-    let body = ReactiveList::new(
-        LayoutStyle::column(),
+    let body = table.places.clone().list(
+        Overscan::All,
         move || rows.with(|rows| rows.to_vec()),
         |row: &Rc<TableLine<K>>| row.built_under(),
+        |_| None,
         move |row| table_row_built(&table, &row.peek()),
+        || None,
     )?;
     Ok(box_item(body))
 }

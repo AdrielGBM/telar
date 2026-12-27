@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use geometry_core::Rect;
 use layout_core::NodeId;
-use reactive_core::{after_settle, batch, effect};
+use reactive_core::{after_settle, batch, effect, untrack};
 
 use super::{Keys, Rows};
 use crate::context::layout_signal;
@@ -37,16 +37,38 @@ enum Edge {
     End,
 }
 
-/// The row a list is asked to go to, by the key it is hashed to or by its place among the rows once every write made with the asking has landed.
-#[derive(Clone, Copy)]
+/// What stands now for a row [sought](super::VirtualRows::go_to_sought) in what the list shows.
+pub enum Sought<K> {
+    /// The row keyed so, which is gone to.
+    Row(K),
+    /// A row held where the list does not show it, inside something shut: run once, this has the list show it, and one still not shown after that is let go of.
+    Shut(Rc<dyn Fn()>),
+    /// No row yet, but one that may still arrive, among rows being loaded: it is waited for.
+    Coming,
+    /// No row, now or on its way: it is let go of.
+    Gone,
+}
+
+/// The row a list is asked to go to, by the key it is hashed to, by its place among the rows once every write made with the asking has landed, or as whoever lists the rows finds it.
+#[derive(Clone)]
 pub(super) enum Asked {
     Key(u64),
     Index(usize),
+    Sought(Rc<dyn Fn() -> Sought<u64>>),
+}
+
+/// Where the row being gone to stands among the rows.
+enum Place {
+    At(usize),
+    Awaited,
+    Lost,
 }
 
 /// The row the view is on its way to.
 pub(super) struct Going {
-    row: Cell<Asked>,
+    row: RefCell<Asked>,
+    /// Whether what the row was shut in has been opened for it.
+    opened: Cell<bool>,
     align: RowAlign,
     margin: f32,
     legs: RefCell<Vec<Rc<Leg>>>,
@@ -122,7 +144,8 @@ impl Room {
 impl Going {
     fn new(row: Asked, align: RowAlign, margin: f32) -> Self {
         Self {
-            row: Cell::new(row),
+            row: RefCell::new(row),
+            opened: Cell::new(false),
             align,
             margin,
             legs: RefCell::default(),
@@ -130,14 +153,40 @@ impl Going {
     }
 
     /// Where the row stands among `keys`, known by its key from the first time it is asked on.
-    fn place(&self, keys: &Keys) -> Option<usize> {
-        match self.row.get() {
-            Asked::Key(key) => keys.place(key),
+    fn place(&self, keys: &RefCell<Rc<Keys>>) -> Place {
+        let of = |key: u64| {
+            let at = keys.borrow().place(key);
+            at.map_or(Place::Lost, Place::At)
+        };
+        let row = self.row.borrow().clone();
+        match row {
+            Asked::Key(key) => of(key),
             Asked::Index(at) => {
-                self.row.set(Asked::Key(*keys.order().get(at)?));
-                Some(at)
+                let Some(key) = keys.borrow().order().get(at).copied() else {
+                    return Place::Lost;
+                };
+                *self.row.borrow_mut() = Asked::Key(key);
+                Place::At(at)
             }
+            Asked::Sought(seek) => match untrack(|| seek()) {
+                Sought::Row(key) => of(key),
+                Sought::Shut(open) if !self.opened.replace(true) => {
+                    batch(|| open());
+                    self.place(keys)
+                }
+                Sought::Coming => Place::Awaited,
+                Sought::Shut(_) | Sought::Gone => Place::Lost,
+            },
         }
+    }
+
+    /// Reads what the row is sought in, so whoever is on its way there runs again as that changes.
+    fn follow(&self) {
+        let seek = match &*self.row.borrow() {
+            Asked::Sought(seek) => Rc::clone(seek),
+            Asked::Key(_) | Asked::Index(_) => return,
+        };
+        seek();
     }
 
     fn leg(&self, viewport: &ScrollViewport) -> Option<Rc<Leg>> {
@@ -184,11 +233,11 @@ impl Going {
 
 impl Rows {
     /// Whether the list has the row `row` names.
-    pub(super) fn has(&self, row: Asked) -> bool {
-        let keys = self.keys.borrow();
+    pub(super) fn has(&self, row: &Asked) -> bool {
         match row {
-            Asked::Key(key) => keys.holds(key),
-            Asked::Index(at) => at < keys.order().len(),
+            Asked::Key(key) => self.keys.borrow().holds(*key),
+            Asked::Index(at) => *at < self.keys.borrow().order().len(),
+            Asked::Sought(seek) => !matches!(untrack(|| seek()), Sought::Gone),
         }
     }
 
@@ -208,9 +257,10 @@ impl Rows {
         let rows = Rc::clone(self);
         let laid = layout_signal(list);
         effect(move || {
-            if rows.going.with(Option::is_none) {
+            let Some(going) = rows.going.get() else {
                 return;
-            }
+            };
+            going.follow();
             rows.revision.get();
             rows.origin.get();
             if let Some(laid) = laid {
@@ -249,9 +299,6 @@ impl Rows {
 
     /// Brings the row where it was asked for, in the list's own scroll and in every one around that, answering whether there is still something to wait for: a view not laid out yet, or a row not measured among those the view shows.
     fn go_on(&self, going: &Going) -> bool {
-        let Some(at) = going.place(&self.keys.borrow()) else {
-            return false;
-        };
         if !self.scrolls().all(|viewport| going.holds(&viewport)) {
             return false;
         }
@@ -261,6 +308,11 @@ impl Rows {
         });
         let Some(scrolls) = placed.collect::<Option<Vec<_>>>() else {
             return true;
+        };
+        let at = match going.place(&self.keys) {
+            Place::At(at) => at,
+            Place::Awaited => return true,
+            Place::Lost => return false,
         };
         let growth = self.growth();
         batch(|| self.bring(going, at, &scrolls, growth));

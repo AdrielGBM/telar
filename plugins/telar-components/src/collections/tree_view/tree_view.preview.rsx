@@ -5,7 +5,7 @@ use std::rc::Rc;
 use crate::previews::sample::expect_names;
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::{Play, PlayResult, Query, by_role};
-use telar::{ConsumedKeys, DragSession, Key, NamedKey, Role, Toggled};
+use telar::{ConsumedKeys, DragSession, Key, NamedKey, Role, RowAlign, Toggled};
 
 /// The layers of the file open in the editor, a frame's groups holding what is drawn in them.
 fn layers() -> Vec<TreeNode<&'static str>> {
@@ -23,6 +23,11 @@ fn layers() -> Vec<TreeNode<&'static str>> {
         ]),
         TreeNode::new("background", "Background"),
     ]
+}
+
+/// What the button beside the tree goes to its layers with.
+fn going() -> RowsHandle<&'static str> {
+    RowsHandle::new()
 }
 
 /// The layers whose names run longer than a row is wide.
@@ -343,6 +348,22 @@ canvas.expect_busy(team.clone(), false)?;
 canvas.expect_expanded(team, true)?;
 canvas.expect(by_role(Role::TreeItem).named("Colors"))?;
 canvas.expect_described(by_role(Role::TreeItem).named("Icons"), "48")?;
+canvas.expect_accessible()?;
+
+[preview "Go to a node" args(layer:going()) matrix:themes]
+col gap:8 align:start
+    button label:"Show the logo" size:small variant:outline on_press:(move |_| layer.go_to(&"logo", RowAlign::Center, 0.0))
+    tree_view items:(layers()) handle:layer label:"Layers" width:260 height:120
+
+[play]
+let logo = by_role(Role::TreeItem).named("Logo");
+let show = by_role(Role::Button).named("Show the logo");
+canvas.expect_absent(logo.clone())?;
+canvas.click(show.clone())?;
+canvas.expect(logo.clone())?;
+canvas.expect_expanded(by_role(Role::TreeItem).named("Header"), true)?;
+canvas.expect_toggled(logo, false)?;
+canvas.expect_focused(show)?;
 canvas.expect_accessible()?;
 
 [preview "Row template" matrix:themes]

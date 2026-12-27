@@ -428,7 +428,7 @@ pub use ui_core::{
     PointerButtons, Presence, Press, PressAway, PressedBy, ReactiveList, Rectangle, Region,
     RelayoutHook, RenderNode, RovingAxis, RovingGroup, RowAlign, RowGroup, RowItem, RowWindow,
     RunMotion, ScaffoldPlace, ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle,
-    Scrub, Selectable, Side, Snap, SnapFling, SnapRest, StyledContainer, SurfaceFade,
+    Scrub, Selectable, Side, Snap, SnapFling, SnapRest, Sought, StyledContainer, SurfaceFade,
     SurfaceTransition, TabKey, Template, Text, TextRun, TransformOrigin, Transition, Underline,
     VirtualList, VirtualRows, WindowRoot, anchor_rect, animate_layout, apply_move, box_item,
     box_transform, box_transform_about, chord_pressed, close_overlay, compute_layout, confirm_top,

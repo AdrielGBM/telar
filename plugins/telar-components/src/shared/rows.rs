@@ -2,12 +2,15 @@
 
 use std::collections::HashMap;
 use std::hash::Hash;
+use std::rc::Rc;
 
 use telar::{
     LayoutError, LayoutItem, LayoutStyle, ReadSignal, RowAlign, RowGroup, RowItem, RunMotion,
-    RwSignal, ScrollViewport, VirtualList, VirtualRows, focus::FocusId, on_cleanup, signal,
+    RwSignal, ScrollViewport, Sought, VirtualList, VirtualRows, effect, focus::FocusId, on_cleanup,
+    signal,
 };
 
+use crate::collections::rows_handle::RowsHandle;
 use crate::shared;
 use telar::ControlSize;
 
@@ -87,6 +90,15 @@ impl<K: Clone + Eq + Hash + 'static> BuiltRows<K> {
             });
         }
     }
+}
+
+/// How far past the edges of the view a list builds its rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Overscan {
+    /// As far as this many rows of the list's row height take.
+    Rows(usize),
+    /// All of them, with the list off screen too: a table's, whose reader walks only the rows that exist.
+    All,
 }
 
 /// Where the rows of a list that builds only those on screen stand in its scroll, built or not: each at the list's row height, or, for rows that may differ, each at the height it was measured at once built and at the row height until then.
@@ -198,10 +210,10 @@ impl RowPlaces {
         }
     }
 
-    /// The list of `source`'s items, building only those on screen and `overscan` rows' height more beyond each edge, and the row `cursor` names wherever the view is, so the cursor always points a reader at a row that exists. Each run of rows `group` puts in one group is held in a box a reader hears as that group, however few of its rows are built.
+    /// The list of `source`'s items, building only those on screen and what `overscan` says beyond each edge, and the row `cursor` names wherever the view is, so the cursor always points a reader at a row that exists. Each run of rows `group` puts in one group is held in a box a reader hears as that group, however few of its rows are built.
     pub(crate) fn list<Item, Key, S, K, G, B>(
         &self,
-        overscan: usize,
+        overscan: Overscan,
         source: S,
         key: K,
         group: G,
@@ -217,13 +229,24 @@ impl RowPlaces {
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         let rows = self.rows.rekeyed();
-        rows.keep_built(move || cursor().into_iter().collect());
+        let (source, key) = (Rc::new(source), Rc::new(key));
+        let beyond = match overscan {
+            Overscan::Rows(beyond) => {
+                rows.keep_built(move || cursor().into_iter().collect());
+                beyond as f32 * self.row_height
+            }
+            Overscan::All => {
+                let (source, key) = (Rc::clone(&source), Rc::clone(&key));
+                rows.keep_built(move || source().iter().map(|item| key(item)).collect());
+                0.0
+            }
+        };
         VirtualList::grouped(
             LayoutStyle::column(),
             rows,
-            overscan as f32 * self.row_height,
-            source,
-            key,
+            beyond,
+            move || source(),
+            move |item: &Item| key(item),
             group,
             self.runs,
             move |_, item| build(item),
@@ -233,6 +256,24 @@ impl RowPlaces {
     /// Scrolls the least distance down or up that brings row `index` fully into view below the header, built or not.
     pub(crate) fn show(&self, index: usize) {
         self.rows.go_to_index(index, RowAlign::Nearest, 0.0);
+    }
+
+    /// Goes to each row `handle` is asked for, wherever `seek` finds it in what the list shows its rows from.
+    pub(crate) fn led_by<K: RowKey, Key: Hash + 'static>(
+        &self,
+        handle: Option<RowsHandle<K>>,
+        seek: impl Fn(&K) -> Sought<Key> + 'static,
+    ) {
+        let Some(handle) = handle else {
+            return;
+        };
+        let (rows, seek) = (self.rows.rekeyed(), Rc::new(seek));
+        effect(move || {
+            if let Some(wanted) = handle.take() {
+                let (seek, row) = (Rc::clone(&seek), wanted.row);
+                rows.go_to_sought(move || seek(&row), wanted.align, wanted.margin);
+            }
+        });
     }
 
     /// Where Page Down (`forward`) or Page Up takes the cursor from `from` among `count` rows: on by as many rows as the view shows whole under the header, counting a row not yet built at the row height, and at least one. Going up from a row a page or less below the header reaches the header, and a list without one stops at its first row; `None` while there are no rows.

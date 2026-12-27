@@ -7,7 +7,7 @@ use telar::testing::{
 };
 use telar::{
     AccessNode, ComponentList, Delivery, DragItem, DragSession, Event, ModifiersState, PressCount,
-    relayout_if_dirty,
+    RowAlign, relayout_if_dirty,
 };
 
 use super::super::tree_drag::{TreeDrag, TreeTarget};
@@ -1084,6 +1084,7 @@ struct Loading {
     checked: RwSignal<HashSet<Arc<str>>>,
     fetches: Rc<RefCell<usize>>,
     failing: Rc<std::cell::Cell<bool>>,
+    handle: RowsHandle<Arc<str>>,
 }
 
 fn loading() -> Loading {
@@ -1092,6 +1093,7 @@ fn loading() -> Loading {
         node("about", "About"),
     ]);
     let checked = signal(HashSet::new());
+    let handle = RowsHandle::new();
     let fetches = Rc::new(RefCell::new(0));
     let failing = Rc::new(std::cell::Cell::new(false));
     let (counted, fails) = (fetches.clone(), failing.clone());
@@ -1120,6 +1122,7 @@ fn loading() -> Loading {
         props
             .items(Reactive::of(move || items.get()))
             .checked(checked)
+            .handle(handle)
             .load(load)
     });
     Loading {
@@ -1128,6 +1131,7 @@ fn loading() -> Loading {
         checked,
         fetches,
         failing,
+        handle,
     }
 }
 
@@ -1217,6 +1221,106 @@ fn a_load_that_ends_without_an_outcome_shuts_the_branch_and_a_later_open_tries_a
     loading.come_back();
     assert_eq!(*loading.fetches.borrow(), 2);
     assert_eq!(loading.tree.names(), ["Later", "A", "B", "About"]);
+}
+
+/// Whether the row `name` is on screen in a tree `height` tall.
+fn shows(tree: &Mounted, name: &str, height: f32) -> bool {
+    let rows = tree.rows();
+    let row = rows.iter().find(|row| row.name == name);
+    row.is_some_and(|row| row.rect.y >= 0.0 && row.rect.y + row.rect.height <= height + 1.0)
+}
+
+#[test]
+fn going_to_a_node_under_shut_branches_opens_them() {
+    let height = row_height() * 10.0;
+    let handle = RowsHandle::new();
+    let told = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&told);
+    let nodes = vec![node("top", "Top").with_children(forest(40, 40))];
+    let tree = Mounted::shaped(nodes, height, |props| {
+        props
+            .handle(handle)
+            .on_expanded_change(move |open| sink.borrow_mut().push(sorted(&open)))
+    });
+    handle.go_to(&Arc::from("30/20"), RowAlign::Center, 0.0);
+    telar::testing::settle_motion();
+    assert!(shows(&tree, "Node 30/20", height), "{:?}", tree.names());
+    assert_eq!(tree.open(), ["group 30", "top"]);
+    assert_eq!(*told.borrow(), [["group 30", "top"]]);
+    assert_eq!(tree.selected(), None);
+    assert_eq!(pointed(&tree), None);
+}
+
+#[test]
+fn going_to_a_node_of_a_branch_still_loading_waits_for_it() {
+    let mut loading = loading();
+    loading.items.update(|items| {
+        items.splice(
+            0..0,
+            forest(1, 0)
+                .into_iter()
+                .chain((0..60).map(|at| node(format!("before {at}"), format!("Before {at}")))),
+        );
+    });
+    loading.tree.expanded.set(set(&["later"]));
+    loading
+        .handle
+        .go_to(&Arc::from("later/b"), RowAlign::Nearest, 0.0);
+    assert!(!shows(&loading.tree, "B", 400.0));
+    loading.come_back();
+    assert!(
+        shows(&loading.tree, "B", 400.0),
+        "{:?}",
+        loading.tree.names()
+    );
+}
+
+#[test]
+fn a_node_waited_for_is_let_go_of_when_its_load_fails() {
+    let mut loading = loading();
+    loading.failing.set(true);
+    loading.tree.expanded.set(set(&["later"]));
+    loading
+        .handle
+        .go_to(&Arc::from("later/b"), RowAlign::Nearest, 0.0);
+    loading.come_back();
+    assert!(loading.tree.open().is_empty(), "the branch shut again");
+
+    loading.failing.set(false);
+    loading.items.update(|items| {
+        items.splice(
+            0..0,
+            (0..60).map(|at| node(format!("before {at}"), format!("Before {at}"))),
+        );
+    });
+    loading.tree.expanded.set(set(&["later"]));
+    relayout_if_dirty();
+    loading.come_back();
+    assert!(
+        !shows(&loading.tree, "B", 400.0),
+        "nobody asked for it again"
+    );
+}
+
+#[test]
+fn a_node_waited_for_does_not_pull_back_a_person_who_scrolls() {
+    let mut loading = loading();
+    loading.items.update(|items| {
+        items.extend((0..60).map(|at| node(format!("after {at}"), format!("After {at}"))));
+    });
+    loading.tree.expanded.set(set(&["later"]));
+    loading
+        .handle
+        .go_to(&Arc::from("later/b"), RowAlign::Nearest, 0.0);
+    relayout_if_dirty();
+    loading.tree.wheel(-600.0);
+    assert!(!shows(&loading.tree, "Later", 400.0));
+    loading.come_back();
+    assert!(
+        !shows(&loading.tree, "B", 400.0),
+        "{:?}",
+        loading.tree.names()
+    );
 }
 
 #[test]

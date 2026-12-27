@@ -362,6 +362,7 @@ Snap
 SnapFling
 SnapRest
 SortDirection
+Sought
 SourceOpener
 Span
 Stroke

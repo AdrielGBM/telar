@@ -277,7 +277,23 @@ list in a page is on screen as well. The row is held to while the rows around it
 come and go, until everything the view shows there is measured: a scroll of the reader's or the app's, another row gone to
 or the row leaving the list lets it go. It neither moves the focus nor chooses anything. Asked for before the list is laid
 out, the row is where the view opens, and one put in the list by the same handler is found by the key it is given there.
-Both answer `false` for a row the list does not have.
+Both answer `false` for a row the list does not have. A widget that lists rows of its own among its caller's, or not all of
+them at once, goes by `rows.go_to_sought(seek, align, margin)`, where `seek` answers what stands now for the row: a `Sought::Row`,
+one `Shut` in something it can open, one still `Coming`, or one `Gone`.
+
+A `list`, a `table` and a `tree_view` take the same thing by the key their rows are given, as a handle the application makes and
+asks from any handler, before they are on screen too:
+
+```rsx
+[logic]
+let files = RowsHandle::new();
+[view]
+button label:"Show the readme" on_press:(move |_| files.go_to(&readme, RowAlign::Center, 0.0))
+tree_view label:"Files" items:tree handle:files
+```
+
+A node of a tree under shut branches opens them, which `on_expanded_change` is told of, and one in a branch still loading is
+waited for, until that load fails or ends without it. A `selection` the application writes moves no view.
 
 Measuring the rows a pass built can leave room for more, so a pass that fills a view, as opening every section of
 a long text does, builds and measures them all before the frame is drawn: `relayout_if_dirty` lays the tree out

@@ -37,8 +37,8 @@ use crate::scroll_viewports::scroll_viewports_of;
 
 mod going;
 
-pub use going::RowAlign;
 use going::{Asked, Going};
+pub use going::{RowAlign, Sought};
 
 /// How far the view may stand above the list and still be read as at its top: what a document rounding its offset leaves.
 const TOP_EDGE_SLACK: f32 = 1.0;
@@ -1131,9 +1131,35 @@ impl<K> VirtualRows<K> {
         self.ask(Asked::Index(index), align, margin)
     }
 
+    /// [`go_to`](Self::go_to) for a row the list may not show yet, found by `seek` in what the list shows its rows from: read reactively until it answers a [row](Sought::Row), so one a branch hides is [shown](Sought::Shut) and one still loading is [waited for](Sought::Coming), and followed from then on under whatever key it answers. It is let go of as any row gone to is, by a scroll or by another row gone to, while it is waited for too.
+    ///
+    /// For a widget that names its rows by keys of its caller's and lists them by others, or not all of them at once. Answers `false` where `seek` finds none, now or on its way.
+    pub fn go_to_sought(
+        &self,
+        seek: impl Fn() -> Sought<K> + 'static,
+        align: RowAlign,
+        margin: f32,
+    ) -> bool
+    where
+        K: Hash,
+    {
+        let seek = Rc::new(move || match seek() {
+            Sought::Row(key) => Sought::Row(hash_key(&key)),
+            Sought::Shut(open) => Sought::Shut(open),
+            Sought::Coming => Sought::Coming,
+            Sought::Gone => Sought::Gone,
+        });
+        self.ask(Asked::Sought(seek), align, margin)
+    }
+
+    /// Whether the view is on its way to a row it was asked to go to, read reactively: until everything it shows there has been measured, or the row is let go of.
+    pub fn is_going(&self) -> bool {
+        self.rows.going.with(Option::is_some)
+    }
+
     fn ask(&self, row: Asked, align: RowAlign, margin: f32) -> bool {
-        self.rows.go(row, align, margin);
-        self.rows.has(row)
+        self.rows.go(row.clone(), align, margin);
+        self.rows.has(&row)
     }
 
     /// Keeps the rows `keys` names built wherever the view is scrolled, besides the rows on screen: what a control needs of the row it points a reader at, which has to exist for the reader to hear it, and an editor of the row it is open in. Called once for each thing that needs rows kept: every row any of them names is built, and each stops keeping its own as the owner it was made under is disposed.
@@ -1200,8 +1226,8 @@ impl<K> VirtualRows<K> {
                         move || {
                             let key = named.borrow().get(&name).copied();
                             key.map(Asked::Key).is_some_and(|row| {
-                                rows.go(row, RowAlign::Start, 0.0);
-                                rows.has(row)
+                                rows.go(row.clone(), RowAlign::Start, 0.0);
+                                rows.has(&row)
                             })
                         }
                     };

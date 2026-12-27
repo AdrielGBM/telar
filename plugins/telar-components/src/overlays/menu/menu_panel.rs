@@ -31,7 +31,7 @@ use crate::shared::declared_rows::{
 use crate::shared::dropdown::Tabbed;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverTokens, PointerTrail};
 use crate::shared::popup;
-use crate::shared::rows::{RowKey, RowPlaces, cursor_ring};
+use crate::shared::rows::{Overscan, RowKey, RowPlaces, cursor_ring};
 use crate::shared::search::{self, Searched, Searching};
 use crate::shared::selection::{RowSelection, Selection};
 use crate::shared::sheet::Presentation;
@@ -659,7 +659,7 @@ impl<K: RowKey> Menu<K> {
         };
         let (menu, built) = (self.clone(), panel.clone());
         panel.places.clone().list(
-            OVERSCAN,
+            Overscan::Rows(OVERSCAN),
             source,
             ShownRow::key,
             ShownRow::group,

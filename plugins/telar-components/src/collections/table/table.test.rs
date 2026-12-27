@@ -2228,3 +2228,36 @@ fn a_cell_drawing_a_field_keeps_what_is_typed_while_its_text_changes() {
     assert_eq!(field.value, Some(telar::Value::Text("hi".into())));
     assert!(field.focused, "the keyboard stays in the field");
 }
+
+#[test]
+fn a_table_the_page_has_scrolled_past_still_has_every_row_for_a_reader() {
+    crate::test_support::fresh_layout_runtime();
+    let page = telar::testing::scoped(|| {
+        let style = LayoutStyle::new().width(400.0).height(200.0);
+        let page = LayoutScrollArea::new_with(style, |_| {
+            let above = Container::new(LayoutStyle::new().height(2000.0).shrink(0.0), Vec::new())?;
+            let rows = many(30);
+            let files = table(
+                TableProps::props()
+                    .children(content(columns(), move || rows.clone()))
+                    .label("Files")
+                    .build(),
+            )?;
+            Ok(box_item(Container::new(
+                LayoutStyle::column(),
+                vec![box_item(above), files],
+            )?))
+        })
+        .unwrap();
+        lay_out(page.layout_node(), 400.0, 200.0);
+        ComponentList::new(box_item(page))
+    });
+    for _ in 0..2 {
+        relayout_if_dirty();
+        let _ = page.commands();
+    }
+
+    let heard = telar::inspect::snapshot(&page.commands());
+    let rows = heard.iter().filter(|node| node.role == Role::Row).count();
+    assert_eq!(rows, 31, "the header and every row");
+}

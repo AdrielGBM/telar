@@ -5,7 +5,7 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use layout_core::{AvailableSpace, LayoutStyle, NodeId};
 use platform_core::{Delivery, Event, ScrollDelta};
-use reactive_core::{RwSignal, on_cleanup, signal};
+use reactive_core::{RwSignal, effect, on_cleanup, signal};
 
 use crate::OwnedBuild;
 use crate::container::Container;
@@ -14,7 +14,7 @@ use crate::context::{
 };
 use crate::layout_item::{LayoutItem, box_item};
 use crate::scroll_area::{LayoutScrollArea, ScrollViewport};
-use crate::virtual_list::{RowAlign, VirtualList, VirtualRows};
+use crate::virtual_list::{RowAlign, Sought, VirtualList, VirtualRows};
 use ui_tree::Component;
 
 const ROW: f32 = 20.0;
@@ -486,4 +486,110 @@ fn a_list_as_tall_as_its_rows_shows_its_row_in_the_page_that_scrolls_it() {
             assert_near(list.on_surface(5_000), expected, &what);
         }
     }
+}
+
+/// Rows 9,000 and on are in a drawer the list leaves out while it is shut, and row 9,990 arrives there only once it is loaded.
+struct Drawer {
+    list: Mounted,
+    open: RwSignal<bool>,
+    loading: RwSignal<bool>,
+}
+
+const ARRIVING: u32 = 9_990;
+
+impl Drawer {
+    fn new() -> Self {
+        let list = Mounted::new((VirtualRows::measured, true), Setting::default());
+        let shown = |upto: u32| (0..upto).collect::<Vec<_>>();
+        list.ids.set(shown(9_000));
+        list.settle();
+        let (open, loading) = (signal(false), signal(false));
+        let ids = list.ids;
+        effect(move || {
+            ids.set(match (open.get(), loading.get()) {
+                (false, _) => shown(9_000),
+                (true, true) => shown(ARRIVING),
+                (true, false) => shown(COUNT),
+            });
+        });
+        Self {
+            list,
+            open,
+            loading,
+        }
+    }
+
+    fn seek(&self, row: u32) {
+        let (open, loading) = (self.open, self.loading);
+        let seek = move || match (row, open.get(), loading.get()) {
+            (COUNT.., _, _) => Sought::Gone,
+            (ARRIVING.., _, true) => Sought::Coming,
+            (9_000.., false, _) => Sought::Shut(Rc::new(move || open.set(true))),
+            _ => Sought::Row(row),
+        };
+        self.list.rows.go_to_sought(seek, RowAlign::Start, 0.0);
+        self.list.settle();
+    }
+}
+
+#[test]
+fn a_row_held_in_something_shut_is_gone_to_once_that_opens_for_it() {
+    let drawer = Drawer::new();
+    drawer.seek(9_500);
+    assert!(drawer.open.get());
+    assert_near(
+        drawer.list.on_surface(9_500),
+        (0.0, height_of(9_500, true)),
+        "opened",
+    );
+}
+
+#[test]
+fn a_row_still_loading_is_waited_for_and_one_never_coming_is_not() {
+    let drawer = Drawer::new();
+    drawer.loading.set(true);
+    drawer.open.set(true);
+    drawer.seek(9_995);
+    assert!(drawer.list.rows.is_going());
+    drawer.loading.set(false);
+    drawer.list.settle();
+    assert_near(
+        drawer.list.on_surface(9_995),
+        (0.0, height_of(9_995, true)),
+        "arrived",
+    );
+    drawer.seek(COUNT);
+    assert!(!drawer.list.rows.is_going());
+}
+
+#[test]
+fn a_reader_who_scrolls_while_a_row_is_waited_for_stays_where_they_went() {
+    let mut drawer = Drawer::new();
+    drawer.loading.set(true);
+    drawer.open.set(true);
+    drawer.seek(9_995);
+    drawer.list.turn_wheel(-300.0);
+    let there = drawer.list.viewport.peek_offset().1;
+    assert_ne!(there, 0.0);
+    drawer.loading.set(false);
+    drawer.list.settle();
+    assert_eq!(drawer.list.viewport.peek_offset().1, there);
+}
+
+#[test]
+fn something_shut_again_while_its_row_is_gone_to_is_left_shut() {
+    let drawer = Drawer::new();
+    drawer.loading.set(true);
+    let (open, loading) = (drawer.open, drawer.loading);
+    let seek = move || match (open.get(), loading.get()) {
+        (false, _) => Sought::Shut(Rc::new(move || open.set(true)) as Rc<dyn Fn()>),
+        (true, true) => Sought::Coming,
+        (true, false) => Sought::Row(ARRIVING),
+    };
+    drawer.list.rows.go_to_sought(seek, RowAlign::Start, 0.0);
+    assert!(drawer.open.get());
+    drawer.open.set(false);
+    drawer.list.settle();
+    assert!(!drawer.open.get());
+    assert!(!drawer.list.rows.is_going());
 }

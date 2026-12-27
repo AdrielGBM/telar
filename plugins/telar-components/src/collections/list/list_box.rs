@@ -9,21 +9,24 @@ use telar::{
     Accessible, AlignItems, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize,
     Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
     LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Press, Props, Reactive, ReadSignal,
-    Rect, RectStyle, Region, RowGroup, RwSignal, Span, StyledContainer, Template, Text, Tone,
-    VirtualList, box_item,
+    Rect, RectStyle, Region, RowGroup, RwSignal, Sought, Span, StyledContainer, Template, Text,
+    Tone, VirtualList, box_item,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack, use_direction_at,
 };
 
 use crate::EmptyContent;
 use crate::collections::list::list::{ItemProps, ListTokens, heading, lead_of, row_tone, tint};
+use crate::collections::rows_handle::RowsHandle;
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode, RowCell, RowPart};
-use crate::shared::declared_rows::{Row, RowCollection, RowId, RowKind, Rows, ShownRow};
+use crate::shared::declared_rows::{
+    BuiltUnder, Row, RowCollection, RowId, RowKind, Rows, ShownRow,
+};
 use crate::shared::hover::PointerTrail;
 use crate::shared::row_cells::{ActionColumns, CellRows, action_cells, corner_keys};
 use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
 use crate::shared::rows::{
-    Line, RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state,
+    Line, Overscan, RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state,
 };
 use crate::shared::selection::{Gesture, RowSelection, Selection, every_key};
 use crate::shared::trigger::TriggerMember;
@@ -60,6 +63,9 @@ pub struct ListProps<K: RowKey> {
     /// Fired with the key of a row acted on: Enter on it, or a second press on it soon after a first, each choosing it alone. A disabled row is never activated.
     #[props(some, default)]
     pub on_activate: Option<Handler<fn(K)>>,
+    /// What the application brings a row into view with, by its key, built or not, moving neither the focus nor the selection: see [`RowsHandle`]. `None` (the default) leaves the view to the person and the keyboard.
+    #[props(some, default)]
+    pub handle: Option<RowsHandle<K>>,
     /// How large the rows are drawn: their height, padding and text, and the message shown while there are none, as [`ControlSize`] works them out. What a row's `leading` and `trailing` hold is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
@@ -86,6 +92,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
         selection,
         on_change,
         on_activate,
+        handle,
         size,
         wrap,
         label,
@@ -114,6 +121,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
     let setup = Rc::new(Setup {
         selection,
         on_activate,
+        handle,
         opener,
         open_mark,
         size,
@@ -134,6 +142,7 @@ pub fn list<K: RowKey>(props: ListProps<K>) -> Result<Box<dyn LayoutItem>, Layou
 struct Setup<K: RowKey> {
     selection: Selection<K>,
     on_activate: Option<Handler<fn(K)>>,
+    handle: Option<RowsHandle<K>>,
     opener: TriggerMember,
     open_mark: Template<Reactive<bool>>,
     size: ControlSize,
@@ -206,6 +215,11 @@ fn built<K: RowKey>(
             shape,
         );
         made = Some(options.clone());
+        let shown = options.clone();
+        options
+            .state
+            .places()
+            .led_by(setup.handle, move |key| shown.sought(key));
         Ok(box_item(options.rows()?))
     })?;
     let list = made.expect("a scroll area builds its content before it returns");
@@ -377,7 +391,7 @@ impl<K: RowKey> Options<K> {
         let options = self.clone();
         let shape = self.shape;
         self.state.places().clone().list(
-            OVERSCAN,
+            Overscan::Rows(OVERSCAN),
             source,
             ShownRow::key,
             move |shown: &ShownRow<K>| match shape {
@@ -387,6 +401,15 @@ impl<K: RowKey> Options<K> {
             move |shown| options.build_row(shown),
             cursor,
         )
+    }
+
+    /// The row the caller keyed `key`, by what it is built under now.
+    fn sought(&self, key: &K) -> Sought<BuiltUnder<K>> {
+        let rows = self.shown();
+        match rows.position(&RowId::Keyed(key.clone())) {
+            Some(at) => Sought::Row(rows[at].built_under(self.state.query_text())),
+            None => Sought::Gone,
+        }
     }
 
     fn on_key(&self, key: &Key, direction: Direction) -> bool {
