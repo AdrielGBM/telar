@@ -94,7 +94,10 @@ expired = "انتهت المهلة: {tool}"
 allowed_elsewhere = "سُمح به على جهاز آخر: {tool}"
 stopped = "أُوقف {tool}"
 arguments = "المدخلات"
+arguments_of = "مدخلات {tool}"
 output = "النتيجة"
+output_of = "نتيجة {tool}"
+whole_output_of = "نتيجة {tool} كاملة"
 why_refused = "الحقل “lines” رقم، و“two” ليست رقمًا."
 
 [steps]

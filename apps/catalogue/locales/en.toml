@@ -91,7 +91,10 @@ expired = "Expired: {tool}"
 allowed_elsewhere = "Allowed on another device: {tool}"
 stopped = "Stopped {tool}"
 arguments = "Arguments"
+arguments_of = "Arguments of {tool}"
 output = "Result"
+output_of = "Result of {tool}"
+whole_output_of = "Whole result of {tool}"
 why_refused = "“lines” is a number, and “two” is not one."
 
 [steps]

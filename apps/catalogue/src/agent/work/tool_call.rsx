@@ -33,13 +33,13 @@ if $has_arguments
         activity_item slot:"trigger" label:(label()) status:($state.status())
             state_mark slot:"leading" state:($state.state())
         col gap:8 pad_start:32 pad_y:8 min_width:0
-            code_view label:t!("call.arguments") title:t!("call.arguments") code:$arguments line_numbers:false wrap
+            code_view label:t!("call.arguments_of", tool = $tool) title:t!("call.arguments") code:$arguments line_numbers:false wrap
             if $has_output
-                code_view label:t!("call.output") title:t!("call.output") code:$output line_numbers:false wrap max_height:OUTPUT_HEIGHT tone:(if went_wrong() { Tone::Danger } else { Tone::Neutral })
+                code_view label:t!("call.output_of", tool = $tool) title:t!("call.output") code:$output line_numbers:false wrap max_height:OUTPUT_HEIGHT tone:(if went_wrong() { Tone::Danger } else { Tone::Neutral })
             if $is_long
                 drawer title:(label()) side:Side::End size:large
                     button slot:"trigger" label:t!("call.whole_output") size:small variant:outline tone:ink align_self:start
-                    code_view label:t!("call.output") code:$output line_numbers:false wrap
+                    code_view label:t!("call.whole_output_of", tool = $tool) code:$output line_numbers:false wrap
 else
     activity_item label:(label()) status:($state.status())
         state_mark slot:"leading" state:($state.state())
