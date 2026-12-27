@@ -51,8 +51,6 @@ fn wheel_step(over: Rect) -> Event {
 #[test]
 #[ignore = "prints a table to compare by hand"]
 fn what_each_preview_costs() {
-    crate::theme::register_modes();
-    telar::set_theme(crate::theme::AppTheme::light());
     println!("nodes\towners\tbuilt\tscrolled\tpreview");
     for entry in crate::__telar_app_previews() {
         let owners = live_owner_count();

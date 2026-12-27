@@ -34,15 +34,11 @@ fn the_themes_matrix_spans_both_modes() {
 
 #[test]
 fn no_preview_breaks_an_accessibility_rule_that_is_an_error_in_either_mode() {
-    crate::theme::register_modes();
-    telar::set_theme(crate::theme::AppTheme::light());
+    let entries = crate::__telar_app_previews();
     let matrices = Matrices::installed();
     let mut broken = Vec::new();
-    for entry in crate::__telar_app_previews() {
-        for (id, play) in mounts(
-            &entry.locale(const { &telar::locale_tag!("en") }),
-            &matrices,
-        ) {
+    for entry in entries {
+        for (id, play) in mounts(&entry, &matrices) {
             let errors: Vec<String> = play
                 .check_a11y()
                 .at_least(Severity::Error)
@@ -83,9 +79,10 @@ fn shown_every_way(play: &mut Play, modes: &[ModeId]) {
 /// What a component makes each time something it follows changes goes the next time it does, so a screen left open all day holds what it held as it opened.
 #[test]
 fn no_preview_keeps_more_each_time_what_it_follows_changes() {
-    let modes = crate::theme::register_modes();
+    let entries = crate::__telar_app_previews();
+    let modes = Matrices::installed().modes().to_vec();
     let mut growing = Vec::new();
-    for entry in crate::__telar_app_previews() {
+    for entry in entries {
         let mut play = Play::mount(&entry)
             .unwrap_or_else(|error| panic!("`{}` does not mount: {error}", entry.id));
         let held: [_; 3] = std::array::from_fn(|_| {

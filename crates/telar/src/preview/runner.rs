@@ -14,47 +14,40 @@ use super::test_run::{TestOptions, run_previews};
 ///
 /// Returns `true` when it handled the invocation and the caller must return without starting its app.
 ///
-/// `setup` runs only on the dev path, never on the way to a normal start — a caller whose setup seeds a world that exists *for* previews must not pay for it, or change its own startup, every time the app launches. It is not optional on the dev path, because [`crate::use_theme`] panics when no theme is set: a `[preview]` reading one would otherwise fail for a reason that has nothing to do with the component under test.
-///
-/// `entries` is a closure so a normal run pays nothing to build a list it will not read. `app!` passes the crate's `telar_all_previews` followed by each `[telar.previews] include` crate's; a runner wired by hand passes whatever list it builds, usually its own `telar_all_previews`.
-pub fn dev_entry<F>(entries: F, config: AppConfig, setup: impl FnOnce()) -> bool
-where
-    F: Fn() -> Vec<PreviewEntry>,
-{
+/// `entries` runs only on the dev path, never on the way to a normal start, so it is also where the world the previews read is set up — a theme above all, since [`crate::use_theme`] panics when none is set: a `[preview]` reading one would otherwise fail for a reason that has nothing to do with the component under test. `app!` passes its setup block followed by the crate's `telar_all_previews` and each `[telar.previews] include` crate's; a runner wired by hand passes whatever it builds, usually its own setup and `telar_all_previews`.
+pub fn dev_entry(entries: impl FnOnce() -> Vec<PreviewEntry>, config: AppConfig) -> bool {
     let Some(request) = Request::asked() else {
         return false;
     };
-    setup();
+    let entries = entries();
     super::host::speak_the_app_language();
     match request {
         #[cfg(feature = "preview-headless")]
         Request::Png(out_dir) => {
-            crate::run_preview_png(entries(), config, std::path::Path::new(&out_dir))
+            crate::run_preview_png(entries, config, std::path::Path::new(&out_dir))
         }
-        Request::List(file) => list(&entries(), file.as_deref()),
-        Request::Test => try_run_test(entries(), config),
+        Request::List(file) => list(&entries, file.as_deref()),
+        Request::Test => try_run_test(entries, config),
     }
 }
 
-/// Opens the previews in `shell`, the app `cargo telar preview` shows them in, when it asked for them, and returns `true` when it did. `entries` and `setup` are [`dev_entry`]'s.
+/// Opens the previews in `shell`, the app `cargo telar preview` shows them in, when it asked for them, and returns `true` when it did. `entries` is [`dev_entry`]'s.
 ///
 /// `app!` passes the workshop's `WorkshopApp`, from the package's optional `telar-workshop` dependency, and refuses to compile a build with the preview host that lacks it. `shell` reads the preview or component to open first, if any, from [`requested_preview`](super::host::requested_preview).
 ///
 /// A page has no environment to be asked through, so a browser build answers from the build alone: one with the preview host, which only `cargo telar preview --target web` makes, shows the previews as it loads.
 #[cfg(feature = "preview")]
-pub fn show_previews<F, S, A>(entries: F, config: AppConfig, setup: impl FnOnce(), shell: S) -> bool
-where
-    F: Fn() -> Vec<PreviewEntry>,
-    S: FnOnce(Vec<PreviewEntry>) -> A,
-    A: crate::App + 'static,
-{
+pub fn show_previews<A: crate::App + 'static>(
+    entries: impl FnOnce() -> Vec<PreviewEntry>,
+    config: AppConfig,
+    shell: impl FnOnce(Vec<PreviewEntry>) -> A,
+) -> bool {
     if !cfg!(target_arch = "wasm32") && std::env::var(telar_project::protocol::PREVIEW_VAR).is_err()
     {
         return false;
     }
-    setup();
-    super::host::speak_the_app_language();
     let entries = entries();
+    super::host::speak_the_app_language();
     if let Some(duplicates) = duplicate_ids(&entries) {
         refuse(&duplicates);
     }

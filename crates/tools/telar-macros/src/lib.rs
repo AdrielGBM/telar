@@ -438,7 +438,7 @@ pub fn app(input: TokenStream) -> TokenStream {
     let is_hot_reload = flavor.is_hot();
 
     let preview_table = previews_table(&preview_const_idents);
-    let app_previews = app_previews_fn(&previews_include);
+    let app_previews = app_previews_fn(&setup, &previews_include);
     let package = std::env::var("CARGO_PKG_NAME").unwrap_or_default();
     let shell = preview_shell(
         &package,
@@ -451,7 +451,6 @@ pub fn app(input: TokenStream) -> TokenStream {
             if ::telar::dev_entry(
                 __telar_app_previews,
                 ::telar::AppConfig::from(#config).with_fonts(#declared_fonts),
-                || #setup,
             ) {
                 return;
             }
@@ -459,7 +458,6 @@ pub fn app(input: TokenStream) -> TokenStream {
                 if ::telar::preview::host::show_previews(
                     __telar_app_previews,
                     ::telar::AppConfig::from(#config).with_fonts(#declared_fonts),
-                    || #setup,
                     __telar_preview_shell,
                 ) {
                     return;
@@ -527,23 +525,25 @@ pub fn app(input: TokenStream) -> TokenStream {
 
     // Only under `telar/hot-reload`, so the host can find the entry table it drives the app through and the contract stamp it checks first.
     let hot_exports = if is_hot_reload {
+        let app = quote! {
+            #setup
+            return ::std::boxed::Box::new(#app_expr);
+        };
         let body = quote! {
             ::telar::__previews! {
                 ::telar::__preview_host! {
-                    ::telar::preview::host::speak_the_app_language();
                     return ::std::boxed::Box::new(__telar_preview_shell(__telar_app_previews()));
                 }
                 ::telar::__without_preview_host! {
-                    return ::std::boxed::Box::new(#app_expr);
+                    #app
                 }
             }
             ::telar::__without_previews! {
-                return ::std::boxed::Box::new(#app_expr);
+                #app
             }
         };
         quote! {
             ::telar::__hot_guest!(|| -> ::std::boxed::Box<dyn ::telar::App> {
-                #setup
                 #body
             });
         }
@@ -1306,15 +1306,17 @@ fn library_previews_test(fonts: TokenStream2) -> TokenStream2 {
     }
 }
 
-/// The list an application shows: its own `telar_all_previews()`, then each `[telar.previews] include` crate's, in order. A crate that defines none fails to compile on its own name.
+/// The list an application shows, in the world they read: `setup`, the app's own, and the language its text is in, installed for whoever asks for the list, whether to run them, show them or mount them in a test. Then its own `telar_all_previews()`, then each `[telar.previews] include` crate's, in order. A crate that defines none fails to compile on its own name.
 ///
 /// Each included crate is also named outside the gate, in every build: the package depends on it for these previews, and a build without them would otherwise leave the dependency unused.
-fn app_previews_fn(includes: &[Ident]) -> TokenStream2 {
+fn app_previews_fn(setup: &syn::Block, includes: &[Ident]) -> TokenStream2 {
     quote! {
         #(use ::#includes as _;)*
         ::telar::__previews! {
             #[doc(hidden)]
             fn __telar_app_previews() -> ::std::vec::Vec<::telar::preview::PreviewEntry> {
+                #setup
+                ::telar::preview::host::speak_the_app_language();
                 [telar_all_previews() #(, ::#includes::telar_all_previews())*].concat()
             }
         }

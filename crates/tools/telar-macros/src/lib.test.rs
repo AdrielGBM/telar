@@ -889,12 +889,17 @@ fn an_application_writing_library_previews_is_refused_naming_the_macro() {
 }
 
 #[test]
-fn an_application_lists_its_previews_then_each_included_crates() {
+fn an_application_sets_itself_up_and_lists_its_previews_then_each_included_crates() {
     let includes = ["telar_components", "my_plugin"]
         .map(|name| proc_macro2::Ident::new(name, proc_macro2::Span::call_site()));
-    let collected = spaced(super::app_previews_fn(&includes));
+    let collected = spaced(super::app_previews_fn(
+        &syn::parse_quote!({
+            prepare();
+        }),
+        &includes,
+    ));
     assert!(
-        collected.contains("[telar_all_previews () , :: telar_components :: telar_all_previews () , :: my_plugin :: telar_all_previews ()] . concat ()"),
+        collected.contains("{ prepare () ; } :: telar :: preview :: host :: speak_the_app_language () ; [telar_all_previews () , :: telar_components :: telar_all_previews () , :: my_plugin :: telar_all_previews ()] . concat ()"),
         "{collected}"
     );
 }
@@ -904,7 +909,12 @@ fn an_application_lists_its_previews_then_each_included_crates() {
 fn an_included_crate_is_named_outside_the_previews_gate() {
     let includes = ["telar_components", "my_plugin"]
         .map(|name| proc_macro2::Ident::new(name, proc_macro2::Span::call_site()));
-    let collected = spaced(super::app_previews_fn(&includes));
+    let collected = spaced(super::app_previews_fn(
+        &syn::parse_quote!({
+            prepare();
+        }),
+        &includes,
+    ));
     let gate = collected
         .find(":: telar :: __previews !")
         .unwrap_or_else(|| panic!("{collected}"));
