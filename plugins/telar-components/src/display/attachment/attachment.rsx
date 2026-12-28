@@ -189,62 +189,9 @@ let listed = use_membership::<AttachmentListContext>();
 let keeps_width = listed.as_ref().is_some_and(|list| list.keeps_width);
 let pressed = TriggerMember::find().opens() || props.to.is_some() || props.on_press.is_some();
 let heard = name.clone();
-let picture = Children::one(move || {
-    attachment_picture(
-        AttachmentPictureProps::props()
-            .thumbnail(thumbnail.clone())
-            .maybe_read_from(read_from.clone())
-            .icon(icon.clone())
-            .tone(tone.clone())
-            .size(size)
-            .across(across)
-            .build(),
-    )
-});
-let (media, cover) = match across {
-    true => (Children::default(), picture),
-    false => (picture, Children::default()),
-};
 let acts = props.on_remove.is_some() || props.on_retry.is_some() || props.action.is_handed();
-let action = match acts {
-    true => {
-        let (name, failed) = (name.clone(), failed.clone());
-        let (on_retry, on_remove, theirs) = (
-            props.on_retry.clone(),
-            props.on_remove.clone(),
-            props.action.clone(),
-        );
-        let disabled = props.disabled.clone();
-        Children::one(move || {
-            let mut actions = AttachmentActionsProps::props()
-                .name(name.clone())
-                .failed(failed.clone())
-                .disabled(disabled.clone())
-                .size(size)
-                .children(theirs.clone())
-                .build();
-            actions.on_retry = on_retry.clone();
-            actions.on_remove = on_remove.clone();
-            attachment_actions(actions)
-        })
-    }
-    false => Children::default(),
-};
-let body = match props.progress.clone() {
-    Some(value) => {
-        let (name, uploading) = (name.clone(), uploading.clone());
-        Children::one(move || {
-            attachment_progress(
-                AttachmentProgressProps::props()
-                    .name(name.clone())
-                    .value(value.clone())
-                    .uploading(uploading.clone())
-                    .build(),
-            )
-        })
-    }
-    None => Children::default(),
-};
+let uploads = props.progress.is_some();
+let uploaded = props.progress.unwrap_or_default();
 
 [view]
 if listed.is_some()
@@ -265,5 +212,11 @@ else
     view face
 
 [view "face"]
-card title:name title_kind:CardTitle::Plain description:described status:worked media:media cover:cover action:action children:body
+card title:name title_kind:CardTitle::Plain description:described status:worked
         to:props.to on_press:props.on_press size:size variant:props.variant style:props.style grow:1 min_width:0
+    attachment_picture slot:"cover" handed:across thumbnail:(thumbnail.clone()) read_from:(read_from.clone()) icon:(icon.clone()) tone:(tone.clone()) size:size across:true
+    attachment_picture slot:"media" handed:(!across) thumbnail:thumbnail read_from:read_from icon:icon tone:tone size:size
+    attachment_actions slot:"action" handed:acts name:(name.clone()) failed:failed disabled:props.disabled size:size
+            on_retry:props.on_retry on_remove:props.on_remove
+        children props.action
+    attachment_progress handed:uploads name:name value:uploaded uploading:uploading
