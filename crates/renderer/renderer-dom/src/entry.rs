@@ -12,7 +12,7 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
 use platform_core::{
-    ConsumedKeys, Delivery, Event, Ime, Key, KeyPosition, KeyPress, ModifiersState, NamedKey,
+    ConsumedKeys, Delivery, DocumentKey, Event, Ime, Key, KeyPress, ModifiersState, NamedKey,
     TextDeletion, TextSelection,
 };
 use renderer_core::{Autofill, Editing, LetterCase, TextKind};
@@ -880,34 +880,30 @@ fn on_key_down(event: &web_sys::Event, field: &Standing, composing: &RefCell<Com
         }
         return;
     }
-    if is_clipboard_chord(event) {
-        event.stop_propagation();
+    let (name, code) = (event.key(), event.code());
+    let reported = DocumentKey {
+        key: &name,
+        code: &code,
+        key_code: event.key_code(),
+        modifiers: ModifiersState {
+            is_shift: event.shift_key(),
+            is_ctrl: event.ctrl_key(),
+            is_alt: event.alt_key(),
+            is_meta: event.meta_key(),
+        },
+        is_alt_graph: event.get_modifier_state("AltGraph"),
+        is_repeat: event.repeat(),
+    };
+    let convention = platform_core::keyboard_convention();
+    let Some(press) = reported.press(convention) else {
         return;
-    }
+    };
     // A modifier held is a command, not a character, and commands stay the platform's.
-    if event.ctrl_key() || event.meta_key() {
-        return;
-    }
-    if event.key().chars().count() == 1 {
+    let is_command = press.modifiers.is_ctrl || press.modifiers.is_meta;
+    let is_typed = matches!(press.key, Key::Char(_) | Key::Named(NamedKey::Space));
+    if browser_edits::is_clipboard_chord(&press, convention) || (is_typed && !is_command) {
         event.stop_propagation();
     }
-}
-
-fn is_clipboard_chord(event: &web_sys::KeyboardEvent) -> bool {
-    let modifiers = ModifiersState {
-        is_shift: event.shift_key(),
-        is_ctrl: event.ctrl_key(),
-        is_alt: event.alt_key(),
-        is_meta: event.meta_key(),
-    };
-    let mut typed = event.key().chars().collect::<Vec<_>>().into_iter();
-    let (Some(letter), None) = (typed.next(), typed.next()) else {
-        return false;
-    };
-    let press = KeyPress::typed(Key::Char(letter))
-        .with_modifiers(modifiers)
-        .with_position(KeyPosition::of_dom_code(&event.code()));
-    browser_edits::is_clipboard_chord(&press, platform_core::keyboard_convention())
 }
 
 fn field_keeps_tab(event: &web_sys::KeyboardEvent) -> bool {

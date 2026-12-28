@@ -1,8 +1,7 @@
 //! Browser input, in Telar's event vocabulary.
 
 use platform_core::{
-    ChordModifiers, ConsumedKeys, Event, Key, ModifiersState, NamedKey, PointerButton,
-    PointerSource, ScrollDelta,
+    ChordModifiers, ConsumedKeys, Event, ModifiersState, PointerButton, PointerSource, ScrollDelta,
 };
 
 /// Builds a [`ModifiersState`] from the four flags a DOM event carries.
@@ -62,75 +61,6 @@ pub fn scroll_delta(event: &web_sys::WheelEvent) -> ScrollDelta {
         event.delta_y() as f32,
         event.delta_mode(),
     )
-}
-
-/// A `KeyboardEvent.key` value, as a Telar key.
-///
-/// `key` rather than `code`, because it is the character the user meant: it already accounts for the layout and the modifiers, so a French keyboard's `;` arrives as `;` and not as `Comma`.
-pub fn key_of(key: &str) -> Option<Key> {
-    let named = |k| Some(Key::Named(k));
-    match key {
-        "Enter" => named(NamedKey::Enter),
-        "Backspace" => named(NamedKey::Backspace),
-        "Escape" => named(NamedKey::Escape),
-        "Tab" => named(NamedKey::Tab),
-        "Delete" => named(NamedKey::Delete),
-        "Home" => named(NamedKey::Home),
-        "End" => named(NamedKey::End),
-        "PageUp" => named(NamedKey::PageUp),
-        "PageDown" => named(NamedKey::PageDown),
-        "ArrowUp" => named(NamedKey::ArrowUp),
-        "ArrowDown" => named(NamedKey::ArrowDown),
-        "ArrowLeft" => named(NamedKey::ArrowLeft),
-        "ArrowRight" => named(NamedKey::ArrowRight),
-        "Insert" => named(NamedKey::Insert),
-        "CapsLock" => named(NamedKey::CapsLock),
-        "ContextMenu" => named(NamedKey::ContextMenu),
-        " " => named(NamedKey::Space),
-        _ => {
-            if let Some(n) = key.strip_prefix('F').and_then(|n| n.parse::<u8>().ok()) {
-                return function_key(n);
-            }
-            // Everything else that is exactly one character is that character. A longer `key` is a name this does not map — "AltGraph", "MediaPlayPause" — and inventing a `Char` for it would type it.
-            let mut chars = key.chars();
-            match (chars.next(), chars.next()) {
-                (Some(c), None) => Some(Key::Char(c)),
-                _ => None,
-            }
-        }
-    }
-}
-
-fn function_key(n: u8) -> Option<Key> {
-    const KEYS: [NamedKey; 24] = [
-        NamedKey::F1,
-        NamedKey::F2,
-        NamedKey::F3,
-        NamedKey::F4,
-        NamedKey::F5,
-        NamedKey::F6,
-        NamedKey::F7,
-        NamedKey::F8,
-        NamedKey::F9,
-        NamedKey::F10,
-        NamedKey::F11,
-        NamedKey::F12,
-        NamedKey::F13,
-        NamedKey::F14,
-        NamedKey::F15,
-        NamedKey::F16,
-        NamedKey::F17,
-        NamedKey::F18,
-        NamedKey::F19,
-        NamedKey::F20,
-        NamedKey::F21,
-        NamedKey::F22,
-        NamedKey::F23,
-        NamedKey::F24,
-    ];
-    KEYS.get(n.checked_sub(1)? as usize)
-        .cloned()
-        .map(Key::Named)
 }
 
 /// The keys whose browser default would fight a surface that owns the keyboard for them — see `WebPlatformConfig::owns_keyboard`.

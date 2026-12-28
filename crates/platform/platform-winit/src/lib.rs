@@ -9,7 +9,7 @@ pub mod window;
 
 pub use drag_seat::DragSeat;
 pub use map::{
-    SurfaceIntent, TouchDrag, map_ime, map_key, map_modifiers, map_mouse_button, map_named_key,
-    map_window_event,
+    KeysDown, SurfaceIntent, TouchDrag, map_ime, map_key, map_modifiers, map_mouse_button,
+    map_named_key, map_window_event,
 };
 pub use window::WinitWindow;

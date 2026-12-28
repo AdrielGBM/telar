@@ -1,5 +1,5 @@
 use super::*;
-use platform_core::{Key, KeyPress, NamedKey};
+use platform_core::{Key, KeyPress, ModifiersState, NamedKey};
 use winit::keyboard::SmolStr;
 
 fn character(s: &str) -> WinitKey {
@@ -37,9 +37,9 @@ fn map_alone(event: WindowEvent) -> SurfaceIntent {
         event,
         &mut (0.0, 0.0),
         &mut 1.0,
-        &mut platform_core::ModifiersState::default(),
+        &mut ModifiersState::default(),
         &mut TouchDrag::default(),
-        &mut KeyPairing::default(),
+        &mut KeysDown::default(),
     )
 }
 
@@ -80,6 +80,25 @@ fn the_menu_key_maps() {
     );
 }
 
+/// The key left of the `1`, which some layouts write a `\` on with `AltGr`.
+fn backquote(state: ElementState, key: Key) -> KeyReport {
+    KeyReport {
+        physical: PhysicalKey::Code(KeyCode::Backquote),
+        state,
+        is_alt_graph: false,
+        key: Some(key),
+        unmodified: None,
+        is_repeat: false,
+    }
+}
+
+fn pressed_as(intent: SurfaceIntent) -> Option<KeyPress> {
+    match intent {
+        SurfaceIntent::Event(Event::KeyPressed(press)) => Some(press),
+        _ => None,
+    }
+}
+
 fn released_as(intent: SurfaceIntent) -> Option<Key> {
     match intent {
         SurfaceIntent::Event(Event::KeyReleased { key, .. }) => Some(key),
@@ -90,64 +109,34 @@ fn released_as(intent: SurfaceIntent) -> Option<Key> {
 /// `AltGr` let go before the key it modified: the layout reads the release as the key's plain level, and the release still names the `\` that went down.
 #[test]
 fn a_release_names_the_key_its_physical_press_produced() {
-    let mut keys = KeyPairing::default();
-    let backslash = PhysicalKey::Code(winit::keyboard::KeyCode::Backquote);
-    let modifiers = platform_core::ModifiersState::default();
+    let mut keys = KeysDown::default();
+    let modifiers = ModifiersState::default();
     assert!(matches!(
-        paired_key_event(
-            &mut keys,
-            backslash,
-            ElementState::Pressed,
-            Some(Key::Char('\\')),
-            None,
-            modifiers
-        ),
+        keys.report(backquote(ElementState::Pressed, Key::Char('\\')), modifiers),
         SurfaceIntent::Event(Event::KeyPressed(KeyPress {
             key: Key::Char('\\'),
             ..
         }))
     ));
-    let released = paired_key_event(
-        &mut keys,
-        backslash,
-        ElementState::Released,
-        Some(Key::Char('º')),
-        None,
-        modifiers,
-    );
+    let released = keys.report(backquote(ElementState::Released, Key::Char('º')), modifiers);
     assert_eq!(released_as(released), Some(Key::Char('\\')));
 }
 
 /// A window that loses the keyboard never hears the releases, so what it remembers as down is forgotten with it.
 #[test]
 fn losing_focus_forgets_what_was_down() {
-    let mut keys = KeyPairing::default();
-    let backslash = PhysicalKey::Code(winit::keyboard::KeyCode::Backquote);
-    let modifiers = platform_core::ModifiersState::default();
-    paired_key_event(
-        &mut keys,
-        backslash,
-        ElementState::Pressed,
-        Some(Key::Char('\\')),
-        None,
-        modifiers,
-    );
+    let mut keys = KeysDown::default();
+    let modifiers = ModifiersState::default();
+    keys.report(backquote(ElementState::Pressed, Key::Char('\\')), modifiers);
     map_window_event(
         WindowEvent::Focused(false),
         &mut (0.0, 0.0),
         &mut 1.0,
-        &mut platform_core::ModifiersState::default(),
+        &mut ModifiersState::default(),
         &mut TouchDrag::default(),
         &mut keys,
     );
-    let released = paired_key_event(
-        &mut keys,
-        backslash,
-        ElementState::Released,
-        Some(Key::Char('º')),
-        None,
-        modifiers,
-    );
+    let released = keys.report(backquote(ElementState::Released, Key::Char('º')), modifiers);
     assert_eq!(released_as(released), Some(Key::Char('º')));
 }
 
@@ -162,19 +151,17 @@ fn a_window_back_in_sight_is_owed_a_frame() {
 /// Option+T types `†` on macOS, so the logical key says nothing about which key was held; the key without modifiers is what a shortcut can match.
 #[test]
 fn a_press_carries_the_key_the_layout_makes_without_modifiers() {
-    let mut keys = KeyPairing::default();
-    let option = platform_core::ModifiersState {
+    let mut keys = KeysDown::default();
+    let option = ModifiersState {
         is_alt: true,
         ..Default::default()
     };
-    let pressed = paired_key_event(
-        &mut keys,
-        PhysicalKey::Code(winit::keyboard::KeyCode::KeyT),
-        ElementState::Pressed,
-        Some(Key::Char('†')),
-        Some(Key::Char('t')),
-        option,
-    );
+    let report = KeyReport {
+        physical: PhysicalKey::Code(KeyCode::KeyT),
+        unmodified: Some(Key::Char('t')),
+        ..backquote(ElementState::Pressed, Key::Char('†'))
+    };
+    let pressed = keys.report(report, option);
     assert!(matches!(
         pressed,
         SurfaceIntent::Event(Event::KeyPressed(KeyPress {
@@ -233,4 +220,126 @@ fn a_composition_cursor_off_its_text_is_held_to_it() {
             cursor: None
         })
     );
+}
+
+#[test]
+fn a_press_says_which_key_it_was_what_it_types_alone_and_whether_it_repeats() {
+    let mut keys = KeysDown::default();
+    let report = KeyReport {
+        physical: PhysicalKey::Code(KeyCode::KeyK),
+        unmodified: Some(Key::Char('л')),
+        is_repeat: true,
+        ..backquote(ElementState::Pressed, Key::Char('Л'))
+    };
+    let press = pressed_as(keys.report(report, ModifiersState::default())).expect("a press");
+    assert_eq!(press.key, Key::Char('Л'));
+    assert_eq!(press.unmodified, Some(Key::Char('л')));
+    assert_eq!(press.position, Some(KeyPosition::KeyK));
+    assert!(press.is_repeat && !press.is_alt_graph);
+}
+
+fn alt_graph(state: ElementState) -> KeyReport {
+    KeyReport {
+        physical: PhysicalKey::Code(KeyCode::AltRight),
+        state,
+        is_alt_graph: state == ElementState::Pressed,
+        key: None,
+        unmodified: None,
+        is_repeat: false,
+    }
+}
+
+/// The release is not always read as `AltGr`, so the key it is held with is known by where it is.
+#[test]
+fn a_key_is_typed_with_alt_graph_from_its_press_to_its_release() {
+    let mut keys = KeysDown::default();
+    let modifiers = ModifiersState::default();
+    let types = |keys: &mut KeysDown| {
+        let press = keys.report(backquote(ElementState::Pressed, Key::Char('\\')), modifiers);
+        keys.report(
+            backquote(ElementState::Released, Key::Char('\\')),
+            modifiers,
+        );
+        pressed_as(press).expect("a press").is_alt_graph
+    };
+    assert!(!types(&mut keys));
+    assert!(matches!(
+        keys.report(alt_graph(ElementState::Pressed), modifiers),
+        SurfaceIntent::Ignore
+    ));
+    assert!(types(&mut keys));
+    keys.report(alt_graph(ElementState::Released), modifiers);
+    assert!(!types(&mut keys));
+
+    keys.report(alt_graph(ElementState::Pressed), modifiers);
+    keys.clear();
+    assert!(
+        !types(&mut keys),
+        "a window that lost the keyboard holds nothing"
+    );
+}
+
+#[test]
+fn every_writing_key_has_its_position() {
+    let codes = [
+        KeyCode::Backquote,
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+        KeyCode::Digit7,
+        KeyCode::Digit8,
+        KeyCode::Digit9,
+        KeyCode::Digit0,
+        KeyCode::Minus,
+        KeyCode::Equal,
+        KeyCode::KeyQ,
+        KeyCode::KeyW,
+        KeyCode::KeyE,
+        KeyCode::KeyR,
+        KeyCode::KeyT,
+        KeyCode::KeyY,
+        KeyCode::KeyU,
+        KeyCode::KeyI,
+        KeyCode::KeyO,
+        KeyCode::KeyP,
+        KeyCode::BracketLeft,
+        KeyCode::BracketRight,
+        KeyCode::Backslash,
+        KeyCode::KeyA,
+        KeyCode::KeyS,
+        KeyCode::KeyD,
+        KeyCode::KeyF,
+        KeyCode::KeyG,
+        KeyCode::KeyH,
+        KeyCode::KeyJ,
+        KeyCode::KeyK,
+        KeyCode::KeyL,
+        KeyCode::Semicolon,
+        KeyCode::Quote,
+        KeyCode::KeyZ,
+        KeyCode::KeyX,
+        KeyCode::KeyC,
+        KeyCode::KeyV,
+        KeyCode::KeyB,
+        KeyCode::KeyN,
+        KeyCode::KeyM,
+        KeyCode::Comma,
+        KeyCode::Period,
+        KeyCode::Slash,
+    ];
+    let positions: Vec<_> = codes
+        .into_iter()
+        .filter_map(|code| position_of(PhysicalKey::Code(code)))
+        .collect();
+    assert_eq!(positions, KeyPosition::ALL);
+    for code in codes {
+        assert_eq!(
+            position_of(PhysicalKey::Code(code)),
+            KeyPosition::of_dom_code(&format!("{code:?}"))
+        );
+    }
+    assert_eq!(position_of(PhysicalKey::Code(KeyCode::Enter)), None);
 }

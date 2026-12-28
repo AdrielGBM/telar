@@ -2,8 +2,8 @@
 
 use android_activity::AndroidApp;
 use platform_core::{
-    AppAttention, Connection, Event, EventHandler, KeyPairing, LocalDay, Platform, PlatformError,
-    PointerHover, SystemPreferences, Window, WindowConfig,
+    AppAttention, Connection, Event, EventHandler, LocalDay, Platform, PlatformError, PointerHover,
+    SystemPreferences, Window, WindowConfig,
 };
 
 // `ANativeWindow_setFrameRate` is API 30+ and may live in libnativewindow.so on some OEM devices, so it is resolved at runtime to avoid a hard dlopen failure where the NDK stub does not match the runtime library.
@@ -164,11 +164,10 @@ mod choreographer {
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::PhysicalKey;
 use winit::platform::android::EventLoopBuilderExtAndroid;
 use winit::window::{WindowAttributes, WindowId};
 
-use platform_winit::{SurfaceIntent, TouchDrag, map_window_event};
+use platform_winit::{KeysDown, SurfaceIntent, TouchDrag, map_window_event};
 
 #[cfg(feature = "a11y")]
 use crate::accessibility::{AccessRequest, Accessibility};
@@ -238,7 +237,7 @@ struct AndroidRunner<H: EventHandler<AndroidWindow>> {
     modifiers: platform_core::ModifiersState,
     cursor_position: (f64, f64),
     touch: TouchDrag,
-    keys: KeyPairing<PhysicalKey>,
+    keys: KeysDown,
     app: AndroidApp,
     // The snapshot last reported to the app, so a poll only produces an event when something actually changed.
     preferences: Option<SystemPreferences>,
@@ -565,7 +564,7 @@ impl Platform for AndroidPlatform {
             modifiers: platform_core::ModifiersState::default(),
             cursor_position: (0.0, 0.0),
             touch: TouchDrag::default(),
-            keys: KeyPairing::default(),
+            keys: KeysDown::default(),
             app: self.app,
             preferences: None,
             safe_area: None,

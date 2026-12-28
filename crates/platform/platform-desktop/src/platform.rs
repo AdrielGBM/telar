@@ -4,17 +4,16 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use platform_core::{
-    AppAttention, AppId, Connection, Event, EventHandler, FullscreenMode, KeyPairing,
-    MultiSurfacePlatform, Platform, PlatformError, PointerHover, SurfaceId, SystemPreferences,
-    Termination, Window, WindowConfig, WindowPosition,
+    AppAttention, AppId, Connection, Event, EventHandler, FullscreenMode, MultiSurfacePlatform,
+    Platform, PlatformError, PointerHover, SurfaceId, SystemPreferences, Termination, Window,
+    WindowConfig, WindowPosition,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::PhysicalKey;
 use winit::window::{Fullscreen, WindowAttributes, WindowId, WindowLevel};
 
-use platform_winit::{DragSeat, SurfaceIntent, TouchDrag, WinitWindow, map_window_event};
+use platform_winit::{DragSeat, KeysDown, SurfaceIntent, TouchDrag, WinitWindow, map_window_event};
 
 use crate::attention::AttentionTracker;
 use crate::system_preferences::PreferencesTracker;
@@ -99,7 +98,7 @@ struct WinitRunner<H: EventHandler<WinitWindow>> {
     scale_factor: f64,
     modifiers: platform_core::ModifiersState,
     touch: TouchDrag,
-    keys: KeyPairing<PhysicalKey>,
+    keys: KeysDown,
     // True only on `WaitUntil` timer expiry, so keepalive redraws do not fire on every event-queue drain.
     timer_has_fired: bool,
     preferences: PreferencesTracker,
@@ -462,7 +461,7 @@ impl Platform for WinitPlatform {
             scale_factor: 1.0,
             modifiers: platform_core::ModifiersState::default(),
             touch: TouchDrag::default(),
-            keys: KeyPairing::default(),
+            keys: KeysDown::default(),
             timer_has_fired: false,
             preferences: PreferencesTracker::default(),
             attention: AttentionTracker::default(),
@@ -578,7 +577,7 @@ struct SurfaceRunner {
     scale_factor: f64,
     modifiers: platform_core::ModifiersState,
     touch: TouchDrag,
-    keys: KeyPairing<PhysicalKey>,
+    keys: KeysDown,
     pace: Option<std::time::Instant>,
     // `None` for a statically declared surface; `Some` for one opened at runtime through `request_dynamic_surface`.
     close_flag: Option<Arc<std::sync::atomic::AtomicBool>>,
@@ -760,7 +759,7 @@ impl WinitMultiRunner {
             scale_factor: 1.0,
             modifiers: platform_core::ModifiersState::default(),
             touch: TouchDrag::default(),
-            keys: KeyPairing::default(),
+            keys: KeysDown::default(),
             pace: None,
             close_flag,
             resumed: false,

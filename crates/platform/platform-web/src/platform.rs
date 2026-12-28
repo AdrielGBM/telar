@@ -5,7 +5,7 @@ use std::mem::ManuallyDrop;
 use std::time::Duration;
 
 use platform_core::{
-    Connection, Delivery, Event, EventHandler, Key, KeyPairing, KeyPosition, KeyPress, NamedKey,
+    Connection, Delivery, DocumentKey, Event, EventHandler, Key, KeyPairing, KeyPress, NamedKey,
     Platform, PlatformError, PointerSource, PressCount, Window, WindowConfig,
 };
 use wasm_bindgen::JsCast;
@@ -712,22 +712,43 @@ pub(crate) fn set_kept_keys(kept: platform_core::KeptKeys) {
 
 fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sys::KeyboardEvent) {
     let at = crate::time::event_instant(event);
-    let modifiers = map::key_modifiers(event);
-    let read = map::key_of(&event.key());
-    let code = event.code();
+    let (name, code) = (event.key(), event.code());
+    let reported = DocumentKey {
+        key: &name,
+        code: &code,
+        key_code: event.key_code(),
+        modifiers: map::key_modifiers(event),
+        is_alt_graph: event.get_modifier_state("AltGraph"),
+        is_repeat: event.repeat(),
+    };
+    let convention = crate::keyboard::keyboard_convention();
+    let modifiers = reported.modifiers(convention);
+    if reported.is_modifier() {
+        if !reported.is_repeat {
+            push([Event::ModifiersChanged { modifiers }], at);
+        }
+        return;
+    }
+    let read = reported.press(convention);
+    let typed = read.as_ref().map(|press| press.key.clone());
     // A key with no physical key behind it — an on-screen keyboard's, an input method's, one a script dispatched — has nothing to pair by, and pairing it by the empty `code` read every later one as the first.
     let paired = match code.is_empty() {
-        true => read,
+        true => typed,
         false => KEYS.with(|keys| {
             let mut keys = keys.borrow_mut();
             match pressed {
-                true => read.map(|key| keys.press(code.clone(), key)),
-                false => keys.release(&code, read),
+                true => typed.map(|key| keys.press(code.clone(), key)),
+                false => keys.release(&code, typed),
             }
         }),
     };
     let Some(key) = paired else {
         return;
+    };
+    let press = KeyPress {
+        key: key.clone(),
+        delivery,
+        ..read.unwrap_or_else(|| KeyPress::typed(key.clone()).with_modifiers(modifiers))
     };
     let tab = key == Key::Named(NamedKey::Tab);
     let leaves = owns_keyboard && tab && {
@@ -744,11 +765,6 @@ fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sy
         false => kept_by_target(event),
     };
     let keys = focused | kept.shortcuts;
-    let press = KeyPress::typed(key.clone())
-        .with_modifiers(modifiers)
-        .with_position(KeyPosition::of_dom_code(&code))
-        .with_delivery(delivery);
-    let convention = crate::keyboard::keyboard_convention();
     if !leaves && platform_core::consumes(keys, &press, convention) {
         event.prevent_default();
     }

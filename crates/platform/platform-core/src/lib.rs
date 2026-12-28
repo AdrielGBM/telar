@@ -17,6 +17,7 @@ pub mod build_report;
 pub mod chord;
 pub mod consumed_keys;
 pub mod destination;
+pub mod document_key;
 pub mod drag_drop;
 pub mod error;
 pub mod event;
@@ -68,6 +69,7 @@ pub use destination::{
     RouteAddress, Uri, UriError, UriSchemes, absolute_address_of, address_of, external, in_locale,
     page_anchor,
 };
+pub use document_key::DocumentKey;
 pub use drag_drop::{
     DragActions, DragData, DragIcon, DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData,
     MimeType, MimeTypeError, OutgoingDrag, Representation,

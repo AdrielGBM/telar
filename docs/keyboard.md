@@ -185,6 +185,20 @@ dispatched, inside an `on_key`. `KeyPress::first_match` takes several chords wit
 on one reading before the next, so a chord the key prints wins over one it only stands for.
 `telar::peek_key_press()` gives the press being dispatched itself.
 
+Not every target can tell all of it, and a press holds only what its target knows:
+
+| | desktop | Android | web | TUI |
+| --- | --- | --- | --- | --- |
+| `unmodified` | yes | no | on a Mac with Option held, for a letter | no |
+| `position` | yes | yes | yes, but for a key with no keyboard behind it, as an on-screen one's | no |
+| `is_repeat` | yes | yes | yes | from a terminal that tells key events apart; from any other, every repeat is a press |
+| `is_alt_graph` | from the key itself, where the layout has one | no | from the browser, but on a Mac, where Option is no AltGr | no |
+| a modifier alone | yes | yes | yes | no: a change shows with the next key or mouse event |
+
+Windows reports AltGr as Ctrl and Alt; where AltGr is known to be held those two are taken out of `modifiers`, and a
+Ctrl held alone with it stays. A terminal sends the character alone, so there a chord is only what the terminal
+could write: Ctrl+K on a Russian keyboard reaches the app only if the terminal sends it, and Command never does.
+
 A layout that prints an ASCII symbol where a US keyboard has a letter runs the symbol's chord there: Q's key on a
 Hebrew keyboard is `/`, and on a Greek one `;`.
 

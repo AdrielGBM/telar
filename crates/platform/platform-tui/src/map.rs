@@ -154,9 +154,10 @@ impl Mapper {
         };
         match key.kind {
             KeyEventKind::Press | KeyEventKind::Repeat => {
-                out.push(Event::KeyPressed(
-                    KeyPress::typed(mapped.clone()).with_modifiers(modifiers),
-                ));
+                out.push(Event::KeyPressed(KeyPress {
+                    is_repeat: key.kind == KeyEventKind::Repeat,
+                    ..KeyPress::typed(mapped.clone()).with_modifiers(modifiers)
+                }));
                 if self.synthesizes_releases {
                     out.push(Event::KeyReleased {
                         key: mapped,

@@ -1,11 +1,13 @@
 //! Translating winit's events into Telar's, and the input state that translation needs.
 
 use platform_core::{
-    Delivery, Event, KeyPairing, KeyPress, PointerButton, PointerSource, ScrollDelta,
+    Delivery, Event, KeyPairing, KeyPosition, KeyPress, PointerButton, PointerSource, ScrollDelta,
 };
 use winit::event::{ElementState, MouseScrollDelta, Touch, TouchPhase, WindowEvent};
 use winit::event::{Modifiers, MouseButton as WinitMouseButton};
-use winit::keyboard::{Key as WinitKey, KeyLocation, NamedKey as WinitNamedKey, PhysicalKey};
+use winit::keyboard::{
+    Key as WinitKey, KeyCode, KeyLocation, NamedKey as WinitNamedKey, PhysicalKey,
+};
 
 /// Translates a winit logical key into a [`platform_core::Key`], resolving the keypad from `location`.
 ///
@@ -194,7 +196,7 @@ pub fn map_window_event(
     scale_factor: &mut f64,
     modifiers: &mut platform_core::ModifiersState,
     touch: &mut TouchDrag,
-    keys: &mut KeyPairing<PhysicalKey>,
+    keys: &mut KeysDown,
 ) -> SurfaceIntent {
     match event {
         WindowEvent::CloseRequested => SurfaceIntent::Close(Event::WindowCloseRequested),
@@ -339,12 +341,16 @@ pub fn map_window_event(
         {
             back_on_press(event.state)
         }
-        WindowEvent::KeyboardInput { event, .. } => paired_key_event(
-            keys,
-            event.physical_key,
-            event.state,
-            crate::map_key(&event.logical_key, event.location),
-            key_without_modifiers(&event).and_then(|key| crate::map_key(&key, event.location)),
+        WindowEvent::KeyboardInput { event, .. } => keys.report(
+            KeyReport {
+                physical: event.physical_key,
+                state: event.state,
+                is_alt_graph: event.logical_key == WinitKey::Named(WinitNamedKey::AltGraph),
+                key: crate::map_key(&event.logical_key, event.location),
+                unmodified: key_without_modifiers(&event)
+                    .and_then(|key| crate::map_key(&key, event.location)),
+                is_repeat: event.repeat,
+            },
             *modifiers,
         ),
         WindowEvent::Ime(ime) => SurfaceIntent::Event(Event::Ime(map_ime(ime))),
@@ -353,28 +359,116 @@ pub fn map_window_event(
     }
 }
 
-/// A key going down or coming up, the release naming the key its press reported however the layout reads it now; see [`KeyPairing`].
-fn paired_key_event(
-    keys: &mut KeyPairing<PhysicalKey>,
+/// The keys down on a window, from one event to the next: which key each went down as, so its release names that one, and whether `AltGr` is among them, which winit leaves out of its modifiers.
+#[derive(Debug, Default)]
+pub struct KeysDown {
+    pairing: KeyPairing<PhysicalKey>,
+    alt_graph: Option<PhysicalKey>,
+}
+
+/// What winit says of a key going down or coming up, with its keys read as Telar's.
+struct KeyReport {
     physical: PhysicalKey,
     state: ElementState,
+    /// Whether the key is `AltGr` itself.
+    is_alt_graph: bool,
     key: Option<platform_core::Key>,
     unmodified: Option<platform_core::Key>,
-    modifiers: platform_core::ModifiersState,
-) -> SurfaceIntent {
-    let event = match state {
-        ElementState::Pressed => key.map(|key| {
-            Event::KeyPressed(
-                KeyPress::typed(keys.press(physical, key))
-                    .with_modifiers(modifiers)
-                    .with_unmodified(unmodified),
-            )
-        }),
-        ElementState::Released => keys
-            .release(&physical, key)
-            .map(|key| Event::KeyReleased { key, modifiers }),
+    is_repeat: bool,
+}
+
+impl KeysDown {
+    fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    fn report(
+        &mut self,
+        report: KeyReport,
+        modifiers: platform_core::ModifiersState,
+    ) -> SurfaceIntent {
+        match report.state {
+            ElementState::Pressed if report.is_alt_graph => self.alt_graph = Some(report.physical),
+            ElementState::Released if self.alt_graph == Some(report.physical) => {
+                self.alt_graph = None;
+            }
+            _ => {}
+        }
+        let event = match report.state {
+            ElementState::Pressed => report.key.map(|key| {
+                Event::KeyPressed(KeyPress {
+                    is_repeat: report.is_repeat,
+                    is_alt_graph: self.alt_graph.is_some(),
+                    ..KeyPress::typed(self.pairing.press(report.physical, key))
+                        .with_modifiers(modifiers)
+                        .with_unmodified(report.unmodified)
+                        .with_position(position_of(report.physical))
+                })
+            }),
+            ElementState::Released => self
+                .pairing
+                .release(&report.physical, report.key)
+                .map(|key| Event::KeyReleased { key, modifiers }),
+        };
+        event.map_or(SurfaceIntent::Ignore, SurfaceIntent::Event)
+    }
+}
+
+/// The position of a physical key, or `None` for one that writes nothing on a US keyboard or that winit cannot name.
+fn position_of(physical: PhysicalKey) -> Option<KeyPosition> {
+    let PhysicalKey::Code(code) = physical else {
+        return None;
     };
-    event.map_or(SurfaceIntent::Ignore, SurfaceIntent::Event)
+    Some(match code {
+        KeyCode::Backquote => KeyPosition::Backquote,
+        KeyCode::Digit1 => KeyPosition::Digit1,
+        KeyCode::Digit2 => KeyPosition::Digit2,
+        KeyCode::Digit3 => KeyPosition::Digit3,
+        KeyCode::Digit4 => KeyPosition::Digit4,
+        KeyCode::Digit5 => KeyPosition::Digit5,
+        KeyCode::Digit6 => KeyPosition::Digit6,
+        KeyCode::Digit7 => KeyPosition::Digit7,
+        KeyCode::Digit8 => KeyPosition::Digit8,
+        KeyCode::Digit9 => KeyPosition::Digit9,
+        KeyCode::Digit0 => KeyPosition::Digit0,
+        KeyCode::Minus => KeyPosition::Minus,
+        KeyCode::Equal => KeyPosition::Equal,
+        KeyCode::KeyQ => KeyPosition::KeyQ,
+        KeyCode::KeyW => KeyPosition::KeyW,
+        KeyCode::KeyE => KeyPosition::KeyE,
+        KeyCode::KeyR => KeyPosition::KeyR,
+        KeyCode::KeyT => KeyPosition::KeyT,
+        KeyCode::KeyY => KeyPosition::KeyY,
+        KeyCode::KeyU => KeyPosition::KeyU,
+        KeyCode::KeyI => KeyPosition::KeyI,
+        KeyCode::KeyO => KeyPosition::KeyO,
+        KeyCode::KeyP => KeyPosition::KeyP,
+        KeyCode::BracketLeft => KeyPosition::BracketLeft,
+        KeyCode::BracketRight => KeyPosition::BracketRight,
+        KeyCode::Backslash => KeyPosition::Backslash,
+        KeyCode::KeyA => KeyPosition::KeyA,
+        KeyCode::KeyS => KeyPosition::KeyS,
+        KeyCode::KeyD => KeyPosition::KeyD,
+        KeyCode::KeyF => KeyPosition::KeyF,
+        KeyCode::KeyG => KeyPosition::KeyG,
+        KeyCode::KeyH => KeyPosition::KeyH,
+        KeyCode::KeyJ => KeyPosition::KeyJ,
+        KeyCode::KeyK => KeyPosition::KeyK,
+        KeyCode::KeyL => KeyPosition::KeyL,
+        KeyCode::Semicolon => KeyPosition::Semicolon,
+        KeyCode::Quote => KeyPosition::Quote,
+        KeyCode::KeyZ => KeyPosition::KeyZ,
+        KeyCode::KeyX => KeyPosition::KeyX,
+        KeyCode::KeyC => KeyPosition::KeyC,
+        KeyCode::KeyV => KeyPosition::KeyV,
+        KeyCode::KeyB => KeyPosition::KeyB,
+        KeyCode::KeyN => KeyPosition::KeyN,
+        KeyCode::KeyM => KeyPosition::KeyM,
+        KeyCode::Comma => KeyPosition::Comma,
+        KeyCode::Period => KeyPosition::Period,
+        KeyCode::Slash => KeyPosition::Slash,
+        _ => return None,
+    })
 }
 
 /// The key `event` makes with no modifier applied, where winit can say.

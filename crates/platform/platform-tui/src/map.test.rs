@@ -199,3 +199,21 @@ fn a_terminal_that_loses_the_keyboard_can_still_be_seen() {
         ]
     );
 }
+
+#[test]
+fn a_key_the_terminal_repeats_says_so_and_the_first_press_does_not() {
+    let mut mapper = Mapper::new(8.0, 16.0, true);
+    let mut out = Vec::new();
+    for kind in [KeyEventKind::Press, KeyEventKind::Repeat] {
+        let key = KeyEvent::new_with_kind(KeyCode::Char('a'), KeyModifiers::NONE, kind);
+        mapper.map(TermEvent::Key(key), &mut out);
+    }
+    let a = KeyPress::typed(Key::Char('a'));
+    assert_eq!(
+        out,
+        [
+            Event::KeyPressed(a.clone()),
+            Event::KeyPressed(a.repeated())
+        ]
+    );
+}

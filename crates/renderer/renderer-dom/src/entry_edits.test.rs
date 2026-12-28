@@ -262,6 +262,36 @@ async fn placed(selecting: bool) -> Page {
     page
 }
 
+/// What `AltGr` types reaches the field once, as text, though some systems report it as Ctrl and Alt held.
+#[wasm_bindgen_test]
+async fn a_character_typed_with_alt_graph_is_typed_once() {
+    platform_core::set_keyboard_convention(KeyboardConvention::Pc);
+    let mut page = placed(false).await;
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("@");
+    init.set_code("KeyQ");
+    init.set_ctrl_key(true);
+    init.set_alt_key(true);
+    init.set_modifier_alt_graph(true);
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let down = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+        .expect("a keyboard event");
+    page.entry().dispatch_event(&down).expect("dispatched");
+    assert!(!down.default_prevented(), "the browser goes on to type it");
+    let init = web_sys::InputEventInit::new();
+    init.set_input_type("insertText");
+    init.set_data(Some("@"));
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let input = web_sys::InputEvent::new_with_event_init_dict("beforeinput", &init)
+        .expect("an input event");
+    page.entry().dispatch_event(&input).expect("dispatched");
+    page.replay().await;
+    assert_eq!(page.value.get(), "uno do@s tres");
+    platform_core::set_keyboard_convention(KeyboardConvention::native());
+}
+
 /// **A deletion a browser reports as the edit deletes as much as the keys that ask for it, and with a selection exactly the selection.** A soft keyboard, a menu or the browser's own handling of a chord reports a cluster, a word or a row deleted, or a cut, as the edit rather than as a key, and the field takes it as the deletion it is, under either convention.
 #[wasm_bindgen_test]
 async fn each_deletion_a_browser_reports_deletes_as_much_and_a_selection_exactly() {
