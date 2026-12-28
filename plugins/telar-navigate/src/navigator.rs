@@ -84,6 +84,11 @@ impl<R: Clone + 'static> Navigator<R> {
         });
     }
 
+    /// Puts `route` in place of the entry at `index`, one the stack holds, wherever it stands.
+    pub(crate) fn replace_at(&self, index: usize, route: R) {
+        self.move_with(|stack| stack[index] = route);
+    }
+
     /// Clears the whole stack down to a single `root` page.
     pub fn reset(&self, root: R) {
         self.move_to(vec![root]);
@@ -143,6 +148,19 @@ impl<R: Clone + Serialize + Deserialize<'static> + 'static> Navigator<R> {
 }
 
 impl<R: Route + 'static> Navigator<R> {
+    /// Opens `route` as a link to it does: a new entry, unless it is the place already shown.
+    pub(crate) fn visit(&self, route: R) {
+        let address = route.to_location();
+        let is_shown = self.peek_stack(|stack| {
+            stack
+                .last()
+                .is_some_and(|shown| shown.to_location() == address)
+        });
+        if !is_shown {
+            self.push(route);
+        }
+    }
+
     /// Reactive read of the current page's location — the address a platform's
     /// [`LocationSource`](telar::LocationSource) shows for it.
     pub fn location(&self) -> Location {
@@ -217,19 +235,9 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
     }
 
     fn push(&self, location: &Location) -> bool {
-        let Some(route) = route_at::<R>(location) else {
-            return false;
-        };
-        let address = route.to_location();
-        let is_shown = self.nav.peek_stack(|stack| {
-            stack
-                .last()
-                .is_some_and(|shown| shown.to_location() == address)
-        });
-        if !is_shown {
-            self.nav.push(route);
-        }
-        true
+        route_at(location)
+            .map(|route| self.nav.visit(route))
+            .is_some()
     }
 
     fn replace(&self, location: &Location) -> bool {

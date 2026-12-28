@@ -123,7 +123,10 @@ on a surface whose app allows it.
 | `Event::BoxActivated`, `Event::RunActivated`, `FollowedBy`, `ActivatedBy` | A document reporting an activation of a link's `<a>` back to the app, which runs the box's `on_press`, telling it what activated it (`ActivatedBy`: a pointer with the press of a run the browser counted, a key, or a reader), and then follows it as asked, unless the browser already went there (`FollowedBy::Surface`). |
 
 Following a link to a route adds an entry to the app's history, so back returns to where the reader was. A link to
-the place already shown, the same path with the same parameters, adds none, as in a browser.
+the place already shown, the same path with the same parameters, adds none, as in a browser. That is what lets a
+control move a parameter of the page and be a link to it at once, a pagination whose `value` and `to` are the same
+one: the press moves the page, the link finds it there, and the history holds one entry (see
+[Parameters](navigation.md#parameters)).
 
 A link is a control: it joins the tab order with the `link` role, follows on a tap and on **Enter** (not Space,
 which scrolls the page a link sits on), and on a middle press, which opens it beside; it keeps no keys from a host

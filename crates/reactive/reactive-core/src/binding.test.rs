@@ -230,3 +230,44 @@ fn writing_a_part_the_teardown_in_progress_has_freed_does_nothing() {
     dispose_owner(owner);
     assert!(!settings.get().grid);
 }
+
+#[test]
+fn a_value_only_its_owner_writes_is_read_and_written_through_it() {
+    reset_runtime();
+    let steps = signal(vec![1]);
+    let last = Binding::over(
+        steps.read_only(),
+        move || steps.with(|steps| *steps.last().expect("a step")),
+        move |step| steps.update(|steps| steps.push(step)),
+    );
+    let read = signal_reads(last);
+    last.set(4);
+    last.update(|step| *step += 1);
+    assert_eq!(steps.get(), [1, 4, 5], "each write is handed over once");
+    assert_eq!(*read.borrow(), [1, 4, 5]);
+    assert_eq!(last.peek(), 5);
+}
+
+#[test]
+fn a_gesture_on_a_value_its_owner_writes_claims_the_signal_it_is_worked_out_of() {
+    reset_runtime();
+    let settings = signal(Settings::default());
+    let grid = Binding::over(
+        settings.read_only(),
+        move || settings.with(|settings| settings.grid),
+        move |on| settings.update(|settings| settings.grid = on),
+    );
+    let drag = crate::Transaction::new(grid);
+    drag.begin().expect("nothing else is open");
+    assert!(crate::Transaction::new(settings).begin().is_err());
+    drag.preview(|on| *on = true).expect("it is open");
+    drag.revert().expect("it is open");
+    assert!(!settings.get().grid);
+}
+
+fn signal_reads(bound: Binding<i32>) -> std::rc::Rc<std::cell::RefCell<Vec<i32>>> {
+    let read = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = read.clone();
+    crate::effect(move || sink.borrow_mut().push(bound.get()));
+    read
+}

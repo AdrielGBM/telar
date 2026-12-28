@@ -4,7 +4,7 @@
 //!
 //! See [docs/navigation.md](https://github.com/AdrielGBM/telar/blob/main/docs/navigation.md) for each of them in a view.
 //!
-//! A route type is a `Clone` enum, and what it needs besides says which of its values are one page ([`PageIdentity`]). One with no address outside the process writes `impl PageIdentity for Screen {}`, and each of its values is a page. Implementing [`Route`] instead makes its pages the paths of its locations, whatever their parameters, and adds [`to_location`](Route::to_location) / [`from_location`](Route::from_location) against the platform-neutral [`Location`] (path segments, an optional in-page-anchor fragment, query-style params — not a URL), which unlocks [`Navigator::location`] and [`Navigator::locations`] for whichever target adapter serializes those further (web history, a desktop deep link, an Android intent, a TUI argument).
+//! A route type is a `Clone` enum, and what it needs besides says which of its values are one page ([`PageIdentity`]). One with no address outside the process writes `impl PageIdentity for Screen {}`, and each of its values is a page. Deriving [`Route`] instead, with each page's address, makes its pages the paths of its locations, whatever their parameters, read and changed through [`PageEntry::params`], and writes [`to_location`](Route::to_location) / [`from_location`](Route::from_location) against the platform-neutral [`Location`] (path segments, an optional in-page-anchor fragment, query-style params — not a URL), which unlocks [`Navigator::location`] and [`Navigator::locations`] for whichever target adapter serializes those further (web history, a desktop deep link, an Android intent, a TUI argument).
 //!
 //! [`TabStacks`] and [`tab_host`] are the same pair one level up: one stack *per tab* rather than one shared stack, which is the model native tab bars use, and what lets a tab you leave stay several screens deep until you come back to it.
 //!
@@ -31,12 +31,14 @@
 mod host;
 mod navigator;
 mod page;
+mod params;
 mod tabs;
 mod transition;
 
 pub use host::{NavHostProps, nav_host};
 pub use navigator::Navigator;
 pub use page::{KeptPages, PageEntry, PageIdentity, PagePolicy};
+pub use params::PageParams;
 pub use tabs::{TabHostProps, TabStacks, tab_host};
 pub use telar::{Location, Route};
 pub use transition::NavTransition;

@@ -90,7 +90,7 @@ enum Sort { #[default] Newest, ByPrice }
 | --- | --- |
 | `:id` | One segment, read into the field of that name: a `RouteValue`, which text, numbers, `bool`, `char`, a locale tag and a `Location` are, and an enum with no fields by its derive (`by-price`). A segment its type cannot read is no address of that page. |
 | `:path..` | Every segment left, none included, into a `Vec`. |
-| `#[params]` | A `RouteParams` struct holding what the address says after `?`. A field equal to the struct's `Default` is left out, one that cannot be read is its default, and a `Vec` repeats its key. |
+| `#[params]` | A `RouteParams` struct holding what the address says after `?`. A field equal to the struct's `Default` is left out, one that cannot be read is its default, and a `Vec` repeats its key. How a page reads and changes them is in [docs/navigation.md](navigation.md#parameters). |
 | `title = …` | `Route::title`, with the variant's named fields in scope. |
 | `was = "…"` | An address the page had before. It is read, never written, so the platform's entry is corrected on arrival. |
 | `pages = …`, `unlisted` | What `Route::pages` lists: every page whose pattern names no field, the routes the function returns, and not the variant marked. |

@@ -56,6 +56,10 @@ criterion = { workspace = true }
 name = "naming"
 path = "src/naming.test.rs"
 
+[[test]]
+name = "pagination_history"
+path = "src/pagination_history.test.rs"
+
 [[bench]]
 name = "boundary_codec"
 harness = false

@@ -2,7 +2,9 @@
 
 use std::fmt::Debug;
 
-use telar::{OwnerCell, Route};
+use telar::{HoldsParams, OwnerCell, Route, RouteParams};
+
+use crate::{Navigator, PageParams};
 
 /// Which page a route shows, apart from how it shows it.
 ///
@@ -41,30 +43,49 @@ impl<R: Route + PartialEq + Debug + 'static> PageIdentity for R {
 
 /// The page a [`nav_host`](crate::nav_host) or a [`tab_host`](crate::tab_host) is building, as its `page` template is handed it: a `Copy` handle that lasts as long as the page.
 ///
-/// It is no signal, so a template that matches on it is not built again as the page's parameters change.
-pub struct PageEntry<R: 'static> {
-    route: OwnerCell<R>,
+/// It is no signal, so a template that matches on it is not built again as the page's parameters change; what follows them reads [`params`](Self::params).
+pub struct PageEntry<R: Clone + 'static> {
+    nav: Navigator<R>,
+    key: OwnerCell<PageKey<R>>,
 }
 
 // Hand-written, because `#[derive]` would bound these on `R`, which the handle names and never stores.
-impl<R: 'static> Clone for PageEntry<R> {
+impl<R: Clone + 'static> Clone for PageEntry<R> {
     fn clone(&self) -> Self {
         *self
     }
 }
 
-impl<R: 'static> Copy for PageEntry<R> {}
+impl<R: Clone + 'static> Copy for PageEntry<R> {}
 
-impl<R: Clone + 'static> PageEntry<R> {
-    pub(crate) fn new(route: R) -> Self {
+impl<R: PageIdentity> PageEntry<R> {
+    pub(crate) fn new(nav: Navigator<R>, key: PageKey<R>) -> Self {
         Self {
-            route: OwnerCell::new(route),
+            nav,
+            key: OwnerCell::new(key),
         }
     }
 
-    /// The route the page was opened with, which its template builds from. The parameters it has come to since are on the stack: see [`Navigator::current`](crate::Navigator::current).
+    /// The route the page was opened with, which its template builds from. The parameters it has come to since are read through [`params`](Self::params).
     pub fn route(&self) -> R {
-        self.route.get()
+        self.key.with(|key| key.route().clone())
+    }
+
+    /// The parameters of the page, to read as they change and to change: `page.params(filters)`, where `filters` is what the matched route holds. It shows that the page has parameters of that type, and is what is read should the page be off the stack before anything is.
+    pub fn params<P: RouteParams>(&self, held: P) -> PageParams<P>
+    where
+        R: Route + HoldsParams<P>,
+    {
+        PageParams::new(*self, held)
+    }
+
+    pub(crate) fn navigator(&self) -> Navigator<R> {
+        self.nav
+    }
+
+    /// The entry of `stack` the page shows, or `None` while it is off it.
+    pub(crate) fn entry_in(&self, stack: &[R]) -> Option<usize> {
+        self.key.with(|key| key.entry_in(stack))
     }
 }
 
@@ -124,8 +145,67 @@ telar::__previews! {
     }
 }
 
+/// What a built page is filed under — the runtime form of [`PagePolicy`]. Its route is the one the page was built from, whatever parameters it has come to since.
+#[derive(Clone, Debug)]
+pub(crate) enum PageKey<R> {
+    /// [`PagePolicy::KeepAlive`]: one page for every stack position that shows it.
+    Kept(R),
+    /// [`PagePolicy::Transient`]: one page per run of entries that show it, named by where the run starts. A stack only moves at its top, so a run keeps its start for as long as it stands.
+    Run { start: usize, route: R },
+}
+
+impl<R: PageIdentity> PageKey<R> {
+    /// The key of the page on top of `stack`.
+    pub(crate) fn of_top(stack: &[R], policy: PagePolicy) -> Self {
+        let top = stack.len() - 1;
+        let route = stack[top].clone();
+        match policy {
+            PagePolicy::KeepAlive(_) => PageKey::Kept(route),
+            PagePolicy::Transient => PageKey::Run {
+                start: run_start(stack, top),
+                route,
+            },
+        }
+    }
+
+    pub(crate) fn route(&self) -> &R {
+        match self {
+            PageKey::Kept(route) | PageKey::Run { route, .. } => route,
+        }
+    }
+
+    pub(crate) fn is_same(&self, other: &Self) -> bool {
+        let start = |key: &Self| match key {
+            PageKey::Kept(_) => None,
+            PageKey::Run { start, .. } => Some(*start),
+        };
+        start(self) == start(other) && self.route().is_same_page(other.route())
+    }
+
+    /// Whether an entry of `stack` still shows the page.
+    pub(crate) fn is_on(&self, stack: &[R]) -> bool {
+        match self {
+            PageKey::Kept(route) => stack.iter().any(|entry| entry.is_same_page(route)),
+            PageKey::Run { start, route } => stack.get(*start).is_some_and(|entry| {
+                entry.is_same_page(route) && run_start(stack, *start) == *start
+            }),
+        }
+    }
+
+    /// The entry of `stack` the page shows: the topmost of those that show it.
+    fn entry_in(&self, stack: &[R]) -> Option<usize> {
+        let is_shown_at = |at: &usize| match self {
+            PageKey::Kept(route) => stack[*at].is_same_page(route),
+            PageKey::Run { start, .. } => run_start(stack, *at) == *start,
+        };
+        self.is_on(stack)
+            .then(|| (0..stack.len()).rev().find(is_shown_at))
+            .flatten()
+    }
+}
+
 /// Where the run of entries that show the page of `stack[index]` starts: the entries next to each other below it that show the same one.
-pub(crate) fn run_start<R: PageIdentity>(stack: &[R], index: usize) -> usize {
+fn run_start<R: PageIdentity>(stack: &[R], index: usize) -> usize {
     (1..=index)
         .rev()
         .find(|&at| !stack[at - 1].is_same_page(&stack[at]))

@@ -1,4 +1,4 @@
-use telar::{Location, Route};
+use telar::{Location, Route, RouteParams};
 use telar_navigate::PageIdentity;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -14,6 +14,30 @@ impl Route for Page {
 
     fn from_location(_location: &Location) -> Option<Self> {
         None
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Route)]
+pub enum Shop {
+    #[route("/")]
+    Home,
+    #[route("/products")]
+    Products(#[params] Filters),
+}
+
+#[derive(Debug, Clone, PartialEq, RouteParams)]
+pub struct Filters {
+    #[param("q")]
+    pub search: String,
+    pub page: usize,
+}
+
+impl Default for Filters {
+    fn default() -> Self {
+        Self {
+            search: String::new(),
+            page: 1,
+        }
     }
 }
 

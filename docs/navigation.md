@@ -40,14 +40,87 @@ entry and leaves the page as it is, with its scroll, its focus and what was type
 another.
 
 - **Reading what changed.** `page.route()` is a plain value and stays the route the page was opened with, so a
-  template that matches on it is not built again. What follows the parameters reads them from the stack, such as
-  `navigator.current()` in a `memo`.
+  template that matches on it is not built again. What follows the parameters reads them from
+  [`page.params(…)`](#parameters).
 - **A type with no address** writes one line, `impl PageIdentity for Screen {}`, and each of its values is a page.
   Override `is_same_page` where some of its values share one.
+- **An address no page has** shows the route type's `#[not_found]` page; see
+  [docs/location.md](location.md#a-route-type).
 - **The same page twice.** Entries next to each other on the stack that show one page share it. At two separate
   depths, `/products` → `/products/7` → `/products`, `Transient` keeps two, each with its own state, and
   `KeepAlive` one shown in both places.
 - **A link to a page** reads `current:(navigator.is_at(&route))`, which stays true while a parameter is set.
+
+### Parameters
+
+A page reads its parameters, and changes them, through `page.params(filters)`, where `filters` is what the matched
+route holds. The handle is `Copy` and names no route type, so it is what a component of the page is handed:
+
+<!-- rsx file:products.rsx -->
+```rsx
+[logic]
+use crate::Filters;
+
+pub struct Props {
+    pub filters: PageParams<Filters>,
+}
+
+let filters = props.filters;
+
+[view]
+col gap:12
+    text_input label:"Search" value:(filters.bind_update(|f| f.search.clone(), |f, to| f.search = to))
+    text "Page {filters.with(|f| f.page)}"
+    button label:"Next" on_press:(move |_| filters.visit(|f| f.page += 1))
+```
+
+<!-- rsx
+[logic]
+use crate::docs_navigation::products::{ProductsProps, products};
+
+let nav = Navigator::new(Shop::Home);
+-->
+```rsx
+nav_host navigator:nav
+    col slot:"page" with:page
+        match page.route()
+            Shop::Home
+                text "Home"
+            Shop::Products(filters)
+                products filters:(page.params(filters))
+```
+
+| Method | What it does |
+| --- | --- |
+| `get`, `with`, `peek` | The parameters now, following them or not. |
+| `update(|f| …)` | Changes them in the page's own entry: back leaves the page. For a filter, a sort order, a value corrected. |
+| `visit(|f| …)` | Opens an entry with them changed: back returns to what the page showed. For a page of results or a tab. |
+| `bind_update(read, write)`, `bind_visit(read, write)` | One of them as the `value` of a control, writing the one way or the other. |
+| `location_with(|f| …)` | The address with them changed, for a link. |
+
+- **The entry is the page's own**, so a page beneath another reads and changes its own parameters. A page off the
+  stack reads what it showed last and changes nothing.
+- **What changes nothing moves nothing**: no entry, and no step of the platform's history.
+- **A control that writes as it is typed in or dragged** takes `bind_update`. Through `bind_visit` each write would
+  be an entry of its own.
+- **A control that is a link as well**, a `pagination` with `to`, takes both from the same parameters. Its press is
+  one entry:
+
+```rsx
+[logic]
+use crate::Filters;
+
+pub struct Props {
+    pub filters: PageParams<Filters>,
+}
+
+let filters = props.filters;
+let page = filters.bind_visit(|f| f.page, |f, page| f.page = page);
+let to_page = move |page| LinkTarget::of(move || filters.location_with(|f| f.page = page));
+
+[view]
+pagination pages:12 value:page to:to_page
+```
 
 ### How many pages are kept
 

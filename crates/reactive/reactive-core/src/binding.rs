@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use crate::runtime::{self, SignalId};
-use crate::{Kept, RwSignal};
+use crate::{Kept, ReadSignal, RwSignal, untrack};
 
-/// A value a control reads and writes without owning it: a signal, or a part of a value a signal holds ([`RwSignal::bind`]), so a toggle flips one field of a settings struct as it would a signal of its own.
+/// A value a control reads and writes without owning it: a signal, a part of a value a signal holds ([`RwSignal::bind`]), or a value only its owner may write ([`Binding::over`]), so a toggle flips one field of a settings struct as it would a signal of its own.
 ///
 /// Reads are tracked as the source's are, and a write goes through the source, so everything reading the source, or another binding of it, runs again. It holds no value of its own, so there is nothing to keep in step.
 ///
@@ -69,6 +69,18 @@ impl<T: 'static> Binding<T> {
             }),
             source,
         })
+    }
+
+    /// A value worked out of `source` that something other than the signal writes, such as the parameters of a page, which its navigator alone moves: `read` works it out, subscribing as it does, and `write` is handed the new value.
+    ///
+    /// `source` is the signal `write` ends up writing and `read` reads, for a [`Transaction`](crate::Transaction) on the binding to claim and watch.
+    #[cfg_attr(debug_assertions, track_caller)]
+    pub fn over<S: 'static>(
+        source: ReadSignal<S>,
+        read: impl Fn() -> T + 'static,
+        write: impl Fn(T) + 'static,
+    ) -> Self {
+        Self::at(source.id, Owned { read, write })
     }
 
     /// The signal every read and write goes through, which a [`Transaction`](crate::Transaction) on the binding claims and watches.
@@ -201,6 +213,28 @@ impl<T, U, R: Fn(&T) -> U, W: Fn(&mut T, U)> Place<U> for Part<T, R, W> {
             change(&mut part);
             (self.write)(value, part);
         });
+    }
+}
+
+/// A value its owner works out and writes.
+struct Owned<R, W> {
+    read: R,
+    write: W,
+}
+
+impl<T, R: Fn() -> T, W: Fn(T)> Place<T> for Owned<R, W> {
+    fn read(&self, lend: &mut dyn FnMut(&T)) {
+        lend(&(self.read)());
+    }
+
+    fn peek(&self, lend: &mut dyn FnMut(&T)) {
+        lend(&untrack(&self.read));
+    }
+
+    fn change(&self, change: &mut dyn FnMut(&mut T)) {
+        let mut value = untrack(&self.read);
+        change(&mut value);
+        (self.write)(value);
     }
 }
 

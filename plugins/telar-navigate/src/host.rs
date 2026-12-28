@@ -11,59 +11,11 @@ use telar::{
 };
 
 use crate::navigator::Navigator;
-use crate::page::{KeptPages, PageEntry, PageIdentity, PagePolicy, run_start};
+use crate::page::{KeptPages, PageEntry, PageIdentity, PageKey, PagePolicy};
 use crate::transition::{Entrance, NavTransition};
 
 /// Builds a page on its first visit, or a [`LayoutError`] if the page's widgets fail to construct.
 type PageFactory<R> = dyn Fn(PageEntry<R>) -> Result<Box<dyn LayoutItem>, LayoutError>;
-
-/// What a built page is filed under — the runtime form of [`PagePolicy`]. Its route is the one the page was built from, whatever parameters it has come to since.
-#[derive(Clone, Debug)]
-enum PageKey<R> {
-    /// [`PagePolicy::KeepAlive`]: one page for every stack position that shows it.
-    Kept(R),
-    /// [`PagePolicy::Transient`]: one page per run of entries that show it, named by where the run starts. A stack only moves at its top, so a run keeps its start for as long as it stands.
-    Run { start: usize, route: R },
-}
-
-impl<R: PageIdentity> PageKey<R> {
-    /// The key of the page on top of `stack`.
-    fn of_top(stack: &[R], policy: PagePolicy) -> Self {
-        let top = stack.len() - 1;
-        let route = stack[top].clone();
-        match policy {
-            PagePolicy::KeepAlive(_) => PageKey::Kept(route),
-            PagePolicy::Transient => PageKey::Run {
-                start: run_start(stack, top),
-                route,
-            },
-        }
-    }
-
-    fn route(&self) -> &R {
-        match self {
-            PageKey::Kept(route) | PageKey::Run { route, .. } => route,
-        }
-    }
-
-    fn is_same(&self, other: &Self) -> bool {
-        let start = |key: &Self| match key {
-            PageKey::Kept(_) => None,
-            PageKey::Run { start, .. } => Some(*start),
-        };
-        start(self) == start(other) && self.route().is_same_page(other.route())
-    }
-
-    /// Whether an entry of `stack` still shows the page.
-    fn is_on(&self, stack: &[R]) -> bool {
-        match self {
-            PageKey::Kept(route) => stack.iter().any(|entry| entry.is_same_page(route)),
-            PageKey::Run { start, route } => stack.get(*start).is_some_and(|entry| {
-                entry.is_same_page(route) && run_start(stack, *start) == *start
-            }),
-        }
-    }
-}
 
 struct BuiltPage<R> {
     key: PageKey<R>,
@@ -260,7 +212,7 @@ impl<R: PageIdentity> NavHost<R> {
         let (owner, page) = with_owner(self.owner, || {
             let scope = owner_scope();
             let owner = scope.id();
-            let page = (self.factory)(PageEntry::new(key.route().clone()));
+            let page = (self.factory)(PageEntry::new(self.nav, key.clone()));
             drop(scope);
             (owner, page)
         });
