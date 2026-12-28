@@ -459,6 +459,10 @@ name = "route_params"
 path = "src/route_params.test.rs"
 
 [[test]]
+name = "route"
+path = "src/route.test.rs"
+
+[[test]]
 name = "preview_harness"
 path = "src/preview_harness.test.rs"
 

@@ -1,4 +1,4 @@
-//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `Commands`, `PreviewArg`, `Context`, `Membership`, `Service`, `RouteParams`, `RouteValue`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the `keys!` a shortcut is written with, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
+//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `Commands`, `PreviewArg`, `Context`, `Membership`, `Service`, `Route`, `RouteParams`, `RouteValue`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the `keys!` a shortcut is written with, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
 
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
@@ -21,7 +21,9 @@ mod preview_source;
 mod props;
 mod props_schema;
 mod provided;
+mod route;
 mod route_params;
+mod route_pattern;
 mod route_value;
 mod rsx_source;
 mod t_macro;
@@ -429,6 +431,42 @@ pub fn derive_service(input: TokenStream) -> TokenStream {
         Ok(parsed) => provided::expand(parsed, "AsService").into(),
         Err(e) => e.to_compile_error().into(),
     }
+}
+
+/// Implements `telar::Route` for an enum of an app's pages, each variant saying the pattern of its address.
+///
+/// ```ignore
+/// #[derive(Clone, Debug, PartialEq, telar::Route)]
+/// enum Shop {
+///     #[route("/")]
+///     Home,
+///     #[route("/products", title = t!("products.title"))]
+///     Products(#[params] Filters),
+///     #[route("/products/:id", was = "/item/:id", pages = featured_products)]
+///     Product { id: ProductId, #[params] view: ProductView },
+///     #[route("/docs/:path..")]
+///     Docs { path: Vec<String> },
+///     #[route("/account", unlisted)]
+///     Account,
+///     #[nest("/settings")]
+///     Settings(SettingsRoute),
+///     #[not_found]
+///     Missing(Location),
+/// }
+/// ```
+///
+/// - **The pattern** repeats a literal segment and fills a name: `:id` is one segment, a `telar::RouteValue`, and `:path..` every one left, a `Vec` of them. It names every field but the one marked `#[params]`, which holds a `telar::RouteParams` and is what the parameters of the address say, and the one that holds the route of a `#[nest]`.
+/// - **Matching** goes segment by segment, a literal before a name, a name before a nested route and that before the rest, in whatever order the variants stand. A segment its type cannot read moves on to the next pattern.
+/// - **`#[nest("/settings")]`** puts another route's addresses under a prefix, which may name fields of its own. `params(Theme)` lists a parameter type of the nested route that its pages change.
+/// - **`#[not_found]`** is the page for an address no pattern reads, holding that address. A nested route that has one is asked first for what is under its prefix.
+/// - **`title = …`** is the page's title, worked out inside `Route::title` with the variant's named fields in scope, by reference, so `t!(…)` follows the locale. A `#[nest]` with none takes its inner route's.
+/// - **`was = "/item/:id"`** reads an older address and never writes it, so the address is corrected on arrival. It may be said more than once.
+/// - **`Route::pages`** lists every page whose pattern names no field, with default parameters, and a nested route's under its prefix, in the order of the variants. `pages = featured_products` adds the routes that function returns, for a pattern that names one, and `unlisted` leaves a variant out.
+///
+/// It also implements `telar::HoldsParams` for each type under `#[params]`. Two patterns that read the same addresses, a field no pattern says and a name that is no field are errors where they are written.
+#[proc_macro_derive(Route, attributes(route, nest, not_found, params))]
+pub fn derive_route(input: TokenStream) -> TokenStream {
+    derived(input, route::expand)
 }
 
 /// Implements `telar::RouteParams` for a struct with named fields: how a page is shown, as the parameters of its address.

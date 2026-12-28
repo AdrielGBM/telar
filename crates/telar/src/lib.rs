@@ -350,9 +350,9 @@ pub use platform_core::{
 };
 #[cfg(feature = "runtime")]
 pub use platform_core::{
-    CurrentKind, DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, IntoDestination,
-    LinkOpening, Route, RouteAddress, RouteParams, RouteValue, Uri, UriError, UriSchemes,
-    absolute_address_of, address_of, external, in_locale, page_anchor,
+    CurrentKind, DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, HoldsParams,
+    IntoDestination, LinkOpening, Route, RouteAddress, RouteParams, RouteValue, Uri, UriError,
+    UriSchemes, absolute_address_of, address_of, external, in_locale, page_anchor,
 };
 #[cfg(feature = "runtime")]
 pub use preferences_core::{
@@ -532,7 +532,7 @@ pub use telar_macros::{
     component, identity, keys, library_previews, rsx_modules, t,
 };
 #[cfg(feature = "runtime")]
-pub use telar_macros::{RouteParams, RouteValue};
+pub use telar_macros::{Route, RouteParams, RouteValue};
 // Reached only through a macro naming a baked asset by id, such as `icon!`.
 #[doc(hidden)]
 pub use telar_macros::__baked_id;

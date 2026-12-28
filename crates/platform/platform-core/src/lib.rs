@@ -111,7 +111,7 @@ pub use regional_preferences::{
     UnknownRegionalPreferences,
 };
 pub use route::Route;
-pub use route_params::RouteParams;
+pub use route_params::{HoldsParams, RouteParams};
 pub use route_value::RouteValue;
 pub use semantics_core::{
     Chord, ChordError, ChordModifiers, ConsumedKeys, Delivery, Direction, ElementId, Key,

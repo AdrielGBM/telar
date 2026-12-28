@@ -186,6 +186,7 @@ HistoryFollowerId
 HistorySink
 HistoryStep
 HistoryUpdate
+HoldsParams
 HourCycle
 IconName
 Image

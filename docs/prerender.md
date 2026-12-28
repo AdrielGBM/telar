@@ -33,17 +33,25 @@ The pages an app has are the ones its route type lists in `Route::pages`, while 
 follows the app's address:
 
 ```rust
-impl Route for Page {
-    // to_location, from_location, title …
+#[derive(Clone, Route)]
+enum Page {
+    #[route("/")]
+    Home,
+    #[route("/projects/:slug", pages = every_project)]
+    Project { slug: String },
+    #[route("/search", unlisted)]
+    Search(#[params] Query),
+}
 
-    fn pages() -> Vec<Self> {
-        vec![Page::Home, Page::Projects, Page::Credits]
-    }
+fn every_project() -> Vec<Page> {
+    projects::ALL.iter().map(|project| Page::Project { slug: project.slug.to_owned() }).collect()
 }
 ```
 
-Leave out a route that needs something only the running app has — a search result, a record fetched at run
-time. It is still opened by its address; it is just not written ahead. An app whose routes name no pages, or
+A derived route lists every page whose pattern names no field, with default parameters. One that names a field is
+listed by the function `pages = …` names, and `unlisted` leaves out a page that needs something only the running
+app has — a search result, a record fetched at run time. It is still opened by its address; it is just not
+written ahead. An app whose routes name no pages, or
 that follows no address, gets its root page alone.
 
 ## What the build writes
@@ -52,7 +60,7 @@ that follows no address, gets its root page alone.
 | --- | --- |
 | `index.html` | The app at its root. Under an address that carries a locale, the page that sends a reader to the root of their locale instead; see [the root of a site in several locales](web-packaging.md#the-root-of-a-site-in-several-locales). |
 | `<locale>/<segments…>/index.html` | Every page in every locale the address carries (`en/index.html`, `es/projects/index.html`); `<segments…>/index.html` when it carries none. |
-| `404.html` | What the app shows at an address it has no page for. Its URLs are written from the site's root, since a host serves it at any depth. |
+| `404.html` | What the app shows at an address it has no page for: the route's `#[not_found]` page, or the page the navigator starts on. It is written once for every such address, so what draws the address itself shows it only as the app runs. Its URLs are written from the site's root, since a host serves it at any depth. |
 
 Each is the page template expanded as for a plain build, with:
 

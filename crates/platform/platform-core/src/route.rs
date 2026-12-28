@@ -4,7 +4,7 @@ use crate::Location;
 
 /// A typed navigation destination that serializes to and from a platform-neutral [`Location`].
 ///
-/// Implement this on the route enum an app already pushes onto a `Navigator` to make
+/// Derive this on the route enum an app already pushes onto a `Navigator`, or implement it by hand, to make
 /// that history addressable outside the process: `Navigator::location` and
 /// `Navigator::locations` then read the stack as `Location`s for whichever
 /// [`LocationSource`](crate::LocationSource) a target adapts them to (web history, a desktop deep link, an Android intent, a TUI

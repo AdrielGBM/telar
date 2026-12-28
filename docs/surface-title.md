@@ -8,22 +8,15 @@ a terminal's tab. In Telar that name is derived rather than set. It comes from t
 3. the **locale**, because the page's title is translated, and changes with it.
 
 ```rust
-use telar::{Location, Route, t};
+use telar::{Route, t};
 use telar_navigate::Navigator;
 
-#[derive(Clone)]
-enum Page { Home, Credits }
-
-impl Route for Page {
-    fn to_location(&self) -> Location { /* … */ }
-    fn from_location(location: &Location) -> Option<Self> { /* … */ }
-
-    fn title(&self) -> Option<String> {
-        match self {
-            Page::Home => None,
-            Page::Credits => Some(t!("credits.title")),
-        }
-    }
+#[derive(Clone, Route)]
+enum Page {
+    #[route("/")]
+    Home,
+    #[route("/credits", title = t!("credits.title"))]
+    Credits,
 }
 
 let pages = Navigator::new(Page::Home).follow_location();
@@ -37,7 +30,7 @@ is derived in an effect, so it moves when the route, the locale or anything else
 
 | Item | What it is |
 | --- | --- |
-| `Route::title` | The page's title in the active locale, or `None`. Translate with `t!("key")`, or `telar::i18n::t(key, &[])` for a key the route holds. |
+| `Route::title` | The page's title in the active locale, or `None`: what a derived route's `title = …` says. Translate with `t!("key")`, or `telar::i18n::t(key, &[])` for a key the route holds. |
 | `Navigator::follow_location` | Besides following the address, keeps the page's title in step with the current route. Only the navigator that follows the address names the page. |
 | `set_page_title(Option<String>)` | Names the page directly, for a page that has no route. |
 | `telar::window::set_title(app)` | Renames the app's part of this window's title. |

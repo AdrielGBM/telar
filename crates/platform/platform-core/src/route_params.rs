@@ -1,4 +1,4 @@
-//! [`RouteParams`]: a struct as the parameters of an address.
+//! [`RouteParams`]: a struct as the parameters of an address, and [`HoldsParams`], the route that has one.
 
 use crate::RouteValue;
 
@@ -18,6 +18,21 @@ pub trait RouteParams: Clone + Default + PartialEq + 'static {
 
     /// The value `params` writes, each field it does not write, or that cannot be read, at its default.
     fn from_params(params: &[(String, String)]) -> Self;
+}
+
+/// A route that has, on some of its pages, parameters of type `P`: what lets a page read and change its own without naming the route type they stand in.
+///
+/// `#[derive(Route)]` writes it for each type under `#[params]`, and for those a nested route has that its `#[nest]` lists. A route written by hand implements it for each of its own.
+#[diagnostic::on_unimplemented(
+    message = "no page of `{Self}` has parameters of type `{P}`",
+    note = "mark the field that holds them with `#[params]`, or list them on the route nested here: `#[nest(\"/settings\", params({P}))]`"
+)]
+pub trait HoldsParams<P> {
+    /// The parameters of this route, or `None` where it has none of this type.
+    fn params(&self) -> Option<&P>;
+
+    /// [`params`](Self::params), to change in place.
+    fn params_mut(&mut self) -> Option<&mut P>;
 }
 
 /// What a field of a [`RouteParams`] struct holds: a [`RouteValue`], an `Option` of one or a `Vec` of one.

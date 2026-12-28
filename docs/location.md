@@ -8,24 +8,14 @@ value, `Location`, and one per-target adapter, `LocationSource`, carries it to a
 use telar::{Location, Route};
 use telar_navigate::Navigator;
 
-#[derive(Clone)]
-enum Page { Home, Project(String) }
-
-impl Route for Page {
-    fn to_location(&self) -> Location {
-        match self {
-            Page::Home => Location::root(),
-            Page::Project(slug) => Location::root().segment("projects").segment(slug.clone()),
-        }
-    }
-
-    fn from_location(location: &Location) -> Option<Self> {
-        match location.segments() {
-            [] => Some(Page::Home),
-            [projects, slug] if projects == "projects" => Some(Page::Project(slug.clone())),
-            _ => None,
-        }
-    }
+#[derive(Clone, Route)]
+enum Page {
+    #[route("/")]
+    Home,
+    #[route("/projects/:slug", was = "/work/:slug")]
+    Project { slug: String },
+    #[not_found]
+    Missing(Location),
 }
 
 let pages = Navigator::new(Page::Home).follow_location();
@@ -57,10 +47,59 @@ The pages a route type lists in `Route::pages` are the app's, read back with `lo
 navigator built on it follows the address: what a prerender writes one page for, per locale (see
 [docs/prerender.md](prerender.md)).
 
-A location the route type does not know shows the page `Route::not_found` answers for it, with the address left as
-it was asked for. With none, the entry is dropped, and the platform's current entry is then **rewritten** to what the stack shows, never stepped back, so the entries the user came
-from are kept. Only one navigator follows the location at a time, and the binding ends with the reactive
+A location the route type does not know shows its page for one, [`#[not_found]`](#a-route-type), with the address
+left as it was asked for. A route type with none has the entry dropped, and the platform's current entry is then
+**rewritten** to what the stack shows, never stepped back, so the entries the user came from are kept. Only one navigator follows the location at a time, and the binding ends with the reactive
 owner it was made under.
+
+## A route type
+
+`#[derive(Route)]` writes how the pages of an enum are addressed, each variant saying its pattern:
+
+```rust
+#[derive(Clone, Route)]
+enum Shop {
+    #[route("/", title = t!("home.title"))]
+    Home,
+    #[route("/products")]
+    Products(#[params] Filters),
+    #[route("/products/:id", was = "/item/:id", pages = featured_products)]
+    Product { id: ProductId, #[params] view: ProductView },
+    #[route("/docs/:path..")]
+    Docs { path: Vec<String> },
+    #[nest("/settings", params(Theme))]
+    Settings(SettingsRoute),
+    #[not_found]
+    Missing(Location),
+}
+
+#[derive(Clone, Default, PartialEq, RouteParams)]
+struct Filters {
+    #[param("q")]
+    search: String,
+    sort: Sort,
+    seller: Option<u32>,
+    tags: Vec<String>,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, RouteValue)]
+enum Sort { #[default] Newest, ByPrice }
+```
+
+| Written | What it does |
+| --- | --- |
+| `:id` | One segment, read into the field of that name: a `RouteValue`, which text, numbers, `bool`, `char`, a locale tag and a `Location` are, and an enum with no fields by its derive (`by-price`). A segment its type cannot read is no address of that page. |
+| `:path..` | Every segment left, none included, into a `Vec`. |
+| `#[params]` | A `RouteParams` struct holding what the address says after `?`. A field equal to the struct's `Default` is left out, one that cannot be read is its default, and a `Vec` repeats its key. |
+| `title = …` | `Route::title`, with the variant's named fields in scope. |
+| `was = "…"` | An address the page had before. It is read, never written, so the platform's entry is corrected on arrival. |
+| `pages = …`, `unlisted` | What `Route::pages` lists: every page whose pattern names no field, the routes the function returns, and not the variant marked. |
+| `#[nest("/settings")]` | Another route type's pages under a prefix, which may name fields of its own. `params(Theme)` lists the parameters of the nested pages that they change. |
+| `#[not_found]` | The page for an address no pattern reads, holding it. A nested route that has one is asked first. |
+
+Patterns are read a segment at a time, a literal before a name and a name before the rest, so the order of the
+variants does not matter; two that read the same addresses do not compile. A route type whose addresses follow
+another rule implements the trait, `to_location` and `from_location`, which is all the derive does.
 
 ## The pieces
 
