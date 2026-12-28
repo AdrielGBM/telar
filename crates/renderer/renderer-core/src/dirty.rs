@@ -7,7 +7,7 @@ use geometry_core::{Rect, Transform};
 use smallvec::SmallVec;
 
 use crate::align::{Aligner, Step};
-use crate::culling::PaintBounds;
+use crate::culling::{PaintBounds, corner_boxes, whole_pixels};
 use crate::{
     DrawCommand, DrawState, GradientKind, Paint, Surface, blur_padding, blur_sigma,
     transform_clip_rect,
@@ -198,6 +198,8 @@ fn invariance(cmd: &DrawCommand, matrix: Transform) -> Option<Invariance> {
 
 struct ClipScope {
     damaged: bool,
+    /// Where its rounded corners cut what is drawn in it, on the surface.
+    corners: [Rect; 4],
 }
 
 struct LayerScope {
@@ -270,10 +272,13 @@ impl Replay {
                 self.state.pop_matrix();
                 self.matrices = self.matrices.saturating_sub(1);
             }
-            DrawCommand::PushClip { rect, .. } => {
-                self.state
-                    .push_clip(transform_clip_rect(self.state.cumulative_matrix, *rect));
-                self.clips.open(ClipScope { damaged: false });
+            DrawCommand::PushClip { rect, radius } => {
+                let rect = transform_clip_rect(self.state.cumulative_matrix, *rect);
+                self.state.push_clip(rect);
+                self.clips.open(ClipScope {
+                    damaged: false,
+                    corners: corner_boxes(rect, *radius),
+                });
             }
             DrawCommand::PopClip => {
                 closed = self.close_clip();
@@ -445,7 +450,7 @@ impl Painted {
         }
     }
 
-    /// Pixels no blit can be trusted with: a backdrop blur resamples whatever ends up beneath it.
+    /// Pixels no blit can be trusted with: a backdrop blur resamples whatever ends up beneath it, and a rounded corner cuts it.
     fn resampled(rect: Option<Rect>) -> Self {
         Self {
             rect,
@@ -616,6 +621,17 @@ impl Walk<'_> {
         }
     }
 
+    /// The corners of the clips a scroll is in stay where they are, while its blit carries along the pixels they cut.
+    fn keep_corners(&mut self, around: &Replay) {
+        let corners = around.clips.scopes().flat_map(|scope| scope.corners);
+        self.before_scroll.extend(
+            corners
+                .filter(|corner| corner.width > 0.0)
+                .map(|corner| Painted::resampled(Some(whole_pixels(corner))))
+                .map(|corner| (corner, corner)),
+        );
+    }
+
     fn displace(&mut self, new: Painted, old: Painted) {
         match self.search {
             Search::Looking if new.rect.is_some() || old.rect.is_some() => {
@@ -703,6 +719,7 @@ impl FrameDiff {
                             && let Some(scroll) = Scroll::between(new_cmd, old_cmd, new, old)
                         {
                             walk.search = Search::Inside(scroll);
+                            walk.keep_corners(new);
                             return ControlFlow::Continue(());
                         }
                         new.damage_opened(new_cmd);

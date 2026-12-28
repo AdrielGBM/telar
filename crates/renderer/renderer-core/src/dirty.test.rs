@@ -964,6 +964,38 @@ fn a_blit_repaints_what_is_drawn_inside_its_clip_around_the_scrolled_content() {
 }
 
 #[test]
+fn a_blit_repaints_the_rounded_corners_around_the_scrolled_content() {
+    let frame = |ty: f32| {
+        vec![
+            clip(0.0, 0.0, 100.0, 200.0, 20.0),
+            clip(0.0, 0.0, 100.0, 200.0, 0.0),
+            translate(0.0, ty),
+            rect_cmd(0.0, 0.0, 100.0, 400.0),
+            DrawCommand::PopMatrix,
+            DrawCommand::PopClip,
+            DrawCommand::PopClip,
+        ]
+    };
+    let blit = blit(&frame(-60.0), &frame(-50.0)).expect("a blit");
+    for (x, y, what) in [
+        (2.0, 2.0, "the top corner"),
+        (98.0, 198.0, "the bottom corner"),
+        (
+            98.0,
+            175.0,
+            "where the blit moved the bottom corner's old pixels",
+        ),
+    ] {
+        assert!(
+            covers(&blit.extra_dirty, x, y),
+            "{what}: {:?}",
+            blit.extra_dirty
+        );
+    }
+    assert!(!covers(&blit.extra_dirty, 50.0, 100.0));
+}
+
+#[test]
 fn a_backdrop_blur_over_a_blit_repaints_all_of_itself() {
     let frame = |offset: f32| {
         vec![

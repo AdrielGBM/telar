@@ -37,7 +37,7 @@ pub const BEZIER_CIRCLE_K: f32 = 0.552_284_8;
 
 pub use blend::BlendMode;
 pub use command::{BackdropBlur, DrawCommand, LayerMask, SurfaceLinks};
-pub use culling::{FontMetrics, extend_bounds};
+pub use culling::{FontMetrics, corner_boxes, extend_bounds};
 pub use debug_settings::{DebugFlag, DebugSettings};
 #[doc(hidden)]
 pub use dirty::ScrollBlit;

@@ -321,10 +321,7 @@ where
     fn canvas(&mut self, damage: Option<&[Rect]>) -> Option<Canvas<'_>> {
         let geometry_core::Transform { a, b, c, d, e, f } = self.draw_state.cumulative_matrix;
         let clip = self.draw_state.current_clip();
-        // The innermost clip's rect comes from `draw_state`, already intersected with every clip around it; its radius is its own.
-        let shape = clip
-            .zip(self.clip_shapes.last().map(|innermost| innermost.radius))
-            .map(|(rect, radius)| ClipShape { rect, radius });
+        let shown = self.clip_shapes.last().copied().zip(clip);
         let open_clips = self.clip_shapes.len();
         let (pixmap, mask, origin) = match self.layer_stack.last_mut() {
             Some(Layer {
@@ -334,8 +331,8 @@ where
                 mask,
                 ..
             }) => {
-                let mask = match shape {
-                    Some(shape) if open_clips > *clip_depth => {
+                let mask = match shown {
+                    Some((shape, visible)) if open_clips > *clip_depth => {
                         if mask.is_none() {
                             let size = (pixmap.width(), pixmap.height());
                             *mask = self
@@ -346,18 +343,19 @@ where
                         // The clips the layer was pushed under mask its composite instead, so they are the parent canvas's to apply.
                         let ancestors = &self.clip_shapes[*clip_depth..open_clips - 1];
                         mask.as_mut()
-                            .map(|mask| mask.show(shape, ancestors, *origin, None))
+                            .map(|mask| mask.show(shape, visible, ancestors, *origin, None))
                     }
                     _ => None,
                 };
                 (pixmap.as_mut(), mask, *origin)
             }
             None => {
-                let surface = ClipShape {
-                    rect: Rect::new(0.0, 0.0, self.width as f32, self.height as f32),
+                let surface = Rect::new(0.0, 0.0, self.width as f32, self.height as f32);
+                let whole = ClipShape {
+                    rect: surface,
                     radius: BorderRadius::default(),
                 };
-                let target = match shape {
+                let target = match shown {
                     Some(_) => &mut self.clip_mask,
                     None => &mut self.damage_mask,
                 };
@@ -365,9 +363,10 @@ where
                     *target = ClipMask::new(self.width, self.height);
                 }
                 let ancestors = &self.clip_shapes[..open_clips.saturating_sub(1)];
+                let (shape, visible) = shown.unwrap_or((whole, surface));
                 let mask = target
                     .as_mut()
-                    .map(|mask| mask.show(shape.unwrap_or(surface), ancestors, (0, 0), damage));
+                    .map(|mask| mask.show(shape, visible, ancestors, (0, 0), damage));
                 (self.target.pixmap_mut()?, mask, (0, 0))
             }
         };

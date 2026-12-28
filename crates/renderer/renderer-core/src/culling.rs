@@ -4,8 +4,8 @@ use geometry_core::{Rect, Transform};
 
 use crate::transform_clip_rect;
 use crate::{
-    DecorationStyle, DrawCommand, LineCap, LineJoin, MITER_LIMIT, Shadow, Span, Stroke, TextStyle,
-    WAVY_UNDERLINE_DEPTH,
+    BorderRadius, DecorationStyle, DrawCommand, LineCap, LineJoin, MITER_LIMIT, Shadow, Span,
+    Stroke, TextStyle, WAVY_UNDERLINE_DEPTH,
 };
 
 /// Font ascender/line-height metrics expressed as ratios relative to `font_size`. Default values are conservative approximations that hold for most common fonts.
@@ -91,7 +91,7 @@ fn straddled(painted: Rect, stroke: &Stroke, matrix: Transform) -> Rect {
 }
 
 /// `rect` out to whole pixels, which is how what is drawn ahead of time, the glyphs of a text or a blurred shadow, is laid down before any transform.
-fn whole_pixels(rect: Rect) -> Rect {
+pub(crate) fn whole_pixels(rect: Rect) -> Rect {
     let (x, y) = (rect.x.floor(), rect.y.floor());
     Rect::new(
         x,
@@ -208,6 +208,11 @@ impl<T> PaintBounds<T> {
         self.open.pop()
     }
 
+    /// The open scopes, outermost first.
+    pub fn scopes(&self) -> impl Iterator<Item = &T> {
+        self.open.iter().map(|(scope, _)| scope)
+    }
+
     /// How many scopes are open.
     pub fn depth(&self) -> usize {
         self.open.len()
@@ -223,6 +228,24 @@ impl<T> Default for PaintBounds<T> {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// The square each corner of `rect` curves inside, clockwise from the top left, its radius held to half of either side as whatever draws the corner holds it.
+pub fn corner_boxes(rect: Rect, radius: BorderRadius) -> [Rect; 4] {
+    let (w, h) = (rect.width, rect.height);
+    let side = |r: f32| r.min(w / 2.0).min(h / 2.0).max(0.0);
+    let (tl, tr, br, bl) = (
+        side(radius.top_left),
+        side(radius.top_right),
+        side(radius.bottom_right),
+        side(radius.bottom_left),
+    );
+    [
+        Rect::new(rect.x, rect.y, tl, tl),
+        Rect::new(rect.x + w - tr, rect.y, tr, tr),
+        Rect::new(rect.x + w - br, rect.y + h - br, br, br),
+        Rect::new(rect.x, rect.y + h - bl, bl, bl),
+    ]
 }
 
 /// How far past the bottom of a box `height` tall the last line of a text may reach: a line that starts inside the box is drawn whole, and one that starts below it is not drawn.

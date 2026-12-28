@@ -757,6 +757,29 @@ fn a_rounded_clip_cuts_the_corners_of_what_a_clip_inside_it_draws() {
 }
 
 #[test]
+fn a_rounded_clip_cut_by_another_is_square_where_it_is_cut() {
+    let commands = vec![
+        DrawCommand::PushClip {
+            rect: Rect::new(100.0, 100.0, 200.0, 200.0),
+            radius: BorderRadius::zero(),
+        },
+        DrawCommand::PushClip {
+            rect: Rect::new(40.0, 40.0, 160.0, 160.0),
+            radius: BorderRadius::all(40.0),
+        },
+        boxed(0.0, 0.0, 400.0, 400.0, RectStyle::filled(Color::WHITE, 0.0)),
+        DrawCommand::PopClip,
+        DrawCommand::PopClip,
+    ];
+    let drawn = draw(SMALL, &[&commands], false);
+    let at = |x, y| pixel(&drawn, SMALL.0, x, y);
+
+    assert_ne!(at(101, 101), BACKGROUND, "where the clip around it cuts it");
+    assert_eq!(at(198, 198), BACKGROUND, "in the corner that is its own");
+    assert_eq!(at(99, 150), BACKGROUND, "outside the clip around it");
+}
+
+#[test]
 fn a_dashed_stroke_paints_its_dashes_and_leaves_its_gaps() {
     const SIZE: (u32, u32) = (64, 64);
     const WHITE: [u8; 4] = [255, 255, 255, 255];
@@ -1325,6 +1348,24 @@ fn content_scrolled_past_a_clip_ending_part_way_through_a_pixel_shows_as_drawn_f
         &scrolled(view, 0.0, content()),
         &scrolled(view, 13.0, content()),
     );
+}
+
+#[test]
+fn content_scrolled_inside_a_rounded_panel_leaves_the_corners_of_the_panel_where_they_are() {
+    let panel = Rect::new(4.0, 4.0, 32.0, 32.0);
+    let in_panel = |by: f32| {
+        let list = scrolled(panel, by, plain(Rect::new(0.0, 0.0, 40.0, 80.0)));
+        let radius = BorderRadius::all(12.0);
+        iter::once(DrawCommand::PushClip {
+            rect: panel,
+            radius,
+        })
+        .chain(list)
+        .chain([DrawCommand::PopClip])
+        .collect::<Vec<_>>()
+    };
+    assert_draws_over_as_from_scratch(&in_panel(-10.0), &in_panel(-17.0));
+    assert_draws_over_as_from_scratch(&in_panel(-10.0), &in_panel(-3.0));
 }
 
 #[test]

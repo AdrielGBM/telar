@@ -1,6 +1,6 @@
 use geometry_core::Rect;
-use renderer_core::BorderRadius;
 use renderer_core::perf::{self, Phase};
+use renderer_core::{BorderRadius, corner_boxes};
 use smallvec::{SmallVec, smallvec};
 use tiny_skia::Mask;
 
@@ -17,6 +17,7 @@ type Ancestors = SmallVec<[ClipShape; 4]>;
 
 struct Shown {
     shape: ClipShape,
+    visible: Rect,
     ancestors: Ancestors,
     origin: (i32, i32),
     within: Option<SmallVec<[Rect; 8]>>,
@@ -44,24 +45,27 @@ impl ClipMask {
         (self.mask.width(), self.mask.height())
     }
 
-    // `origin` is where the mask's first pixel sits in window space; `within`, in the mask's own pixels, is the only area the shape may cover. `ancestors` are the clips `shape` is nested in, outermost first: their rects are already folded into its own, but their rounded corners have to cut it too.
+    // `origin` is where the mask's first pixel sits in window space; `within`, in the mask's own pixels, is the only area the shape may cover. `visible` is what the clips around it leave of `shape`, whose corners stay where they are however much of it is cut. `ancestors` are the clips it is nested in, outermost first: their rects are already folded into `visible`, but their rounded corners have to cut it too.
     pub(super) fn show(
         &mut self,
         shape: ClipShape,
+        visible: Rect,
         ancestors: &[ClipShape],
         origin: (i32, i32),
         within: Option<&[Rect]>,
     ) -> &Mask {
         let current = self.shown.as_ref().is_some_and(|shown| {
             shown.shape == shape
+                && shown.visible == visible
                 && shown.ancestors.as_slice() == ancestors
                 && shown.origin == origin
                 && shown.within.as_deref() == within
         });
         if !current {
-            self.paint(shape, ancestors, origin, within);
+            self.paint(shape, visible, ancestors, origin, within);
             self.shown = Some(Shown {
                 shape,
+                visible,
                 ancestors: Ancestors::from_slice(ancestors),
                 origin,
                 within: within.map(SmallVec::from_slice),
@@ -73,6 +77,7 @@ impl ClipMask {
     fn paint(
         &mut self,
         shape: ClipShape,
+        visible: Rect,
         ancestors: &[ClipShape],
         origin: (i32, i32),
         within: Option<&[Rect]>,
@@ -83,8 +88,7 @@ impl ClipMask {
         for region in self.painted.drain(..) {
             fill_mask_region(self.mask.data_mut(), stride, region, 0);
         }
-        let local = local_rect(shape.rect, origin);
-        let Some(bounds) = clamp_to_pixels(local, width, height) else {
+        let Some(bounds) = clamp_to_pixels(local_rect(visible, origin), width, height) else {
             return;
         };
         let pieces: SmallVec<[PixelBounds; 8]> = match within {
@@ -104,6 +108,8 @@ impl ClipMask {
             }
             self.painted = pieces;
         } else {
+            let local = local_rect(shape.rect, origin);
+            let covered = clamp_to_pixels(local, width, height).unwrap_or(bounds);
             if let Some(path) = crate::primitives::rect::build_rect_path(local, shape.radius) {
                 self.mask.fill_path(
                     &path,
@@ -112,8 +118,8 @@ impl ClipMask {
                     tiny_skia::Transform::identity(),
                 );
             }
-            if within.is_some() {
-                zero_outside(self.mask.data_mut(), stride, bounds, &pieces);
+            if within.is_some() || covered != bounds {
+                zero_outside(self.mask.data_mut(), stride, covered, &pieces);
             }
             self.painted.push(bounds);
         }
@@ -170,24 +176,6 @@ fn local_rect(rect: Rect, origin: (i32, i32)) -> Rect {
         rect.width,
         rect.height,
     )
-}
-
-// The square each corner's arc curves inside, clamped the way the path builder clamps its radii.
-fn corner_boxes(rect: Rect, radius: BorderRadius) -> [Rect; 4] {
-    let (w, h) = (rect.width, rect.height);
-    let side = |r: f32| r.min(w / 2.0).min(h / 2.0).max(0.0);
-    let (tl, tr, br, bl) = (
-        side(radius.top_left),
-        side(radius.top_right),
-        side(radius.bottom_right),
-        side(radius.bottom_left),
-    );
-    [
-        Rect::new(rect.x, rect.y, tl, tl),
-        Rect::new(rect.x + w - tr, rect.y, tr, tr),
-        Rect::new(rect.x + w - br, rect.y + h - br, br, br),
-        Rect::new(rect.x, rect.y + h - bl, bl, bl),
-    ]
 }
 
 fn overlap(a: PixelBounds, b: PixelBounds) -> Option<PixelBounds> {
