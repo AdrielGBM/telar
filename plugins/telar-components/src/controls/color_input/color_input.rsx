@@ -2,7 +2,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::controls::color_picker::color_picker::{chip, hex_of};
+use crate::controls::color_picker::color_chip::{ColorChipProps, color_chip};
+use crate::controls::color_picker::color_picker::hex_of;
 use crate::shared::Mark;
 use crate::shared::edit::Edits;
 use crate::shared::field_member::FieldMember;
@@ -168,7 +169,6 @@ let given_up = move |asked: CloseRequest| {
         drop(taken(picking));
     }
 };
-let swatch = Children::one(move || chip(size, value, shared::icon_size(size)));
 member.prefers_width(move || TextInputTokens::current().width(size));
 let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
@@ -190,7 +190,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 preferred_width:frame_width style:props.style
             row slot:"leading" align:center gap:(shared::gap_sm(size))
                 children leading
-                children swatch
+                color_chip value:value size:size side:(shared::icon_size(size))
             row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                 text "#" color:(shared::muted()) a11y:hidden
                 input value:draft a11y_label:(props.label.get()) track_focus_id:held

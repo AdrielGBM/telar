@@ -5,18 +5,19 @@ use std::rc::Rc;
 
 use telar::__markup::{MarkupCall, markup};
 use telar::{
-    Accessible, AlignItems, Binding, Border, BorderRadius, Canvas, Children, Clip, ClippedItem,
-    Color, Container, Cursor, Direction, Gradient, Handler, Key, LayoutError, LayoutItem,
-    LayoutStyle, ModifiersState, NamedKey, NumericValue, Paint, Point, Props, Reactive, Rect,
-    RectStyle, RenderNode, RovingAxis, RovingGroup, RwSignal, ShapeStyle, StyledContainer, Text,
-    Tone, Transaction, Transform, Variant, amend_surface, box_item, children, effect,
+    Accessible, AlignItems, Binding, Border, BorderRadius, Children, Color, Container, Cursor,
+    Direction, Gradient, Handler, Key, LayoutError, LayoutItem, LayoutStyle, ModifiersState,
+    NamedKey, NumericValue, Paint, Point, Props, Reactive, Rect, RectStyle, RovingAxis,
+    RovingGroup, RwSignal, ShapeStyle, StyledContainer, Text, Tone, Transaction, Transform,
+    Variant, amend_surface, box_item, children, effect,
     focus::{self, FocusId, Role, Step},
     signal, step_factor, untrack, use_direction, use_direction_at,
 };
 
+use crate::controls::color_picker::color_checker::{ColorCheckerProps, color_checker};
+use crate::controls::color_picker::color_chip::{ColorChipProps, color_chip};
 use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::layout::control_part::control_part::PartMember;
-use crate::layout::framed::framed::concentric;
 use crate::shared;
 use crate::shared::edit::Edits;
 use crate::shared::field_member::FieldMember;
@@ -84,10 +85,6 @@ fn chip_size(size: ControlSize, channels: usize) -> f32 {
 fn channel_gap(size: ControlSize) -> f32 {
     (shared::MIN_TARGET - thumb_size(size)).max(0.0)
 }
-fn checker_cell(size: ControlSize) -> f32 {
-    shared::gap_sm(size)
-}
-
 fn ring(color: Color) -> Border {
     Border::uniform(color, ColorPickerTokens::current().ring())
 }
@@ -353,7 +350,13 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             rows.push(box_item(Container::new(
                 LayoutStyle::row().align(AlignItems::CENTER).gap(gap(size)),
                 vec![
-                    chip(size, picker.value, chip_size(size, channels))?,
+                    color_chip(
+                        ColorChipProps::props()
+                            .value(picker.value)
+                            .size(size)
+                            .side(chip_size(size, channels))
+                            .build(),
+                    )?,
                     box_item(slider_column),
                 ],
             )?));
@@ -779,7 +782,12 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
     let track = Children::one(move || {
         let mut layers: Vec<Box<dyn LayoutItem>> = Vec::new();
         if checkered {
-            layers.push(checker(size, move || shared::pill_radius(height))?);
+            layers.push(color_checker(
+                ColorCheckerProps::props()
+                    .size(size)
+                    .radius(Reactive::of(move || shared::pill_radius(height)))
+                    .build(),
+            )?);
         }
         let ramp = Rc::clone(&ramp);
         let painted = signal(None::<telar::NodeId>);
@@ -827,80 +835,6 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
         style.width(telar::SizeDimension::Percent(1.0))
     })?;
     Ok(item)
-}
-
-/// The squares a translucent color is shown over, so how much shows through can be seen: inside the hairline of what is drawn over it, cut to the corner `outer` leaves there, so none of it shows past the hairline's antialiased edge.
-fn checker(
-    size: ControlSize,
-    outer: impl Fn() -> f32 + 'static,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let inset = shared::border_width();
-    let inside = LayoutStyle::new()
-        .absolute()
-        .inset_top(inset)
-        .inset_bottom(inset)
-        .inset_start(inset)
-        .inset_end(inset);
-    let canvas = Canvas::new(inside, move |rect| {
-        let light = shared::surface();
-        let dark = shared::border().over(light);
-        let cell = checker_cell(size);
-        let columns = (rect.width / cell).ceil() as usize;
-        let rows = (rect.height / cell).ceil() as usize;
-        let mut cells = vec![RenderNode::rect(
-            rect,
-            RectStyle::default().with_fill(light),
-        )];
-        for row in 0..rows {
-            for column in (row % 2..columns).step_by(2) {
-                let x = column as f32 * cell;
-                let y = row as f32 * cell;
-                cells.push(RenderNode::rect(
-                    Rect::new(x, y, cell.min(rect.width - x), cell.min(rect.height - y)),
-                    RectStyle::default().with_fill(dark),
-                ));
-            }
-        }
-        RenderNode::group(cells)
-    })?
-    .a11y_hidden();
-    let cut = ClippedItem::following(box_item(canvas), move || {
-        Clip::both()
-            .rounded(BorderRadius::all(concentric(outer(), inset)))
-            .paint_only()
-    });
-    Ok(box_item(cut))
-}
-
-/// The color as it stands, alpha and all, over the checker, `side` wide and tall: beside a picker's sliders, or in a color input's frame.
-pub(crate) fn chip(
-    control_size: ControlSize,
-    value: Binding<Color>,
-    side: f32,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let face = StyledContainer::new(
-        LayoutStyle::new().absolute_fill(),
-        move |_r| {
-            RectStyle::default()
-                .with_fill(value.get())
-                .with_border(Border::uniform(
-                    shared::control_border(),
-                    shared::border_width(),
-                ))
-                .with_radius(rounded())
-        },
-        vec![],
-    )?;
-    let chip = Container::new(
-        LayoutStyle::new().width(side).height(side).shrink(0.0),
-        vec![
-            checker(control_size, || ColorPickerTokens::current().radius())?,
-            box_item(face),
-        ],
-    )?
-    .color_content()
-    .a11y_hidden();
-    Ok(box_item(chip))
 }
 
 /// The color as hex: rewritten whenever the color moves, and applied on Enter or as the field is left when it was changed and parses. Escape, or text that does not parse, puts back the color's own.
