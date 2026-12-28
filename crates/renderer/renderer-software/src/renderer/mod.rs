@@ -509,3 +509,7 @@ impl Target {
 #[cfg(test)]
 #[path = "renderer.test.rs"]
 mod tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "renderer.model.test.rs"]
+mod model_tests;

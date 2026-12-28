@@ -6879,6 +6879,7 @@ dependencies = [
  "telar-renderer-cache",
  "telar-renderer-core",
  "telar-renderer-text",
+ "telar-test-generated",
  "telar-ui-core",
  "telar-ui-tree",
  "tiny-skia 0.12.0",

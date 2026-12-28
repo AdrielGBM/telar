@@ -52,6 +52,7 @@ ui-tree = { workspace = true }
 
 criterion = { workspace = true }
 image = { workspace = true, features = ["png"] }
+test-generated = { workspace = true }
 
 [[test]]
 name = "border_sides"
