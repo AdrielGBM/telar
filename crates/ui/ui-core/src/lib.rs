@@ -228,8 +228,8 @@ pub use named_overlay::{
     OverlayName, OverlayOpen, close as close_overlay, open as open_overlay, state as overlay_signal,
 };
 pub use overlay::{
-    AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Modality, Overlay, Side,
-    anchor_rect, overlaid_boxes,
+    AnchorTarget, Anchored, Anchoring, IntoAnchorTarget, IntoOverlayOwner, Modality, Overlay,
+    OverlayAnchor, Side, anchor_rect, overlaid_boxes,
 };
 pub use page_anchor::PageAnchor;
 pub use path::Path;

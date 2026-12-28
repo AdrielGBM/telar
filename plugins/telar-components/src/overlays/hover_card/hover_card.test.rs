@@ -592,3 +592,34 @@ fn a_card_taller_than_the_window_scrolls_what_it_holds_and_the_keyboard_reaches_
     mounted.send(&[named(NamedKey::End)]);
     assert_ne!(first(&mounted), before, "the keyboard scrolls the card");
 }
+
+#[test]
+fn a_card_with_no_trigger_shows_beside_the_rect_it_is_given_while_held() {
+    crate::test_support::fresh_layout_runtime();
+    let held = telar::signal(false);
+    let tree = telar::testing::mount(
+        || {
+            crate::hover_card(
+                crate::HoverCardProps::props()
+                    .held_open(held)
+                    .label("Ada")
+                    .anchor(telar::Rect::new(200.0, 40.0, 30.0, 20.0))
+                    .children(crate::test_support::text_body("Mathematician"))
+                    .build(),
+            )
+            .unwrap()
+        },
+        800,
+        600,
+    );
+    assert!(!telar::testing::find_text(&tree, "Mathematician"));
+    held.set(true);
+    telar::relayout_if_dirty();
+    telar::testing::settle_motion();
+    telar::relayout_if_dirty();
+    let card = telar::testing::rect_of(&tree, "Mathematician").expect("the card is drawn");
+    assert!(
+        card.y > 60.0 && card.x < 230.0 && card.x + card.width > 200.0,
+        "{card:?}"
+    );
+}

@@ -271,6 +271,7 @@ ObjectFit
 OpenAt
 OutgoingDrag
 Overlay
+OverlayAnchor
 OverlayName
 OverlayOpen
 OwnerCell

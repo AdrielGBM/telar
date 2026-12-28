@@ -7,7 +7,7 @@ use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
 use telar::{
     Align, AlignItems, Anchored, Border, BorderRadius, CloseRequest, ControlSize, Modality,
-    Movable, NodeId, OverlayOpen, PressAway, Role, Side,
+    Movable, NodeId, OverlayAnchor, OverlayOpen, PressAway, Role, Side,
 };
 
 /// A popover's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -71,10 +71,12 @@ pub struct Props {
     #[props(some, default)]
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
     /// What the popover opens beside: a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the popover makes the control that opens it.
+    /// None, the default, leaves it to whoever holds its `open`, and `anchor` then says where it opens.
+    #[props(default)]
     pub trigger: Children,
-    /// The box the panel opens beside in place of the trigger, by the node id the signal holds, as a field opens its picker under its whole frame while only the button in it opens the picker. `None` (the default) opens it beside the trigger.
+    /// What the panel opens beside in place of the trigger: a box, by its node id, as a field opens its picker under its whole frame while only the button in it opens the picker, or a [`Rect`](telar::Rect) of the surface, as a panel opens beside a chip another window draws; either held in a signal is followed. `None` (the default) opens it beside the trigger.
     #[props(some, into, default)]
-    pub anchor: Option<Reactive<Option<NodeId>>>,
+    pub anchor: Option<OverlayAnchor>,
     /// What the panel holds, in a column.
     #[props(default)]
     pub children: Children,
@@ -86,10 +88,10 @@ let (side, align) = (props.side, props.align);
 let modality = props.modality;
 let panel_first = props.initial_focus == InitialFocus::Panel;
 let opened_from: RwSignal<Option<NodeId>> = signal(None);
-let anchor = match props.anchor.clone() {
-    Some(anchor) => memo(move || anchor.get()),
-    None => memo(move || opened_from.get()),
-};
+let anchor = props
+    .anchor
+    .clone()
+    .unwrap_or_else(|| OverlayAnchor::from(opened_from));
 let tokens = memo(PopoverTokens::current);
 let described = {
     let description = props.description.clone();
@@ -152,9 +154,9 @@ let panel = {
             }
         };
         let beside = {
-            let paint = paint.clone();
+            let (paint, anchor) = (paint.clone(), anchor.clone());
             move |outlet| {
-                let paint = paint.clone();
+                let (paint, anchor) = (paint.clone(), anchor.clone());
                 let frame = LayoutStyle::column().align(AlignItems::STRETCH).bordered();
                 let panel = StyledContainer::new(
                     frame,
@@ -162,7 +164,7 @@ let panel = {
                     vec![outlet],
                 )?
                 .anchored(move || {
-                    Anchored::new(anchor.get(), side)
+                    Anchored::new(anchor.target(), side)
                         .align(align)
                         .gap(tokens.get().offset(size))
                 })?

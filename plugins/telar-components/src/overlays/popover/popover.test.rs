@@ -370,3 +370,39 @@ fn the_bar_of_a_tall_body_stands_beside_its_lines() {
     let tree = opened_in(crate::test_support::tall_body(60), |item| item());
     crate::test_support::assert_the_bar_stands_beside_the_lines(&tree);
 }
+
+/// A panel a chip of another window opens: nothing on this surface to press, and only where that chip stands to open beside.
+#[test]
+fn a_popover_with_no_trigger_opens_beside_the_rect_it_is_given_and_follows_it() {
+    crate::test_support::fresh_layout_runtime();
+    let (open, chip) = (
+        signal(true),
+        signal(telar::Rect::new(200.0, 40.0, 30.0, 20.0)),
+    );
+    let tree = telar::testing::mount(
+        || {
+            popover(
+                PopoverProps::props()
+                    .open(open)
+                    .label("Volume")
+                    .anchor(chip)
+                    .children(text_body("Louder"))
+                    .build(),
+            )
+            .unwrap()
+        },
+        800,
+        600,
+    );
+    let settled = || {
+        relayout_if_dirty();
+        telar::testing::settle_motion();
+        relayout_if_dirty();
+        telar::testing::rect_of(&tree, "Louder").expect("the panel is drawn")
+    };
+    let first = settled();
+    assert!(first.y > 60.0 && first.x >= 200.0, "{first:?}");
+    chip.set(telar::Rect::new(320.0, 140.0, 30.0, 20.0));
+    let moved = settled();
+    assert_eq!((moved.x - first.x, moved.y - first.y), (120.0, 100.0));
+}

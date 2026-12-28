@@ -7,7 +7,7 @@ use geometry_core::{Align, Rect, Size};
 use i18n_core::Direction;
 use layout_core::{LayoutError, LayoutStyle, NodeId, Rooms};
 use platform_core::Event;
-use reactive_core::{ReadSignal, RwSignal};
+use reactive_core::{Reactive, ReadSignal, RwSignal};
 use ui_tree::{
     Component, EventResult, OverlaySink, RenderNode, register_overlay, unregister_overlay,
 };
@@ -336,7 +336,7 @@ pub enum AnchorTarget {
     Rect(Rect),
 }
 
-/// What a panel may be set beside, or kept inside: a box or a rect, one held in an `Option` or in the signal a box writes its node into (`track_node_id:`), which sets the panel nowhere, and keeps it inside nothing more than the surface, while it holds none.
+/// What a panel may be set beside, or kept inside: a box or a rect, one held in an `Option`, in a reading or in a signal, as the one a box writes its node into (`track_node_id:`), which sets the panel nowhere, and keeps it inside nothing more than the surface, while it holds none.
 pub trait IntoAnchorTarget {
     /// The box or the rect, or `None` while there is none.
     fn anchor_target(&self) -> Option<AnchorTarget>;
@@ -360,9 +360,38 @@ impl<T: IntoAnchorTarget> IntoAnchorTarget for Option<T> {
     }
 }
 
-impl IntoAnchorTarget for RwSignal<Option<NodeId>> {
+impl IntoAnchorTarget for AnchorTarget {
     fn anchor_target(&self) -> Option<AnchorTarget> {
-        self.get().map(AnchorTarget::Node)
+        Some(*self)
+    }
+}
+
+impl<T: IntoAnchorTarget + Clone + 'static> IntoAnchorTarget for RwSignal<T> {
+    fn anchor_target(&self) -> Option<AnchorTarget> {
+        self.get().anchor_target()
+    }
+}
+
+impl<T: IntoAnchorTarget + Clone + 'static> IntoAnchorTarget for Reactive<T> {
+    fn anchor_target(&self) -> Option<AnchorTarget> {
+        self.get().anchor_target()
+    }
+}
+
+/// What a component's panel opens beside when its caller names it: anything an [`Anchored`] takes, read again each time the panel is placed, so one held in a signal is followed.
+#[derive(Clone)]
+pub struct OverlayAnchor(Rc<dyn IntoAnchorTarget>);
+
+impl<T: IntoAnchorTarget + 'static> From<T> for OverlayAnchor {
+    fn from(target: T) -> Self {
+        Self(Rc::new(target))
+    }
+}
+
+impl OverlayAnchor {
+    /// What it names now, subscribing the caller to a signal it is held in.
+    pub fn target(&self) -> Option<AnchorTarget> {
+        self.0.anchor_target()
     }
 }
 
