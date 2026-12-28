@@ -9,32 +9,49 @@ permissions:
   contents: read
 
 jobs:
+  # A patch leaves macOS out, its checks and its extension alike, so it never waits for a Mac; its editors there stay on the extension of the last minor version.
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.plan.outputs.macos }}
+      platforms: ${{ steps.plan.outputs.platforms }}
+    steps:
+      # Both macOS targets are built on Apple Silicon: GitHub retired its Intel runner, Apple's SDK targets both architectures and the analyzer pulls no native dependencies.
+      - id: plan
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *.0) macos=true ;;
+            *) macos=false ;;
+          esac
+          platforms=$(jq -c --argjson macos "$macos" 'map(select($macos or .os != "macos-15"))' <<'JSON'
+          [
+            { "target": "x86_64-unknown-linux-gnu", "os": "ubuntu-24.04", "binary": "telar-analyzer", "vsce-target": "linux-x64" },
+            { "target": "aarch64-apple-darwin", "os": "macos-15", "binary": "telar-analyzer", "vsce-target": "darwin-arm64" },
+            { "target": "x86_64-apple-darwin", "os": "macos-15", "binary": "telar-analyzer", "vsce-target": "darwin-x64" },
+            { "target": "x86_64-pc-windows-msvc", "os": "windows-2025", "binary": "telar-analyzer.exe", "vsce-target": "win32-x64" }
+          ]
+          JSON
+          )
+          echo "macos=$macos" >> "$GITHUB_OUTPUT"
+          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
+
   ci:
     name: CI gate
+    needs: plan
     uses: ./.github/workflows/ci.yaml
+    with:
+      macos: ${{ needs.plan.outputs.macos == 'true' }}
 
   build:
     name: Build (${{ matrix.target }})
+    needs: plan
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-24.04
-            binary: telar-analyzer
-          - target: aarch64-apple-darwin
-            os: macos-15
-            binary: telar-analyzer
-          # Cross-compiled from the Apple Silicon runner rather than a native Intel one: GitHub retired
-          # macos-13, so that label now queues until the 24h limit and takes the whole release with it.
-          # Apple's SDK targets both architectures and this crate pulls no native dependencies.
-          - target: x86_64-apple-darwin
-            os: macos-15
-            binary: telar-analyzer
-          - target: x86_64-pc-windows-msvc
-            os: windows-2025
-            binary: telar-analyzer.exe
+        include: ${{ fromJSON(needs.plan.outputs.platforms) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -72,10 +89,11 @@ jobs:
       - name: Rename artifacts for release upload
         run: |
           mkdir -p release
-          mv artifacts/telar-analyzer-x86_64-unknown-linux-gnu/telar-analyzer   release/telar-analyzer-x86_64-unknown-linux-gnu
-          mv artifacts/telar-analyzer-aarch64-apple-darwin/telar-analyzer       release/telar-analyzer-aarch64-apple-darwin
-          mv artifacts/telar-analyzer-x86_64-apple-darwin/telar-analyzer        release/telar-analyzer-x86_64-apple-darwin
-          mv artifacts/telar-analyzer-x86_64-pc-windows-msvc/telar-analyzer.exe release/telar-analyzer-x86_64-pc-windows-msvc.exe
+          for binary in artifacts/telar-analyzer-*/telar-analyzer*; do
+            target=$(basename "$(dirname "$binary")")
+            name=$(basename "$binary")
+            mv "$binary" "release/$target${name#telar-analyzer}"
+          done
 
       - name: Create release and upload binaries
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
@@ -116,7 +134,7 @@ jobs:
   # does not feed it. Its step is skipped until OVSX_PAT exists, so the release still goes out.
   publish-vsix:
     name: Publish VSIX (${{ matrix.vsce-target }})
-    needs: [ci, build]
+    needs: [plan, ci, build]
     runs-on: ubuntu-24.04
     env:
       HAS_OVSX_PAT: ${{ secrets.OVSX_PAT != '' }}
@@ -126,26 +144,14 @@ jobs:
       # create it too are rejected with "already exists". Later ones only need to add their variant.
       max-parallel: 1
       matrix:
-        include:
-          - vsce-target: linux-x64
-            artifact: telar-analyzer-x86_64-unknown-linux-gnu
-            binary: telar-analyzer
-          - vsce-target: darwin-arm64
-            artifact: telar-analyzer-aarch64-apple-darwin
-            binary: telar-analyzer
-          - vsce-target: darwin-x64
-            artifact: telar-analyzer-x86_64-apple-darwin
-            binary: telar-analyzer
-          - vsce-target: win32-x64
-            artifact: telar-analyzer-x86_64-pc-windows-msvc
-            binary: telar-analyzer.exe
+        include: ${{ fromJSON(needs.plan.outputs.platforms) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Download binary for this platform
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: ${{ matrix.artifact }}
+          name: telar-analyzer-${{ matrix.target }}
           # Drop the binary into server/ so resolveServerPath() finds it in the installed extension.
           path: editors/vscode/telar/server/
 
