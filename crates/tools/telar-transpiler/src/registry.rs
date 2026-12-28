@@ -434,6 +434,9 @@ const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords("a11y", A11Y_VALUES).doc(
         "`a11y:hidden` takes the box and everything under it out of what assistive technology is told; it is still drawn and still answers the pointer.",
     ),
+    AttrSpec::flag("color_content").doc(
+        "Says the colors of the box and of everything under it are what it shows, as a swatch or the area a color is picked on: a document keeps them when the reader's browser puts its own palette in place of the page's.",
+    ),
     AttrSpec::boolean(SILENT_ATTR).doc(
         "While it reads true, changes inside the box are not announced, though it is in a `log` or another live region: `silent:$writing` on an answer still being written, which a reader would otherwise hear piece by piece. What it holds is still read where it stands, and a live region inside it still speaks. `aria-live=\"off\"` in a document.",
     ),

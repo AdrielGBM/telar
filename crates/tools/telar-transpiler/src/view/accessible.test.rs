@@ -38,6 +38,14 @@ fn a_reactive_label_is_a_closure_that_reads() {
     );
 }
 
+/// A swatch shows its colors, so a browser that forces its own palette leaves them.
+#[test]
+fn a_box_says_its_colors_are_what_it_shows() {
+    let code = transpile("box color_content width:24 height:24 fill:#ff0000\n");
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(code.contains(".color_content()"), "{code}");
+}
+
 #[test]
 fn a11y_takes_only_the_words_it_knows() {
     let code = transpile("text \"x\" a11y:invisible\n");

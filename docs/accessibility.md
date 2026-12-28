@@ -1290,7 +1290,8 @@ The document's stylesheet then says what each part becomes under `forced-colors:
 | A frame | `CanvasText` |
 | A box that is pressed, checked (or mixed) or selected | a `Highlight` fill with `HighlightText` for the text in it |
 | The focus ring, both bands | `Highlight`: the focused element's own outline, and the paint inside it |
-| A picture (`image`, `svg`) | its own colors: the one place `forced-color-adjust: none` is set |
+| A picture (`image`, `svg`) | its own colors |
+| A box with `color_content`, and what it holds | its own colors: a swatch, the area a color is picked on |
 
 Nothing else opts out of forced colors, so no part of the page keeps a color the user did not choose.
 
