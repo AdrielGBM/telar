@@ -11,7 +11,7 @@ use telar::{
     OwnerCell, Paint, PressAway, Rect, RectStyle, RwSignal, ScrollViewport, StyledContainer, Timer,
     box_item, children, effect,
     focus::{FocusId, Role},
-    layout_signal, memo, signal,
+    layout_signal, memo, signal, untrack,
 };
 
 /// The box a panel's paint is painted on now, which the strips at the ends of its list lay that paint over.
@@ -177,7 +177,8 @@ pub(crate) fn popup(
             view.rect().get();
             if let Some(node) = cursor.get() {
                 // Clear of the strip an end wears while there is more that way, and never past the end, where that strip is gone.
-                let max = view.max_offset_y().unwrap_or(0.0);
+                // Not followed: rows arriving are no reason to bring the cursor back into view.
+                let max = untrack(|| view.max_offset_y()).unwrap_or(0.0);
                 let margin = if max > 0.0 { edge_height(size) } else { 0.0 };
                 view.reveal(node, margin);
                 let (x, y) = view.peek_offset();
@@ -387,7 +388,6 @@ fn edge_height(size: ControlSize) -> f32 {
 fn more(view: &ScrollViewport, end: End) -> impl Fn() -> bool + Clone + 'static {
     let view = view.clone();
     move || {
-        view.rect().get();
         let at = view.offset().1.get();
         match end {
             End::Top => at > 0.5,

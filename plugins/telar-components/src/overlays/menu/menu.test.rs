@@ -2306,6 +2306,19 @@ fn a_list_that_fits_but_for_a_rounding_pixel_says_there_is_no_more_of_it_and_doe
     assert!(seen.contains(&1.0) && seen.contains(&2.0), "{seen:?}");
 }
 
+/// Rows arriving under a list scrolled to its end are more of it, though the panel stands as it did.
+#[test]
+fn rows_arriving_below_the_end_of_a_list_bring_its_strip() {
+    let names = signal((0..30).collect::<Vec<_>>());
+    let mut tree = opened_in(300, names);
+    route(&mut tree, &named(NamedKey::End));
+    settle(&tree);
+    assert_eq!(strips(&tree), 1, "at its end there is more above alone");
+    names.set((0..60).collect());
+    settle(&tree);
+    assert_eq!(strips(&tree), 2);
+}
+
 /// A menu lists its rows again each time it opens, so what it listed the last time goes.
 #[test]
 fn a_menu_opened_and_closed_a_hundred_times_keeps_nothing_of_the_rows_it_listed() {
