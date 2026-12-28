@@ -8,9 +8,10 @@ use telar::{
 
 use crate::EmptyContent;
 use crate::collections::list::list_box::Picking;
+use crate::controls::combobox::choice_tag::{ChoiceTagProps, choice_tag};
 use crate::display::tag::tag;
 use crate::forms::field::context::MissingValue;
-use crate::layout::control_part::control_part::ControlPartContext;
+use crate::layout::control_part::part_button::{PartButtonProps, part_button};
 use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{RowCollection, RowId, Rows};
@@ -20,7 +21,7 @@ use crate::shared::rows::RowKey;
 use crate::shared::search::{self, Searched};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
 use crate::strings;
-use crate::{ButtonProps, InputFrameProps, LabelPlacement, TagProps, input_frame};
+use crate::{InputFrameProps, LabelPlacement, input_frame};
 
 /// A combobox's own tokens, which an application's theme supplies through a `#[theme(extension)]` field. Its frame's paint and spacing are a text input's ([`TextInputTokens`](crate::TextInputTokens)), and the rows of the list it opens follow [`ListTokens`](crate::ListTokens).
 #[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
@@ -146,74 +147,6 @@ fn emptied<T: RowKey>(selection: &Selection<T>) {
             }
         }
     }
-}
-
-/// A choice of a combobox of several, drawn as a tag called `label` at `size` with a button named "Remove `label`" that runs `remove` and leaves the keyboard in the field `line` names. The button is a part of the combobox ([`ControlPartContext`]): Backspace and the list take a choice away from the keyboard.
-fn chip(
-    size: ControlSize,
-    label: Reactive<String>,
-    remove: Handler,
-    line: RwSignal<Option<FocusId>>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let named = {
-        let label = label.clone();
-        Reactive::of(move || strings::text_with(strings::REMOVE, &[("label", &label.get())]))
-    };
-    let action = telar::Children::new(move || {
-        let (remove, named) = (remove.clone(), named.clone());
-        telar::Children::one(move || {
-            let remove = remove.clone();
-            crate::button(
-                ButtonProps::props()
-                    .label(named.clone())
-                    .icon(shared::Mark::Close)
-                    .size(ControlSize::Small)
-                    .variant(Variant::Ghost)
-                    .tone(Tone::Ink)
-                    .on_press(move |_| {
-                        remove.run();
-                        if let Some(id) = line.peek() {
-                            telar::focus::pass_to(id);
-                        }
-                    })
-                    .build(),
-            )
-        })
-        .build_with_membership(ControlPartContext)
-    });
-    let tag = crate::tag(
-        TagProps::props()
-            .label(label)
-            .size(size)
-            .action(action)
-            .build(),
-    )?;
-    Ok(box_item(tag))
-}
-
-/// The clear button, shown while `holding` reads true: a small ghost `button` with the Close mark, named "Clear", which runs `clear`. A part of the combobox ([`ControlPartContext`]), as a text input's is.
-fn clear_button(
-    holding: impl Fn() -> bool + 'static,
-    clear: Handler,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    shared::shown_while(holding, LayoutStyle::row(), move || {
-        let clear = clear.clone();
-        let mut built = telar::Children::one(move || {
-            let clear = clear.clone();
-            crate::button(
-                ButtonProps::props()
-                    .label(Reactive::of(|| strings::text(strings::CLEAR)))
-                    .icon(shared::Mark::Close)
-                    .size(ControlSize::Small)
-                    .variant(Variant::Ghost)
-                    .tone(Tone::Ink)
-                    .on_press(move |_| clear.run())
-                    .build(),
-            )
-        })
-        .build_with_membership(ControlPartContext)?;
-        Ok(built.remove(0))
-    })
 }
 
 let size = props.size;
@@ -571,12 +504,15 @@ let chips = match several {
             move || chosen.get(),
             |(value, _)| value.clone(),
             move |chosen| {
-                chip(
-                    size,
-                    Reactive::of(move || chosen.get().1),
-                    Handler::from(move || remove.run(chosen.peek().0)),
-                    line,
+                choice_tag(
+                    ChoiceTagProps::props()
+                        .label(Reactive::of(move || chosen.get().1))
+                        .size(size)
+                        .on_remove(move || remove.run(chosen.peek().0))
+                        .line(line)
+                        .build(),
                 )
+                .map(box_item)
             },
         )?;
         let shown = move || {
@@ -620,7 +556,21 @@ let frame = telar::Children::one(move || {
     )?;
     let mut line_and_clear = vec![box_item(typed)];
     if let Some(clear) = &clear {
-        line_and_clear.push(clear_button(holding, clear.clone())?);
+        let clear = *clear;
+        line_and_clear.push(shared::shown_while(
+            holding,
+            LayoutStyle::row(),
+            move || {
+                part_button(
+                    PartButtonProps::props()
+                        .label(Reactive::of(|| strings::text(strings::CLEAR)))
+                        .icon(shared::Mark::Close)
+                        .on_press(move || clear.run())
+                        .build(),
+                )
+                .map(box_item)
+            },
+        )?);
     }
     let typed = telar::Container::new(
         LayoutStyle::row()
