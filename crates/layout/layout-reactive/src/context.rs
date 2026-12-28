@@ -789,9 +789,14 @@ pub fn report_refused(node: NodeId, error: &LayoutError) {
 }
 
 fn declare_style(node: NodeId, style: LayoutStyle) -> Result<(), LayoutError> {
-    restyle(node, |rt| match rt.engine.set_style(node, style)? {
-        true => rt.engine.mark_dirty(node),
-        false => Ok(()),
+    restyle(node, |rt| {
+        let changed = rt.engine.set_style(node, style)?;
+        // The size a root fills is written into its style, so only what is declared anew can say whether it still fills.
+        rt.root_auto.remove(&node);
+        match changed {
+            true => rt.engine.mark_dirty(node),
+            false => Ok(()),
+        }
     })
 }
 

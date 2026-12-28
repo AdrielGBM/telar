@@ -1841,3 +1841,22 @@ fn a_measure_reads_a_memo_over_the_tree_that_the_tree_has_just_left_stale() {
     ready.set(true);
     assert_eq!(rect.get().width, 30.0);
 }
+
+#[test]
+fn a_root_given_a_size_after_it_was_laid_out_takes_it_and_fills_its_space_again_without() {
+    reset_layout_runtime();
+    let root = new_container(LayoutStyle::new(), &[]).unwrap();
+    let laid = || {
+        let space = AvailableSpace::Definite;
+        compute_layout(root, space(120.0), space(80.0)).unwrap();
+        let rect = layout_signal(root).unwrap().get();
+        (rect.width, rect.height)
+    };
+    assert_eq!(laid(), (120.0, 80.0));
+
+    set_layout_style(root, LayoutStyle::new().height(30.0));
+    assert_eq!(laid(), (120.0, 30.0));
+
+    set_layout_style(root, LayoutStyle::new());
+    assert_eq!(laid(), (120.0, 80.0));
+}
