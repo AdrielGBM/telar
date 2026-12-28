@@ -288,6 +288,18 @@ impl<K: RowKey> TreeLoader<K> {
     }
 }
 
+/// Which presses choose a branch of a [`tree_view`], the rest opening or shutting it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
+pub enum BranchSelection {
+    /// Every one, as they choose a leaf: a branch opens from its mark or the arrow keys.
+    #[default]
+    Always,
+    /// One with Ctrl (Command on a Mac) or Shift held, and Space, as a file explorer has it. A plain press, a tap or Enter opens or shuts the branch.
+    WithModifier,
+    /// None, for a tree whose selection only ever names a leaf.
+    Never,
+}
+
 /// A tree of rows given as data, walked with the arrow keys, Home, End, Page Up, Page Down and type-ahead, and bound to a selection of one row or several, a set of open branches and, when given one, a set of checked rows, each named by the caller's own key `K`.
 ///
 /// It fills the height its parent gives it and scrolls within it, building only the rows on screen and the row the keyboard's cursor is on, so a tree of thousands of nodes costs what a screenful does and a reader is pointed at the cursor's row wherever the view is scrolled. Every row stands at [`TreeViewTokens::row_height`] of the tree's size, unless [`wrap`](Self::wrap) lets rows grow: then each is measured once built, and stands at the row height until then.
@@ -329,7 +341,7 @@ pub struct TreeViewProps<K: RowKey> {
     /// How the children of a node that says they are not loaded ([`TreeChildren::Unloaded`]) are fetched, the first time it opens. `None` (the default) loads nothing, and such a node opens on nothing.
     #[props(some, default)]
     pub load: Option<TreeLoader<K>>,
-    /// Fired with the key of a node acted on: Enter on its row, or a second press on it soon after a first, each choosing it alone. A disabled node, or a branch where branches are not chosen, is never activated: Enter or a press opens or shuts such a branch instead.
+    /// Fired with the key of a node acted on: Enter on its row, or a second press on it soon after a first, each choosing it alone. A disabled node is never activated, nor is a branch unless [`select_branches`](Self::select_branches) is [`Always`](BranchSelection::Always): Enter or a press opens or shuts it instead.
     #[props(some, default)]
     pub on_activate: Option<Handler<fn(K)>>,
     /// Fired with the row a context menu is asked about, before the menu opens, so its rows can say what they act on. Inside the `target` of a [`context_menu`](crate::context_menu), a secondary press or a long press on a row, or the context-menu key or Shift+F10 on the row the keyboard is on, opens that menu, where it was pressed or under the row, and the row takes the keyboard cursor first, so it reads as the one the menu is about. Outside one, a secondary press is left to what is behind the tree.
@@ -341,9 +353,9 @@ pub struct TreeViewProps<K: RowKey> {
     /// The keys and chords [`on_key`](Self::on_key) answers on top of the tree's own: a key the tree keeps is offered to the handler first, and one neither keeps reaches neither, so an app's F2 or Delete is named here (`ConsumedKeys::function_key(2) | ConsumedKeys::DELETE`).
     #[props(default)]
     pub consumes_keys: ConsumedKeys,
-    /// Whether a branch can be selected. Off, a click, Enter or Space on a branch opens or shuts it instead, for a tree whose selection only ever names a leaf, and such a branch is never activated. On by default.
-    #[props(default = true)]
-    pub select_branches: bool,
+    /// Which presses choose a branch, the rest opening or shutting it. [`BranchSelection::Always`] by default.
+    #[props(default)]
+    pub select_branches: BranchSelection,
     /// What a row draws of its node after its indent, chevron and checkbox, built for each row on screen from that row's node: an icon before the label, a tag after it, the label itself a [`tree_label`](crate::tree_label) in a tree whose nodes are renamed. Not handed (the default), a row draws its node's label and detail.
     #[props(default)]
     pub row: Template<TreeNode<K>>,
@@ -461,7 +473,9 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             state: CollectionState::new(
                 move || shown.get(),
                 selection,
-                move |row: &Rc<Row<K>>| select_branches || !row.node.is_branch(),
+                move |row: &Rc<Row<K>>| {
+                    select_branches != BranchSelection::Never || !row.node.is_branch()
+                },
                 places,
                 on_activate,
             )
@@ -907,6 +921,24 @@ impl<K: RowKey> Entry for Row<K> {
     }
 }
 
+/// Whether what presses a row can only mean choosing it.
+#[derive(Clone, Copy)]
+enum Asking {
+    Plainly,
+    ToChoose,
+}
+
+impl Asking {
+    /// What a press asks with the modifiers held now.
+    fn of_press() -> Self {
+        let modifiers = telar::modifiers();
+        match modifiers.is_shift || modifiers.is_primary(telar::keyboard_convention()) {
+            true => Self::ToChoose,
+            false => Self::Plainly,
+        }
+    }
+}
+
 struct Tree<K: RowKey> {
     shown: Memo<ShownRows<K>>,
     state: CollectionState<Rc<Row<K>>, RowCell<K>>,
@@ -919,7 +951,7 @@ struct Tree<K: RowKey> {
     /// The context menu whose target the tree is in, which its rows open.
     menu: Option<ContextMenuContext>,
     on_key: Option<Handler<fn(TreeKey<K>) -> bool>>,
-    select_branches: bool,
+    select_branches: BranchSelection,
     names: Option<TreeNames<K>>,
     drag: Option<Rc<dyn Dragging<K>>>,
     template: Template<TreeNode<K>>,
@@ -994,17 +1026,32 @@ impl<K: RowKey> Tree<K> {
             .with(|rows| rows.get(index).is_some_and(|row| row.node.id == *id))
     }
 
-    /// Does what `gesture` asks of the row at `index`, answering whether it chose it: chooses it as the gesture says, or opens or shuts it when it is a branch the tree does not choose. A disabled row is left as it is.
-    fn act(&self, rows: &Collection<Rc<Row<K>>>, index: usize, gesture: Gesture) -> bool {
+    /// Does what `gesture` asks of the row at `index`, answering whether that is a press a second one activates the row after: chooses it as the gesture says, or opens or shuts it when it is a branch that `asking` does not choose. A disabled row is left as it is.
+    fn act(
+        &self,
+        rows: &Collection<Rc<Row<K>>>,
+        index: usize,
+        gesture: Gesture,
+        asking: Asking,
+    ) -> bool {
         let row = &rows[index];
         if row.disabled() {
             return false;
         }
-        if row.node.is_branch() && !self.select_branches {
-            self.toggle(rows, index);
-            return false;
+        if !row.node.is_branch() {
+            return self.state.choose(rows, index, gesture);
         }
-        self.state.choose(rows, index, gesture)
+        match (self.select_branches, asking) {
+            (BranchSelection::Always, _) => self.state.choose(rows, index, gesture),
+            (BranchSelection::WithModifier, Asking::ToChoose) => {
+                self.state.choose(rows, index, gesture);
+                false
+            }
+            (BranchSelection::WithModifier, Asking::Plainly) | (BranchSelection::Never, _) => {
+                self.toggle(rows, index);
+                false
+            }
+        }
     }
 
     /// What a press on the row `id` does: [`act`](Self::act) on it as the modifiers held ask, its node's cell taking the cursor.
@@ -1012,7 +1059,7 @@ impl<K: RowKey> Tree<K> {
         let stop = RowCell::content(id.clone());
         self.state.put_cursor(&stop);
         self.state.press(&stop, by, |rows, index, gesture| {
-            self.act(rows, index, gesture)
+            self.act(rows, index, gesture, Asking::of_press())
         });
     }
 
@@ -1284,7 +1331,7 @@ impl<K: RowKey> Tree<K> {
             true => Gesture::of_space(telar::modifiers().is_shift),
             false => Gesture::Only,
         };
-        self.act(rows, i, gesture);
+        self.act(rows, i, gesture, Asking::ToChoose);
     }
 
     /// What a key does to the rows of a tree grid, once the app's own [`on_key`](TreeViewProps::on_key) has left it: what it does to a tree's, the cursor keeping its cell, but across the rows, where it does what it does to a table walked as a grid. The arrow toward where a line reads on opens a shut branch from its node's cell and otherwise goes on to the next cell of the row, the action's controls each a cell of its own; the arrow back goes to the cell before, and from the node's cell shuts an open branch or climbs to the one above. Up and Down stop on a disabled row's action but not on its node's cell. Home and End go to the first cell of the row and the last, with Ctrl or Command to the first row and the last, Shift with those choosing every row passed over in a selection of several. Enter and Space press the control of an action's cell, which chooses nothing, and on the node's cell do what they do in a tree.

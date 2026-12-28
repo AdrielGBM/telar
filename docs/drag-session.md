@@ -177,6 +177,9 @@ let drag = TreeDrag::new(
 let tree = tree_view(TreeViewProps::props().label("Library").items(nodes).drag(drag).build())?;
 ```
 
+The row in hand goes by its own label. A tree of several rows chosen, where `carries` hands over every one of
+them, names what it carries with `.label(|node| …)`: "3 files".
+
 A place is reported as a `TreeTarget` in the tree's keys, never as a row of what it happens to show:
 `Inside(key)` onto a node, a branch to go into or a leaf that takes what is dropped on it, and
 `Between { parent, after, before }` for the gap among the nodes under `parent` (`None` for the top level), after

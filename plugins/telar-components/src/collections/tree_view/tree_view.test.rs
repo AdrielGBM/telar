@@ -744,7 +744,9 @@ fn right_to_left_swaps_which_arrow_opens_and_which_shuts() {
 
 #[test]
 fn a_tree_that_selects_only_leaves_opens_a_branch_it_is_asked_to_choose_and_never_activates_it() {
-    let mut tree = Mounted::focused(catalog(), |props| props.select_branches(false));
+    let mut tree = Mounted::focused(catalog(), |props| {
+        props.select_branches(BranchSelection::Never)
+    });
     tree.key(NamedKey::Enter);
     assert_eq!(tree.open(), ["inputs"]);
     assert_eq!(tree.selected(), None, "a branch is opened, not chosen");
@@ -868,7 +870,9 @@ fn a_finger_and_a_reader_put_a_row_of_several_in_or_take_it_out() {
 fn a_multiple_tree_that_selects_only_leaves_runs_over_its_branches() {
     let chosen = signal(Vec::<Arc<str>>::new());
     let mut tree = Mounted::focused(catalog(), move |props| {
-        props.selection(chosen).select_branches(false)
+        props
+            .selection(chosen)
+            .select_branches(BranchSelection::Never)
     });
     tree.expanded.set(set(&["inputs", "button"]));
     telar::testing::settle_motion();
@@ -878,6 +882,42 @@ fn a_multiple_tree_that_selects_only_leaves_runs_over_its_branches() {
         sorted(&chosen.get()),
         ["button/ghost", "button/primary", "checkbox"]
     );
+}
+
+#[test]
+fn a_tree_that_selects_branches_with_a_modifier_opens_them_on_a_plain_press() {
+    let chosen = signal(Vec::<Arc<str>>::new());
+    let mut tree = Mounted::focused(catalog(), move |props| {
+        props
+            .selection(chosen)
+            .select_branches(BranchSelection::WithModifier)
+    });
+    tree.click("Inputs");
+    assert_eq!(tree.open(), ["inputs"], "a plain press opens it");
+    assert!(chosen.get().is_empty(), "and does not choose it");
+    telar::testing::settle_motion();
+
+    tree.click("Checkbox");
+    tree.click_holding("Inputs", primary());
+    assert_eq!(sorted(&chosen.get()), ["checkbox", "inputs"]);
+    assert_eq!(tree.open(), ["inputs"], "and it stays as it was");
+
+    tree.click("Checkbox");
+    tree.click_holding("Inputs", shift());
+    assert!(
+        chosen.get().iter().any(|id| &**id == "inputs"),
+        "a range takes the branch it ends at"
+    );
+
+    tree.click("Checkbox");
+    tree.click("Inputs");
+    assert!(tree.open().is_empty(), "a plain press shuts it");
+    assert_eq!(sorted(&chosen.get()), ["checkbox"]);
+    tree.key(NamedKey::Space);
+    assert_eq!(sorted(&chosen.get()), ["checkbox", "inputs"]);
+    tree.key(NamedKey::Enter);
+    assert_eq!(tree.open(), ["inputs"], "Enter opens it as a press does");
+    assert!(tree.picked.borrow().is_empty(), "no branch is activated");
 }
 
 type Heard = Rc<RefCell<Vec<(Key, Option<String>)>>>;
@@ -1389,6 +1429,16 @@ fn dragged(
     height: f32,
     accepts: impl Fn(&Carried, &TreeTarget<Arc<str>>) -> bool + 'static,
 ) -> Dragged {
+    dragged_as(items, height, accepts, |drag| drag)
+}
+
+/// [`dragged`], its rows carried as `shape` has them.
+fn dragged_as(
+    items: Vec<Node>,
+    height: f32,
+    accepts: impl Fn(&Carried, &TreeTarget<Arc<str>>) -> bool + 'static,
+    shape: impl FnOnce(TreeDrag<Arc<str>>) -> TreeDrag<Arc<str>>,
+) -> Dragged {
     crate::test_support::fresh_layout_runtime();
     telar::testing::reset_keyboard();
     focus::clear();
@@ -1407,7 +1457,7 @@ fn dragged(
         TreeViewProps::props()
             .items(Reactive::of(move || items.get()))
             .expanded(expanded)
-            .drag(drag)
+            .drag(shape(drag))
             .label("Library")
             .build(),
     )
@@ -1655,6 +1705,32 @@ fn names_built(tree: &ComponentList) -> Vec<String> {
 }
 
 /// The row picked up scrolls out of the rows built while the list scrolls under the pointer, and the stroke goes on without it.
+fn two_rows() -> (Vec<Node>, f32) {
+    let rows = vec![node("a", "Letters"), node("b", "Notes")];
+    (rows, row_height() * 2.0)
+}
+
+#[test]
+fn what_is_carried_goes_by_its_row() {
+    let (rows, height) = two_rows();
+    let mut tree = dragged(rows, height, |_, _| true);
+    tree.carry(on_row(0, 0.5), on_row(1, 0.5));
+    assert_eq!(tree.session.label().as_deref(), Some("Letters"));
+}
+
+#[test]
+fn the_application_can_call_what_is_carried_otherwise() {
+    let (rows, height) = two_rows();
+    let mut tree = dragged_as(
+        rows,
+        height,
+        |_, _| true,
+        |drag| drag.label(|node| format!("{} and 2 more", node.label)),
+    );
+    tree.carry(on_row(0, 0.5), on_row(1, 0.5));
+    assert_eq!(tree.session.label().as_deref(), Some("Letters and 2 more"));
+}
+
 #[test]
 fn a_row_carried_past_the_rows_built_is_still_dropped() {
     let rows: Vec<Node> = (0..200)

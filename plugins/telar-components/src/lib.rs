@@ -305,7 +305,8 @@ pub use collections::table::table::{ColumnWidths, TableProps, TableSort, TableTo
 pub use collections::tree_view::tree_drag::{TreeDrag, TreeTarget};
 pub use collections::tree_view::tree_names::{NamedNode, TreeLabelProps, TreeNames, tree_label};
 pub use collections::tree_view::tree_view::{
-    TreeChildren, TreeKey, TreeLoader, TreeNode, TreeViewProps, TreeViewTokens, tree_view,
+    BranchSelection, TreeChildren, TreeKey, TreeLoader, TreeNode, TreeViewProps, TreeViewTokens,
+    tree_view,
 };
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};

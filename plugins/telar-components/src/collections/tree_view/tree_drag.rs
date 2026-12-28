@@ -51,16 +51,23 @@ pub(super) trait Dragging<K> {
     fn label(self: Rc<Self>) -> Result<Box<dyn LayoutItem>, LayoutError>;
 }
 
-type Bind<K> = Rc<dyn Fn(TreeRows<K>) -> Rc<dyn Dragging<K>>>;
+type Bind<K> = Rc<dyn Fn(TreeRows<K>, Label<K>) -> Rc<dyn Dragging<K>>>;
+type Label<K> = Rc<dyn Fn(&TreeNode<K>) -> String>;
 
 /// How a [`tree_view`](super::tree_view::tree_view)'s rows take part in a [`DragSession`]: carried between their siblings and into branches, and taking payloads any other widget of the session carries.
 ///
-/// A row is carried as what `carries` makes of its node, and not at all where it makes nothing. Wherever a payload would land, the tree asks `accepts` with the [`TreeTarget`] it names, so what a node takes is the app's to say from its own types: a folder taking a text into it, a section of a text, a leaf of the tree, taking a sentence onto it. The tree itself refuses only a node of its own into itself or anything under it. A drop is told to `on_drop`, except a node put back in the gap it came out of. Held over a shut branch, the pointer opens it.
-pub struct TreeDrag<K: RowKey>(Bind<K>);
+/// A row is carried as what `carries` makes of its node, and not at all where it makes nothing. Wherever a payload would land, the tree asks `accepts` with the [`TreeTarget`] it names, so what a node takes is the app's to say from its own types: a folder taking a text into it, a section of a text, a leaf of the tree, taking a sentence onto it. The tree itself refuses only a node of its own into itself or anything under it. A drop is told to `on_drop`, except a node put back in the gap it came out of. What is carried is called by the node's label, or by what [`label`](Self::label) says. Held over a shut branch, the pointer opens it.
+pub struct TreeDrag<K: RowKey> {
+    bind: Bind<K>,
+    label: Label<K>,
+}
 
 impl<K: RowKey> Clone for TreeDrag<K> {
     fn clone(&self) -> Self {
-        Self(Rc::clone(&self.0))
+        Self {
+            bind: Rc::clone(&self.bind),
+            label: Rc::clone(&self.label),
+        }
     }
 }
 
@@ -78,19 +85,31 @@ impl<K: RowKey> TreeDrag<K> {
             accepts: Box::new(accepts),
             on_drop: KeptHandler::from(on_drop),
         });
-        Self(Rc::new(move |rows| {
-            Rc::new(Bound {
-                session: session.clone(),
-                rules: Rc::clone(&rules),
-                rows,
-                area: Cell::new(None),
-                picked: RefCell::new(None),
-            }) as Rc<dyn Dragging<K>>
-        }))
+        Self {
+            bind: Rc::new(move |rows, label| {
+                Rc::new(Bound {
+                    session: session.clone(),
+                    rules: Rc::clone(&rules),
+                    rows,
+                    label,
+                    area: Cell::new(None),
+                    picked: RefCell::new(None),
+                }) as Rc<dyn Dragging<K>>
+            }),
+            label: Rc::new(|node| node.label.to_string()),
+        }
+    }
+
+    /// Calls what is carried by what `label` makes of the node picked up, in place of the node's own label: "3 files", where picking up one row carries every row chosen. Asked once, as the drag starts; it is read then and shown beside the pointer.
+    pub fn label(self, label: impl Fn(&TreeNode<K>) -> String + 'static) -> Self {
+        Self {
+            label: Rc::new(label),
+            ..self
+        }
     }
 
     pub(super) fn bind(&self, rows: TreeRows<K>) -> Rc<dyn Dragging<K>> {
-        (self.0)(rows)
+        (self.bind)(rows, Rc::clone(&self.label))
     }
 }
 
@@ -109,6 +128,7 @@ struct Bound<K: RowKey, P: Clone + 'static> {
     session: DragSession<P>,
     rules: Rc<Rules<K, P>>,
     rows: TreeRows<K>,
+    label: Label<K>,
     area: Cell<Option<DropAreaId>>,
     /// The row of the tree last picked up: its box, as the session names what it carries, and its node's key, which outlives the box once the row scrolls out of the rows built.
     picked: RefCell<Option<(NodeId, K)>>,
@@ -205,7 +225,10 @@ impl<K: RowKey, P: Clone + 'static> Dragging<K> for Bound<K, P> {
                 Some(payload)
             }
         })
-        .label(move || shown.with(|row| row.node.label.to_string()));
+        .label({
+            let bound = Rc::clone(&self);
+            move || shown.with(|row| (bound.label)(&row.node))
+        });
         self.session.item(row, item)
     }
 
