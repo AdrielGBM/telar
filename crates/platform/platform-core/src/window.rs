@@ -325,6 +325,9 @@ pub trait Window {
     /// Whether the app holds [unsaved work](crate::WindowCommand::HoldUnload), for a platform that ends the app without asking it: a browser then asks the person itself. No-op where the platform asks the app through [`on_close_requested`](EventHandler::on_close_requested).
     fn hold_unload(&self, _is_held: bool) {}
 
+    /// Whether back has [something to answer in the app](crate::WindowCommand::SetBackHandled), for a platform that shows where back goes while the gesture is made. No-op where the platform hands the app every back, through [`on_back`](EventHandler::on_back).
+    fn set_back_handled(&self, _is_handled: bool) {}
+
     /// Shows (`true`) or hides (`false`) the icon of the drag under way beside the pointer. No-op where the platform draws none.
     fn show_drag_icon(&self, _shown: bool) {}
 

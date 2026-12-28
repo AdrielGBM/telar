@@ -337,7 +337,7 @@ pub use services_core::{
 pub use platform_core::{ColorScheme, LocalDate, SystemPreferences, TextScale};
 // The app's address: always on, because every target has one to report even where no navigator follows it.
 #[cfg(feature = "runtime")]
-pub use location::navigate_back;
+pub use location::{can_navigate_back, navigate_back};
 #[cfg(feature = "runtime")]
 pub use location_locale::follow_location_locale;
 #[cfg(feature = "runtime")]

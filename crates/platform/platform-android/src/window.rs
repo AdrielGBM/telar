@@ -94,6 +94,10 @@ impl Window for AndroidWindow {
             tracing::warn!(%error, "could not set the task description");
         }
     }
+
+    fn set_back_handled(&self, is_handled: bool) {
+        crate::navigation::handle_back(&self.app, is_handled);
+    }
 }
 
 /// The input type and the Enter key's action Android's keyboard reads for `input`: the keyboard of its kind, a password keyboard while it is secret, and an Enter that breaks the line in a field of several, the field's own control sending it.

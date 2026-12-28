@@ -289,6 +289,10 @@ impl HistoryFollower for TwoPages {
         false
     }
 
+    fn can_back(&self) -> bool {
+        false
+    }
+
     fn has_page(&self, location: &Location) -> bool {
         location.segments().is_empty() || location.segments() == ["docs"]
     }

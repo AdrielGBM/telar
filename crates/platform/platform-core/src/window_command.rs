@@ -19,6 +19,8 @@ pub enum WindowCommand {
     Close,
     /// Whether the app has [unsaved work](crate::Window::hold_unload), for a platform that ends it without asking it.
     HoldUnload(bool),
+    /// Whether the app has [something to go back from](crate::Window::set_back_handled): an overlay to close, or an entry beneath the one shown.
+    SetBackHandled(bool),
     /// Update the OS window title.
     SetTitle(String),
     /// Bring the window to the front and give it input focus. Honored where the window manager allows programmatic activation (some Wayland compositors ignore it).
@@ -48,6 +50,7 @@ impl WindowCommand {
             | Self::SetMaximized(_)
             | Self::Close
             | Self::HoldUnload(_)
+            | Self::SetBackHandled(_)
             | Self::SetTitle(_)
             | Self::Focus
             | Self::SetCursor(_)

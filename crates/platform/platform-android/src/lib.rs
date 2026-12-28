@@ -20,6 +20,8 @@ mod insets;
 #[cfg(target_os = "android")]
 mod intent;
 #[cfg(target_os = "android")]
+mod navigation;
+#[cfg(target_os = "android")]
 mod network;
 #[cfg(target_os = "android")]
 mod paths;

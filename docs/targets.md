@@ -205,6 +205,7 @@ has_code = true
 
 [package.metadata.android.application.activity]
 name = "dev.telar.TelarActivity"
+launch_mode = "singleTop"
 
 [features]
 default = ["android"]
@@ -217,11 +218,12 @@ cargo telar build --target android --format apk
 ```
 
 The app runs in `dev.telar.TelarActivity`, a `NativeActivity` that also hands the app what the activities it
-starts answer, such as the document picker behind the file dialogs. Its compiled code ships inside
+starts answer, such as the document picker behind the file dialogs, back, and the links opened while it runs. Its compiled code ships inside
 `cargo telar`: after `cargo apk build` packages the APK, it adds that code as `classes.dex`, aligns the APK
 again and signs it again with the same keystore cargo-apk chose (`CARGO_APK_<PROFILE>_KEYSTORE`, then
 `[package.metadata.android.signing.<profile>]`, then the debug keystore for a dev build). `has_code` and the
-activity's name are what make the manifest declare that activity, and `package` is the `app_id` of `telar.toml`
+activity's name are what make the manifest declare that activity, `launch_mode` is what opens a link in the activity
+already running rather than in another one, and `package` is the `app_id` of `telar.toml`
 again, because cargo-apk reads the APK's id only there.
 
 Android 8 (API 26) is the oldest version an app runs on: the software renderer needs a system library that came with
@@ -246,6 +248,13 @@ Reads color scheme, reduced motion, high contrast, the font scale and the locale
 
 Hands a screen reader the same accessibility tree the desktop does (see
 [docs/accessibility.md](accessibility.md#the-android-tree)); `a11y`, which `android` turns on, is what carries it.
+
+### Back
+
+The phone's back button or gesture closes the dialog or drawer on top, or else goes back a page, and leaves the app at
+the first one. While the app has nothing to go back from (`telar::can_navigate_back()`) the press is the system's: with
+`target_sdk_version = 36`, Android 16 shows where leaving goes as the gesture is made. Earlier versions, and an app that
+targets one, hand every press to the app, which sends itself to the background at the first page.
 
 ### Permissions
 

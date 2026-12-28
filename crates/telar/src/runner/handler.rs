@@ -296,6 +296,7 @@ where
                 WindowCommand::SetCursor(cursor) => window.set_cursor(cursor),
                 WindowCommand::Close => self.exit_requested = true,
                 WindowCommand::HoldUnload(is_held) => window.hold_unload(is_held),
+                WindowCommand::SetBackHandled(is_handled) => window.set_back_handled(is_handled),
                 WindowCommand::Navigate(update) => {
                     if let Some(location) = &mut self.location {
                         location.apply(&update);

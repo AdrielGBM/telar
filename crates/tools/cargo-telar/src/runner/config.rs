@@ -136,6 +136,7 @@ pub(crate) struct AndroidApplication {
 #[derive(Deserialize, Default)]
 pub(crate) struct AndroidActivity {
     pub(crate) name: Option<String>,
+    pub(crate) launch_mode: Option<String>,
 }
 #[derive(Deserialize)]
 pub(crate) struct AndroidSigning {

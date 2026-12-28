@@ -1139,6 +1139,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "read from the process environment, which a guest's copy reads alike: hot reload runs only on the desktop, where that is the source",
     ),
     (
+        "crates/telar/src/location.rs",
+        "HISTORY_CHANGES",
+        "the app's own signal over this copy's history, whose reading reaches its host as a window command",
+    ),
+    (
         "crates/telar/src/location_locale.rs",
         "FOLLOW",
         "the binding this copy's own setup makes, replaced when the setup re-runs",

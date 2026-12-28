@@ -123,21 +123,24 @@ pub(super) fn check_package_id(
     }
 }
 
-/// The `[package.metadata.android]` tables that make cargo-apk declare [`TELAR_ACTIVITY`] as the app's activity and load its code.
+/// The `[package.metadata.android]` tables that make cargo-apk declare [`TELAR_ACTIVITY`] as the app's activity, load its code and hand the links opened while the app runs to the activity already there.
 pub(crate) fn telar_activity_metadata() -> String {
     format!(
-        "[package.metadata.android.application]\nhas_code = true\n\n[package.metadata.android.application.activity]\nname = \"{TELAR_ACTIVITY}\"\n"
+        "[package.metadata.android.application]\nhas_code = true\n\n[package.metadata.android.application.activity]\nname = \"{TELAR_ACTIVITY}\"\nlaunch_mode = \"singleTop\"\n"
     )
 }
 
-/// Whether `android`, a package's `[package.metadata.android]`, declares [`TELAR_ACTIVITY`] with its code loaded; the error names both keys, as the tables to add.
+/// Whether `android`, a package's `[package.metadata.android]`, declares [`TELAR_ACTIVITY`] with its code loaded, in a launch mode that opens a link in the activity already running; the error names every key, as the tables to add.
 pub(super) fn check_telar_activity(
     package: &str,
     android: Option<&AndroidMetadata>,
 ) -> Result<(), String> {
     let declared = android.is_some_and(|android| {
+        let activity = &android.application.activity;
+        let launch_mode = activity.launch_mode.as_deref().unwrap_or("standard");
         android.application.has_code
-            && android.application.activity.name.as_deref() == Some(TELAR_ACTIVITY)
+            && activity.name.as_deref() == Some(TELAR_ACTIVITY)
+            && launch_mode != "standard"
     });
     match declared {
         true => Ok(()),

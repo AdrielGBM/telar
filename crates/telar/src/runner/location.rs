@@ -61,9 +61,7 @@ impl LocationBinding {
         )
     ))]
     pub(crate) fn linking(&self, location: Location) -> Vec<Location> {
-        let mut history = self.history.clone();
-        history.push(location);
-        history
+        platform_core::history_with_link(self.history.clone(), location)
     }
 
     /// The history to hand the app before it builds: the platform's opening one the first time, and whatever it has moved to since on every rebuild after.

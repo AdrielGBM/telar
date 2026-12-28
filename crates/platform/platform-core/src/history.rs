@@ -37,6 +37,9 @@ pub trait HistoryFollower {
     /// Steps one entry back. `false` at the first one, and `true` too where the page asks before it goes.
     fn back(&self) -> bool;
 
+    /// Whether [`back`](Self::back) has an entry to step to. Read as a signal is, by whoever tracks it.
+    fn can_back(&self) -> bool;
+
     /// Every page this follower has an address for that stands on its own — no locale, no anchor — for a tool that visits each one: a prerender writing a page per location, a sitemap. Empty when it cannot say.
     fn pages(&self) -> Vec<Location> {
         Vec::new()
@@ -62,6 +65,7 @@ pub trait LocaleFollower {
 pub struct HistoryFollowerId(u64);
 
 type AnchorRevealer = Rc<dyn Fn(&str)>;
+type HistoryListener = Rc<dyn Fn()>;
 
 struct Locales {
     available: Vec<LocaleTag>,
@@ -82,6 +86,7 @@ struct Hub {
     follower: Option<(HistoryFollowerId, Rc<dyn HistoryFollower>)>,
     next_id: u64,
     revealer: Option<AnchorRevealer>,
+    listener: Option<HistoryListener>,
     /// An anchor asked for before anything could reveal it: the fragment the app was opened at.
     unrevealed: Option<String>,
     /// An anchor to add on top once the follower reports the page it is on, for a push that names another page's anchor.
@@ -202,6 +207,7 @@ pub fn receive_location_history(history: Vec<Location>) {
         }));
         return;
     }
+    announce();
     if shown != history {
         replace_on_platform(location_history());
     }
@@ -234,6 +240,7 @@ fn report_history(history: Vec<Location>) {
         Some(update)
     });
     if let Some(update) = update {
+        announce();
         push_window_command(WindowCommand::Navigate(update));
     }
 }
@@ -254,6 +261,7 @@ pub fn rewrite_location_history(pages: Vec<Location>) {
         changed.then_some(history)
     });
     if let Some(history) = changed {
+        announce();
         replace_on_platform(history);
     }
 }
@@ -349,6 +357,35 @@ pub fn history_back() -> bool {
     true
 }
 
+/// Whether [`history_back`] has an entry to step to. What the follower says is read as a signal is; for the rest, [`set_history_listener`] says when to ask again.
+pub fn history_can_back() -> bool {
+    let history = location_history();
+    if history.len() >= 2 && history.last().and_then(Location::fragment).is_some() {
+        return true;
+    }
+    follower().map_or_else(|| pages_of(&history).len() >= 2, |it| it.can_back())
+}
+
+/// Makes `listener` hear that the app's history changed, or who follows it, in place of any before it. Installed by whoever turns [`history_can_back`] into something a view follows.
+pub fn set_history_listener(listener: impl Fn() + 'static) {
+    with_hub(|hub| hub.listener = Some(Rc::new(listener)));
+}
+
+fn announce() {
+    if let Some(listener) = with_hub(|hub| hub.listener.clone()) {
+        listener();
+    }
+}
+
+/// `history` with `location` opened on top, as a link the system hands a running app opens it. The place being shown is open already, so a link to it adds no entry.
+pub fn history_with_link(mut history: Vec<Location>, location: Location) -> Vec<Location> {
+    let place = |location: &Location| location.clone().without_locale();
+    if history.last().map(place) != Some(place(&location)) {
+        history.push(location);
+    }
+    history
+}
+
 fn pages_with(change: impl FnOnce(&mut Vec<Location>)) -> Vec<Location> {
     let mut pages = pages_of(&location_history());
     change(&mut pages);
@@ -423,12 +460,14 @@ fn request_reveal(anchor: String) {
 
 /// Makes `follower` the one the app's history is kept in step with, replacing any before it.
 pub fn follow_location_history(follower: Rc<dyn HistoryFollower>) -> HistoryFollowerId {
-    with_hub(|hub| {
+    let id = with_hub(|hub| {
         hub.next_id += 1;
         let id = HistoryFollowerId(hub.next_id);
         hub.follower = Some((id, follower));
         id
-    })
+    });
+    announce();
+    id
 }
 
 /// Whether `id` is still the follower: no later [`follow_location_history`] has replaced it and it has not stopped.
@@ -442,15 +481,11 @@ pub fn is_following_location_history(id: HistoryFollowerId) -> bool {
 
 /// Stops following, if `id` is still the follower: one that was replaced since has nothing left to withdraw.
 pub fn unfollow_location_history(id: HistoryFollowerId) {
-    with_hub(|hub| {
-        if hub
-            .follower
-            .as_ref()
-            .is_some_and(|(current, _)| *current == id)
-        {
-            hub.follower = None;
-        }
-    });
+    if is_following_location_history(id) {
+        let withdrawn = with_hub(|hub| hub.follower.take());
+        drop(withdrawn);
+        announce();
+    }
 }
 
 /// Makes the app's address carry its locale, as one of `available`, with `follower` keeping the app's language in step with it. Replaces any binding before it; an app that never binds one has addresses with no locale in them.

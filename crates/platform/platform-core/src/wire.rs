@@ -328,6 +328,7 @@ wire_enum!(WindowCommand {
     AcceptDrop(answer) = 12,
     ShowDragIcon(shown) = 13,
     HoldUnload(held) = 14,
+    SetBackHandled(handled) = 15,
 });
 
 wire_enum!(FullscreenMode {

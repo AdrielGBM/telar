@@ -79,11 +79,12 @@ pub use event_sink::{post_event, set_event_sink};
 pub use focus_boundary::{FocusBoundary, TabLeaves};
 pub use history::{
     Adoption, HistoryFollower, HistoryFollowerId, LocaleFollower, bind_location_locale,
-    follow_location_history, history_back, is_following_location_history, location_has_page,
-    location_history, location_locale, location_locales, location_pages, pages_of, push_location,
-    push_page_anchor, receive_location_history, rename_page_anchor, replace_location,
-    report_location_history, rewrite_location_history, set_location_locale,
-    set_page_anchor_revealer, unfollow_location_history,
+    follow_location_history, history_back, history_can_back, history_with_link,
+    is_following_location_history, location_has_page, location_history, location_locale,
+    location_locales, location_pages, pages_of, push_location, push_page_anchor,
+    receive_location_history, rename_page_anchor, replace_location, report_location_history,
+    rewrite_location_history, set_history_listener, set_location_locale, set_page_anchor_revealer,
+    unfollow_location_history,
 };
 pub use ime::{Ime, ImeTarget, TextDeletion, TextWay};
 pub use key_pairing::{KeyPairing, PairedPress};

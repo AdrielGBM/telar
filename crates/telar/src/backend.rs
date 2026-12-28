@@ -17,8 +17,8 @@ pub use platform_core::guest::{GuestPanic, GuestStop};
 pub use platform_core::{
     AccessAction, ActionSupport, EventHandler, Ime, ImeTarget, Live, MultiSurfacePlatform,
     Platform, PlatformError, Positioning, SetPosition, SurfaceConsumedKeys, SurfaceId, TabLeaves,
-    TextDeletion, TextSelection, TextWay, ToggleKind, Window, logical_extent, platform_locales,
-    receive_location_history, set_loop_waker, system_locales_from_env,
+    TextDeletion, TextSelection, TextWay, ToggleKind, Window, history_with_link, logical_extent,
+    platform_locales, receive_location_history, set_loop_waker, system_locales_from_env,
     system_regional_preferences_from_env, take_window_commands, window_waker,
 };
 pub use preferences_core::set_system_preferences;

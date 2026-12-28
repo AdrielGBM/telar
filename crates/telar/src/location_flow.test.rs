@@ -131,6 +131,10 @@ impl HistoryFollower for Unsaved {
     fn back(&self) -> bool {
         false
     }
+
+    fn can_back(&self) -> bool {
+        false
+    }
 }
 
 #[test]

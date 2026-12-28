@@ -488,6 +488,7 @@ box_transform
 box_transform_about
 breakpoint
 cache_stats
+can_navigate_back
 cancel_task
 check_partial_redraw
 check_partial_redraw_on_gpu

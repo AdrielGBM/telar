@@ -11,9 +11,12 @@ import android.database.Cursor;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.webkit.MimeTypeMap;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -22,7 +25,7 @@ import java.io.OutputStream;
 import java.util.Locale;
 
 /**
- * The activity a Telar app runs in: a native activity that also hands the native code what the system document picker answers and what becomes of the network, which a plain native activity never hears.
+ * The activity a Telar app runs in: a native activity that also hands the native code what a plain native activity never hears: what the system document picker answers, what becomes of the network, back, and the links opened into it while it runs.
  */
 public class TelarActivity extends NativeActivity {
     private static final String TAG = "telar";
@@ -30,6 +33,68 @@ public class TelarActivity extends NativeActivity {
 
     /** What follows the network now, or null while nothing does. */
     private static ConnectivityManager.NetworkCallback networkCallback;
+
+    /** What answers back in the app, or null until it first does and on a system that sends back as a key. */
+    private BackAnswer backAnswer;
+
+    /**
+     * Whether back is the app's to answer, through {@link #pressedBack}; the system leaves the app otherwise. Callable from any thread. A system that still sends back as a key ignores it, and the native code hears the key.
+     */
+    public void handleBack(boolean isHandled) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return;
+        }
+        runOnUiThread(() -> {
+            if (backAnswer == null) {
+                backAnswer = new BackAnswer(this);
+            }
+            backAnswer.answer(isHandled);
+        });
+    }
+
+    /** The one class to name the types Android 13 brought, so an earlier version, which never loads it, loads the activity. */
+    private static final class BackAnswer {
+        private final OnBackInvokedDispatcher dispatcher;
+        private final OnBackInvokedCallback callback = TelarActivity::pressedBack;
+        private boolean isRegistered;
+
+        BackAnswer(TelarActivity activity) {
+            dispatcher = activity.getOnBackInvokedDispatcher();
+        }
+
+        void answer(boolean isHandled) {
+            if (isHandled == isRegistered) {
+                return;
+            }
+            if (isHandled) {
+                dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            } else {
+                dispatcher.unregisterOnBackInvokedCallback(callback);
+            }
+            isRegistered = isHandled;
+        }
+    }
+
+    /** The person went back while the app answers it. Registered by the native code. */
+    private static native void pressedBack();
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String uri = intent.getDataString();
+        if (!Intent.ACTION_VIEW.equals(intent.getAction()) || uri == null) {
+            return;
+        }
+        setIntent(intent);
+        try {
+            opened(uri);
+        } catch (UnsatisfiedLinkError e) {
+            Log.d(TAG, "a link came before the native code was ready, which opens on it", e);
+        }
+    }
+
+    /** A link to {@code uri} was opened into the running app. Registered by the native code. */
+    private static native void opened(String uri);
 
     /**
      * Opens the system picker for one existing document, or several when {@code multiple}, offering only {@code mimeTypes} unless it is empty. Callable from any thread; the answer arrives through {@link #answered} under {@code code}.

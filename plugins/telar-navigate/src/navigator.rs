@@ -399,6 +399,10 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
         self.nav.pop()
     }
 
+    fn can_back(&self) -> bool {
+        self.nav.can_pop()
+    }
+
     fn pages(&self) -> Vec<Location> {
         R::pages().iter().map(Route::to_location).collect()
     }

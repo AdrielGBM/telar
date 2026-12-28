@@ -19,6 +19,7 @@ has_code = true
 
 [package.metadata.android.application.activity]
 name = "dev.telar.TelarActivity"
+launch_mode = "singleTop"
 
 [lib]
 crate-type = ["cdylib", "lib"]

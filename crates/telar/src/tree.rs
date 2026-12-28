@@ -4,10 +4,10 @@
 //!
 //! So mounting belongs to the runtime the tree lives in: [`AppRuntime::mount`](crate::backend::AppRuntime::mount) hands the runner a [`UiTree`] it drives through this trait, and a dylib-backed app mounts a `HotTree` inside itself, the shape `telar-embed` uses for an embedded UI, for the same reason.
 
-use std::cell::Ref;
+use std::cell::{Cell, Ref};
 use std::ops::Deref;
 
-use platform_core::Event;
+use platform_core::{Event, WindowCommand, push_window_command};
 use renderer_core::DrawCommand;
 use ui_core::{ComponentList, EventResult, LayoutItem, OwnedBuild, WindowRoot};
 use ui_tree::SegmentNodeInfo;
@@ -71,13 +71,29 @@ struct OwnedTree {
 impl OwnedTree {
     /// Mounts what `build` returns on a [`WindowRoot`], the one way a window's tree is mounted on every target and on either side of a hot-reload boundary. What the build writes is settled once, when all of it stands: settled at each write, a page took time by the square of its length to mount.
     fn mount(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Self {
-        let (list, built) =
-            OwnedBuild::run(|| crate::batch(|| ComponentList::new(WindowRoot::new(build()))));
+        let (list, built) = OwnedBuild::run(|| {
+            crate::batch(|| {
+                let list = ComponentList::new(WindowRoot::new(build()));
+                report_back();
+                list
+            })
+        });
         Self {
             list,
             _build: built,
         }
     }
+}
+
+/// Tells the window whether back has anything to answer in this tree, now and whenever that changes.
+fn report_back() {
+    let told = Cell::new(None);
+    crate::effect(move || {
+        let is_handled = crate::can_navigate_back();
+        if told.replace(Some(is_handled)) != Some(is_handled) {
+            push_window_command(WindowCommand::SetBackHandled(is_handled));
+        }
+    });
 }
 
 /// A tree mounted in this process, on top of a [`ComponentList`].

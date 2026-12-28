@@ -396,6 +396,7 @@ fn every_window_command() -> Vec<WindowCommand> {
         WindowCommand::SetMaximized(true),
         WindowCommand::Close,
         WindowCommand::HoldUnload(true),
+        WindowCommand::SetBackHandled(true),
         WindowCommand::SetTitle("Título".into()),
         WindowCommand::Focus,
         WindowCommand::SetCursor(Cursor::Grabbing),

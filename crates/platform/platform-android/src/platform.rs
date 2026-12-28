@@ -2,8 +2,8 @@
 
 use android_activity::AndroidApp;
 use platform_core::{
-    AppAttention, Connection, Event, EventHandler, LocalDay, Platform, PlatformError, PointerHover,
-    SystemPreferences, Window, WindowConfig,
+    AppAttention, Connection, Event, EventHandler, LocalDay, Location, Platform, PlatformError,
+    PointerHover, SystemPreferences, Window, WindowConfig,
 };
 
 // `ANativeWindow_setFrameRate` is API 30+ and may live in libnativewindow.so on some OEM devices, so it is resolved at runtime to avoid a hard dlopen failure where the NDK stub does not match the runtime library.
@@ -118,6 +118,7 @@ use platform_winit::{KeysDown, SurfaceIntent, TouchDrag, map_window_event};
 
 #[cfg(feature = "a11y")]
 use crate::accessibility::{AccessRequest, Accessibility};
+use crate::navigation::Asked;
 use crate::window::AndroidWindow;
 #[cfg(feature = "a11y")]
 use platform_accesskit::WindowFrame;
@@ -128,6 +129,8 @@ pub(crate) enum UserEvent {
     Frame,
     /// The device gained a network or lost the one it had, told on a thread of the system's.
     Connection(Connection),
+    /// The system asked for back or for a link's address, on the activity's own thread.
+    Asked(Asked),
     /// A screen reader asked for something, on Android's UI thread; the UI that answers is not `Send`.
     #[cfg(feature = "a11y")]
     Accessibility(AccessRequest),
@@ -193,6 +196,8 @@ struct AndroidRunner<H: EventHandler<AndroidWindow>> {
     // Whether the pointer could hover when last reported, for the same reason.
     pointer_hover: Option<PointerHover>,
     last_preferences_poll: Option<std::time::Instant>,
+    // The link last opened into the app, until there is a window to show it in: the system hands it over before it brings the app back to the front.
+    link: Option<Location>,
     // What the system last said of the network, which every resume tells the app again.
     connection: Connection,
     // The day the reported date was read on, so the loop wakes as it ends even with nothing else to do.
@@ -236,6 +241,38 @@ impl<H: EventHandler<AndroidWindow>> AndroidRunner<H> {
         if self.pointer_hover.replace(hover) != Some(hover) {
             self.handler
                 .on_event(Event::PointerHoverChanged { hover }, window.now(), window);
+        }
+    }
+
+    fn answer(&mut self, asked: Asked) {
+        match asked {
+            Asked::Back => self.go_back(),
+            Asked::Open(uri) => {
+                self.link = platform_core::location_format().parse(&uri);
+                if self.link.is_none() {
+                    tracing::warn!("cannot open `{uri}`: not a location of this app");
+                }
+                self.open_link();
+            }
+        }
+    }
+
+    fn go_back(&mut self) {
+        if let Some(window) = &self.window
+            && !self.handler.on_back(window)
+        {
+            crate::intent::leave(&self.app);
+        }
+    }
+
+    fn open_link(&mut self) {
+        let Some(window) = &self.window else {
+            return;
+        };
+        if let Some(link) = self.link.take() {
+            let history = platform_core::history_with_link(platform_core::location_history(), link);
+            self.handler
+                .on_event(Event::LocationChanged { history }, window.now(), window);
         }
     }
 
@@ -328,6 +365,7 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                     );
                 }
             }
+            UserEvent::Asked(asked) => self.answer(asked),
             #[cfg(feature = "a11y")]
             UserEvent::Accessibility(request) => {
                 if let (Some(a11y), Some(window)) = (&mut self.a11y, &self.window) {
@@ -395,6 +433,7 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                 }
                 window.request_redraw();
                 self.window = Some(window);
+                self.open_link();
                 #[cfg(feature = "a11y")]
                 {
                     self.a11y = Accessibility::attach(&self.app, self.proxy.clone());
@@ -465,11 +504,7 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                 }
             }
             SurfaceIntent::RereadPreferences => self.reread_preferences(),
-            SurfaceIntent::Back => {
-                if !self.handler.on_back(&window) {
-                    crate::intent::leave(&self.app);
-                }
-            }
+            SurfaceIntent::Back => self.go_back(),
             SurfaceIntent::Ignore => {}
         }
     }
@@ -504,6 +539,12 @@ impl Platform for AndroidPlatform {
             let _ = network.send_event(UserEvent::Connection(connection));
         });
 
+        let asking = self.event_loop.create_proxy();
+        crate::navigation::follow(&self.app, move |asked| {
+            // As above.
+            let _ = asking.send_event(UserEvent::Asked(asked));
+        });
+
         let mut runner = AndroidRunner {
             handler,
             window: None,
@@ -518,6 +559,7 @@ impl Platform for AndroidPlatform {
             safe_area: None,
             pointer_hover: None,
             last_preferences_poll: None,
+            link: None,
             connection: Connection::Unknown,
             day: None,
             #[cfg(target_os = "android")]

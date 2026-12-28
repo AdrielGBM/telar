@@ -118,6 +118,7 @@ another rule implements the trait, `to_location` and `from_location`, which is a
 | `push_page_anchor`, `pages_of` | Add an entry naming an anchor on the current page and reveal it; the pages a history shows. |
 | `set_page_anchor_revealer` | What reveals an anchor the history arrives at; installed by the tree's anchor registry, which is handed the one the app opened at once it exists. |
 | `navigate_back()` | Back as the user means it: ask the top dialog or drawer to close, otherwise step the history back. |
+| `can_navigate_back()` | Whether that has anything to go back from, read as a signal is: what an app's own back button shows by. |
 | `follow_location_locale(available, base)` | Opts the app into carrying its locale in its address; see below. |
 | `location_locale`, `location_locales` | The locale the address is written in, and the ones it can carry. |
 | `bind_location_locale`, `LocaleFollower`, `set_location_locale` | The `platform-core` side of that binding, which `follow_location_locale` installs. |
@@ -167,7 +168,7 @@ two segments there as it always was.
 | --- | --- | --- | --- | --- |
 | Web (DOM and canvas) | The page's address, plus the stack stored in `history.state` when the entry has one | `pushState` / `replaceState`; a pop is `history.go(-n)`, so forward still works | `popstate` and `hashchange`, reported once | The browser's own back is a `popstate` |
 | Desktop | `--location <ref>` or `--location=<ref>`; without it, the history saved in the preference store | Saved to the preference store | None | Mouse back button and `BrowserBack` key; unhandled back does nothing |
-| Android | The `ACTION_VIEW` intent the activity started with (`getDataString`) | Nothing: Android keeps no page history | None (see below) | Back button or gesture; unhandled back sends the task to the background (`moveTaskToBack`) |
+| Android | The `ACTION_VIEW` intent the activity started with (`getDataString`) | Nothing: Android keeps no page history | A link opened while the app runs goes on top of where it is | Back button or gesture; at the first page the task goes to the background |
 | Terminal | `--location`, then the preference store, as on desktop | Saved to the preference store | None | None: Escape is not back |
 | Headless | `HeadlessPlatform::with_location(history)`; the app's root when nothing is declared | Recorded with `record_location_into(sink)` | `with_location_changes(...)`, one before each frame | Not simulated |
 
@@ -193,8 +194,10 @@ Notes on the less obvious cases:
   with the system as the handler of a URI scheme; an `https://` or `myapp:` URI is accepted as the flag's value. The saved history lives under
   the `telar.history` key of the app's preference store.
 - **Android.** Declaring the intent filter (scheme, host, `autoVerify` for app links) belongs to the app's
-  packaging. `NativeActivity` does not forward `onNewIntent`, so a link opened while the app is already
-  running reaches it only if the system starts the activity again.
+  packaging. A link opened while the app is already running goes on top of the page shown, as one the person followed
+  would, so unsaved work there is not asked about: going back returns to it. `launch_mode = "singleTop"` in the
+  activity's metadata, which `cargo telar new` writes, is what hands the link to the activity already there (see
+  [docs/targets.md](targets.md#android)).
 - **Multiple windows.** The location belongs to the app, not to a window. Only the surface started by the
   runner holds a `LocationSource`. Windows opened next to it (`open_window`, the multi-surface runner) move no
   history, but back pressed in any of them reaches the app's one history.

@@ -131,7 +131,7 @@ fn the_tables_the_check_asks_for_pass_it() {
 }
 
 #[test]
-fn a_package_without_android_metadata_is_told_both_keys() {
+fn a_package_without_android_metadata_is_told_every_key() {
     let error = check_telar_activity("app", None).unwrap_err();
     assert!(error.contains("`app`"), "{error}");
     assert!(error.contains("has_code = true"), "{error}");
@@ -139,14 +139,16 @@ fn a_package_without_android_metadata_is_told_both_keys() {
         error.contains("name = \"dev.telar.TelarActivity\""),
         "{error}"
     );
+    assert!(error.contains("launch_mode = \"singleTop\""), "{error}");
 }
 
 #[test]
-fn either_key_alone_or_another_activity_fails_the_check() {
+fn a_key_missing_or_another_activity_fails_the_check() {
     for tables in [
         "[package.metadata.android.application]\nhas_code = true\n",
-        "[package.metadata.android.application.activity]\nname = \"dev.telar.TelarActivity\"\n",
-        "[package.metadata.android.application]\nhas_code = true\n\n[package.metadata.android.application.activity]\nname = \"android.app.NativeActivity\"\n",
+        "[package.metadata.android.application.activity]\nname = \"dev.telar.TelarActivity\"\nlaunch_mode = \"singleTop\"\n",
+        "[package.metadata.android.application]\nhas_code = true\n\n[package.metadata.android.application.activity]\nname = \"dev.telar.TelarActivity\"\n",
+        "[package.metadata.android.application]\nhas_code = true\n\n[package.metadata.android.application.activity]\nname = \"android.app.NativeActivity\"\nlaunch_mode = \"singleTop\"\n",
     ] {
         let android = android_metadata_of(tables);
         assert!(

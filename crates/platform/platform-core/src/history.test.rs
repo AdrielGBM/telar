@@ -21,6 +21,7 @@ fn navigations() -> Vec<HistoryUpdate> {
 struct Recorder {
     calls: RefCell<Vec<String>>,
     holds: Cell<bool>,
+    goes_back: Cell<bool>,
 }
 
 impl HistoryFollower for Recorder {
@@ -56,6 +57,10 @@ impl HistoryFollower for Recorder {
     fn back(&self) -> bool {
         self.calls.borrow_mut().push("back".into());
         false
+    }
+
+    fn can_back(&self) -> bool {
+        self.goes_back.get()
     }
 }
 
@@ -467,6 +472,10 @@ impl HistoryFollower for OnePage {
         false
     }
 
+    fn can_back(&self) -> bool {
+        false
+    }
+
     fn has_page(&self, location: &Location) -> bool {
         *location == at("/a")
     }
@@ -479,4 +488,40 @@ fn a_page_is_known_whatever_anchor_and_locale_its_address_names() {
     let page = at("/a#middle").with_locale(LocaleTag::parse("es").unwrap());
     assert!(location_has_page(&page));
     assert!(!location_has_page(&at("/b")));
+}
+
+#[test]
+fn whoever_listens_hears_when_going_back_starts_and_stops_having_somewhere_to_go() {
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let hearing = heard.clone();
+    set_history_listener(move || hearing.borrow_mut().push(history_can_back()));
+    let heard = || heard.borrow_mut().drain(..).next_back();
+
+    receive_location_history(vec![at("/")]);
+    assert_eq!(heard(), Some(false));
+    push_location(at("/a"));
+    assert_eq!(heard(), Some(true));
+    history_back();
+    assert_eq!(heard(), Some(false));
+    push_page_anchor("middle");
+    assert_eq!(heard(), Some(true), "an anchor is stepped back over too");
+    history_back();
+    assert_eq!(heard(), Some(false));
+
+    let follower = Rc::new(Recorder::default());
+    follower.goes_back.set(true);
+    let id = follow_location_history(follower);
+    assert_eq!(heard(), Some(true), "the follower's to say");
+    unfollow_location_history(id);
+    assert_eq!(heard(), Some(false));
+}
+
+#[test]
+fn a_link_opens_on_top_unless_it_goes_to_the_place_shown() {
+    let shown = vec![at("/"), at("/a?n=1")];
+    let opened = history_with_link(shown.clone(), at("/b"));
+    assert_eq!(opened, [at("/"), at("/a?n=1"), at("/b")]);
+    let spanish = at("/a?n=1").with_locale(LocaleTag::parse("es").unwrap());
+    assert_eq!(history_with_link(shown.clone(), spanish), shown);
+    assert_eq!(history_with_link(Vec::new(), at("/b")), [at("/b")]);
 }
