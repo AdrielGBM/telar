@@ -7,23 +7,27 @@ use std::sync::Arc;
 use telar::{Binding, Handler, RwSignal, batch, signal};
 
 /// What part of a name starts selected as its field opens, which the first letter typed replaces.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum NamePart {
     /// The whole of it.
     #[default]
     Whole,
     /// All of it but its extension, from its last dot on: `report` of `report.pdf`, and the whole of `Makefile` or `.gitignore`, which have none.
     Stem,
+    /// All of it but this ending, for names that end in more than an extension: `chair` of `chair.part.ron` with `.part.ron`. The whole of a name that does not end so, or that is nothing else.
+    Before(Arc<str>),
 }
 
 impl NamePart {
     /// The characters of `name` this part takes.
-    pub(crate) fn of(self, name: &str) -> Range<usize> {
-        let stem = match self {
+    pub(crate) fn of(&self, name: &str) -> Range<usize> {
+        let before = match self {
             Self::Whole => None,
-            Self::Stem => name.rfind('.').filter(|&dot| dot > 0),
+            Self::Stem => name.rfind('.').map(|dot| &name[..dot]),
+            Self::Before(ending) => name.strip_suffix(&**ending),
         };
-        0..name[..stem.unwrap_or(name.len())].chars().count()
+        let taken = before.filter(|before| !before.is_empty());
+        0..taken.unwrap_or(name).chars().count()
     }
 }
 

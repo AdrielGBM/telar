@@ -317,7 +317,7 @@ tree_view label:"Files" items:tree names:names consumes_keys:(ConsumedKeys::func
 `names.rename(&path, NamePart::Stem)` opens the field on a node there is, and
 `names.create(Some(&folder), TreeNode::new(draft, "untitled.md"), NamePart::Stem)` on one there is not yet, in a row of its own
 above the others of its branch, drawn from the node handed. Either brings the row into view as `go_to` does, opening the branches above
-it. `NamePart` says what starts selected: the `Whole` name, or its `Stem`, without the extension. The first closure is asked about each
+it. `NamePart` says what starts selected: the `Whole` name, its `Stem`, without the extension, or what stands `Before` an ending of your own, as `NamePart::Before(".part.ron".into())`. The first closure is asked about each
 name once and answers the key the node goes by from then on, which the cursor rests on once it has a row, or the reason the
 name is refused.
 

@@ -100,7 +100,7 @@ impl<K: RowKey> TreeNames<K> {
     pub(super) fn open(&self, asked: &Asked<K>, label: &Arc<str>) {
         let is_new = matches!(asked.of, NamedNode::New { .. });
         self.naming
-            .open(asked.of.clone(), label.clone(), asked.part, is_new);
+            .open(asked.of.clone(), label.clone(), asked.part.clone(), is_new);
         self.asked.set(None);
     }
 
