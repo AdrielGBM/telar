@@ -204,9 +204,19 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
     }
 
     fn push(&self, location: &Location) -> bool {
-        R::from_location(location)
-            .map(|route| self.nav.push(route))
-            .is_some()
+        let Some(route) = R::from_location(location) else {
+            return false;
+        };
+        let address = route.to_location();
+        let is_shown = self.nav.peek_stack(|stack| {
+            stack
+                .last()
+                .is_some_and(|shown| shown.to_location() == address)
+        });
+        if !is_shown {
+            self.nav.push(route);
+        }
+        true
     }
 
     fn replace(&self, location: &Location) -> bool {

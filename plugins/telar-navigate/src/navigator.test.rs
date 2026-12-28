@@ -467,3 +467,12 @@ fn a_route_type_that_names_no_pages_declares_none() {
     let _nav = Navigator::new(Page::Home).follow_location();
     assert!(telar::location_pages().is_empty());
 }
+
+#[test]
+fn following_a_link_to_the_place_being_shown_adds_no_entry() {
+    telar::backend::receive_location_history(vec![at("/"), at("/settings")]);
+    let nav = Navigator::new(Route::Home).follow_location();
+    assert!(telar::push_location(at("/settings")), "it leads somewhere");
+    assert_eq!(nav.depth(), 2);
+    assert!(steps().is_empty());
+}

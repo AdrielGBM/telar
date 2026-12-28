@@ -122,6 +122,9 @@ on a surface whose app allows it.
 | `register_page_anchor`, `PageAnchorRegistration::moved`, `reveal_page_anchor`, `has_page_anchor` | The lookup an anchor resolves through, which both fill: a registration made after the address named it is still arrived at, and `moved` keeps an arrival up with its place. |
 | `Event::BoxActivated`, `Event::RunActivated`, `FollowedBy`, `ActivatedBy` | A document reporting an activation of a link's `<a>` back to the app, which runs the box's `on_press`, telling it what activated it (`ActivatedBy`: a pointer with the press of a run the browser counted, a key, or a reader), and then follows it as asked, unless the browser already went there (`FollowedBy::Surface`). |
 
+Following a link to a route adds an entry to the app's history, so back returns to where the reader was. A link to
+the place already shown, the same path with the same parameters, adds none, as in a browser.
+
 A link is a control: it joins the tab order with the `link` role, follows on a tap and on **Enter** (not Space,
 which scrolls the page a link sits on), and on a middle press, which opens it beside; it keeps no keys from a host
 page, and is announced with its address. An `on_press` on the same box runs once on every activation, a tap, a

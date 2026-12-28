@@ -3431,11 +3431,12 @@ fn a_presented_link_is_its_owner_s_item_in_either_order() {
             vec![platform_core::Location::root(), projects()],
             "link first: {link_first}"
         );
+        platform_core::receive_location_history(vec![platform_core::Location::root()]);
         item.on_event(&press(50.0, 50.0, PointerSource::Mouse));
         item.on_event(&release(50.0, 50.0, PointerSource::Mouse));
         assert_eq!(
             platform_core::location_history(),
-            vec![platform_core::Location::root(), projects(), projects()],
+            vec![platform_core::Location::root(), projects()],
             "a tap follows it too: link first: {link_first}"
         );
         assert_eq!(focus::current(), None, "link first: {link_first}");

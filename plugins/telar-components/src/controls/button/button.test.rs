@@ -1190,16 +1190,17 @@ fn a_press_or_enter_runs_on_press_and_then_follows() {
     press_and_release(&mut tree, rect);
     assert_eq!(followed(), 1, "a tap follows it");
 
+    shown_from_the_root();
     telar::focus::focus_next();
     assert!(
         telar::focus::is_focused(exposed_link().id),
         "Tab reaches it"
     );
     tree.on_event(&enter());
-    assert_eq!(followed(), 2, "and Enter follows it");
+    assert_eq!(followed(), 1, "and Enter follows it");
     assert_eq!(
         *seen_before_following.borrow(),
-        [0, 1],
+        [0, 0],
         "on_press runs before each follow"
     );
 }

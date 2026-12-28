@@ -152,6 +152,18 @@ fn without_a_follower_requests_move_the_history_itself() {
     assert_eq!(location_history(), [at("/")]);
 }
 
+#[test]
+fn without_a_follower_going_to_the_place_being_shown_adds_no_entry() {
+    receive_location_history(vec![at("/"), at("/a?tag=x")]);
+    assert!(push_location(at("/a?tag=x")));
+    assert!(navigations().is_empty());
+    assert!(
+        push_location(at("/a?tag=y")),
+        "other parameters are another place"
+    );
+    assert_eq!(navigations().len(), 1);
+}
+
 fn revealed() -> Rc<RefCell<Vec<String>>> {
     let revealed = Rc::new(RefCell::new(Vec::new()));
     let sink = revealed.clone();

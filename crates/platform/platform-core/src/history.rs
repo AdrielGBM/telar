@@ -19,7 +19,7 @@ pub trait HistoryFollower {
     /// The platform's pages are now `history`: the address the app was opened at, a back or forward, a link opened into the running app.
     fn adopt(&self, history: &[Location]);
 
-    /// Opens `location` as a new entry. `false` when there is no page for it.
+    /// Opens `location` as a new entry, unless it is the place already shown, which adds none. `false` when there is no page for it.
     fn push(&self, location: &Location) -> bool;
 
     /// Shows `location` in place of the current entry. `false` when there is no page for it.
@@ -235,7 +235,7 @@ pub fn rewrite_location_history(pages: Vec<Location>) {
     }
 }
 
-/// Opens `location` as a new entry: through the follower, which opens the page for it, or straight onto the platform's history when nothing follows it. `false` when the follower has no page for it.
+/// Opens `location` as a new entry: through the follower, which opens the page for it, or straight onto the platform's history when nothing follows it. `false` when the follower has no page for it. The place being shown is open already, so going to it adds no entry.
 ///
 /// A location that names an anchor opens its page if that is not the one shown, then adds the anchor as an entry of its own and reveals it once it is there.
 ///
@@ -264,7 +264,9 @@ fn push_page(location: Location) -> bool {
     if let Some(follower) = follower() {
         return follower.push(&location);
     }
-    report_location_history(pages_with(|pages| pages.push(location)));
+    if current_page().as_ref() != Some(&location) {
+        report_location_history(pages_with(|pages| pages.push(location)));
+    }
     true
 }
 
