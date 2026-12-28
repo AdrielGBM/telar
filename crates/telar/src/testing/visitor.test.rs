@@ -1,7 +1,7 @@
 use super::*;
 use crate::testing::{by_role, by_text};
 use crate::{
-    Accessible, App, Color, Container, Input, LayoutItem, LayoutScrollArea, LayoutStyle, Lines,
+    Accessible, Color, Container, Input, LayoutItem, LayoutScrollArea, LayoutStyle, Lines,
     RectStyle, Role, StyledContainer, SurfaceEnv, Text, TextStyle, box_item, run_after, signal,
     spawn_task,
 };
@@ -93,14 +93,6 @@ fn desk() -> Box<dyn LayoutItem> {
         )
         .unwrap(),
     )
-}
-
-struct Desk;
-
-impl App for Desk {
-    fn root(&self) -> Box<dyn LayoutItem> {
-        desk()
-    }
 }
 
 fn on_a_canvas() -> Visitor {
@@ -607,7 +599,23 @@ fn a_timer_that_always_schedules_itself_for_at_once_lets_time_pass() -> PlayResu
 mod in_a_window {
     use super::*;
     use crate::testing::{HeadlessPlatform, HeadlessSeat};
-    use crate::{AppConfig, Application};
+    use crate::{App, AppConfig, Application};
+
+    struct Desk;
+
+    impl App for Desk {
+        fn root(&self) -> Box<dyn LayoutItem> {
+            desk()
+        }
+    }
+
+    struct Status;
+
+    impl App for Status {
+        fn root(&self) -> Box<dyn LayoutItem> {
+            status()
+        }
+    }
 
     struct Page(fn() -> Box<dyn LayoutItem>);
 
@@ -703,6 +711,17 @@ mod in_a_window {
             );
         }
         Ok(())
+    }
+
+    #[test]
+    fn an_application_hears_of_its_network_and_of_whoever_leaves_it() -> PlayResult {
+        let mut visitor = Visitor::of(Status)?;
+        visitor.expect_text("Focused, Unknown")?;
+        visitor.set_connection(Connection::Offline)?;
+        visitor.set_app_attention(AppAttention::Visible)?;
+        visitor.expect_text("Visible, Offline")?;
+        visitor.set_connection(Connection::Online)?;
+        visitor.expect_text("Visible, Online")
     }
 
     #[test]
@@ -839,14 +858,6 @@ fn status() -> Box<dyn LayoutItem> {
     })
 }
 
-struct Status;
-
-impl App for Status {
-    fn root(&self) -> Box<dyn LayoutItem> {
-        status()
-    }
-}
-
 #[test]
 fn a_canvas_goes_offline_and_out_of_sight_beside_an_application_that_does_not() {
     let around = (
@@ -865,16 +876,4 @@ fn a_canvas_goes_offline_and_out_of_sight_beside_an_application_that_does_not() 
             crate::remote::peek_connection()
         )
     );
-}
-
-#[cfg(feature = "headless")]
-#[test]
-fn an_application_hears_of_its_network_and_of_whoever_leaves_it() {
-    let mut visitor = Visitor::of(Status).unwrap();
-    visitor.expect_text("Focused, Unknown").unwrap();
-    visitor.set_connection(Connection::Offline).unwrap();
-    visitor.set_app_attention(AppAttention::Visible).unwrap();
-    visitor.expect_text("Visible, Offline").unwrap();
-    visitor.set_connection(Connection::Online).unwrap();
-    visitor.expect_text("Visible, Online").unwrap();
 }
