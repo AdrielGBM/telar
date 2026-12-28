@@ -189,7 +189,8 @@ same request, so the menu, its rows, focus and dismissal are the same whichever 
 A set of tabs and a radio group are each one control made of several, and Tab treats each
 as one: it lands on the chosen item, or on the first while none is chosen, and the next Tab leaves the set.
 Inside, the arrows move focus from item to item and choose the item they reach, wrapping at either end, and
-Home and End go to the first and the last:
+Home and End go to the first and the last. A `tabs` with `activation:TabsActivation::Manual` moves focus alone, and
+Enter or Space chooses the tab it is on, for panels that take a while to show:
 
 | Group | Arrows |
 | --- | --- |

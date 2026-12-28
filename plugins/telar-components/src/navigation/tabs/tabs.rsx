@@ -40,6 +40,16 @@ pub enum TabsAppearance {
     Line,
 }
 
+/// What reaching a tab of [`tabs`] with the keys does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
+pub enum TabsActivation {
+    /// Chooses it, its panel shown at once.
+    #[default]
+    Automatic,
+    /// Gives it the keyboard and leaves the tab chosen as it is, until Enter or Space chooses the one reached: for panels that cost something to show, as one that asks a server.
+    Manual,
+}
+
 /// A tab of the bar, as the arrows and the strip read it.
 #[derive(Clone)]
 pub(crate) struct Joined<T> {
@@ -92,6 +102,7 @@ pub(crate) struct Group<T: 'static> {
     pub(crate) size: ControlSize,
     pub(crate) appearance: TabsAppearance,
     pub(crate) orientation: Axis,
+    activation: TabsActivation,
     tabs: RovingGroup<Joined<T>>,
     /// Every tab built in the bar, drawn yet or not.
     joined: RwSignal<Vec<(MemberId, Joined<T>)>>,
@@ -230,7 +241,11 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
         let member = self.group.tabs.claim(
             focus,
             move || chosen_in.holds(&chosen),
-            move || choosing_in.pick(reached.clone()),
+            move || {
+                if choosing_in.activation == TabsActivation::Automatic {
+                    choosing_in.pick(reached.clone());
+                }
+            },
             tab.clone(),
         );
         let joined = self.group.joined;
@@ -283,7 +298,7 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
 
 /// A bar of [`tab`](crate::tab)s choosing one value among them, and after it the panel of the tab chosen: the views of one document, the sections of a settings page, the panels of an inspector. Its tabs are the ones built in it whose value is a `T`, each standing for its value.
 ///
-/// The bar is one stop in the tab order, landing on the chosen tab: the arrows of its orientation move focus from tab to tab and choose the one they reach, wrapping at either end, with Left and Right following the writing direction, and Home and End go to the first and the last, passing over a disabled tab. A press chooses a tab too. A reader hears the bar as a tab list called by its `label`, each tab as selected or not, and the panel shown as a tab panel called by its tab's name.
+/// The bar is one stop in the tab order, landing on the chosen tab: the arrows of its orientation move focus from tab to tab and choose the one they reach, or leave that to Enter and Space as its `activation` says, wrapping at either end, with Left and Right following the writing direction, and Home and End go to the first and the last, passing over a disabled tab. A press chooses a tab too. A reader hears the bar as a tab list called by its `label`, each tab as selected or not, and the panel shown as a tab panel called by its tab's name.
 ///
 /// A tab's panel is built the first time the tab is chosen and kept from then on, hidden while another is chosen, so what it holds keeps its state and a panel never visited costs nothing. Panels stand under the bar when it is horizontal, and beside it, at its inline end, when it is vertical. A horizontal bar too narrow for its tabs scrolls them sideways, the wheel too, keeping the chosen tab in view and fading them toward each edge past which more of them run, with an arrow at either end that chooses the tab before or after it.
 #[props(former(items = "write a `tab` for each, with its `value:`", selected = value, panel = "write what it held in its `tab`", color = "amend its paint with `style:`"))]
@@ -303,6 +318,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// The way the tabs run: side by side (`horizontal`, the default), with the panels under them, or one under the other (`vertical`), as wide as the widest, with the panels beside them and an icon tab's hint beside it rather than below.
     #[props(default = Axis::Horizontal)]
     pub orientation: Axis,
+    /// Whether the arrows, Home and End choose the tab they reach (`Automatic`, the default) or only move to it, Enter or Space choosing it (`Manual`).
+    #[props(default)]
+    pub activation: TabsActivation,
     /// How large the bar is drawn: each tab's height, padding and name, the gaps between them and the arrows that scroll them, as [`ControlSize`] works them out. What a panel holds is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
@@ -348,6 +366,7 @@ let group = Rc::new(Group {
     size,
     appearance,
     orientation,
+    activation: props.activation,
     tabs,
     joined: signal(Vec::new()),
     panels: signal(Vec::new()),

@@ -409,7 +409,7 @@ pub use navigation::navigation_menu::navigation_menu_link::{
 };
 pub use navigation::pagination::pagination::{PaginationParts, PaginationProps, pagination};
 pub use navigation::tabs::tab::{TabProps, tab};
-pub use navigation::tabs::tabs::{TabsAppearance, TabsProps, TabsTokens, tabs};
+pub use navigation::tabs::tabs::{TabsActivation, TabsAppearance, TabsProps, TabsTokens, tabs};
 pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};
 pub use overlays::dialog::dialog::{
     DialogForm, DialogKind, DialogProps, DialogTokens, InitialFocus, dialog,

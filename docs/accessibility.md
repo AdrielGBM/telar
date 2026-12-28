@@ -591,7 +591,7 @@ now is `expanded(|| …)`, `expanded:$open` in a view. It is
 
 A set of tabs and a `radio_group` are each read as one set and reached as one Tab stop, on
 the chosen item or the first while none is chosen; the arrows move focus from item to item and choose the one
-they reach, so a reader announces each as it is reached (see
+they reach, or in a `tabs` whose `activation` is `Manual` leave that to Enter and Space, so a reader announces each as it is reached (see
 [keyboard.md](keyboard.md#groups-that-are-one-tab-stop)). Every item is a control of its own that holds focus,
 unlike the rows a cursor walks, and a reader moving to an item gives it focus without choosing it.
 

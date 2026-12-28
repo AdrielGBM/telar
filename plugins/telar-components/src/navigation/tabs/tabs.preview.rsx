@@ -4,7 +4,7 @@ use telar::preview::by_role;
 use telar::{Key, NamedKey, Role};
 
 [previews "Navigation/Tabs" layout:centered props:(TabsProps<&'static str>)]
-A bar of tabs choosing one value, and after it the panel of the tab chosen. The bar is one stop in the tab order: the arrows move from tab to tab and choose the one they reach, passing over a disabled one. A panel is built the first time its tab is chosen and kept from then on, so what it holds keeps its state.
+A bar of tabs choosing one value, and after it the panel of the tab chosen. The bar is one stop in the tab order: the arrows move from tab to tab, passing over a disabled one, and choose the one they reach, or leave that to Enter and Space when its `activation` is manual. A panel is built the first time its tab is chosen and kept from then on, so what it holds keeps its state.
 
 [preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 tabs value:(signal("design")) label:"Tabs" size:regular width:320
@@ -210,4 +210,29 @@ canvas.press(Key::Named(canvas.line_arrows().0))?;
 canvas.expect_toggled(by_role(Role::Tab).named("Design"), true)?;
 canvas.expect_absent(by_role(Role::TabPanel))?;
 canvas.advance(std::time::Duration::from_secs(2))?;
+canvas.expect_accessible()?;
+
+[preview "Chosen on Enter" args(shown:signal("local")) tags:[stateful] matrix:themes]
+tabs value:shown label:"Library" activation:TabsActivation::Manual width:220
+    tab value:"local" label:"On this device"
+        text "14 files."
+    tab value:"team" label:"Team"
+        text "Shared by 6 people."
+    tab value:"community" label:"Community"
+        text "Thousands of files."
+
+[play]
+let local = by_role(Role::Tab).named("On this device");
+let community = by_role(Role::Tab).named("Community");
+canvas.click(local.clone())?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.expect_focused(community.clone())?;
+canvas.expect_toggled(local.clone(), true)?;
+canvas.expect(by_role(Role::TabPanel).named("On this device"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_toggled(community, true)?;
+canvas.expect(by_role(Role::TabPanel).named("Community"))?;
+canvas.press(Key::Named(NamedKey::Home))?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_toggled(local, true)?;
 canvas.expect_accessible()?;

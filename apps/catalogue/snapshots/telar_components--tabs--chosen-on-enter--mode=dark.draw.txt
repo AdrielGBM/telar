@@ -1,0 +1,92 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element tablist
+              rect 290,270 220x36 fill=#12141cff radius=12
+              element group
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,300,280
+                        matrix 1,0,0,1,0,0
+                          path M10.5,12.5 L6.5,8.5 L10.5,4.5 stroke=1 stroke-color=#ebedf57d cap=round join=round
+                        end
+                      end
+                    end
+                  end
+                end
+                element scrollarea
+                  layer mask=source
+                    rect 324,272 152x32 fill=linear(324,272>476,272;#000000ff@0;#000000ff@0.84;#00000000@1)
+                    rect 324,296 81.64x6 fill=#000000ff
+                  end
+                  layer mask=apply
+                    clip 324,272 152x32
+                      matrix 1,0,0,1,324,272
+                        element group
+                          element group
+                            element tab
+                              rect 0,0 118x32 fill=#1c1f29ff border=2 border-color=#ebedf5ff radius=10
+                              rect 2,2 114x28 border=1 border-color=#1c1f29ff radius=8
+                              element group
+                                matrix 1,0,0,1,12,0
+                                  text 0,8 94.38x16.8 "On this device" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element tab
+                              element group
+                                matrix 1,0,0,1,132,0
+                                  text 0,8 37x16.8 "Team" size=14 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                                end
+                              end
+                            end
+                            element tab
+                              element group
+                                matrix 1,0,0,1,195,0
+                                  text 0,8 76x16.8 "Community" size=14 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  rect 324,296 81.64x6 fill=#5c6175ff radius=3
+                end
+                element group
+                  element button
+                    element drawing
+                      matrix 1,0,0,1,484,280
+                        matrix 1,0,0,1,0,0
+                          path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#ebedf5b3 cap=round join=round
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element tabpanel
+                element group
+                  matrix 1,0,0,1,290,314
+                    text 0,0 220x16.8 "14 files." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
