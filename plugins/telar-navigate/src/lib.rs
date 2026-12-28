@@ -12,7 +12,7 @@
 //!
 //! ```toml
 //! # Cargo.toml
-//! telar-navigate = "0.2.5"
+//! telar-navigate = "0.2.6"
 //!
 //! # telar.toml
 //! [telar]

@@ -6,7 +6,7 @@
 //!
 //! ```toml
 //! # Cargo.toml
-//! telar-components = "0.2.5"
+//! telar-components = "0.2.6"
 //!
 //! # telar.toml
 //! [telar]
