@@ -407,3 +407,34 @@ fn a_renamed_anchor_is_renamed_in_every_entry_naming_it() {
     rename_page_anchor("elsewhere", "anywhere");
     assert!(navigations().is_empty());
 }
+
+struct OnePage;
+
+impl HistoryFollower for OnePage {
+    fn adopt(&self, _history: &[Location]) {}
+
+    fn push(&self, _location: &Location) -> bool {
+        false
+    }
+
+    fn replace(&self, _location: &Location) -> bool {
+        false
+    }
+
+    fn back(&self) -> bool {
+        false
+    }
+
+    fn has_page(&self, location: &Location) -> bool {
+        *location == at("/a")
+    }
+}
+
+#[test]
+fn a_page_is_known_whatever_anchor_and_locale_its_address_names() {
+    assert!(location_has_page(&at("/b")), "nobody can say yet");
+    follow_location_history(Rc::new(OnePage));
+    let page = at("/a#middle").with_locale(LocaleTag::parse("es").unwrap());
+    assert!(location_has_page(&page));
+    assert!(!location_has_page(&at("/b")));
+}

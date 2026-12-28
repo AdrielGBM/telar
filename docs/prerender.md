@@ -24,6 +24,7 @@ reduced_motion = false      # left out, unknown
 high_contrast = false       # left out, unknown
 locales = ["en"]            # the system locales assumed, most preferred first; left out, none
 regional = "fw-mon-hc-h23"  # what the reader set apart from their language; left out, the page's locale decides
+dead_links = "warn"         # "deny" fails the build on a link that leads nowhere; default shown
 ```
 
 Every key is optional. A value left out is one the page is built not knowing, which is what a browser that
@@ -59,6 +60,19 @@ someone signed in may see, is not written: its file would show at that address w
 build names the page and where the app went, and leaves it out of `sitemap.xml`. Mark such a route `unlisted`. Where it
 is the root page itself, the root is left as the plain build writes it. A guard that answers `Passage::Wait` moves
 nowhere, so its page is written as the `waiting` slot; mark that route `unlisted` as well.
+
+### Links that lead nowhere
+
+Each page says where its links go, those among the words of a text included, and the build checks the ones that stay
+in the app:
+
+- a link to an address the route type has no page for, which would open the `#[not_found]` page;
+- a link to a named place, on its own page or on another the build wrote, where no `page_anchor` has that name.
+
+It names the page, the link and the address, once per address with how many more pages have it, and goes on. Under
+`dead_links = "deny"` it names them all and then fails, for a build that runs unattended. A link to a page that is only
+not written ahead, such as an `unlisted` one, is not dead, and neither is a link to a place on it, or on a page opened
+with parameters, whose places nobody has seen. An app that follows no address has no pages to check against, so only the places of its page are.
 
 ## What the build writes
 

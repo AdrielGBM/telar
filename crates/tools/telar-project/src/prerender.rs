@@ -166,6 +166,12 @@ pub struct PrerenderedPage {
     pub shown: Option<PageLocation>,
     /// Every page the app declared while it ran at this one (see `Route::pages`), with no locale.
     pub pages: Vec<PageLocation>,
+    /// The links of the page to an address no page of the app has.
+    pub dead_links: Vec<PageLink>,
+    /// The links of the page to a named place on a page, for whoever has them all to check.
+    pub anchor_links: Vec<AnchorLink>,
+    /// The names of the places on the page a link can go to.
+    pub anchors: Vec<String>,
     /// The locales its address carries, as `follow_location_locale` bound them.
     pub locales: Vec<LocaleTag>,
     /// The locale an address falls back to when nothing chooses another, as `follow_location_locale` bound it.
@@ -173,6 +179,26 @@ pub struct PrerenderedPage {
     pub base_locale: Option<LocaleTag>,
     /// Whether the last two frames were the same, which is when the page is what the app shows rather than a moment on the way there.
     pub settled: bool,
+}
+
+/// A link a page draws.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct PageLink {
+    /// What it says: its name, or the words drawn in it. Empty for a picture with no name.
+    pub words: String,
+    /// Where it goes: the address the page writes, or `#` and the name for a place on the page the link is on.
+    pub address: String,
+}
+
+/// A link to a named place on a page.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct AnchorLink {
+    /// The link itself.
+    pub link: PageLink,
+    /// The page the place is on, or `None` for the one the link is on.
+    pub page: Option<PageLocation>,
+    /// The name of the place.
+    pub anchor: String,
 }
 
 impl PrerenderedPage {

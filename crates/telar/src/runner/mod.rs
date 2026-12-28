@@ -51,6 +51,8 @@ mod location;
 mod logging;
 mod multi;
 #[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
+mod page_links;
+#[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
 mod prerender;
 #[cfg(feature = "tui")]
 mod tui;

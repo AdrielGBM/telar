@@ -227,7 +227,8 @@ pub use lazy::Lazy;
 pub use lease_rows::{lease_branch, lease_places, lease_rows};
 pub use link::{
     PageAnchorRegistration, activate_box, activate_run, follow_link, follow_link_beside,
-    follow_pressed, has_page_anchor, reader_moved, register_page_anchor, reveal_page_anchor,
+    follow_pressed, has_page_anchor, page_anchors, reader_moved, register_page_anchor,
+    reveal_page_anchor,
 };
 pub use link_watch::LinkWatch;
 pub use look::Look;

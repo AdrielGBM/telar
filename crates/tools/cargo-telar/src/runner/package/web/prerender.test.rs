@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use telar_project::{Preferences, PrerenderState, STATE_VERSION, Surface};
+use telar_project::{AnchorLink, PageLink, Preferences, PrerenderState, STATE_VERSION, Surface};
 
 use super::super::page::{Bootstrap, DEFAULT_TEMPLATE};
 use super::*;
@@ -29,6 +29,9 @@ fn written(pages: Vec<PageLocation>, locales: &[&str]) -> PrerenderedPage {
         },
         shown: Some(at(&["projects"])),
         pages,
+        dead_links: Vec::new(),
+        anchor_links: Vec::new(),
+        anchors: Vec::new(),
         locales: locales
             .iter()
             .map(|locale| i18n_core::LocaleTag::parse(locale).unwrap())
@@ -71,7 +74,15 @@ fn write(
 ) -> (tempfile::TempDir, SitePages) {
     let out = tempfile::tempdir().unwrap();
     std::fs::write(out.path().join("index.html"), "plain").unwrap();
-    let pages = write_site(out.path(), &base(), DEFAULT_TEMPLATE, site, run).unwrap();
+    let pages = write_site(
+        out.path(),
+        &base(),
+        DEFAULT_TEMPLATE,
+        site,
+        DeadLinks::Warn,
+        run,
+    )
+    .unwrap();
     (out, pages)
 }
 
@@ -257,6 +268,115 @@ fn a_root_the_app_leaves_is_the_plain_page() {
     let root = read(&out, "es/index.html").expect("the root page sends readers here");
     assert!(root.contains(r#"<html lang="es""#), "{root}");
     assert!(!root.contains("<main"), "{root}");
+}
+
+fn link(words: &str, address: &str) -> PageLink {
+    PageLink {
+        words: words.to_string(),
+        address: address.to_string(),
+    }
+}
+
+fn to_place(page: Option<PageLocation>, anchor: &str) -> AnchorLink {
+    let path = page
+        .as_ref()
+        .map(|page| format!("/{}", page.segments.join("/")));
+    AnchorLink {
+        link: link(anchor, &format!("{}#{anchor}", path.unwrap_or_default())),
+        page,
+        anchor: anchor.to_string(),
+    }
+}
+
+#[test]
+fn an_address_with_no_page_is_told_once_with_the_page_and_the_link_it_is_on() {
+    let mut home = written(Vec::new(), &[]);
+    home.dead_links = vec![link("Old post", "/blog/old"), link("", "/blog/lost")];
+    let mut projects = home.clone();
+    projects.dead_links.push(link("Team", "/team"));
+    let mut not_found = written(Vec::new(), &[]);
+    not_found.dead_links = vec![link("Help", "/help")];
+    let said = dead_links_of(
+        &[(PageLocation::root(), home), (at(&["projects"]), projects)],
+        &not_found,
+    );
+    assert_eq!(
+        said,
+        [
+            "the page at /: the link \"Old post\" goes to /blog/old, which is no page of the app (and from 1 more page(s))",
+            "the page at /: a link with no name goes to /blog/lost, which is no page of the app (and from 1 more page(s))",
+            "the page at /projects: the link \"Team\" goes to /team, which is no page of the app",
+            "the page for a missing address: the link \"Help\" goes to /help, which is no page of the app",
+        ]
+    );
+}
+
+#[test]
+fn a_link_to_a_place_is_checked_against_the_names_of_the_page_it_is_on() {
+    let mut home = written(Vec::new(), &[]);
+    home.anchors = vec!["news".to_string()];
+    home.anchor_links = vec![
+        to_place(None, "news"),
+        to_place(None, "gone"),
+        to_place(Some(at(&["projects"])), "first"),
+        to_place(Some(at(&["projects"])), "second"),
+        to_place(Some(at(&["unlisted"])), "anything"),
+    ];
+    let mut projects = written(Vec::new(), &[]);
+    projects.anchors = vec!["first".to_string()];
+    let said = dead_links_of(
+        &[(PageLocation::root(), home), (at(&["projects"]), projects)],
+        &written(Vec::new(), &[]),
+    );
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said[0].contains("goes to #gone"), "{said:?}");
+    assert!(said[1].contains("/projects#second"), "{said:?}");
+}
+
+#[test]
+fn a_link_every_page_has_to_a_place_none_names_is_told_once() {
+    let mut page = written(Vec::new(), &[]);
+    page.anchor_links = vec![to_place(None, "top")];
+    let mut named = page.clone();
+    named.anchors = vec!["top".to_string()];
+    let said = dead_links_of(
+        &[
+            (PageLocation::root(), named),
+            (at(&["projects"]), page.clone()),
+            (at(&["team"]), page.clone()),
+        ],
+        &page,
+    );
+    assert_eq!(
+        said,
+        [
+            "the page at /projects: the link \"top\" goes to #top, and no place on that page is named `top` (and from 2 more page(s))"
+        ]
+    );
+}
+
+#[test]
+fn a_dead_link_fails_the_build_only_where_the_project_denies_them() {
+    let run = |_: &PageRequest| {
+        let mut page = written(Vec::new(), &[]);
+        page.shown = None;
+        page.dead_links = vec![link("Old post", "/blog/old")];
+        Ok(page)
+    };
+    let write = |dead_links| {
+        let out = tempfile::tempdir().unwrap();
+        write_site(
+            out.path(),
+            &base(),
+            DEFAULT_TEMPLATE,
+            &site(""),
+            dead_links,
+            run,
+        )
+    };
+    assert!(write(DeadLinks::Warn).is_ok());
+    let refused = write(DeadLinks::Deny).expect_err("the build fails");
+    assert!(refused.contains("1 link(s)"), "{refused}");
 }
 
 #[test]

@@ -236,9 +236,27 @@ pub struct PrerenderSection {
     /// How the reader has dates, times and numbers written, as the keywords of a locale's `-u-` extension (`"fw-mon-hc-h23"`); each one unset is left to the page's locale.
     #[serde(default)]
     pub regional: platform_core::RegionalPreferences,
+    /// What a link that leads nowhere does to the build. Default `"warn"`; read through [`Self::dead_links`].
+    pub dead_links: Option<DeadLinks>,
+}
+
+/// What a link to an address the app has no page for, or to a place its page does not name, does to a build that writes its pages ahead.
+#[derive(Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum DeadLinks {
+    /// The build names each one and goes on.
+    #[default]
+    Warn,
+    /// The build names every one and fails.
+    Deny,
 }
 
 impl PrerenderSection {
+    /// What a link that leads nowhere does to the build.
+    pub fn dead_links(&self) -> DeadLinks {
+        self.dead_links.unwrap_or_default()
+    }
+
     /// The surface a page is laid out on.
     pub fn surface(&self) -> crate::Surface {
         let fallback = crate::Surface::default();
@@ -261,6 +279,7 @@ impl PrerenderSection {
                 self.locales
             },
             regional: self.regional.or(base.regional),
+            dead_links: self.dead_links.or(base.dead_links),
         }
     }
 

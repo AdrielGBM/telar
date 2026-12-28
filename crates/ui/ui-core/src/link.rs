@@ -205,6 +205,14 @@ pub fn has_page_anchor(name: &str) -> bool {
     ANCHORS.with(|anchors| anchors.borrow().contains_key(name))
 }
 
+/// Every anchor a box answers to right now, in alphabetical order.
+pub fn page_anchors() -> Vec<Arc<str>> {
+    let mut names: Vec<Arc<str>> =
+        ANCHORS.with(|anchors| anchors.borrow().keys().cloned().collect());
+    names.sort_unstable();
+    names
+}
+
 fn install_revealer() {
     if REVEALER_INSTALLED.replace(true) {
         return;

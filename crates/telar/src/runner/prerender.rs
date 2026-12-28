@@ -18,6 +18,7 @@ use crate::app_runtime::{AppRuntime, LocalApp};
 use crate::runner::font_config::{SystemFonts, build_font_config};
 
 use super::boot::{StoredChoices, split_config};
+use super::page_links::PageLinks;
 
 /// The frames a page is given to settle in, as the runner's clock counts them: ten seconds of motion.
 const MAX_FRAMES: u32 = 600;
@@ -125,6 +126,7 @@ pub fn prerender_page<A: App>(
     let has_address = matches!(request.page, PageRequest::At { .. });
     let commands = tree.frame().to_vec();
     let document = renderer_dom::prerender(&commands, app.clear_color());
+    let links = PageLinks::of(&commands);
     let page = PrerenderedPage {
         lang: i18n_core::peek_locale(),
         title: ui_core::peek_surface_title(),
@@ -146,6 +148,12 @@ pub fn prerender_page<A: App>(
         pages: platform_core::location_pages()
             .iter()
             .map(|location| page_at(&location.clone().without_locale()))
+            .collect(),
+        dead_links: links.dead,
+        anchor_links: links.anchored,
+        anchors: ui_core::page_anchors()
+            .iter()
+            .map(ToString::to_string)
             .collect(),
         locales: platform_core::location_locales(),
         base_locale: crate::location_locale::location_base_locale(),
@@ -212,7 +220,7 @@ fn location_of(page: &PageRequest) -> Location {
     }
 }
 
-fn page_at(location: &Location) -> PageLocation {
+pub(super) fn page_at(location: &Location) -> PageLocation {
     PageLocation {
         segments: location.segments().to_vec(),
         locale: location.locale().cloned(),

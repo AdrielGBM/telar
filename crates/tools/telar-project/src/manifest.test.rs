@@ -361,7 +361,7 @@ fn a_prerender_table_names_the_reader_pages_are_written_for() {
     let root = package(
         "web_prerender",
         Some(
-            "[telar.web.prerender]\nwidth = 390\ncolor_scheme = \"dark\"\nlocales = [\"es-CL\"]\nregional = \"fw-mon-hc-h23\"\n",
+            "[telar.web.prerender]\nwidth = 390\ncolor_scheme = \"dark\"\nlocales = [\"es-CL\"]\nregional = \"fw-mon-hc-h23\"\ndead_links = \"deny\"\n",
         ),
     );
     let prerender = TelarManifest::load(&root).unwrap().telar.web.prerender;
@@ -371,6 +371,11 @@ fn a_prerender_table_names_the_reader_pages_are_written_for() {
             width: 390,
             height: crate::DEFAULT_SURFACE.1
         }
+    );
+    assert_eq!(prerender.dead_links(), crate::DeadLinks::Deny);
+    assert_eq!(
+        crate::PrerenderSection::default().dead_links(),
+        crate::DeadLinks::Warn
     );
     let preferences = prerender.preferences();
     assert_eq!(

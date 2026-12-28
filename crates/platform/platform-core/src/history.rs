@@ -32,6 +32,11 @@ pub trait HistoryFollower {
     fn pages(&self) -> Vec<Location> {
         Vec::new()
     }
+
+    /// Whether `location` is a page of the app, for a tool that checks where its links go. `true` when it cannot say.
+    fn has_page(&self, _location: &Location) -> bool {
+        true
+    }
 }
 
 /// What keeps the app's language in step with the locale its address carries — in practice `telar::follow_location_locale`.
@@ -464,6 +469,11 @@ pub fn location_pages() -> Vec<Location> {
     follower()
         .map(|follower| follower.pages())
         .unwrap_or_default()
+}
+
+/// Whether `location` is a page of the app, whatever anchor it names and locale it is shown in, as [`HistoryFollower::has_page`] answers. `true` while nothing follows the address, since nobody can say.
+pub fn location_has_page(location: &Location) -> bool {
+    follower().is_none_or(|follower| follower.has_page(&page_of(location)))
 }
 
 /// The locales the app's addresses carry, as [`bind_location_locale`] declared them. Empty for an app whose addresses carry none.

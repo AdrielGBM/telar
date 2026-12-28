@@ -2,15 +2,17 @@
 
 #![cfg(not(target_arch = "wasm32"))]
 
+use std::rc::Rc;
 use std::sync::Arc;
 
 use platform_headless::HeadlessPlatform;
 use renderer_record::{Recording, RecordingFactory};
 use telar::backend::run_with_platform_and_renderer;
 use telar::{
-    App, AppConfig, AppPathsProvider, Color, Container, LayoutItem, LayoutStyle, Location,
-    LocationFormat, NoPaths, RectStyle, Role, SizeDimension, StyledContainer, SystemPreferences,
-    Text, TextStyle, follow_location_locale, hot_signal, location_history, prerender_page,
+    App, AppConfig, AppPathsProvider, Color, Container, Declared, Destination, HistoryFollower,
+    LayoutItem, LayoutStyle, Location, LocationFormat, NoPaths, PageAnchor, RectStyle, Role,
+    SizeDimension, Span, StyledContainer, SystemPreferences, Text, TextStyle,
+    follow_location_history, follow_location_locale, hot_signal, location_history, prerender_page,
     replace_location, reset_layout_runtime,
 };
 use telar_project::{
@@ -265,6 +267,103 @@ fn a_page_says_which_locale_its_address_falls_back_to() {
         "{}",
         page.markup
     );
+}
+
+/// Follows the address with two pages, `/` and `/docs`.
+struct TwoPages;
+
+impl HistoryFollower for TwoPages {
+    fn adopt(&self, _history: &[Location]) {}
+
+    fn push(&self, _location: &Location) -> bool {
+        false
+    }
+
+    fn replace(&self, _location: &Location) -> bool {
+        false
+    }
+
+    fn back(&self) -> bool {
+        false
+    }
+
+    fn has_page(&self, location: &Location) -> bool {
+        location.segments().is_empty() || location.segments() == ["docs"]
+    }
+}
+
+/// A page of links: to pages the app has and has not, to places, out of the app, and among the words of a text.
+struct Linked;
+
+impl App for Linked {
+    fn root(&self) -> Box<dyn LayoutItem> {
+        reset_layout_runtime();
+        follow_location_history(Rc::new(TwoPages));
+        let words = |text: &'static str| {
+            let style = || TextStyle::new(16.0, Color::BLACK);
+            Text::new(move || text.to_string(), LayoutStyle::new(), style).unwrap()
+        };
+        let link = |text: &'static str, to: Destination| {
+            let content: Vec<Box<dyn LayoutItem>> = vec![Box::new(words(text))];
+            StyledContainer::new(LayoutStyle::new(), |_| RectStyle::default(), content)
+                .unwrap()
+                .to(move || to.clone())
+        };
+        let page = |name: &str| Location::root().segment(name);
+        let sentence = Text::spanned(
+            || "Read the old guide first".to_string(),
+            || {
+                let guide = Destination::Route(Location::root().segment("guide"));
+                vec![Span::new(5..18, Declared::default()).linking_to(guide)]
+            },
+            LayoutStyle::new(),
+            || TextStyle::new(16.0, Color::BLACK),
+        )
+        .unwrap();
+        let children: Vec<Box<dyn LayoutItem>> = vec![
+            Box::new(link("Docs", Destination::Route(page("docs")))),
+            Box::new(link("Blog", Destination::Route(page("blog")))),
+            Box::new(link(
+                "Install",
+                Destination::Route(page("docs").with_fragment("install")),
+            )),
+            Box::new(link("Top", telar::page_anchor("top"))),
+            Box::new(link(
+                "Elsewhere",
+                telar::external("https://example.com").unwrap(),
+            )),
+            Box::new(sentence),
+            Box::new(words("The top").page_anchor(|| "top")),
+        ];
+        Box::new(Container::new(LayoutStyle::new().flex_column(), children).unwrap())
+    }
+}
+
+#[test]
+fn a_page_says_which_of_its_links_lead_to_no_page_and_which_to_a_place() {
+    let config = AppConfig::default();
+    let page = prerender_page(config, Linked, identity(), &request(docs()));
+    let dead: Vec<(&str, &str)> = page
+        .dead_links
+        .iter()
+        .map(|link| (link.words.as_str(), link.address.as_str()))
+        .collect();
+    assert_eq!(
+        dead,
+        [("Blog", "/site/blog"), ("the old guide", "/site/guide")]
+    );
+    let places: Vec<(Option<&[String]>, &str)> = page
+        .anchor_links
+        .iter()
+        .map(|link| {
+            let page = link.page.as_ref().map(|page| page.segments.as_slice());
+            (page, link.anchor.as_str())
+        })
+        .collect();
+    let docs = ["docs".to_string()];
+    assert_eq!(places, [(Some(&docs[..]), "install"), (None, "top")]);
+    assert_eq!(page.anchor_links[1].link.address, "#top");
+    assert_eq!(page.anchors, ["top"]);
 }
 
 /// Shows the time of day it is built at.

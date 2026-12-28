@@ -327,6 +327,10 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
     fn pages(&self) -> Vec<Location> {
         R::pages().iter().map(Route::to_location).collect()
     }
+
+    fn has_page(&self, location: &Location) -> bool {
+        R::from_location(location).is_some()
+    }
 }
 
 #[cfg(test)]

@@ -89,8 +89,8 @@ pub use library::{
     ICONS_LIBRARY_RECORD_FILENAME, library_files, library_include, library_include_covers,
 };
 pub use manifest::{
-    CatalogDir, DevSection, I18nSection, MANIFEST_FILENAME, ManifestError, PrerenderSection,
-    TelarManifest, TelarSection, WebSection, WindowSection,
+    CatalogDir, DeadLinks, DevSection, I18nSection, MANIFEST_FILENAME, ManifestError,
+    PrerenderSection, TelarManifest, TelarSection, WebSection, WindowSection,
 };
 pub use orphan_tests::orphan_test_warnings;
 pub use page::{
@@ -107,8 +107,8 @@ pub use prelude::{
     prelude_problems, resolve_prelude,
 };
 pub use prerender::{
-    DEFAULT_SURFACE, PRERENDER_ENV, PageLocation, PageRequest, Preferences, PrerenderRequest,
-    PrerenderState, PrerenderedPage, STATE_ELEMENT_ID, STATE_VERSION, Surface,
+    AnchorLink, DEFAULT_SURFACE, PRERENDER_ENV, PageLink, PageLocation, PageRequest, Preferences,
+    PrerenderRequest, PrerenderState, PrerenderedPage, STATE_ELEMENT_ID, STATE_VERSION, Surface,
     is_contained_segment,
 };
 pub use previews::{

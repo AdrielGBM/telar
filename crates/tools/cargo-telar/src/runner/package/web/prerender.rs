@@ -8,7 +8,8 @@ use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use telar_project::{
-    PRERENDER_ENV, PageLocation, PageRequest, PrerenderRequest, PrerenderSection, PrerenderedPage,
+    DeadLinks, PRERENDER_ENV, PageLocation, PageRequest, PrerenderRequest, PrerenderSection,
+    PrerenderedPage,
 };
 
 use crate::runner::artifacts::{self, build_with_diagnostics, with_json_messages};
@@ -97,7 +98,7 @@ pub(super) fn write_pages(
         };
         prerender(binary, package_root, &request)
     };
-    write_site(out, base, template, site, run)
+    write_site(out, base, template, site, settings.dead_links(), run)
 }
 
 /// Writes every page `run` gives for the site into `out`, over the plain `index.html` the build already wrote, and a `404.html`, and says which it wrote.
@@ -110,6 +111,7 @@ fn write_site(
     base: &Page,
     template: &str,
     site: &Site,
+    dead_links: DeadLinks,
     run: impl Fn(&PageRequest) -> Result<PrerenderedPage, String>,
 ) -> Result<SitePages, String> {
     let root = run(&asking_for(&PageLocation::root()))?;
@@ -137,6 +139,17 @@ fn write_site(
             )?;
         }
     }
+    let not_found = run(&PageRequest::NotFound)?;
+    let dead = dead_links_of(&written, &not_found);
+    for link in &dead {
+        eprintln!("[cargo-telar] {link}");
+    }
+    if dead_links == DeadLinks::Deny && !dead.is_empty() {
+        return Err(format!(
+            "{} link(s) lead nowhere, which `[telar.web.prerender] dead_links = \"deny\"` does not allow",
+            dead.len()
+        ));
+    }
     pages.pages = written.iter().map(|(at, _)| at.clone()).collect();
     let mut root_titles = BTreeMap::new();
     for (location, page) in &written {
@@ -159,10 +172,70 @@ fn write_site(
         std::fs::write(out.join("index.html"), html)
             .map_err(|e| format!("could not write {}: {e}", out.join("index.html").display()))?;
     }
-    let not_found = run(&PageRequest::NotFound)?;
     let filled = page_for(base, &not_found, site, None, &pages);
     write_page(&out.join(NOT_FOUND_FILE), &filled, template, false)?;
     Ok(pages)
+}
+
+/// A link that leads nowhere, by the first page it was seen on.
+struct DeadLink {
+    said: String,
+    /// The pages it is on, by their place among those written.
+    pages: BTreeSet<usize>,
+}
+
+/// What is said of each link of the site that leads nowhere, once per address: to no page of the app, or to a place its page does not name. A page not among `written` is not known to lack a name.
+fn dead_links_of(
+    written: &[(PageLocation, PrerenderedPage)],
+    not_found: &PrerenderedPage,
+) -> Vec<String> {
+    let places: BTreeMap<&PageLocation, &[String]> = written
+        .iter()
+        .map(|(location, page)| (location, page.anchors.as_slice()))
+        .collect();
+    let mut order: Vec<&str> = Vec::new();
+    let mut dead: BTreeMap<&str, DeadLink> = BTreeMap::new();
+    let pages = written
+        .iter()
+        .map(|(location, page)| (asking_for(location), page))
+        .chain([(PageRequest::NotFound, not_found)]);
+    for (at, (request, page)) in pages.enumerate() {
+        let to_no_page = page
+            .dead_links
+            .iter()
+            .map(|link| (link, "which is no page of the app".to_string()));
+        let to_no_place = page.anchor_links.iter().filter_map(|to| {
+            let names = match &to.page {
+                None => page.anchors.as_slice(),
+                Some(target) => places.get(target).copied()?,
+            };
+            let why = format!("and no place on that page is named `{}`", to.anchor);
+            (!names.contains(&to.anchor)).then_some((&to.link, why))
+        });
+        for (link, why) in to_no_page.chain(to_no_place) {
+            let found = dead.entry(&link.address).or_insert_with(|| {
+                order.push(&link.address);
+                let on = describe(&request);
+                let words = match link.words.is_empty() {
+                    true => "a link with no name".to_string(),
+                    false => format!("the link \"{}\"", link.words),
+                };
+                DeadLink {
+                    said: format!("{on}: {words} goes to {}, {why}", link.address),
+                    pages: BTreeSet::new(),
+                }
+            });
+            found.pages.insert(at);
+        }
+    }
+    order
+        .iter()
+        .map(|address| &dead[address])
+        .map(|link| match link.pages.len() - 1 {
+            0 => link.said.clone(),
+            more => format!("{} (and from {more} more page(s))", link.said),
+        })
+        .collect()
 }
 
 fn asking_for(location: &PageLocation) -> PageRequest {
