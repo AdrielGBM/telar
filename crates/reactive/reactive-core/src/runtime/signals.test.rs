@@ -1,4 +1,6 @@
 use std::panic::catch_unwind;
+#[cfg(debug_assertions)]
+use std::sync::{Arc, Mutex};
 
 use slotmap::Key;
 
@@ -86,31 +88,79 @@ fn a_handle_can_ask_whether_its_storage_is_there() {
     assert_eq!(doomed.try_with(|v| *v), None);
 }
 
+#[cfg(debug_assertions)]
+#[derive(Clone, Default)]
+struct WarningLog(Arc<Mutex<Vec<String>>>);
+
+#[cfg(debug_assertions)]
+impl tracing::Subscriber for WarningLog {
+    fn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {
+        *metadata.level() == tracing::Level::WARN
+    }
+
+    fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+        tracing::span::Id::from_u64(1)
+    }
+
+    fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+
+    fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+
+    fn event(&self, event: &tracing::Event<'_>) {
+        struct Message(String);
+        impl tracing::field::Visit for Message {
+            fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+                if field.name() == "message" {
+                    self.0 = format!("{value:?}");
+                }
+            }
+        }
+        let mut message = Message(String::new());
+        event.record(&mut message);
+        self.0.lock().unwrap().push(message.0);
+    }
+
+    fn enter(&self, _: &tracing::span::Id) {}
+
+    fn exit(&self, _: &tracing::span::Id) {}
+}
+
 /// The loop that four separate call sites in one downstream project had a paragraph warning about: a signal read inside an effect that later writes it. The version moves on every write, so the effect is scheduled by its own write and arrives back here for ever.
 #[cfg(debug_assertions)]
 #[test]
-fn an_effect_writing_what_it_tracked_is_reported_once() {
+fn an_effect_writing_what_it_tracked_is_reported_once_with_where_both_were_made() {
     let scope = crate::owner_scope();
-    let signal = crate::signal(0i32);
+    let (signal, signal_line) = (crate::signal(0i32), line!());
     let seen = std::rc::Rc::new(std::cell::Cell::new(0u32));
 
     let counted = seen.clone();
-    crate::effect(move || {
-        // Tracked on purpose, which is the mistake being reported.
-        let held = signal.get();
-        if counted.get() < 3 {
-            counted.set(counted.get() + 1);
-            signal.set(held + 1);
-        }
+    let log = WarningLog::default();
+    let effect_line = tracing::subscriber::with_default(log.clone(), || {
+        let writes_what_it_reads = move || {
+            let held = signal.get();
+            if counted.get() < 3 {
+                counted.set(counted.get() + 1);
+                signal.set(held + 1);
+            }
+        };
+        let (_, line) = (crate::effect(writes_what_it_reads), line!());
+        flush();
+        line
     });
-    flush();
 
     assert!(
         seen.get() > 1,
         "the effect did wake itself, which is the loop"
     );
-    let reported = RUNTIME.with(|rt| rt.borrow().self_waking.len());
-    assert_eq!(reported, 1, "and it is reported once, not once per pass");
+    let warnings = log.0.lock().unwrap().clone();
+    let [warning] = warnings.as_slice() else {
+        panic!("it is reported once, not once per pass: {warnings:?}");
+    };
+    let file = file!();
+    let effect = format!("the effect made at {file}:{effect_line}:");
+    let signal = format!("the signal made at {file}:{signal_line}:");
+    assert!(warning.contains(&effect), "{warning}");
+    assert!(warning.contains(&signal), "{warning}");
     drop(scope);
 }
 
