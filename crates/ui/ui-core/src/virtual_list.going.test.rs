@@ -587,3 +587,29 @@ fn something_shut_again_while_its_row_is_gone_to_is_left_shut() {
     assert!(!drawer.open.get());
     assert!(!drawer.list.rows.is_going());
 }
+
+#[test]
+fn a_list_closed_as_its_first_heights_land_leaves_nothing_running() {
+    let list = Mounted::unplaced((VirtualRows::measured, true), Setting::default());
+    let Mounted {
+        root,
+        rows,
+        _owned: open,
+        ..
+    } = list;
+    let revision = rows.rows.revision;
+    let before = revision.peek();
+    let open = RefCell::new(Some(open));
+    effect(move || {
+        if revision.is_alive() && revision.get() != before {
+            open.take();
+        }
+    });
+    compute_layout(
+        root.layout_node(),
+        AvailableSpace::Definite(VIEW),
+        AvailableSpace::Definite(VIEW),
+    )
+    .unwrap();
+    assert!(!revision.is_alive(), "it closed as a height landed");
+}

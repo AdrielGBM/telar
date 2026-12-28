@@ -1605,8 +1605,10 @@ impl Rows {
         }
         let rows = Rc::clone(self);
         after_settle(move || {
-            rows.retarget();
-            rows.follow_going();
+            if rows.going.is_alive() {
+                rows.retarget();
+                rows.follow_going();
+            }
         });
     }
 
