@@ -54,6 +54,12 @@ app has — a search result, a record fetched at run time. It is still opened by
 written ahead. An app whose routes name no pages, or
 that follows no address, gets its root page alone.
 
+A page whose address the app leaves for another as it opens, as a [guard](navigation.md#guards) does with a page only
+someone signed in may see, is not written: its file would show at that address what the app never shows there. The
+build names the page and where the app went, and leaves it out of `sitemap.xml`. Mark such a route `unlisted`. Where it
+is the root page itself, the root is left as the plain build writes it. A guard that answers `Passage::Wait` moves
+nowhere, so its page is written as the `waiting` slot; mark that route `unlisted` as well.
+
 ## What the build writes
 
 | File | What it is |

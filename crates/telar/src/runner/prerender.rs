@@ -122,6 +122,7 @@ pub fn prerender_page<A: App>(
     });
 
     let settled = settle(&mut app, tree.as_ref());
+    let has_address = matches!(request.page, PageRequest::At { .. });
     let commands = tree.frame().to_vec();
     let document = renderer_dom::prerender(&commands, app.clear_color());
     let page = PrerenderedPage {
@@ -132,21 +133,19 @@ pub fn prerender_page<A: App>(
         markup: document.markup,
         state: PrerenderState {
             version: STATE_VERSION,
-            location: match request.page {
-                PageRequest::At { .. } => current_address(),
-                PageRequest::NotFound => None,
-            },
+            location: current_address().filter(|_| has_address),
             locale: i18n_core::peek_locale(),
             preferences: request.preferences.clone(),
             surface,
             signals: keyed_signals(),
         },
+        shown: platform_core::location_history()
+            .last()
+            .filter(|_| has_address)
+            .map(page_at),
         pages: platform_core::location_pages()
             .iter()
-            .map(|location| PageLocation {
-                segments: location.segments().to_vec(),
-                locale: None,
-            })
+            .map(|location| page_at(&location.clone().without_locale()))
             .collect(),
         locales: platform_core::location_locales(),
         base_locale: crate::location_locale::location_base_locale(),
@@ -210,6 +209,13 @@ fn location_of(page: &PageRequest) -> Location {
             }
         }
         PageRequest::NotFound => Location::root().segment(NOT_FOUND_SEGMENT),
+    }
+}
+
+fn page_at(location: &Location) -> PageLocation {
+    PageLocation {
+        segments: location.segments().to_vec(),
+        locale: location.locale().cloned(),
     }
 }
 

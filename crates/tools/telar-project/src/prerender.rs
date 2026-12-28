@@ -162,6 +162,8 @@ pub struct PrerenderedPage {
     pub markup: String,
     /// Every input the page was built from, for the client to start from the same ones.
     pub state: PrerenderState,
+    /// The page the address settled on, which is another than the one asked for where the app sends whoever opens it elsewhere. `None` for the page an address with no page of its own is served.
+    pub shown: Option<PageLocation>,
     /// Every page the app declared while it ran at this one (see `Route::pages`), with no locale.
     pub pages: Vec<PageLocation>,
     /// The locales its address carries, as `follow_location_locale` bound them.
@@ -171,6 +173,15 @@ pub struct PrerenderedPage {
     pub base_locale: Option<LocaleTag>,
     /// Whether the last two frames were the same, which is when the page is what the app shows rather than a moment on the way there.
     pub settled: bool,
+}
+
+impl PrerenderedPage {
+    /// Whether the app left the address of `asked` for that of another page. The locale is set aside, since an address that names none is opened in the one the app chooses.
+    pub fn is_elsewhere(&self, asked: &PageLocation) -> bool {
+        self.shown
+            .as_ref()
+            .is_some_and(|shown| shown.segments != asked.segments)
+    }
 }
 
 /// What a prerendered page was built from: the inputs a client starts from to build the same tree, in the same order, and so the same elements with the same ids.

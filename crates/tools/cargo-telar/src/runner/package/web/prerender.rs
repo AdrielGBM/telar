@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use telar_project::{
     PRERENDER_ENV, PageLocation, PageRequest, PrerenderRequest, PrerenderSection, PrerenderedPage,
@@ -72,9 +73,7 @@ fn plan(discovered: &PrerenderedPage) -> Vec<PageLocation> {
         .collect()
 }
 
-/// Writes every page of the site into `out`, over the plain `index.html` the build already wrote, and a `404.html`, and says which it wrote.
-///
-/// Under an address that carries a locale, `/` is no page of its own: the root page negotiates the reader's locale and sends them to its root.
+/// Runs the app once for each page of the site and writes them into `out`; see [`write_site`].
 pub(super) fn write_pages(
     out: &Path,
     base: &Page,
@@ -86,42 +85,68 @@ pub(super) fn write_pages(
 ) -> Result<SitePages, String> {
     let scratch_dir = crate::runner::scratch::scratch_dir("prerender")?;
     let scratch = scratch_dir.path();
-    let run = |page: PageRequest, index: usize| -> Result<PrerenderedPage, String> {
+    let started = AtomicUsize::new(0);
+    let run = |page: &PageRequest| {
+        let index = started.fetch_add(1, Ordering::Relaxed);
         let request = PrerenderRequest {
             out: scratch.join(format!("page-{index}.json")),
-            page,
+            page: page.clone(),
             surface: settings.surface(),
             preferences: settings.preferences(),
             base: site.base().to_string(),
         };
         prerender(binary, package_root, &request)
     };
+    write_site(out, base, template, site, run)
+}
 
-    let root = run(
-        PageRequest::At {
-            location: PageLocation::root(),
-        },
-        0,
-    )?;
-    let pages = site_pages(&root);
-    let mut root_titles = BTreeMap::new();
-    for (index, location) in pages.pages.iter().enumerate() {
-        let page = match location == &PageLocation::root() {
+/// Writes every page `run` gives for the site into `out`, over the plain `index.html` the build already wrote, and a `404.html`, and says which it wrote.
+///
+/// Under an address that carries a locale, `/` is no page of its own: the root page negotiates the reader's locale and sends them to its root.
+///
+/// A page whose address the app leaves for another is not written: its file would show, at that address, what the app never shows there. The root of a locale is still written plain, since the root page sends readers to it.
+fn write_site(
+    out: &Path,
+    base: &Page,
+    template: &str,
+    site: &Site,
+    run: impl Fn(&PageRequest) -> Result<PrerenderedPage, String>,
+) -> Result<SitePages, String> {
+    let root = run(&asking_for(&PageLocation::root()))?;
+    let mut pages = site_pages(&root);
+    let mut written = Vec::with_capacity(pages.pages.len());
+    for location in std::mem::take(&mut pages.pages) {
+        let page = match location == PageLocation::root() {
             true => root.clone(),
-            false => run(
-                PageRequest::At {
-                    location: location.clone(),
-                },
-                index + 1,
-            )?,
+            false => run(&asking_for(&location))?,
         };
+        if !page.is_elsewhere(&location) {
+            written.push((location, page));
+            continue;
+        }
+        eprintln!("[cargo-telar] {}", skipped(&location, &page));
+        if let (Some(locale), true) = (&location.locale, location.segments.is_empty()) {
+            let mut plain = base.clone();
+            plain.lang = locale.clone();
+            plain.dir = i18n_core::Direction::for_locale(locale);
+            write_page(
+                &out.join(locale.to_string()).join("index.html"),
+                &plain,
+                template,
+                false,
+            )?;
+        }
+    }
+    pages.pages = written.iter().map(|(at, _)| at.clone()).collect();
+    let mut root_titles = BTreeMap::new();
+    for (location, page) in &written {
         if let (Some(locale), true) = (&location.locale, location.segments.is_empty()) {
             root_titles.insert(locale.clone(), page.title.clone());
         }
         let Some(file) = location.file() else {
             continue;
         };
-        let filled = page_for(base, &page, site, Some(location), &pages);
+        let filled = page_for(base, page, site, Some(location), &pages);
         write_page(
             &out.join(file),
             &filled,
@@ -134,10 +159,29 @@ pub(super) fn write_pages(
         std::fs::write(out.join("index.html"), html)
             .map_err(|e| format!("could not write {}: {e}", out.join("index.html").display()))?;
     }
-    let not_found = run(PageRequest::NotFound, usize::MAX)?;
+    let not_found = run(&PageRequest::NotFound)?;
     let filled = page_for(base, &not_found, site, None, &pages);
     write_page(&out.join(NOT_FOUND_FILE), &filled, template, false)?;
     Ok(pages)
+}
+
+fn asking_for(location: &PageLocation) -> PageRequest {
+    PageRequest::At {
+        location: location.clone(),
+    }
+}
+
+/// Why the page at `location` is not written, for whoever listed it.
+fn skipped(location: &PageLocation, page: &PrerenderedPage) -> String {
+    let shown = page.state.location.as_deref().unwrap_or("/");
+    let advice = match location.segments.is_empty() {
+        true => "it is left to the running app",
+        false => "mark its route `unlisted` if it is not to be written ahead",
+    };
+    format!(
+        "skipping {}: the app goes to {shown} from there; {advice}",
+        describe(&asking_for(location))
+    )
 }
 
 /// The pages to write once the app has said which it has, and the locales its address carries; a page no file path can hold is left out, with a note.

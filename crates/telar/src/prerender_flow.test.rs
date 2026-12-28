@@ -11,7 +11,7 @@ use telar::{
     App, AppConfig, AppPathsProvider, Color, Container, LayoutItem, LayoutStyle, Location,
     LocationFormat, NoPaths, RectStyle, Role, SizeDimension, StyledContainer, SystemPreferences,
     Text, TextStyle, follow_location_locale, hot_signal, location_history, prerender_page,
-    reset_layout_runtime,
+    replace_location, reset_layout_runtime,
 };
 use telar_project::{
     PageLocation, PageRequest, Preferences, PrerenderRequest, PrerenderedPage, Surface,
@@ -28,6 +28,13 @@ struct Site;
 impl App for Site {
     fn root(&self) -> Box<dyn LayoutItem> {
         reset_layout_runtime();
+        if location_history().last() == Some(&Location::root().segment("members")) {
+            replace_location(
+                Location::root()
+                    .segment("sign-in")
+                    .with_param("to", "/members"),
+            );
+        }
         let page = location_history().last().cloned().unwrap_or_default();
         let visits = hot_signal("site::visits", 3u32);
         let heading = Text::new(
@@ -206,6 +213,26 @@ fn the_page_for_an_address_with_none_names_no_location() {
     let page = written(PageRequest::NotFound);
     assert_eq!(page.state.location, None);
     assert!(!page.markup.is_empty());
+}
+
+#[test]
+fn a_page_whose_address_the_app_leaves_says_which_it_went_to() {
+    let asked = PageLocation {
+        segments: vec!["members".to_string()],
+        locale: None,
+    };
+    let page = written(PageRequest::At {
+        location: asked.clone(),
+    });
+    assert!(page.is_elsewhere(&asked));
+    assert_eq!(page.state.location.as_deref(), Some("/sign-in?to=/members"));
+    let PageRequest::At {
+        location: docs_page,
+    } = docs()
+    else {
+        unreachable!()
+    };
+    assert!(!written(docs()).is_elsewhere(&docs_page));
 }
 
 #[test]
