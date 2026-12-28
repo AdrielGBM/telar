@@ -61,6 +61,7 @@ pub(crate) const MINIMIZE: &str = "minimize";
 pub(crate) const MINUTE: &str = "minute";
 pub(crate) const MONTH: &str = "month";
 pub(crate) const MORE: &str = "more";
+pub(crate) const NAME: &str = "name";
 pub(crate) const NEXT: &str = "next";
 pub(crate) const NEXT_MONTH: &str = "next_month";
 pub(crate) const NEXT_YEAR: &str = "next_year";
@@ -731,6 +732,14 @@ static CATALOG: Catalog = Catalog {
                     locale_tag!("es"),
                     Message::Format(&[Part::Arg("count"), Part::Lit(" más")]),
                 ),
+            ],
+        },
+        Entry {
+            key: NAME,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الاسم")),
+                (locale_tag!("en"), Message::Plain("Name")),
+                (locale_tag!("es"), Message::Plain("Nombre")),
             ],
         },
         Entry {

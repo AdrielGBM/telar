@@ -30,6 +30,95 @@ fn going() -> RowsHandle<&'static str> {
     RowsHandle::new()
 }
 
+/// The files of a project, each named by its key as well, and what names them in their rows, where no name may hold a slash.
+#[derive(Clone, Copy)]
+struct Project {
+    files: RwSignal<Vec<TreeNode<String>>>,
+    names: TreeNames<String>,
+    /// The file the menu is about.
+    about: RwSignal<Option<TreeNode<String>>>,
+}
+
+fn file(name: &str) -> TreeNode<String> {
+    TreeNode::new(name.to_string(), name)
+}
+
+/// `nodes` with the file `old` called `new`.
+fn renamed(nodes: &[TreeNode<String>], old: &str, new: &str) -> Vec<TreeNode<String>> {
+    let renaming = |node: &TreeNode<String>| match &node.children {
+        _ if node.id == old => TreeNode {
+            children: node.children.clone(),
+            ..file(new)
+        },
+        TreeChildren::Loaded(held) => node.clone().with_children(renamed(held, old, new)),
+        _ => node.clone(),
+    };
+    nodes.iter().map(renaming).collect()
+}
+
+fn project() -> Project {
+    let files = signal(vec![
+        file("docs").with_children([file("guide.md"), file("license.md")]),
+        file("notes.txt"),
+        file("readme.md"),
+    ]);
+    let names = TreeNames::new(
+        move |given: GivenName<NamedNode<String>>| {
+            let name = given.name;
+            if name.contains('/') {
+                return Err(String::from("A name cannot hold a slash."));
+            }
+            files.update(|nodes| match &given.of {
+                NamedNode::Existing(old) => *nodes = renamed(nodes, old, &name),
+                NamedNode::New { under: None, .. } => nodes.push(file(&name)),
+                NamedNode::New {
+                    under: Some(under), ..
+                } => {
+                    let branch = nodes.iter().find(|node| node.id == *under).cloned();
+                    let held = branch
+                        .iter()
+                        .flat_map(|branch| branch.child_nodes())
+                        .cloned();
+                    *nodes = TreeNode::fill(nodes, under, held.chain([file(&name)]));
+                }
+            });
+            Ok(name)
+        },
+        |_, _| {},
+    );
+    Project {
+        files,
+        names,
+        about: signal(None),
+    }
+}
+
+impl Project {
+    /// Opens the field on the file the menu is about.
+    fn rename(self) {
+        if let Some(file) = self.about.peek() {
+            self.names.rename(&file.id, NamePart::Stem);
+        }
+    }
+
+    fn create(self) {
+        let draft = file("untitled.md");
+        self.names
+            .create(Some(&String::from("docs")), draft, NamePart::Stem);
+    }
+
+    /// F2 renames the file the keyboard is on.
+    fn keys(self) -> Handler<fn(TreeKey<String>) -> bool> {
+        Handler::from(move |asked: TreeKey<String>| {
+            let (Key::Named(NamedKey::F2), Some(node)) = (asked.key, asked.node) else {
+                return false;
+            };
+            self.names.rename(&node.id, NamePart::Stem);
+            true
+        })
+    }
+}
+
 /// The layers whose names run longer than a row is wide.
 fn long_layers() -> Vec<TreeNode<&'static str>> {
     vec![
@@ -205,6 +294,12 @@ fn deleting(layers: RwSignal<Vec<TreeNode<Layer>>>) -> Handler<fn(TreeKey<Layer>
     })
 }
 
+/// Types `text` where the keyboard is, over what is selected there.
+fn write(canvas: &mut Play, text: &str) -> PlayResult {
+    text.chars()
+        .try_for_each(|letter| canvas.press(Key::Char(letter)))
+}
+
 /// Carries the row `from` finds onto the row `to` finds, `down` of the way down it.
 fn drag_row(canvas: &mut Play, from: Query, to: Query, down: f32) -> PlayResult {
     let start = canvas.find(&from)?.rect;
@@ -364,6 +459,75 @@ canvas.expect(logo.clone())?;
 canvas.expect_expanded(by_role(Role::TreeItem).named("Header"), true)?;
 canvas.expect_toggled(logo, false)?;
 canvas.expect_focused(show)?;
+canvas.expect_accessible()?;
+
+[preview "Rename" args(project:project()) props:(TreeViewProps<String>) matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+context_menu
+    tree_view slot:"target" items:(project.files) names:(project.names) on_key:(project.keys()) consumes_keys:(ConsumedKeys::function_key(2)) on_context:(move |file: TreeNode<String>| project.about.set(Some(file))) label:"Files" width:260 height:300
+        row slot:"row" with:node gap:6 grow:1 min_width:0 align:center
+            if node.is_branch()
+                icon_content icon:"lucide:folder"
+            else
+                icon_content icon:"lucide:file"
+            tree_label
+    item label:"Rename" on_press:(move |_| project.rename())
+
+[play]
+let row = |name| by_role(Role::TreeItem).named(name);
+let field = |name| by_role(Role::TextInput).named(name);
+canvas.secondary_click(row("notes.txt"))?;
+canvas.click(by_role(Role::MenuItem).containing("Rename"))?;
+canvas.expect_focused(field("notes.txt"))?;
+canvas.expect_toggled(row("notes.txt"), false)?;
+write(canvas, "todo")?;
+canvas.expect_value(field("notes.txt"), "todo.txt")?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_absent(by_role(Role::TextInput))?;
+canvas.expect_focused(by_role(Role::Tree))?;
+canvas.expect_cursor(row("todo.txt"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::F2))?;
+write(canvas, "draft")?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_cursor(row("readme.md"))?;
+canvas.press(Key::Named(NamedKey::F2))?;
+canvas.expect_focused(field("readme.md"))?;
+canvas.expect_accessible()?;
+
+[preview "Name refused" args(project:project()) props:(TreeViewProps<String>) matrix:[(mode size)]]
+tree_view items:(project.files) names:(project.names) on_key:(project.keys()) consumes_keys:(ConsumedKeys::function_key(2)) label:"Files" size:regular width:260 height:300
+
+[play]
+let field = by_role(Role::TextInput).named("notes.txt");
+canvas.click(by_role(Role::TreeItem).named("notes.txt"))?;
+canvas.press(Key::Named(NamedKey::F2))?;
+write(canvas, "old/notes")?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_focused(field.clone())?;
+canvas.expect_invalid(field.clone(), true)?;
+canvas.expect_described(field, "A name cannot hold a slash.")?;
+canvas.expect_accessible()?;
+
+[preview "New node" args(project:project()) props:(TreeViewProps<String>) matrix:themes]
+col gap:8 align:start
+    button label:"New file" size:small variant:outline on_press:(move |_| project.create())
+    tree_view items:(project.files) names:(project.names) label:"Files" width:260 height:240
+
+[play]
+let row = |name| by_role(Role::TreeItem).named(name);
+let field = by_role(Role::TextInput).named("untitled.md");
+let new = by_role(Role::Button).named("New file");
+canvas.click(new.clone())?;
+canvas.expect_expanded(row("docs"), true)?;
+canvas.expect_focused(field.clone())?;
+write(canvas, "plan")?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect_cursor(row("plan.md"))?;
+canvas.click(new.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(row("untitled.md"))?;
+canvas.click(new)?;
+canvas.expect_focused(field)?;
 canvas.expect_accessible()?;
 
 [preview "Row template" matrix:themes]

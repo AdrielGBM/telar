@@ -847,6 +847,11 @@ controls that fill it. One that appears in answer to something the person did, a
 its controls. A list, a tree or a table says the title of the one it shows in a status of its own that is there all
 along instead, and a search that finds nothing shows one announced, so the title is heard once either way.
 
+What a row of a `tree_view` draws is not heard beside its name, but for the field its name is edited in: a text field named by
+the node's label, "Name" for a node proposed with none, inside the row. A name refused marks it invalid, describes it by the
+reason and announces the reason. In Rust, a box that only repeats the control around it until it holds a control of its own
+says so with `a11y_hidden_while`.
+
 A `telar-components` `activity_item`, one step of work on a line, is read as its `label`, described by its
 `detail`; the icons in its slots and the words it draws are not heard beside it, and one drawn as an `icon` alone is a
 picture named by its label. On its own it is words and no Tab stop; with `to` it is a link named by its label, "…

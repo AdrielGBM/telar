@@ -295,6 +295,45 @@ tree_view label:"Files" items:tree handle:files
 A node of a tree under shut branches opens them, which `on_expanded_change` is told of, and one in a branch still loading is
 waited for, until that load fails or ends without it. A `selection` the application writes moves no view.
 
+A `tree_view` edits the name of a node where its label stands. The application makes a `TreeNames`, hands it to the tree as
+`names:` and asks it from any handler, a menu's or the tree's `on_key`:
+
+```rsx
+[logic]
+let names = TreeNames::new(
+    move |given: GivenName<NamedNode<PathBuf>>| match given.of {
+        NamedNode::Existing(path) => rename(path, &given.name),
+        NamedNode::New { under, node } => create(under, node, &given.name),
+    },
+    move |given, why| notify(format!("{} was not kept: {why}", given.name)),
+);
+[view]
+tree_view label:"Files" items:tree names:names consumes_keys:(ConsumedKeys::function_key(2)) on_key:keys
+    row slot:"row" with:file gap:6 grow:1 min_width:0 align:center
+        icon_content icon:"lucide:file"
+        tree_label
+```
+
+`names.rename(&path, NamePart::Stem)` opens the field on a node there is, and
+`names.create(Some(&folder), TreeNode::new(draft, "untitled.md"), NamePart::Stem)` on one there is not yet, in a row of its own
+above the others of its branch, drawn from the node handed. Either brings the row into view as `go_to` does, opening the branches above
+it. `NamePart` says what starts selected: the `Whole` name, or its `Stem`, without the extension. The first closure is asked about each
+name once and answers the key the node goes by from then on, which the cursor rests on once it has a row, or the reason the
+name is refused.
+
+| The person | What happens |
+|---|---|
+| presses Enter | The name is given. Refused, the field stays with the reason under it; taken, the keyboard goes back to the tree |
+| presses Escape | Nothing is given, the row of a node not made yet goes, and the keyboard goes back to the tree |
+| leaves the field: a press elsewhere, Tab, another node to name | The name is given. Refused, the field closes all the same and the second closure is told, unless that very name was refused on Enter already |
+| leaves a blank name, or a node's own | The field closes and nothing is given |
+
+`given.source` tells a name `Typed` from a proposed one `Accepted` with Enter and from one `Untouched` as the field was left, for an
+application that makes nothing of the last. A dialog the first closure opens keeps the keyboard, and the field it takes it from
+gives no second name. Where the tree has a `row`, the field stands where its `tree_label` does, what is beside it staying, and in
+place of all the row draws where there is none. A row that goes, its branch shut or the node taken away, takes its field with
+it and gives nothing.
+
 Measuring the rows a pass built can leave room for more, so a pass that fills a view, as opening every section of
 a long text does, builds and measures them all before the frame is drawn: `relayout_if_dirty` lays the tree out
 again while a pass leaves it dirty, a bounded number of times, so the frame shows no row, and Tab reaches none,

@@ -356,6 +356,14 @@ pub trait Accessible: LayoutItem + Sized {
         self
     }
 
+    /// [`a11y_hidden`](Self::a11y_hidden) while `hidden` reads true: what only repeats the control around it, until it holds a control of its own, as a row's label a field takes the place of.
+    fn a11y_hidden_while(self, hidden: impl Fn() -> bool + 'static) -> Self {
+        follow(self.layout_node(), move |annotation| {
+            annotation.hidden = hidden();
+        });
+        self
+    }
+
     /// Says this box and everything under it is color content, such as a swatch or the area a color is picked on: a document keeps its colors when the reader forces their own, where every other box takes theirs.
     fn color_content(self) -> Self {
         follow(self.layout_node(), |annotation| {

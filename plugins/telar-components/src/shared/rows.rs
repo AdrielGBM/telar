@@ -228,7 +228,7 @@ impl RowPlaces {
         G: Fn(&Item) -> Option<RowGroup> + 'static,
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
-        let rows = self.rows.rekeyed();
+        let rows = self.keyed();
         let (source, key) = (Rc::new(source), Rc::new(key));
         let beyond = match overscan {
             Overscan::Rows(beyond) => {
@@ -258,6 +258,11 @@ impl RowPlaces {
         self.rows.go_to_index(index, RowAlign::Nearest, 0.0);
     }
 
+    /// The rows, named by the keys [`list`](Self::list) lists them by: what brings one into view, or keeps one built.
+    pub(crate) fn keyed<Key: Hash + 'static>(&self) -> VirtualRows<Key> {
+        self.rows.rekeyed()
+    }
+
     /// Goes to each row `handle` is asked for, wherever `seek` finds it in what the list shows its rows from.
     pub(crate) fn led_by<K: RowKey, Key: Hash + 'static>(
         &self,
@@ -267,7 +272,7 @@ impl RowPlaces {
         let Some(handle) = handle else {
             return;
         };
-        let (rows, seek) = (self.rows.rekeyed(), Rc::new(seek));
+        let (rows, seek) = (self.keyed(), Rc::new(seek));
         effect(move || {
             if let Some(wanted) = handle.take() {
                 let (seek, row) = (Rc::clone(&seek), wanted.row);

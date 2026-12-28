@@ -303,6 +303,7 @@ pub use collections::table::content::{
 };
 pub use collections::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
 pub use collections::tree_view::tree_drag::{TreeDrag, TreeTarget};
+pub use collections::tree_view::tree_names::{NamedNode, TreeLabelProps, TreeNames, tree_label};
 pub use collections::tree_view::tree_view::{
     TreeChildren, TreeKey, TreeLoader, TreeNode, TreeViewProps, TreeViewTokens, tree_view,
 };
@@ -432,6 +433,7 @@ pub use shared::field_member::FieldMember;
 pub use shared::fuzzy::{FuzzyMatch, fuzzy_match};
 pub use shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 pub use shared::icon_tile::TileTokens;
+pub use shared::naming::{GivenName, NamePart, NameSource};
 pub use shared::rows::RowKey;
 pub use shared::selection::Selection;
 pub use shared::trigger::TriggerMember;

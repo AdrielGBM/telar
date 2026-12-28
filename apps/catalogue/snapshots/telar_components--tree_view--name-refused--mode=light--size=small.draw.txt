@@ -1,0 +1,116 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element tree
+              clip 270,150 260x300
+                matrix 1,0,0,1,270,150
+                  element group
+                    element group
+                      element group
+                        element group
+                          element treeitem
+                            element group
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,9,8
+                                    matrix 1,0,0,1,0,0
+                                      path M4.5,9.5 L7.5,6.5 L4.5,3.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                              end
+                            end
+                            element group
+                              element group
+                                element group
+                                  clip 24,6 227x15
+                                    matrix 1,0,0,1,24,6
+                                      text 0,0 227x14.7 "docs" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element treeitem
+                            rect 3,27 254x27 fill=#00000014 radius=6
+                            element group
+                            end
+                            element group
+                              element group
+                                element group
+                                  rect 21,29 230x24 fill=#f5f7fcff border=2 border-color=#171a2eff radius=6
+                                  rect 23,31 226x20 border=1 border-color=#ffffffff radius=4
+                                  element textbox
+                                    matrix 1,0,0,1,24,29
+                                      clip 0,0 224x24
+                                        text 0,5 224x14.7 "old/notes.txt" size=12.25 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                                        rect 54.31,5 1.5x14.7 fill=#171a2eff
+                                      end
+                                    end
+                                  end
+                                  element status
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element treeitem
+                            element group
+                            end
+                            element group
+                              element group
+                                element group
+                                  clip 24,60 227x15
+                                    matrix 1,0,0,1,24,60
+                                      text 0,0 227x14.7 "readme.md" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element status
+            end
+            element group
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  matrix 1,0,0,1,291,205
+    rect 0,0 175x21 fill=#ffffffff border=1 border-color=#cc3342ff radius=10
+    element group
+      matrix 1,0,0,1,6,3
+        text 0,0 163x14.7 "A name cannot hold a slash." size=12.25 family=sans-serif weight=400 color=#cc3342ff lang=en
+      end
+    end
+  end
+end

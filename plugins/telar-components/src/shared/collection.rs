@@ -583,6 +583,12 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         }
     }
 
+    /// Whether the control that holds the keyboard for the whole component holds it now, read without subscribing.
+    pub(crate) fn holds_focus(&self) -> bool {
+        let keyboard = self.keyboard.get();
+        keyboard.is_some_and(|keyboard| focus::current() == Some(keyboard.control()))
+    }
+
     fn across(&self) -> C::Across {
         self.cursor
             .peek()

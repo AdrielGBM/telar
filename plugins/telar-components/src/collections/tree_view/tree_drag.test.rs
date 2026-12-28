@@ -17,7 +17,7 @@ fn shown() -> ShownRows<&'static str> {
         TreeNode::new("about", "About"),
     ];
     let open: HashSet<&str> = ["inputs", "button"].into_iter().collect();
-    shown_rows(&items, &open)
+    shown_rows(&items, &open, None)
 }
 
 fn between(

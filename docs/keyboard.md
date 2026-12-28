@@ -142,7 +142,9 @@ box focus_style(…) consumes_keys:(if $open { ConsumedKeys::ARROWS } else { Con
 
 A field declares the keys its `on_key` answers beyond a field's own the same way, `consumes_keys:` on `input`
 and `text_input` (`Input::consumes_keys` in Rust): a search field whose hook moves on with Tab declares `tab`.
-A `tree_view` takes `consumes_keys` for the keys its `on_key` answers on a row, such as Delete.
+A `tree_view` takes `consumes_keys` for the keys its `on_key` answers on a row, such as Delete or F2. While a node's name
+is edited in its row ([`TreeNames`](plugins.md)), every key is the field's: the arrows move in the text, letters are typed rather
+than sought, Enter gives the name and Escape does not, and the tree's keys and its `on_key` hear none of them.
 
 The sandbox's Keyboard section (`apps/sandbox/src/features/input/keyboard/consumes_keys.rsx`) shows a custom
 control that keeps the arrows next to plain buttons, and its Roles and states section

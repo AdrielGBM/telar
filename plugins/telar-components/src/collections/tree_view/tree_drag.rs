@@ -247,19 +247,23 @@ impl<K: RowKey, P: Clone + 'static> Dragging<K> for Bound<K, P> {
     }
 }
 
-/// The place `place` among `rows` names, in the tree's keys: onto a row is into its node, and the gap before a row is among that row's siblings, after the one before it. The gap after the last row is at the end of the top level.
+/// The place `place` among `rows` names, in the tree's keys, a node not made yet passed over: onto a row is into its node, and the gap before a row is among that row's siblings, after the one before it. The gap after the last row is at the end of the top level.
 pub(super) fn target_of<K: RowKey>(
     rows: &[Rc<Row<K>>],
     place: DropPlace<usize>,
 ) -> Option<TreeTarget<K>> {
     let index = match place {
         DropPlace::Inside(index) => {
-            return Some(TreeTarget::Inside(rows.get(index)?.node.id.clone()));
+            let row = rows.get(index).filter(|row| !row.is_new)?;
+            return Some(TreeTarget::Inside(row.node.id.clone()));
         }
         DropPlace::Between(index) => index,
     };
     let Some(row) = rows.get(index) else {
-        let after = rows.iter().rev().find(|row| row.parent.is_none());
+        let after = rows
+            .iter()
+            .rev()
+            .find(|row| row.parent.is_none() && !row.is_new);
         return Some(TreeTarget::Between {
             parent: None,
             after: after.map(|row| row.node.id.clone()),
@@ -269,11 +273,15 @@ pub(super) fn target_of<K: RowKey>(
     let after = rows[..index]
         .iter()
         .rev()
-        .find(|earlier| earlier.parent == row.parent);
+        .find(|earlier| earlier.parent == row.parent && !earlier.is_new);
+    let before = rows[index..]
+        .iter()
+        .take_while(|later| later.position.level >= row.position.level)
+        .find(|later| later.parent == row.parent && !later.is_new);
     Some(TreeTarget::Between {
         parent: row.parent.map(|parent| rows[parent].node.id.clone()),
         after: after.map(|row| row.node.id.clone()),
-        before: Some(row.node.id.clone()),
+        before: before.map(|row| row.node.id.clone()),
     })
 }
 

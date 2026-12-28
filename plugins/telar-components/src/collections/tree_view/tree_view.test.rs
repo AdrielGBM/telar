@@ -266,10 +266,10 @@ fn pointed(tree: &Mounted) -> Option<String> {
 
 #[test]
 fn the_open_branches_decide_which_rows_show_and_where_each_sits() {
-    let shut = shown_rows(&catalog(), &HashSet::new());
+    let shut = shown_rows(&catalog(), &HashSet::new(), None);
     assert_eq!(ids(&shut), ["inputs", "layout", "about"]);
 
-    let open = shown_rows(&catalog(), &set(&["inputs", "button", "stack"]));
+    let open = shown_rows(&catalog(), &set(&["inputs", "button", "stack"]), None);
     assert_eq!(
         ids(&open),
         [
@@ -1088,6 +1088,10 @@ struct Loading {
 }
 
 fn loading() -> Loading {
+    loading_with(|props| props)
+}
+
+fn loading_with(shape: impl FnOnce(Builder) -> Builder) -> Loading {
     let items = signal(vec![
         node("later", "Later").unloaded(),
         node("about", "About"),
@@ -1119,11 +1123,13 @@ fn loading() -> Loading {
         },
     );
     let tree = Mounted::focused(Vec::new(), move |props| {
-        props
-            .items(Reactive::of(move || items.get()))
-            .checked(checked)
-            .handle(handle)
-            .load(load)
+        shape(
+            props
+                .items(Reactive::of(move || items.get()))
+                .checked(checked)
+                .handle(handle)
+                .load(load),
+        )
     });
     Loading {
         tree,
@@ -1666,6 +1672,9 @@ fn a_row_carried_past_the_rows_built_is_still_dropped() {
 
 #[path = "tree_view.motion.test.rs"]
 mod motion;
+
+#[path = "tree_view.names.test.rs"]
+mod names;
 
 /// What `on_change` was run with, call by call, by each node's key.
 type Changes = Rc<RefCell<Vec<Vec<String>>>>;
