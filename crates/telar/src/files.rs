@@ -7,6 +7,7 @@
 //! A request belongs to the component that made it: once that is gone, its callback never runs. The returned [`Task`] cancels the callback sooner. Neither closes the dialog, whose window is the platform's once it is up.
 
 use std::panic::Location;
+use std::path::PathBuf;
 
 use reactive_core::{AnswerSender, Task, answer, spawn_future, spawn_task};
 use services_core::file_dialogs;
@@ -59,6 +60,20 @@ pub fn open_file(request: FileDialog, on_done: impl FnOnce(Option<PickedFile>) +
 #[track_caller]
 pub fn open_files(request: FileDialog, on_done: impl FnOnce(Vec<PickedFile>) + 'static) -> Task {
     open(request, true, on_done)
+}
+
+/// Asks for one existing folder, whose [`directory`](FileDialog::directory) is where the dialog opens; the request's filters and file name are not read. `None` means the user canceled, or that the platform gives folders no place on a filesystem, as in a browser and on Android.
+#[track_caller]
+pub fn open_folder(request: FileDialog, on_done: impl FnOnce(Option<PathBuf>) + 'static) -> Task {
+    ask(
+        move |sender| match file_dialogs() {
+            Some(dialogs) => {
+                dialogs.open_folder(request, Box::new(move |folder| sender.send(folder)));
+            }
+            None => sender.send(None),
+        },
+        on_done,
+    )
 }
 
 /// Asks where to save `contents`, confirming an overwrite if the platform does, and writes them there. `false` means the user canceled or the write failed.

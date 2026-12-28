@@ -171,6 +171,8 @@ impl PickedSource for PathSource {
 pub trait FileDialogs: Send + Sync + 'static {
     /// Asks for one existing file, or any number of them when `multiple`; replies with what was picked, empty when the user cancels or the dialog fails.
     fn open(&self, request: FileDialog, multiple: bool, reply: Reply<Vec<PickedFile>>);
+    /// Asks for one existing folder; replies with its place on this machine's filesystem, `None` when the user cancels, the dialog fails, or the platform gives folders no such place, as a browser and Android do. The request's filters and file name say nothing of a folder.
+    fn open_folder(&self, request: FileDialog, reply: Reply<Option<PathBuf>>);
     /// Asks where to save `contents` and writes them there; replies whether they were written, `false` when the user cancels or the write fails.
     fn save(&self, request: FileDialog, contents: Vec<u8>, reply: Reply<bool>);
 }

@@ -1,6 +1,6 @@
 //! Native file pickers, behind the shared service trait.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use services_core::{FileDialog, FileDialogs, PickedFile, Reply};
@@ -42,6 +42,10 @@ impl FileDialogs for DesktopFileDialogs {
             dialog.pick_file().into_iter().collect()
         };
         reply(paths.into_iter().map(PickedFile::from_path).collect());
+    }
+
+    fn open_folder(&self, request: FileDialog, reply: Reply<Option<PathBuf>>) {
+        reply(build(request).pick_folder());
     }
 
     fn save(&self, request: FileDialog, contents: Vec<u8>, reply: Reply<bool>) {

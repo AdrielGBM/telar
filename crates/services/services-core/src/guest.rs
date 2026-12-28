@@ -90,6 +90,7 @@ impl ServedServices {
             upper: UpperTable {
                 copy: some(backends.clipboard.is_some(), copy),
                 open_files: some(backends.file_dialogs.is_some(), open_files),
+                open_folder: some(backends.file_dialogs.is_some(), open_folder),
                 save_file: some(backends.file_dialogs.is_some(), save_file),
                 app_paths: Some(app_dirs),
                 install_fonts: some(backends.fonts.is_some(), install_fonts),
@@ -114,6 +115,7 @@ type OnlyFonts = Option<Result<FontSources, ExclusiveFontsError>>;
 pub struct UpperTable {
     pub(crate) copy: Service<ClipboardContent, ()>,
     pub(crate) open_files: Service<(FileDialog, bool), Vec<PathBuf>>,
+    pub(crate) open_folder: Service<FileDialog, Option<PathBuf>>,
     pub(crate) save_file: Service<(FileDialog, Vec<u8>), bool>,
     pub(crate) app_paths: Service<(), Option<AppDirs>>,
     pub(crate) install_fonts: Service<FontConfig, Option<FontSources>>,
@@ -126,6 +128,7 @@ impl UpperServices for UpperTable {
     const NONE: Self = Self {
         copy: None,
         open_files: None,
+        open_folder: None,
         save_file: None,
         app_paths: None,
         install_fonts: None,
@@ -136,6 +139,7 @@ impl UpperServices for UpperTable {
     const LAYOUT: TypeLayout = platform_core::type_layout!(UpperTable {
         copy,
         open_files,
+        open_folder,
         save_file,
         app_paths,
         install_fonts,
@@ -243,6 +247,24 @@ unsafe extern "C" fn open_files(
                         .filter_map(|file| file.path().map(Path::to_path_buf))
                         .collect()
                 })
+            },
+        )
+    }
+}
+
+unsafe extern "C" fn open_folder(
+    data: *const c_void,
+    request: LentBytes<FileDialog>,
+    reply: Reply<Option<PathBuf>>,
+) {
+    unsafe {
+        serve(
+            data,
+            request,
+            reply,
+            |host: &Backends, dialog: FileDialog| {
+                let dialogs = host.file_dialogs.as_ref()?;
+                wait_for(|reply| dialogs.open_folder(dialog, reply)).flatten()
             },
         )
     }
@@ -578,6 +600,14 @@ impl FileDialogs for HostFileDialogs {
             .ask(|table| table.upper.open_files, &(request, multiple))
             .unwrap_or_default();
         reply(paths.into_iter().map(PickedFile::from_path).collect());
+    }
+
+    fn open_folder(&self, request: FileDialog, reply: DialogReply<Option<PathBuf>>) {
+        reply(
+            self.0
+                .ask(|table| table.upper.open_folder, &request)
+                .flatten(),
+        );
     }
 
     fn save(&self, request: FileDialog, contents: Vec<u8>, reply: DialogReply<bool>) {

@@ -48,6 +48,10 @@ impl FileDialogs for Later {
         });
     }
 
+    fn open_folder(&self, request: FileDialog, reply: Reply<Option<PathBuf>>) {
+        std::thread::spawn(move || reply(request.directory));
+    }
+
     fn save(&self, _: FileDialog, contents: Vec<u8>, reply: Reply<bool>) {
         std::thread::spawn(move || reply(!contents.is_empty()));
     }
@@ -62,6 +66,7 @@ fn with_no_chooser_every_dialog_answers_as_canceled() {
     .run(|| {
         assert!(delivered(|done| open_file(FileDialog::new(), done)).is_none());
         assert!(delivered(|done| open_files(FileDialog::new(), done)).is_empty());
+        assert!(delivered(|done| open_folder(FileDialog::new(), done)).is_none());
         assert!(!delivered(|done| save_file(
             FileDialog::new(),
             b"x".to_vec(),
@@ -86,6 +91,11 @@ fn a_chooser_that_answers_later_delivers_on_this_thread() {
             ("photo.png", Some(5), None)
         );
         assert_eq!(delivered(|done| open_files(request.clone(), done)).len(), 2);
+        let backgrounds = PathBuf::from("/home/u/backgrounds");
+        assert_eq!(
+            delivered(|done| open_folder(FileDialog::new().directory(&backgrounds), done)),
+            Some(backgrounds)
+        );
         assert_eq!(delivered(|done| read_file(&one, done)).unwrap(), b"hello");
 
         assert!(delivered(|done| save_file(
@@ -108,6 +118,7 @@ fn a_save_is_made_though_the_component_that_asked_is_gone() {
         struct Saves(std::sync::Mutex<std::sync::mpsc::Sender<Vec<u8>>>);
         impl FileDialogs for Saves {
             fn open(&self, _: FileDialog, _: bool, _: Reply<Vec<PickedFile>>) {}
+            fn open_folder(&self, _: FileDialog, _: Reply<Option<PathBuf>>) {}
             fn save(&self, _: FileDialog, contents: Vec<u8>, reply: Reply<bool>) {
                 self.0.lock().unwrap().send(contents).unwrap();
                 reply(true);

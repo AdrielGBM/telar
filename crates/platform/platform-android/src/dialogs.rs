@@ -3,6 +3,7 @@
 //! A `NativeActivity` never hears what an activity it started answers, so the app's activity is `TelarActivity`, a subclass that hands each answer to [`answered`]. An app whose activity is a plain `NativeActivity` gets no file dialogs: the service stays uninstalled, and every request answers as a cancel.
 
 use std::io;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use android_activity::AndroidApp;
@@ -94,6 +95,10 @@ impl FileDialogs for AndroidFileDialogs {
             )?;
             Ok(())
         });
+    }
+
+    fn open_folder(&self, _: FileDialog, reply: Reply<Option<PathBuf>>) {
+        reply(None);
     }
 
     fn save(&self, request: FileDialog, contents: Vec<u8>, reply: Reply<bool>) {

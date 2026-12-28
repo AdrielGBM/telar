@@ -84,6 +84,9 @@ impl FileDialogs for Asked {
         let unsaved = PickedFile::new("unsaved.txt", None, Arc::new(NoPath));
         reply(vec![picked, unsaved]);
     }
+    fn open_folder(&self, request: FileDialog, reply: DialogReply<Option<PathBuf>>) {
+        reply(Some(self.ask("open folder", request)));
+    }
     fn save(&self, request: FileDialog, contents: Vec<u8>, reply: DialogReply<bool>) {
         self.ask("save", request);
         reply(contents == b"frame");
@@ -119,6 +122,9 @@ impl FileDialogs for Broken {
     fn open(&self, _: FileDialog, _: bool, _: DialogReply<Vec<PickedFile>>) {
         panic!("the portal went away")
     }
+    fn open_folder(&self, _: FileDialog, _: DialogReply<Option<PathBuf>>) {
+        panic!("the portal went away")
+    }
     fn save(&self, _: FileDialog, _: Vec<u8>, _: DialogReply<bool>) {
         panic!("the portal went away")
     }
@@ -129,6 +135,7 @@ struct Silent;
 
 impl FileDialogs for Silent {
     fn open(&self, _: FileDialog, _: bool, _: DialogReply<Vec<PickedFile>>) {}
+    fn open_folder(&self, _: FileDialog, _: DialogReply<Option<PathBuf>>) {}
     fn save(&self, _: FileDialog, _: Vec<u8>, _: DialogReply<bool>) {}
 }
 
@@ -256,6 +263,10 @@ fn the_guest_asks_the_host_dialogs_with_the_whole_request() {
     let many = wait_for(|reply| dialogs.open(request.clone(), true, reply)).unwrap();
     assert_eq!(many.len(), 1);
     assert_eq!(
+        wait_for(|reply| dialogs.open_folder(request.clone(), reply)).flatten(),
+        Some(expected.clone())
+    );
+    assert_eq!(
         wait_for(|reply| dialogs.save(request.clone(), b"frame".to_vec(), reply)),
         Some(true)
     );
@@ -267,7 +278,10 @@ fn the_guest_asks_the_host_dialogs_with_the_whole_request() {
 
     let asked = asked.0.lock().unwrap();
     let kinds: Vec<_> = asked.iter().map(|(kind, _)| *kind).collect();
-    assert_eq!(kinds, ["open one", "open many", "save", "save"]);
+    assert_eq!(
+        kinds,
+        ["open one", "open many", "open folder", "save", "save"]
+    );
     let (_, received) = &asked[0];
     assert_eq!(received.title.as_deref(), Some("Export"));
     assert_eq!(
@@ -291,6 +305,10 @@ fn a_host_dialog_that_never_replies_answers_as_canceled() {
     let dialogs = HostFileDialogs(host(&served));
     let picked = wait_for(|reply| dialogs.open(FileDialog::new(), true, reply)).unwrap();
     assert!(picked.is_empty());
+    assert_eq!(
+        wait_for(|reply| dialogs.open_folder(FileDialog::new(), reply)),
+        Some(None)
+    );
     assert_eq!(
         wait_for(|reply| dialogs.save(FileDialog::new(), Vec::new(), reply)),
         Some(false)
@@ -341,6 +359,7 @@ fn only_the_backends_the_host_has_are_in_its_table() {
     assert!(table.clipboard_text.is_none() && table.upper.copy.is_none());
     assert!(table.open_uri.is_none() && table.open_beside.is_none());
     assert!(table.upper.open_files.is_none() && table.upper.save_file.is_none());
+    assert!(table.upper.open_folder.is_none());
     assert!(table.wake_loop.is_none() && table.upper.install_fonts.is_none());
     assert!(
         table.stored_preference.is_some(),
@@ -562,7 +581,7 @@ const BRIDGED: &[(&str, &str, &[&str])] = &[
     (
         "crates/services/services-core/src/dialogs.rs",
         "DIALOGS",
-        &["open_files", "save_file"],
+        &["open_files", "open_folder", "save_file"],
     ),
     (
         "crates/services/services-core/src/preferences.rs",

@@ -41,6 +41,10 @@ impl FileDialogs for Scripted {
         );
     }
 
+    fn open_folder(&self, _request: FileDialog, reply: Reply<Option<std::path::PathBuf>>) {
+        reply(None);
+    }
+
     fn save(&self, _request: FileDialog, _contents: Vec<u8>, reply: Reply<bool>) {
         reply(false);
     }

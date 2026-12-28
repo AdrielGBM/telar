@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io;
 use std::mem::ManuallyDrop;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -206,6 +207,10 @@ impl FileDialogs for WebFileDialogs {
                 reply(Vec::new());
             }
         }
+    }
+
+    fn open_folder(&self, _: FileDialog, reply: Reply<Option<PathBuf>>) {
+        reply(None);
     }
 
     fn save(&self, request: FileDialog, contents: Vec<u8>, reply: Reply<bool>) {
