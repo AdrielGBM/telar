@@ -52,6 +52,7 @@ pub(crate) fn reset_exits() {
 pub struct Transition {
     travel: Travel,
     leaves_fading: bool,
+    by_its_own_host: bool,
     tween: Tween,
 }
 
@@ -105,6 +106,14 @@ impl Transition {
         }
     }
 
+    /// The same transition, played only as the host nearest the box shows it or takes it out: a host further out that comes or goes takes the box along as it stands, and waits for nothing of it.
+    pub fn by_its_own_host(self) -> Self {
+        Self {
+            by_its_own_host: true,
+            ..self
+        }
+    }
+
     /// How long either half takes.
     pub fn duration(&self) -> Duration {
         self.tween.duration
@@ -114,6 +123,7 @@ impl Transition {
         Self {
             travel,
             leaves_fading: false,
+            by_its_own_host: false,
             tween,
         }
     }
@@ -369,6 +379,8 @@ impl Provided for Departure {
 
 struct DepartureState {
     entering: bool,
+    /// Whether the host nearest what is declared here is showing it after it was shown itself, whatever the hosts around that one do.
+    host_enters: bool,
     parent: Option<Departure>,
     /// Whether what is declared here is waited on by the parent alone, not handed further out.
     stops_at_parent: bool,
@@ -400,7 +412,8 @@ impl Departure {
     pub(crate) fn open(entering: bool) -> Self {
         let parent = Self::current();
         let departure = Self(Rc::new(DepartureState {
-            entering: entering || parent.as_ref().is_some_and(Self::entering),
+            entering: entering || parent.as_ref().is_some_and(|parent| parent.0.entering),
+            host_enters: entering,
             parent,
             stops_at_parent: false,
             mounts: RefCell::default(),
@@ -418,6 +431,7 @@ impl Departure {
     pub(crate) fn of_box(node: NodeId, mount: Mount) -> Self {
         let departure = Self(Rc::new(DepartureState {
             entering: false,
+            host_enters: false,
             parent: None,
             stops_at_parent: false,
             mounts: RefCell::default(),
@@ -435,8 +449,12 @@ impl Departure {
         services_core::use_service::<Self>()
     }
 
-    pub(crate) fn entering(&self) -> bool {
-        self.0.entering
+    /// Whether a box built here that declares `transition` plays its entrance.
+    pub(crate) fn enters(&self, transition: &Transition) -> bool {
+        match transition.by_its_own_host {
+            true => self.0.host_enters,
+            false => self.0.entering,
+        }
     }
 
     /// Whether `other` is this same departure.
@@ -445,7 +463,11 @@ impl Departure {
     }
 
     pub(crate) fn declare(&self, mount: Mount) {
-        for departure in self.waiting() {
+        let hosts = match mount.transition.by_its_own_host {
+            true => 1 + usize::from(self.0.stops_at_parent),
+            false => usize::MAX,
+        };
+        for departure in self.waiting().take(hosts) {
             let mut mounts = departure.0.mounts.borrow_mut();
             mounts.retain(|declared| declared.mount.is_alive());
             mounts.push(Declared {
@@ -899,7 +921,8 @@ mod transition;
 pub(crate) fn on_own_layer<T>(build: impl FnOnce() -> T) -> T {
     if let Some(holder) = Departure::current() {
         let layer = Departure(Rc::new(DepartureState {
-            entering: holder.entering(),
+            entering: holder.0.entering,
+            host_enters: holder.0.host_enters,
             parent: Some(holder.clone()),
             stops_at_parent: true,
             mounts: RefCell::default(),

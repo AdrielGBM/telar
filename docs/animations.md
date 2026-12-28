@@ -279,7 +279,9 @@ still plays when the `match` itself is taken out (`Region::swapping` in Rust):
 | `Transition::zoom(from, tween)` | grows from `from` of its size about its middle |
 | `Transition::collapse(tween)` | opens its height from none, without fading, so what follows it moves along |
 
-`.leaves_fading()` keeps the arrival and makes the box leave by fading where it stands. The theme's motion tokens
+`.leaves_fading()` keeps the arrival and makes the box leave by fading where it stands. A box plays its transition
+with every `if`, `match` or `for` around it: a page that leaves waits for the exits of what it holds.
+`.by_its_own_host()` keeps it to the nearest one, so a page that comes or goes takes the box along as it stands. The theme's motion tokens
 (`motion_short`, `motion_medium`, `motion_long` for durations, `motion_shift` for a distance, `motion_zoom` for a
 scale) are what the components' transitions are built from, so a theme retimes them all at once. Two more decide
 where a panel swiped toward its edge goes when it is let go of, as a drawer's is: `motion_swipe_share`, the share of

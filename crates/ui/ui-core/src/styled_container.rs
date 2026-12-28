@@ -1012,7 +1012,9 @@ impl StyledContainer {
         let departure = Departure::current();
         let mount = Mount::new(
             transition,
-            departure.as_ref().is_some_and(Departure::entering),
+            departure
+                .as_ref()
+                .is_some_and(|departure| departure.enters(&transition)),
         );
         if let Some(departure) = departure {
             departure.declare(mount);

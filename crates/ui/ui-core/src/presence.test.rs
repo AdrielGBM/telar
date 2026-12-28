@@ -384,3 +384,78 @@ fn a_presence_refuses_a_gap_its_one_child_has_nothing_to_keep_from() {
     );
     assert_eq!(crate::test_support::idle(gapped), Some("gap"));
 }
+
+/// A card in a page, each behind a condition of its own: the page fades, and so does the card, the way `card` says.
+struct CardInPage {
+    page: Presence,
+    page_shown: RwSignal<bool>,
+    card_shown: RwSignal<bool>,
+    built: crate::OwnedBuild,
+}
+
+impl CardInPage {
+    fn new(card: Transition) -> Self {
+        reset_layout_runtime();
+        let (page_shown, card_shown) = (signal(true), signal(true));
+        let (page, built) = crate::OwnedBuild::run(|| {
+            Presence::new(
+                move || page_shown.get(),
+                move || {
+                    Ok(box_item(Presence::new(
+                        move || card_shown.get(),
+                        move || leaf_with(card),
+                    )?))
+                },
+            )
+            .unwrap()
+        });
+        Self {
+            page,
+            page_shown,
+            card_shown,
+            built,
+        }
+    }
+}
+
+#[test]
+fn a_page_waits_for_the_exit_of_a_box_in_it_unless_the_box_leaves_by_its_own_host_alone() {
+    let waited = CardInPage::new(fade());
+    waited.page_shown.set(false);
+    assert!(waited.page.is_mounted());
+    drop(waited);
+
+    let alone = CardInPage::new(fade().by_its_own_host());
+    alone.page_shown.set(false);
+    assert!(!alone.page.is_mounted(), "nothing in the page is waited on");
+}
+
+#[test]
+fn a_box_that_leaves_by_its_own_host_alone_still_plays_as_that_host_takes_it_out() {
+    let alone = CardInPage::new(fade().by_its_own_host());
+    alone.card_shown.set(false);
+    assert_eq!(exits_in_flight_signal().get(), 1);
+    play(reactive_core::thread_clock_now(), MS + 50);
+    assert_eq!(exits_in_flight_signal().get(), 0);
+    assert!(alone.page.is_mounted());
+}
+
+#[test]
+fn a_box_kept_to_its_own_host_stands_in_place_as_the_page_around_it_comes_in() {
+    for (card, plays) in [(fade(), true), (fade().by_its_own_host(), false)] {
+        let CardInPage {
+            page,
+            page_shown,
+            built: _built,
+            ..
+        } = CardInPage::new(card);
+        let tree = ui_tree::ComponentList::new(page);
+        page_shown.set(false);
+        play(reactive_core::thread_clock_now(), MS + 50);
+        page_shown.set(true);
+        let faded = tree.commands().iter().any(|command| {
+            matches!(command, renderer_core::DrawCommand::PushLayer { opacity, .. } if *opacity < 1.0)
+        });
+        assert_eq!(faded, plays);
+    }
+}
