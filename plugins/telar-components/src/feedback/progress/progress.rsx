@@ -1,10 +1,11 @@
 [logic]
-use crate::look::ToneLook;
+use crate::feedback::progress::progress_bar::{
+    ProgressBarProps, progress_bar, reading, share_of,
+};
 use crate::shared;
-use crate::{CaptionedProps, captioned};
-use telar::{ControlSize, NumericValue, SizeDimension, Tone, Variant};
+use telar::{ControlSize, Tone};
 
-/// A progress bar's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
+/// The tokens of a [`progress`](crate::progress) bar and a [`meter`](crate::meter), which an application's theme supplies through a `#[theme(extension)]` field.
 ///
 /// Every field left `None` follows the theme role or measure named beside it, read when the bar paints and lays out.
 #[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
@@ -26,9 +27,9 @@ impl ProgressTokens {
     }
 }
 
-/// A determinate bar filled to a bound value, from the inline start: the left edge on a left-to-right surface, the right edge on a right-to-left one, under a small caption of its `label`: "Exporting Logo.png", "Question 2 of 5".
+/// A bar filled as far as its work has come, from the inline start: the left edge on a left-to-right surface, the right edge on a right-to-left one, under a small caption of its `label`: "Exporting Logo.png", "Question 2 of 5". Work that cannot say how far it has come moves a piece of the bar along it instead, standing still in the middle where less motion is asked for.
 ///
-/// A reader hears it as a progress bar standing at its reading out of 100, named by its label.
+/// A reader hears it as a progress bar standing at its share of the way out of 100, or at the words its `format` gives, and with no reading while it cannot say one, named by its label. How full something stands that is no work, a disk or a battery, is a [`meter`](crate::meter).
 pub struct Props {
     /// What is filling: the caption drawn above the bar, as a [`slider`](crate::slider) draws its own, and the bar's name to assistive technology.
     #[props(into)]
@@ -36,11 +37,20 @@ pub struct Props {
     /// Leaves the caption undrawn while it stays the name a reader hears, for a bar whose work the words beside it already say. A component that takes a `label` and this flag means the same by it.
     #[props(default)]
     pub label_hidden: bool,
-    /// Progress, normalized to 0.0..=1.0 (out-of-range inputs are clamped on read, not here).
+    /// How far the work has come, between `min` and `max` and drawn at the nearer of them outside, or `None` (the default) while it cannot say.
     ///
-    /// A closure rather than a signal: a bar *reports* a reading, it never writes one, and a caller whose reading is derived from two services has no signal to hand over. Insisting on one is what makes a shell reimplement this widget next to the catalog.
-    #[props(into, default, control = range(0, 1).slider)]
-    pub value: Reactive<f32>,
+    /// A reading rather than a signal: a bar *reports* a value, it never writes one, so a value derived from two services drives it as a signal does.
+    #[props(into, default)]
+    pub value: Reactive<Option<f32>>,
+    /// Where the bar stands empty, `0.0` by default.
+    #[props(into, default)]
+    pub min: Reactive<f32>,
+    /// Where the bar stands full, `1.0` by default: the bytes to upload, the room on a disk. While it is not above `min`, the bar stands empty.
+    #[props(into)]
+    pub max: Reactive<f32> = Reactive::constant(1.0),
+    /// The words a reader hears for where the work has come: "3 of 5 files", "12 GB". `None` (the default) leaves it the share the bar has reached, out of 100.
+    #[props(some, default)]
+    pub format: Option<Handler<fn(f32) -> String>>,
     /// How large the bar is drawn: its thickness, its caption and the width it takes where nothing narrower holds it, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
@@ -56,21 +66,21 @@ pub struct Props {
 }
 
 let size = props.size;
-let reached = ToneLook::shown(props.tone.clone(), Variant::Solid);
-let rail = ToneLook::shown(props.tone.clone(), Variant::Soft);
+let share = {
+    let (value, min, max) = (props.value.clone(), props.min.clone(), props.max.clone());
+    memo(move || {
+        value
+            .get()
+            .map(|value| share_of(value, min.get(), max.get()))
+    })
+};
+let format = props.format.clone();
 
 let tokens = memo(ProgressTokens::current);
-let caption = match props.label_hidden {
-    true => Reactive::default(),
-    false => props.label.clone(),
-};
 
 [view]
 // Named by the label itself, the caption it draws hidden from a reader, so the name is heard once and a hidden caption still names it.
 col role:progressbar a11y_label:$props.label
-        valued:(NumericValue::new(0.0..=100.0, f64::from($props.value.clamp(0.0, 1.0)) * 100.0).ok())
+        valued:($props.value.and_then(|value| reading($share?, value, format.as_ref())))
         width:($tokens.width(size)) max_width:100% min_width:0
-    captioned size:size label:caption a11y:hidden
-        row clip surface:props.style height:($tokens.height(size)) radius:($tokens.radius()) fill:(rail.fill($text.ink))
-            box width:(SizeDimension::Percent($props.value.clamp(0.0, 1.0))) shrink:0
-                    radius:($tokens.radius()) fill:(reached.fill($text.ink)) surface:props.fill_style
+    progress_bar label:(props.label.clone()) label_hidden:(props.label_hidden) share:share size:size tone:(props.tone.clone()) fill_style:props.fill_style style:props.style

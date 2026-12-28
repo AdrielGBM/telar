@@ -145,6 +145,8 @@ pub enum Role {
     Disclosure,
     /// How far along something is.
     ProgressBar,
+    /// How full something stands between two ends, with no work going on: the room taken on a disk, the charge of a battery.
+    Meter,
     /// A hierarchy of rows that expand and collapse, such as a file or component tree. Its rows are [`TreeItem`](Self::TreeItem)s.
     Tree,
     /// Rows of cells read across as well as down and walked with all four arrows, one Tab stop whose cursor goes from cell to cell: data whose rows are chosen or acted on. Its rows are [`Row`](Self::Row)s holding [`GridCell`](Self::GridCell)s.
@@ -307,11 +309,11 @@ impl Role {
         )
     }
 
-    /// Whether a box of this role stands somewhere between bounds, which a reader is told as a number or as the words given for it: a slider, a spin button, a splitter, a progress bar. A field's or a select's value is the text it shows instead.
+    /// Whether a box of this role stands somewhere between bounds, which a reader is told as a number or as the words given for it: a slider, a spin button, a splitter, a progress bar, a meter. A field's or a select's value is the text it shows instead.
     pub fn is_range(&self) -> bool {
         matches!(
             self,
-            Self::Slider | Self::SpinButton | Self::ProgressBar | Self::Splitter
+            Self::Slider | Self::SpinButton | Self::ProgressBar | Self::Meter | Self::Splitter
         )
     }
 
@@ -361,6 +363,7 @@ impl Role {
             Self::ComboBox | Self::EditableComboBox => "combobox",
             Self::Disclosure => "button",
             Self::ProgressBar => "progressbar",
+            Self::Meter => "meter",
             Self::Tree => "tree",
             Self::TreeItem => "treeitem",
             Self::TreeGrid => "treegrid",
@@ -502,6 +505,7 @@ impl Role {
             "combobox" => Self::ComboBox,
             "disclosure" => Self::Disclosure,
             "progressbar" => Self::ProgressBar,
+            "meter" => Self::Meter,
             "tree" => Self::Tree,
             "treeitem" => Self::TreeItem,
             "treegrid" => Self::TreeGrid,

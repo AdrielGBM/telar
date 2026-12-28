@@ -4,7 +4,7 @@ use telar::preview::by_role;
 use telar::{ControlSize, Role};
 
 [previews "Feedback/Spinner" layout:centered]
-Use `progress` when the work can say how far along it is, a spinner when it cannot.
+Work under way with nothing to say how far along it is, in the room of an icon: `progress` says it across a bar, and how far where the work knows.
 
 [preview "Default" matrix:[(mode size) (mode tone) (mode (dir locale):[(ltr en) (rtl ar)])]]
 spinner label:"Spinner" size:regular tone:ink label_hidden:false

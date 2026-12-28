@@ -1,0 +1,29 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element meter
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,302,287
+                  text 0,1 38.45x12.5 "Storage" size=10.41 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                end
+              end
+            end
+            element group
+              clip 302,307 196x6 radius=3
+                rect 302,307 196x6 fill=#7394ff1a radius=3
+                element group
+                  rect 302,307 118x6 fill=#7394ffff radius=3
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -35,6 +35,7 @@ fn a_role_reads_back_as_the_name_it_was_written_with() {
         "spinbutton",
         "combobox",
         "progressbar",
+        "meter",
         "tree",
         "treeitem",
         "grid",
@@ -580,6 +581,7 @@ fn only_the_roles_that_describe_a_box_can_be_said_from_outside_it() {
         Role::Drawing,
         Role::Label,
         Role::ProgressBar,
+        Role::Meter,
     ] {
         assert!(!role.is_annotatable(), "{role:?}");
     }

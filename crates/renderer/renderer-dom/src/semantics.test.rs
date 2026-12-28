@@ -530,7 +530,7 @@ fn range_reading(element: &web_sys::Element) -> Option<String> {
     let role = attribute(element, "role")?;
     if !matches!(
         role.as_str(),
-        "progressbar" | "slider" | "spinbutton" | "separator"
+        "progressbar" | "meter" | "slider" | "spinbutton" | "separator"
     ) {
         return None;
     }
@@ -566,6 +566,7 @@ fn looked_into(element: &web_sys::Element) -> bool {
                 | "log"
                 | "alert"
                 | "progressbar"
+                | "meter"
                 | "separator"
         )
     })

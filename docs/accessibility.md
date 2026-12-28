@@ -348,8 +348,8 @@ A control can also say what it shows and how it stands. Its value is a `Value`: 
 button or a splitter, with the words a reader says for it where the bare number would not ("Medium" for 2 of 3),
 or `Text` for what a field holds and the choice a select has made. A box the keyboard never stops at carries
 one the same way (`valued:` in a view, `StyledContainer::valued` from Rust): the catalog's `progress` is a progress bar standing at its
-reading out of 100, and its `spinner` a progress bar with no value, which says the work is under way and not
-how far along it is; each is named by its required `label`, drawn unless `label_hidden` keeps it for readers alone. A `description` is what a reader says after
+share of the way out of 100, or at the words its `format` gives, and one with no value, which says the work is under way and not
+how far along it is, while it is handed none, as its `spinner` always is; its `meter` says the same way how full something stands with no work going on, as a `meter`; each is named by its required `label`, drawn unless `label_hidden` keeps it for readers alone. A `description` is what a reader says after
 the name, role and state, as help rather than identity: a field's description, why it is invalid, a tooltip's text.
 `invalid`, `required` and `readonly` say that what a field holds fails its checks, that it must be filled in,
 and that it can be read but not changed. A control declares them with `focus::set_description`,
@@ -363,7 +363,7 @@ unlike a disabled one. It is declared with `focus::set_busy` (`StyledContainer::
 
 | Target | Value | Description and validity |
 | --- | --- | --- |
-| Browser, document (`web-dom`) | `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, and `aria-valuetext` for its words on a slider, spin button, progress bar or splitter. A text value writes no attribute: the text the element holds is its value. | `aria-description`, `aria-invalid`, `aria-required`, `aria-readonly`, `aria-busy`. |
+| Browser, document (`web-dom`) | `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, and `aria-valuetext` for its words on a slider, spin button, progress bar, meter or splitter. A text value writes no attribute: the text the element holds is its value. | `aria-description`, `aria-invalid`, `aria-required`, `aria-readonly`, `aria-busy`. |
 | Desktop | AccessKit's numeric value and bounds, and its `value` for the words or the text; a field's text is also a text run a line under it, and the caret and the selection of the field holding the keyboard are its text selection in those runs. | AccessKit's `description`, `invalid`, `required`, `read_only` and `busy`. |
 | Terminal | After the role: the words where it has them, the number otherwise (`Volume, slider, 40`). | `, required`, `, invalid`, `, read only`, `, busy`, then the description. |
 | Android | The node's range where the value is a number with no words, its text otherwise: the words, or what a field holds, whose caret and selection are the field's text selection, which a reader moves by character, word, line and paragraph. | A read-only field is not editable; description, invalid, required and busy are not carried. |
@@ -1330,7 +1330,7 @@ words, though, and the controls and named boxes inside it still count after its 
 as text there and keeps the controls. A box given no name that a browser does not look into while naming a heading
 adds nothing of what it holds: a `banner`, `navigation`, `main`, `complementary`, `search`, `form`, `article`,
 `namedgroup`, `dialog`, `alertdialog`, `tablist`, `tabpanel`, `radiogroup`, `menu`, `listbox`, `tree`, `grid`, `treegrid`,
-`table`, `row`, `rowgroup`, `toolbar`, `menubar`, `status`, `log`, `alert`, `progressbar` or `separator` (a progress bar with a reading still
+`table`, `row`, `rowgroup`, `toolbar`, `menubar`, `status`, `log`, `alert`, `progressbar`, `meter` or `separator` (a progress bar or a meter with a reading still
 says it), while a `contentinfo`, which a document writes as `<footer>`, an unnamed `section`, a `list` and its items
 are looked into. Such a box is still a node inside the heading, with what it holds. The heading holds the link runs,
 the controls and the named boxes with a role among them, each under its own name and role; its words, and the names

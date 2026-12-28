@@ -44,6 +44,7 @@ fn roles() -> Vec<Role> {
         "combobox",
         "disclosure",
         "progressbar",
+        "meter",
         "tree",
         "treeitem",
         "treegrid",

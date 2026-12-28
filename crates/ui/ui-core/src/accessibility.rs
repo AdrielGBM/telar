@@ -749,6 +749,7 @@ fn closes_a_name(role: &Role) -> bool {
             | Role::Log
             | Role::Alert
             | Role::ProgressBar
+            | Role::Meter
             | Role::Separator
     )
 }

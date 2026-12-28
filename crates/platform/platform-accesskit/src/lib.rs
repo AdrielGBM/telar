@@ -493,6 +493,7 @@ fn role_of(role: &Role) -> AkRole {
         Role::ComboBox => AkRole::ComboBox,
         Role::EditableComboBox => AkRole::EditableComboBox,
         Role::ProgressBar => AkRole::ProgressIndicator,
+        Role::Meter => AkRole::Meter,
         Role::Tree => AkRole::Tree,
         Role::TreeItem => AkRole::TreeItem,
         Role::TreeGrid => AkRole::TreeGrid,

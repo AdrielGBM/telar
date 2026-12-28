@@ -452,3 +452,115 @@ fn the_caption_stands_at_the_inline_start_of_the_bar() {
         "at the right on a right-to-left one"
     );
 }
+
+/// The number a reader hears for the one node of `tree`, and the words for it.
+fn heard(tree: &telar::ComponentList) -> Option<(f64, Option<String>)> {
+    match telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .next()
+        .expect("the bar is read")
+        .value?
+    {
+        telar::Value::Number { reading, text } => {
+            Some((reading.now(), text.map(|text| text.to_string())))
+        }
+        telar::Value::Text(text) => panic!("a bar is heard as a number: {text}"),
+    }
+}
+
+#[test]
+fn a_bar_between_bounds_of_its_own_is_heard_at_its_share_of_them_or_in_the_words_given() {
+    let props = || {
+        ProgressProps::props()
+            .label("Files")
+            .value(4.0)
+            .min(2.0)
+            .max(10.0)
+    };
+    assert_eq!(heard(&bar(props().build())), Some((25.0, None)));
+    assert_eq!(
+        heard(&bar(props()
+            .format(|files| format!("{files} files"))
+            .build())),
+        Some((25.0, Some("4 files".to_string())))
+    );
+}
+
+#[test]
+fn a_bar_with_nothing_between_its_bounds_stands_empty() {
+    let tree = bar(ProgressProps::props()
+        .label("Files")
+        .value(0.0)
+        .max(0.0)
+        .build());
+    assert_eq!(heard(&tree), Some((0.0, None)));
+}
+
+/// Where the moving piece stands in its track, as shares of the track's width: its left edge, its right one.
+fn piece(tree: &telar::ComponentList) -> (f32, f32) {
+    let mut drawn = Vec::new();
+    telar::backend::for_each_with_matrix(&tree.commands(), |command, matrix| {
+        if let telar::DrawCommand::Rect { rect, .. } = command {
+            drawn.push(telar::backend::transform_clip_rect(matrix, *rect));
+        }
+    });
+    let [track, piece] = drawn[..] else {
+        panic!("the track and the piece moving along it are drawn: {drawn:?}");
+    };
+    (
+        (piece.x - track.x) / track.width,
+        (piece.x + piece.width - track.x) / track.width,
+    )
+}
+
+#[test]
+fn work_that_cannot_say_how_far_it_has_come_moves_along_the_bar_and_is_heard_with_no_reading() {
+    for (direction, forward) in [(Direction::Ltr, 1.0), (Direction::Rtl, -1.0)] {
+        telar::set_direction(direction);
+        let tree = bar(ProgressProps::props().label("Sync").build());
+        assert_eq!(heard(&tree), None);
+        telar::motion::tick();
+        telar::testing::advance_clock(std::time::Duration::from_millis(500));
+        telar::motion::tick();
+        let before = piece(&tree).0;
+        telar::testing::advance_clock(std::time::Duration::from_millis(300));
+        telar::motion::tick();
+        let after = piece(&tree).0;
+        telar::set_direction(Direction::Ltr);
+        assert!(
+            (after - before) * forward > 0.0,
+            "{direction:?}: {before} to {after}"
+        );
+    }
+}
+
+#[test]
+fn the_moving_piece_stands_still_in_the_middle_where_less_motion_is_asked_for() {
+    telar::set_reduced_motion_override(Some(true));
+    let tree = bar(ProgressProps::props().label("Sync").build());
+    telar::motion::tick();
+    let before = piece(&tree);
+    telar::testing::advance_clock(std::time::Duration::from_millis(300));
+    telar::motion::tick();
+    let after = piece(&tree);
+    telar::set_reduced_motion_override(None);
+    assert_eq!(before, after);
+    assert!(
+        (before.0 - (1.0 - before.1)).abs() < 0.01,
+        "as much track on both sides: {before:?}"
+    );
+}
+
+#[test]
+fn a_bar_fills_as_soon_as_its_work_says_how_far_it_has_come() {
+    let done = signal(None::<f32>);
+    let tree = bar(ProgressProps::props().label("Sync").value(done).build());
+    done.set(Some(0.5));
+    telar::relayout_if_dirty();
+    let (start, end) = piece(&tree);
+    assert!(
+        start.abs() < 0.01 && (end - 0.5).abs() < 0.01,
+        "{start} to {end}"
+    );
+    assert_eq!(heard(&tree), Some((50.0, None)));
+}

@@ -3171,11 +3171,11 @@ const ALLOWED_ON: [(&str, &[&str]); 9] = [
     ),
     (
         "aria-valuenow",
-        &["progressbar", "separator", "slider", "spinbutton"],
+        &["meter", "progressbar", "separator", "slider", "spinbutton"],
     ),
     (
         "aria-valuetext",
-        &["progressbar", "separator", "slider", "spinbutton"],
+        &["meter", "progressbar", "separator", "slider", "spinbutton"],
     ),
 ];
 
@@ -3255,6 +3255,7 @@ fn a_box_told_everything_writes_only_what_its_role_may_carry() {
         "combobox",
         "disclosure",
         "progressbar",
+        "meter",
         "tree",
         "treeitem",
         "treegrid",

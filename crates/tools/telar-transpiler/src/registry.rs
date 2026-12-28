@@ -2099,6 +2099,7 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("slider", "Slider"),
     ("spinbutton", "SpinButton"),
     ("progressbar", "ProgressBar"),
+    ("meter", "Meter"),
     ("tree", "Tree"),
     ("grid", "Grid"),
     ("row", "Row"),

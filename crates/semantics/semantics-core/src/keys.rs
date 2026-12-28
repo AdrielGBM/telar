@@ -467,6 +467,7 @@ impl Role {
             | Self::TabList
             | Self::TabPanel
             | Self::ProgressBar
+            | Self::Meter
             | Self::Status
             | Self::Log
             | Self::Alert

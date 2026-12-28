@@ -102,6 +102,21 @@ macro_rules! float_props {
     )*};
 }
 
+/// A number written where there may be none, as how far a progress bar has come is: written, it is there.
+#[cfg(feature = "runtime")]
+impl IntoReactive<Option<f32>> for Int {
+    fn into_source(self) -> ReactiveSource<Option<f32>> {
+        ReactiveSource::Constant(Some(self.into()))
+    }
+}
+
+#[cfg(feature = "runtime")]
+impl IntoReactive<Option<f32>> for Float {
+    fn into_source(self) -> ReactiveSource<Option<f32>> {
+        ReactiveSource::Constant(Some(self.into()))
+    }
+}
+
 /// A count that is never none, as the lines a text is cut to.
 impl From<Int> for NonZeroU16 {
     fn from(number: Int) -> Self {

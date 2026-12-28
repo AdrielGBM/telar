@@ -310,7 +310,7 @@ box radius:$tokens.radius() { … }
 | `NoticeTokens` | every `notice` and every notice of a `toaster`: `radius` → `radius_surface`; `pad` → `gap_lg`; `stripe_width` (along the start edge of one in the accent or a color of the caller's) → twice `border_width_strong` |
 | `NumberInputTokens` | `width` (where what holds it leaves the room) → `measure(12)`; its frame is a `text_input`'s |
 | `PopoverTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `offset` (from its trigger) → `popup_offset` |
-| `ProgressTokens` | `radius` → a pill; `width` (where what holds it leaves the room) → `measure(16)`; `height` → `gap_md` |
+| `ProgressTokens` | every `progress` and `meter`: `radius` → a pill; `width` (where what holds it leaves the room) → `measure(16)`; `height` → `gap_md` |
 | `RadioTokens` | `size` → `icon_size`; `border_width` → `border_width_strong` |
 | `ResizableTokens` | every handle that resizes: a `resizable`'s and a `resize_handle`'s, a `table`'s column splitters and a `window_frame`'s edges among them, and the colors of a `split_pane`'s splitter: `thickness` → `spacing`; `rule` (the rule an edge or a splitter draws at rest where it also divides) → `border`; `rule_width` (that rule's width, at rest and lit) → half of `gap_sm`; `active` (under the pointer or dragged) → `ink` |
 | `SelectTokens` | its frame is a text input's (`TextInputTokens`): `width` → `measure(13)`, the least its list takes too; `offset` → `popup_offset` |

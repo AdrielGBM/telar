@@ -287,6 +287,29 @@ impl IntoReactive<Option<String>> for String {
     }
 }
 
+/// A number written where there may be none, as how far a progress bar has come is: written, it is there.
+impl IntoReactive<Option<f32>> for f32 {
+    fn into_source(self) -> ReactiveSource<Option<f32>> {
+        ReactiveSource::Constant(Some(self))
+    }
+}
+
+macro_rules! read_as_present {
+    ($($handle:ident),* $(,)?) => {
+        $(
+            /// A reading that always has a number, where there may be none.
+            impl IntoReactive<Option<f32>> for $handle<f32> {
+                #[cfg_attr(debug_assertions, track_caller)]
+                fn into_source(self) -> ReactiveSource<Option<f32>> {
+                    ReactiveSource::Reading(Reactive::of(move || Some(self.get())))
+                }
+            }
+        )*
+    };
+}
+
+read_as_present!(Reactive, RwSignal, ReadSignal, Memo, Binding);
+
 /// One message written where several may be said, as a field's errors are: `error:"Choose a layer"` is a list of that one.
 impl IntoReactive<Vec<String>> for &'static str {
     fn into_source(self) -> ReactiveSource<Vec<String>> {

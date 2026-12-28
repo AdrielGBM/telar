@@ -78,6 +78,7 @@ wire_enum!(Role {
     TreeRow = 58,
     RowGroup = 59,
     MenuBar = 60,
+    Meter = 61,
 });
 wire_enum!(HeadingLevel {
     One = 1,

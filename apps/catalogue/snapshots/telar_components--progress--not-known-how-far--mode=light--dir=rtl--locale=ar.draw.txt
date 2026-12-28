@@ -1,0 +1,39 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element progressbar
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,455,265
+                    text 0,1 105.22x14.28 "Downloading fonts" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                  end
+                end
+              end
+              element group
+                clip 240,287 320x8 radius=4
+                  rect 240,287 320x8 fill=#4261ed14 radius=4
+                  element group
+                    rect 432,287 128x8 fill=#4261edff radius=4
+                  end
+                end
+              end
+            end
+          end
+          element button
+            rect 455,303 105x32 fill=#4261ed0a border=1.5 border-color=#4261edff radius=10
+            element group
+              matrix 1,0,0,1,467,303
+                text 0,8 81.19x16.8 "Read the list" size=14 family=sans-serif weight=400 color=#4059d8ff dir=rtl wrap=none lang=ar
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
