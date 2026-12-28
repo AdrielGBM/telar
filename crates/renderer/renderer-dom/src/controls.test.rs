@@ -30,6 +30,7 @@ struct Page {
     renderer: DomRenderer,
     calm: RwSignal<bool>,
     bold: RwSignal<bool>,
+    locked: RwSignal<bool>,
 }
 
 /// Hands what the platform heard to the tree, the way the runner does.
@@ -90,8 +91,11 @@ fn scrolling_tree(name: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError
     Ok(box_item(tree))
 }
 
-/// What `box disabled:true` around `button label:"…"` builds: a box the application disabled, holding a control that says nothing of it itself.
-fn disabled_wrapper(name: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
+/// What `box disabled:$locked` around `button label:"…"` builds: a box the application disables, holding a control that says nothing of it itself.
+fn disabled_wrapper(
+    name: &'static str,
+    locked: RwSignal<bool>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let button = StyledContainer::new(
         LayoutStyle::new().width(60.0).height(24.0),
         |_| RectStyle::default(),
@@ -105,7 +109,7 @@ fn disabled_wrapper(name: &'static str) -> Result<Box<dyn LayoutItem>, LayoutErr
         |_| RectStyle::default(),
         vec![box_item(button)],
     )?
-    .disabled(|| true);
+    .disabled(move || locked.get());
     Ok(box_item(wrapper))
 }
 
@@ -118,13 +122,14 @@ fn mount() {
     ui_core::set_surface_size(Size::new(400.0, 200.0));
     let calm = signal(false);
     let bold = signal(true);
+    let locked = signal(true);
     let column = Container::new(
         LayoutStyle::new().flex_column().gap(8.0),
         vec![
             stateful(Role::Switch, "Reduce motion", "≈", calm).expect("the switch builds"),
             stateful(Role::Button, "Bold", "B", bold).expect("the toggle button builds"),
             scrolling_tree("Files").expect("the tree builds"),
-            disabled_wrapper("Send").expect("the disabled wrapper builds"),
+            disabled_wrapper("Send", locked).expect("the disabled wrapper builds"),
         ],
     )
     .expect("the column builds");
@@ -151,6 +156,7 @@ fn mount() {
             renderer,
             calm,
             bold,
+            locked,
         })
     });
     let config = WebPlatformConfig {
@@ -275,6 +281,31 @@ fn a_control_inside_a_disabled_box_says_it_is_disabled() {
             .expect("the button is in the document")
     });
     assert_eq!(send.get_attribute("aria-disabled").as_deref(), Some("true"));
+}
+
+#[wasm_bindgen_test]
+async fn a_control_disabled_under_the_keyboard_loses_it_and_leaves_the_browser_s_place_in_the_page()
+{
+    render();
+    let locked = state(|page| page.locked);
+    locked.set(false);
+    render();
+    focus_on("Send");
+    let send = control("Send");
+    assert!(press(&send, "Enter"), "Enter is the button's");
+
+    locked.set(true);
+    render();
+    next_frames().await;
+
+    assert_eq!(focus::current(), None);
+    assert!(!press(&send, "Enter"), "and no longer is");
+    assert_eq!(send.get_attribute("tabindex").as_deref(), Some("-1"));
+    let active = document().active_element().expect("something is active");
+    assert!(
+        active.is_same_node(Some(&send)),
+        "the browser's own Tab goes on from there"
+    );
 }
 
 #[wasm_bindgen_test]

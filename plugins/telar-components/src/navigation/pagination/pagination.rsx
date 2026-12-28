@@ -209,7 +209,7 @@ let arrows = props.parts != PaginationParts::Numbers;
 let numbers = props.parts != PaginationParts::Arrows && total.is_some();
 let previous_held: RwSignal<Option<FocusId>> = signal(None);
 let next_held: RwSignal<Option<FocusId>> = signal(None);
-// An arrow that turns unavailable under the keyboard, on reaching the first or the last page, would hold it where Tab cannot leave from, so the page shown takes it, or the other arrow where no numbers are drawn.
+// An arrow that turns unavailable under the keyboard, on reaching the first or the last page, would leave it nowhere, so the page shown takes it, or the other arrow where no numbers are drawn.
 let stranded = {
     let (can_back, can_forward) = (can_back.clone(), can_forward.clone());
     memo(move || {

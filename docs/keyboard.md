@@ -62,7 +62,11 @@ Each role has a default, `Role::consumed_keys()`:
 
 State adjusts it (`ui_core::focus::focusable_of`):
 
-- A control that is disabled, hidden or outside an open modal keeps nothing and is not a Tab stop.
+- A control that is disabled, hidden or outside an open modal keeps nothing and is not a Tab stop. One that turns
+  disabled, inert or hidden while it holds the keyboard lets it go, as in a browser: it hears no more keys, an app's
+  shortcuts hear them again, and the next Tab goes on from where it stands. Enabled again, it does not take the
+  keyboard back, and focus asked for a disabled control leaves the keyboard where it is. A control that has only to
+  wait says `busy:` (`loading` on a `button`) instead, which keeps it.
 - A control inside a modal that holds focus also keeps Tab, because stepping inside the trap is Telar's.
 - A widget whose keys depend on its own state declares them with `StyledContainer::consumes_keys(|| ...)`,
   re-read every render. A menu button keeps only Down, Space and Enter, which open its menu; the open menu

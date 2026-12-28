@@ -77,6 +77,8 @@ element group
                   end
                 end
                 element button
+                  rect 288,432 24x24 border=2 border-color=#171a2eff radius=12
+                  rect 290,434 20x20 border=1 border-color=#ffffffff radius=10
                   element group
                     rect 290,440 20x8 fill=#171a2eff radius=4
                   end
@@ -86,11 +88,13 @@ element group
             element group
               element group
                 element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,502,436
-                        matrix 1,0,0,1,0,0
-                          path M12.5,10.5 L8.5,6.5 L4.5,10.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                  element group
+                    element button
+                      element drawing
+                        matrix 1,0,0,1,502,436
+                          matrix 1,0,0,1,0,0
+                            path M12.5,10.5 L8.5,6.5 L4.5,10.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                          end
                         end
                       end
                     end
@@ -99,13 +103,13 @@ element group
               end
               element group
                 element group
-                  element button
-                    rect 528,428 32x32 border=2 border-color=#171a2eff radius=10
-                    rect 530,430 28x28 border=1 border-color=#ffffffff radius=8
-                    element drawing
-                      matrix 1,0,0,1,536,436
-                        matrix 1,0,0,1,0,0
-                          path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#616680ff cap=round join=round
+                  element group
+                    element button
+                      element drawing
+                        matrix 1,0,0,1,536,436
+                          matrix 1,0,0,1,0,0
+                            path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#616680ff cap=round join=round
+                          end
                         end
                       end
                     end
@@ -116,18 +120,6 @@ element group
           end
           element status
           end
-        end
-      end
-    end
-  end
-end
-element group
-  matrix 1,0,0,1,523,468
-    rect 0,0 42x24 fill=#171a2eff radius=12
-    element group
-      element group
-        matrix 1,0,0,1,8,4
-          text 0,0 26.27x16.36 "Next" size=11.9 family=sans-serif weight=400 color=#ffffffff line-height=1.38 lang=en
         end
       end
     end

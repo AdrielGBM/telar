@@ -6,7 +6,7 @@ use crate::display::carousel::context::{Arrangement, Carousel, Handlers};
 use crate::display::carousel::track::{CarouselTrackProps, carousel_track};
 use crate::shared::{self, IconContent, Mark};
 use crate::strings;
-use telar::focus::holds_focus_within;
+use telar::focus::{holds_focus_within, pass_to, stops_in};
 use telar::{
     Align, Axis, ControlSize, Direction, Key, NamedKey, NodeId, Press, Tone, use_direction_at,
 };
@@ -259,6 +259,34 @@ let said = {
     let carousel = Rc::clone(&carousel);
     move || carousel.said()
 };
+let dots: RwSignal<Option<NodeId>> = signal(None);
+// An arrow that turns unavailable under the keyboard hands it to the dot of where the carousel rests, or to the other arrow with no dots, so the arrow keys go on walking it.
+let hand_over = {
+    let resting = resting.clone();
+    move |from: RwSignal<Option<NodeId>>, to: RwSignal<Option<NodeId>>| {
+        if !from.get().is_some_and(holds_focus_within) {
+            return;
+        }
+        let dot = dots
+            .peek()
+            .and_then(|row| stops_in(row).get(resting()).copied());
+        let other = || stops_in(to.peek()?).first().copied();
+        if let Some(id) = dot.or_else(other) {
+            pass_to(id);
+        }
+    }
+};
+for (is_gone, [from, to]) in [
+    (Rc::new(at_start.clone()) as Rc<dyn Fn() -> bool>, edges),
+    (Rc::new(at_end.clone()), [edges[1], edges[0]]),
+] {
+    let hand_over = hand_over.clone();
+    effect(move || {
+        if is_gone() {
+            hand_over(from, to);
+        }
+    });
+}
 let vertical = orientation == Axis::Vertical;
 let arrows = props.arrows;
 let controls_row = plays || props.dots || arrows == CarouselArrows::Beside;
@@ -290,7 +318,7 @@ col role:section a11y_label:$props.label role_description:(strings::text(strings
                 if plays
                     button icon:(toggle_face.clone()) label:(toggle_word()) variant:ghost tone:Tone::Ink size:size on_press:toggle
                 if props.dots
-                    row align:center
+                    row track_node_id:dots align:center
                         for position in 0..positions()
                             box role:button a11y_label:(dot_name(position)) current:(resting() == position)
                                     width:(shared::MIN_TARGET) height:(shared::MIN_TARGET) align:center justify:center
@@ -299,7 +327,9 @@ col role:section a11y_label:$props.label role_description:(strings::text(strings
                                         fill:(if resting() == position { shared::ink() } else { shared::ink().with_alpha(shared::ink().a * shared::QUIET_ALPHA) })
             if arrows == CarouselArrows::Beside
                 row align:center gap:(shared::gap_xs(size))
-                    button icon:back label:(previous.clone()) variant:ghost tone:Tone::Ink size:size disabled:(at_start()) on_press:(go_back.clone())
-                    button icon:forward label:(next.clone()) variant:ghost tone:Tone::Ink size:size disabled:(at_end()) on_press:(go_on.clone())
+                    row track_node_id:before
+                        button icon:back label:(previous.clone()) variant:ghost tone:Tone::Ink size:size disabled:(at_start()) on_press:(go_back.clone())
+                    row track_node_id:after
+                        button icon:forward label:(next.clone()) variant:ghost tone:Tone::Ink size:size disabled:(at_end()) on_press:(go_on.clone())
     // Always present and never seen, so a reader already follows it when the first move is announced.
     box role:status absolute announces:(said())

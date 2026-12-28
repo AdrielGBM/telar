@@ -200,6 +200,36 @@ fn the_arrow_keys_walk_it_from_its_controls_mirrored_right_to_left() {
 }
 
 #[test]
+fn an_arrow_with_nowhere_left_to_go_hands_the_keyboard_to_the_other() {
+    let mut play = played(|_| {
+        shown(
+            CarouselProps::props()
+                .label("Places")
+                .children(places(2))
+                .build(),
+        )
+    });
+    play.click(action("Next")).unwrap();
+    play.expect_disabled(action("Next"), true).unwrap();
+    play.expect_focused(action("Previous")).unwrap();
+}
+
+#[test]
+fn an_arrow_with_nowhere_left_to_go_hands_the_keyboard_to_the_dot_in_view() {
+    let mut play = played(|_| {
+        shown(
+            CarouselProps::props()
+                .label("Places")
+                .dots(true)
+                .children(places(2))
+                .build(),
+        )
+    });
+    play.click(action("Next")).unwrap();
+    play.expect_focused(action("Go to slide 2")).unwrap();
+}
+
+#[test]
 fn the_arrow_keys_inside_a_slide_are_the_slide_s_own() {
     let mut play = played(|_| {
         shown(

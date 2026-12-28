@@ -266,7 +266,9 @@ either kind of check with `expect_checked`.
 A control inside a box that is disabled (`StyledContainer::disabled`) is disabled with it, the way a form's
 fields are inside a disabled fieldset: it is no Tab stop, a reader cannot activate it, and every target says it
 is unavailable, as `aria-disabled` in a document, AccessKit's disabled state on the desktop and in the snapshot
-the lint reads.
+the lint reads. Disabled while it holds the keyboard, it lets it go, so a reader hears it unavailable and not
+focused, and Tab goes on from there. An owner that knows where the keyboard is wanted next moves it in the same
+batch (`focus::pass_to`), as a `pagination` and a `carousel` do for an arrow that has nowhere left to go.
 
 | Target | Role | State |
 | --- | --- | --- |
@@ -419,7 +421,8 @@ unless the carousel loops, their arrows turned with the line; the optional dots 
 3", the one in view current; autoplay adds a Pause and Play button drawn with its word. Previous and Next stand under the slides or over them
 at their edges (`arrows`), and are left out only where the dots are drawn, so the keyboard always has a control to
 walk the carousel from. The arrow keys walk the carousel while the keyboard is on those controls, turned with the line as well, and leave the keys of what a
-slide holds to it.
+slide holds to it. An arrow that turns unavailable under the keyboard hands it to the dot of the slide in view, or
+to the other arrow where no dots are drawn, so they go on walking it.
 
 Each move the person makes is announced through a status, "Slide 2 of 5" or "Slides 3 to 4 of 5"; a move
 autoplay makes by itself is not, so a reader is not talked over. Autoplay holds while the pointer is over the
@@ -699,7 +702,7 @@ by `previous_label` and `next_label` where those are given, and each page by its
 With `to` they are links to their pages, and buttons otherwise. The ellipsis standing for pages left out is drawn
 alone and not heard. Every control is a Tab stop of its own; Previous is disabled on the first page and Next on the
 last, and one that turns disabled under the keyboard hands it to the page shown, or to the other arrow where no
-numbers are drawn, so the keyboard is never left on a control Tab cannot leave from. On a narrow surface Previous
+numbers are drawn, so the keyboard stays in the pagination. On a narrow surface Previous
 and Next draw their arrows alone and keep their names.
 
 ## Breadcrumbs

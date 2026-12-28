@@ -324,6 +324,8 @@ struct FocusState {
     // Bumped when a scope is registered or withdrawn, so a caller asking whether a modal layer is up hears of one built after it asked.
     layers: RwSignal<u64>,
     guard_installed: bool,
+    // The control the keyboard was taken from as it could hold it no more, until anything holds it or lets it go: Tab goes on from there. See [`guard_focus`].
+    stranded: Option<FocusId>,
     // The one request still waiting for its batch to settle, stamped so a request that lost to a later give, blur or request does not act when it is finally judged.
     deferred: Option<(u64, FocusId)>,
     requests: u64,
@@ -373,6 +375,7 @@ impl FocusState {
             roster: signal(0),
             layers: signal(0),
             guard_installed: false,
+            stranded: None,
             deferred: None,
             requests: 0,
             keystroke: None,
@@ -455,6 +458,7 @@ fn set_focused(new: Option<FocusId>) {
         .map(|node| crate::input_region::lineage(node).collect())
         .unwrap_or_default();
     let (vacated, entered) = with_focus(|s| {
+        s.stranded = None;
         let (stays, vacated): (Vec<NodeId>, Vec<NodeId>) = std::mem::take(&mut s.inside)
             .into_iter()
             .partition(|node| lineage.contains(node));
@@ -699,7 +703,7 @@ impl Drop for KeystrokeGuard {
 
 // The three commands below `peek` the signal they write: an effect may well issue one ("focus the selected row's field"), and a reactive read would subscribe it to the focus it sets, taking focus straight back on the next change anywhere. Same rule as `ScrollViewport::reveal`.
 
-/// Gives focus to `id`: a no-op if it already holds it, or if it sits in a subtree that takes no input, though a subtree hidden when asked is judged again once its batch settles.
+/// Gives focus to `id`: a no-op if it already holds it, or if it cannot hold it now, being disabled or in a subtree that takes no input, though one disabled or hidden when asked is judged again once its batch settles.
 ///
 /// A [presented](register_presented) control never holds focus: asking for one moves its owner's cursor onto it instead, and leaves focus with the owner.
 pub fn request(id: FocusId) {
@@ -765,7 +769,12 @@ fn supersede_deferred() {
 }
 
 fn refuses(id: FocusId) -> bool {
-    node_of(id).is_some_and(|node| !crate::input_region::receives_input(node))
+    reactive_core::untrack(|| node_of(id).is_some_and(cannot_hold))
+}
+
+/// Whether the control on `node` cannot hold the keyboard now: it takes no input, itself or through a box around it, or it is disabled. Reactive in what disables it.
+fn cannot_hold(node: NodeId) -> bool {
+    !crate::input_region::receives_input(node) || disabled_at(node)
 }
 
 /// Whether `id` may hold focus: anything but a control another one drives, which Tab does not stop at either.
@@ -773,7 +782,7 @@ fn holds_focus(id: FocusId) -> bool {
     with_focus_ref(|s| s.entry(id).is_none_or(|e| e.stop.holds_focus()))
 }
 
-/// Whether the registered control `id` takes the keyboard itself when it is given it, as a field, a slider or a select does, disabled or not: no [presented](register_presented) control, which an owner's cursor or the control it is a part of drives. What tells a box around controls it did not build whether one of them keeps the keyboard of its own.
+/// Whether the registered control `id` is one that takes the keyboard itself, as a field, a slider or a select is, even while it is disabled: no [presented](register_presented) control, which an owner's cursor or the control it is a part of drives. What tells a box around controls it did not build whether one of them keeps the keyboard of its own.
 pub fn takes_focus(id: FocusId) -> bool {
     with_focus_ref(|s| s.entry(id).is_some_and(|e| e.stop.holds_focus()))
 }
@@ -939,6 +948,7 @@ fn drop_focus(id: FocusId) {
     }
 }
 
+/// Takes the keyboard from the control that holds it once the batch in which it [can hold it no more](cannot_hold) settles, so an owner that moves it on by then keeps it, and remembers where it was, so the next Tab goes on from there rather than from the top. A box around it [entered](mark_entered) takes the keyboard back, as it does when the control goes.
 fn guard_focus() {
     if with_focus_ref(|s| s.guard_installed) {
         return;
@@ -952,15 +962,27 @@ fn guard_focus() {
             if let Some(rect) = layout_reactive::layout_signal(node) {
                 rect.get();
             }
-            (!crate::input_region::receives_input(node)).then_some(id)
+            cannot_hold(node).then_some(id)
         });
         effect(move || {
             if let Some(id) = stranded.get() {
-                drop_focus(id);
+                reactive_core::after_settle(move || take_stranded(id));
             }
         });
     });
     with_focus(|s| s.guard_installed = true);
+}
+
+fn take_stranded(id: FocusId) {
+    if focused_signal().peek() != Some(id) || !refuses(id) {
+        return;
+    }
+    let around = node_of(id).and_then(taken_back_around);
+    set_focused(None);
+    with_focus(|s| s.stranded = Some(id));
+    if let Some(TakenBack::Entered(leave)) = around {
+        leave.run();
+    }
 }
 
 pub(crate) fn reach_changed() {
@@ -1004,9 +1026,10 @@ pub fn blur_from_pointer(x: f32, y: f32) {
     }
 }
 
-/// Clears focus entirely, whoever holds it, and withdraws any request still waiting on its batch.
+/// Clears focus entirely, whoever holds it, and withdraws any request still waiting on its batch. The next Tab starts from the top.
 pub fn clear() {
     supersede_deferred();
+    with_focus(|s| s.stranded = None);
     if focused_signal().peek().is_some() {
         set_focused(None);
     }
@@ -3111,7 +3134,7 @@ fn step(dir: isize) {
         Travel::Backward
     };
     let n = order.len() as isize;
-    let at = stepped_to(&order, current(), dir);
+    let at = stepped_to(&order, stepped_from(), dir);
     if !(0..n).contains(&at) && releases() {
         with_focus(|s| s.departed = Some(travel));
         clear();
@@ -3123,11 +3146,17 @@ fn step(dir: isize) {
     take_arriving(order[at.rem_euclid(n) as usize].id, false, Some(travel));
 }
 
+/// Where Tab goes on from: the control that holds the keyboard, or the one it was taken from as that could hold it no more.
+fn stepped_from() -> Option<FocusId> {
+    let focused = focused_signal().peek();
+    focused.or_else(|| with_focus_ref(|s| s.stranded))
+}
+
 fn stepped_to(order: &[TabStop], from: Option<FocusId>, dir: isize) -> isize {
     if let Some(i) = from.and_then(|c| order.iter().position(|stop| stop.id == c)) {
         return i as isize + dir;
     }
-    match from.and_then(|c| stops_before_given(order, c)) {
+    match from.and_then(|c| stops_before(order, c)) {
         Some(before) if dir > 0 => before as isize,
         Some(before) => before as isize - 1,
         None if dir > 0 => 0,
@@ -3135,17 +3164,17 @@ fn stepped_to(order: &[TabStop], from: Option<FocusId>, dir: isize) -> isize {
     }
 }
 
-/// How many of `order` read before `id`, when `id` is a [given](register_given) box laid out somewhere: where Tab from it goes on from.
-fn stops_before_given(order: &[TabStop], id: FocusId) -> Option<usize> {
-    let given = with_focus_ref(|s| {
-        let entry = s.entry(id).filter(|e| matches!(e.stop, Stop::Given))?;
+/// How many of `order` read before `id`, which is no stop now but stands somewhere: a [given](register_given) box, or a control that is disabled or hidden.
+fn stops_before(order: &[TabStop], id: FocusId) -> Option<usize> {
+    let absent = with_focus_ref(|s| {
+        let entry = s.entry(id)?;
         Some(TabStop {
             id,
             node: Some(entry.node?),
             role: entry.role.clone(),
         })
     })?;
-    let placed = in_document_order(order.iter().cloned().chain([given]).collect());
+    let placed = in_document_order(order.iter().cloned().chain([absent]).collect());
     placed.iter().position(|stop| stop.id == id)
 }
 
@@ -3206,7 +3235,8 @@ pub fn tab_leaves() -> TabLeaves {
         return TabLeaves::default();
     }
     let order = tab_order();
-    let leaves = |dir| !(0..order.len() as isize).contains(&stepped_to(&order, focused, dir));
+    let from = stepped_from();
+    let leaves = |dir| !(0..order.len() as isize).contains(&stepped_to(&order, from, dir));
     TabLeaves {
         forward: leaves(1),
         backward: leaves(-1),
@@ -3221,6 +3251,7 @@ pub(crate) fn take_departure() -> Option<Travel> {
 /// Focus arriving at the active surface from the tree around it, by the keyboard: to the first focusable, or the last when `backwards`, unless one holds it already. Answers whether one holds it now.
 pub fn arrive(backwards: bool) -> bool {
     if current().is_none() {
+        with_focus(|s| s.stranded = None);
         step_toward(backwards);
         take_departure();
     }
@@ -3356,3 +3387,7 @@ pub fn controls_state(id: FocusId) -> Option<FocusId> {
 #[cfg(test)]
 #[path = "focus.guard.test.rs"]
 mod guard_tests;
+
+#[cfg(test)]
+#[path = "focus.stranded.test.rs"]
+mod stranded_tests;

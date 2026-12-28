@@ -1143,7 +1143,7 @@ impl StyledContainer {
         self
     }
 
-    /// Marks the box unusable while `f` reads true: it stops taking the pointer, stops tracking hover and the pressed state, stops showing its [`cursor`](Self::cursor), and paints its [`disabled_style`](Self::disabled_style) ahead of every other state.
+    /// Marks the box unusable while `f` reads true: it stops taking the pointer, stops tracking hover and the pressed state, stops showing its [`cursor`](Self::cursor), lets go of the keyboard if a control in it holds it, and paints its [`disabled_style`](Self::disabled_style) ahead of every other state.
     ///
     /// Closed here rather than left to each widget because the web never asks anyone to write it: `disabled` is platform semantics that a selector and the hit-tester read for free, and a catalog that made every component re-implement it would get a different subset right in each one. The failure it prevents is small and immediate — a control the application has already disabled still lighting up under the pointer and still showing a hand cursor, which says "press me" about something that will do nothing.
     pub fn disabled(mut self, f: impl Fn() -> bool + 'static) -> Self {

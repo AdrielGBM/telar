@@ -49,13 +49,14 @@ element group
             element group
               element group
                 element group
-                  element button
-                    rect 531,371 24x24 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=10
-                    rect 533,373 20x20 border=1 border-color=#1c1f29ff radius=8
-                    element drawing
-                      matrix 1,0,0,1,537,377
-                        matrix 1,0,0,1,0,0
-                          path M7.5,9.5 L4.5,6.5 L7.5,3.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                  element group
+                    element button
+                      rect 531,371 24x24 fill=#ffffff0d border=1.5 border-color=#00000000 radius=10
+                      element drawing
+                        matrix 1,0,0,1,537,377
+                          matrix 1,0,0,1,0,0
+                            path M7.5,9.5 L4.5,6.5 L7.5,3.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                          end
                         end
                       end
                     end
@@ -64,11 +65,15 @@ element group
               end
               element group
                 element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,562,377
-                        matrix 1,0,0,1,0,0
-                          path M4.5,9.5 L7.5,6.5 L4.5,3.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                  element group
+                    element button
+                      rect 556,371 24x24 fill=#00000000 border=2 border-color=#ebedf5ff radius=10
+                      rect 558,373 20x20 border=1 border-color=#1c1f29ff radius=8
+                      element drawing
+                        matrix 1,0,0,1,562,377
+                          matrix 1,0,0,1,0,0
+                            path M4.5,9.5 L7.5,6.5 L4.5,3.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                          end
                         end
                       end
                     end
@@ -85,12 +90,12 @@ element group
   end
 end
 element group
-  matrix 1,0,0,1,516,401
-    rect 0,0 55x20 fill=#ebedf5ff radius=10
+  matrix 1,0,0,1,551,401
+    rect 0,0 35x20 fill=#ebedf5ff radius=10
     element group
       element group
         matrix 1,0,0,1,6,3
-          text 0,0 43x14.32 "Previous" size=10.41 family=sans-serif weight=400 color=#1c1f29ff line-height=1.38 lang=en
+          text 0,0 23x14.32 "Next" size=10.41 family=sans-serif weight=400 color=#1c1f29ff line-height=1.38 lang=en
         end
       end
     end
