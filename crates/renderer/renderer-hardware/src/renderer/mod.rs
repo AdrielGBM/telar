@@ -372,16 +372,18 @@ impl Attachment {
     ///
     /// Width and height are at least 1, since wgpu rejects empty scissors.
     fn scissor(self, rect: Rect, scale: f32) -> (u32, u32, u32, u32) {
+        // A clip already on whole pixels comes back from its own units a rounding error to either side of them.
+        const ROUNDING: f32 = 1.0 / 256.0;
         let Self {
             origin,
             width,
             height,
         } = self;
         let (left, top) = (rect.x - origin.x, rect.y - origin.y);
-        let x = ((left * scale).max(0.0).floor() as u32).min(width.saturating_sub(1));
-        let y = ((top * scale).max(0.0).floor() as u32).min(height.saturating_sub(1));
-        let right = (((left + rect.width) * scale).ceil() as u32).min(width);
-        let bottom = (((top + rect.height) * scale).ceil() as u32).min(height);
+        let x = ((left * scale + ROUNDING).max(0.0).floor() as u32).min(width.saturating_sub(1));
+        let y = ((top * scale + ROUNDING).max(0.0).floor() as u32).min(height.saturating_sub(1));
+        let right = (((left + rect.width) * scale - ROUNDING).ceil() as u32).min(width);
+        let bottom = (((top + rect.height) * scale - ROUNDING).ceil() as u32).min(height);
         let w = right.saturating_sub(x).max(1).min(width.saturating_sub(x));
         let h = bottom
             .saturating_sub(y)

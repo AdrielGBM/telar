@@ -34,7 +34,7 @@ pub use font_settings::{FontFeatures, FontTag, FontVariations};
 pub use gradient::{Gradient, GradientKind, GradientStop, GradientStops, ResolvedGradient};
 pub use inline_box::{InlineBox, OBJECT_REPLACEMENT, between_boxes, inline_boxes};
 pub use links::{SpanLink, link_at, links_among};
-pub use paint::{FillRule, LineCap, LineJoin, Paint, Shadow, Stroke};
+pub use paint::{FillRule, LineCap, LineJoin, MITER_LIMIT, Paint, Shadow, Stroke};
 pub use ruby::{RubyFit, RubyStyle, WORD_JOINER, ruby_inline};
 pub use shape::{
     Border, BorderKind, PathStyle, RectStyle, ShapeStyle, UnpaintedFrame, border_inner_shape,

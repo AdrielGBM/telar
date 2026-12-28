@@ -27,7 +27,7 @@ fn logical(scenario: &Scenario, scale: f32) -> (f32, f32) {
 fn a_primed_frame_scissors_each_shared_scenario_and_shifts_only_a_scroll() {
     let mut diff = FrameDiff::default();
     for scenario in dirty_scenarios::all() {
-        let change = diff.compare(&scenario.new, &scenario.old, visual_rect);
+        let change = diff.compare(&scenario.new, &scenario.old, None, visual_rect);
         let expected = match &scenario.plan {
             Plan::Damage(rects) => FramePlan {
                 prime: Prime::InPlace,
@@ -78,7 +78,7 @@ fn a_scroll_off_the_device_pixel_grid_is_repainted_in_place() {
     let Plan::Scroll { clip, .. } = scenario.plan else {
         unreachable!("found by its plan")
     };
-    let change = FrameDiff::default().compare(&scenario.new, &scenario.old, visual_rect);
+    let change = FrameDiff::default().compare(&scenario.new, &scenario.old, None, visual_rect);
 
     let fractional = plan_frame(&change, PRIMED, 1.25, logical(&scenario, 1.25));
     assert_eq!(fractional.prime, Prime::InPlace, "12.5 device pixels");
@@ -159,7 +159,7 @@ fn a_single_sample_target_scrolls_though_it_cannot_be_primed() {
 #[test]
 fn a_target_that_cannot_be_primed_never_shifts() {
     let scenario = ten_pixel_scroll();
-    let change = FrameDiff::default().compare(&scenario.new, &scenario.old, visual_rect);
+    let change = FrameDiff::default().compare(&scenario.new, &scenario.old, None, visual_rect);
     let transparent = Reuse {
         prime: false,
         scroll: false,
@@ -185,7 +185,7 @@ fn a_transparent_target_shifts_even_though_it_cannot_be_primed() {
     else {
         unreachable!("found by its plan")
     };
-    let change = FrameDiff::default().compare(&scenario.new, &scenario.old, visual_rect);
+    let change = FrameDiff::default().compare(&scenario.new, &scenario.old, None, visual_rect);
     let transparent = Reuse {
         prime: false,
         scroll: true,

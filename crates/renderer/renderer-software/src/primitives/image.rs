@@ -6,8 +6,8 @@ use geometry_core::Rect;
 use renderer_cache::Cache;
 use renderer_core::{ImageData, ImageFill, Raster};
 
-/// Composite cache key for shadow pixmaps: (width, height, spread, blur_radius, color_rgba8, radius_tl, radius_tr, radius_br, radius_bl). Bits are packed as `to_bits()` for floats so equality is byte-exact.
-pub(crate) type ShadowCacheKey = (u32, u32, u32, u32, u32, u32, u32, u32, u32);
+/// What a cached shadow looks like: the box casting it within its own pixmap, how far it blurs, its color and its corners, the floats by their bits.
+pub(crate) type ShadowCacheKey = ([u32; 4], u32, u32, [u32; 4]);
 
 pub(crate) type ShadowCache = Cache<ShadowCacheKey, tiny_skia::Pixmap>;
 

@@ -3,7 +3,7 @@ use std::ops::Range;
 
 use geometry_core::Rect;
 use renderer_core::culling::{PaintBounds, command_visual_rect};
-use renderer_core::{DrawCommand, DrawState, FontMetrics, transform_clip_rect};
+use renderer_core::{DrawCommand, DrawState, FontMetrics, Surface, transform_clip_rect};
 use rustc_hash::FxHasher;
 use tiny_skia::{Pixmap, PixmapMut, PixmapRef};
 
@@ -11,6 +11,15 @@ use tiny_skia::{Pixmap, PixmapMut, PixmapRef};
 compile_error!(
     "the present-buffer pixel conversion reads tiny_skia's RGBA bytes as little-endian words; big-endian targets are not supported"
 );
+
+/// The surface a frame is drawn on, its commands already in device pixels.
+pub(super) fn on_surface(width: u32, height: u32) -> Surface {
+    Surface {
+        width: width as f32,
+        height: height as f32,
+        scale: 1.0,
+    }
+}
 
 // `(x0, y0, x1, y1)`, the end exclusive.
 pub(super) type PixelBounds = (u32, u32, u32, u32);
@@ -96,6 +105,7 @@ pub(super) fn compute_layer_bounds(
 ) -> Vec<Option<LayerBounds>> {
     let mut boxes = vec![None; commands.len()];
     let mut state = DrawState::new();
+    state.reset(Some(on_surface(window_w, window_h)));
     let mut layers = PaintBounds::new();
     for (index, cmd) in commands.iter().enumerate() {
         match cmd {

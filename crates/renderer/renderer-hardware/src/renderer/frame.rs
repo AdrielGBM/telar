@@ -7,7 +7,7 @@ use super::shadow::{ShadowCacheKind, ShadowKind};
 use super::steps::{Boundary, LayerAccum, MaskSource, merge_batches};
 use crate::composite::{MaskParams, RoundedArea};
 use crate::primitives::layer::LayerTextures;
-use renderer_core::{BackdropBlur, LayerMask};
+use renderer_core::{BackdropBlur, LayerMask, Surface};
 
 // Built from the steps every frame; boxing `Boundary` would put a heap allocation on every layer boundary in the hot path.
 #[allow(clippy::large_enum_variant)]
@@ -386,7 +386,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
             return Ok(());
         }
 
-        self.draw_state.reset();
+        let surface = self.on_surface();
+        self.draw_state.reset(Some(surface));
 
         let interpret_start = renderer_core::perf::now_if_enabled();
         let plan = self.analyze_frame(commands, clear_color, frame_has_backdrop_blur);
@@ -566,20 +567,27 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             return FramePlan::FULL;
         }
         let font_metrics = &self.font_metrics;
-        let change = self
-            .frame_diff
-            .compare(commands, &self.prev_commands, |cmd, matrix| {
-                renderer_core::culling::command_visual_rect(cmd, matrix, font_metrics)
-            });
+        let surface = self.on_surface();
+        let change = self.frame_diff.compare(
+            commands,
+            &self.prev_commands,
+            Some(surface),
+            |cmd, matrix| renderer_core::culling::command_visual_rect(cmd, matrix, font_metrics),
+        );
         plan_frame(
             &change,
             reuse,
             self.scale_factor,
-            (
-                self.width as f32 / self.scale_factor,
-                self.height as f32 / self.scale_factor,
-            ),
+            (surface.width, surface.height),
         )
+    }
+
+    fn on_surface(&self) -> Surface {
+        Surface {
+            width: self.width as f32 / self.scale_factor,
+            height: self.height as f32 / self.scale_factor,
+            scale: self.scale_factor,
+        }
     }
 
     /// This frame's swapchain texture, or [`SurfaceUnavailable`](RendererError::SurfaceUnavailable) when the surface has none to give, one lost or outdated having been configured afresh for the next try.

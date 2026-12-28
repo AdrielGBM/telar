@@ -32,10 +32,10 @@ pub(crate) fn to_skia_stroke(stroke: &renderer_core::Stroke) -> tiny_skia::Strok
         width: stroke.width,
         line_cap: to_skia_line_cap(stroke.cap),
         line_join: to_skia_line_join(stroke.join),
+        miter_limit: renderer_core::MITER_LIMIT,
         dash: stroke
             .dash
             .and_then(|dash| tiny_skia::StrokeDash::new(dash.lengths().to_vec(), dash.offset())),
-        ..Default::default()
     }
 }
 

@@ -315,7 +315,8 @@ pub(crate) fn prepare_path(
                 .with_line_width(s.width)
                 .with_start_cap(line_cap)
                 .with_end_cap(line_cap)
-                .with_line_join(line_join);
+                .with_line_join(line_join)
+                .with_miter_limit(renderer_core::MITER_LIMIT);
             // lyon strokes solid lines only, so a dashed stroke tessellates the path already cut into its dashes.
             let dashed;
             let stroked = match s.dash {

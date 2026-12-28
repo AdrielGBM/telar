@@ -17,7 +17,7 @@ use super::SoftwareRenderer;
 use super::clip::{ClipMask, ClipShape};
 use super::pixels::{
     LayerBounds, apply_scroll_blit, clamp_to_pixels, compute_layer_bounds, cull_bounds,
-    fill_region, hash_commands_with_dimensions, show_through,
+    fill_region, hash_commands_with_dimensions, on_surface, show_through,
 };
 use super::present::FrameOp;
 
@@ -133,10 +133,11 @@ where
             return FrameAction::Present(FrameOp::NoChange);
         }
 
+        let surface = on_surface(self.width, self.height);
         let change = (!self.prev_commands.is_empty()).then(|| {
             let fm = &self.font_metrics;
             self.frame_diff
-                .compare(commands, &self.prev_commands, |c, m| {
+                .compare(commands, &self.prev_commands, Some(surface), |c, m| {
                     renderer_core::culling::command_visual_rect(c, m, fm)
                 })
         });
@@ -223,7 +224,8 @@ where
             apply_scroll_blit(&mut target, blit.clip, blit.delta_x, blit.delta_y);
         }
         self.clear(clear_color, damage.as_deref());
-        self.draw_state.reset();
+        self.draw_state
+            .reset(Some(on_surface(self.width, self.height)));
         self.clip_shapes.clear();
         self.layer_stack.clear();
         self.pending_mask = None;

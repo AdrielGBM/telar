@@ -45,13 +45,13 @@ const UNTOUCHED: [u8; 4] = [255, 0, 255, 255];
 const BACKGROUND: [u8; 4] = [10, 10, 10, 255];
 const SMALL: (u32, u32) = (640, 400);
 
-struct Drawn {
-    pixels: Vec<u8>,
-    frame_op: FrameOp,
+pub(super) struct Drawn {
+    pub(super) pixels: Vec<u8>,
+    pub(super) frame_op: FrameOp,
 }
 
 // With `poison`, every frame after the first starts from a color no frame draws, so the pixels still wearing it are the ones the renderer chose not to repaint.
-fn draw(size: (u32, u32), frames: &[&[DrawCommand]], poison: bool) -> Drawn {
+pub(super) fn draw(size: (u32, u32), frames: &[&[DrawCommand]], poison: bool) -> Drawn {
     let (width, height) = size;
     let mut renderer = SoftwareRenderer::<HeadlessWindow, HeadlessWindow>::new_headless(
         width,
@@ -118,7 +118,7 @@ fn regions_of(plan: &Plan) -> (Vec<Rect>, Vec<Rect>) {
 }
 
 fn diffed(old: &[DrawCommand], new: &[DrawCommand]) -> (Vec<Rect>, Vec<Rect>) {
-    let change = FrameDiff::default().compare(new, old, |cmd, matrix| {
+    let change = FrameDiff::default().compare(new, old, None, |cmd, matrix| {
         renderer_core::culling::command_visual_rect(cmd, matrix, &FontMetrics::default())
     });
     assert!(change.scroll.is_none(), "these frames do not scroll");
@@ -1267,4 +1267,110 @@ fn a_renderer_that_forgot_its_frames_holds_none_of_their_values_and_draws_the_ne
     );
     renderer.begin_frame(width, height, 1.0, 0).unwrap();
     assert!(matches!(renderer.render(&frame, None), Ok(FrameOp::Full)));
+}
+
+fn plain(rect: Rect) -> DrawCommand {
+    let style = Arc::new(RectStyle::filled(Color::WHITE, 0.0));
+    DrawCommand::Rect { rect, style }
+}
+
+fn clipped(clip: Rect, content: Vec<DrawCommand>) -> Vec<DrawCommand> {
+    let radius = BorderRadius::zero();
+    iter::once(DrawCommand::PushClip { rect: clip, radius })
+        .chain(content)
+        .chain([DrawCommand::PopClip])
+        .collect()
+}
+
+fn scrolled(clip: Rect, by: f32, content: DrawCommand) -> Vec<DrawCommand> {
+    let transform = geometry_core::Transform::translate(0.0, by);
+    let moved = vec![
+        DrawCommand::PushMatrix { transform },
+        content,
+        DrawCommand::PopMatrix,
+    ];
+    clipped(clip, moved)
+}
+
+#[track_caller]
+fn assert_draws_over_as_from_scratch(before: &[DrawCommand], after: &[DrawCommand]) {
+    let size = (40, 40);
+    let over = draw(size, &[before, after], false).pixels;
+    // On a thread of its own, since what the first one drew is cached for its thread.
+    let fresh = std::thread::scope(|scope| {
+        let drawn = scope.spawn(|| draw(size, &[after], false).pixels);
+        drawn.join().expect("the frame is drawn")
+    });
+    assert!(
+        over == fresh,
+        "drawn over the frame before it, a frame is not the one drawn from scratch"
+    );
+}
+
+#[test]
+fn content_scrolled_into_view_from_past_the_edge_of_the_surface_is_drawn() {
+    let view = Rect::new(0.0, 10.0, 40.0, 50.0);
+    let content = || plain(Rect::new(0.0, 40.0, 40.0, 20.0));
+    assert_draws_over_as_from_scratch(
+        &scrolled(view, 0.0, content()),
+        &scrolled(view, -10.0, content()),
+    );
+}
+
+#[test]
+fn content_scrolled_past_a_clip_ending_part_way_through_a_pixel_shows_as_drawn_from_scratch() {
+    let view = Rect::new(0.0, 10.0, 40.0, 13.25);
+    let content = || plain(Rect::new(0.0, 10.5, 40.0, 10.0));
+    assert_draws_over_as_from_scratch(
+        &scrolled(view, 0.0, content()),
+        &scrolled(view, 13.0, content()),
+    );
+}
+
+#[test]
+fn a_clip_with_no_area_shows_nothing_of_its_content() {
+    let nothing = clipped(
+        Rect::new(10.5, 10.5, 0.0, 0.0),
+        vec![plain(Rect::new(0.0, 0.0, 40.0, 40.0))],
+    );
+    assert_eq!(
+        pixel(&draw((40, 40), &[&nothing], false), 40, 10, 10),
+        BACKGROUND
+    );
+}
+
+#[test]
+fn a_shadow_looks_the_same_whatever_was_drawn_before_it() {
+    let shadowed = |x: f32, width: f32| {
+        let shadow = Shadow::new(0.0, 6.0, 0.0, Color::WHITE);
+        let style = RectStyle::filled(Color::BLACK, 0.0).with_shadow(shadow);
+        vec![boxed(x, 4.0, width, 10.0, style)]
+    };
+    assert_draws_over_as_from_scratch(&shadowed(4.0, 20.0), &shadowed(4.5, 19.25));
+}
+
+#[test]
+fn a_backdrop_blur_a_new_clip_hides_is_repainted_without_it() {
+    let beneath = plain(Rect::new(0.0, 0.0, 20.0, 40.0));
+    let blur = BackdropBlur {
+        area: Rect::new(10.0, 10.0, 20.0, 20.0),
+        radius: 8.0,
+    };
+    let blurred = vec![
+        open(2),
+        DrawCommand::PushLayer {
+            opacity: 1.0,
+            backdrop_blur: Some(blur),
+            blend: BlendMode::Normal,
+            mask: renderer_core::LayerMask::None,
+        },
+        DrawCommand::PopLayer,
+        DrawCommand::PopElement,
+    ];
+    let over_beneath = |content: Vec<DrawCommand>| {
+        let around = vec![beneath.clone(), open(1)];
+        [around, content, vec![DrawCommand::PopElement]].concat()
+    };
+    let hidden = clipped(Rect::default(), blurred.clone());
+    assert_draws_over_as_from_scratch(&over_beneath(blurred), &over_beneath(hidden));
 }

@@ -257,6 +257,14 @@ impl PathData {
         }
     }
 
+    /// Whether a stroke of the path has anywhere to join: two segments that meet, or a curve, which is stroked as many.
+    pub(crate) fn turns(&self) -> bool {
+        let drawn = |verb: &PathVerb| !matches!(verb, PathVerb::MoveTo(_));
+        let meet = |pair: &[PathVerb]| drawn(&pair[0]) && drawn(&pair[1]);
+        let curved = |verb| matches!(verb, &PathVerb::QuadTo { .. } | &PathVerb::CubicTo { .. });
+        self.verbs.windows(2).any(meet) || self.verbs.iter().any(curved)
+    }
+
     /// The box around every point the path visits or is bent towards, `None` when it has no geometry. A curve counts by its control points, so the box can be larger than the curve it holds.
     pub fn bounds(&self) -> Option<Rect> {
         *self.bounds_cache.get_or_init(|| {

@@ -66,7 +66,7 @@ fn visual_rect(cmd: &DrawCommand, matrix: Transform) -> Option<Rect> {
 }
 
 fn change(new: &[DrawCommand], old: &[DrawCommand]) -> FrameChange {
-    FrameDiff::default().compare(new, old, visual_rect)
+    FrameDiff::default().compare(new, old, None, visual_rect)
 }
 
 fn dirty(new: &[DrawCommand], old: &[DrawCommand]) -> DirtyRects {
@@ -272,12 +272,12 @@ fn one_frame_diff_compares_frame_after_frame_like_a_fresh_one() {
             (&scenario.old, &scenario.new),
             (&scenario.new, &scenario.new),
         ] {
-            let again = reused.compare(new, old, visual_rect);
+            let again = reused.compare(new, old, None, visual_rect);
             assert_same_change(&again, &change(new, old), scenario.name);
         }
         assert_planned(
             &scenario,
-            &reused.compare(&scenario.new, &scenario.old, visual_rect),
+            &reused.compare(&scenario.new, &scenario.old, None, visual_rect),
         );
     }
 }
@@ -317,7 +317,7 @@ fn an_animating_layer_in_a_4k_frame_never_dirties_more_than_its_bounds_and_blur(
     for step in 1..=30 {
         let t = step as f32 / 30.0;
         let next = frame(t, Some(max_blur * t));
-        let planned = diff.compare(&next, &previous, visual_rect).damage;
+        let planned = diff.compare(&next, &previous, None, visual_rect).damage;
         assert!(!planned.is_empty(), "frame {step} changed the layer");
         let damage = union(&planned);
         assert!(

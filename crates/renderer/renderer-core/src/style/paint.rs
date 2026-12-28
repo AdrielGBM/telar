@@ -71,6 +71,9 @@ pub enum LineCap {
     Square,
 }
 
+/// How many times its width a stroke's sharp corner may reach before it is cut off flat, as [`LineJoin::Miter`] draws it.
+pub const MITER_LIMIT: f32 = 4.0;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 /// How two stroke segments meet.
 pub enum LineJoin {

@@ -104,3 +104,34 @@ fn the_scale_of_a_matrix_is_what_it_makes_things() {
     state.pop_matrix();
     assert_eq!(state.cumulative_matrix.scale(), 2.0);
 }
+
+fn over(width: f32, height: f32, scale: f32) -> DrawState {
+    let mut state = DrawState::new();
+    state.reset(Some(Surface {
+        width,
+        height,
+        scale,
+    }));
+    state
+}
+
+#[test]
+fn a_clip_over_a_surface_shows_every_pixel_it_touches() {
+    let half = Rect::new(10.25, 4.0, 20.5, 8.25);
+    let shown = over(100.0, 100.0, 1.0).push_clip(half);
+    assert_eq!(shown, Rect::new(10.0, 4.0, 21.0, 9.0));
+    let denser = over(100.0, 100.0, 2.0).push_clip(half);
+    assert_eq!(denser, Rect::new(10.0, 4.0, 21.0, 8.5));
+}
+
+#[test]
+fn a_clip_past_the_edge_of_a_surface_ends_with_it() {
+    let shown = over(100.0, 60.0, 1.0).push_clip(Rect::new(-5.0, 40.0, 50.0, 80.0));
+    assert_eq!(shown, Rect::new(0.0, 40.0, 45.0, 20.0));
+}
+
+#[test]
+fn a_clip_off_a_surface_shows_nothing() {
+    let shown = over(100.0, 60.0, 1.0).push_clip(Rect::new(0.0, 70.0, 50.0, 10.0));
+    assert_eq!((shown.width, shown.height), (0.0, 0.0));
+}

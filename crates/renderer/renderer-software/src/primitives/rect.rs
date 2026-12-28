@@ -92,6 +92,21 @@ fn build_border_path(
     pb.finish()
 }
 
+/// `rect` out to quarters of a pixel, so shadows a hair apart share one cached blur and none reaches a pixel its own box would not.
+fn on_steps(rect: Rect) -> Rect {
+    const STEPS: f32 = 4.0;
+    let (x, y) = (
+        (rect.x * STEPS).floor() / STEPS,
+        (rect.y * STEPS).floor() / STEPS,
+    );
+    Rect::new(
+        x,
+        y,
+        ((rect.x + rect.width) * STEPS).ceil() / STEPS - x,
+        ((rect.y + rect.height) * STEPS).ceil() / STEPS - y,
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 fn draw_rect_shadow(
     pixmap: &mut tiny_skia::PixmapMut<'_>,
@@ -109,12 +124,12 @@ fn draw_rect_shadow(
 ) {
     let spread = shadow.spread;
 
-    let shadow_rect = Rect::new(
+    let shadow_rect = on_steps(Rect::new(
         rect.x + shadow.offset_x - spread,
         rect.y + shadow.offset_y - spread,
         rect.width + 2.0 * spread,
         rect.height + 2.0 * spread,
-    );
+    ));
 
     let padding = renderer_core::ShadowLayout::compute(
         shadow.blur_radius,
@@ -140,26 +155,32 @@ fn draw_rect_shadow(
         return;
     }
 
-    let q_blur = crate::primitives::quantize_blur(shadow.blur_radius);
-    let [cr, cg, cb, ca] = shadow.color.to_rgba8();
-    let color_rgba8 = u32::from_le_bytes([cr, cg, cb, ca]);
-    let cache_key: crate::primitives::image::ShadowCacheKey = (
-        rect.width.ceil() as u32,
-        rect.height.ceil() as u32,
-        shadow.spread.to_bits(),
-        q_blur.to_bits(),
-        color_rgba8,
-        radius.top_left.to_bits(),
-        radius.top_right.to_bits(),
-        radius.bottom_right.to_bits(),
-        radius.bottom_left.to_bits(),
-    );
-
     let local_rect = Rect::new(
         shadow_rect.x - tmp_x as f32,
         shadow_rect.y - tmp_y as f32,
         shadow_rect.width,
         shadow_rect.height,
+    );
+    let q_blur = crate::primitives::quantize_blur(shadow.blur_radius);
+    let [cr, cg, cb, ca] = shadow.color.to_rgba8();
+    let color_rgba8 = u32::from_le_bytes([cr, cg, cb, ca]);
+    let cache_key: crate::primitives::image::ShadowCacheKey = (
+        [
+            local_rect.x,
+            local_rect.y,
+            local_rect.width,
+            local_rect.height,
+        ]
+        .map(f32::to_bits),
+        q_blur.to_bits(),
+        color_rgba8,
+        [
+            shadow_radius.top_left,
+            shadow_radius.top_right,
+            shadow_radius.bottom_right,
+            shadow_radius.bottom_left,
+        ]
+        .map(f32::to_bits),
     );
 
     // The shadow shape depends only on Copy data, so the same closure body runs inline or on a worker thread.

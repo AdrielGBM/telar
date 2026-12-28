@@ -9,7 +9,8 @@ use smallvec::SmallVec;
 use crate::align::{Aligner, Step};
 use crate::culling::PaintBounds;
 use crate::{
-    DrawCommand, DrawState, GradientKind, Paint, blur_padding, blur_sigma, transform_clip_rect,
+    DrawCommand, DrawState, GradientKind, Paint, Surface, blur_padding, blur_sigma,
+    transform_clip_rect,
 };
 
 /// Inline capacity for the dirty-rect list. Beyond MAX_DIRTY_RECTS the cheapest-to-merge pairs are folded together instead.
@@ -247,8 +248,8 @@ struct Replay {
 }
 
 impl Replay {
-    fn reset(&mut self) {
-        self.state.reset();
+    fn reset(&mut self, surface: Option<Surface>) {
+        self.state.reset(surface);
         self.clips.clear();
         self.layers.clear();
         self.matrices = 0;
@@ -568,10 +569,17 @@ impl Walk<'_> {
             || new.as_ref().map(|visit| visit.matrix) != old.as_ref().map(|visit| visit.matrix);
         let new_closed = new.and_then(|visit| visit.closed);
         let old_closed = old.and_then(|visit| visit.closed);
+        let blurred = |closed: &Option<Closed>| closed.as_ref().and_then(Closed::backdrop);
+        let (new_blurred, old_blurred) = (blurred(&new_closed), blurred(&old_closed));
+        // A clip or a matrix around an unchanged backdrop blur moves what it covers.
+        let reblurred = [new_blurred, old_blurred]
+            .into_iter()
+            .filter(|_| new_blurred != old_blurred);
         if moved {
             self.damage.add(new_paint);
             self.damage.add(old_paint);
         }
+        reblurred.clone().for_each(|rect| self.damage.add(rect));
         self.damage.settle(&new_closed);
         self.damage.settle(&old_closed);
 
@@ -596,12 +604,13 @@ impl Walk<'_> {
                     self.outside.add(new_paint);
                     self.outside.add(old_paint);
                 }
+                reblurred.for_each(|rect| self.outside.add(rect));
                 self.outside.settle(&new_closed);
                 self.outside.settle(&old_closed);
                 self.displace(new_side, old_side);
                 self.displace(
-                    Painted::resampled(new_closed.as_ref().and_then(Closed::backdrop)),
-                    Painted::resampled(old_closed.as_ref().and_then(Closed::backdrop)),
+                    Painted::resampled(new_blurred),
+                    Painted::resampled(old_blurred),
                 );
             }
         }
@@ -656,11 +665,12 @@ pub struct FrameDiff {
 }
 
 impl FrameDiff {
-    /// Compares `new_cmds` against `old_cmds`, where `visual_rect` gives what a command paints under a matrix, `None` for one that paints nothing.
+    /// Compares `new_cmds` against `old_cmds`, where `visual_rect` gives what a command paints under a matrix, `None` for one that paints nothing. With the `surface` both are drawn on, what changed is told in the pixels it shows; without it, in the clips as they were pushed.
     pub fn compare(
         &mut self,
         new_cmds: &[DrawCommand],
         old_cmds: &[DrawCommand],
+        surface: Option<Surface>,
         visual_rect: impl Fn(&DrawCommand, Transform) -> Option<Rect>,
     ) -> FrameChange {
         let Self {
@@ -669,8 +679,8 @@ impl FrameDiff {
             old,
             before_scroll,
         } = self;
-        new.reset();
-        old.reset();
+        new.reset(surface);
+        old.reset(surface);
         before_scroll.clear();
         let mut walk = Walk {
             damage: Damage::default(),

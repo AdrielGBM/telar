@@ -60,7 +60,7 @@ pub use visitor::{
 /// The same diff the software presenter reports to the compositor, before it is rounded out to whole pixels, so a test can say "this change repaints only that box" of a tree it built without a window.
 pub fn damage(new: &[DrawCommand], old: &[DrawCommand]) -> Vec<Rect> {
     let metrics = FontMetrics::default();
-    let change = FrameDiff::default().compare(new, old, |command, matrix| {
+    let change = FrameDiff::default().compare(new, old, None, |command, matrix| {
         command_visual_rect(command, matrix, &metrics)
     });
     match change.scroll {

@@ -30,8 +30,35 @@ pub fn transform_clip_rect(m: Transform, r: Rect) -> Rect {
     }
 }
 
+/// What a frame is drawn on, in the units its commands are in, which are `scale` device pixels each.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Surface {
+    /// How wide it is.
+    pub width: f32,
+    /// How tall it is.
+    pub height: f32,
+    /// How many device pixels a unit takes.
+    pub scale: f32,
+}
+
+impl Surface {
+    /// The whole device pixels `rect` touches that are on the surface, `None` when there are none: a clip cuts by whole pixels, so this is what one shows.
+    pub fn pixels_under(self, rect: Rect) -> Option<Rect> {
+        if rect.width <= 0.0 || rect.height <= 0.0 {
+            return None;
+        }
+        let down = |at: f32| (at * self.scale).floor() / self.scale;
+        let up = |at: f32| (at * self.scale).ceil() / self.scale;
+        let (x, y) = (down(rect.x).max(0.0), down(rect.y).max(0.0));
+        let right = up(rect.x + rect.width).min(self.width);
+        let bottom = up(rect.y + rect.height).min(self.height);
+        (right > x && bottom > y).then(|| Rect::new(x, y, right - x, bottom - y))
+    }
+}
+
 /// Flat draw state tracking clips and transforms. Note: `PushLayer` and `PopLayer` commands are intentionally not tracked here; layers are managed outside this struct by the caller.
 pub struct DrawState {
+    surface: Option<Surface>,
     clip_stack: Vec<Rect>,
     transform_stack: Vec<Transform>,
     /// The product of every matrix pushed and not yet popped, identity when none is.
@@ -39,26 +66,31 @@ pub struct DrawState {
 }
 
 impl DrawState {
-    /// A state with no clip and an identity matrix.
+    /// A state with no clip and an identity matrix, over no surface: its clips are kept exactly as they are pushed.
     pub fn new() -> Self {
         Self {
+            surface: None,
             clip_stack: Vec::with_capacity(16),
             transform_stack: Vec::with_capacity(16),
             cumulative_matrix: Transform::IDENTITY,
         }
     }
 
-    /// Pushes `rect` as a clip, intersected with whatever is already clipping, and returns the effective scissor.
+    /// Pushes `rect` as a clip, intersected with whatever is already clipping, and returns the effective scissor: over a surface, the whole pixels of it the clip shows.
     ///
     /// A child clip that does *not* meet its parent clips away to nothing, and that case is worth spelling out because getting it wrong is invisible in every test that does not scroll: `intersect` answers `None` for two rects that do not overlap, and falling back to `rect` there hands the child its **own** box as the scissor — outside everything that contains it. A widget that emits a clip of its own (an image does, for a `Cover` overflow or a corner radius) therefore escaped the scroll area it lived in the moment it scrolled out of view: it went on being drawn at its true position, outside the panel, sliding as the content scrolled, and only looked right once its own box fell back inside the viewport. Nothing *without* a clip of its own could show the bug, which is why the text and boxes beside it in the same list were always clipped correctly.
     #[inline]
     pub fn push_clip(&mut self, rect: Rect) -> Rect {
         // At the parent's origin rather than the child's: an empty clip has no position worth keeping, and a backend that cannot express one — wgpu rejects an empty scissor, so it rounds up to 1×1 — then draws that pixel somewhere it was already allowed to, instead of leaving a stray dot outside the panel.
+        let shown = match self.surface {
+            Some(surface) => surface.pixels_under(rect),
+            None => Some(rect),
+        };
         let effective = match self.clip_stack.last() {
-            Some(&current) => current
-                .intersect(rect)
+            Some(&current) => shown
+                .and_then(|rect| current.intersect(rect))
                 .unwrap_or_else(|| Rect::new(current.x, current.y, 0.0, 0.0)),
-            None => rect,
+            None => shown.unwrap_or_default(),
         };
         self.clip_stack.push(effective);
         effective
@@ -100,8 +132,9 @@ impl DrawState {
         (p.x, p.y)
     }
 
-    /// Drops every clip and matrix, back to the state of a new frame.
-    pub fn reset(&mut self) {
+    /// Drops every clip and matrix, back to the state of a new frame, drawn over `surface`.
+    pub fn reset(&mut self, surface: Option<Surface>) {
+        self.surface = surface;
         self.clip_stack.clear();
         self.transform_stack.clear();
         self.cumulative_matrix = Transform::IDENTITY;

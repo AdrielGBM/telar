@@ -41,7 +41,7 @@ pub use culling::{FontMetrics, extend_bounds};
 pub use debug_settings::{DebugFlag, DebugSettings};
 #[doc(hidden)]
 pub use dirty::ScrollBlit;
-pub use draw_state::{DrawState, for_each_with_matrix, transform_clip_rect};
+pub use draw_state::{DrawState, Surface, for_each_with_matrix, transform_clip_rect};
 pub use element::{
     Annotation, Autofill, Characters, ConsumedKeys, CurrentKind, Destination, EdgeFade, Editing,
     Element, ElementId, FixedAt, Focusable, ForcedColors, HeadingLevel, LayerMark, LetterCase,
@@ -67,7 +67,7 @@ pub use style::{
     Border, BorderKind, CasedText, Clamp, Dash, Declared, DecorationLength, DecorationMetric,
     DecorationStyle, FillRule, FitWidth, FontFamily, FontFeatures, FontFit, FontStyle, FontTag,
     FontVariations, Gradient, GradientKind, GradientStop, GradientStops, InlineBox, LineCap,
-    LineHeight, LineJoin, OBJECT_REPLACEMENT, Paint, PathStyle, Raster, RectStyle,
+    LineHeight, LineJoin, MITER_LIMIT, OBJECT_REPLACEMENT, Paint, PathStyle, Raster, RectStyle,
     ResolvedGradient, RubyFit, RubyStyle, Scale, Segment, Shadow, ShapeStyle, Span, SpanLink,
     Stroke, TextAlign, TextCase, TextDecoration, TextLength, TextShadow, TextStyle, TextWrap,
     UnpaintedFrame, WAVY_UNDERLINE_DEPTH, WORD_JOINER, between_boxes, border_inner_shape,

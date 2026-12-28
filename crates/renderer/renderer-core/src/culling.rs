@@ -3,7 +3,10 @@
 use geometry_core::{Rect, Transform};
 
 use crate::transform_clip_rect;
-use crate::{DecorationStyle, DrawCommand, Span, TextStyle, WAVY_UNDERLINE_DEPTH};
+use crate::{
+    DecorationStyle, DrawCommand, LineCap, LineJoin, MITER_LIMIT, Shadow, Span, Stroke, TextStyle,
+    WAVY_UNDERLINE_DEPTH,
+};
 
 /// Font ascender/line-height metrics expressed as ratios relative to `font_size`. Default values are conservative approximations that hold for most common fonts.
 #[derive(Clone, Copy)]
@@ -57,76 +60,102 @@ pub fn expand_for_shadow(
     rect.union(shifted)
 }
 
+/// `line` grown by how far `stroke` reaches past it: half its width, and at a sharp corner or a squared end as far as that sticks out. `turns` says whether the line has corners.
+fn stroked(line: Rect, stroke: &Stroke, turns: bool) -> Rect {
+    let corner = match stroke.join {
+        LineJoin::Miter if turns => MITER_LIMIT,
+        _ => 1.0,
+    };
+    let end = match stroke.cap {
+        LineCap::Square => std::f32::consts::SQRT_2,
+        LineCap::Butt | LineCap::Round => 1.0,
+    };
+    outset(line, stroke.width / 2.0 * corner.max(end))
+}
+
+fn outset(rect: Rect, by: f32) -> Rect {
+    Rect::new(
+        rect.x - by,
+        rect.y - by,
+        rect.width + by * 2.0,
+        rect.height + by * 2.0,
+    )
+}
+
+/// `painted`, where a line `stroke` wide was painted under `matrix`: one no wider than a pixel is drawn over the two it falls between, so it reaches past its own width into either.
+fn straddled(painted: Rect, stroke: &Stroke, matrix: Transform) -> Rect {
+    match stroke.width * matrix.scale() <= 1.0 {
+        true => outset(painted, 1.0),
+        false => painted,
+    }
+}
+
+/// `rect` out to whole pixels, which is how what is drawn ahead of time, the glyphs of a text or a blurred shadow, is laid down before any transform.
+fn whole_pixels(rect: Rect) -> Rect {
+    let (x, y) = (rect.x.floor(), rect.y.floor());
+    Rect::new(
+        x,
+        y,
+        rect.x.ceil() + rect.width.ceil() - x,
+        rect.y.ceil() + rect.height.ceil() - y,
+    )
+}
+
 /// What a command paints, in window space, or `None` for one that paints nothing.
 pub fn command_visual_rect(
     cmd: &DrawCommand,
     matrix: Transform,
     font_metrics: &FontMetrics,
 ) -> Option<Rect> {
+    let shadowed = |rect: Rect, shadow: Option<Shadow>| match shadow {
+        Some(s) => whole_pixels(expand_for_shadow(
+            rect,
+            s.blur_radius,
+            s.spread,
+            s.offset_x,
+            s.offset_y,
+        )),
+        None => rect,
+    };
     match cmd {
         DrawCommand::Rect { rect, style } => {
-            let r = transform_clip_rect(matrix, *rect);
-            let shadow = style.shadow;
-            Some(match shadow {
-                Some(s) => expand_for_shadow(r, s.blur_radius, s.spread, s.offset_x, s.offset_y),
-                None => r,
-            })
+            Some(transform_clip_rect(matrix, shadowed(*rect, style.shadow)))
         }
         DrawCommand::Text {
             rect, style, spans, ..
         } => {
-            // Glyphs can extend outside rect: ascenders above rect.y and the line height may exceed rect.height. Expand the visual rect to cover the real glyph extent so that dirty-rect computation and culling never under-estimate the painted area.
-            let font_size = style.font_size;
-            let shadow = style.text_shadow.cast();
-            let line_h = font_size * font_metrics.line_height_factor;
-            let ascender_overshoot = font_size * font_metrics.ascender_ratio;
+            let ascender_overshoot = style.font_size * font_metrics.ascender_ratio;
             let extra_bottom =
-                (line_h - rect.height).max(0.0) + underline_overshoot(style, spans.as_deref());
-            let r = transform_clip_rect(
-                matrix,
-                Rect::new(
-                    rect.x,
-                    rect.y - ascender_overshoot,
-                    rect.width,
-                    rect.height + ascender_overshoot + extra_bottom,
-                ),
-            );
-            Some(match shadow {
-                Some(s) => expand_for_shadow(r, s.blur_radius, s.spread, s.offset_x, s.offset_y),
-                None => r,
-            })
+                last_line_overshoot(rect.height, style, spans.as_deref(), font_metrics)
+                    + underline_overshoot(style, spans.as_deref());
+            let inked = whole_pixels(Rect::new(
+                rect.x,
+                rect.y - ascender_overshoot,
+                rect.width,
+                rect.height + ascender_overshoot + extra_bottom,
+            ));
+            let shadow = style.text_shadow.cast();
+            Some(transform_clip_rect(matrix, shadowed(inked, shadow)))
         }
         DrawCommand::Image { rect, .. } => Some(transform_clip_rect(matrix, *rect)),
         DrawCommand::Line { p1, p2, style } => {
-            let half_w = style.width / 2.0;
-            let m1 = matrix.apply(*p1);
-            let m2 = matrix.apply(*p2);
-            let x = m1.x.min(m2.x) - half_w;
-            let y = m1.y.min(m2.y) - half_w;
-            let right = m1.x.max(m2.x) + half_w;
-            let bottom = m1.y.max(m2.y) + half_w;
-            Some(Rect::new(x, y, right - x, bottom - y))
+            let ends = Rect::new(
+                p1.x.min(p2.x),
+                p1.y.min(p2.y),
+                (p2.x - p1.x).abs(),
+                (p2.y - p1.y).abs(),
+            );
+            let painted = transform_clip_rect(matrix, stroked(ends, style, false));
+            Some(straddled(painted, style, matrix))
         }
         DrawCommand::Path { data, style } => {
             let base = data.bounds()?;
-            let r = transform_clip_rect(matrix, base);
-            // A stroke straddles the path, reaching half its width past the geometry on every side. Left out, the damage rect is short by that half and a moving stroke's outer edge is never repainted, leaving a trail.
-            let r = match style.stroke {
-                Some(stroke) => {
-                    let half = stroke.width / 2.0;
-                    Rect::new(
-                        r.x - half,
-                        r.y - half,
-                        r.width + half * 2.0,
-                        r.height + half * 2.0,
-                    )
-                }
-                None => r,
+            let Some(stroke) = style.stroke else {
+                return Some(transform_clip_rect(matrix, shadowed(base, style.shadow)));
             };
-            Some(match style.shadow {
-                Some(s) => expand_for_shadow(r, s.blur_radius, s.spread, s.offset_x, s.offset_y),
-                None => r,
-            })
+            let outline = stroked(base, &stroke, data.turns());
+            let painted = transform_clip_rect(matrix, shadowed(outline, style.shadow));
+            Some(straddled(painted, &stroke, matrix))
         }
         DrawCommand::PushClip { .. }
         | DrawCommand::PopClip
@@ -194,6 +223,35 @@ impl<T> Default for PaintBounds<T> {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// How far past the bottom of a box `height` tall the last line of a text may reach: a line that starts inside the box is drawn whole, and one that starts below it is not drawn.
+fn last_line_overshoot(
+    height: f32,
+    style: &TextStyle,
+    spans: Option<&[Span]>,
+    font_metrics: &FontMetrics,
+) -> f32 {
+    let natural = font_metrics.line_height_factor;
+    let line = |style: &TextStyle| {
+        style.font_size
+            * style
+                .line_height
+                .factor()
+                .map_or(natural, |own| own.max(natural))
+    };
+    let Some(spans) = spans else {
+        let line = line(style);
+        // A box as tall as its lines comes a rounding error away from a whole number of them.
+        let lines = (height / line.max(f32::MIN_POSITIVE) - 0.01)
+            .ceil()
+            .max(1.0);
+        return (lines * line - height).max(0.0);
+    };
+    let sizes = spans
+        .iter()
+        .map(|span| line(&span.over.over(style, geometry_core::Size::ZERO)));
+    sizes.fold(line(style), f32::max)
 }
 
 /// How far below the text's own box an underline may reach: as far as its offset and thickness would take it were the last baseline on the box's bottom edge, a bound the real line never exceeds.
