@@ -1547,3 +1547,7 @@ mod centering_tests;
 #[cfg(test)]
 #[path = "context.direction.test.rs"]
 mod direction_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "context.model.test.rs"]
+mod model_tests;

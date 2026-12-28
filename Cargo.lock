@@ -6480,6 +6480,7 @@ dependencies = [
  "telar-i18n-core",
  "telar-layout-core",
  "telar-reactive-core",
+ "telar-test-generated",
  "tracing",
 ]
 
