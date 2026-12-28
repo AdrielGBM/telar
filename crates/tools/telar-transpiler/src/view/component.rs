@@ -791,7 +791,11 @@ fn settle_handed(
             _ => node,
         })
         .collect();
-    (settled.map(|conditions| conditions.join(" || ")), nodes)
+    let settled = settled.map(|conditions| match conditions.as_slice() {
+        [condition] => condition.clone(),
+        several => format!("({})", several.join(") || (")),
+    });
+    (settled, nodes)
 }
 
 /// The condition a child of a call says with `handed:`, where it starts in the source and the line of the element saying it.
@@ -803,13 +807,9 @@ struct HandedWhile {
 }
 
 impl HandedWhile {
-    /// The condition as an operand of the call, its own text mapped back to the source.
+    /// The condition as the call reads it, its own text mapped back to the source.
     fn marked(&self) -> String {
-        format!(
-            "({}{})",
-            expr_marker(self.start, self.text.len()),
-            self.text
-        )
+        format!("{}{}", expr_marker(self.start, self.text.len()), self.text)
     }
 }
 

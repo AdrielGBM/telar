@@ -3651,7 +3651,10 @@ fn a_slot_is_handed_where_any_of_its_children_is() {
         ))
     };
     let alone = of("    text \"a\" slot:\"end\" handed:clears\n");
-    assert!(alone.contains("markup_if(("), "{alone}");
+    assert!(
+        alone.contains("markup_if(") && !alone.contains("markup_if(("),
+        "rustc calls parentheses round a whole argument unneeded:\n{alone}"
+    );
     assert!(!alone.contains("MarkupFlow::branch"), "{alone}");
     assert!(!alone.contains("compile_error!"), "{alone}");
 
