@@ -386,7 +386,7 @@ entering it hears its name and whether it is invalid, then what describes it: th
 (the catalog's "Required.", in the reader's locale), its description and its error. A group is not filled in
 itself and no one of its members is required on its own, so required is no state of the group: a document has
 no `aria-required` for a `group`, and every target says it the same way, in the description. Its members are
-read inside it. Unlike a named plain box, its name never replaces the words it holds. A member wrapped in a `field` of its own is described by that field.
+read inside it. Unlike a named plain box, its name never replaces the words it holds. While it is `disabled` so is every control in it, a `button` included, but for a `button` that is a link, which goes where it goes. A member wrapped in a `field` of its own is described by that field.
 
 | Target | A field group |
 | --- | --- |

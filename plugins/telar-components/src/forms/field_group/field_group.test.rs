@@ -4,9 +4,9 @@ use telar::{
 };
 
 use crate::{
-    CheckboxProps, FieldGroupProps, LabelColumn, LabelPlacement, RadioGroupProps, RadioProps,
-    SwitchProps, ToggleGroupProps, ToggleItemProps, checkbox, field_group, radio, radio_group,
-    switch, toggle_group, toggle_item,
+    ButtonProps, CheckboxProps, FieldGroupProps, LabelColumn, LabelPlacement, RadioGroupProps,
+    RadioProps, SwitchProps, ToggleGroupProps, ToggleItemProps, button, checkbox, field_group,
+    radio, radio_group, switch, toggle_group, toggle_item,
 };
 
 fn group_of(props: FieldGroupProps, labels: &'static [&'static str]) -> ComponentList {
@@ -63,6 +63,44 @@ fn a_disabled_group_disables_and_mutes_every_member_while_it_holds() {
     disabled.set(false);
     assert_eq!(enabled(Role::CheckBox), [true, true]);
     assert_ne!(ink_of(&tree, "Rulers"), telar::use_theme_tokens().muted());
+}
+
+#[test]
+fn a_disabled_group_disables_its_buttons_and_leaves_its_links() {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let disabled = signal(true);
+    let members = Children::new(|| {
+        [
+            ButtonProps::props().label("Reset").build(),
+            ButtonProps::props()
+                .label("Read more")
+                .to(crate::test_support::docs())
+                .build(),
+        ]
+        .into_iter()
+        .map(button)
+        .collect()
+    });
+    let item = field_group(
+        FieldGroupProps::props()
+            .label("Export")
+            .disabled(Reactive::of(move || disabled.get()))
+            .children(members)
+            .build(),
+    )
+    .unwrap();
+    telar::testing::lay_out(item.layout_node(), 400.0, 200.0);
+    let tree = ComponentList::new(item);
+    assert_eq!(enabled(Role::Button), [false]);
+    let link = telar::inspect::snapshot(&tree.commands())
+        .into_iter()
+        .find(|node| node.name == "Read more")
+        .and_then(|node| node.id)
+        .expect("the link is a control");
+    assert!(!focus::is_disabled(link.id));
+    disabled.set(false);
+    assert_eq!(enabled(Role::Button), [true]);
 }
 
 /// A group inside a member of a disabled group is disabled with it.

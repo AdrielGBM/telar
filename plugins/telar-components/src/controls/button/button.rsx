@@ -4,6 +4,7 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::layout::framed::framed::{FramedContext, corner_in};
 use crate::look::ToneLook;
 use crate::overlays::tooltip::tooltip::side_beside_items;
+use crate::shared::field_member::FieldMember;
 use crate::shared::trigger::TriggerMember;
 use crate::shared::{
     self, IconContent, IconContentProps, Mark, MarkBeside, MarkProps, icon_content, mark,
@@ -90,7 +91,7 @@ pub struct Props {
     /// Makes the button submit the [`form`](crate::form) around it on a press, once `on_press` has run: the form's `on_submit` runs while nothing in it is wrong. Outside a form it submits nothing. Cannot be set with `selected`, `on_toggle` or `to`: a submit has no on/off state and goes nowhere of its own.
     #[props(default, excludes(selected, on_toggle, to))]
     pub submit: bool,
-    /// Whether the button is unavailable. While true it takes no pointer, key or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
+    /// Whether the button is unavailable. While true, or while a [`field_group`](crate::field_group) it is in is disabled unless it goes somewhere (`to`), it takes no pointer, key or assistive press, is skipped by Tab, is announced as disabled, and draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
     /// Runs when the button is pressed, unless it is loading, handed the [`Press`]: whether a `to` then opens in place or beside.
@@ -112,7 +113,11 @@ let opener = TriggerMember::find();
 let leading = TriggerMember::slot(&props.leading);
 let trailing = TriggerMember::slot(&props.trailing);
 opener.claim(held);
-let unavailable = opener.disabled(props.disabled.clone());
+let own = match props.to.is_some() {
+    true => props.disabled.clone(),
+    false => Reactive::of(FieldMember::find().disabled(props.disabled.clone())),
+};
+let unavailable = opener.disabled(own);
 let part = PartMember::find();
 let reach = part.reached_by(held, {
     let unavailable = unavailable.clone();
