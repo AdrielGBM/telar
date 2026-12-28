@@ -146,6 +146,7 @@ fn peeking(node: NodeId) -> Vec<(&'static str, bool)> {
             "peek_high_contrast_override",
             read(crate::peek_high_contrast_override),
         ),
+        ("peek_command_keys", read(crate::peek_command_keys)),
         ("peek_key_press", read(crate::peek_key_press)),
         ("peek_pointer_hover", read(crate::peek_pointer_hover)),
         ("peek_app_attention", read(crate::peek_app_attention)),

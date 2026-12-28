@@ -258,7 +258,7 @@ impl Rows {
     }
 
     /// What a step's line keeps besides the keys its group walks with: Enter and Space, which pick it, and Escape while a step is picked, which goes back to live.
-    fn kept_keys(&self) -> ConsumedKeys {
+    fn consumed_keys(&self) -> ConsumedKeys {
         let back = match self.interactions.picked().is_some() {
             true => ConsumedKeys::ESCAPE,
             false => ConsumedKeys::EMPTY,
@@ -356,7 +356,7 @@ fn line(
             false => interactions.pick(Some(index)),
         })
         .on_key(move |key: &Key| keys.on_key(key))
-        .consumes_keys(move || kept.kept_keys());
+        .consumes_keys(move || kept.consumed_keys());
     held.set(line.focus_id());
     Ok(box_item(line))
 }

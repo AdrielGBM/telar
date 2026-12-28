@@ -105,14 +105,14 @@ impl ReportsSurface for Field {
         self.focused
     }
 
-    fn kept_keys(&self) -> ConsumedKeys {
+    fn consumed_keys(&self) -> ConsumedKeys {
         match self.focused {
             true => ConsumedKeys::ENTER,
             false => ConsumedKeys::EMPTY,
         }
     }
 
-    fn shortcut_keys(&self) -> ConsumedKeys {
+    fn command_keys(&self) -> ConsumedKeys {
         match self.focused {
             true => ConsumedKeys::character('k').chord(crate::ChordModifiers::CTRL),
             false => ConsumedKeys::EMPTY,
@@ -157,11 +157,11 @@ fn every_answer_crosses_as_what_the_surface_said() {
         assert!(asks(|holds| (SERVED.holds_focus)(surface, holds)));
         assert!(asks(|typing| (SERVED.text_entry_focused)(surface, typing)));
         assert_eq!(
-            reads::<ConsumedKeys>(|keys| (SERVED.kept_keys)(surface, keys)),
+            reads::<ConsumedKeys>(|keys| (SERVED.consumed_keys)(surface, keys)),
             ConsumedKeys::ENTER
         );
         assert_eq!(
-            reads::<ConsumedKeys>(|keys| (SERVED.shortcut_keys)(surface, keys)),
+            reads::<ConsumedKeys>(|keys| (SERVED.command_keys)(surface, keys)),
             ConsumedKeys::character('k').chord(crate::ChordModifiers::CTRL)
         );
         assert_eq!(
@@ -227,7 +227,7 @@ fn the_report_is_hashed_entry_by_entry_with_what_each_takes() {
         SURFACE_REPORT_LAYOUT
             .fields
             .iter()
-            .any(|(field, _)| *field == "kept_keys: fn(Handle, *mut LentBytes<ConsumedKeys>, )"),
+            .any(|(field, _)| *field == "consumed_keys: fn(Handle, *mut LentBytes<ConsumedKeys>, )"),
         "each entry is hashed with the signature it is declared with"
     );
 }

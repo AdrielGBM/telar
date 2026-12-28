@@ -5,7 +5,10 @@ use crate::overlays::toast::toast_keyboard::ToastKeyboard;
 use crate::shared;
 use crate::shared::scrim::Clear;
 use crate::strings;
-use telar::{AlignItems, ConsumedKeys, ControlSize, JustifyContent, Key, NodeId, Side};
+use telar::{
+    AlignItems, CommandScope, Commands, ControlSize, JustifyContent, NodeId, Side,
+    commands_from,
+};
 
 /// A toaster's own tokens, which an application's theme supplies through a `#[theme(extension)]` field. Each notice is drawn as a [`notice`](crate::notice) is, from [`NoticeTokens`](crate::NoticeTokens).
 ///
@@ -80,7 +83,7 @@ impl ToastPlacement {
 ///
 /// Each notice is drawn as a [`notice`](crate::notice) is: a card holding its tone's mark on a tile washed in its tone where its tone has one, a stripe along its start edge for the accent or a color of the caller's, or a spinner in the ink of its text while it is [loading](crate::Toast::loading), then its title and message, the control its [action](crate::ToastEnd::Action) builds, and a button that dismisses it. That button shows while the pointer is over the notice, a finger pressed in it or the keyboard is inside it, and always where the pointer cannot hover, its room kept while it is hidden, and a reader and Tab reach it at all times. A notice swiped to either side goes over it.
 ///
-/// F8, pressed anywhere on the surface while a notice shows, brings the keyboard to the newest one, and back to where it was when it is on one already. As the notice the keyboard is on goes, the keyboard moves on to the one after it, or to the one before, and back to where it was before it came to the stack once none is left; a notice put away with a press gives it back at once.
+/// F8, pressed anywhere on the surface while a notice shows and no modal is up, brings the keyboard to the newest one, and back to where it was when it is on one already. As the notice the keyboard is on goes, the keyboard moves on to the one after it, or to the one before, and back to where it was before it came to the stack once none is left; a notice put away with a press gives it back at once.
 ///
 /// Mount one per surface. A notice on a clock puts itself away when its time is up, and the pointer resting on the stack, a finger pressed in it, the keyboard on one of its buttons or a modal layer up holds every clock until it leaves, and so does an application nobody can see until somebody can. The newest notice always shows at once: past [`max_visible`](Self::max_visible), the oldest shown steps out of view without being dismissed, its clock stopped, and comes back in its place once there is room again.
 ///
@@ -109,6 +112,14 @@ pub struct Props {
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
+/// What the keyboard asks of the notices from anywhere on the surface.
+#[derive(Clone, Copy, PartialEq, Commands)]
+#[commands(name = "toaster")]
+enum StackCommand {
+    #[command(label = strings::text(strings::NOTIFICATIONS), keys("F8"))]
+    Reach,
+}
+
 let size = props.size;
 let placement = props.placement;
 let max_visible = props.max_visible as usize;
@@ -124,9 +135,18 @@ let in_view = move || {
     ids
 };
 let keyboard = ToastKeyboard::new(in_view);
-let reach = {
+let reaches = {
     let keyboard = keyboard.clone();
-    move |key: &Key| keyboard.key(key, queue.ids(true).first().copied())
+    commands_from(
+        CommandScope::Surface,
+        move || match queue.is_empty() {
+            true => Vec::new(),
+            false => vec![StackCommand::Reach],
+        },
+        move |StackCommand::Reach: StackCommand| {
+            keyboard.toggle(queue.ids(true).first().copied())
+        },
+    )
 };
 let tokens = memo(ToastTokens::current);
 let stack: RwSignal<Option<NodeId>> = signal(None);
@@ -144,8 +164,8 @@ let name = {
 [view]
 layer align:(placement.across()) justify:(placement.along())
         pad_top:($pad.top) pad_bottom:($pad.bottom) pad_start:($pad.start) pad_end:($pad.end)
-    col role:status a11y_label:(name()) on_any_key:(Some(reach.clone()))
-            shortcut_keys:(if queue.is_empty() { ConsumedKeys::EMPTY } else { ConsumedKeys::function_key(8) }) track_engaged:engaged track_node_id:stack
+    col role:status a11y_label:(name()) commands:reaches
+            track_engaged:engaged track_node_id:stack
             width:(width()) max_width:100% gap:(shared::gap_md(size))
         for id in $posted key *id
             toast_card id:(id.peek()) queue:queue hold:hold keyboard:(keyboard.clone()) toaster:toaster max_visible:max_visible size:size style:props.style

@@ -185,11 +185,11 @@ impl crate::guest::ReportsSurface for u32 {
         false
     }
 
-    fn kept_keys(&self) -> crate::ConsumedKeys {
+    fn consumed_keys(&self) -> crate::ConsumedKeys {
         crate::ConsumedKeys::EMPTY
     }
 
-    fn shortcut_keys(&self) -> crate::ConsumedKeys {
+    fn command_keys(&self) -> crate::ConsumedKeys {
         crate::ConsumedKeys::EMPTY
     }
 

@@ -55,7 +55,7 @@ pub use accessibility::{
 pub use app_context::{AppContext, RedrawWaker};
 pub use app_id::{AppId, AppIdError};
 pub use asset_base::{asset_base, asset_url, set_asset_base};
-pub use consumed_keys::KeptKeys;
+pub use consumed_keys::SurfaceConsumedKeys;
 pub use destination::{
     DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, FollowedBy, IntoDestination, LinkOpening,
     RouteAddress, Uri, UriError, UriSchemes, absolute_address_of, address_of, external, in_locale,

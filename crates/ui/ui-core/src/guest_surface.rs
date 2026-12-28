@@ -123,13 +123,15 @@ impl<E: Entries<Upper = UpperTable>> ForeignSurface for GuestSurface<E> {
         })
     }
 
-    fn kept_keys(&self) -> ConsumedKeys {
-        self.read(|entries, surface, keys| unsafe { (entries.report().kept_keys)(surface, keys) })
+    fn consumed_keys(&self) -> ConsumedKeys {
+        self.read(|entries, surface, keys| unsafe {
+            (entries.report().consumed_keys)(surface, keys)
+        })
     }
 
-    fn shortcut_keys(&self) -> ConsumedKeys {
+    fn command_keys(&self) -> ConsumedKeys {
         self.read(|entries, surface, keys| unsafe {
-            (entries.report().shortcut_keys)(surface, keys)
+            (entries.report().command_keys)(surface, keys)
         })
     }
 

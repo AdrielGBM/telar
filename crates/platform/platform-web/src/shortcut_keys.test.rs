@@ -5,8 +5,8 @@
 use std::cell::RefCell;
 
 use platform_core::{
-    ChordModifiers, ConsumedKeys, Delivery, Event, EventHandler, KeptKeys, ModifiersState,
-    Platform, Window, WindowConfig,
+    ChordModifiers, ConsumedKeys, Delivery, Event, EventHandler, ModifiersState, Platform,
+    SurfaceConsumedKeys, Window, WindowConfig,
 };
 use telar_platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use wasm_bindgen::JsCast;
@@ -114,8 +114,8 @@ fn a_chord_the_app_s_shortcuts_answer_is_kept_wherever_focus_is_and_the_focused_
         !prevented(&button, "ArrowLeft", "ArrowLeft", ALT),
         "before the app says it answers Alt+←, it goes back through the history"
     );
-    window.set_kept_keys(KeptKeys {
-        shortcuts: ConsumedKeys::ARROW_LEFT.chord(ChordModifiers::ALT)
+    window.set_consumed_keys(SurfaceConsumedKeys {
+        commands: ConsumedKeys::ARROW_LEFT.chord(ChordModifiers::ALT)
             | ConsumedKeys::character('k').chord(ChordModifiers::CTRL)
             | ConsumedKeys::character('1').chord(ChordModifiers::ALT)
             | ConsumedKeys::character('/'),
@@ -158,7 +158,7 @@ fn a_chord_the_app_s_shortcuts_answer_is_kept_wherever_focus_is_and_the_focused_
     assert!(prevented(&host, "/", "Slash", NONE));
     assert!(!prevented(&host, "ArrowRight", "ArrowRight", ALT));
 
-    window.set_kept_keys(KeptKeys::default());
+    window.set_consumed_keys(SurfaceConsumedKeys::default());
     assert!(
         !prevented(&button, "ArrowLeft", "ArrowLeft", ALT),
         "once no shortcut answers it, Alt+← is the page's again"

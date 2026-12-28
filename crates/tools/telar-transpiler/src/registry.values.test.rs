@@ -44,7 +44,6 @@ fn beside(tag: &str, key: &str) -> String {
         }
         ("box" | "row" | "col" | "grid", "announces") => &[("role", "status")],
         ("box" | "row" | "col" | "grid", "reached_by") => &[("role", "option")],
-        ("box" | "row" | "col" | "grid", "shortcut_keys") => &[("on_any_key", "answer")],
         ("box" | "row" | "col" | "grid", "press_away") => &[("on_press_away", "close")],
         ("scroll", "snap_every") => &[("snap_x", "start")],
         ("box" | "row" | "col" | "grid", key) if key.starts_with("stroke_width") => {

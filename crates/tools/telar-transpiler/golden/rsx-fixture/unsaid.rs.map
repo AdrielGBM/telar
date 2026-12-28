@@ -81,5 +81,5 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 616..622	1578	`|_| ()`
-670..679	1602	`|_| false`
-574..604	2100	`None::<telar::i18n::LocaleTag>`
+668..695	1595	`None::<telar::CommandTable>`
+574..604	2060	`None::<telar::i18n::LocaleTag>`

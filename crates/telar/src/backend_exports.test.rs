@@ -107,7 +107,10 @@ fn everything_the_traits_of_a_platform_name_can_be_named_outside() {
         .filter(|name| name.starts_with(char::is_uppercase) && known.contains(*name))
         .map(str::to_owned)
         .collect();
-    assert!(named.contains("KeptKeys"), "the signatures were read");
+    assert!(
+        named.contains("SurfaceConsumedKeys"),
+        "the signatures were read"
+    );
     let missing: Vec<_> = named.difference(&offered()).cloned().collect();
     assert!(missing.is_empty(), "named and not offered: {missing:?}");
 }

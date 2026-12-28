@@ -1436,19 +1436,20 @@ fn a_field_s_text_follows_the_size_it_draws_at() {
     assert_eq!((text.get().em, text.get().line), (12.0, 24.0));
 }
 
-/// A field answers the clipboard chords with the primary modifier alone held and keeps no other chord of their letters, so Mod+Shift+V, Mod+Alt+C and the like reach the app's shortcut tables while the field has the caret, under either convention.
+/// A field answers the clipboard chords with the primary modifier alone held and keeps no other chord of their letters, so Mod+Shift+V, Mod+Alt+C and the like reach the app's commands while the field has the caret, under either convention.
 #[test]
 fn a_clipboard_letter_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts() {
     use crate::layout_item::box_item;
     use crate::styled_container::StyledContainer;
+    use crate::test_support::{Ran, bound};
+    use crate::{CommandScope, CommandTable};
     use platform_core::KeyboardConvention;
     for convention in [KeyboardConvention::Mac, KeyboardConvention::Pc] {
         platform_core::set_keyboard_convention(convention);
         reset_layout_runtime();
         focus::clear();
         let value = signal("uno dos".to_string());
-        let heard: Rc<RefCell<Vec<Key>>> = Rc::default();
-        let log = Rc::clone(&heard);
+        let ran = Ran::default();
         let ((mut tree, field_focus), _built) = OwnedBuild::run(|| {
             let field = Input::new(
                 value,
@@ -1464,17 +1465,20 @@ fn a_clipboard_letter_with_more_than_the_primary_modifier_reaches_the_app_s_shor
                 vec![box_item(field)],
             )
             .unwrap()
-            .on_any_key(move |key: &Key| {
-                log.borrow_mut().push(key.clone());
-                true
-            });
+            .commands(
+                ["Mod+A", "Mod+Shift+V", "Mod+Alt+C", "Mod+Shift+A"]
+                    .map(|keys| CommandTable::from(bound(CommandScope::Surface, keys, keys, &ran))),
+            );
             compute_layout(
                 root.layout_node(),
                 AvailableSpace::Definite(200.0),
                 AvailableSpace::Definite(100.0),
             )
             .unwrap();
-            (ui_tree::ComponentList::new(root), field_focus)
+            (
+                ui_tree::ComponentList::new(crate::WindowRoot::new(box_item(root))),
+                field_focus,
+            )
         });
         focus::request(field_focus);
         let primary = convention.primary();
@@ -1484,16 +1488,17 @@ fn a_clipboard_letter_with_more_than_the_primary_modifier_reaches_the_app_s_shor
 
         tree.on_event(&press('a', primary));
         assert!(
-            heard.borrow().is_empty(),
+            ran.borrow().is_empty(),
             "{convention:?}: the primary modifier alone with A selects all in the field"
         );
-        for (letter, more) in [
+        for (letter, more, shortcut) in [
             (
                 'v',
                 ModifiersState {
                     is_shift: true,
                     ..primary
                 },
+                "Mod+Shift+V",
             ),
             (
                 'c',
@@ -1501,6 +1506,7 @@ fn a_clipboard_letter_with_more_than_the_primary_modifier_reaches_the_app_s_shor
                     is_alt: true,
                     ..primary
                 },
+                "Mod+Alt+C",
             ),
             (
                 'a',
@@ -1508,13 +1514,14 @@ fn a_clipboard_letter_with_more_than_the_primary_modifier_reaches_the_app_s_shor
                     is_shift: true,
                     ..primary
                 },
+                "Mod+Shift+A",
             ),
         ] {
-            heard.borrow_mut().clear();
+            ran.borrow_mut().clear();
             tree.on_event(&press(letter, more));
             assert_eq!(
-                *heard.borrow(),
-                [Key::Char(letter)],
+                *ran.borrow(),
+                [shortcut],
                 "{convention:?}: {letter} with {more:?} is the app's shortcut"
             );
         }

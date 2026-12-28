@@ -79,8 +79,3 @@ fn a_character_or_a_function_key_is_spelled_as_the_set_of_it() {
         assert_eq!(key_expression(unknown), None, "{unknown}");
     }
 }
-
-#[test]
-fn the_shortcut_table_s_keys_are_offered_on_a_box() {
-    assert!(attr_spec("box", "shortcut_keys").is_some());
-}

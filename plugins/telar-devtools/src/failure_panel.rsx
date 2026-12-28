@@ -1,8 +1,8 @@
 [logic]
 use telar::backend::{BuildError, NoteKind, SourceSpot};
 use telar::{
-    Announcement, AtDisposal, ConsumedKeys, Key, NamedKey, Pace, Reactive, Tone,
-    copy_to_clipboard,
+    Announcement, AtDisposal, CommandScope, CommandTable, Commands, Pace, Reactive, Tone,
+    commands, copy_to_clipboard,
 };
 use telar_components::{
     ButtonProps, CodeNote, CodeViewProps, CopyTokens, LineMark, button, code_view,
@@ -59,12 +59,12 @@ fn note_kind(kind: NoteKind) -> String {
     })
 }
 
-/// What the panel answers wherever focus is: Escape, which folds it away, while it can be folded.
-fn folding_keys(foldable: bool) -> ConsumedKeys {
-    match foldable {
-        true => ConsumedKeys::ESCAPE,
-        false => ConsumedKeys::EMPTY,
-    }
+/// What the panel answers wherever focus is, while it can be folded.
+#[derive(Clone, Copy, PartialEq, Commands)]
+#[commands(name = "failure_panel")]
+enum PanelCommand {
+    #[command(label = strings::text(FOLD), keys("Escape"))]
+    Fold,
 }
 
 let at = signal(0usize);
@@ -100,20 +100,19 @@ let copy = {
         turn_back.call(());
     }
 };
-let fold = props.on_fold.clone();
-let foldable = fold.is_some();
-let on_key = move |key: &Key| match &fold {
-    Some(fold) if *key == Key::Named(NamedKey::Escape) => {
-        fold.run();
-        true
-    }
-    _ => false,
-};
+let foldable = props.on_fold.is_some();
+let folds: Option<CommandTable> = props.on_fold.clone().map(|fold| {
+    commands(
+        CommandScope::Surface,
+        move |PanelCommand::Fold: PanelCommand| fold.run(),
+    )
+    .into()
+});
 let open = props.on_open_source.clone();
 
 [view]
 col shrink:1 min_height:0
-    col theme:(workbench_theme()) role:dialog a11y_label:$props.title on_any_key:(move |key: &Key| on_key(key)) shortcut_keys:(folding_keys(foldable)) shrink:1 min_height:0 input_opaque
+    col theme:(workbench_theme()) role:dialog a11y_label:$props.title commands:folds shrink:1 min_height:0 input_opaque
             gap:WORKBENCH_GRID pad_y:EDGE fill:(use_workbench_tokens().panel_background)
             stroke:(use_workbench_tokens().border_subtle) stroke_width:$theme.border_width radius:$theme.radius_surface
         row align:center gap:WORKBENCH_GRID pad_x:EDGE

@@ -3,9 +3,9 @@ use telar::backend::{AppRuntime, LocalApp};
 use telar::preview::{Layout, PreviewContext};
 use telar::testing::{Scoped, key_with, mount, press, release, route, texts};
 use telar::{
-    AccessNode, App, ColorScheme, ComponentList, Container, Event, Input, Key, KeyPress,
-    KeyboardConvention, LayoutStyle, Lines, ModifiersState, NamedKey, Role, SizeDimension, Text,
-    box_item, reset_layout_runtime,
+    AccessNode, App, ColorScheme, CommandScope, ComponentList, ConsumedKeys, Container, Event,
+    Input, Key, KeyPress, KeyboardConvention, LayoutStyle, Lines, ModifiersState, NamedKey, Role,
+    SizeDimension, StyledContainer, Text, box_item, commands, reset_layout_runtime,
 };
 use telar_components::{ReorderableProps, reorderable};
 
@@ -660,7 +660,7 @@ fn every_action_has_a_chord_that_runs_it() {
         ..telar::SurfaceConventions::default()
     });
     for action in Action::all() {
-        for chord in action.bindings() {
+        for chord in chords_of(action) {
             assert_eq!(
                 action_for(chord.key().clone(), chord.modifiers(KeyboardConvention::Pc)),
                 Some(action),
@@ -672,19 +672,52 @@ fn every_action_has_a_chord_that_runs_it() {
 
 /// The action a press of `key` with `modifiers` held runs, as the keyboard reports it with no unmodified key.
 fn action_for(key: Key, modifiers: ModifiersState) -> Option<Action> {
-    telar::backend::observe_keyboard(&Event::KeyPressed(
-        KeyPress::typed(key).with_modifiers(modifiers),
-    ));
-    pressed_action()
+    action_on(KeyPress::typed(key).with_modifiers(modifiers))
 }
 
 fn chord_action(key: char, unmodified: Option<char>, modifiers: ModifiersState) -> Option<Action> {
-    telar::backend::observe_keyboard(&Event::KeyPressed(
+    action_on(
         KeyPress::typed(Key::Char(key))
             .with_modifiers(modifiers)
             .with_unmodified(unmodified.map(Key::Char)),
-    ));
-    pressed_action()
+    )
+}
+
+/// The action `press` runs in a window every action is bound on, on a PC.
+fn action_on(press: KeyPress) -> Option<Action> {
+    reset_layout_runtime();
+    focus::clear();
+    telar::backend::set_surface_conventions(telar::SurfaceConventions {
+        keyboard: KeyboardConvention::Pc,
+        ..telar::SurfaceConventions::default()
+    });
+    let ran = Rc::new(Cell::new(None));
+    let sink = Rc::clone(&ran);
+    let mut tree = mount(
+        || {
+            let window = StyledContainer::new(
+                LayoutStyle::new(),
+                |_| telar::RectStyle::default(),
+                Vec::new(),
+            )
+            .expect("a box");
+            box_item(
+                window.commands(commands(CommandScope::Surface, move |action| {
+                    sink.set(Some(action))
+                })),
+            )
+        },
+        10,
+        10,
+    );
+    route(&mut tree, &Event::KeyPressed(press));
+    ran.get()
+}
+
+/// The shortcuts of `action`, those shown nowhere among them.
+fn chords_of(action: Action) -> Vec<telar::Chord> {
+    let keys = action.keys().into_iter().chain(action.unlisted_keys());
+    keys.filter_map(|keys| keys.chord().cloned()).collect()
 }
 
 /// Option+T types `†` on macOS, so the chord has to be matched on the key the press makes with no modifier.
@@ -739,10 +772,10 @@ fn a_shortcut_that_changes_the_preview_announces_it_through_the_canvas_title() {
 #[test]
 fn every_chord_the_keymap_answers_is_kept_from_the_host() {
     let workshop = Workshop::open(entries());
-    let kept = workshop.runtime.kept_keys().shortcuts;
+    let kept = workshop.runtime.consumed_keys().commands;
     let convention = telar::keyboard_convention();
     for action in Action::all() {
-        for chord in action.bindings() {
+        for chord in chords_of(action) {
             assert!(
                 kept.contains(chord.consumed_keys(convention)),
                 "{action:?} on {}",
@@ -771,20 +804,23 @@ fn the_host_keeps_no_chord_while_the_keymap_stands_aside() {
     let mut workshop = Workshop::open(entries());
     workshop.type_text("?");
     assert_eq!(
-        workshop.runtime.kept_keys().shortcuts,
+        workshop.runtime.consumed_keys().commands,
         ConsumedKeys::character('?'),
         "while the shortcuts overlay is open only `?` runs"
     );
     workshop.type_text("?");
     workshop.type_text("/");
     assert!(workshop.dialogs().len() == 1, "the command menu is open");
-    assert_eq!(workshop.runtime.kept_keys().shortcuts, ConsumedKeys::EMPTY);
+    assert_eq!(
+        workshop.runtime.consumed_keys().commands,
+        ConsumedKeys::EMPTY
+    );
     workshop.key(NamedKey::Escape);
-    assert!(!workshop.runtime.kept_keys().shortcuts.is_empty());
+    assert!(!workshop.runtime.consumed_keys().commands.is_empty());
     workshop.state().focus_search();
     settle(&workshop.tree);
     assert_eq!(
-        workshop.runtime.kept_keys().shortcuts,
+        workshop.runtime.consumed_keys().commands,
         ConsumedKeys::EMPTY,
         "a field in the chrome has the caret"
     );

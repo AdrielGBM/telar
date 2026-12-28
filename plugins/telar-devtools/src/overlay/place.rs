@@ -296,7 +296,7 @@ impl Place {
     }
 
     /// The chords the badge keeps while it has focus: those that press it, and Alt with an arrow, which steps it.
-    pub(crate) fn kept_keys() -> ConsumedKeys {
+    pub(crate) fn consumed_keys() -> ConsumedKeys {
         ConsumedKeys::ACTIVATION.with(ConsumedKeys::ARROWS.chord(ChordModifiers::ALT))
     }
 

@@ -773,8 +773,8 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "where the links followed on each of the app's own surfaces go, which whatever makes a surface states for it",
     ),
     (
-        "crates/ui/ui-core/src/shortcut_keys.rs",
-        "TABLES",
+        "crates/ui/ui-core/src/commands.rs",
+        "BINDINGS",
         "the app's own per-surface shortcut tables, which a host reads through the surface report",
     ),
     (

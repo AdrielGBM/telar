@@ -92,11 +92,11 @@ const ONLY_WITH_FOCUS: &[(&str, &str)] = &[
     ),
     (
         "on_key",
-        "hears keys only while the box holds focus, and nothing lets this one hold it: write `on_any_key:` to hear every key, or give the box a role a person operates, `to:`, `on_focus:`, `focus_style`, or `consumes_keys:` or `takes_focus` beside a role that only describes it",
+        "hears keys only while the box holds focus, and nothing lets this one hold it: bind them to commands with `commands:` to answer them wherever focus is, or give the box a role a person operates, `to:`, `on_focus:`, `focus_style`, or `consumes_keys:` or `takes_focus` beside a role that only describes it",
     ),
     (
         "consumes_keys",
-        "names the keys the box keeps while it holds focus, and nothing lets this one hold it: name those of an `on_any_key:` table in `shortcut_keys:`, or give the box a `role:`, `to:`, `on_focus:` or `focus_style`",
+        "names the keys the box keeps while it holds focus, and nothing lets this one hold it: a table of `commands:` keeps its own by itself, so give the box a `role:`, `to:`, `on_focus:` or `focus_style`",
     ),
 ];
 
@@ -759,15 +759,12 @@ impl ViewGen<'_> {
         let on_pointer_move = self.event_call(el, "on_pointer_move");
         let on_press_within = self.event_call(el, "on_press_within");
         let on_press_away = self.press_away_call(el, &mut errors);
-        let on_any_key = self.hook_call(el, "on_any_key");
-        let shortcut_keys = keys_call(self, el, "shortcut_keys", &mut errors);
-        if on_any_key.is_empty() && !shortcut_keys.is_empty() {
-            errors.push(
-                "`shortcut_keys:` names what a shortcut table answers, so it needs the `on_any_key:` that answers them".to_string(),
-            );
-        }
-        // Declared with the table it describes, so wherever a box keeps its table it keeps the declaration too.
-        let on_any_key = format!("{on_any_key}{shortcut_keys}");
+        let commands = el
+            .attributes
+            .iter()
+            .find(|attr| attr.key == "commands")
+            .map(|attr| format!(".commands({})", self.forwarded_handler(attr)))
+            .unwrap_or_default();
         let on_key = self.hook_call(el, "on_key");
         let on_double_press = self.event_call(el, "on_double_press");
         let on_press_start = self.event_call(el, "on_press_start");
@@ -801,7 +798,7 @@ impl ViewGen<'_> {
         let on_long_press = self.event_call(el, "on_long_press");
         let on_non_primary_press = self.event_call(el, "on_non_primary_press");
         let on_context_menu = self.event_call(el, "on_context_menu");
-        let consumes_keys = keys_call(self, el, "consumes_keys", &mut errors);
+        let consumes_keys = keys_call(self, el, &mut errors);
         let anchored = self.reading_call(
             el,
             "anchored",
@@ -837,7 +834,7 @@ impl ViewGen<'_> {
             "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}"
         );
         let chained_after_press = format!(
-            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_press_start}{on_press_within}{on_press_away}{on_leave}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_within}{drag_transaction}{drag_item}{on_scroll}{on_focus}{on_long_press}{on_non_primary_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
+            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{commands}{on_key}{on_double_press}{on_press_start}{on_press_within}{on_press_away}{on_leave}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_within}{drag_transaction}{drag_item}{on_scroll}{on_focus}{on_long_press}{on_non_primary_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
         );
         let styling = format!(
             "{chained_before_press}{chained_after_press}{roving}{walks}{to}{valued}{stepped}{help}{current}"
@@ -917,13 +914,13 @@ impl ViewGen<'_> {
                             None => "__built.stop(__role)".to_string(),
                         };
                         let kept = format!(
-                            "{anchored}{keyboard_cursor}{frames_focus_of}{disabled}{on_any_key}{on_focus}{engagement}{input}{inert}{consumes_keys}{loading}{presence}"
+                            "{anchored}{keyboard_cursor}{frames_focus_of}{disabled}{commands}{on_focus}{engagement}{input}{inert}{consumes_keys}{loading}{presence}"
                         );
                         let styled_kept = [
                             &anchored,
                             &keyboard_cursor,
                             &disabled,
-                            &on_any_key,
+                            &commands,
                             &on_focus,
                             &engagement,
                             &input,
@@ -1675,15 +1672,10 @@ fn split_outside_delimiters(value: &str) -> Vec<(usize, &str)> {
     tokens
 }
 
-/// `.consumes_keys(..)` for a box that names the keys it keeps while focused or a field the keys its hook answers on top of its own, or `.shortcut_keys(..)` for one whose shortcut table names the keys it answers, as `attribute` says: a list of names checked here, so a misspelled key is a compile error rather than a key silently handed back to the page, or a `$`-reading expression re-read every render.
-pub(super) fn keys_call(
-    generator: &ViewGen,
-    el: &Element,
-    attribute: &str,
-    errors: &mut Vec<String>,
-) -> String {
+/// `.consumes_keys(..)` for a box that names the keys it keeps while focused or a field the keys its hook answers on top of its own: a list of names checked here, so a misspelled key is a compile error rather than a key silently handed back to the page, or a `$`-reading expression re-read every render.
+pub(super) fn keys_call(generator: &ViewGen, el: &Element, errors: &mut Vec<String>) -> String {
     let theme = generator.theme_access;
-    let Some(attr) = el.attributes.iter().find(|a| a.key == attribute) else {
+    let Some(attr) = el.attributes.iter().find(|a| a.key == "consumes_keys") else {
         return String::new();
     };
     let raw = attr.value.text().trim();
@@ -1700,7 +1692,7 @@ pub(super) fn keys_call(
     if !names {
         let read = substitute_reads(value, theme);
         return format!(
-            ".{attribute}({})",
+            ".consumes_keys({})",
             generator.owning(&[value], &format!("move || {read}"))
         );
     }
@@ -1722,7 +1714,7 @@ pub(super) fn keys_call(
                     .map(|(name, _)| *name)
                     .collect();
                 errors.push(format!(
-                    "`{attribute}` does not know the key `{name}`; expected one of: {}, a letter, a digit as `digit1`, a function key as `f5`, punctuation by its word (`slash`, `equals`, `plus`), or one held after modifiers joined by `+` ({})",
+                    "`consumes_keys` does not know the key `{name}`; expected one of: {}, a letter, a digit as `digit1`, a function key as `f5`, punctuation by its word (`slash`, `equals`, `plus`), or one held after modifiers joined by `+` ({})",
                     known.join(", "),
                     modifiers.join(", ")
                 ));
@@ -1732,7 +1724,7 @@ pub(super) fn keys_call(
     if constants.is_empty() {
         constants.push("::telar::ConsumedKeys::EMPTY".to_string());
     }
-    format!(".{attribute}(|| {})", constants.join(" | "))
+    format!(".consumes_keys(|| {})", constants.join(" | "))
 }
 
 const ORIGIN_KEYWORDS: &[(&str, &str)] = &[("start", "0.0"), ("center", "0.5"), ("end", "1.0")];

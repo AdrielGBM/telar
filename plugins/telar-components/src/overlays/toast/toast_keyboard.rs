@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use telar::focus::{self, Remembered};
-use telar::{Key, NamedKey, NodeId, RwSignal, effect, memo, on_cleanup, untrack};
+use telar::{NodeId, RwSignal, effect, memo, on_cleanup, untrack};
 
 use crate::overlays::toast::toast::ToastId;
 
@@ -58,16 +58,13 @@ impl ToastKeyboard {
         on_cleanup(move || stack.cards.borrow_mut().retain(|(held, _)| *held != id));
     }
 
-    /// Takes the keyboard to the notice `newest` on F8, and back to where it was when it is in the stack already; answers whether it moved.
-    pub(crate) fn key(&self, key: &Key, newest: Option<ToastId>) -> bool {
-        let modifiers = telar::modifiers();
-        if !matches!(key, Key::Named(NamedKey::F8)) || !modifiers.is_plain() || modifiers.is_shift {
-            return false;
-        }
-        match self.stack.held.get() {
-            Some(_) => self.stack.give_back(),
-            None => newest.is_some_and(|newest| self.stack.enter(newest)),
-        }
+    /// Takes the keyboard to the notice `newest`, or back to where it was when it is in the stack already.
+    pub(crate) fn toggle(&self, newest: Option<ToastId>) {
+        match (self.stack.held.get(), newest) {
+            (Some(_), _) => self.stack.give_back(),
+            (None, Some(newest)) => self.stack.enter(newest),
+            (None, None) => false,
+        };
     }
 }
 

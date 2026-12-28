@@ -1000,10 +1000,23 @@ fn a_hint_fades_the_ink_of_the_region_its_list_stands_in() {
     assert_eq!(ink, declared.with_alpha(shared::QUIET_ALPHA));
 }
 
-/// A list choosing several chooses every row on A with the primary modifier alone held and keeps no other chord of A, so Mod+Shift+A and Mod+Alt+A reach the app's shortcut tables while the list holds focus, under either convention.
+/// A list choosing several chooses every row on A with the primary modifier alone held and keeps no other chord of A, so Mod+Shift+A and Mod+Alt+A reach the app's commands while the list holds focus, under either convention.
 #[test]
 fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list() {
-    use telar::{Key, KeyboardConvention, LayoutStyle, ModifiersState, RectStyle, StyledContainer};
+    use telar::{
+        CommandScope, Commands, Key, KeyboardConvention, LayoutStyle, ModifiersState, RectStyle,
+        StyledContainer, commands,
+    };
+    #[derive(Clone, Copy, Debug, PartialEq, Commands)]
+    #[commands(name = "app")]
+    enum App {
+        #[command(label = "The list's own", keys("Mod+A"))]
+        Alone,
+        #[command(label = "With Shift", keys("Mod+Shift+A"))]
+        WithShift,
+        #[command(label = "With Alt", keys("Mod+Alt+A"))]
+        WithAlt,
+    }
     for convention in [KeyboardConvention::Mac, KeyboardConvention::Pc] {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
@@ -1012,7 +1025,7 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
             ..telar::SurfaceConventions::default()
         });
         let chosen = signal(Vec::<String>::new());
-        let heard: Rc<RefCell<Vec<Key>>> = Rc::default();
+        let heard: Rc<RefCell<Vec<App>>> = Rc::default();
         let log = Rc::clone(&heard);
         let mut tree = telar::testing::scoped(|| {
             let built = list(
@@ -1029,12 +1042,11 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
                 vec![telar::box_item(built)],
             )
             .expect("the app's box builds")
-            .on_any_key(move |key: &Key| {
-                log.borrow_mut().push(key.clone());
-                true
-            });
+            .commands(commands(CommandScope::Surface, move |command: App| {
+                log.borrow_mut().push(command)
+            }));
             lay_out(app.layout_node(), 240.0, 300.0);
-            ComponentList::new(app)
+            ComponentList::new(WindowRoot::new(telar::box_item(app)))
         });
         let settle = |tree: &ComponentList| {
             for _ in 0..8 {
@@ -1051,21 +1063,27 @@ fn a_with_more_than_the_primary_modifier_reaches_the_app_s_shortcuts_from_a_list
         settle(&tree);
         let primary = convention.primary();
 
-        for more in [
-            ModifiersState {
-                is_shift: true,
-                ..primary
-            },
-            ModifiersState {
-                is_alt: true,
-                ..primary
-            },
+        for (more, command) in [
+            (
+                ModifiersState {
+                    is_shift: true,
+                    ..primary
+                },
+                App::WithShift,
+            ),
+            (
+                ModifiersState {
+                    is_alt: true,
+                    ..primary
+                },
+                App::WithAlt,
+            ),
         ] {
             heard.borrow_mut().clear();
             route(&mut tree, &key_with(Key::Char('a'), more));
             assert_eq!(
                 *heard.borrow(),
-                [Key::Char('a')],
+                [command],
                 "{convention:?}: A with {more:?} is the app's shortcut"
             );
             assert!(

@@ -135,9 +135,9 @@ pub trait AppRuntime: 'static {
         ui_core::focus::tab_leaves()
     }
 
-    /// The keys and chords the application keeps from its host now, its focused control's and its shortcut tables', read against the registries this application's widgets live in. See [`ui_core::kept_keys`].
-    fn kept_keys(&self) -> platform_core::KeptKeys {
-        ui_core::kept_keys()
+    /// The keys and chords the application keeps from its host now, its focused control's and its shortcut tables', read against the registries this application's widgets live in. See [`ui_core::peek_surface_consumed_keys`].
+    fn consumed_keys(&self) -> platform_core::SurfaceConsumedKeys {
+        ui_core::peek_surface_consumed_keys()
     }
 
     /// Reports the user's system preferences into the store [`use_system_preferences`](crate::use_system_preferences) reads, which the theme's `follow_system_scheme` and the motion engine follow from there.

@@ -1,6 +1,6 @@
 //! The workshop's keyboard: the shortcuts it answers anywhere, the command menu that finds every preview and runs every command, and the `?` overlay listing the shortcuts.
 //!
-//! Its chords hold Alt, so they never meet the devtools' Ctrl+Shift ones. A key reaches the focused control first, in the canvas or in the chrome around it, and a shortcut runs only on a key that control does not keep, so a control that takes an Alt chord keeps it: Alt+← steps a focused slider in a side panel rather than going to the previous preview. None fires while a text entry has the caret, in the chrome or inside a canvas: the keys are the field's. What it answers is declared on the shell's shortcut table, so a host that shares the keyboard, a browser drawing the workshop as a page, keeps those chords from its own commands.
+//! Its chords hold Alt, so they never meet the devtools' Ctrl+Shift ones. A key reaches the focused control first, in the canvas or in the chrome around it, and a shortcut runs only on a key that control does not keep, so a control that takes an Alt chord keeps it: Alt+← steps a focused slider in a side panel rather than going to the previous preview. None fires while a text entry has the caret, in the chrome or inside a canvas: the keys are the field's. A host that shares the keyboard, a browser drawing the workshop as a page, keeps those chords from its own commands. While the command menu or the shortcuts overlay is up none of them runs, but for the `?` the overlay binds itself to close it.
 
 telar::rsx_modules!();
 
@@ -11,8 +11,8 @@ use std::rc::Rc;
 
 use telar::preview::PreviewEntry;
 use telar::{
-    Chord, CommandSet, Commands, ConsumedKeys, DeclaredCommand, Direction, LayoutError, LayoutItem,
-    RwSignal, focus, signal,
+    CommandSet, Commands, DeclaredCommand, Direction, LayoutError, LayoutItem, RwSignal, focus,
+    signal,
 };
 
 use self::help::{HelpProps, help};
@@ -164,13 +164,6 @@ pub(crate) enum Action {
     Remount,
 }
 
-impl Action {
-    fn bindings(self) -> impl Iterator<Item = Chord> {
-        let keys = self.keys().into_iter().chain(self.unlisted_keys());
-        keys.filter_map(|keys| keys.chord().cloned())
-    }
-}
-
 /// The actions under the heading each is listed under, both in order.
 fn grouped() -> Vec<(String, Vec<Action>)> {
     let mut groups: Vec<(String, Vec<Action>)> = Vec::new();
@@ -182,14 +175,6 @@ fn grouped() -> Vec<(String, Vec<Action>)> {
         }
     }
     groups
-}
-
-/// The action the key being pressed runs.
-fn pressed_action() -> Option<Action> {
-    let bindings = Action::all()
-        .into_iter()
-        .flat_map(|action| action.bindings().map(move |chord| (chord, action)));
-    telar::peek_key_press()?.first_match(bindings, telar::keyboard_convention())
 }
 
 /// What a row of the command menu runs, which the menu tells its `on_activate`.
@@ -226,34 +211,12 @@ impl Keymap {
         Ok(vec![commands::menu(self)?, shortcuts])
     }
 
-    /// Runs the action the key being pressed names, and answers whether there was one. Nothing runs while a text entry has the caret, nor while the command menu is open; while the shortcuts overlay is, only `?` does, closing it.
-    pub(crate) fn on_key(&self) -> bool {
-        if focus::text_entry_focused() || self.commands.peek() {
-            return false;
+    /// The actions whose keys run them now: none while a text entry has the caret, whose keys are the field's.
+    pub(crate) fn live(&self) -> Vec<Action> {
+        match focus::text_entry_focused() {
+            true => Vec::new(),
+            false => Action::all(),
         }
-        let Some(action) = pressed_action() else {
-            return false;
-        };
-        if self.shortcuts.peek() && action != Action::Shortcuts {
-            return false;
-        }
-        self.run(action);
-        true
-    }
-
-    /// The keys and chords [`on_key`](Self::on_key) answers now, which a host sharing the keyboard keeps from its own commands (Alt with an arrow going through its history, Alt with a digit switching its tabs): none while a text entry has the caret or the command menu is open, and only `?` while the shortcuts overlay is.
-    pub(crate) fn shortcut_keys(&self) -> ConsumedKeys {
-        if focus::text_entry_focused() || self.commands.peek() {
-            return ConsumedKeys::EMPTY;
-        }
-        let convention = telar::keyboard_convention();
-        Action::all()
-            .into_iter()
-            .filter(|action| !self.shortcuts.peek() || *action == Action::Shortcuts)
-            .flat_map(Action::bindings)
-            .fold(ConsumedKeys::EMPTY, |keys, chord| {
-                keys | chord.consumed_keys(convention)
-            })
     }
 
     pub(crate) fn run(&self, action: Action) {

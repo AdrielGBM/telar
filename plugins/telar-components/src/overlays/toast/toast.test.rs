@@ -89,7 +89,7 @@ impl Mounted {
                     .build(),
             )
             .unwrap();
-            ComponentList::new(around(item).unwrap())
+            ComponentList::new(telar::WindowRoot::new(around(item).unwrap()))
         });
         let mut mounted = Self { tree, queue };
         mounted.settle();

@@ -34,10 +34,10 @@ pub trait ReportsSurface: 'static {
     fn text_entry_focused(&self) -> bool;
 
     /// The keys and chords the control holding focus inside keeps for itself: the host's dismiss stack leaves them to it, and a host that cannot ask the control in time keeps them from its own host.
-    fn kept_keys(&self) -> ConsumedKeys;
+    fn consumed_keys(&self) -> ConsumedKeys;
 
     /// What the shortcut tables inside answer wherever the keyboard is, which the host keeps from its own host as well while its stop holds focus.
-    fn shortcut_keys(&self) -> ConsumedKeys;
+    fn command_keys(&self) -> ConsumedKeys;
 
     /// The boxes the overlays and fixed layers of the surface, and of every surface nested in it, draw over its page, cut to the surface: what the host keeps its own controls clear of.
     fn overlaid_boxes(&self) -> Vec<Rect>;
@@ -92,8 +92,8 @@ surface_report! {
     blur: fn();
     holds_focus: fn(*mut bool);
     text_entry_focused: fn(*mut bool);
-    kept_keys: fn(*mut LentBytes<ConsumedKeys>);
-    shortcut_keys: fn(*mut LentBytes<ConsumedKeys>);
+    consumed_keys: fn(*mut LentBytes<ConsumedKeys>);
+    command_keys: fn(*mut LentBytes<ConsumedKeys>);
     overlaid_boxes: fn(*mut LentBytes<Vec<Rect>>);
 }
 
@@ -183,22 +183,22 @@ unsafe extern "C" fn text_entry_focused<T: ReportsSurface>(
     })
 }
 
-unsafe extern "C" fn kept_keys<T: ReportsSurface>(
+unsafe extern "C" fn consumed_keys<T: ReportsSurface>(
     surface: Handle<T>,
     keys: *mut LentBytes<ConsumedKeys>,
 ) -> CallOutcome {
     guest_entry(|| {
-        let kept = unsafe { surface.get() }.kept_keys();
+        let kept = unsafe { surface.get() }.consumed_keys();
         unsafe { keys.write(LentBytes::answer(&kept)) };
     })
 }
 
-unsafe extern "C" fn shortcut_keys<T: ReportsSurface>(
+unsafe extern "C" fn command_keys<T: ReportsSurface>(
     surface: Handle<T>,
     keys: *mut LentBytes<ConsumedKeys>,
 ) -> CallOutcome {
     guest_entry(|| {
-        let answered = unsafe { surface.get() }.shortcut_keys();
+        let answered = unsafe { surface.get() }.command_keys();
         unsafe { keys.write(LentBytes::answer(&answered)) };
     })
 }

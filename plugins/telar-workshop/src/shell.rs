@@ -7,9 +7,9 @@
 //! Each region is an area: a framed surface over the backdrop, set a gap apart from its neighbors and from the window's edges.
 
 use telar::{
-    Accessible, Axis, Children, Clip, ClippedItem, Color, Container, ControlSize, Key, LayoutError,
-    LayoutItem, LayoutStyle, Movable, Reactive, RectStyle, Region, Role, ShapeStyle, SizeDimension,
-    StyledContainer, box_item, style_follows, use_theme_tokens,
+    Accessible, Axis, Children, Clip, ClippedItem, Color, CommandScope, Container, ControlSize,
+    LayoutError, LayoutItem, LayoutStyle, Movable, Reactive, RectStyle, Region, Role, ShapeStyle,
+    SizeDimension, StyledContainer, box_item, commands_from, style_follows, use_theme_tokens,
 };
 use telar_components::{
     PaneLimit, PaneSize, SidebarProps, SizedPane, SplitPaneProps, metrics, split_pane, window_edges,
@@ -52,11 +52,14 @@ pub(crate) fn shell_in(
         |_| RectStyle::default().with_fill(use_workbench_tokens().backdrop),
         regions,
     )?
-    .on_any_key({
-        let keymap = keymap.clone();
-        move |_: &Key| keymap.on_key()
-    })
-    .shortcut_keys(move || keymap.shortcut_keys());
+    .commands({
+        let running = keymap.clone();
+        commands_from(
+            CommandScope::Surface,
+            move || keymap.live(),
+            move |action| running.run(action),
+        )
+    });
     Ok(box_item(root))
 }
 

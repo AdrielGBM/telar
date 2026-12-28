@@ -23,11 +23,11 @@ impl Keyboard for Caret {
         None
     }
 
-    fn kept_keys(&self) -> Option<platform_core::ConsumedKeys> {
+    fn consumed_keys(&self) -> Option<platform_core::ConsumedKeys> {
         None
     }
 
-    fn shortcut_keys(&self) -> Option<platform_core::ConsumedKeys> {
+    fn command_keys(&self) -> Option<platform_core::ConsumedKeys> {
         None
     }
 }

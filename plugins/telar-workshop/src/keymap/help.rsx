@@ -1,5 +1,5 @@
 [logic]
-use telar::{DeclaredCommand, RwSignal};
+use telar::{CommandScope, DeclaredCommand, RwSignal, commands_from};
 use telar_components::{DialogProps, KbdProps, dialog, kbd};
 use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens};
 
@@ -25,9 +25,16 @@ fn sections() -> Vec<(String, Vec<Action>)> {
         .collect()
 }
 
+let open = props.open;
+let closes = commands_from(
+    CommandScope::Surface,
+    || vec![Action::Shortcuts],
+    move |_: Action| open.set(false),
+);
+
 [view]
-dialog open:props.open title:(strings::reactive(KEYBOARD_SHORTCUTS))
-    col width:WIDTH gap:(WORKBENCH_GRID / 2.0)
+dialog open:open title:(strings::reactive(KEYBOARD_SHORTCUTS))
+    col commands:(closes.clone()) width:WIDTH gap:(WORKBENCH_GRID / 2.0)
         for (group, actions) in sections()
             text "{group}" margin_top:WORKBENCH_GRID font_weight:semibold color:(use_workbench_tokens().text_muted)
             for action in actions

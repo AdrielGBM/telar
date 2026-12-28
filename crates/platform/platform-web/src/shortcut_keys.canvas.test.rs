@@ -5,8 +5,8 @@
 use std::cell::RefCell;
 
 use platform_core::{
-    ChordModifiers, ConsumedKeys, Event, EventHandler, KeptKeys, ModifiersState, Platform, Window,
-    WindowConfig,
+    ChordModifiers, ConsumedKeys, Event, EventHandler, ModifiersState, Platform,
+    SurfaceConsumedKeys, Window, WindowConfig,
 };
 use telar_platform_web::{WebPlatform, WebPlatformConfig, WebWindow};
 use wasm_bindgen::JsCast;
@@ -81,8 +81,8 @@ fn a_canvas_keeps_what_the_app_reports_its_focused_control_and_its_shortcuts_kee
         !prevented(&host, "ArrowLeft", "ArrowLeft", META),
         "back through the history until a field holding the keyboard keeps it"
     );
-    window.set_kept_keys(KeptKeys {
-        shortcuts: ConsumedKeys::character('k').chord(ChordModifiers::CTRL),
+    window.set_consumed_keys(SurfaceConsumedKeys {
+        commands: ConsumedKeys::character('k').chord(ChordModifiers::CTRL),
         focused: ConsumedKeys::HORIZONTAL_ARROWS.chord(ChordModifiers::META),
     });
     assert!(prevented(&host, "k", "KeyK", CTRL));
@@ -95,6 +95,6 @@ fn a_canvas_keeps_what_the_app_reports_its_focused_control_and_its_shortcuts_kee
         "a chord nobody answers"
     );
 
-    window.set_kept_keys(KeptKeys::default());
+    window.set_consumed_keys(SurfaceConsumedKeys::default());
     assert!(!prevented(&host, "ArrowLeft", "ArrowLeft", META));
 }

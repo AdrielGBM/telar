@@ -56,7 +56,7 @@ fn mounted(edit_disabled: bool, open: [RwSignal<bool>; 3]) -> ComponentList {
         AvailableSpace::Definite(400.0),
     )
     .unwrap();
-    let tree = ComponentList::new(telar::box_item(window));
+    let tree = ComponentList::new(telar::WindowRoot::new(telar::box_item(window)));
     settle(&tree);
     tree
 }

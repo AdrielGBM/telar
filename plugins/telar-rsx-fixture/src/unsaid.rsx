@@ -13,7 +13,7 @@ let most = move || said.with(|said| said.as_ref().map(String::len));
 
 [view]
 col selectable
-    box role:button a11y_label:$said role_description:$said copies:$said page_anchor:$said lang:(None::<telar::i18n::LocaleTag>) on_press:(|_| ()) drag_within:(None::<telar::Rect>) on_any_key:(|_| false) shortcut_keys:(None::<telar::ConsumedKeys>) font_family:(None::<telar::FontFamily>)
+    box role:button a11y_label:$said role_description:$said copies:$said page_anchor:$said lang:(None::<telar::i18n::LocaleTag>) on_press:(|_| ()) drag_within:(None::<telar::Rect>) commands:(None::<telar::CommandTable>) font_family:(None::<telar::FontFamily>)
         text "Send"
     box role:status announces:(None::<telar::Announcement>)
     box role:listitem copied_as:(None::<telar::CopiedAs>) positioned:(None::<telar::focus::SetPosition>)

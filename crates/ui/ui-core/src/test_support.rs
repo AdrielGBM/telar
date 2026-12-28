@@ -7,7 +7,14 @@ use crate::layout_item::LayoutItem;
 #[path = "clipboard_support.test.rs"]
 mod clipboard_support;
 
+#[path = "command_support.test.rs"]
+mod command_support;
+#[path = "warnings_support.test.rs"]
+mod warnings_support;
+
 pub(crate) use clipboard_support::{install_thread_clipboard, take_content, take_copied};
+pub(crate) use command_support::{Named, Ran, bound};
+pub(crate) use warnings_support::warnings_while;
 
 /// What a disposal is meant to free, counted, so a test can compare before and after.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -770,14 +770,14 @@ impl Editor {
         }
     }
 
-    /// Tells the focus order which keys the field keeps, as [`kept_keys`] reads them under the keyboard convention in force when they are asked about.
+    /// Tells the focus order which keys the field keeps, as [`consumed_keys`] reads them under the keyboard convention in force when they are asked about.
     pub(crate) fn declare_kept(&self) {
         let (tab_key, heard) = (self.tab_key, self.heard.clone());
         focus::declare_keys(
             self.id,
             Rc::new(move |role: &focus::Role| {
                 let heard = heard.as_ref().map_or(ConsumedKeys::EMPTY, |keys| keys());
-                Some(kept_keys(role, tab_key, keyboard_convention()) | heard)
+                Some(consumed_keys(role, tab_key, keyboard_convention()) | heard)
             }),
         );
     }
@@ -1490,7 +1490,11 @@ impl Drop for Editor {
 const CLIPBOARD_LETTERS: [char; 4] = ['a', 'c', 'x', 'v'];
 
 /// The keys a field of `role` keeps under `convention`: every key and chord it takes as text or as a caret move, those of its role, and the clipboard and select-all chords it answers, with Tab only where `tab_key` says it indents.
-fn kept_keys(role: &focus::Role, tab_key: TabKey, convention: KeyboardConvention) -> ConsumedKeys {
+fn consumed_keys(
+    role: &focus::Role,
+    tab_key: TabKey,
+    convention: KeyboardConvention,
+) -> ConsumedKeys {
     let tab = Key::Named(NamedKey::Tab);
     let every_tab = ModifiersState::every()
         .map(|mods| platform_core::press_keys(&tab, mods))

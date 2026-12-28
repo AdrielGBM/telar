@@ -7,16 +7,32 @@
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
 #[allow(unused_imports)] use crate::*;
+#[allow(unused_imports)] use telar::{CommandScope, Commands, commands};
 
 #[derive(::telar::Props)]
-pub struct ShortcutKeysProps {}
+pub struct CommandTableProps {}
+
+#[allow(dead_code)]
+#[derive(Clone, Copy, PartialEq, Commands)]
+#[commands(name = "counter")]
+enum Counter {
+    #[command(label = "Count", keys("K"))]
+    Count,
+    #[command(label = "Start again", keys("Mod+K"))]
+    Reset,
+}
 
 #[allow(dead_code, unused_variables, unused_mut)]
-pub fn shortcut_keys(props: ShortcutKeysProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+pub fn command_table(props: CommandTableProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let presses = telar::signal_auto!(0i32);
+    let table = commands(CommandScope::Surface, move |counter| match counter {
+        Counter::Count => presses.update(|count| *count += 1),
+        Counter::Reset => presses.set(0),
+    })
+    .enabled(move |counter| counter == Counter::Count || presses.get() > 0);
 
     let __col_0 = {
         let __text_0 = {
@@ -26,7 +42,7 @@ pub fn shortcut_keys(props: ShortcutKeysProps) -> Result<Box<dyn LayoutItem>, La
                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
             )?
         };
-        StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_0])?.on_any_key({ let presses = presses.clone(); move |key: &Key| -> bool { let shortcut = *key == Key::Char('k'); if shortcut { presses.update(|count| *count += 1); } shortcut } }).shortcut_keys(|| ::telar::ConsumedKeys::character('k'))
+        StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_0])?.commands(table)
     };
     Ok(Box::new(__col_0))
 }

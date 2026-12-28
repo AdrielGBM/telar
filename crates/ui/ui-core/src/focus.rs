@@ -334,7 +334,6 @@ struct FocusState {
     // Who the key being dispatched belongs to, fixed as its dispatch starts. See [`is_key_target`].
     keystroke: Option<Option<FocusId>>,
     // The shortcut tables the key being dispatched passed on its way, which hear it once everything it was offered to left it. See [`deliver`].
-    waiting: Vec<WaitingTable>,
     // What stepping past either end of the tab order does. See [`set_boundary`].
     boundary: FocusBoundary,
     departed: Option<Travel>,
@@ -382,7 +381,6 @@ impl FocusState {
             deferred: None,
             requests: 0,
             keystroke: None,
-            waiting: Vec::new(),
             boundary,
             departed: None,
             arrival: None,
@@ -589,29 +587,32 @@ fn key_target() -> Option<FocusId> {
     with_focus_ref(|s| s.keystroke).unwrap_or_else(current)
 }
 
-/// What a walk of the surface's layers leaves the shortcut tables it passed to, which hear a key only once nothing it was offered to took it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Walk {
-    /// The last walk a key takes through the surface: the tables passed hear it as the walk ends.
-    Last,
-    /// The overlay layer's, which the tree is walked after: the tables passed wait for that walk to end, ahead of the tree's own.
-    BeforeTree,
+/// The box of [`key_target`] and every box around it, innermost first, a layer being inside the box it is [owned by](set_scope_owner) wherever it was declared: the way a key climbs through the commands bound around the focus.
+pub(crate) fn way_from_key_target() -> Vec<NodeId> {
+    let mut way: Vec<NodeId> = key_target().and_then(node_of).into_iter().collect();
+    while let Some(up) = way
+        .last()
+        .and_then(|at| scope_owner_at(*at).or_else(|| crate::input_region::logical_parent(*at)))
+        .filter(|up| !way.contains(up))
+    {
+        way.push(up);
+    }
+    way
 }
 
-/// A shortcut table a key passed on its way, with the box it is on.
-pub(crate) struct WaitingTable {
-    node: NodeId,
-    answer: Rc<dyn Fn(&Key) -> bool>,
+/// The box the scope on `node` is owned by, while that box stands.
+fn scope_owner_at(node: NodeId) -> Option<NodeId> {
+    with_focus_ref(|s| {
+        s.scopes_at
+            .get(&node)?
+            .iter()
+            .find_map(|id| s.scopes.get(*id)?.owner)
+    })
+    .filter(|owner| crate::context::layout_signal(*owner).is_some())
 }
 
-/// Delivers `event` through `walk`, the outermost delivery fixing who a key belongs to ([`is_key_target`]) for as long as it lasts, and then, as `then` says, offering a press nothing took to the shortcut tables the walk passed ([`wait_with_table`]) in the order it passed them.
-///
-/// So the box that holds focus answers a key before any shortcut table, whichever box the table is on, a surface drawn behind a focus stop answering for its own boxes and tables before a table around it hears the key.
-pub(crate) fn deliver(
-    event: &Event,
-    then: Walk,
-    walk: impl FnOnce() -> EventResult,
-) -> EventResult {
+/// Delivers `event` through `walk`, the outermost delivery fixing who a key belongs to ([`is_key_target`]) for as long as it lasts: through the layers over the surface, then through its tree and the commands bound on it.
+pub(crate) fn deliver(event: &Event, walk: impl FnOnce() -> EventResult) -> EventResult {
     let keyed = matches!(
         event,
         Event::KeyPressed(_)
@@ -627,9 +628,6 @@ pub(crate) fn deliver(
             Some(_) => false,
             None => {
                 s.keystroke = Some(held);
-                if then == Walk::BeforeTree {
-                    s.waiting.clear();
-                }
                 true
             }
         });
@@ -637,41 +635,7 @@ pub(crate) fn deliver(
         return walk();
     }
     let _guard = KeystrokeGuard;
-    let walked = walk();
-    let answered = match event {
-        Event::KeyPressed(KeyPress { key, modifiers, .. })
-            if walked == EventResult::Ignored && then == Walk::Last =>
-        {
-            answer_waiting(key, *modifiers)
-        }
-        _ => walked,
-    };
-    if then == Walk::Last || answered == EventResult::Handled {
-        with_focus(|s| s.waiting.clear());
-    }
-    answered
-}
-
-/// Lets the shortcut table on `node` hear the key being dispatched once nothing it is offered to before takes it. See [`deliver`].
-pub(crate) fn wait_with_table(node: NodeId, answer: Rc<dyn Fn(&Key) -> bool>) {
-    with_focus(|s| {
-        if s.keystroke.is_some() {
-            s.waiting.push(WaitingTable { node, answer });
-        }
-    });
-}
-
-/// Offers the key to the tables waiting for it, the first to take it ending the walk. A table hears nothing from a subtree out of the layout flow, nor what a focused text entry takes as text, so a shortcut on `3` does not fire while somebody types `3` into a field.
-fn answer_waiting(key: &Key, modifiers: ModifiersState) -> EventResult {
-    let waiting = with_focus(|s| std::mem::take(&mut s.waiting));
-    let took = !text_entry_takes_key(key, modifiers)
-        && waiting
-            .iter()
-            .any(|table| crate::input_region::receives_input(table.node) && (table.answer)(key));
-    match took {
-        true => EventResult::Handled,
-        false => EventResult::Ignored,
-    }
+    walk()
 }
 
 struct KeystrokeGuard;
@@ -685,7 +649,7 @@ pub fn pointer_took_over() {
 
 /// Says the keyboard took over from the pointer: focus shows its ring from then on, as `:focus-visible` does after a keystroke, until the next press takes it away.
 ///
-/// Every key pressed says so, wherever it goes, to the control that holds focus, to a shortcut table or to a layer it closes, as [`dispatch_overlays`](crate::dispatch_overlays) has each one say before anything hears it: a menu opened with a press and closed with Escape, or picked from with Enter, gives focus back with its ring.
+/// Every key pressed says so, wherever it goes, to the control that holds focus, to a command or to a layer it closes, as [`dispatch_overlays`](crate::dispatch_overlays) has each one say before anything hears it: a menu opened with a press and closed with Escape, or picked from with Enter, gives focus back with its ring.
 ///
 /// A modifier or a lock key pressed alone does not: Shift held for Shift+click, Control for Control+click or for a shortcut, or Caps Lock, says nothing about where focus goes, and the key it is held with says so itself. Shift, Control, Alt and Meta reach a surface only as [`Event::ModifiersChanged`], never as a key, so the lock key is the one left to tell apart here.
 pub(crate) fn keyboard_took_over(key: &Key) {
@@ -1577,7 +1541,7 @@ pub(crate) fn forget_nodes() {
 
 /// Whether the focused widget takes keys as text — during a key's dispatch, the widget the key belongs to (see [`is_key_target`]). Reactive, like [`current`].
 ///
-/// The guard an app-level shortcut table needs: without it, typing into a field also runs the shortcuts that share its letters. Prefer [`text_entry_takes_key`], which lets through the presses no editor wants.
+/// What a handler of keys that is no table of commands asks before it takes one, so that typing into a field does not run a shortcut that shares its letters. Prefer [`text_entry_takes_key`], which lets through the presses no editor wants.
 pub fn text_entry_focused() -> bool {
     match key_target() {
         Some(id) => delegated(id)
@@ -1591,12 +1555,12 @@ pub fn text_entry_focused() -> bool {
 pub(crate) trait Keyboard {
     fn text_entry_focused(&self) -> Option<bool>;
 
-    fn kept_keys(&self) -> Option<ConsumedKeys>;
+    fn consumed_keys(&self) -> Option<ConsumedKeys>;
 
-    fn shortcut_keys(&self) -> Option<ConsumedKeys>;
+    fn command_keys(&self) -> Option<ConsumedKeys>;
 }
 
-/// Hands the keyboard questions about `id` on to `keyboard` while `id` holds focus: a frame's stop holds focus here while a field inside it has the caret, and a shortcut table or the dismiss stack asking whether somebody is typing has to hear about that field, not about the stop.
+/// Hands the keyboard questions about `id` on to `keyboard` while `id` holds focus: a frame's stop holds focus here while a field inside it has the caret, and a command or the dismiss stack asking whether somebody is typing has to hear about that field, not about the stop.
 pub(crate) fn delegate_keyboard(id: FocusId, keyboard: Rc<dyn Keyboard>) {
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
@@ -1631,34 +1595,34 @@ fn delegated(id: FocusId) -> Option<Rc<dyn Keyboard>> {
     with_focus_ref(|s| s.entry(id)?.keyboard.clone())
 }
 
-/// What the shortcut tables of the surface drawn behind the focused stop answer, while that stop holds the keyboard; nothing otherwise. See [`crate::shortcut_keys`].
-pub(crate) fn shortcut_keys_inside() -> ConsumedKeys {
+/// The keys that run a command of the surface drawn behind the focused stop, while that stop holds the keyboard; nothing otherwise. See [`crate::peek_command_keys`].
+pub(crate) fn command_keys_inside() -> ConsumedKeys {
     key_target()
         .and_then(delegated)
-        .and_then(|keyboard| keyboard.shortcut_keys())
+        .and_then(|keyboard| keyboard.command_keys())
         .unwrap_or_default()
 }
 
 /// Whether the focused widget — during a key's dispatch, the one the key belongs to — keeps `keys` for itself: a button acts on Enter, a slider on the arrows and nothing else. `false` with nothing focused. Reactive, like [`current`].
 ///
 /// What decides whether a key may go past focus to whatever would take it otherwise, such as the dismiss stack's Enter.
-pub fn focused_keeps(keys: ConsumedKeys) -> bool {
-    focused_kept_keys().contains(keys)
+pub fn focused_consumes(keys: ConsumedKeys) -> bool {
+    focused_consumed_keys().contains(keys)
 }
 
 /// The keys and chords the focused widget — during a key's dispatch, the one the key belongs to — keeps for itself; nothing with nothing focused. What a platform that cannot ask the focused box in time is told after every frame, so it keeps them from its host too.
-pub fn focused_kept_keys() -> ConsumedKeys {
-    key_target().map_or(ConsumedKeys::EMPTY, kept_keys)
+pub fn focused_consumed_keys() -> ConsumedKeys {
+    key_target().map_or(ConsumedKeys::EMPTY, consumed_keys)
 }
 
 /// Whether the control `id` keeps `keys` for itself: a button keeps Space, a link does not. What an owner that holds the keyboard for a [presented](register_presented) control asks before it takes a key on that control's behalf.
-pub fn keeps(id: FocusId, keys: ConsumedKeys) -> bool {
-    kept_keys(id).contains(keys)
+pub fn consumes(id: FocusId, keys: ConsumedKeys) -> bool {
+    consumed_keys(id).contains(keys)
 }
 
 /// The activation keys that press the control `id` for an owner holding the keyboard on its behalf: Enter presses every control, and Space only one that [keeps] it, so a link is followed on Enter alone.
 pub fn keys_pressing(id: FocusId) -> ConsumedKeys {
-    match keeps(id, ConsumedKeys::SPACE) {
+    match consumes(id, ConsumedKeys::SPACE) {
         true => ConsumedKeys::ACTIVATION,
         false => ConsumedKeys::ENTER,
     }
@@ -1670,9 +1634,9 @@ pub fn press_with_key(id: FocusId, key: ConsumedKeys) -> bool {
 }
 
 /// The keys and chords the control `id` keeps for itself now, as [`focusable_of`] reads them: what it declared for the state it is in ([`StyledContainer::consumes_keys`](crate::StyledContainer::consumes_keys)), or what its role keeps; and for a stop that hands its keyboard to a surface drawn behind it, what the control holding focus there keeps.
-pub fn kept_keys(id: FocusId) -> ConsumedKeys {
+pub fn consumed_keys(id: FocusId) -> ConsumedKeys {
     match delegated(id) {
-        Some(keyboard) => keyboard.kept_keys().unwrap_or_default(),
+        Some(keyboard) => keyboard.consumed_keys().unwrap_or_default(),
         None => focusable(id).consumes,
     }
 }
@@ -1692,7 +1656,7 @@ fn focusable(id: FocusId) -> Focusable {
 /// The keys a widget says it keeps in place of those of the role it is registered with, re-read whenever they are asked about, or `None` for that role's.
 pub(crate) type DeclaredKeys = Rc<dyn Fn(&Role) -> Option<ConsumedKeys>>;
 
-/// Says which keys the control `id` keeps in place of what its role keeps, as `keys` answers for the state it is in: what [`kept_keys`] reads, which is all the keys its own key handler is offered and what a target that shares the keyboard keeps from its host while it holds focus.
+/// Says which keys the control `id` keeps in place of what its role keeps, as `keys` answers for the state it is in: what [`consumed_keys`] reads, which is all the keys its own key handler is offered and what a target that shares the keyboard keeps from its host while it holds focus.
 pub(crate) fn declare_keys(id: FocusId, keys: DeclaredKeys) {
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
@@ -1707,10 +1671,10 @@ pub(crate) fn offers(id: FocusId, press: &KeyPress) -> bool {
     press
         .readings(convention)
         .all(|reading| platform_core::key_member(reading.key()).is_empty())
-        || platform_core::consumes(kept_keys(id), press, convention)
+        || platform_core::consumes(consumed_keys(id), press, convention)
 }
 
-/// Whether a focused text entry would take this press as text — the guard for a global shortcut handler.
+/// Whether a focused text entry would take this press as text — the guard on a command bound to a key the field types.
 ///
 /// Narrower than [`text_entry_focused`] on purpose: a field claims the letters and the caret keys, and nothing else. `⌘S` still saves while the caret sits in a field, and so do the function keys, because no editor here does anything with them. A caret key or a deletion key is read as the editor reads it under the keyboard convention in force, so a chord the editor leaves, such as Alt with an arrow on a PC, reaches the shortcuts; the rest mirrors what [`crate::Input`] actually consumes, of one line or of several, and its own tests hold it to that.
 pub fn text_entry_takes_key(key: &Key, modifiers: ModifiersState) -> bool {
@@ -1732,7 +1696,7 @@ pub(crate) fn edits_text(
     }
 }
 
-/// Every press [`edits_text`] says an editor under `convention` takes, among the keys a set can hold: what a field keeps for itself, and what a shortcut table stands aside for while one is focused.
+/// Every press [`edits_text`] says an editor under `convention` takes, among the keys a set can hold: what a field keeps for itself, and what no command runs on while one is focused.
 pub(crate) fn text_edits(convention: KeyboardConvention) -> ConsumedKeys {
     static EDITS: [std::sync::OnceLock<ConsumedKeys>; 2] =
         [const { std::sync::OnceLock::new() }; 2];
@@ -1896,7 +1860,7 @@ impl Reach {
 }
 
 /// Whether Tab can land on `node` now. See [`Reach`].
-fn reachable(node: Option<NodeId>) -> bool {
+pub(crate) fn reachable(node: Option<NodeId>) -> bool {
     Reach::around(node, false).admits(node)
 }
 
@@ -3278,7 +3242,7 @@ pub fn tab_leaves() -> TabLeaves {
         return TabLeaves::default();
     }
     let focused = focused_signal().peek();
-    if focused.is_some_and(|id| keeps(id, ConsumedKeys::TAB)) {
+    if focused.is_some_and(|id| consumes(id, ConsumedKeys::TAB)) {
         return TabLeaves::default();
     }
     let order = tab_order();

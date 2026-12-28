@@ -959,7 +959,7 @@ fn context_menu_opened_from_the_key() -> (ComponentList, telar::focus::FocusId) 
     )
     .unwrap();
     lay_out_in_window(item.layout_node());
-    let mut tree = ComponentList::new(item);
+    let mut tree = ComponentList::new(telar::WindowRoot::new(item));
     settle(&tree);
     telar::focus::focus_next();
     let holder = telar::focus::current().expect("the button is a stop");
@@ -1768,7 +1768,7 @@ fn the_context_menu_key_outside_the_target_opens_nothing() {
     .unwrap();
     let column = telar::Container::column(telar::children![outside, menu]).unwrap();
     lay_out_in_window(column.layout_node());
-    let mut tree = ComponentList::new(column);
+    let mut tree = ComponentList::new(telar::WindowRoot::new(telar::box_item(column)));
     settle(&tree);
     telar::focus::focus_next();
     route(&mut tree, &named(NamedKey::ContextMenu));
@@ -1804,17 +1804,17 @@ fn the_target_keeps_shift_f10_from_the_host_only_while_the_keyboard_is_inside() 
     .unwrap();
     let column = telar::Container::column(telar::children![outside, menu]).unwrap();
     lay_out_in_window(column.layout_node());
-    let tree = ComponentList::new(column);
+    let tree = ComponentList::new(telar::WindowRoot::new(telar::box_item(column)));
     settle(&tree);
     let shift_f10 = telar::ConsumedKeys::function_key(10).chord(telar::ChordModifiers::SHIFT);
     telar::focus::focus_next();
     assert!(
-        !telar::shortcut_keys().intersects(shift_f10),
+        !telar::peek_command_keys().intersects(shift_f10),
         "the keyboard is outside"
     );
     telar::focus::focus_next();
     assert!(
-        telar::shortcut_keys().contains(shift_f10),
+        telar::peek_command_keys().contains(shift_f10),
         "the keyboard is inside"
     );
 }

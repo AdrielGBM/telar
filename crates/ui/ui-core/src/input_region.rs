@@ -454,7 +454,8 @@ fn above(node: NodeId, reading: Reading) -> Option<Above> {
     }
 }
 
-fn logical_parent(node: NodeId) -> Option<NodeId> {
+/// The box `node` was declared inside, read now.
+pub(crate) fn logical_parent(node: NodeId) -> Option<NodeId> {
     above(node, Reading::Now).map(Above::node)
 }
 

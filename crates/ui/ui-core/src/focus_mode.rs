@@ -3,7 +3,7 @@
 use platform_core::{Event, Key, KeyPress, NamedKey, PointerButton};
 use ui_tree::EventResult;
 
-use crate::focus;
+use crate::{commands, focus};
 
 /// How a tree takes the keyboard and lets it go: a [`WindowRoot`](crate::WindowRoot) and a [`SurfaceCanvas`](crate::SurfaceCanvas) apply [`Standalone`](Self::Standalone), a [`NestedCanvas`](crate::NestedCanvas) [`Nested`](Self::Nested), to every event that reaches the tree past its overlays.
 ///
@@ -19,12 +19,23 @@ pub(crate) enum FocusMode {
 }
 
 impl FocusMode {
-    /// Hands `event` to the tree through `dispatch`, applying this mode's rules on the way.
+    /// Hands `event` to the tree through `dispatch`, applying this mode's rules on the way: a key press the tree leaves runs the command bound to it, if any.
     pub(crate) fn dispatch(
         self,
         event: &Event,
         dispatch: impl FnOnce(&Event) -> EventResult,
     ) -> EventResult {
+        focus::deliver(event, || {
+            self.route(event, |event| match (dispatch(event), event) {
+                (EventResult::Ignored, Event::KeyPressed(press)) if commands::answers(press) => {
+                    EventResult::Handled
+                }
+                (answer, _) => answer,
+            })
+        })
+    }
+
+    fn route(self, event: &Event, dispatch: impl FnOnce(&Event) -> EventResult) -> EventResult {
         // Before the press goes down the tree, so whatever is pressed takes focus back on the way through and only a press with nothing focusable under it leaves the keyboard unheld.
         if let Event::PointerPressed {
             x,

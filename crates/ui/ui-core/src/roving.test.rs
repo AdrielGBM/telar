@@ -571,7 +571,7 @@ fn a_grid_keeps_the_paging_keys_and_steps_further_with_shift() {
         "kept, though this grid answers nothing for it"
     );
     assert_eq!(grid.at(), (Some(grid.items[0]), 0));
-    assert!(focus::keeps(grid.items[0], ConsumedKeys::PAGING));
+    assert!(focus::consumes(grid.items[0], ConsumedKeys::PAGING));
     clear();
 }
 

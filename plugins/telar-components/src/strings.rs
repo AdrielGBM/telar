@@ -27,6 +27,7 @@ pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
 pub(crate) const ADDED: &str = "added";
 pub(crate) const COLOR_FORMAT: &str = "color_format";
+pub(crate) const CONTEXT_MENU: &str = "context_menu";
 pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY: &str = "copy";
 pub(crate) const CREATE: &str = "create";
@@ -62,6 +63,7 @@ pub(crate) const INFORMATION: &str = "information";
 pub(crate) const LIGHTNESS: &str = "lightness";
 pub(crate) const LOADING: &str = "loading";
 pub(crate) const MAXIMIZE: &str = "maximize";
+pub(crate) const MENU_BAR: &str = "menu_bar";
 pub(crate) const MINIMIZE: &str = "minimize";
 pub(crate) const MINUTE: &str = "minute";
 pub(crate) const MONTH: &str = "month";
@@ -328,6 +330,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("التنسيق")),
                 (locale_tag!("en"), Message::Plain("Format")),
                 (locale_tag!("es"), Message::Plain("Formato")),
+            ],
+        },
+        Entry {
+            key: CONTEXT_MENU,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("قائمة السياق")),
+                (locale_tag!("en"), Message::Plain("Context menu")),
+                (locale_tag!("es"), Message::Plain("Menú contextual")),
             ],
         },
         Entry {
@@ -825,6 +835,14 @@ static CATALOG: Catalog = Catalog {
                     locale_tag!("es"),
                     Message::Format(&[Part::Arg("count"), Part::Lit(" MB")]),
                 ),
+            ],
+        },
+        Entry {
+            key: MENU_BAR,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("شريط القوائم")),
+                (locale_tag!("en"), Message::Plain("Menu bar")),
+                (locale_tag!("es"), Message::Plain("Barra de menús")),
             ],
         },
         Entry {

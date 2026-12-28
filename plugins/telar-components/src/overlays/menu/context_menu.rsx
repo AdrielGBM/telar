@@ -9,9 +9,11 @@ use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::openings::Openings;
 use crate::shared::popup::PanelWidth;
 use crate::shared::rows::RowKey;
+use crate::strings;
 use telar::{
-    Align, Anchored, ChordModifiers, CloseRequest, ConsumedKeys, ControlSize, Handler, Key,
-    Membership, NamedKey, NodeId, OwnerCell, Rect, Side, focus, layout_signal, memo, untrack,
+    Align, Anchored, CloseRequest, CommandScope, Commands, ControlSize, Handler, Key,
+    Membership, NamedKey, NodeId, OwnerCell, Rect, Side, commands, focus, layout_signal, memo,
+    untrack,
 };
 
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with the pointer, a secondary press or a long press by a finger or a pen, where it was pressed and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
@@ -64,6 +66,14 @@ pub(crate) fn is_context_menu_key(key: &Key) -> bool {
         Key::Named(NamedKey::F10) => telar::modifiers().is_shift,
         _ => false,
     }
+}
+
+/// What the keyboard asks of the target of a menu while it is inside it.
+#[derive(Clone, Copy, PartialEq, Commands)]
+#[commands(name = "context_menu")]
+enum TargetCommand {
+    #[command(label = strings::text(strings::CONTEXT_MENU), keys("Shift+F10", "ContextMenu"))]
+    Ask,
 }
 
 /// Where the control the keyboard is on is drawn, in surface coordinates: what a menu asked for from the keyboard opens under.
@@ -134,24 +144,17 @@ let context = ContextMenuContext {
     close,
 };
 let asks_at = move |x: f32, y: f32| asked.set(Some(MenuPlace::At((x, y))));
-let keyboard_keys =
-    move || match area.peek().is_some_and(focus::holds_within) && asked.peek().is_none() {
-        true => ConsumedKeys::function_key(10).chord(ChordModifiers::SHIFT),
-        false => ConsumedKeys::EMPTY,
-    };
-let asks_from_keyboard = move |key: &Key| {
-    let inside = area.peek().is_some_and(focus::holds_within);
-    let wanted = inside && is_context_menu_key(key) && asked.peek().is_none();
-    if wanted {
+let asks_from_keyboard = commands(
+    CommandScope::Within,
+    move |TargetCommand::Ask: TargetCommand| {
         let place = context
             .keyboard_place()
             .or_else(|| focused_rect().map(MenuPlace::FromKeyboard));
         if let Some(place) = place {
             asked.set(Some(place));
         }
-    }
-    wanted
-};
+    },
+);
 let (width, within) = (props.panel_width, props.within);
 let config = Rc::new(Config {
     width,
@@ -202,7 +205,7 @@ let as_wide = {
 
 [view]
 col
-    col track_node_id:area grow:1 min_width:0 min_height:0 on_context_menu:asks_at on_any_key:(move |key: &Key| asks_from_keyboard(key)) shortcut_keys:(keyboard_keys())
+    col track_node_id:area grow:1 min_width:0 min_height:0 on_context_menu:asks_at commands:asks_from_keyboard
         children props.target member_of:context
     if openings.opened()
         overlay on_dismiss:on_dismiss press_away:dismisses_on_press owned_by:area

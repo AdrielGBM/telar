@@ -281,7 +281,7 @@ impl ItemCursor {
         self.items.get(at)?.keys.borrow().clone()
     }
 
-    fn kept_keys(&self) -> ConsumedKeys {
+    fn consumed_keys(&self) -> ConsumedKeys {
         let own = self
             .cursor_keys()
             .map_or(ConsumedKeys::EMPTY, |keys| (keys.keeps)());
@@ -346,7 +346,7 @@ impl StyledContainer {
         cursor.node.set(Some(self.layout_node()));
         self.oriented(cursor.axis)
             .focus_style(|_| RectStyle::default())
-            .consumes_keys(move || keys.with(cursor.kept_keys()))
+            .consumes_keys(move || keys.with(cursor.consumed_keys()))
             .active_descendant(move || cursor.cursor_item())
             .on_key(move |key| cursor.on_key(key))
             .on_key_left(move |key| cursor.on_key_left(key))

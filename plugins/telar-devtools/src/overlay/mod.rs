@@ -299,7 +299,7 @@ impl Overlay {
     /// What the overlay's control holding the keyboard keeps, such as Alt with an arrow on the badge, which the host keeps from its own host while it does; nothing while the keyboard is the app's.
     pub fn held_keys(&self) -> ConsumedKeys {
         match self.holds_keyboard() {
-            true => self.canvas.kept_keys(),
+            true => self.canvas.consumed_keys(),
             false => ConsumedKeys::EMPTY,
         }
     }

@@ -3,7 +3,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Delivery, Key, KeyPress, PointerButton, PointerSource, ScrollDelta};
+use platform_core::{Delivery, PointerButton, PointerSource, ScrollDelta};
 use reactive_core::signal;
 use renderer_core::{Color, RectStyle, TextStyle};
 use ui_tree::{Component, RenderNode};
@@ -574,12 +574,7 @@ fn listening(log: &Rc<RefCell<Vec<String>>>, name: &'static str) -> StyledContai
         let log = log.clone();
         move || log.borrow_mut().push(format!("{name} {what}"))
     };
-    let (hovered, scrolled, keyed, focused) = (
-        heard("hover"),
-        heard("scroll"),
-        heard("key"),
-        heard("focus"),
-    );
+    let (hovered, scrolled, focused) = (heard("hover"), heard("scroll"), heard("focus"));
     boxed(LayoutStyle::new().width(100.0).height(100.0), vec![])
         .on_press({
             let pressed = heard("press");
@@ -591,7 +586,6 @@ fn listening(log: &Rc<RefCell<Vec<String>>>, name: &'static str) -> StyledContai
             }
         })
         .on_scroll(move |_dx, _dy| scrolled())
-        .on_any_key(move |_key| keyed())
         .on_focus(move |gained| {
             if gained {
                 focused();
@@ -600,7 +594,7 @@ fn listening(log: &Rc<RefCell<Vec<String>>>, name: &'static str) -> StyledContai
 }
 
 #[test]
-fn an_inert_subtree_takes_no_pointer_no_keys_and_no_focus() {
+fn an_inert_subtree_takes_no_pointer_and_no_focus() {
     reset_layout_runtime();
     focus::clear();
     let log = Rc::new(RefCell::new(Vec::new()));
@@ -630,13 +624,12 @@ fn an_inert_subtree_takes_no_pointer_no_keys_and_no_focus() {
             delivery: Delivery::Direct,
         });
     }
-    root.on_event(&Event::KeyPressed(KeyPress::typed(Key::Char('a'))));
     focus::clear();
     focus::focus_next();
     focus::focus_next();
 
     let heard = log.borrow().clone();
-    for what in ["hover", "press", "scroll", "key", "focus"] {
+    for what in ["hover", "press", "scroll", "focus"] {
         assert!(
             heard.contains(&format!("live {what}")),
             "the live sibling hears the {what}: {heard:?}"
@@ -659,80 +652,6 @@ fn an_inert_subtree_takes_no_pointer_no_keys_and_no_focus() {
         !focus::is_focused(id),
         "nor requested for something inside it"
     );
-}
-
-/// The keyboard twin of an invisible box catching a click: a key carries no position to miss a hidden box with, so only the chain can keep an unseen shortcut table from firing.
-#[test]
-fn a_shortcut_table_in_a_hidden_subtree_hears_no_keys() {
-    reset_layout_runtime();
-    focus::clear();
-    let (hidden_keys, hidden_key) = counter();
-    let (live_keys, live_key) = counter();
-    let table = boxed(placed(0.0, 0.0, 100.0), vec![]).on_any_key(move |_key| hidden_key());
-    let pane = boxed(pane_style(), vec![Box::new(table)]);
-    let pane_node = pane.layout_node();
-    let live = boxed(placed(200.0, 0.0, 100.0), vec![]).on_any_key(move |_key| live_key());
-    let mut root = Container::new(full(), vec![Box::new(pane), Box::new(live)]).unwrap();
-    lay_out(&root);
-    let key = Event::KeyPressed(KeyPress::typed(Key::Char('a')));
-
-    root.on_event(&key);
-    assert_eq!(
-        (hidden_keys.get(), live_keys.get()),
-        (1, 1),
-        "both tables hear the key while both panes are shown"
-    );
-
-    set_display(pane_node, false);
-    mark_dirty(pane_node).unwrap();
-    lay_out(&root);
-    root.on_event(&key);
-    assert_eq!(
-        hidden_keys.get(),
-        1,
-        "a table under `display:none` hears nothing"
-    );
-    assert_eq!(
-        live_keys.get(),
-        2,
-        "while the pane still shown keeps its keys"
-    );
-}
-
-/// And the chain that has to be climbed is the registry's, not the layout tree's.
-///
-/// A scroll area's content has no layout link back to the viewport, so `display:none` above the scroll is invisible to anything walking parents. The registry keeps its own link across that gap, which is why the question is asked of it.
-#[test]
-fn a_shortcut_table_in_a_hidden_scroll_area_hears_no_keys() {
-    reset_layout_runtime();
-    focus::clear();
-    let (keys, on_key) = counter();
-    let mut table_node = None;
-    let scroll = LayoutScrollArea::new_with(LayoutStyle::new().width(300.0).height(200.0), |_| {
-        let table = boxed(LayoutStyle::new().width(300.0).height(100.0), vec![])
-            .on_any_key(move |_key| on_key());
-        table_node = Some(table.layout_node());
-        Ok(Box::new(table) as Box<dyn LayoutItem>)
-    })
-    .unwrap();
-    let pane = boxed(pane_style(), vec![Box::new(scroll)]);
-    let pane_node = pane.layout_node();
-    let mut root = Container::new(full(), vec![Box::new(pane)]).unwrap();
-    lay_out(&root);
-    let key = Event::KeyPressed(KeyPress::typed(Key::Char('a')));
-
-    root.on_event(&key);
-    assert_eq!(keys.get(), 1, "shown, the table hears the key");
-
-    set_display(pane_node, false);
-    mark_dirty(pane_node).unwrap();
-    lay_out(&root);
-    assert!(
-        !layout_reactive::peek_hidden(table_node.unwrap()),
-        "the layout links stop at the scroll's own root, so they never reach the hidden pane"
-    );
-    root.on_event(&key);
-    assert_eq!(keys.get(), 1, "and the table hears nothing all the same");
 }
 
 /// The public question asks the same chain: a box under a hidden pane reads as hidden even across a scroll area's own root, and as shown again the moment the pane is.

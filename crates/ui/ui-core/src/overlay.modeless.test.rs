@@ -16,7 +16,11 @@ use crate::child_host::{ChildSlot, Outgoing, fragment_branches};
 use crate::context::{relayout_if_dirty, reset_layout_runtime, set_surface_size};
 use crate::focus::{self, FocusId};
 use crate::layout_item::box_item;
-use crate::{Accessible, ComponentList, Container, StyledContainer, Text, Transition, WindowRoot};
+use crate::test_support::Named;
+use crate::{
+    Accessible, CommandScope, ComponentList, Container, StyledContainer, Text, Transition,
+    WindowRoot, commands_from,
+};
 
 const MS: u64 = 200;
 
@@ -49,7 +53,7 @@ fn button(caption: &'static str, width: f32, pressed: impl Fn() + 'static) -> St
     .on_press(move |_| pressed())
 }
 
-/// A 400 by 300 window holding, across its top, a button that opens a modeless layer declared right after it, and a wide button, under a shortcut table that counts the Escapes it hears; the layer pins a panel of two buttons to the window's right edge, over the wide button's end, and fades in and out.
+/// A 400 by 300 window holding, across its top, a button that opens a modeless layer declared right after it, and a wide button, under a box that counts the Escapes its command runs on; the layer pins a panel of two buttons to the window's right edge, over the wide button's end, and fades in and out.
 struct Page {
     tree: ComponentList,
     open: RwSignal<bool>,
@@ -127,15 +131,18 @@ impl Page {
             ],
         )
         .unwrap()
-        .on_any_key({
+        .commands({
             let escapes = Rc::clone(&page_escapes);
-            move |key: &Key| {
-                let escape = *key == Key::Named(NamedKey::Escape);
-                if escape {
-                    escapes.set(escapes.get() + 1);
-                }
-                escape
-            }
+            commands_from(
+                CommandScope::Surface,
+                || {
+                    vec![Named {
+                        name: "page.escape",
+                        keys: "Escape",
+                    }]
+                },
+                move |_| escapes.set(escapes.get() + 1),
+            )
         });
         set_surface_size(geometry_core::Size::new(400.0, 300.0));
         let mut tree = ComponentList::new(WindowRoot::new(Box::new(root)));

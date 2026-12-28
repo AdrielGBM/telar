@@ -346,12 +346,12 @@ impl ReportsSurface for GuestInstance {
         self.instance.canvas.text_entry_focused()
     }
 
-    fn kept_keys(&self) -> ConsumedKeys {
-        self.instance.canvas.kept_keys()
+    fn consumed_keys(&self) -> ConsumedKeys {
+        self.instance.canvas.consumed_keys()
     }
 
-    fn shortcut_keys(&self) -> ConsumedKeys {
-        self.instance.canvas.shortcut_keys()
+    fn command_keys(&self) -> ConsumedKeys {
+        self.instance.canvas.command_keys()
     }
 
     fn overlaid_boxes(&self) -> Vec<geometry_core::Rect> {

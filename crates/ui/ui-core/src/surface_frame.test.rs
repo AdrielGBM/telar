@@ -18,9 +18,11 @@ use ui_tree::ComponentList;
 use super::*;
 use crate::annotation::Accessible;
 use crate::dismiss::{self, DismissRegistration};
+use crate::test_support::{Ran, bound};
 use crate::{
-    Container, Overlay, StyledContainer, WindowRoot, compute_layout, relayout_if_dirty,
-    reset_layout_runtime, use_safe_area_insets, use_surface_size,
+    CommandScope, CommandTable, CommandTables, Container, Overlay, StyledContainer, WindowRoot,
+    compute_layout, relayout_if_dirty, reset_layout_runtime, use_safe_area_insets,
+    use_surface_size,
 };
 
 const WINDOW: f32 = 400.0;
@@ -104,12 +106,12 @@ impl Window {
         Self::of(boxed(content))
     }
 
-    /// The window [`new`](Self::new) lays out, its whole content the shortcut table `table`.
-    fn with_table(
+    /// The window [`new`](Self::new) lays out, its whole content the box `table` is bound to.
+    fn with_commands(
         frame: SurfaceFrame,
         before: Box<dyn LayoutItem>,
         after: Box<dyn LayoutItem>,
-        table: impl Fn(&Key) -> bool + 'static,
+        table: impl Into<CommandTables>,
     ) -> Self {
         let content = StyledContainer::new(
             fill().flex_column(),
@@ -117,7 +119,7 @@ impl Window {
             Self::rows(frame, before, after),
         )
         .unwrap()
-        .on_any_key(table);
+        .commands(table);
         Self::of(boxed(content))
     }
 
@@ -702,26 +704,27 @@ fn letter(c: char) -> Event {
     Event::KeyPressed(KeyPress::typed(Key::Char(c)))
 }
 
-/// A canvas whose control takes `x` while it holds focus, inside a shortcut table of the canvas's own taking `y`.
-fn keyed_canvas(focused: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
+/// A canvas whose control takes `x` while it holds focus, inside a box of the canvas's own with a command on `y`.
+fn keyed_canvas(focused: RwSignal<bool>, ran: &Ran) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let control = swatch(Color::BLACK, LayoutStyle::new().width(20.0).height(20.0))?
         .on_focus(move |now| focused.set(now))
         .on_key(|key: &Key| *key == Key::Char('x'))
         .consumes_keys(|| ConsumedKeys::character('x'));
     let table = StyledContainer::new(fill(), |_| RectStyle::default(), vec![boxed(control)])?
-        .on_any_key(|key: &Key| *key == Key::Char('y'));
+        .commands(bound(CommandScope::Surface, "canvas y", "Y", ran));
     Ok(boxed(table))
 }
 
 #[test]
-fn a_shortcut_table_around_a_frame_hears_only_the_keys_the_canvas_left() {
+fn the_commands_around_a_frame_hear_only_the_keys_the_canvas_left() {
     reset_layout_runtime();
     let [inside, before] = [(); 2].map(|_| signal(false));
-    let heard = Rc::new(RefCell::new(Vec::new()));
-    let table = Rc::clone(&heard);
-    let canvas =
-        Rc::new(NestedCanvas::new(Size::new(1.0, 1.0), move || keyed_canvas(inside)).unwrap());
-    let window = Window::with_table(
+    let ran = Ran::default();
+    let canvas = {
+        let ran = Rc::clone(&ran);
+        Rc::new(NestedCanvas::new(Size::new(1.0, 1.0), move || keyed_canvas(inside, &ran)).unwrap())
+    };
+    let window = Window::with_commands(
         SurfaceFrame::filling(
             canvas,
             LayoutStyle::new().width(FRAME.width).height(FRAME.height),
@@ -729,10 +732,8 @@ fn a_shortcut_table_around_a_frame_hears_only_the_keys_the_canvas_left() {
         .unwrap(),
         focusable(Color::WHITE, before),
         no_focusable(),
-        move |key| {
-            table.borrow_mut().push(key.clone());
-            true
-        },
+        [("x", "X"), ("y", "Y"), ("z", "Z")]
+            .map(|(name, keys)| CommandTable::from(bound(CommandScope::Surface, name, keys, &ran))),
     );
 
     window.click(35.0, 55.0);
@@ -741,18 +742,18 @@ fn a_shortcut_table_around_a_frame_hears_only_the_keys_the_canvas_left() {
         window.send(letter(c));
     }
     assert_eq!(
-        *heard.borrow(),
-        vec![Key::Char('z')],
-        "the control and the canvas's own table keep what they take from the table around"
+        *ran.borrow(),
+        ["canvas y", "z"],
+        "the control and the canvas's own commands keep what they take from those around"
     );
 
     window.click(5.0, 165.0);
     assert!(before.get(), "the keyboard is out in the window");
     window.send(letter('x'));
     assert_eq!(
-        heard.borrow().last(),
-        Some(&Key::Char('x')),
-        "a key the frame does not hold is the table's"
+        ran.borrow().last(),
+        Some(&"x"),
+        "a key the frame does not hold is the window's"
     );
 }
 

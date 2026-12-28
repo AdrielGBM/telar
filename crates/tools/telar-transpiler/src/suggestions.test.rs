@@ -60,8 +60,8 @@ fn what_a_refusal_says_to_write_is_accepted_when_written() {
         ("input value:$typed\n", "value:typed", "input value:typed\n"),
         (
             "box on_key:keys\n    text \"a\"\n",
-            "on_any_key:",
-            "box on_any_key:keys\n    text \"a\"\n",
+            "commands:",
+            "box commands:keys\n    text \"a\"\n",
         ),
         (
             "box role:navigation on_key:keys\n    text \"a\"\n",

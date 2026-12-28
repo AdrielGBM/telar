@@ -82,7 +82,7 @@ where
     // What the window was last told about Tab leaving the app, so it hears only a change.
     pub(super) tab_leaves: platform_core::TabLeaves,
     // What the window was last told the app and its overlay keep from the host, so it hears only a change.
-    pub(super) kept_keys: platform_core::KeptKeys,
+    pub(super) consumed_keys: platform_core::SurfaceConsumedKeys,
     pub(super) conventions: platform_core::SurfaceConventions,
     pub(super) uri_schemes: platform_core::UriSchemes,
     // The insets last reported, so a tree built again, a hot-reloaded runtime's too, starts with them rather than with none until the next report.
@@ -182,7 +182,7 @@ where
         hydration: None,
         ime_target: None,
         tab_leaves: platform_core::TabLeaves::default(),
-        kept_keys: platform_core::KeptKeys::default(),
+        consumed_keys: platform_core::SurfaceConsumedKeys::default(),
         conventions: platform_core::SurfaceConventions::default(),
         uri_schemes: platform_core::UriSchemes::default(),
         safe_area: geometry_core::Insets::default(),
@@ -344,15 +344,15 @@ where
     }
 
     /// Tells the window which keys the app keeps from its host now that a frame settled, when that changed: what its focused control keeps, and what its shortcut tables and the dev overlay answer wherever focus is. A platform that decides about a key before the app hears it keeps these from its host too.
-    fn report_kept_keys(&mut self, window: &W) {
-        let app = self.app.kept_keys();
-        let kept = platform_core::KeptKeys {
-            shortcuts: app.shortcuts | self.dev.shortcut_keys(),
+    fn report_consumed_keys(&mut self, window: &W) {
+        let app = self.app.consumed_keys();
+        let kept = platform_core::SurfaceConsumedKeys {
+            commands: app.commands | self.dev.command_keys(),
             ..app
         };
-        if kept != self.kept_keys {
-            window.set_kept_keys(kept);
-            self.kept_keys = kept;
+        if kept != self.consumed_keys {
+            window.set_consumed_keys(kept);
+            self.consumed_keys = kept;
         }
     }
 
@@ -1344,7 +1344,7 @@ where
         }
         self.report_ime_target(window);
         self.report_tab_leaves(window);
-        self.report_kept_keys(window);
+        self.report_consumed_keys(window);
     }
 
     fn suspend(&mut self) {
@@ -1414,7 +1414,7 @@ where
         self.apply_window_commands(window);
         self.ime_target = None;
         self.tab_leaves = platform_core::TabLeaves::default();
-        self.kept_keys = platform_core::KeptKeys::default();
+        self.consumed_keys = platform_core::SurfaceConsumedKeys::default();
         self.pacer.presentation_owed = true;
 
         let w = window.clone();

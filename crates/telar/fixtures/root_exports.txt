@@ -79,7 +79,11 @@ CloseRequest
 Color
 ColorScheme
 ColorToken
+CommandBinding
+CommandScope
 CommandSet
+CommandTable
+CommandTables
 Commands
 Component
 ComponentList
@@ -480,6 +484,8 @@ clipboard
 clipboard_text
 clock_now
 close_overlay
+commands
+commands_from
 component
 compose_title
 composite_surface
@@ -582,6 +588,7 @@ page_anchor
 pages_of
 paths
 peek_app_attention
+peek_command_keys
 peek_direction
 peek_dismiss_depth
 peek_hidden
@@ -660,7 +667,6 @@ set_source_opener
 set_theme
 set_title_format
 set_uri_opener
-shortcut_keys
 signal
 single_line_box
 snap_landing

@@ -26,6 +26,7 @@ use ui_tree::{OverlayContext, WheelContext};
 
 use crate::anchor_line::PlacesContext;
 use crate::annotation::AnnotationsContext;
+use crate::commands::CommandBindingsContext;
 use crate::conventions::OwnWorkContext;
 use crate::cursor::CursorContext;
 use crate::dismiss::DismissContext;
@@ -38,7 +39,6 @@ use crate::named_overlay::NamedOverlaysContext;
 use crate::presence::ExitsContext;
 use crate::scroll_viewports::ViewportsContext;
 use crate::selection_handles::SelectionHandlesContext;
-use crate::shortcut_keys::ShortcutTablesContext;
 use crate::surface_font::SurfaceFontContext;
 use crate::surface_links::SurfaceLinksContext;
 use crate::surface_title::SurfaceTitleContext;
@@ -90,7 +90,7 @@ surface_worlds! {
     dismiss: DismissContext,
     named_overlays: NamedOverlaysContext,
     focus: FocusContext,
-    shortcut_tables: ShortcutTablesContext,
+    command_bindings: CommandBindingsContext,
     input_region: InputRegionContext,
     joined: JoinedBoxesContext,
     exits: ExitsContext,

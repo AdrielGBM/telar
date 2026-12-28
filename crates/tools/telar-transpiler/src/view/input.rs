@@ -130,7 +130,7 @@ impl ViewGen<'_> {
             self.event_call(el, "on_submit"),
             self.event_call(el, "on_cancel"),
             self.hook_call(el, "on_key"),
-            super::container::keys_call(self, el, "consumes_keys", &mut errors),
+            super::container::keys_call(self, el, &mut errors),
             self.hook_call(el, "on_paste"),
             self.hook_call(el, "on_scrub"),
             self.role_call(el, &mut errors),

@@ -176,7 +176,7 @@ impl DevOverlay for DevTools {
         }
     }
 
-    fn shortcut_keys(&self) -> ConsumedKeys {
+    fn command_keys(&self) -> ConsumedKeys {
         let has_panels = !matches!(self.overlay, Built::Failed);
         let chords = DevCommand::all()
             .into_iter()

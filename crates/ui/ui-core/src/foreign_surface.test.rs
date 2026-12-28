@@ -69,14 +69,14 @@ impl ForeignSurface for Fake {
         self.focused.get() == Some(0)
     }
 
-    fn kept_keys(&self) -> ConsumedKeys {
+    fn consumed_keys(&self) -> ConsumedKeys {
         match self.text_entry_focused() {
             true => ConsumedKeys::ENTER,
             false => ConsumedKeys::EMPTY,
         }
     }
 
-    fn shortcut_keys(&self) -> ConsumedKeys {
+    fn command_keys(&self) -> ConsumedKeys {
         ConsumedKeys::EMPTY
     }
 

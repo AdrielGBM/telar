@@ -18,6 +18,7 @@ mod caret_keys;
 mod child_host;
 mod children;
 mod command_set;
+mod commands;
 mod composition;
 mod container;
 mod context;
@@ -97,7 +98,6 @@ mod scroll_timeline;
 mod scroll_viewports;
 mod selection_handles;
 mod serial;
-mod shortcut_keys;
 mod snap;
 mod step;
 mod styled_container;
@@ -153,6 +153,10 @@ pub use children::{
     use_membership,
 };
 pub use command_set::{CommandSet, DeclaredCommand};
+pub use commands::{
+    CommandBinding, CommandScope, CommandTable, CommandTables, commands, commands_from,
+    peek_command_keys, peek_surface_consumed_keys,
+};
 pub use container::Container;
 pub use context::{
     NodeId, RelayoutHook, compute_layout, layout_grid, layout_signal, live_node_count, mark_dirty,
@@ -263,7 +267,6 @@ pub use scroll_timeline::{
 pub use scroll_viewports::{
     enclosing_scroll_viewport, scroll_takes_stroke, scroll_viewports_of, use_primary_scroll,
 };
-pub use shortcut_keys::{kept_keys, shortcut_keys};
 pub use snap::{Landing, Snap, SnapFling, SnapRest, snap_landing};
 pub use step::{COARSE_STEP, FINE_STEP, step_factor};
 pub use styled_container::{
@@ -331,14 +334,12 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
             !focus::text_entry_focused() && dismiss::dismiss_top(CloseCause::Escape)
         }
         Some(NamedKey::Enter) => {
-            !focus::focused_keeps(platform_core::ConsumedKeys::ENTER) && dismiss::confirm_top()
+            !focus::focused_consumes(platform_core::ConsumedKeys::ENTER) && dismiss::confirm_top()
         }
         _ => false,
     };
     if decided {
         return EventResult::Handled;
     }
-    focus::deliver(event, focus::Walk::BeforeTree, || {
-        ui_tree::dispatch_overlays(event)
-    })
+    focus::deliver(event, || ui_tree::dispatch_overlays(event))
 }

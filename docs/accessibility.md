@@ -315,7 +315,7 @@ anywhere else. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply e
 link its owner presents: no Tab stop of its own, walked to with the owner's keys, announced as a link, and
 followed when it is activated, as a link that is its own Tab stop is on Enter; from Rust, `presented` and `to`
 make it in either order. An owner must press the row under its cursor through that same activation, Enter as
-`focus::perform(id, AccessAction::Activate)`, and let Space press it only where `focus::keeps(id, ConsumedKeys::SPACE)`,
+`focus::perform(id, AccessAction::Activate)`, and let Space press it only where `focus::consumes(id, ConsumedKeys::SPACE)`,
 so a row that is a link is followed on Enter alone, as an `ItemCursor` does. The owner draws its cursor on a row it reached with `keyboard_cursor:`, an
 `Option<FocusRing>` re-read when what it reads changes (`StyledContainer::keyboard_cursor`); on a control it reached, it
 shows the cursor through `focus::show_cursor_on(held, shown)`, and the control wears it as its own focus ring, in its own
@@ -822,7 +822,7 @@ its own name and is a Tab stop of its own. One on a clock (`ToastEnd::After`) ho
 stack, while the keyboard is on one of its buttons, while a modal layer is up (`focus::modal_layer_up`), so a
 notice that arrives behind a dialog is still there when the dialog closes, and while nobody can see the application, its window minimized or its page in another tab.
 
-F8 brings the keyboard to the newest notice from anywhere on the surface, and back to where it was when it is on a notice
+F8 brings the keyboard to the newest notice from anywhere on the surface while no modal holds it, and back to where it was when it is on a notice
 already. As the notice the keyboard is on goes, the keyboard moves on to the one after it, or the one before, and once
 none is left back to where it was before it came to the stack, so clearing the stack by keyboard never strands it. A notice put
 away with a press gives the keyboard back at once, since the next one would hold its clock with nobody at it. A notice is

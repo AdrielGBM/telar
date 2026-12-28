@@ -1,4 +1,5 @@
 [logic]
+use std::borrow::Cow;
 use std::time::Duration;
 
 use crate::display::carousel::carousel_track::{CarouselTrackProps, carousel_track};
@@ -7,7 +8,8 @@ use crate::shared::{self, IconContent, Mark};
 use crate::strings;
 use telar::focus::{holds_focus_within, pass_to, stops_in};
 use telar::{
-    Align, Axis, ControlSize, Direction, Key, NamedKey, NodeId, Press, Tone, use_direction_at,
+    Align, Axis, CommandScope, ControlSize, DeclaredCommand, Direction, KeySequence, NodeId,
+    Press, Tone, commands_from, keys, use_direction_at,
 };
 
 /// Where a [`carousel`] draws Previous and Next.
@@ -117,16 +119,48 @@ fn words(own: &Option<Reactive<String>>, key: &'static str) -> Reactive<String> 
     }
 }
 
-/// How many positions `key` moves a carousel running along `axis`, read in `direction`: one toward its end or its start, and none for any other key.
-fn walked_by(key: &Key, axis: Axis, direction: Direction) -> Option<isize> {
-    let toward_end = match (key, axis) {
-        (Key::Named(NamedKey::ArrowRight), Axis::Horizontal) => direction != Direction::Rtl,
-        (Key::Named(NamedKey::ArrowLeft), Axis::Horizontal) => direction == Direction::Rtl,
-        (Key::Named(NamedKey::ArrowDown), Axis::Vertical) => true,
-        (Key::Named(NamedKey::ArrowUp), Axis::Vertical) => false,
-        _ => return None,
+/// A move of one position from the keyboard, on the arrow that points the way it goes.
+#[derive(Clone, PartialEq)]
+struct Walk {
+    toward_end: bool,
+    arrow: KeySequence,
+}
+
+impl DeclaredCommand for Walk {
+    fn name(&self) -> Cow<'static, str> {
+        Cow::Borrowed(match self.toward_end {
+            true => "carousel.next",
+            false => "carousel.previous",
+        })
+    }
+
+    fn label(&self) -> String {
+        strings::text(match self.toward_end {
+            true => strings::NEXT,
+            false => strings::PREVIOUS,
+        })
+    }
+
+    fn keys(&self) -> Vec<KeySequence> {
+        vec![self.arrow.clone()]
+    }
+
+    fn repeats(&self) -> bool {
+        true
+    }
+}
+
+/// The moves of a carousel running along `axis`, read in `direction`.
+fn walks_along(axis: Axis, direction: Direction) -> Vec<Walk> {
+    let (forward, back) = match (axis, direction) {
+        (Axis::Vertical, _) => (keys!("↓"), keys!("↑")),
+        (Axis::Horizontal, Direction::Rtl) => (keys!("←"), keys!("→")),
+        (Axis::Horizontal, Direction::Ltr) => (keys!("→"), keys!("←")),
     };
-    Some(if toward_end { 1 } else { -1 })
+    [(true, forward), (false, back)]
+        .into_iter()
+        .map(|(toward_end, arrow)| Walk { toward_end, arrow })
+        .collect()
 }
 
 /// The side of a dot at `size`, and its length while it stands for the position the carousel rests at.
@@ -174,22 +208,19 @@ let playing = carousel.playing;
 let plays = props.autoplay.is_some();
 let controls: RwSignal<Option<NodeId>> = signal(None);
 let edges: [RwSignal<Option<NodeId>>; 2] = [signal(None), signal(None)];
-let walk_keys = move |key: &Key| {
-    let Some(row) = std::iter::once(controls)
-        .chain(edges)
-        .filter_map(|held| held.peek())
-        .find(|row| holds_focus_within(*row))
-    else {
-        return false;
-    };
-    match walked_by(key, orientation, use_direction_at(row)) {
-        Some(by) => {
-            carousel.walk(by);
-            true
-        }
-        None => false,
-    }
-};
+let walks = commands_from(
+    CommandScope::Within,
+    move || {
+        std::iter::once(controls)
+            .chain(edges)
+            .filter_map(|held| held.peek())
+            .find(|row| holds_focus_within(*row))
+            .map_or_else(Vec::new, |row| {
+                walks_along(orientation, use_direction_at(row))
+            })
+    },
+    move |walk: Walk| carousel.walk(if walk.toward_end { 1 } else { -1 }),
+);
 let previous = words(&props.previous_label, strings::PREVIOUS);
 let next = words(&props.next_label, strings::NEXT);
 let play = words(&props.play_label, strings::PLAY);
@@ -254,7 +285,7 @@ let [before, after] = edges;
 
 [view]
 col role:section a11y_label:$props.label role_description:(strings::text(strings::CAROUSEL)) track_engaged:engaged
-        on_any_key:(move |key: &Key| walk_keys(key)) gap:(shared::gap_md(size)) width:100% min_width:0 grow:(if vertical { 1.0 } else { 0.0 })
+        commands:walks gap:(shared::gap_md(size)) width:100% min_width:0 grow:(if vertical { 1.0 } else { 0.0 })
     if arrows == CarouselArrows::Over
         col width:100% min_width:0 grow:(if vertical { 1.0 } else { 0.0 })
             carousel_track carousel:carousel label:$props.label

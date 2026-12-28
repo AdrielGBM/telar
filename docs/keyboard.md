@@ -75,7 +75,7 @@ State adjusts it (`ui_core::focus::focusable_of`):
   while its list is shut, which opens it, and Alt+Up, Escape and Tab while it is open, which choose or shut it.
   Its trigger keeps those while the open list holds the keyboard in a trap, since the trap was opened from it.
   The toolbar keeps Enter for every item and Space only while its cursor
-  rests on an item whose role keeps it (`focus::keeps`), so on an item that is a link Space scrolls the page.
+  rests on an item whose role keeps it (`focus::consumes`), so on an item that is a link Space scrolls the page.
   An item also keeps the keys it answers itself while the cursor rests on it (`ItemCursor::hears`): a menu
   button keeps Down, which opens its menu. A `menubar` is walked the same way, its items the buttons its menus drop
   from, Down, Enter and Space opening the menu under the cursor; F10, pressed anywhere on the surface, brings the
@@ -85,7 +85,7 @@ State adjusts it (`ui_core::focus::focusable_of`):
   It presses an item with `focus::press_with_key`, through the item's own activation, as a tap and a reader
   press it; a list, a tree, a table, a menu, a select and a combobox press the row under their cursor the same
   way, Enter in a list, a tree or a table then activating a row that press chose alone. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on, and the radios of a `radio_group` in a toolbar are walked by the toolbar's cursor so too, chosen by Enter or Space alone.
-- A `toaster` answers F8 from anywhere on the surface while it shows a notice, bringing the keyboard to the newest one
+- A `toaster` answers F8 from anywhere on the surface no modal holds while it shows a notice, bringing the keyboard to the newest one
   and, pressed again, back to where it was (see [accessibility.md](accessibility.md#notices)).
 - A drawer's handle (`handle:true`), a splitter, keeps only the two arrows along the way its panel moves, Home
   and End: the arrow pointing away from the drawer's edge steps it to the next snap point showing more, the other
@@ -210,30 +210,66 @@ Hebrew keyboard is `/`, and on a Greek one `;`.
 
 ## Shortcut tables
 
-A shortcut table (`StyledContainer::on_any_key`, `on_any_key:` in `.rsx`) hears a key wherever focus is
-inside its box, once the focused control has left it: the tables met on the way to the focused control are
-offered the key after it, the one nearest the root first. What a table answers belongs to no one box and no
-focused element can declare it. It declares its keys itself with
-`StyledContainer::shortcut_keys(|| ...)` (`shortcut_keys:` in `.rsx`, which takes the names `consumes_keys:`
-takes and needs an `on_any_key:` beside it), re-read every frame. `Chord::consumed_keys(convention)` gives
-the keys a `Chord` matches under a keyboard convention, so a table built from its bindings declares exactly
-what it answers: `Mod` is Ctrl or Command as the convention says, and a symbol that ignores Shift is kept with
-and without it. A table answering nothing in some state declares nothing then, as the workshop does while its
-command menu is open.
+A box binds [commands](#declaring-commands) to what runs them with `StyledContainer::commands`, `commands:` in
+`.rsx`, and the keys of each run it:
 
-`telar::shortcut_keys()` is what a surface's tables answer now: each declaration whose box takes input and
-is not disabled, with what the tables of a surface drawn behind a focus stop answer while that stop holds
-the keyboard (a frame, a canvas, a foreign or guest surface), less every press a focused text entry takes as
-text or as a caret move (`/` and Alt+1 are typed, Ctrl+K and Alt+← are not), which every table stands aside
-for. `telar::kept_keys()` pairs it with what the focused control keeps, and the runner reports both to the
-window after every frame (`Window::set_kept_keys`), the shortcuts with the devtools' chords, as it reports
-where Tab leaves; a platform that must decide in the key event whether a key is the host's keeps them on top
-of what the focused element keeps, and a canvas, which has no element per control, keeps what the focused
-control does from the report.
+```rsx
+[logic]
+use telar::{CommandScope, Commands, commands};
 
-Declaring a chord takes it from the host for as long as the table answers it, so a table declares only the
-chords it means to take: the workshop's Alt+← and Alt+→ walk its previews instead of the browser's history,
-and a `context_menu` keeps Shift+F10 only while focus is inside its target. The context-menu key and Shift+F10
+#[derive(Clone, Copy, PartialEq, Commands)]
+#[commands(name = "editor")]
+enum Edit {
+    #[command(label = "Save", keys("Mod+S"))]
+    Save,
+    #[command(label = "Rename", keys("F2"))]
+    Rename,
+}
+
+let changed = signal(false);
+let table = commands(CommandScope::Surface, move |edit| match edit {
+    Edit::Save => changed.set(false),
+    Edit::Rename => changed.set(true),
+})
+.enabled(move |edit| edit != Edit::Save || changed.get());
+
+[view]
+col commands:table
+    text "Changed: {$changed}"
+```
+
+The scope is always said: `CommandScope::Surface` answers wherever focus is, for the commands of an application or
+a page, and `CommandScope::Within` only while focus is inside the box, for a panel whose keys another panel uses
+too. A box takes one table, or several in an array, `commands:([CommandTable::from(files), CommandTable::from(edits)])`,
+which may be of different kinds. `commands_from` takes a list read as the program runs instead of a declared set, for the
+commands of a plugin or a script: what the list leaves out answers nothing.
+
+A key asks, and stops at the first that takes it:
+
+1. The focused control, which hears every key it [keeps](#the-declaration), so Alt+← steps a slider finer rather than going back.
+2. The tables of the boxes focus is inside, the innermost first. An overlay is inside the box it is owned by.
+3. The other tables that answer anywhere on the surface, in the order the page reads.
+
+A surface drawn behind a focus stop (a frame, a canvas, a foreign or guest surface) asks its own controls and tables before the
+ones around it. A command nearer the focus hides a farther one on the same key. Two in the same place, on one box or both in the
+third group, are a mistake: the first runs, and a build with debug assertions logs the names of both, once.
+
+A table is live while Tab could reach its box: not while the box is hidden, disabled or inert, nor while a modal
+it is not in is up. Under a modal, then, only the commands bound inside it run. None runs on a press a focused text entry takes as
+text or as a caret move (`/` and Alt+1 are typed, Ctrl+K and Alt+← are not).
+
+A sequence of several chords can be declared and is shown, but no table runs one yet: only a shortcut of one chord does.
+
+The keys of the live tables are kept from the host, with nothing more to declare. So are those of a command that cannot run
+now: Save with nothing to save does nothing, rather than opening the browser's dialog. `telar::peek_command_keys()` is
+that set, less what a focused text entry types. The runner reports it after every frame, with what the focused control keeps
+and with the devtools' chords (`Window::set_consumed_keys`); a platform that must decide in the key event whether a
+key is the host's keeps them on top of what the focused element keeps, and a canvas, which has no element per control, keeps what
+the focused control does from the report.
+
+Binding a chord takes it from the host for as long as its table is live, so bind only the chords the application means to
+take: the workshop's Alt+← and Alt+→ walk its previews instead of the browser's history, and a `context_menu` keeps
+Shift+F10 only while focus is inside its target. The context-menu key and Shift+F10
 are the keyboard's way of asking for that menu, opening it under the focused control; the pointer asks with a
 secondary click or, by a finger or a pen, a long press, and opens it where it pressed. All three end in the
 same request, so the menu, its rows, focus and dismissal are the same whichever asked.
@@ -319,7 +355,7 @@ scroll role:listbox a11y_label:"Fruit" on_key:(|key| walk(key)) active_descendan
 | Target | Behavior |
 | --- | --- |
 | web-dom | The browser owns Tab and scrolling. The reconciler writes each focusable box's set to `data-telar-keys`, its identity to `data-telar-focus`, and `tabindex="0"` for Tab stops (`-1` for other focusables). The platform's `keydown` listener reads the set from the element the key was sent to and calls `preventDefault` only for a key or chord that element keeps or the app's [shortcut tables](#shortcut-tables) answer, read with the modifiers held as [the declaration](#the-declaration) says and by the [readings](#what-a-press-can-stand-for) a table matches it by. Otherwise the browser's default runs. |
-| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's; the same keys with Alt, and with Shift and Alt, are kept too. On top of those it keeps what the focused control keeps and what the app's [shortcut tables](#shortcut-tables) answer, as the runner reported them after the last frame (`Window::set_kept_keys`), so Command+← in a focused field on a Mac moves its caret rather than going back in the history, so a Ctrl or Alt chord with a letter is the browser's unless a table takes it. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
+| web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's; the same keys with Alt, and with Shift and Alt, are kept too. On top of those it keeps what the focused control keeps and what the app's [shortcut tables](#shortcut-tables) answer, as the runner reported them after the last frame (`Window::set_consumed_keys`), so Command+← in a focused field on a Mac moves its caret rather than going back in the history, so a Ctrl or Alt chord with a letter is the browser's unless a table takes it. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
 | desktop, Android, TUI, headless | Unchanged. No native default action competes for the keys, so every key reaches the app and Telar walks its own Tab order, wrapping at its ends. The declaration is still built, so a future backend with native focus can read it. |
 
 ## Where Tab goes at the ends
@@ -456,8 +492,7 @@ menu
     item label:"Redo" shortcut:keys!("Mod+Shift+Z")
 ```
 
-`item`'s `shortcut` only shows the keys; the application binds them itself, with `chord_pressed` in its key
-handler. A test pins what a shortcut shows by putting its surface on conventions of its own with
+`item`'s `shortcut` only shows the keys; the application binds them itself, in a [shortcut table](#shortcut-tables). A test pins what a shortcut shows by putting its surface on conventions of its own with
 `telar::backend::set_surface_conventions`, which hold for the surface active when it is called.
 
 ### Declaring commands

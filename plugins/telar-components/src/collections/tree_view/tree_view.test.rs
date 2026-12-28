@@ -128,7 +128,7 @@ impl Mounted {
                 }
             };
             lay_out(item.layout_node(), 240.0, height);
-            ComponentList::new(item)
+            ComponentList::new(telar::WindowRoot::new(item))
         });
         let _ = tree.commands();
         Self {

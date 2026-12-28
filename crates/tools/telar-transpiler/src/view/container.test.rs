@@ -75,23 +75,35 @@ fn a_signal_reading_expression_is_re_read_every_render() {
     assert!(code.contains("open.get()"), "{code}");
 }
 
+fn transpiled_with_table(view: &str) -> String {
+    let src = format!("[logic]\nlet open = signal(false);\nlet table = edits();\n[view]\n{view}");
+    crate::transpile_source(&src, "demo", None, None)
+        .unwrap()
+        .rust_code
+}
+
 #[test]
-fn a_shortcut_table_names_the_chords_it_answers() {
+fn a_box_binds_a_table_of_commands_or_several_and_is_a_styled_container_for_it() {
+    let code = transpiled_with_table("col commands:table\n    text \"x\"\n");
+    assert!(code.contains("StyledContainer::new("), "{code}");
+    assert!(code.contains(".commands(table)"), "{code}");
     let code = transpiled(
-        "col on_any_key:(|_k: &Key| false) shortcut_keys:(alt+left ctrl+k slash)\n    text \"x\"\n",
+        "col commands:([CommandTable::from(files()), CommandTable::from(edits())])\n    text \"x\"\n",
     );
     assert!(
-        code.contains(
-            ".shortcut_keys(|| ::telar::ConsumedKeys::ARROW_LEFT.chord(::telar::ChordModifiers::ALT) | ::telar::ConsumedKeys::character('k').chord(::telar::ChordModifiers::CTRL) | ::telar::ConsumedKeys::character('/'))"
-        ),
+        code.contains(".commands([CommandTable::from(files()), CommandTable::from(edits())])"),
         "{code}"
     );
 }
 
+/// A branch built again binds its table again, so the table is copied into it rather than moved out of what declared it.
 #[test]
-fn shortcut_keys_without_a_table_to_answer_them_is_an_error() {
-    let code = transpiled("col shortcut_keys:(alt+left)\n    text \"x\"\n");
-    assert!(code.contains("needs the `on_any_key:`"), "{code}");
+fn a_table_bound_in_a_branch_is_copied_into_each_building_of_it() {
+    let code = transpiled_with_table(
+        "col\n    if $open\n        box commands:table\n            text \"x\"\n",
+    );
+    assert!(!code.contains(".commands(table)"), "{code}");
+    assert!(code.contains(".commands("), "{code}");
 }
 
 #[test]
@@ -728,7 +740,7 @@ fn what_a_box_declares_to_paint_applies_whether_or_not_its_role_is_a_control() {
 #[test]
 fn what_is_not_the_pointer_s_applies_whether_or_not_the_role_is_a_control() {
     let code = transpiled(
-        "col role:(props.filter.then_some(Role::Button)) valued:(value()) inert:$away disabled:$off consumes_keys:(keys()) on_any_key:(|_| true) on_focus:(|_| ()) keyboard_cursor:(ring()) input_opaque on_hover:(|_| ()) hit_outset:2\n    text \"x\"\n",
+        "col role:(props.filter.then_some(Role::Button)) valued:(value()) inert:$away disabled:$off consumes_keys:(keys()) commands:(edits()) on_focus:(|_| ()) keyboard_cursor:(ring()) input_opaque on_hover:(|_| ()) hit_outset:2\n    text \"x\"\n",
     );
     assert!(!code.contains("compile_error!"), "{code}");
     let (controlled, uncontrolled) = role_arms(&code);
@@ -737,7 +749,7 @@ fn what_is_not_the_pointer_s_applies_whether_or_not_the_role_is_a_control() {
         ".inert(",
         ".disabled(",
         ".consumes_keys(",
-        ".on_any_key(",
+        ".commands(",
         ".on_focus(",
         ".keyboard_cursor(",
         ".input_opaque()",
@@ -1008,12 +1020,13 @@ fn a_focus_id_and_a_tracked_rect_read_the_same_built_box() {
 }
 
 #[test]
-fn keys_on_a_box_that_can_never_hold_focus_are_refused_with_the_attribute_that_hears_every_key() {
+fn keys_on_a_box_that_can_never_hold_focus_are_refused_with_the_attribute_that_answers_them_anywhere()
+ {
     for (attrs, named) in [
-        ("on_key:keys", "`on_any_key:`"),
-        ("on_press:(|_| go()) on_key:keys", "`on_any_key:`"),
-        ("role:navigation on_key:keys", "`on_any_key:`"),
-        ("consumes_keys:arrows", "`shortcut_keys:`"),
+        ("on_key:keys", "`commands:`"),
+        ("on_press:(|_| go()) on_key:keys", "`commands:`"),
+        ("role:navigation on_key:keys", "`commands:`"),
+        ("consumes_keys:arrows", "`commands:`"),
     ] {
         let code = transpiled(&format!("box {attrs}\n    text \"x\"\n"));
         assert!(

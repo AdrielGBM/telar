@@ -69,7 +69,7 @@ pub trait DevOverlay: Default + 'static {
     }
 
     /// The keys and chords the overlay answers in [`on_event`](Self::on_event) wherever focus is, and those a control of its own keeps while it holds the keyboard, which the runner reports with the app's own so a platform keeps them from its host.
-    fn shortcut_keys(&self) -> ConsumedKeys {
+    fn command_keys(&self) -> ConsumedKeys {
         ConsumedKeys::EMPTY
     }
 

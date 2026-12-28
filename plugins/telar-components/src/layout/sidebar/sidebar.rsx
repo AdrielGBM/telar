@@ -1,13 +1,16 @@
 [logic]
+use std::borrow::Cow;
+
 use crate::layout::resizable::resize_handle::{ResizeHandleProps, SizeEdit, resize_handle};
 use crate::layout::sidebar::context::{SidebarArrangement, SidebarContext, SidebarFold};
 use crate::overlays::drawer::drawer::{DrawerProps, drawer};
 use crate::shared;
+use crate::strings;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Chord, Color, ConsumedKeys, ControlSize, JustifyContent, Key, LayoutStyle, Movable, NodeId,
-    Role, RwSignal, Side, Size, chord_pressed, focus, keyboard_convention, store_preference,
-    stored_preference, untrack, use_surface_width, use_theme_tokens,
+    Chord, Color, CommandScope, ControlSize, DeclaredCommand, JustifyContent, KeySequence,
+    LayoutStyle, Movable, NodeId, Role, RwSignal, Side, Size, commands_from, focus,
+    store_preference, stored_preference, untrack, use_surface_width, use_theme_tokens,
 };
 
 /// A sidebar's own tokens, which an application's theme supplies through a `#[theme(extension)]` field. They hold its geometry: its colors are the theme's roles.
@@ -292,19 +295,33 @@ let most = Reactive::of(move || Size::new(tokens.get().limits(size).1, 0.0));
 // Thin, so a scrollbar at the panel's edge stays in reach: a pointer meets the rail from further off than it is drawn.
 let rail_width = shared::gap_xs(ControlSize::Regular);
 
-let chord = props.shortcut.clone();
-let answers = chord.clone();
-let keys = move |_: &Key| -> bool {
-    let pressed = chord.as_ref().is_some_and(chord_pressed);
-    if pressed {
-        context.toggle();
+/// Opens or folds the sidebar, on the keys its `shortcut` names.
+#[derive(Clone, PartialEq)]
+struct ToggleSidebar(Chord);
+
+impl DeclaredCommand for ToggleSidebar {
+    fn name(&self) -> Cow<'static, str> {
+        Cow::Borrowed("sidebar.toggle")
     }
-    pressed
-};
-let answered = move || match &answers {
-    Some(chord) if context.folds() => chord.consumed_keys(keyboard_convention()),
-    _ => ConsumedKeys::EMPTY,
-};
+
+    fn label(&self) -> String {
+        strings::text(strings::TOGGLE_SIDEBAR)
+    }
+
+    fn keys(&self) -> Vec<KeySequence> {
+        vec![self.0.clone().into()]
+    }
+}
+
+let chord = props.shortcut.clone();
+let toggles = commands_from(
+    CommandScope::Surface,
+    move || match &chord {
+        Some(chord) if context.folds() => vec![ToggleSidebar(chord.clone())],
+        _ => Vec::new(),
+    },
+    move |_: ToggleSidebar| context.toggle(),
+);
 
 let floating = arrangement == SidebarArrangement::Floating;
 let inset = arrangement == SidebarArrangement::Inset;
@@ -343,7 +360,7 @@ let slid = match side {
 };
 
 [view]
-row grow:1 shrink:1 min_width:0 min_height:0 on_any_key:(move |key: &Key| keys(key)) shortcut_keys:(answered())
+row grow:1 shrink:1 min_width:0 min_height:0 commands:toggles.clone()
         fill:(if inset { shared::surface_alt() } else { Color::TRANSPARENT })
     if side == Side::Start
         view panel
@@ -356,7 +373,7 @@ row grow:1 shrink:1 min_width:0 min_height:0 on_any_key:(move |key: &Key| keys(k
         view panel
     drawer open:context.drawer_open title:$props.label side:side extent:drawer_width size:size style:props.style
             header:header footer:footer
-        col role:(landmark.clone()) a11y_label:$props.label
+        col role:(landmark.clone()) a11y_label:$props.label commands:toggles
             children content
 
 [view "panel"]

@@ -11,6 +11,8 @@ use renderer_core::{Border, Color, ShapeStyle};
 use theme_core::{ThemeTokens, set_theme, use_theme};
 
 use super::*;
+use crate::test_support::{Ran, bound};
+use crate::{CommandScope, CommandTable};
 use platform_core::ScrollDelta;
 
 #[test]
@@ -537,118 +539,6 @@ fn on_scroll_targets_by_position_and_normalizes_lines() {
         delivery: Delivery::Direct,
     });
     assert_eq!(seen.get(), (0.0, 60.0));
-}
-
-#[test]
-fn on_key_fires_on_key_press() {
-    let count = Rc::new(Cell::new(0u32));
-    let sink = count.clone();
-    reset_layout_runtime();
-    let inner = Container::new(LayoutStyle::new().width(10.0).height(10.0), vec![]).unwrap();
-    let mut card = StyledContainer::new(
-        LayoutStyle::new().flex_column(),
-        |_r| RectStyle::default(),
-        vec![Box::new(inner)],
-    )
-    .unwrap()
-    .on_any_key(move |_k| sink.set(sink.get() + 1));
-    card.on_event(&Event::KeyPressed(KeyPress::typed(Key::Char('a'))));
-    assert_eq!(count.get(), 1, "a key press fires on_key");
-}
-
-/// The other half of that: a table that binds a key the runtime also uses.
-///
-/// A handler answering `()` never ends an event, so `Tab` did the application's action **and** entered the focus order — and the `Enter` that followed pressed whatever it had landed on. Answering `true` is what stops it there.
-#[test]
-fn a_key_handler_that_took_the_key_leaves_nothing_behind() {
-    reset_layout_runtime();
-    focus::clear();
-    let taken = Rc::new(Cell::new(0u32));
-    let sink = taken.clone();
-    let mut card = StyledContainer::new(
-        LayoutStyle::new().flex_column(),
-        |_r| RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .on_any_key(move |key| {
-        sink.set(sink.get() + 1);
-        matches!(key, Key::Named(NamedKey::Tab))
-    });
-    let press = |key| Event::KeyPressed(KeyPress::typed(key));
-
-    assert_eq!(
-        card.on_event(&press(Key::Named(NamedKey::Tab))),
-        EventResult::Handled,
-        "the key the table claimed goes no further"
-    );
-    assert_eq!(
-        card.on_event(&press(Key::Char('a'))),
-        EventResult::Ignored,
-        "and one it did not claim is still everybody else's"
-    );
-    assert_eq!(taken.get(), 2, "either way the handler saw both");
-}
-
-/// The bug this closes: an app-level shortcut table sharing letters with what the user types. `3` selects a mode until a field has the caret, and `⌘S` saves either way because no editor here wants it.
-#[test]
-fn a_global_key_handler_stands_aside_while_a_field_has_the_caret() {
-    let count = Rc::new(Cell::new(0u32));
-    let sink = count.clone();
-    reset_layout_runtime();
-    focus::clear();
-    let mut card = StyledContainer::new(
-        LayoutStyle::new().flex_column(),
-        |_r| RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .on_any_key(move |_k| sink.set(sink.get() + 1));
-    let press = |key, modifiers| Event::KeyPressed(KeyPress::typed(key).with_modifiers(modifiers));
-    let plain = platform_core::ModifiersState::default();
-    let meta = platform_core::ModifiersState {
-        is_meta: true,
-        ..Default::default()
-    };
-
-    card.on_event(&press(Key::Char('3'), plain));
-    assert_eq!(count.get(), 1, "with nothing focused the shortcut fires");
-
-    let field = focus::next_id();
-    focus::register_as(field, focus::FocusKind::TextEntry);
-    focus::request(field);
-    card.on_event(&press(Key::Char('3'), plain));
-    assert_eq!(count.get(), 1, "typing into a field is not a shortcut");
-    card.on_event(&press(Key::Char('s'), meta));
-    assert_eq!(count.get(), 2, "a chord is a command, not text");
-    card.on_event(&press(Key::Named(NamedKey::F5), plain));
-    assert_eq!(count.get(), 3, "no editor takes F5");
-
-    focus::unregister(field);
-    card.on_event(&press(Key::Char('3'), plain));
-    assert_eq!(count.get(), 4, "the caret left, the shortcut is back");
-}
-
-/// A focusable that is not a text entry — a button, a tab — leaves the shortcut table alone.
-#[test]
-fn a_focused_button_does_not_swallow_shortcuts() {
-    let count = Rc::new(Cell::new(0u32));
-    let sink = count.clone();
-    reset_layout_runtime();
-    focus::clear();
-    let mut card = StyledContainer::new(
-        LayoutStyle::new().flex_column(),
-        |_r| RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .on_any_key(move |_k| sink.set(sink.get() + 1));
-    let button = focus::next_id();
-    focus::register_as(button, focus::FocusKind::Widget);
-    focus::request(button);
-    card.on_event(&Event::KeyPressed(KeyPress::typed(Key::Char('3'))));
-    assert_eq!(count.get(), 1);
-    focus::unregister(button);
 }
 
 /// A box drags from the primary button and no other, until it says otherwise — a slider must not slide on a right-click. A surface with more than one thing to drag opts the others in, and tells them apart through the button registry rather than through a wider callback.
@@ -3680,81 +3570,54 @@ const ALT: platform_core::ModifiersState = platform_core::ModifiersState {
     is_meta: false,
 };
 
-/// A slider in a side panel, with a shortcut table at the root and another on a sibling drawn before the panel, each recording what it heard into `heard` by name.
-fn panel_with_slider(
-    heard: &Rc<std::cell::RefCell<Vec<&'static str>>>,
-) -> (StyledContainer, FocusId) {
-    let note = |name: &'static str| {
-        let heard = Rc::clone(heard);
-        move |key: &Key| {
-            heard.borrow_mut().push(name);
-            matches!(key, Key::Named(NamedKey::ArrowLeft | NamedKey::PageUp))
-        }
-    };
+/// The focused control answers a key before any command, one bound around it or on a box drawn before it, and a command hears only what the control left: Alt+← steps a slider in a side panel finer rather than running the app's back.
+#[test]
+fn the_focused_control_answers_before_every_command() {
+    reset_layout_runtime();
+    focus::clear();
+    let ran = Ran::default();
+    let on = |name, keys| CommandTable::from(bound(CommandScope::Surface, name, keys, &ran));
     let sized = || LayoutStyle::new().width(40.0).height(20.0);
     let sibling = StyledContainer::new(sized(), |_r| RectStyle::default(), vec![])
         .unwrap()
-        .on_any_key(note("sibling table"));
-    let slider = StyledContainer::new(sized(), |_r| RectStyle::default(), vec![])
-        .unwrap()
-        .stop(focus::Role::Slider)
-        .on_key(note("slider"));
+        .commands(on("sibling back", "Alt+←"));
+    let slider = {
+        let ran = Rc::clone(&ran);
+        StyledContainer::new(sized(), |_r| RectStyle::default(), vec![])
+            .unwrap()
+            .stop(focus::Role::Slider)
+            .on_key(move |_key: &Key| {
+                ran.borrow_mut().push("slider");
+                true
+            })
+    };
     let id = slider.focus_id().expect("a control is focusable");
     let panel = Container::new(LayoutStyle::new().flex_column(), vec![Box::new(slider)]).unwrap();
-    let root = StyledContainer::new(
+    let content = StyledContainer::new(
         LayoutStyle::new().flex_column().width(100.0).height(100.0),
         |_r| RectStyle::default(),
         vec![Box::new(sibling), Box::new(panel)],
     )
     .unwrap()
-    .on_any_key(note("root table"));
-    compute_layout(
-        root.layout_node(),
-        AvailableSpace::Definite(100.0),
-        AvailableSpace::Definite(100.0),
-    )
-    .unwrap();
-    (root, id)
-}
+    .commands([on("back", "Alt+←"), on("page", "Alt+PageUp")]);
+    let mut root = crate::WindowRoot::new(Box::new(content));
+    focus::request(id);
 
-/// The focused control answers a key before any shortcut table, the one around it or one drawn before it elsewhere in the tree, and a table hears only what the control left: Alt+← steps a slider in a side panel finer rather than running the app's back.
-#[test]
-fn the_focused_control_answers_before_every_shortcut_table() {
-    reset_layout_runtime();
+    let mut press = |key| {
+        assert_eq!(
+            root.on_event(&pressed(Key::Named(key), ALT)),
+            EventResult::Handled
+        );
+        std::mem::take(&mut *ran.borrow_mut())
+    };
+    assert_eq!(press(NamedKey::ArrowLeft), ["slider"]);
+    assert_eq!(
+        press(NamedKey::PageUp),
+        ["page"],
+        "a chord the slider does not keep is never offered to it"
+    );
     focus::clear();
-    let heard = Rc::new(std::cell::RefCell::new(Vec::new()));
-    let (mut root, slider) = panel_with_slider(&heard);
-    focus::request(slider);
-
-    assert_eq!(
-        root.on_event(&pressed(Key::Named(NamedKey::ArrowLeft), ALT)),
-        EventResult::Handled
-    );
-    assert_eq!(
-        *heard.borrow(),
-        ["slider"],
-        "the slider took it, so no table heard it"
-    );
-
-    heard.borrow_mut().clear();
-    assert_eq!(
-        root.on_event(&pressed(Key::Named(NamedKey::PageUp), ALT)),
-        EventResult::Handled
-    );
-    assert_eq!(
-        *heard.borrow(),
-        ["root table"],
-        "a chord the slider does not keep is never offered to it, and the tables hear it in the order the tree holds them"
-    );
-
-    heard.borrow_mut().clear();
-    focus::clear();
-    root.on_event(&pressed(Key::Named(NamedKey::ArrowLeft), ALT));
-    assert_eq!(
-        *heard.borrow(),
-        ["root table"],
-        "with no control focused, the table answers"
-    );
+    assert_eq!(press(NamedKey::ArrowLeft), ["back"]);
 }
 
 /// A control's own key handler is offered only the keys and chords it keeps, so it never acts on a key a host sharing the keyboard acts on as well; a key no set can name is offered as it is.

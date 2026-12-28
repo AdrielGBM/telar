@@ -40,9 +40,7 @@ type AnchoredFn = dyn Fn() -> crate::Anchored;
 
 /// What a key handler answers, which is either nothing at all or whether it took the key.
 ///
-/// Two shapes for one hook because a shortcut table and a key binding are different things. A table — «these are the application's keys» — answers `()`: it acts on the ones it knows and lets every key through, which is what a broadcast handler wants. A binding on a key the runtime *also* uses has to be able to end it, and `Tab` is that key: with nothing focused it enters the focus order, so a table that answered only `()` got its own action **and** the focus move, on every press.
-///
-/// `()` is the answer a closure written before this existed already gives, so nothing had to be rewritten to keep working.
+/// A binding on a key the runtime *also* uses has to be able to end it, and answers `bool`: Tab moves the focus and Space presses a control where nothing took them. A handler that only watches the keys it is offered answers `()`, and lets every one through.
 pub trait KeyAnswer {
     /// Whether the handler took the key, leaving nothing for anyone else.
     fn took(self) -> bool;
@@ -411,8 +409,6 @@ struct Focusable {
     activates: bool,
     // Registered when the box is given a `disabled` source; withdrawn on drop.
     scope: Option<focus::ScopeId>,
-    // Set by `on_key`: the key handler answers only while this box holds focus.
-    keys_need_focus: bool,
     // Set by `consumes_keys`; `None` keeps what the role keeps.
     consumes: Option<Rc<dyn Fn() -> Option<ConsumedKeys>>>,
     // Set by `presented`: something else holds the keyboard for this box, so a tap leaves focus where it is.
@@ -480,7 +476,7 @@ pub struct StyledContainer {
     role: Option<renderer_core::Role>,
     link: Option<Rc<dyn Fn() -> Option<Destination>>>,
     link_token: Option<u64>,
-    shortcut_table: Option<crate::shortcut_keys::TableId>,
+    commands: Option<crate::commands::BindingId>,
     current: Option<Rc<dyn Fn() -> bool>>,
     // Where a box that is no control sits; a control keeps it in the focus order with the rest of its state.
     position: Option<Rc<dyn Fn() -> Option<focus::SetPosition>>>,
@@ -580,7 +576,7 @@ impl StyledContainer {
             role: None,
             link: None,
             link_token: None,
-            shortcut_table: None,
+            commands: None,
             current: None,
             position: None,
             sort: None,
@@ -2348,43 +2344,22 @@ impl StyledContainer {
         self
     }
 
-    /// Fire `f(&key)` on every key press, whether or not this box holds focus: a shortcut table for the whole view. A control hears its keys with [`on_key`](Self::on_key) instead.
+    /// Binds `tables` to the box, in place of those it had: each command of theirs runs as one of its keys is pressed, where the table's [`CommandScope`](crate::CommandScope) says. Made with [`commands`](crate::commands) or [`commands_from`](crate::commands_from); several go in an array, as `[CommandTable::from(files), CommandTable::from(edits)]`.
     ///
-    /// It hears only what the focused control left: the control holding focus answers a key first, wherever it is in the tree, and the tables hear what it did not take, in the order the tree holds them, so a slider stepping finer on Alt+← keeps that chord from a table that goes back on it. A surface drawn behind a focus stop — a [`SurfaceFrame`](crate::SurfaceFrame)'s canvas, a foreign or guest surface — is one such control: the boxes and tables inside it answer first. It also stands aside while a text entry holds focus and the press is text it would take ([`focus::text_entry_takes_key`]) — so a shortcut on `3` does not also fire when the user types `3` into a field, while `⌘S` still reaches it. Read the modifiers with [`crate::modifiers`]: key events carry them, but pointer events do not, so the state registry is the one answer that works everywhere.
+    /// A key goes to the focused control first, so a slider stepping finer on Alt+← keeps that chord from a command that goes back on it. What it leaves runs the first live command bound to it: of the boxes on the way up from the focus the innermost first, an overlay being inside the box it is owned by, then of the others in document order. A surface drawn behind a focus stop — a [`SurfaceFrame`](crate::SurfaceFrame)'s canvas, a foreign or guest surface — answers with its own commands before the ones around it.
     ///
-    /// Return `bool` from `f` rather than `()` to say whether it took the key — see [`KeyAnswer`]. That is what a table binding a key the runtime also uses needs: `Tab` enters the focus order when nothing claims it, so a handler that answers `()` gets both its own action and the focus move.
-    pub fn on_any_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
-        self.maybe_on_any_key(Some(f))
-    }
-
-    /// [`on_any_key`](Self::on_any_key) for a handler the caller may not have supplied.
-    pub fn maybe_on_any_key<A: KeyAnswer>(
-        mut self,
-        f: Option<impl Fn(&Key) -> A + 'static>,
-    ) -> Self {
-        let Some(f) = f else { return self };
-        self.on_key = Some(Rc::new(move |key| f(key).took()));
-        self
-    }
-
-    /// Declares which keys, and which chords of them, this box's shortcut table ([`on_any_key`](Self::on_any_key)) answers wherever focus is. Read after every frame, so the answer may follow state: nothing while a menu the table stands aside for is open.
+    /// A table is live while Tab could reach its box: not while the box is hidden, disabled or inert, nor while a modal it is not in is up. No command runs on what a focused text entry takes as text ([`focus::text_entry_takes_key`]), so a shortcut on `3` does not run when the user types `3` into a field, while `⌘S` does.
     ///
-    /// A target that shares the keyboard with its host decides whether to keep a key from the host before the app has heard it, so a table answering a chord it did not declare fights the host for it there: Alt with an arrow goes through the history, Ctrl with a letter or Alt with a digit runs a command of the host's own. What the table answers counts while the box takes input, less what a focused text entry takes as text; a control declares the keys it keeps while focused with [`consumes_keys`](Self::consumes_keys) instead. Build the set from the chords the table matches with [`Chord::consumed_keys`](platform_core::Chord::consumed_keys).
-    pub fn shortcut_keys<K: Into<Option<ConsumedKeys>>>(
-        mut self,
-        keys: impl Fn() -> K + 'static,
-    ) -> Self {
-        if let Some(table) = self.shortcut_table.take() {
-            crate::shortcut_keys::withdraw(table);
+    /// The keys of the live commands, those of one that cannot run now among them, are kept from the host the surface shares the keyboard with, with nothing more to declare. Two commands live in the same place on the same keys are a mistake: the first runs, and a build with debug assertions logs both.
+    pub fn commands(mut self, tables: impl Into<crate::CommandTables>) -> Self {
+        if let Some(bound) = self.commands.take() {
+            crate::commands::release(bound);
         }
-        self.shortcut_table = Some(crate::shortcut_keys::declare(
-            self.node,
-            Rc::new(move || keys().into().unwrap_or(ConsumedKeys::EMPTY)),
-        ));
+        self.commands = Some(crate::commands::bind(self.node, tables.into()));
         self
     }
 
-    /// Fire `f(&key)` on the keys pressed while this box holds focus, for a control: `f` hears keys only while this box holds focus, so two sliders on one screen do not both answer the arrows, and before any shortcut table ([`on_any_key`](Self::on_any_key)) hears them. It is offered only the keys and chords the box keeps, those of its role or what [`consumes_keys`](Self::consumes_keys) declares, so a handler never acts on a key a host sharing the keyboard acts on as well; a key no set can name, a character beyond ASCII among them, is offered as it is. The box must be focusable — see [`stop`](Self::stop); one that is not never hears a key through this.
+    /// Fire `f(&key)` on the keys pressed while this box holds focus, for a control: `f` hears keys only while this box holds focus, so two sliders on one screen do not both answer the arrows, and before any of the [`commands`](Self::commands) bound on the surface. It is offered only the keys and chords the box keeps, those of its role or what [`consumes_keys`](Self::consumes_keys) declares, so a handler never acts on a key a host sharing the keyboard acts on as well; a key no set can name, a character beyond ASCII among them, is offered as it is. The box must be focusable — see [`stop`](Self::stop); one that is not never hears a key through this.
     pub fn on_key<A: KeyAnswer>(self, f: impl Fn(&Key) -> A + 'static) -> Self {
         self.maybe_on_key(Some(f))
     }
@@ -2392,8 +2367,8 @@ impl StyledContainer {
     /// [`on_key`](Self::on_key) for a handler the caller may not have supplied.
     pub fn maybe_on_key<A: KeyAnswer>(mut self, f: Option<impl Fn(&Key) -> A + 'static>) -> Self {
         let Some(f) = f else { return self };
-        self.focusable.keys_need_focus = true;
-        self.maybe_on_any_key(Some(f))
+        self.on_key = Some(Rc::new(move |key| f(key).took()));
+        self
     }
 
     /// Declares which keys, and which chords of them, this box keeps while it holds focus, in place of what its [`stop`](Self::stop) role keeps, or `None` to keep what the role keeps. Re-read every render, so the answer may follow state: a dropdown walks rows with the arrows only while it is open.
@@ -2464,7 +2439,7 @@ impl Component for StyledContainer {
     }
 
     fn on_event(&mut self, event: &Event) -> EventResult {
-        let answer = focus::deliver(event, focus::Walk::Last, || self.route(event));
+        let answer = focus::deliver(event, || self.route(event));
         if let Some(claim) = &self.pointer.cursor {
             claim.drag(cursor::depth(), self.drag.has_started());
         }
@@ -2585,15 +2560,9 @@ impl StyledContainer {
         }
     }
 
-    /// Whether the box hears keys whether or not it holds focus: [`on_any_key`](Self::on_any_key) rather than [`on_key`](Self::on_key).
-    fn is_shortcut_table(&self) -> bool {
-        self.on_key.is_some() && !self.focusable.keys_need_focus
-    }
-
     /// Whether the control's own key handler ([`on_key`](Self::on_key)) took `press`, which it is offered only while the control holds the keyboard and only as a key or a chord the control keeps ([`focus::offers`]).
     fn answers_focused_key(&self, id: FocusId, press: &KeyPress) -> bool {
-        self.focusable.keys_need_focus
-            && focus::is_key_target(id)
+        focus::is_key_target(id)
             && focus::offers(id, press)
             && self
                 .on_key
@@ -2606,7 +2575,7 @@ impl StyledContainer {
         match press.key {
             Key::Named(NamedKey::Enter) if self.link.is_some() => true,
             Key::Named(NamedKey::Enter | NamedKey::Space) => platform_core::consumes(
-                focus::kept_keys(id),
+                focus::consumed_keys(id),
                 press,
                 platform_core::keyboard_convention(),
             ),
@@ -2771,11 +2740,6 @@ impl StyledContainer {
                     delivery,
                     ..
                 } = press;
-                if self.is_shortcut_table()
-                    && let Some(table) = &self.on_key
-                {
-                    focus::wait_with_table(self.node, Rc::clone(table));
-                }
                 if let Some(id) = self.focusable.id
                     && self.answers_focused_key(id, press)
                 {
@@ -2828,8 +2792,8 @@ impl Drop for StyledContainer {
             crate::link::unregister_link(self.home, self.node, token);
         }
         self.home.with_entered(|| {
-            if let Some(table) = self.shortcut_table {
-                crate::shortcut_keys::withdraw(table);
+            if let Some(bound) = self.commands {
+                crate::commands::release(bound);
             }
             if let Some(id) = self.focusable.id {
                 focus::unregister(id);

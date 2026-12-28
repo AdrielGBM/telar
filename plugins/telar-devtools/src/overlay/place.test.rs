@@ -557,17 +557,17 @@ fn the_steps_of_the_focused_badge_are_kept_from_the_host_and_only_while_it_has_t
     let steps = ConsumedKeys::ARROWS.chord(ChordModifiers::ALT);
     let mut dev = devtools();
     assert!(
-        !dev.shortcut_keys().intersects(steps),
+        !dev.command_keys().intersects(steps),
         "Alt with an arrow is the host's while the badge has no focus"
     );
 
     focus_badge(&mut dev);
-    assert!(dev.shortcut_keys().contains(steps));
+    assert!(dev.command_keys().contains(steps));
 
     dev.on_event(&press(WIDTH / 2.0, HEIGHT / 2.0));
     dev.on_event(&release(WIDTH / 2.0, HEIGHT / 2.0));
     assert!(
-        !dev.shortcut_keys().intersects(steps),
+        !dev.command_keys().intersects(steps),
         "a press on the app hands the keys back"
     );
 }

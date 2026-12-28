@@ -362,9 +362,7 @@ pub(crate) fn dispatch_container_event(
 ) -> EventResult {
     let _dispatching = crate::disposal::dispatching();
     let _pointing = input_region::dispatching();
-    crate::focus::deliver(event, crate::focus::Walk::Last, || {
-        dispatch_to_container(children, event)
-    })
+    crate::focus::deliver(event, || dispatch_to_container(children, event))
 }
 
 fn dispatch_to_container(children: &mut TrackedChildren, event: &Event) -> EventResult {

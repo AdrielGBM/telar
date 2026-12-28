@@ -867,17 +867,14 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Writes whether the box is revealed into a signal of `bool`, named bare (`track_revealed:shown`): while it is `track_engaged:`, and always where the pointer cannot hover. What a control drawn only while wanted reads, `opacity:(if $shown { 1.0 } else { 0.0 }) reachable_when_faded`, so it is found by Tab and a reader while faded and drawn wherever hovering could never bring it into view.",
     ),
     AttrSpec::handler("on_pointer_move").doc("Told where the pointer is on every move over the box, in the box's own coordinates: a closure `|x, y|`. By a finger as much as by a mouse."),
-    AttrSpec::handler("on_any_key").doc(
-        "Hears every key pressed, whether or not the box holds focus: a shortcut table for the whole view. It hears a key only once the focused control, wherever it is, left it, a canvas drawn inside the view among them, and stands aside while a field takes the press as text. A closure taking a `&Key` and answering whether it took it, or an `Option` of one a component may not have been handed. For a control, `on_key:` hears keys only while the box holds focus.",
-    ),
+    AttrSpec::free("commands").doc(
+        "The commands the box binds, whose keys run them: a table made with `commands(CommandScope::Surface, move |edit: Edit| …)` or `commands_from`, named bare (`commands:table`), an array of `CommandTable`s, or an `Option` of a table, decided when the box is built. The scope says whether the keys run them wherever focus is or only while it is inside the box. The focused control hears a key first, then the tables on the way up from it, the innermost first, then the others in document order, each only while its box can be reached: not while it is hidden, disabled, inert or behind a modal. The keys are kept from a page the app is drawn in, and none runs while a field takes the press as text. For a control, `on_key:` hears keys only while the box holds focus.",
+    ).built_with(NAME_THE_HANDLE),
     AttrSpec::free("consumes_keys").doc(
         "Keys and chords this box keeps while it holds focus, in place of what its role keeps, and the only ones its `on_key:` is offered, separated by commas or spaces: names such as `arrows`, `up`, `space`, `tab`, `home`, `escape`, `delete`, `characters` (every printable character), a letter (`k`), a digit (`digit1`), a function key (`f5`) or punctuation by its word (`slash`, `equals`, `plus`), or a chord of one such as `alt+up` or `ctrl+shift+home`, kept only with exactly those modifiers held; or a `$`-reading expression that yields a `ConsumedKeys`, or an `Option` of one whose `None` keeps what the role keeps. A key is kept alone or with Shift held, and with Ctrl, Alt or Meta held only as a chord named. A document target hands every other key back to the page, so Tab, scrolling and the page's own shortcuts keep working. Beside a role that only describes the box it makes the box a Tab stop with the theme's focus ring, as an item of a list its arrows move is, unless the box `takes_focus`.",
     ),
-    AttrSpec::free("shortcut_keys").doc(
-        "Keys and chords the box's `on_any_key:` table answers wherever focus is, named as `consumes_keys:` names them (`alt+left`, `ctrl+k`, `alt+digit1`, `slash`, `shift+f10`) or a `$`-reading expression that yields a `ConsumedKeys`, re-read every frame. A document target keeps them from the page while the box takes input, so Alt with an arrow no longer goes back through the history while the table answers it; a field with the caret still types what it takes as text.",
-    ),
     AttrSpec::handler("on_key").doc(
-        "Hears the keys pressed while the box holds focus, for a control, before any `on_any_key:` table: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows, and only the keys it keeps, those of its role or what `consumes_keys:` names. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
+        "Hears the keys pressed while the box holds focus, for a control, before any table of `commands:`: the box hears keys only while it holds focus, so two splitters on one screen do not both answer the arrows, and only the keys it keeps, those of its role or what `consumes_keys:` names. A closure taking a `&Key` and answering whether it took it, or an `Option` of one. Needs a box that takes focus, such as a role a person operates.",
     ),
     AttrSpec::handler("on_double_press").doc(
         "Runs on the second primary press of a run on the box, after `on_press:`: a splitter folding its pane away on a double-click. The keyboard never runs it. Where the second press does something in place of what the first did, read `press.count` in `on_press:` instead.",
@@ -968,7 +965,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "The ring drawn round the box while it reads `Some`, re-read when what it reads changes: an expression yielding an `Option<FocusRing>`, for the item a list, a tree or a toolbar moves its cursor over while focus stays with the owner. Drawn as a focused control's ring is; while the box itself shows focus, its focus ring is drawn instead.",
     ),
     AttrSpec::free("reached_by").doc(
-        "Makes the box a control something else drives rather than a Tab stop of its own, when it holds what reaches it: a closure, a `ReachedBy` or an `Option<ReachedBy>`, decided when the box is built. A closure, or `ReachedBy::Owner`, makes it an item its owner presents: announced with its `role:`, and running the closure when a reader moves to it, which an owner uses to move its cursor there, while focus stays with the owner. `ReachedBy::Control` makes it a part of the control it is built inside, as a text input's clear button: announced with its `role:` and pressed where it is, the keyboard staying with that control. `None` leaves the box what its role makes it, a control or a described box. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. With `to:`, the item is a link: announced as one, and followed when its owner activates it, which an owner must do as `toolbar` does: Enter through `focus::perform(id, Activate)`, Space only where `focus::keeps`. Needs `role:`: one worked out when the box is built presents the box only when it is a role a person operates, and leaves any other box as it describes it.",
+        "Makes the box a control something else drives rather than a Tab stop of its own, when it holds what reaches it: a closure, a `ReachedBy` or an `Option<ReachedBy>`, decided when the box is built. A closure, or `ReachedBy::Owner`, makes it an item its owner presents: announced with its `role:`, and running the closure when a reader moves to it, which an owner uses to move its cursor there, while focus stays with the owner. `ReachedBy::Control` makes it a part of the control it is built inside, as a text input's clear button: announced with its `role:` and pressed where it is, the keyboard staying with that control. `None` leaves the box what its role makes it, a control or a described box. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. With `to:`, the item is a link: announced as one, and followed when its owner activates it, which an owner must do as `toolbar` does: Enter through `focus::perform(id, Activate)`, Space only where `focus::consumes`. Needs `role:`: one worked out when the box is built presents the box only when it is a role a person operates, and leaves any other box as it describes it.",
     ).built_with(NAME_THE_HANDLE),
     AttrSpec::written("track_focus_id").doc(
         "Writes the id the box holds focus by into a signal of `Option<FocusId>`, named bare (`track_focus_id:held`), each time the box is built, and withdraws it with the box: what a presented part, a tooltip or an owner's cursor names the box by. Needs a box that takes focus: a role a person operates, `reached_by:`, `to:`, `on_focus:` or `focus_style`.",
@@ -2184,7 +2181,7 @@ mod role_tests;
 #[path = "registry.vocabulary.test.rs"]
 mod vocabulary_tests;
 
-/// The names of keys and groups `consumes_keys:` and `shortcut_keys:` take, and the `ConsumedKeys` constant each one is; a letter, a digit, a function key and punctuation are spelled through [`key_expression`] instead.
+/// The names of keys and groups `consumes_keys:` takes, and the `ConsumedKeys` constant each one is; a letter, a digit, a function key and punctuation are spelled through [`key_expression`] instead.
 ///
 /// Written here for the same reason as [`ROLE_VALUES`]: the transpiler emits a path. `every_key_name_is_one_the_runtime_reads` holds it to `ConsumedKeys::named`.
 pub const KEY_VALUES: &[(&str, &str)] = &[
@@ -2213,7 +2210,7 @@ pub const KEY_VALUES: &[(&str, &str)] = &[
     ("none", "EMPTY"),
 ];
 
-/// The modifiers a chord named in `consumes_keys:` or `shortcut_keys:` may hold, and the `ChordModifiers` constant each one is; `every_key_name_is_one_the_runtime_reads` holds it to `ChordModifiers::named`.
+/// The modifiers a chord named in `consumes_keys:` may hold, and the `ChordModifiers` constant each one is; `every_key_name_is_one_the_runtime_reads` holds it to `ChordModifiers::named`.
 pub const MODIFIER_VALUES: &[(&str, &str)] = &[
     ("ctrl", "CTRL"),
     ("alt", "ALT"),
@@ -2221,7 +2218,7 @@ pub const MODIFIER_VALUES: &[(&str, &str)] = &[
     ("meta", "META"),
 ];
 
-/// The expression `name` spells in `consumes_keys:` or `shortcut_keys:`: a key or a group as its `ConsumedKeys` constant, a character or a function key as the set of it, or a chord of either, after the modifiers held with it (`alt+home`, `ctrl+k`), as that set made a chord; `None` for a word nothing answers to.
+/// The expression `name` spells in `consumes_keys:`: a key or a group as its `ConsumedKeys` constant, a character or a function key as the set of it, or a chord of either, after the modifiers held with it (`alt+home`, `ctrl+k`), as that set made a chord; `None` for a word nothing answers to.
 pub fn key_expression(name: &str) -> Option<String> {
     let (held, key) = match name.rsplit_once('+') {
         Some((held, key)) => (Some(held), key),

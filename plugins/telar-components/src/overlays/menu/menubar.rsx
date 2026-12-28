@@ -1,7 +1,8 @@
 [logic]
 use crate::overlays::menu::bar::MenubarContext;
 use crate::shared;
-use telar::{Axis, ControlSize, Key, NamedKey, NodeId};
+use crate::strings;
+use telar::{Axis, CommandScope, Commands, ControlSize, NodeId, commands};
 
 /// A bar of [`menu`](crate::menu)s, File, Edit and View, whose triggers are its items: a [`button`](crate::button) in each menu's `trigger` slot, written as a toolbar's are (`variant:ghost tone:ink`).
 ///
@@ -20,22 +21,27 @@ pub struct Props {
     pub children: Children,
 }
 
+/// What the keyboard asks of a bar from anywhere on the surface.
+#[derive(Clone, Copy, PartialEq, Commands)]
+#[commands(name = "menubar")]
+enum BarCommand {
+    #[command(label = strings::text(strings::MENU_BAR), keys("F10"))]
+    Enter,
+}
+
 let node: RwSignal<Option<NodeId>> = signal(None);
 let bar = MenubarContext::new(Axis::Horizontal, move || node.get());
 let cursor = bar.cursor();
-let enter = {
+let enters = {
     let bar = bar.clone();
-    move |key: &Key| {
-        let held = telar::modifiers();
-        matches!(key, Key::Named(NamedKey::F10))
-            && held.is_plain()
-            && !held.is_shift
-            && bar.enter()
-    }
+    commands(
+        CommandScope::Surface,
+        move |BarCommand::Enter: BarCommand| bar.enter(),
+    )
 };
 
 [view]
-col on_any_key:(Some(enter.clone())) shortcut_keys:f10
+col commands:enters
     box role:menubar walks:cursor track_node_id:node a11y_label:$props.label align:center surface:props.style
         row gap:(shared::gap_xs(ControlSize::Regular)) align:center
             children props.children member_of:bar

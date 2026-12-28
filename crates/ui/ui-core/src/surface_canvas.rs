@@ -504,14 +504,14 @@ impl SurfaceCanvas {
         self.with_entered(crate::focus::text_entry_focused)
     }
 
-    /// [`focus::focused_kept_keys`](crate::focus::focused_kept_keys) inside, which the tree around asks while its stop for the canvas holds focus.
-    pub fn kept_keys(&self) -> ConsumedKeys {
-        self.with_entered(crate::focus::focused_kept_keys)
+    /// [`focus::focused_consumed_keys`](crate::focus::focused_consumed_keys) inside, which the tree around asks while its stop for the canvas holds focus.
+    pub fn consumed_keys(&self) -> ConsumedKeys {
+        self.with_entered(crate::focus::focused_consumed_keys)
     }
 
-    /// [`shortcut_keys`](crate::shortcut_keys) inside, which the tree around counts while its stop for the canvas holds focus.
-    pub fn shortcut_keys(&self) -> ConsumedKeys {
-        self.with_entered(crate::shortcut_keys::shortcut_keys)
+    /// [`command_keys`](crate::peek_command_keys) inside, which the tree around counts while its stop for the canvas holds focus.
+    pub fn command_keys(&self) -> ConsumedKeys {
+        self.with_entered(crate::peek_command_keys)
     }
 
     /// What its overlays and layers, and those of the surfaces nested in it, draw over its page, in its own coordinates. See [`overlaid_boxes`](crate::overlaid_boxes).

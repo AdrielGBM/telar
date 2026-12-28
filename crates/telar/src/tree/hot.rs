@@ -133,12 +133,12 @@ impl ReportsSurface for HotTree {
         ui_core::focus::text_entry_focused()
     }
 
-    fn kept_keys(&self) -> ConsumedKeys {
-        ui_core::focus::focused_kept_keys()
+    fn consumed_keys(&self) -> ConsumedKeys {
+        ui_core::focus::focused_consumed_keys()
     }
 
-    fn shortcut_keys(&self) -> ConsumedKeys {
-        ui_core::shortcut_keys()
+    fn command_keys(&self) -> ConsumedKeys {
+        ui_core::peek_command_keys()
     }
 
     fn overlaid_boxes(&self) -> Vec<geometry_core::Rect> {

@@ -180,7 +180,7 @@ fn the_chords_it_answers_are_the_keys_it_keeps_from_the_host() {
     let chords = ConsumedKeys::character('b').chord(held)
         | ConsumedKeys::character('d').chord(held)
         | ConsumedKeys::character('i').chord(held);
-    assert_eq!(dev.shortcut_keys(), chords);
+    assert_eq!(dev.command_keys(), chords);
 }
 
 #[test]

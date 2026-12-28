@@ -43,11 +43,11 @@ pub trait ForeignSurface {
     /// What [`focus::text_entry_focused`](crate::focus::text_entry_focused) answers inside, which the host asks while its stop holds focus.
     fn text_entry_focused(&self) -> bool;
 
-    /// What [`focus::focused_kept_keys`](crate::focus::focused_kept_keys) answers inside, which the host asks while its stop holds focus.
-    fn kept_keys(&self) -> ConsumedKeys;
+    /// What [`focus::focused_consumed_keys`](crate::focus::focused_consumed_keys) answers inside, which the host asks while its stop holds focus.
+    fn consumed_keys(&self) -> ConsumedKeys;
 
-    /// What [`shortcut_keys`](crate::shortcut_keys) answers inside, which the host counts while its stop holds focus.
-    fn shortcut_keys(&self) -> ConsumedKeys;
+    /// What [`command_keys`](crate::peek_command_keys) answers inside, which the host counts while its stop holds focus.
+    fn command_keys(&self) -> ConsumedKeys;
 
     /// What [`overlaid_boxes`](crate::overlaid_boxes) answers for the surface where its world is, in its own coordinates.
     fn overlaid_boxes(&self) -> Vec<Rect>;
@@ -211,12 +211,12 @@ impl Keyboard for Placed {
         Some(self.source.upgrade()?.text_entry_focused())
     }
 
-    fn kept_keys(&self) -> Option<ConsumedKeys> {
-        Some(self.source.upgrade()?.kept_keys())
+    fn consumed_keys(&self) -> Option<ConsumedKeys> {
+        Some(self.source.upgrade()?.consumed_keys())
     }
 
-    fn shortcut_keys(&self) -> Option<ConsumedKeys> {
-        Some(self.source.upgrade()?.shortcut_keys())
+    fn command_keys(&self) -> Option<ConsumedKeys> {
+        Some(self.source.upgrade()?.command_keys())
     }
 }
 

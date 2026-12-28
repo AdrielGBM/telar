@@ -261,10 +261,10 @@ impl ForeignSurface for Silent {
     fn text_entry_focused(&self) -> bool {
         false
     }
-    fn kept_keys(&self) -> platform_core::ConsumedKeys {
+    fn consumed_keys(&self) -> platform_core::ConsumedKeys {
         platform_core::ConsumedKeys::EMPTY
     }
-    fn shortcut_keys(&self) -> platform_core::ConsumedKeys {
+    fn command_keys(&self) -> platform_core::ConsumedKeys {
         platform_core::ConsumedKeys::EMPTY
     }
 

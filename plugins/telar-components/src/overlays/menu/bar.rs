@@ -129,8 +129,8 @@ impl MenubarContext {
         }
     }
 
-    /// Brings the keyboard to the bar, the cursor on its first menu that is not disabled, shutting the menu that shows: what F10 does. Answers whether the bar has such a menu.
-    pub(crate) fn enter(&self) -> bool {
+    /// Brings the keyboard to the bar, the cursor on its first menu that is not disabled, shutting the menu that shows: what F10 does. Nothing on a bar with no such menu.
+    pub(crate) fn enter(&self) {
         let drawn = untrack(|| self.0.menus.drawn());
         for menu in drawn.iter().filter_map(|menu| self.0.menus.get(*menu)) {
             if menu.open.peek() {
@@ -142,12 +142,8 @@ impl MenubarContext {
             .find(|menu| self.enabled(*menu))
             .and_then(|menu| self.0.menus.get(menu)?.trigger.peek())
             .and_then(|id| self.0.cursor.item_of(id));
-        match first {
-            Some(item) => {
-                self.0.cursor.reach(item);
-                true
-            }
-            None => false,
+        if let Some(item) = first {
+            self.0.cursor.reach(item);
         }
     }
 

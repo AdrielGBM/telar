@@ -33,7 +33,7 @@ pub fn unsaid(props: UnsaidProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     move |__inherited: TextStyle| __inherited,
                 )?
             };
-            StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_0])?.on_press(move |_| ()).on_any_key(move |_| false).shortcut_keys(move || None::<telar::ConsumedKeys>).drag_within(move || None::<telar::Rect>).stop(::telar::Role::Button).declaring(move || Declared::default().declaring_if((&::telar::__markup::Handed(None::<telar::FontFamily>)).declared(), |__s, __v| __s.with_font_family(__v)))
+            StyledContainer::new(LayoutStyle::new().flex_column(), move |_| RectStyle::default(), children![__text_0])?.on_press(move |_| ()).commands(None::<telar::CommandTable>).drag_within(move || None::<telar::Rect>).stop(::telar::Role::Button).declaring(move || Declared::default().declaring_if((&::telar::__markup::Handed(None::<telar::FontFamily>)).declared(), |__s, __v| __s.with_font_family(__v)))
         };
         let __sbox_0 = __sbox_0.a11y_label({ let said = said.clone(); move || ::telar::__markup::Said(&(said.get())).words() }).lang(move || (&::telar::__markup::Handed(::std::clone::Clone::clone(&(None::<telar::i18n::LocaleTag>)))).declared()).role_description({ let said = said.clone(); move || ::telar::__markup::Said(&(said.get())).words() }).copies({ let said = said.clone(); move || ::telar::__markup::Said(&(said.get())).words() }).page_anchor({ let said = said.clone(); move || ::telar::__markup::Said(&(said.get())).words() });
         let __sbox_1 = {

@@ -195,7 +195,7 @@ impl ViewGen<'_> {
                 "the ring to read: an expression yielding an `Option<FocusRing>`",
                 errors,
             ),
-            super::container::keys_call(self, el, "consumes_keys", errors),
+            super::container::keys_call(self, el, errors),
             self.hook_call(el, "on_key"),
             self.event_call(el, "on_focus"),
             self.reading_call(
