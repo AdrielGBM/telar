@@ -132,7 +132,7 @@ fn the_error_is_drawn_in_the_danger_tone_in_a_region_that_is_always_there() {
     let mut props = described(SNAPPING);
     props.error = telar::Reactive::of(move || error.get());
     let tree = around_checkbox(props, CheckboxProps::props().label("Snap to grid").build());
-    let was = telar::testing::set_element_capture(true);
+    let document = telar::testing::on_a_document();
     let status = |tree: &ComponentList| {
         tree.commands()
             .iter()
@@ -142,7 +142,7 @@ fn the_error_is_drawn_in_the_danger_tone_in_a_region_that_is_always_there() {
     assert_eq!(status(&tree), 1, "the region is there with nothing in it");
     error.set(vec![String::from("Turn the grid on to snap")]);
     assert_eq!(status(&tree), 1);
-    telar::testing::set_element_capture(was);
+    drop(document);
     let ink = tree.commands().iter().find_map(|command| match command {
         DrawCommand::Text { text, style, .. } if &**text == "Turn the grid on to snap" => {
             Some(style.color.solid_color())

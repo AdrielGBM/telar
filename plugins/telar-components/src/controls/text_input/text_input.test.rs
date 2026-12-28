@@ -1272,7 +1272,7 @@ fn an_untoned_field_selects_on_the_theme_s_band_and_a_toned_one_in_its_tone() {
 }
 
 fn told_the_document(props: TextInputProps) -> (telar::TextKind, telar::Autofill) {
-    let was = telar::testing::set_element_capture(true);
+    let document = telar::testing::on_a_document();
     let (mut tree, rect) = laid_out_field(props);
     let _ = tree.commands();
     tree.on_event(&press(
@@ -1287,7 +1287,7 @@ fn told_the_document(props: TextInputProps) -> (telar::TextKind, telar::Autofill
             _ => None,
         })
         .expect("the field holding the keyboard tells the document what it holds");
-    telar::testing::set_element_capture(was);
+    drop(document);
     (editing.kind(), editing.autofill())
 }
 

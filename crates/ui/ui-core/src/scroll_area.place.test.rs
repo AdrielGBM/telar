@@ -564,21 +564,6 @@ fn the_places_in_view_are_written_into_a_signal() {
     );
 }
 
-/// Turns element capture on for one test and puts it back, so a test that panics does not leave every later one running as a document backend.
-struct AsADocument(bool);
-
-impl AsADocument {
-    fn new() -> Self {
-        Self(ui_tree::set_element_capture(true))
-    }
-}
-
-impl Drop for AsADocument {
-    fn drop(&mut self) {
-        ui_tree::set_element_capture(self.0);
-    }
-}
-
 impl Transcript {
     /// The offset the scroll's element asks the document to scroll its box to.
     fn asked_of_document(&self) -> Option<renderer_core::ScrollTo> {
@@ -604,7 +589,7 @@ impl Transcript {
 
 #[test]
 fn a_document_is_asked_for_the_end_while_following_and_hears_the_reader_let_go() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     fresh();
     let mut log = transcript(rows(0..10), |area| {
         area.follow_end(|| true).open_at(OpenAt::End)

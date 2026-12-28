@@ -329,7 +329,7 @@ fn bar(filled: RwSignal<f64>) -> StyledContainer {
 #[test]
 fn a_box_that_is_no_control_carries_its_value() {
     for capturing in [false, true] {
-        let was = ui_tree::set_element_capture(capturing);
+        let document = capturing.then(crate::on_a_document);
         reset_layout_runtime();
         focus::clear();
         let filled = signal(40.0);
@@ -356,7 +356,7 @@ fn a_box_that_is_no_control_carries_its_value() {
         let before = bars(&tree);
         filled.set(70.0);
         let after = bars(&tree);
-        ui_tree::set_element_capture(was);
+        drop(document);
 
         assert_eq!(
             before,

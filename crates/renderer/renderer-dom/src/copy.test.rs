@@ -106,7 +106,7 @@ fn app() -> web_sys::HtmlElement {
     services_core::set_clipboard(Arc::new(WebClipboard));
     ui_core::reset_layout_runtime();
     ui_core::init_surface_text_metrics(Arc::new(CanvasTextMetrics));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     ui_core::set_surface_size(Size::new(300.0, 200.0));
     let built = LayoutScrollArea::new_with(LayoutStyle::new().width(300.0).height(200.0), |view| {
         VIEWPORT.with(|kept| *kept.borrow_mut() = Some(view.clone()));

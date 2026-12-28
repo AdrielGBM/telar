@@ -1270,6 +1270,7 @@ fn on_cells() -> SurfaceConventions {
         keyboard: platform_core::KeyboardConvention::Pc,
         smooth_wheel: false,
         focus_boundary: platform_core::FocusBoundary::Release,
+        ..SurfaceConventions::default()
     }
 }
 
@@ -1300,6 +1301,16 @@ unsafe extern "C" fn create_recording(
 #[test]
 fn a_guest_is_handed_the_conventions_of_the_surface_it_is_drawn_inside() {
     ui_core::set_surface_conventions(on_cells());
+    let embed = embedded(create_recording).expect("the guest loads");
+    assert_eq!(CONVENTIONS_HANDED.get(), Some(on_cells()));
+    drop(embed);
+}
+
+/// A guest hands its host a frame already drawn, so nothing of a document reaches the tree inside it, whatever its host is shown as.
+#[cfg(all(feature = "host", not(target_arch = "wasm32")))]
+#[test]
+fn a_guest_inside_a_document_is_drawn() {
+    ui_core::set_surface_conventions(on_cells().as_document());
     let embed = embedded(create_recording).expect("the guest loads");
     assert_eq!(CONVENTIONS_HANDED.get(), Some(on_cells()));
     drop(embed);

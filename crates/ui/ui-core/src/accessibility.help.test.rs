@@ -85,9 +85,9 @@ fn a_field_carries_its_help_and_what_it_asks_onto_its_element() {
         .invalid(|| true)
         .required(|| true);
 
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let found = elements(&field.view());
-    ui_tree::set_element_capture(was);
+    drop(document);
 
     let element = found
         .iter()

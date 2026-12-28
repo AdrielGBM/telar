@@ -5,7 +5,9 @@ use platform_core::{
 };
 
 use super::*;
-use crate::{Container, LayoutItem, SurfaceCanvas, SurfaceEnv, layout_signal};
+use crate::{
+    Container, LayoutItem, LayoutScrollArea, NestedCanvas, SurfaceCanvas, SurfaceEnv, layout_signal,
+};
 
 fn cells() -> LayoutGrid {
     LayoutGrid::new(8.0, 16.0).expect("a positive, finite step")
@@ -63,6 +65,9 @@ fn a_surface_reads_back_the_conventions_it_was_put_on() {
         keyboard: KeyboardConvention::Mac,
         smooth_wheel: false,
         focus_boundary: FocusBoundary::Release,
+        reads_elements: true,
+        scrolls_content: false,
+        selects_text: true,
     };
     canvas.with_entered(|| set_surface_conventions(conventions));
     assert_eq!(canvas.with_entered(surface_conventions), conventions);
@@ -105,4 +110,62 @@ fn the_same_press_is_primary_on_one_surface_and_not_on_another() {
     };
     assert_eq!(primary_on(&pc), (true, true));
     assert_eq!(primary_on(&mac), (false, false));
+}
+
+fn scrolled(conventions: SurfaceConventions) -> SurfaceCanvas {
+    let env = SurfaceEnv {
+        conventions,
+        ..SurfaceEnv::default()
+    };
+    let size = Size::new(100.0, 100.0);
+    let canvas = SurfaceCanvas::new_in(size, &env, || {
+        let style = LayoutStyle::new().width(100.0).height(100.0);
+        let area = LayoutScrollArea::new_with(style, |_| {
+            let tall = LayoutStyle::new().width(100.0).height(400.0);
+            Ok(crate::box_item(Container::new(tall, vec![])?))
+        })?;
+        Ok(crate::box_item(area))
+    })
+    .unwrap();
+    canvas.lay_out(size);
+    canvas.dispatch(&Event::Scrolled {
+        x: 50.0,
+        y: 50.0,
+        delta: platform_core::ScrollDelta::Pixels { x: 0.0, y: -60.0 },
+        delivery: platform_core::Delivery::Direct,
+    });
+    canvas
+}
+
+/// How far up a frame draws its content, and where it asks for the content of its scroll to go.
+fn moved_and_asked(canvas: &SurfaceCanvas) -> (bool, Option<f32>) {
+    let commands = canvas.frame_commands();
+    let asked = commands.iter().find_map(|command| match command {
+        renderer_core::DrawCommand::PushElement { element } => element.scroll_to.map(|to| to.y),
+        _ => None,
+    });
+    let moved = commands.iter().any(|command| {
+        matches!(command, renderer_core::DrawCommand::PushMatrix { transform } if transform.f == -60.0)
+    });
+    (moved, asked)
+}
+
+#[test]
+fn a_document_and_a_drawn_surface_on_one_thread_each_scroll_their_own_way() {
+    let document = scrolled(SurfaceConventions::default().as_document());
+    let drawn = scrolled(SurfaceConventions::default());
+    assert_eq!(moved_and_asked(&document), (false, Some(60.0)));
+    assert_eq!(moved_and_asked(&drawn), (true, None));
+}
+
+#[test]
+fn a_canvas_nested_in_a_document_is_part_of_it_and_one_drawn_apart_is_not() {
+    let nothing =
+        || Ok(Box::new(Container::new(LayoutStyle::new(), vec![])?) as Box<dyn LayoutItem>);
+    let _document = on_a_document();
+    let size = Size::new(10.0, 10.0);
+    let nested = NestedCanvas::new(size, nothing).unwrap();
+    let apart = SurfaceCanvas::new(size, nothing).unwrap();
+    assert!(nested.with_entered(surface_conventions).reads_elements);
+    assert!(!apart.with_entered(surface_conventions).reads_elements);
 }

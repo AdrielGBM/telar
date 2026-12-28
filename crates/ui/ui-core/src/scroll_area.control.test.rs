@@ -12,20 +12,6 @@ use crate::context::{compute_layout, reset_layout_runtime};
 use crate::layout_item::{LayoutItem, box_item};
 use crate::styled_container::StyledContainer;
 
-struct AsADocument(bool);
-
-impl AsADocument {
-    fn new() -> Self {
-        Self(ui_tree::set_element_capture(true))
-    }
-}
-
-impl Drop for AsADocument {
-    fn drop(&mut self) {
-        ui_tree::set_element_capture(self.0);
-    }
-}
-
 fn row(height: f32) -> StyledContainer {
     StyledContainer::new(
         LayoutStyle::new().width(80.0).height(height),
@@ -120,7 +106,7 @@ fn the_scroll_area_that_is_not_a_control_has_no_focus_id_of_its_own_to_give() {
 fn a_control_is_one_element_that_has_the_role_scrolls_and_is_a_tab_stop() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let tree = mounted(scroll(1000.0).stop(Role::Tree));
 
     let all = elements(&tree);
@@ -141,7 +127,7 @@ fn a_control_is_one_element_that_has_the_role_scrolls_and_is_a_tab_stop() {
 fn a_plain_scroll_area_holding_a_stop_stays_a_scroll_area_without_a_stop_of_its_own() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let button = StyledContainer::new(
         LayoutStyle::new().width(80.0).height(1000.0),
         |_| RectStyle::default(),
@@ -169,7 +155,7 @@ fn a_plain_scroll_area_holding_a_stop_stays_a_scroll_area_without_a_stop_of_its_
 fn the_cursor_a_control_points_at_reaches_the_element() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let target = row(30.0);
     let target_id = target.focus_id();
     let target_node = target.layout_node();
@@ -296,7 +282,7 @@ fn a_primary_scroll_cannot_be_a_control() {
 fn a_presented_list_is_announced_but_neither_tab_nor_a_press_focuses_it() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let area = scroll(1000.0).presented(Role::ListBox);
     let id = area
         .focus_id()
@@ -331,7 +317,7 @@ fn a_presented_list_is_announced_but_neither_tab_nor_a_press_focuses_it() {
 fn a_control_names_the_list_it_controls_and_points_into_it() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let target = row(30.0);
     let (row_id, row_node) = (target.focus_id(), target.layout_node());
     let rows = Container::new(LayoutStyle::new().flex_column(), vec![box_item(target)]).unwrap();

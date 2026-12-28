@@ -140,7 +140,7 @@ impl Page {
 /// Alt with an arrow goes back or forward through a browser's history, so a group walked by the bare arrows neither walks on it nor keeps it from the host; Shift varies nothing here, and walks as the bare arrow does.
 #[test]
 fn alt_with_an_arrow_neither_walks_the_group_nor_is_kept_from_the_host() {
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let chosen = signal(Some(0));
     let mut page = Page::new(RovingAxis::Horizontal, chosen);
     focus_next();
@@ -177,7 +177,7 @@ fn alt_with_an_arrow_neither_walks_the_group_nor_is_kept_from_the_host() {
         EventResult::Handled
     );
     assert_eq!((current(), chosen.get()), (Some(page.items[1]), Some(1)));
-    ui_tree::set_element_capture(was);
+    drop(document);
     clear();
 }
 
@@ -314,7 +314,7 @@ fn each_item_is_asked_whether_it_is_chosen_once_however_many_ask_for_the_stop() 
     const ITEMS: usize = 12;
     reset_layout_runtime();
     clear();
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let asked = std::rc::Rc::new(std::cell::Cell::new(0));
     let row = signal(None::<NodeId>);
     let group = RovingGroup::new(RovingAxis::Horizontal, move || row.get());
@@ -356,7 +356,7 @@ fn each_item_is_asked_whether_it_is_chosen_once_however_many_ask_for_the_stop() 
         "a host was told by {} asks",
         asked.get()
     );
-    ui_tree::set_element_capture(was);
+    drop(document);
     clear();
 }
 

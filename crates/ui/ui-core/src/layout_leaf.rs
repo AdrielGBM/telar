@@ -57,7 +57,7 @@ impl LayoutLeaf {
         links: Option<renderer_core::WordLinks>,
         held: impl IntoIterator<Item = RenderNode>,
     ) -> RenderNode {
-        if ui_tree::element_capture() {
+        if crate::conventions::reads_elements() {
             let element = crate::element::of_words(self.node, links);
             return crate::element::holding(element, std::iter::once(content).chain(held));
         }
@@ -75,7 +75,7 @@ impl LayoutLeaf {
         role: Role,
         content: RenderNode,
     ) -> RenderNode {
-        if ui_tree::element_capture()
+        if crate::conventions::reads_elements()
             && let Some(picture) = picture()
         {
             let element = crate::element::showing(self.node, Semantics::of(role), picture);
@@ -92,7 +92,7 @@ impl LayoutLeaf {
         editing: impl FnOnce() -> renderer_core::Editing,
         content: RenderNode,
     ) -> RenderNode {
-        if ui_tree::element_capture() {
+        if crate::conventions::reads_elements() {
             let element =
                 crate::element::editing(self.node, semantics().with_role(role), editing());
             return crate::element::holding(element, [content]);
@@ -113,7 +113,7 @@ impl LayoutLeaf {
         content: RenderNode,
     ) -> RenderNode {
         // Every leaf is placed through here, which makes it the one place a document backend has to be told about them. The translation is dropped there rather than carried: it says where the box goes, which on that target is already what the element says, and emitting both stepped a row of cards diagonally down the page.
-        if ui_tree::element_capture() {
+        if crate::conventions::reads_elements() {
             let element = crate::element::with_semantics(self.node, semantics().with_role(role));
             return crate::element::holding(element, [content]);
         }

@@ -1573,7 +1573,7 @@ fn header_row(cells: Vec<StyledContainer>) -> StyledContainer {
 #[test]
 fn an_unnamed_box_that_says_where_it_sits_is_read_for_its_place() {
     for capturing in [false, true] {
-        let was = ui_tree::set_element_capture(capturing);
+        let document = capturing.then(crate::on_a_document);
         reset_layout_runtime();
         focus::clear();
         let (nodes, _built) = OwnedBuild::run(|| {
@@ -1582,7 +1582,7 @@ fn an_unnamed_box_that_says_where_it_sits_is_read_for_its_place() {
                 Container::new(LayoutStyle::new().flex_column(), vec![box_item(row)]).unwrap();
             snapshot_of(root)
         });
-        ui_tree::set_element_capture(was);
+        drop(document);
         let read: Vec<(Role, &str, Option<u32>)> = nodes
             .iter()
             .map(|n| {

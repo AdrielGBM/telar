@@ -55,7 +55,7 @@ impl Drop for Row {
 fn row(asked: Asked, direction: Direction) -> Row {
     ui_core::reset_layout_runtime();
     ui_core::init_surface_text_metrics(Arc::new(CanvasTextMetrics));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     ui_core::set_surface_size(Size::new(VIEW.0, VIEW.1));
     ui_core::set_direction(direction);
     let Asked {

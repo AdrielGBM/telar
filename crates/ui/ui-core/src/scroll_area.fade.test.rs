@@ -348,9 +348,9 @@ fn a_document_is_told_which_edges_fade_and_no_mask_is_drawn_for_it() {
     reset_layout_runtime();
     let (area, viewport) = faded(row(5));
     viewport.scroll_to(ITEM, 0.0);
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let view = area.view();
-    ui_tree::set_element_capture(was);
+    drop(document);
     let RenderNode::Element { element, .. } = &view else {
         panic!("a document gets the area's element");
     };

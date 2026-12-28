@@ -371,13 +371,7 @@ fn a_reader_who_scrolls_while_the_heights_land_is_not_pulled_back() {
 /// A document rounds the offset it is asked for, and says where it went a frame later.
 #[test]
 fn a_surface_that_rounds_the_offset_it_was_asked_for_has_not_moved_the_view() {
-    struct AsADocument(bool);
-    impl Drop for AsADocument {
-        fn drop(&mut self) {
-            ui_tree::set_element_capture(self.0);
-        }
-    }
-    let _document = AsADocument(ui_tree::set_element_capture(true));
+    let _document = crate::on_a_document();
     let mut list = Mounted::new((VirtualRows::measured, true), Setting::default());
     list.rows.go_to(&5_000, RowAlign::Start, 0.4);
     let asked = list.viewport.peek_offset().1;

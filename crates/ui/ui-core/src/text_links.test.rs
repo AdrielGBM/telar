@@ -422,7 +422,7 @@ fn a_link_reached_below_the_fold_of_a_long_paragraph_is_brought_into_view() {
 #[test]
 fn a_document_is_told_which_link_of_the_words_holds_the_keyboard_and_tells_it_back() {
     fresh();
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let words = two_links();
     let node: NodeId = words.layout_node();
     let page = Page::new(words);
@@ -445,7 +445,7 @@ fn a_document_is_told_which_link_of_the_words_holds_the_keyboard_and_tells_it_ba
         !focus::follow_run(ElementId(node.into()), 1),
         "the echo of the move changes nothing"
     );
-    ui_tree::set_element_capture(was);
+    drop(document);
 }
 
 /// The scope a text was built in is freed before the text where its tree is dropped last, as a surface that closes does.

@@ -501,7 +501,7 @@ fn kept(tree: &ComponentList) -> telar::ConsumedKeys {
 /// Alt+Down opens a shut select, as the select-only combobox pattern has it, and the shut select keeps that chord from a host and not Alt+Up; Alt with Home, Ctrl with Down, and Alt+Down on an open list are not taken. Open, it keeps Alt+Up, the arrows, Escape and Tab, which it answers while its list holds the reach.
 #[test]
 fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_shut() {
-    let was = telar::testing::set_element_capture(true);
+    let document = telar::testing::on_a_document();
     let mut tree = mounted(
         SelectProps::props()
             .label("Size")
@@ -556,7 +556,7 @@ fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_sh
     assert!(!telar::consumes(open, &down, held(true, false)));
     alt(&mut tree, NamedKey::ArrowDown);
     assert_eq!(cursor(), Some(0), "Alt+Down on an open list moves nothing");
-    telar::testing::set_element_capture(was);
+    drop(document);
 }
 
 /// Tab on an open select chooses the row under the cursor and takes the keyboard on, as a field keeps what was typed when it is left.

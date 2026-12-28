@@ -226,9 +226,9 @@ fn picture_of(fit: ObjectFit, data: ImageData, priority: bool) -> Option<Picture
             },
         )
     });
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let view = image.view();
-    ui_tree::set_element_capture(was);
+    drop(document);
     shown_picture(&view)
 }
 

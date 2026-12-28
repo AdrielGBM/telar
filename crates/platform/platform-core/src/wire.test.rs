@@ -366,6 +366,9 @@ fn surface_conventions_round_trip() {
         keyboard: KeyboardConvention::Pc,
         smooth_wheel: false,
         focus_boundary: crate::FocusBoundary::Release,
+        reads_elements: true,
+        scrolls_content: false,
+        selects_text: true,
     });
 }
 

@@ -6,20 +6,6 @@ use super::*;
 use crate::canvas::Canvas;
 use crate::context::reset_layout_runtime;
 
-struct AsADocument(bool);
-
-impl AsADocument {
-    fn new() -> Self {
-        Self(ui_tree::set_element_capture(true))
-    }
-}
-
-impl Drop for AsADocument {
-    fn drop(&mut self) {
-        ui_tree::set_element_capture(self.0);
-    }
-}
-
 fn tall_box() -> Box<dyn LayoutItem> {
     Box::new(
         Canvas::new(LayoutStyle::new().width(400.0).height(1000.0), |_| {
@@ -38,7 +24,7 @@ fn element_of(node: &RenderNode) -> Arc<Element> {
 
 #[test]
 fn the_page_says_it_is_the_primary_scroll() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     reset_layout_runtime();
     let mut page = ScrollPage::new(tall_box()).unwrap();
     page.relayout(400.0, 300.0);
@@ -47,7 +33,7 @@ fn the_page_says_it_is_the_primary_scroll() {
 
 #[test]
 fn a_platform_reads_the_page_offset_the_surface_reported() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     reset_layout_runtime();
     let mut page = ScrollPage::new(tall_box()).unwrap();
     page.relayout(400.0, 300.0);
@@ -62,7 +48,7 @@ fn a_platform_reads_the_page_offset_the_surface_reported() {
 
 #[test]
 fn a_platform_moving_the_page_asks_the_surface_in_the_next_frame() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     reset_layout_runtime();
     let mut page = ScrollPage::new(tall_box()).unwrap();
     page.relayout(400.0, 300.0);
@@ -92,7 +78,7 @@ fn a_platform_moving_the_page_asks_the_surface_in_the_next_frame() {
 
 #[test]
 fn a_reveal_reaches_a_surface_that_holds_the_content() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     reset_layout_runtime();
     let content = tall_box();
     let content_node = content.layout_node();

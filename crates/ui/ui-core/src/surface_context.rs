@@ -26,6 +26,7 @@ use ui_tree::{OverlayContext, WheelContext};
 
 use crate::anchor_line::PlacesContext;
 use crate::annotation::AnnotationsContext;
+use crate::conventions::OwnWorkContext;
 use crate::cursor::CursorContext;
 use crate::dismiss::DismissContext;
 use crate::focus::FocusContext;
@@ -84,6 +85,7 @@ surface_worlds! {
     grid: LayoutGridContext,
     keyboard: KeyboardConventionContext,
     wheel: WheelContext,
+    own_work: OwnWorkContext,
     overlay: OverlayContext,
     dismiss: DismissContext,
     named_overlays: NamedOverlaysContext,

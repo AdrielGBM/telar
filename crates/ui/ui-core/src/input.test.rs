@@ -1221,12 +1221,12 @@ fn the_reported_caret_is_the_drawn_one_in_a_right_to_left_surface() {
 
 /// What a document reads off the field's own element while it holds the keyboard.
 fn editing_of(input: &Input) -> Option<renderer_core::Editing> {
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let mut editing = None;
     if let RenderNode::Element { element, .. } = input.view() {
         editing = element.editing.clone();
     }
-    ui_tree::set_element_capture(was);
+    drop(document);
     editing
 }
 

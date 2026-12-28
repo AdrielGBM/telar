@@ -1311,7 +1311,7 @@ impl Selected {
     /// What it hands the handles, or `None` where it has none: nothing is selected, a finger did not make it, or a document draws it.
     fn handled(&self) -> Option<Handled> {
         let ends = self.ends();
-        let has_handles = self.by_finger && ends.0 != ends.1 && !ui_tree::element_capture();
+        let has_handles = self.by_finger && ends.0 != ends.1 && !crate::conventions::selects_text();
         let owner = mark_of(self.block)?.owner?;
         has_handles.then_some(Handled {
             block: self.block,
@@ -1396,7 +1396,7 @@ fn hold(selected: Option<Selected>) {
             (list, rows.unwrap_or_default())
         })
         .collect();
-    let mut bands = match ui_tree::element_capture() {
+    let mut bands = match crate::conventions::selects_text() {
         true => Vec::new(),
         false => selected.as_ref().map(bands_of).unwrap_or_default(),
     };
@@ -1486,7 +1486,7 @@ pub(crate) fn pressing<R>(
 
 /// Lets the surface's selection go, unless a document holds it, which says itself when it goes.
 fn let_go() {
-    if !ui_tree::element_capture() {
+    if !crate::conventions::selects_text() {
         clear();
     }
 }
@@ -1539,7 +1539,7 @@ fn selects_in(block: NodeId) -> bool {
 
 /// Whether `paragraph` is text a block selects, which the pointer shows the text cursor over.
 pub(crate) fn selects(paragraph: &Paragraph) -> bool {
-    !ui_tree::element_capture() && block_around(paragraph).is_some()
+    !crate::conventions::selects_text() && block_around(paragraph).is_some()
 }
 
 /// A finger landing on `paragraph`, which selects nothing yet: held it selects the word there ([`hold_word`], or the document by itself), and lifted at once it is a [`tap`].
@@ -1622,7 +1622,7 @@ pub(crate) fn press(
     if selected.takes_any() || selects_in(block) {
         crate::press::text_takes_stroke();
     }
-    if !ui_tree::element_capture() {
+    if !crate::conventions::selects_text() {
         hold(Some(selected));
         with_selections(|s| s.pressed = true);
     }
@@ -2005,7 +2005,7 @@ fn joint(before: Option<&InRow>, after: Option<&InRow>) -> String {
 
 /// A key nothing on the surface took: the primary modifier with C copies what is selected and with A selects all of the block the selection or the focused control is in, and Shift with a caret key stretches the selection as it would move a field's caret. Every other key is left alone, and so is every key while nothing is selected.
 pub(crate) fn key(key: &Key, mods: &ModifiersState) -> EventResult {
-    if ui_tree::element_capture() {
+    if crate::conventions::selects_text() {
         return EventResult::Ignored;
     }
     let convention = keyboard_convention();

@@ -411,6 +411,9 @@ fn the_window_s_conventions_cross_into_the_library_that_builds_its_tree() {
         keyboard: platform_core::KeyboardConvention::Mac,
         smooth_wheel: false,
         focus_boundary: platform_core::FocusBoundary::Release,
+        reads_elements: true,
+        scrolls_content: true,
+        selects_text: false,
     };
     crate::app_runtime::AppRuntime::set_surface_conventions(&app, cells);
     assert_eq!(CONVENTIONS.get(), Some(cells));

@@ -462,7 +462,7 @@ fn a_short_body_is_no_stop_of_its_own() {
 
 /// The body as a document has it: the box its scroll area is, if it has one, carrying its name and whether Tab stops on it.
 fn body_in_document(body: Children) -> Option<(Option<String>, bool)> {
-    let was = telar::testing::set_element_capture(true);
+    let document = telar::testing::on_a_document();
     let tree = open_dialog_with(body, (600.0, 400.0));
     let body = tree.commands().iter().find_map(|command| match command {
         DrawCommand::PushElement { element } if element.semantics.role == Role::ScrollArea => {
@@ -473,7 +473,7 @@ fn body_in_document(body: Children) -> Option<(Option<String>, bool)> {
         }
         _ => None,
     });
-    telar::testing::set_element_capture(was);
+    drop(document);
     body
 }
 

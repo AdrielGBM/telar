@@ -31,7 +31,7 @@ fn document() -> web_sys::Document {
 #[wasm_bindgen_test]
 fn a_row_starts_at_the_right_edge_once_the_surface_reads_right_to_left() {
     ui_core::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     ui_core::set_surface_size(Size::new(WIDTH, 100.0));
     set_direction(Direction::Ltr);
     let items: Vec<Box<dyn LayoutItem>> = (0..2u8)

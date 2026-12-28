@@ -554,7 +554,7 @@ fn handle_scroll_event(core: &mut ScrollCore, event: &Event, viewport: Rect) -> 
             false => motion.record_gesture(delta_x, delta_y),
         }
         // A surface that holds the content has to be asked for every offset, which an easing or a fling moving it frame by frame never does, so a drag the area carries itself goes straight there.
-        if ui_tree::element_capture() {
+        if crate::conventions::scrolls_content() {
             command_offset(scroll_x, scroll_y, commanded, ScrollTo::at(to.0, to.1));
             return EventResult::Handled;
         }
@@ -663,7 +663,7 @@ pub(crate) fn command_offset(
     let ScrollTo { x, y, .. } = to;
     // One batch, with the request in it: outside one, each write redraws the area at once, and the first redraw would take the request before the second axis had moved, leaving the frame that is drawn last without it.
     reactive_core::batch(|| {
-        if ui_tree::element_capture() {
+        if crate::conventions::scrolls_content() {
             commanded.set(Some(to));
         }
         if scroll_x.peek() != x {
@@ -770,7 +770,7 @@ impl ScrollCore {
 
     /// Where the surface shows its own bar for this scroll, and Telar's would be a second one: the primary scroll on a surface that holds the content is the page's own scroll.
     fn draws_bars(&self) -> bool {
-        !self.bars_hidden && !(self.primary && ui_tree::element_capture())
+        !self.bars_hidden && !(self.primary && crate::conventions::scrolls_content())
     }
 
     /// The offset this widget is asking the surface for, carried by every frame until the surface says where the box went.
@@ -960,7 +960,7 @@ impl ScrollCore {
         let moved = std::mem::take(&mut self.motion.moved);
         let snapping = self.snap.snap().map(|snap| snap.axis).filter(|_| moved);
         let (across, down) = self.travels(viewport, self.extent.peek());
-        let glides = ui_tree::element_capture();
+        let glides = crate::conventions::scrolls_content();
         let snap = &self.snap;
         let mut landed = [false, false];
         let (content, direction) = (self.extent, Rc::clone(&self.direction));
@@ -1039,7 +1039,7 @@ impl ScrollCore {
         let scroll_y = self.scroll_y.get();
         let extent = self.extent.get();
         // Nowhere, on a target that scrolls for itself: it has already moved the content, and displacing it again would scroll it twice. The offset is still held, because hit-testing, anchored overlays and `visible_rect` all read it.
-        let owns_scroll = ui_tree::element_capture();
+        let owns_scroll = crate::conventions::scrolls_content();
         let (dx, dy) = if owns_scroll {
             (0.0, 0.0)
         } else {

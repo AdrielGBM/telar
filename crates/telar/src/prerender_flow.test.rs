@@ -139,10 +139,10 @@ fn the_runner_builds_the_tree_the_page_was_written_from() {
     assert!(prerendered.len() >= 4, "{}", page.markup);
 
     let recording = Recording::new();
-    let was = ui_tree::set_element_capture(true);
     let at = LocationFormat::root().parse("/docs").unwrap();
     run_with_platform_and_renderer::<_, _, _, ()>(
         HeadlessPlatform::new(WIDTH, HEIGHT)
+            .as_document()
             .with_location([at])
             .with_system_preferences(SystemPreferences {
                 color_scheme: Some(telar::ColorScheme::Light),
@@ -156,7 +156,6 @@ fn the_runner_builds_the_tree_the_page_was_written_from() {
         identity(),
     )
     .expect("headless run failed");
-    ui_tree::set_element_capture(was);
 
     let frame = recording.last_frame().expect("the runner drew a frame");
     assert_eq!(ids_of(&frame.commands), prerendered);

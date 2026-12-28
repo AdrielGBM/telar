@@ -43,8 +43,7 @@ pub use renderer_dom::{CanvasTextMetrics, DomRenderer};
 #[cfg(feature = "hardware")]
 pub use renderer_hardware::testing::skip_without_gpu;
 pub use services_core::Scope;
-pub use ui_core::{live_node_count, reset_keyboard};
-pub use ui_tree::set_element_capture;
+pub use ui_core::{OnADocument, live_node_count, on_a_document, reset_keyboard};
 
 pub use crate::inspect::{Frame, FrameAccess};
 #[cfg(feature = "headless")]

@@ -457,7 +457,7 @@ fn a_column_keeps_its_place_down_the_view_when_its_direction_flips() {
 
 #[test]
 fn a_document_is_asked_to_keep_a_scrolled_row_as_far_from_its_start_when_its_direction_flips() {
-    let capture = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     read_left_to_right();
     let (content, _) = row(5);
     let (area, viewport) = area(content);
@@ -474,7 +474,7 @@ fn a_document_is_asked_to_keep_a_scrolled_row_as_far_from_its_start_when_its_dir
         DrawCommand::PushElement { element } => Some(element.scroll_to),
         _ => None,
     });
-    ui_tree::set_element_capture(capture);
+    drop(document);
     assert_eq!(
         asked,
         Some(Some(renderer_core::ScrollTo::at(-ITEM, 0.0))),

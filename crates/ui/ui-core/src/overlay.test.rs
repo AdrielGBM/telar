@@ -745,7 +745,7 @@ fn a_modal_overlay_marks_its_boxes_and_names_what_opened_it() {
     use ui_tree::SegmentRoot;
 
     reset_layout_runtime();
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let boxed = || {
         StyledContainer::new(
             LayoutStyle::new().width(50.0).height(20.0),
@@ -798,7 +798,7 @@ fn a_modal_overlay_marks_its_boxes_and_names_what_opened_it() {
     );
     assert_eq!(modal_of(trigger_node), None);
     assert_eq!(modal_of(tip_node), None);
-    ui_tree::set_element_capture(was);
+    drop(document);
 }
 
 /// Content that answers the pointer withdraws itself from the input registry as the anchored overlay holding it goes, while that overlay is withdrawing from the same registry: a hint that closes when the pointer leaves it.

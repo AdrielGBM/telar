@@ -54,6 +54,7 @@ pub struct HeadlessPlatform {
     pub(crate) seat: HeadlessSeat,
     pub(crate) surface: SurfaceId,
     pub(crate) clock: Option<HeadlessClock>,
+    conventions: SurfaceConventions,
 }
 
 impl HeadlessPlatform {
@@ -80,7 +81,17 @@ impl HeadlessPlatform {
             seat: HeadlessSeat::new(),
             surface: SurfaceId(0),
             clock: None,
+            conventions: SurfaceConventions {
+                keyboard: KeyboardConvention::Pc,
+                ..SurfaceConventions::default()
+            },
         }
+    }
+
+    /// Shows every surface as a document, which scrolls and selects by itself and reads the elements of a frame, for a run whose frames are given to a renderer that writes one. See [`SurfaceConventions::as_document`].
+    pub fn as_document(mut self) -> Self {
+        self.conventions = self.conventions.as_document();
+        self
     }
 
     /// Attaches every window of the run to `seat`, so its script drives their pointer, keyboard and drags. Each window answers to its surface id: the one [`with_surface_id`](Self::with_surface_id) names for a single-surface run, its own in a multi-surface one. The run lasts until the seat has nothing left for anyone, past its frame count if need be.
@@ -233,19 +244,12 @@ fn end<H: EventHandler<HeadlessWindow>>(states: &mut [(SurfaceId, HeadlessWindow
     }
 }
 
-fn headless_conventions() -> SurfaceConventions {
-    SurfaceConventions {
-        keyboard: KeyboardConvention::Pc,
-        ..SurfaceConventions::default()
-    }
-}
-
 impl Platform for HeadlessPlatform {
     type Window = HeadlessWindow;
 
     /// The same on every machine, so a frame rendered headless does not depend on where it was rendered.
     fn surface_conventions(&self) -> SurfaceConventions {
-        headless_conventions()
+        self.conventions
     }
 
     fn location_source(&mut self) -> Option<Box<dyn LocationSource>> {
@@ -279,7 +283,7 @@ impl MultiSurfacePlatform for HeadlessPlatform {
     type Window = HeadlessWindow;
 
     fn surface_conventions(&self) -> SurfaceConventions {
-        headless_conventions()
+        self.conventions
     }
 
     fn run_surfaces<H, F>(

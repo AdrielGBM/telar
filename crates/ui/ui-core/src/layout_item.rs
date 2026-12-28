@@ -277,7 +277,7 @@ pub(crate) fn paint_order<C: std::borrow::Borrow<Child> + Clone>(
     children: Vec<C>,
     raised: &[NodeId],
 ) -> Vec<C> {
-    if ui_tree::element_capture() {
+    if crate::conventions::reads_elements() {
         return children;
     }
     let ordered = match stacking_order(&children) {

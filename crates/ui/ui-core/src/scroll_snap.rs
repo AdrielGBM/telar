@@ -302,7 +302,7 @@ impl ScrollSnap {
     pub(crate) fn gestures_on(&self) -> Option<Axis> {
         self.snap
             .get()
-            .filter(|_| !ui_tree::element_capture())
+            .filter(|_| !crate::conventions::scrolls_content())
             .map(|snap| snap.axis)
     }
 
@@ -526,7 +526,7 @@ impl ScrollSnap {
         }
         self.at_point.set(false);
         let instantly = !eased || motion_core::plays_instantly();
-        match (instantly, ui_tree::element_capture()) {
+        match (instantly, crate::conventions::scrolls_content()) {
             (true, _) => self.command(snap.axis, to, ScrollMotion::Jump),
             // The surface moves the content, and a settle moving the offset frame by frame would never reach it: it glides there over its own smooth scroll instead.
             (false, true) => {

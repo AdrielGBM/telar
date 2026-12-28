@@ -250,10 +250,14 @@ impl Platform for WebPlatform {
     type Window = WebWindow;
 
     fn surface_conventions(&self) -> platform_core::SurfaceConventions {
-        platform_core::SurfaceConventions {
+        let conventions = platform_core::SurfaceConventions {
             keyboard: crate::keyboard::keyboard_convention(),
             focus_boundary: platform_core::FocusBoundary::Release,
             ..platform_core::SurfaceConventions::default()
+        };
+        match self.config.delivery {
+            Delivery::Document => conventions.as_document(),
+            Delivery::Direct => conventions,
         }
     }
 

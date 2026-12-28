@@ -1254,10 +1254,8 @@ fn derived_role(card: &StyledContainer) -> renderer_core::Role {
 
 fn roles_on_every_target(card: &StyledContainer) -> [renderer_core::Role; 2] {
     let drawn = derived_role(card);
-    let was = ui_tree::set_element_capture(true);
-    let document = derived_role(card);
-    ui_tree::set_element_capture(was);
-    [drawn, document]
+    let _document = crate::on_a_document();
+    [drawn, derived_role(card)]
 }
 
 // The workshop's stage answers a right-click with a menu around a preview full of controls; as a button it nested every one of them inside it (axe's nested-interactive).
@@ -1290,11 +1288,11 @@ fn a_document_backend_does_not_cost_a_box_its_press() {
     let sink = tapped.clone();
     let (mut card, _built) = laid_out_box(|card| card.on_press(move |_| sink.set(true)));
     settle(&mut card);
-    let previous = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let _ = card.view();
     card.on_event(&press_with(50.0, 50.0, PointerButton::Primary));
     card.on_event(&release_with(50.0, 50.0, PointerButton::Primary));
-    ui_tree::set_element_capture(previous);
+    drop(document);
     assert!(
         tapped.get(),
         "a box that becomes an element is still the box that was pressed"
@@ -2009,10 +2007,9 @@ fn a_captured_box_carries_the_css_it_asked_for() {
     )
     .unwrap();
 
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let captured = elements(&card.view());
-    ui_tree::set_element_capture(was);
-    assert!(!ui_tree::element_capture(), "the flag is restored");
+    drop(document);
 
     assert_eq!(captured.len(), 1, "one box, one element: {captured:?}");
     let css = &captured[0].1;
@@ -2064,10 +2061,10 @@ fn nested_boxes_nest_their_elements() {
     .unwrap();
     let outer_node = outer.layout_node();
 
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     // The child is behind a segment boundary, so the parent's own view holds one element and names it.
     let captured = elements(&outer.view());
-    ui_tree::set_element_capture(was);
+    drop(document);
 
     assert_eq!(captured.len(), 1);
     assert_eq!(captured[0].0, u64::from(outer_node));
@@ -2636,9 +2633,9 @@ fn a_backdrop_blur_puts_the_box_in_a_layer_that_blurs_what_is_beneath_it() {
 }
 
 fn keyboard_of(card: &StyledContainer) -> Option<renderer_core::Focusable> {
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let view = card.view();
-    ui_tree::set_element_capture(was);
+    drop(document);
     match view {
         RenderNode::Element { element, .. } => element.semantics.focusable,
         _ => panic!("expected the box's element"),
@@ -2696,9 +2693,9 @@ fn declared_keys_follow_the_state_they_are_read_from() {
 }
 
 fn semantics_of(card: &StyledContainer) -> renderer_core::Semantics {
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let view = card.view();
-    ui_tree::set_element_capture(was);
+    drop(document);
     match view {
         RenderNode::Element { element, .. } => element.semantics.clone(),
         _ => panic!("expected the box's element"),
@@ -3357,9 +3354,9 @@ fn a_box_that_paints_nothing_draws_nothing_and_declares_its_frame_to_a_document(
     )
     .unwrap();
 
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let resting = card.view();
-    ui_tree::set_element_capture(was);
+    drop(document);
     assert!(drawn_rects(&resting).is_empty());
     assert_eq!(
         own_element(&resting).unpainted_frame,
@@ -3375,9 +3372,9 @@ fn a_box_that_paints_nothing_draws_nothing_and_declares_its_frame_to_a_document(
         y: 16.0,
         source: PointerSource::Mouse,
     });
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let hovered = card.view();
-    ui_tree::set_element_capture(was);
+    drop(document);
     assert_eq!(
         drawn_rects(&hovered),
         [(

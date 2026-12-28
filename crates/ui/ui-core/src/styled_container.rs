@@ -2519,7 +2519,7 @@ impl StyledContainer {
         raised: bool,
     ) -> std::sync::Arc<renderer_core::Element> {
         match &self.link {
-            Some(link) if !ui_tree::element_capture() => match link() {
+            Some(link) if !crate::conventions::reads_elements() => match link() {
                 Some(destination) => {
                     crate::element::identity_linking(self.node, destination, self.is_current())
                 }

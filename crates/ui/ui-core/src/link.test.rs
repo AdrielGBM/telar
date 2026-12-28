@@ -114,9 +114,9 @@ fn projects() -> Location {
 }
 
 fn element_of(link: &StyledContainer, capture: bool) -> Arc<Element> {
-    let was = ui_tree::set_element_capture(capture);
+    let document = capture.then(crate::on_a_document);
     let view = link.view();
-    ui_tree::set_element_capture(was);
+    drop(document);
     match view {
         RenderNode::Element { element, .. } => element,
         _ => panic!("expected the box's element"),
@@ -342,7 +342,7 @@ fn a_link_says_where_it_goes_and_keeps_no_keys() {
 #[test]
 fn a_document_follows_its_own_links_and_reports_them_back() {
     let (mut link, _built) = link_to(Destination::Route(projects()), identity);
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     tap(&mut link, Delivery::Document);
     assert_eq!(location_history(), vec![Location::root()]);
     assert!(activate_box(
@@ -350,7 +350,7 @@ fn a_document_follows_its_own_links_and_reports_them_back() {
         platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace),
         ActivatedBy::Key,
     ));
-    ui_tree::set_element_capture(was);
+    drop(document);
     assert_eq!(location_history(), vec![Location::root(), projects()]);
     drop(link);
 }
@@ -920,9 +920,9 @@ const IN_PLACE: platform_core::FollowedBy =
     platform_core::FollowedBy::App(platform_core::LinkOpening::InPlace);
 
 fn in_document<R>(run: impl FnOnce() -> R) -> R {
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let ran = run();
-    ui_tree::set_element_capture(was);
+    drop(document);
     ran
 }
 

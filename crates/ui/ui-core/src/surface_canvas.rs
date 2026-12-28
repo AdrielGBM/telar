@@ -65,6 +65,13 @@ pub struct SurfaceEnv {
 }
 
 impl SurfaceEnv {
+    fn around() -> Self {
+        Self {
+            conventions: crate::surface_conventions(),
+            ..Self::default()
+        }
+    }
+
     fn apply(&self) {
         crate::set_surface_conventions(self.conventions);
         crate::set_surface_uri_schemes(self.uri_schemes.clone());
@@ -525,12 +532,12 @@ impl SurfaceCanvas {
 pub struct NestedCanvas(SurfaceCanvas);
 
 impl NestedCanvas {
-    /// [`SurfaceCanvas::new`] for a canvas drawn inside another tree's focus order.
+    /// [`SurfaceCanvas::new`] for a canvas drawn inside another tree's focus order, on the conventions of the active surface, whose frame its content becomes part of.
     pub fn new(
         size: Size,
         build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::new_in(size, &SurfaceEnv::default(), build)
+        Self::new_in(size, &SurfaceEnv::around(), build)
     }
 
     /// [`SurfaceCanvas::new_in`] for a canvas drawn inside another tree's focus order.
@@ -542,12 +549,12 @@ impl NestedCanvas {
         SurfaceCanvas::built(size, env, FocusMode::Nested, filled(build)).map(Self)
     }
 
-    /// [`SurfaceCanvas::with_root`] for a canvas drawn inside another tree's focus order.
+    /// [`SurfaceCanvas::with_root`] for a canvas drawn inside another tree's focus order, on the conventions of the active surface as [`new`](Self::new) is.
     pub fn with_root<C: Component + 'static>(
         size: Size,
         build: impl FnOnce() -> Result<(C, NodeId), LayoutError>,
     ) -> Result<Self, LayoutError> {
-        Self::with_root_in(size, &SurfaceEnv::default(), build)
+        Self::with_root_in(size, &SurfaceEnv::around(), build)
     }
 
     /// [`SurfaceCanvas::with_root_in`] for a canvas drawn inside another tree's focus order.

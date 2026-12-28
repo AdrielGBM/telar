@@ -1424,9 +1424,9 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface overlay registry",
     ),
     (
-        "crates/ui/ui-tree/src/element.rs",
-        "CAPTURE",
-        "the app's own pointer-capture flag",
+        "crates/ui/ui-core/src/conventions.rs",
+        "OWN_WORK",
+        "the app's own per-surface account of what its surface does by itself, handed with that surface's conventions",
     ),
     (
         "crates/ui/ui-tree/src/wheel.rs",

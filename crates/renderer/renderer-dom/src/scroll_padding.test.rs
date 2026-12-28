@@ -72,7 +72,7 @@ fn block(style: LayoutStyle) -> Box<dyn LayoutItem> {
 fn shown(direction: Direction, held: LayoutStyle, boxes: Vec<LayoutStyle>) -> Shown {
     ui_core::reset_layout_runtime();
     ui_core::init_surface_text_metrics(Arc::new(CanvasTextMetrics));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     ui_core::set_surface_size(VIEW);
     ui_core::set_direction(direction);
     let ((tree, viewport, watched), built) = ui_core::OwnedBuild::run(move || {

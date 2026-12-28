@@ -37,7 +37,7 @@ pub(crate) fn for_stated_target(
     state: impl FnOnce(Semantics) -> Semantics,
     document: impl FnOnce() -> Arc<Element>,
 ) -> Arc<Element> {
-    if ui_tree::element_capture() {
+    if crate::conventions::reads_elements() {
         document()
     } else {
         identity_as(node, state(Semantics::of(role)))
@@ -93,7 +93,7 @@ pub(crate) fn fixed_at(node: NodeId, at: renderer_core::FixedAt) -> Arc<Element>
 /// The element for the box a disclosed overlay's content hangs from, read right after `owner`, the control it belongs to, while it names one. Where it is read travels on every target, since a reader's snapshot reads it too; the rest only where a document is built.
 pub(crate) fn disclosed_by(node: NodeId, owner: Option<NodeId>) -> Arc<Element> {
     let at = owner.map(|owner| renderer_core::FixedAt::After(ElementId(owner.into())));
-    let element = match ui_tree::element_capture() {
+    let element = match crate::conventions::reads_elements() {
         true => element_of(node, Semantics::group()),
         false => Element::new(
             ElementId(node.into()),

@@ -41,9 +41,9 @@ fn collect(node: &RenderNode, out: &mut Vec<Element>) {
 }
 
 fn as_document<R>(f: impl FnOnce() -> R) -> R {
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let out = f();
-    ui_tree::set_element_capture(was);
+    drop(document);
     out
 }
 

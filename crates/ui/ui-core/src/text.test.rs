@@ -631,11 +631,11 @@ fn a_tap_on_a_link_run_follows_it() {
 fn a_tap_on_a_document_s_link_run_is_followed_here_only_when_the_document_did_not_deliver_it() {
     use platform_core::{Location, location_history};
     let (mut text, on_run, _) = team_link();
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let through_document = tap_text(&mut text, on_run, Delivery::Document);
     let followed_by_document = location_history();
     let direct = tap_text(&mut text, on_run, Delivery::Direct);
-    ui_tree::set_element_capture(was);
+    drop(document);
     assert_eq!(through_document, EventResult::Handled);
     assert_eq!(
         followed_by_document,

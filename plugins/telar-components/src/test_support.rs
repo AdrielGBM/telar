@@ -14,7 +14,7 @@ pub(crate) fn fresh_layout_runtime() {
     telar::reset_layout_runtime();
     telar::backend::set_surface_conventions(telar::SurfaceConventions {
         keyboard: telar::KeyboardConvention::Pc,
-        ..telar::SurfaceConventions::default()
+        ..telar::surface_conventions()
     });
 }
 
@@ -71,7 +71,7 @@ pub(crate) fn declared_keys<Tree: Mounted>(
     role: telar::focus::Role,
     build: impl FnOnce() -> Tree,
 ) -> Vec<telar::ConsumedKeys> {
-    let was = telar::testing::set_element_capture(true);
+    let document = telar::testing::on_a_document();
     let tree = build();
     let keys = tree
         .tree()
@@ -88,7 +88,7 @@ pub(crate) fn declared_keys<Tree: Mounted>(
             _ => None,
         })
         .collect();
-    telar::testing::set_element_capture(was);
+    drop(document);
     keys
 }
 
@@ -526,7 +526,7 @@ pub(crate) fn icon_inks(cmds: &[telar::DrawCommand]) -> Vec<telar::Paint> {
 pub(crate) fn keyboard(convention: telar::KeyboardConvention) {
     telar::backend::set_surface_conventions(telar::SurfaceConventions {
         keyboard: convention,
-        ..telar::SurfaceConventions::default()
+        ..telar::surface_conventions()
     });
 }
 

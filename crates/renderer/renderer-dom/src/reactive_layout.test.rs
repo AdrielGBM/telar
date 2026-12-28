@@ -60,7 +60,7 @@ fn mount() {
         return;
     }
     ui_core::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     ui_core::set_surface_size(Size::new(WIDTH, HEIGHT));
     let pinned = signal(true);
     let cut = signal(true);

@@ -478,7 +478,7 @@ impl Shown {
 
 #[test]
 fn a_document_stacks_the_control_drawn_over_its_neighbors_above_them() {
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let on: RwSignal<bool> = signal(false);
     let row = shown(move || {
         let toggle = surface(ONE, FRAME)
@@ -496,7 +496,7 @@ fn a_document_stacks_the_control_drawn_over_its_neighbors_above_them() {
     let off = row.raised_in_document("Bold");
     on.set(true);
     let turned_on = row.raised_in_document("Bold");
-    ui_tree::set_element_capture(was);
+    drop(document);
     assert!(!off);
     assert!(turned_on);
 }

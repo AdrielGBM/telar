@@ -15,9 +15,37 @@ pub struct SurfaceConventions {
     pub smooth_wheel: bool,
     /// What Tab past the last focusable, or Shift+Tab past the first, does on the surface.
     pub focus_boundary: FocusBoundary,
+    /// Whether what shows the surface reads each box as an element and lays it out by what it declares, rather than drawing the boxes where the tree put them.
+    pub reads_elements: bool,
+    /// Whether the surface moves the content of a scroll by itself and reports where it went, so the tree asks it for an offset rather than drawing the content displaced.
+    pub scrolls_content: bool,
+    /// Whether the surface selects text by itself, draws what is selected and reports it, rather than the tree doing so from the pointer.
+    pub selects_text: bool,
 }
 
-/// A window of the system this was compiled for: pixels, its keyboard, a gliding wheel and a focus order that loops.
+impl SurfaceConventions {
+    /// These for a surface shown as a document, which reads the elements, scrolls their content and selects their text by itself.
+    pub const fn as_document(self) -> Self {
+        Self {
+            reads_elements: true,
+            scrolls_content: true,
+            selects_text: true,
+            ..self
+        }
+    }
+
+    /// These for a surface that is drawn, wherever it is drawn: all it shows, scrolls and selects is the tree's to do.
+    pub const fn as_drawn(self) -> Self {
+        Self {
+            reads_elements: false,
+            scrolls_content: false,
+            selects_text: false,
+            ..self
+        }
+    }
+}
+
+/// A drawn window of the system this was compiled for: pixels, its keyboard, a gliding wheel and a focus order that loops.
 impl Default for SurfaceConventions {
     fn default() -> Self {
         Self {
@@ -25,6 +53,9 @@ impl Default for SurfaceConventions {
             keyboard: KeyboardConvention::native(),
             smooth_wheel: true,
             focus_boundary: FocusBoundary::Wrap,
+            reads_elements: false,
+            scrolls_content: false,
+            selects_text: false,
         }
     }
 }

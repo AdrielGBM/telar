@@ -373,17 +373,9 @@ fn another_button_drags_the_box_after_a_stroke_that_selected() {
     assert!(heard.drags.get() > 1, "a stroke of its own");
 }
 
-struct Restore(bool);
-
-impl Drop for Restore {
-    fn drop(&mut self) {
-        ui_tree::set_element_capture(self.0);
-    }
-}
-
 /// Runs `act` as on a surface whose document selects its text itself.
 fn in_a_document(act: impl FnOnce()) {
-    let _restore = Restore(ui_tree::set_element_capture(true));
+    let _document = crate::on_a_document();
     act();
 }
 

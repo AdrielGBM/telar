@@ -118,7 +118,7 @@ fn mount() {
         return;
     }
     ui_core::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     ui_core::set_surface_size(Size::new(400.0, 200.0));
     let calm = signal(false);
     let bold = signal(true);

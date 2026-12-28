@@ -77,7 +77,6 @@ pub fn prerender_page<A: App>(
     identity: AppIdentity,
     request: &PrerenderRequest,
 ) -> PrerenderedPage {
-    let previous_capture = ui_tree::set_element_capture(true);
     super::boot::install_app(identity.name(), Arc::new(NoPaths), StoredChoices::Now);
     // The build's own date would write a different page each time it ran.
     reactive_core::advance_clock_to(
@@ -99,10 +98,13 @@ pub fn prerender_page<A: App>(
     platform_core::set_asset_base(&request.base);
     // The page is served to every browser, and the one that takes it over shows its own convention from then on.
     app.set_surface_uri_schemes(&uri_schemes);
-    app.set_surface_conventions(platform_core::SurfaceConventions {
-        keyboard: platform_core::KeyboardConvention::Pc,
-        ..platform_core::SurfaceConventions::default()
-    });
+    app.set_surface_conventions(
+        platform_core::SurfaceConventions {
+            keyboard: platform_core::KeyboardConvention::Pc,
+            ..platform_core::SurfaceConventions::default()
+        }
+        .as_document(),
+    );
     app.set_system_preferences(&peek_system_preferences(&request.preferences));
     app.set_pointer_hover(super::hydration::PAGE_POINTER_HOVER);
     app.set_app_attention(super::hydration::PAGE_ATTENTION);
@@ -151,7 +153,6 @@ pub fn prerender_page<A: App>(
         settled,
     };
     drop(tree);
-    ui_tree::set_element_capture(previous_capture);
     page
 }
 

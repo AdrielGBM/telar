@@ -16,20 +16,6 @@ use crate::styled_container::{StyledContainer, style_follows};
 
 const VIEW: (f32, f32) = (200.0, 100.0);
 
-struct AsADocument(bool);
-
-impl AsADocument {
-    fn new() -> Self {
-        Self(ui_tree::set_element_capture(true))
-    }
-}
-
-impl Drop for AsADocument {
-    fn drop(&mut self) {
-        ui_tree::set_element_capture(self.0);
-    }
-}
-
 fn block(width: f32, height: f32) -> Box<dyn LayoutItem> {
     box_item(Container::new(LayoutStyle::new().width(width).height(height), vec![]).unwrap())
 }
@@ -144,7 +130,7 @@ fn an_area_that_overflows_downwards_with_nothing_to_focus_is_a_stop_keeping_the_
  {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let (area, _) = area(column(vec![block(80.0, 1000.0)]));
     let (tree, node) = mounted(area);
 
@@ -170,7 +156,7 @@ fn an_area_that_overflows_downwards_with_nothing_to_focus_is_a_stop_keeping_the_
 fn an_area_that_fits_or_holds_a_stop_is_none_of_its_own() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let ((tree, node), built) = OwnedBuild::run(|| {
         let (fits, _) = area(column(vec![block(80.0, 40.0)]));
         mounted(fits)
@@ -260,7 +246,7 @@ fn keys_scroll_a_focused_area_as_they_scroll_a_page() {
 fn an_area_that_overflows_across_scrolls_with_the_side_arrows() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let wide = Container::new(LayoutStyle::new().width(1000.0).height(40.0), vec![]).unwrap();
     let (area, viewport) = area(wide);
     let (mut tree, node) = mounted(area);
@@ -285,7 +271,7 @@ fn an_area_that_overflows_across_scrolls_with_the_side_arrows() {
 fn alt_with_a_side_arrow_is_neither_scrolled_by_nor_kept_by_a_focused_area() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let wide = Container::new(LayoutStyle::new().width(1000.0).height(40.0), vec![]).unwrap();
     let (area, viewport) = area(wide);
     let (mut tree, node) = mounted(area);
@@ -339,7 +325,7 @@ fn a_press_in_an_area_holding_a_stop_does_not_focus_it() {
 fn content_shrinking_to_fit_ends_the_stop_and_growing_back_brings_it_back() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let height = signal(1000.0);
     let content = sized_by(height);
     let (area, _) = area(content);
@@ -361,7 +347,7 @@ fn content_shrinking_to_fit_ends_the_stop_and_growing_back_brings_it_back() {
 fn a_control_showing_inside_ends_the_stop() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let shown = signal(false);
     let inside = button(30.0);
     style_follows(inside.layout_node(), move || match shown.get() {
@@ -382,7 +368,7 @@ fn a_control_showing_inside_ends_the_stop() {
 fn a_control_built_into_the_content_later_ends_the_stop() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let content = column(vec![block(80.0, 1000.0)]);
     let content_node = content.layout_node();
     let (area, _) = area(content);
@@ -408,7 +394,7 @@ fn a_control_built_into_the_content_later_ends_the_stop() {
 fn focus_on_the_area_keeps_it_a_stop_until_focus_moves_on() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let height = signal(1000.0);
     let content = sized_by(height);
     let (area, _) = area(content);
@@ -431,7 +417,7 @@ fn focus_on_the_area_keeps_it_a_stop_until_focus_moves_on() {
 fn a_primary_scroll_is_never_a_stop() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let (area, _) = area(column(vec![block(80.0, 1000.0)]));
     let (tree, node) = mounted(area.into_primary());
 
@@ -457,7 +443,7 @@ fn wide_row() -> Container {
 fn a_row_running_past_the_area_overflows_across_and_is_a_stop() {
     reset_layout_runtime();
     focus::clear();
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let (area, viewport) = area(wide_row());
     let (mut tree, node) = mounted(area);
 

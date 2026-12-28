@@ -84,7 +84,7 @@ impl LoadedEmbed {
             Some(renderer_text::fonts::served()),
         );
         let args = encode(&args.to_vec());
-        let conventions = encode(&ui_core::surface_conventions());
+        let conventions = encode(&ui_core::surface_conventions().as_drawn());
         let uri_schemes = encode(&ui_core::surface_uri_schemes());
         follow_clock(&library);
         let instance = library.answer(Handle::NULL, |entries, instance| unsafe {

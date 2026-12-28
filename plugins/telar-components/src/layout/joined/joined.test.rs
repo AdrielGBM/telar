@@ -122,7 +122,7 @@ fn export() -> Result<Box<dyn LayoutItem>, LayoutError> {
 
 #[test]
 fn a_document_hears_a_group_named_by_its_label() {
-    let was = telar::testing::set_element_capture(true);
+    let document = telar::testing::on_a_document();
     let tree = mounted(export);
     let heard = tree.commands().iter().find_map(|command| match command {
         DrawCommand::PushElement { element }
@@ -132,7 +132,7 @@ fn a_document_hears_a_group_named_by_its_label() {
         }
         _ => None,
     });
-    telar::testing::set_element_capture(was);
+    drop(document);
     assert_eq!(heard, Some(Role::Group));
 }
 

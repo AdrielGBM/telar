@@ -166,9 +166,9 @@ fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
     .expect("a state this client reads");
 
     let recording = renderer_record::Recording::new();
-    let was = ui_tree::set_element_capture(true);
     super::super::generic::run_on_platform::<_, Shaped, ()>(
         platform_headless::HeadlessPlatform::new(WIDTH, HEIGHT)
+            .as_document()
             .with_location([platform_core::Location::root()])
             .with_system_preferences(platform_core::SystemPreferences {
                 color_scheme: Some(ColorScheme::Light),
@@ -190,7 +190,6 @@ fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
         Some(hydration),
     )
     .expect("headless run failed");
-    ui_tree::set_element_capture(was);
 
     let first = recording
         .frames()

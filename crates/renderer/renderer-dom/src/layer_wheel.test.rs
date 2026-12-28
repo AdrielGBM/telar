@@ -57,7 +57,7 @@ impl Drop for Page {
 fn page(modality: Modality) -> Page {
     ui_core::reset_layout_runtime();
     ui_core::init_surface_text_metrics(Arc::new(CanvasTextMetrics));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     ui_core::set_surface_size(Size::new(SURFACE.0, SURFACE.1));
     let (behind, plain, held) = (block(100.0), block(50.0), block(400.0));
     let nodes = [&behind, &plain, &held].map(|block| block.layout_node());

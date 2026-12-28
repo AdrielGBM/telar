@@ -160,7 +160,7 @@ pub use context::{
     set_surface_size, use_absolute_rect, use_direction, use_safe_area_insets, use_surface_height,
     use_surface_maximized, use_surface_scale_factor, use_surface_size, use_surface_width,
 };
-pub use conventions::{set_surface_conventions, surface_conventions};
+pub use conventions::{OnADocument, on_a_document, set_surface_conventions, surface_conventions};
 pub use cursor::requested_cursor;
 pub use dismiss::{
     CloseCause, CloseRequest, DismissRegistration, confirm_top, dismiss_top,

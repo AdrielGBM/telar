@@ -70,9 +70,9 @@ fn a_document_draws_a_mask_as_one_picture() {
         box_item(block(LayoutStyle::new().width(40.0).height(40.0))),
     )
     .unwrap();
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let view = mask.view();
-    ui_tree::set_element_capture(was);
+    drop(document);
     match view {
         RenderNode::Element { element, .. } => assert_eq!(element.semantics.role, Role::Drawing),
         _ => panic!("a document gets an element"),

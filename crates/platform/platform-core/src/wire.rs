@@ -466,7 +466,10 @@ wire_struct!(SurfaceConventions {
     grid,
     keyboard,
     smooth_wheel,
-    focus_boundary
+    focus_boundary,
+    reads_elements,
+    scrolls_content,
+    selects_text
 });
 
 wire_enum!(AccessSeverity {

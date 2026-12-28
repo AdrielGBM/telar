@@ -524,7 +524,7 @@ fn a_paragraph_whose_text_changes_keeps_its_selection_inside_what_it_says_now() 
 #[test]
 fn a_document_is_told_which_box_is_a_block_and_selects_its_text_itself() {
     fresh();
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let (paragraph_item, node) = paragraph("The document's own");
     let block = block(vec![paragraph_item]);
     let marked = match block.view() {
@@ -539,7 +539,7 @@ fn a_document_is_told_which_box_is_a_block_and_selects_its_text_itself() {
 
     page.drag(start_of(node), end_of(node));
     let copied = page.copied();
-    ui_tree::set_element_capture(was);
+    drop(document);
 
     assert_eq!(marked, Selecting::Text);
     assert_eq!(plain, Selecting::Inherited);

@@ -311,7 +311,7 @@ fn mount() {
         return;
     }
     telar::backend::init_surface_text_metrics(std::sync::Arc::new(CanvasTextMetrics));
-    telar::testing::set_element_capture(true);
+    telar::backend::set_surface_conventions(telar::SurfaceConventions::default().as_document());
     telar::backend::set_surface_size(Size::new(WIDTH, HEIGHT));
     let page = page_of(controls().expect("the page builds"));
     PAGE.with(|kept| *kept.borrow_mut() = Some(page));
@@ -1041,7 +1041,7 @@ async fn an_open_menu_with_a_switch_row_adds_no_violations() {
 async fn a_shortcut_is_written_on_the_control_it_runs() {
     telar::backend::set_surface_conventions(telar::SurfaceConventions {
         keyboard: telar::KeyboardConvention::Pc,
-        ..telar::SurfaceConventions::default()
+        ..telar::surface_conventions()
     });
     let host = render();
     let find = host

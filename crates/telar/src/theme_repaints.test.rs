@@ -90,7 +90,7 @@ fn a_theme_change_repaints_a_rasterized_tree() {
 #[test]
 fn a_theme_change_repaints_a_tree_of_elements() {
     reset_layout_runtime();
-    let was = ui_tree::set_element_capture(true);
+    let document = ui_core::on_a_document();
     set_system_dark(false);
     following_the_system();
     let tree = a_themed_box();
@@ -103,7 +103,7 @@ fn a_theme_change_repaints_a_tree_of_elements() {
     set_system_dark(true);
     telar::relayout_if_dirty();
     let after = drawn_fill(&tree);
-    ui_tree::set_element_capture(was);
+    drop(document);
     set_system_dark(false);
     assert_eq!(after, Night.surface_alt(), "and follows the system");
 }
@@ -112,7 +112,7 @@ fn a_theme_change_repaints_a_tree_of_elements() {
 #[test]
 fn a_tree_mounted_before_the_flush_still_takes_the_theme_the_flush_installs() {
     reset_layout_runtime();
-    let was = ui_tree::set_element_capture(true);
+    let document = ui_core::on_a_document();
     set_system_dark(false);
     following_the_system();
 
@@ -125,7 +125,7 @@ fn a_tree_mounted_before_the_flush_still_takes_the_theme_the_flush_installs() {
     telar::relayout_if_dirty();
     let after = drawn_fill(&tree);
 
-    ui_tree::set_element_capture(was);
+    drop(document);
     set_system_dark(false);
     assert_eq!(
         during,

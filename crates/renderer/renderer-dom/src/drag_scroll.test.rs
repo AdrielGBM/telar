@@ -54,7 +54,7 @@ fn row(own_drags: bool) -> Row {
             .expect("the queue is not poisoned")
             .push(event);
     }));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     ui_core::set_surface_size(Size::new(VIEW.0, VIEW.1));
     let dragged = Rc::new(Cell::new(0));
     let counted = Rc::clone(&dragged);
@@ -205,7 +205,7 @@ impl Row {
 impl Drop for Row {
     fn drop(&mut self) {
         self.host.remove();
-        ui_tree::set_element_capture(false);
+        ui_core::set_surface_conventions(platform_core::SurfaceConventions::default());
     }
 }
 

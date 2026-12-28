@@ -271,7 +271,7 @@ fn a_role_said_from_outside_is_the_element_a_group_becomes_and_never_a_controls(
     };
 
     ui_core::init_surface_text_metrics(std::sync::Arc::new(telar_renderer_dom::CanvasTextMetrics));
-    let capturing = ui_tree::set_element_capture(true);
+    let shown = ui_core::on_a_document();
     ui_core::reset_layout_runtime();
     ui_core::set_surface_size(geometry_core::Size::new(400.0, 200.0));
     let (tree, _built) = ui_core::OwnedBuild::run(|| {
@@ -318,7 +318,7 @@ fn a_role_said_from_outside_is_the_element_a_group_becomes_and_never_a_controls(
     renderer
         .render_frame(&tree.commands(), None)
         .expect("the frame reconciled");
-    ui_tree::set_element_capture(capturing);
+    drop(shown);
 
     let tags = |selector: &str| {
         host.query_selector(selector)
@@ -630,7 +630,7 @@ fn rendered_and_read(
     use ui_core::{ComponentList, Container, WindowRoot, box_item};
 
     ui_core::init_surface_text_metrics(std::sync::Arc::new(telar_renderer_dom::CanvasTextMetrics));
-    let capturing = ui_tree::set_element_capture(true);
+    let shown = ui_core::on_a_document();
     ui_core::reset_layout_runtime();
     ui_core::focus::clear();
     ui_core::set_surface_size(geometry_core::Size::new(400.0, 300.0));
@@ -660,7 +660,7 @@ fn rendered_and_read(
         .render_frame(&commands, None)
         .expect("the frame reconciled");
     let nodes = ui_core::accessibility::snapshot(&commands);
-    ui_tree::set_element_capture(capturing);
+    drop(shown);
     (host, nodes)
 }
 

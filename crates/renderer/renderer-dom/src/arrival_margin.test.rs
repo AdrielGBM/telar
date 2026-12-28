@@ -90,7 +90,7 @@ fn mount() {
             .expect("the queue is not poisoned")
             .push(event);
     }));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     ui_core::set_surface_size(Size::new(width, height));
 
     let bar = panel(BAR_HEIGHT, 200);

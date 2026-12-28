@@ -72,7 +72,7 @@ fn open_at(anchor: &str) {
     });
     window().scroll_to_with_x_and_y(0.0, 0.0);
     ui_core::init_surface_text_metrics(Arc::new(CanvasTextMetrics));
-    ui_tree::set_element_capture(true);
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions::default().as_document());
     platform_core::receive_location_history(vec![Location::default().with_fragment(anchor)]);
 }
 

@@ -2,25 +2,10 @@ use super::scrollbar_tests::{moved, press};
 use super::tests::make_scroll_area;
 use super::*;
 
-/// Turns element capture on for one test and puts it back, so a test that panics does not leave every later one running as a document backend.
-struct AsADocument(bool);
-
-impl AsADocument {
-    fn new() -> Self {
-        Self(ui_tree::set_element_capture(true))
-    }
-}
-
-impl Drop for AsADocument {
-    fn drop(&mut self) {
-        ui_tree::set_element_capture(self.0);
-    }
-}
-
 /// The whole of the bug: the drag was refused outright where the surface owns the offset, because moving the signal alone would be overruled by the next offset the surface reported. It is a request now.
 #[test]
 fn the_thumb_can_be_dragged_and_asks_the_surface_to_move() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let (mut sa, _built) = make_scroll_area();
     sa.on_event(&moved(396.0, 45.0));
     assert_eq!(
@@ -48,7 +33,7 @@ fn a_request_stands_until_the_surface_says_where_the_box_went() {
     use crate::context::{compute_layout, new_container, reset_layout_runtime};
     use layout_core::AvailableSpace;
 
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     reset_layout_runtime();
     let content = Canvas::new(LayoutStyle::new().width(400.0).height(1000.0), |_| {
         RenderNode::Empty
@@ -111,7 +96,7 @@ fn a_request_stands_until_the_surface_says_where_the_box_went() {
 /// Where the content already is beats where this widget was about to ask for it: a fling is an offset reported a frame late, and answering it with a stale request stops it dead.
 #[test]
 fn a_scroll_the_surface_reports_drops_the_request_still_pending() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let (mut sa, _built) = make_scroll_area();
     sa.on_event(&moved(396.0, 45.0));
     sa.on_event(&press(396.0, 45.0));
@@ -135,7 +120,7 @@ fn a_target_that_draws_the_offset_asks_for_nothing() {
 /// The page's own scroll comes with the page's own bar, so the primary scroll on a surface that holds the content draws none of Telar's and leaves a press where the bar would be to the content.
 #[test]
 fn the_primary_scroll_leaves_the_bar_to_the_surface() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let (mut sa, _built) = make_scroll_area();
     sa.core.primary = true;
     assert!(matches!(sa.view(), RenderNode::Clip { .. }));
@@ -208,7 +193,7 @@ fn asked_of_the_document(sa: &LayoutScrollArea) -> Option<renderer_core::ScrollT
 /// A document has already scrolled the box under a wheel it delivered, and reports where it went with `BoxScrolled`; a wheel delivered to the app alone, as a play's, is the area's own to scroll on a document too, and the document is asked to put the box there.
 #[test]
 fn on_a_document_only_a_wheel_the_document_did_not_deliver_moves_the_offset() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let (mut sa, offset_y) = laid_out_area();
     assert_eq!(
         sa.on_event(&wheel_down(Delivery::Document)),

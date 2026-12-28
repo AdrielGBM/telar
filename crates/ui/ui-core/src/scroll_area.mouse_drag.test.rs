@@ -185,21 +185,6 @@ fn a_mouse_drag_on_something_that_drags_itself_stays_its_own() {
     assert_eq!(start_of(row.items[0]), 0.0, "and the content did not move");
 }
 
-/// Element capture on for as long as it lives, as a document backend has it: the document scrolls the boxes, and the app asks it to.
-struct AsADocument(bool);
-
-impl AsADocument {
-    fn new() -> Self {
-        Self(ui_tree::set_element_capture(true))
-    }
-}
-
-impl Drop for AsADocument {
-    fn drop(&mut self) {
-        ui_tree::set_element_capture(self.0);
-    }
-}
-
 impl Row {
     /// What the row's scroll tells a document about itself: the offset it asks for, and where the document's own scrolling comes to rest.
     fn told_to_document(&mut self) -> (Option<renderer_core::ScrollTo>, bool, bool) {
@@ -231,7 +216,7 @@ impl Row {
 #[test]
 fn on_a_document_a_mouse_drag_asks_it_for_each_offset_and_holds_off_its_snapping_until_the_glide_to_a_point_arrives()
  {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let mut row = row(true, false);
     assert_eq!(row.told_to_document(), (None, true, true));
     mouse_held_and_moved(&mut row.tree, 100.0, 10.0, 50);
@@ -281,7 +266,7 @@ fn on_a_document_a_mouse_drag_asks_it_for_each_offset_and_holds_off_its_snapping
 
 #[test]
 fn on_a_document_a_mouse_drag_on_something_that_drags_itself_stays_its_own() {
-    let _document = AsADocument::new();
+    let _document = crate::on_a_document();
     let mut row = row(true, true);
     mouse_drag(&mut row.tree, 100.0, 10.0, 50);
     assert!(row.dragged.get() > 0, "the item was dragged");

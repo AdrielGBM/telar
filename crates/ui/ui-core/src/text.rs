@@ -608,8 +608,8 @@ impl Text {
                         if on_text {
                             crate::drag::claim();
                             // A document stretches its own selection.
-                            self.selecting.drag =
-                                (!ui_tree::element_capture()).then(|| Dragging::new(granularity));
+                            self.selecting.drag = (!crate::conventions::selects_text())
+                                .then(|| Dragging::new(granularity));
                         }
                     }
                     PointerSource::Touch { .. } => {
@@ -698,7 +698,7 @@ impl Text {
             .selected_in(text)
             .map(|range| (range, theme_core::use_theme_tokens().selection()));
         let filled = spans
-            .filter(|_| !ui_tree::element_capture())
+            .filter(|_| !crate::conventions::reads_elements())
             .into_iter()
             .flat_map(|spans| renderer_core::span_segments(text, spans))
             .filter_map(|segment| Some((segment.range, segment.span?.1.fill?)));
@@ -785,7 +785,9 @@ impl Component for Text {
         // A document shows the ring of its own `<a>`, which holds its focus.
         let (in_a_document, ring) = match &self.links {
             None => (None, None),
-            Some(links) if ui_tree::element_capture() => (links.in_a_document(&spans), None),
+            Some(links) if crate::conventions::reads_elements() => {
+                (links.in_a_document(&spans), None)
+            }
             Some(links) => (None, links.ring()),
         };
         let text = RenderNode::spanned_text(text, spans, drawn_in, style);

@@ -307,12 +307,12 @@ fn disabled_as_read(tree: &ComponentList) -> (bool, bool) {
 
 #[test]
 fn a_control_inside_a_disabled_box_is_disabled_to_every_reader() {
-    let was = ui_tree::set_element_capture(true);
+    let document = crate::on_a_document();
     let fieldset = button_in_a_disabled_box();
     let off = disabled_as_read(&fieldset.tree);
     fieldset.off.set(false);
     let on = disabled_as_read(&fieldset.tree);
-    ui_tree::set_element_capture(was);
+    drop(document);
     assert_eq!(
         off,
         (true, true),
