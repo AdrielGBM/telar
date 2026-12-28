@@ -1,4 +1,5 @@
 use telar::{Location, Route};
+use telar_navigate::PageIdentity;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Page {
@@ -21,6 +22,8 @@ pub enum Screen {
     Inbox,
     Message(u32),
 }
+
+impl PageIdentity for Screen {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tab {

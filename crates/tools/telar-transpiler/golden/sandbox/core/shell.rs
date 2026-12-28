@@ -88,8 +88,8 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     let guide = guide.clone();
                 move |__m| {
                     ::telar::__markup::MarkupCall::call(__m, NavHostProps::props().__forward_navigator(::core::clone::Clone::clone(&guide)).__forward_transition(NavTransition::Fade).__template_page(
-                            move |section| {
-                                let __node_6 = section_page(SectionPageProps::props().__forward_section(::core::clone::Clone::clone(&section)).build())?;
+                            move |page| {
+                                let __node_6 = section_page(SectionPageProps::props().__follow_section({ let page = page.clone(); move || page.route() }).build())?;
                                 Ok(children![__node_6])
                             }
                         ).build(), nav_host)?;

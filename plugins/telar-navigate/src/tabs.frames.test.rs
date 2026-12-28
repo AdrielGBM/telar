@@ -5,6 +5,7 @@ use telar::{
 };
 
 use super::*;
+use crate::page::tests::Numbered;
 
 const WIDTH: f32 = 400.0;
 const HEIGHT: f32 = 300.0;
@@ -29,15 +30,15 @@ fn page(tab: &u8) -> Result<Box<dyn LayoutItem>, LayoutError> {
     filled(vec![box_item(scroll)])
 }
 
-fn mount_tabs(transition: NavTransition) -> (Scoped<ComponentList>, TabStacks<u8, ()>) {
+fn mount_tabs(transition: NavTransition) -> (Scoped<ComponentList>, TabStacks<u8, Numbered>) {
     reset_layout_runtime();
-    let stacks = TabStacks::new(signal(0u8), &[0, 1], |_| Navigator::new(()));
+    let stacks = TabStacks::new(signal(0u8), &[0, 1], |_| Navigator::new(Numbered(0)));
     let host_stacks = stacks.clone();
     let tree = mount(
         move || {
             let host = TabHost::new(
                 host_stacks,
-                |tab: &u8, _: &()| page(tab),
+                |tab: &u8, _: PageEntry<Numbered>| page(tab),
                 TabSettings::default(),
             )
             .unwrap()

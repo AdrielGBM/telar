@@ -22,7 +22,9 @@ Then list it in the app's `telar.toml`, so every `.rsx` file sees `Navigator` an
 prelude = ["telar_navigate"]
 ```
 
-`Navigator<R>` works with any `Clone` route type. Implement `Route` on that type — `to_location` /
+`Navigator<R>` works with any `Clone` route type. `nav_host` also has to know which routes are one page: a type
+with no address writes `impl PageIdentity for Screen {}`, and each of its values is a page; one that implements
+`Route` has a page per path, kept as its parameters change. Implement `Route` on that type — `to_location` /
 `from_location` against a platform-neutral `Location` (path segments, an optional in-page-anchor fragment,
 query-style params; not a URL) — and `Navigator::follow_location` makes the stack the app's history on every
 target: browser history, a desktop deep link, an Android intent, a terminal argument. `Route` and `Location`

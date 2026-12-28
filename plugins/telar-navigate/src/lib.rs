@@ -1,10 +1,10 @@
 //! Page-stack navigation for rsx: a reactive [`Navigator`] stack over an app-defined route type, and the [`nav_host`] component that shows the top of that stack as a page — lazily built, kept, and swapped with an optional [`NavTransition`].
 //!
-//! [`Navigator`] is the state: a `Vec<R>` behind a reactive signal, with push/pop history. [`nav_host`] is the view: it builds each page from its `page` template on first visit, shows only the active one, and reconciles navigation whenever it is asked for an event or a view.
+//! [`Navigator`] is the state: a `Vec<R>` behind a reactive signal, with push/pop history. [`nav_host`] is the view: it builds each page from its `page` template on first visit, shows only the active one, keeps it while only the parameters of its route change, and reconciles navigation whenever it is asked for an event or a view.
 //!
 //! See [docs/navigation.md](https://github.com/AdrielGBM/telar/blob/main/docs/navigation.md) for each of them in a view.
 //!
-//! A route type stays a plain `Clone` enum unless it needs an address outside the process. Implementing [`Route`] on it adds [`to_location`](Route::to_location) / [`from_location`](Route::from_location) against the platform-neutral [`Location`] (path segments, an optional in-page-anchor fragment, query-style params — not a URL), which unlocks [`Navigator::location`] and [`Navigator::locations`] for whichever target adapter serializes those further (web history, a desktop deep link, an Android intent, a TUI argument).
+//! A route type is a `Clone` enum, and what it needs besides says which of its values are one page ([`PageIdentity`]). One with no address outside the process writes `impl PageIdentity for Screen {}`, and each of its values is a page. Implementing [`Route`] instead makes its pages the paths of its locations, whatever their parameters, and adds [`to_location`](Route::to_location) / [`from_location`](Route::from_location) against the platform-neutral [`Location`] (path segments, an optional in-page-anchor fragment, query-style params — not a URL), which unlocks [`Navigator::location`] and [`Navigator::locations`] for whichever target adapter serializes those further (web history, a desktop deep link, an Android intent, a TUI argument).
 //!
 //! [`TabStacks`] and [`tab_host`] are the same pair one level up: one stack *per tab* rather than one shared stack, which is the model native tab bars use, and what lets a tab you leave stay several screens deep until you come back to it.
 //!
@@ -36,7 +36,7 @@ mod transition;
 
 pub use host::{NavHostProps, nav_host};
 pub use navigator::Navigator;
-pub use page::PagePolicy;
+pub use page::{PageEntry, PageIdentity, PagePolicy};
 pub use tabs::{TabHostProps, TabStacks, tab_host};
 pub use telar::{Location, Route};
 pub use transition::NavTransition;

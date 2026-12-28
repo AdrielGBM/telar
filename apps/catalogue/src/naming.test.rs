@@ -16,8 +16,14 @@ use telar_devtools::{
 };
 use telar_icons::IconProps;
 use telar_markdown::MarkdownProps;
-use telar_navigate::{NavHostProps, TabHostProps};
+use telar_navigate::{NavHostProps, PageIdentity, TabHostProps};
 use telar_project::AssetKind;
+
+/// A page of the hosts whose props are read here.
+#[derive(Clone, Debug, PartialEq)]
+struct Place;
+
+impl PageIdentity for Place {}
 
 /// The schemas of the props a preview shows, and of the parts no preview shows on their own.
 fn schemas() -> Vec<&'static PropsSchema> {
@@ -51,8 +57,8 @@ fn schemas() -> Vec<&'static PropsSchema> {
         InspectorPanelProps::schema(),
         IconProps::schema(),
         MarkdownProps::schema(),
-        NavHostProps::<bool>::schema(),
-        TabHostProps::<bool, bool>::schema(),
+        NavHostProps::<Place>::schema(),
+        TabHostProps::<bool, Place>::schema(),
     ];
     previewed
         .chain(parts)

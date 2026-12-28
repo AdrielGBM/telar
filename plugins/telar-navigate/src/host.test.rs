@@ -7,6 +7,7 @@ use telar::{
 };
 
 use super::*;
+use crate::page::tests::Numbered;
 
 struct TestPage {
     node: NodeId,
@@ -71,21 +72,22 @@ struct Harness {
     nodes: Rc<RefCell<Vec<(u8, NodeId)>>>,
 }
 
-fn build(transition: NavTransition) -> (NavHost<u8>, Navigator<u8>, Harness) {
+fn build(transition: NavTransition) -> (NavHost<Numbered>, Navigator<Numbered>, Harness) {
     reset_layout_runtime();
     let built = Rc::new(RefCell::new(Vec::new()));
     let nodes = Rc::new(RefCell::new(Vec::new()));
-    let nav = Navigator::new(0u8);
+    let nav = Navigator::new(Numbered(0));
     let factory = {
         let (built, nodes) = (built.clone(), nodes.clone());
-        move |route: &u8| {
-            built.borrow_mut().push(*route);
+        move |page: PageEntry<Numbered>| {
+            let Numbered(route) = page.route();
+            built.borrow_mut().push(route);
             let (node, _rect) = new_leaf(
                 LayoutStyle::new()
                     .width(SizeDimension::Percent(1.0))
                     .height(SizeDimension::Percent(1.0)),
             )?;
-            nodes.borrow_mut().push((*route, node));
+            nodes.borrow_mut().push((route, node));
             Ok(Box::new(TestPage { node }) as Box<dyn LayoutItem>)
         }
     };
@@ -95,7 +97,7 @@ fn build(transition: NavTransition) -> (NavHost<u8>, Navigator<u8>, Harness) {
     (host, nav, Harness { built, nodes })
 }
 
-fn tick(host: &mut NavHost<u8>) {
+fn tick(host: &mut NavHost<Numbered>) {
     host.on_event(&Event::CursorEntered);
 }
 
@@ -116,19 +118,19 @@ fn builds_root_lazily_and_caches_pages() {
         vec![0],
         "only the root page is built up front"
     );
-    assert_eq!(host.current(), 0);
+    assert_eq!(host.current(), Numbered(0));
 
     tick(&mut host);
     assert_eq!(*h.built.borrow(), vec![0]);
 
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     assert_eq!(
         *h.built.borrow(),
         vec![0, 1],
         "the pushed route is built on first visit"
     );
-    assert_eq!(host.current(), 1);
+    assert_eq!(host.current(), Numbered(1));
 
     nav.pop();
     tick(&mut host);
@@ -137,18 +139,18 @@ fn builds_root_lazily_and_caches_pages() {
         vec![0, 1],
         "returning to a route reuses its cached page"
     );
-    assert_eq!(host.current(), 0);
+    assert_eq!(host.current(), Numbered(0));
 }
 
 #[test]
 fn keep_alive_retains_pages_popped_past() {
     let (mut host, nav, h) = build(NavTransition::None);
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     nav.pop();
     tick(&mut host);
     assert_eq!(host.built().len(), 2, "the popped page is still cached");
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     assert_eq!(
         *h.built.borrow(),
@@ -161,9 +163,9 @@ fn keep_alive_retains_pages_popped_past() {
 #[test]
 fn keep_alive_shares_one_page_between_two_stack_entries() {
     let (mut host, nav, h) = build(NavTransition::None);
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
-    nav.push(0);
+    nav.push(Numbered(0));
     tick(&mut host);
     assert_eq!(nav.depth(), 3);
     assert_eq!(
@@ -181,14 +183,15 @@ fn transient_gives_each_stack_entry_its_own_page() {
     reset_layout_runtime();
     let built = Rc::new(RefCell::new(Vec::new()));
     let dropped: Rc<RefCell<Vec<u8>>> = Rc::new(RefCell::new(Vec::new()));
-    let nav = Navigator::new(0u8);
+    let nav = Navigator::new(Numbered(0));
     let factory = {
         let (built, dropped) = (built.clone(), dropped.clone());
-        move |route: &u8| {
-            built.borrow_mut().push(*route);
+        move |page: PageEntry<Numbered>| {
+            let Numbered(route) = page.route();
+            built.borrow_mut().push(route);
             let (node, _rect) = new_leaf(LayoutStyle::new())?;
             Ok(Box::new(DropPage {
-                route: *route,
+                route,
                 node,
                 dropped: dropped.clone(),
             }) as Box<dyn LayoutItem>)
@@ -196,9 +199,9 @@ fn transient_gives_each_stack_entry_its_own_page() {
     };
     let mut host = NavHost::new(nav, factory, PagePolicy::Transient).unwrap();
 
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
-    nav.push(0);
+    nav.push(Numbered(0));
     tick(&mut host);
     assert_eq!(
         *built.borrow(),
@@ -220,7 +223,7 @@ fn transient_gives_each_stack_entry_its_own_page() {
         2,
         "the root's own page for route 0 is untouched"
     );
-    assert_eq!(host.current(), 1);
+    assert_eq!(host.current(), Numbered(1));
 }
 
 /// A `replace` reuses the top stack slot for a different route, so the entry-keyed page filed under that slot must be released rather than left behind for a screen the user can no longer reach.
@@ -228,13 +231,14 @@ fn transient_gives_each_stack_entry_its_own_page() {
 fn transient_releases_a_replaced_entry() {
     reset_layout_runtime();
     let dropped: Rc<RefCell<Vec<u8>>> = Rc::new(RefCell::new(Vec::new()));
-    let nav = Navigator::new(0u8);
+    let nav = Navigator::new(Numbered(0));
     let factory = {
         let dropped = dropped.clone();
-        move |route: &u8| {
+        move |page: PageEntry<Numbered>| {
+            let Numbered(route) = page.route();
             let (node, _rect) = new_leaf(LayoutStyle::new())?;
             Ok(Box::new(DropPage {
-                route: *route,
+                route,
                 node,
                 dropped: dropped.clone(),
             }) as Box<dyn LayoutItem>)
@@ -242,11 +246,11 @@ fn transient_releases_a_replaced_entry() {
     };
     let mut host = NavHost::new(nav, factory, PagePolicy::Transient).unwrap();
 
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
-    nav.replace(2);
+    nav.replace(Numbered(2));
     tick(&mut host);
-    assert_eq!(host.current(), 2);
+    assert_eq!(host.current(), Numbered(2));
     assert_eq!(*dropped.borrow(), vec![1], "the replaced page was released");
 }
 
@@ -255,14 +259,15 @@ fn transient_drops_pages_popped_past_but_keeps_the_stack() {
     reset_layout_runtime();
     let built = Rc::new(RefCell::new(Vec::new()));
     let dropped: Rc<RefCell<Vec<u8>>> = Rc::new(RefCell::new(Vec::new()));
-    let nav = Navigator::new(0u8);
+    let nav = Navigator::new(Numbered(0));
     let factory = {
         let (built, dropped) = (built.clone(), dropped.clone());
-        move |route: &u8| {
-            built.borrow_mut().push(*route);
+        move |page: PageEntry<Numbered>| {
+            let Numbered(route) = page.route();
+            built.borrow_mut().push(route);
             let (node, _rect) = new_leaf(LayoutStyle::new())?;
             Ok(Box::new(DropPage {
-                route: *route,
+                route,
                 node,
                 dropped: dropped.clone(),
             }) as Box<dyn LayoutItem>)
@@ -270,9 +275,9 @@ fn transient_drops_pages_popped_past_but_keeps_the_stack() {
     };
     let mut host = NavHost::new(nav, factory, PagePolicy::Transient).unwrap();
 
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
-    nav.push(2);
+    nav.push(Numbered(2));
     tick(&mut host);
     assert!(
         dropped.borrow().is_empty(),
@@ -285,9 +290,9 @@ fn transient_drops_pages_popped_past_but_keeps_the_stack() {
     gone.sort();
     assert_eq!(gone, vec![1, 2], "only the popped pages were released");
     assert_eq!(host.built().len(), 1, "the root page is still built");
-    assert_eq!(host.current(), 0);
+    assert_eq!(host.current(), Numbered(0));
 
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     assert_eq!(*built.borrow(), vec![0, 1, 2, 1]);
 }
@@ -297,13 +302,14 @@ fn transient_teardown_releases_the_pages_effects() {
     reset_layout_runtime();
     let source = signal(0i32);
     let runs = Rc::new(RefCell::new(0usize));
-    let nav = Navigator::new(0u8);
+    let nav = Navigator::new(Numbered(0));
     let factory = {
         let (source, runs) = (source, runs.clone());
-        move |route: &u8| {
+        move |page: PageEntry<Numbered>| {
+            let Numbered(route) = page.route();
             let (node, _rect) = new_leaf(LayoutStyle::new())?;
             // Only the pushed page owns an effect, so the counter tracks exactly that page's lifetime.
-            if *route == 1 {
+            if route == 1 {
                 let (source, runs) = (source, runs.clone());
                 effect(move || {
                     source.get();
@@ -315,7 +321,7 @@ fn transient_teardown_releases_the_pages_effects() {
     };
     let mut host = NavHost::new(nav, factory, PagePolicy::Transient).unwrap();
 
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     let after_mount = *runs.borrow();
     source.set(1);
@@ -363,15 +369,15 @@ fn replacing_a_page_keeps_its_effects(nesting: Nesting) {
     reset_layout_runtime();
     let source = signal(0i32);
     let runs = Rc::new(RefCell::new(0usize));
-    let nav = Navigator::new(0u8);
+    let nav = Navigator::new(Numbered(0));
     let factory = {
         let (source, runs) = (source, runs.clone());
-        move |route: &u8| {
+        move |page: PageEntry<Numbered>| {
+            let Numbered(route) = page.route();
             let (node, _rect) = new_leaf(LayoutStyle::new())?;
             // Every page owns one, so what the counter tracks is whichever page is up.
             {
                 let (source, runs) = (source, runs.clone());
-                let route = *route;
                 effect(move || {
                     source.get();
                     if route == 2 {
@@ -394,7 +400,7 @@ fn replacing_a_page_keeps_its_effects(nesting: Nesting) {
 
     // Reconciled from inside the page being left, which is the situation this is about: a tick from a neutral owner does not reproduce it, since the incoming page is only parented to the outgoing one while it runs.
     let leaving = host.built()[0].owner;
-    nav.replace(2);
+    nav.replace(Numbered(2));
     with_owner(Some(leaving), || tick(&mut host));
 
     let mounted = *runs.borrow();
@@ -408,10 +414,10 @@ fn replacing_a_page_keeps_its_effects(nesting: Nesting) {
 #[test]
 fn sync_reconciles_without_an_event() {
     let (host, nav, h) = build(NavTransition::None);
-    nav.push(1);
+    nav.push(Numbered(1));
     host.sync();
     assert_eq!(*h.built.borrow(), vec![0, 1]);
-    assert_eq!(host.current(), 1);
+    assert_eq!(host.current(), Numbered(1));
 
     assert!(!host.sync(), "a second sync has nothing left to reconcile");
     assert_eq!(*h.built.borrow(), vec![0, 1]);
@@ -420,7 +426,7 @@ fn sync_reconciles_without_an_event() {
 #[test]
 fn displays_only_the_active_page() {
     let (mut host, nav, h) = build(NavTransition::None);
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     compute_layout(
         host.layout_node(),
@@ -446,7 +452,7 @@ fn a_slide_wraps_the_incoming_page_in_a_transform_while_animating() {
         "nothing is built before the first sync"
     );
 
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     assert!(
         matches!(host.view(), RenderNode::Transform { .. }),
@@ -457,7 +463,7 @@ fn a_slide_wraps_the_incoming_page_in_a_transform_while_animating() {
 #[test]
 fn a_fade_wraps_the_incoming_page_in_a_layer_while_animating() {
     let (mut host, nav, _h) = build(NavTransition::Fade);
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     assert!(
         matches!(host.view(), RenderNode::Layer { .. }),
@@ -469,8 +475,8 @@ fn a_fade_wraps_the_incoming_page_in_a_layer_while_animating() {
 #[test]
 fn a_page_that_replaces_the_one_reconciling_it_still_plays_its_entrance() {
     reset_layout_runtime();
-    let nav = Navigator::new(0u8);
-    let factory = |_: &u8| {
+    let nav = Navigator::new(Numbered(0));
+    let factory = |_: PageEntry<Numbered>| {
         let (node, _rect) = new_leaf(LayoutStyle::new())?;
         Ok(Box::new(TestPage { node }) as Box<dyn LayoutItem>)
     };
@@ -479,7 +485,7 @@ fn a_page_that_replaces_the_one_reconciling_it_still_plays_its_entrance() {
         .with_transition(NavTransition::Fade);
 
     let leaving = host.built()[0].owner;
-    nav.replace(1);
+    nav.replace(Numbered(1));
     with_owner(Some(leaving), || tick(&mut host));
 
     assert!(matches!(host.view(), RenderNode::Layer { .. }));
@@ -488,7 +494,7 @@ fn a_page_that_replaces_the_one_reconciling_it_still_plays_its_entrance() {
 #[test]
 fn a_host_dropped_mid_entrance_takes_the_animation_with_it() {
     let (mut host, nav, _h) = build(NavTransition::Fade);
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     assert!(telar::motion::has_active());
 
@@ -506,14 +512,15 @@ struct BrokenBuild {
 /// A factory that builds route 0 normally and fails route 1 after the half-built page already registered an effect.
 fn failing_factory(
     broken: &BrokenBuild,
-) -> impl Fn(&u8) -> Result<Box<dyn LayoutItem>, LayoutError> + use<> {
+) -> impl Fn(PageEntry<Numbered>) -> Result<Box<dyn LayoutItem>, LayoutError> + use<> {
     let (builds, runs, source) = (
         broken.builds.clone(),
         broken.effect_runs.clone(),
         broken.source,
     );
-    move |route: &u8| {
-        if *route == 0 {
+    move |page: PageEntry<Numbered>| {
+        let Numbered(route) = page.route();
+        if route == 0 {
             let (node, _rect) = new_leaf(LayoutStyle::new())?;
             return Ok(Box::new(EffectPage { node }) as Box<dyn LayoutItem>);
         }
@@ -539,21 +546,21 @@ fn broken_build() -> BrokenBuild {
 #[test]
 fn a_page_that_fails_to_build_is_reported_as_not_moved_and_the_previous_page_stays() {
     let broken = broken_build();
-    let nav = Navigator::new(0u8);
+    let nav = Navigator::new(Numbered(0));
     let host = NavHost::new(nav, failing_factory(&broken), PagePolicy::KeepAlive).unwrap();
 
-    nav.push(1);
+    nav.push(Numbered(1));
     assert!(!host.sync(), "a failed build did not move the user");
-    assert_eq!(host.current(), 0);
+    assert_eq!(host.current(), Numbered(0));
 }
 
 #[test]
 fn a_page_that_fails_to_build_is_not_rebuilt_on_every_event() {
     let broken = broken_build();
-    let nav = Navigator::new(0u8);
+    let nav = Navigator::new(Numbered(0));
     let mut host = NavHost::new(nav, failing_factory(&broken), PagePolicy::KeepAlive).unwrap();
 
-    nav.push(1);
+    nav.push(Numbered(1));
     for _ in 0..3 {
         tick(&mut host);
     }
@@ -561,7 +568,7 @@ fn a_page_that_fails_to_build_is_not_rebuilt_on_every_event() {
 
     nav.pop();
     tick(&mut host);
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     assert_eq!(
         *broken.builds.borrow(),
@@ -573,10 +580,10 @@ fn a_page_that_fails_to_build_is_not_rebuilt_on_every_event() {
 #[test]
 fn a_page_that_fails_to_build_leaves_no_effect_running() {
     let broken = broken_build();
-    let nav = Navigator::new(0u8);
+    let nav = Navigator::new(Numbered(0));
     let mut host = NavHost::new(nav, failing_factory(&broken), PagePolicy::KeepAlive).unwrap();
 
-    nav.push(1);
+    nav.push(Numbered(1));
     tick(&mut host);
     let after_failure = *broken.effect_runs.borrow();
     broken.source.set(1);
@@ -587,7 +594,7 @@ fn a_page_that_fails_to_build_leaves_no_effect_running() {
 fn a_host_whose_first_page_fails_to_build_frees_its_container() {
     let broken = broken_build();
     let before = telar::testing::live_node_count();
-    let nav = Navigator::new(1u8);
+    let nav = Navigator::new(Numbered(1));
 
     assert!(NavHost::new(nav, failing_factory(&broken), PagePolicy::KeepAlive).is_err());
     assert_eq!(telar::testing::live_node_count(), before);

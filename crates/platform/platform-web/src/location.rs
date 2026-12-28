@@ -32,6 +32,8 @@ struct Shared {
     format: LocationFormat,
     page_settings: Vec<(String, String)>,
     history: RefCell<Vec<Location>>,
+    /// The history of the entry the browser is showing, which it goes on showing for a moment after the app has stepped back from it.
+    shown: RefCell<Vec<Location>>,
     written: RefCell<Written>,
 }
 
@@ -58,6 +60,7 @@ impl WebLocation {
             format,
             page_settings: page_settings(),
             history: RefCell::new(Vec::new()),
+            shown: RefCell::new(Vec::new()),
             written: RefCell::default(),
         });
         let viewport: web_sys::EventTarget = dom::window().into();
@@ -126,6 +129,7 @@ impl LocationSource for WebLocation {
             (current, _) => current.into_iter().collect(),
         };
         *shared.history.borrow_mut() = history.clone();
+        *shared.shown.borrow_mut() = history.clone();
         shared.stamp_current();
         // Stamping the entry the page loaded on opens no window, so the first replace after it lands at once.
         shared.written.borrow_mut().at = 0.0;
@@ -138,7 +142,13 @@ impl LocationSource for WebLocation {
         let Some(top) = history.last() else {
             return;
         };
-        let state = write_state(history, (0.0, 0.0), &shared.format);
+        let keeps_scroll = shared.shows_page_of(history);
+        let scroll = if keeps_scroll {
+            scroll_position()
+        } else {
+            (0.0, 0.0)
+        };
+        let state = write_state(history, scroll, &shared.format);
         let href = shared.href(top);
         let committed = shared.write_history(
             "pushState refused the entry; replacing the current one",
@@ -151,7 +161,8 @@ impl LocationSource for WebLocation {
             return;
         }
         *shared.history.borrow_mut() = history.to_vec();
-        if top.fragment().is_none() {
+        *shared.shown.borrow_mut() = history.to_vec();
+        if top.fragment().is_none() && !keeps_scroll {
             scroll_page_to(0.0, 0.0);
         }
     }
@@ -161,6 +172,7 @@ impl LocationSource for WebLocation {
             return;
         }
         *self.shared.history.borrow_mut() = history.to_vec();
+        *self.shared.shown.borrow_mut() = history.to_vec();
         self.shared.replace_soon(&self.write_waiting);
     }
 
@@ -183,6 +195,24 @@ impl Shared {
         );
         let parsed = self.format.parse(&reference)?;
         Some(without_page_settings(parsed))
+    }
+
+    /// Whether `history` ends in the page the browser is showing with other parameters: another way to show it, which leaves it scrolled where it is.
+    fn shows_page_of(&self, history: &[Location]) -> bool {
+        let shown = self.shown.borrow();
+        let (Some(from), Some(to)) = (shown.last(), history.last()) else {
+            return false;
+        };
+        let shared = shown
+            .iter()
+            .zip(history)
+            .take_while(|(a, b)| a == b)
+            .count();
+        let mut crossed = shown[shared..].iter().chain(&history[shared..]);
+        from.params() != to.params()
+            && from.fragment() == to.fragment()
+            && from.segments() == to.segments()
+            && crossed.all(|entry| entry.segments() == to.segments())
     }
 
     fn href(&self, location: &Location) -> String {
@@ -276,10 +306,12 @@ impl Shared {
         let known = self.history.borrow().clone();
         let history = match read_state(&state, &self.format) {
             Some((history, scroll)) if history.last() == Some(&current) => {
-                restore_scroll(scroll);
+                if !self.shows_page_of(&history) {
+                    restore_scroll(scroll);
+                }
                 history
             }
-            _ if known.last() == Some(&current) => return,
+            _ if known.last() == Some(&current) => known.clone(),
             _ => {
                 let mut history = known.clone();
                 history.push(current);
@@ -288,6 +320,7 @@ impl Shared {
                 history
             }
         };
+        *self.shown.borrow_mut() = history.clone();
         if history == known {
             return;
         }

@@ -15,6 +15,8 @@ enum Screen {
     Draft,
 }
 
+impl PageIdentity for Screen {}
+
 /// The three tabs, each at its root, with `tab` the one on screen.
 fn tabs(tab: RwSignal<Tab>) -> TabStacks<Tab, Screen> {
     TabStacks::new(tab, &[Tab::Home, Tab::Search, Tab::Profile], |_| {
@@ -48,15 +50,15 @@ fn words(tab: Tab, screen: Screen) -> (&'static str, &'static str) {
 
 [preview "Default" signals(tab:Tab::Home) args(stacks:tabs(tab)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 tab_host stacks:stacks tab_transition:NavTransition::Fade
-    col slot:"page" with:(tab, screen) gap:8 pad:16
-        text "{words(tab, screen).0}" font_size:1.4em
-        text "{words(tab, screen).1}"
+    col slot:"page" with:(tab, page) gap:8 pad:16
+        text "{words(tab, page.route()).0}" font_size:1.4em
+        text "{words(tab, page.route()).1}"
 
 [preview "Framed tab" signals(tab:Tab::Home screen:Screen::Root) args(stacks:drafting(tab, screen)) tags:[stateful] matrix:themes]
 tab_host stacks:stacks
-    col slot:"page" with:(tab, screen) gap:8 pad:16
-        text "{words(tab, screen).0}" font_size:1.4em
-        text "{words(tab, screen).1}"
+    col slot:"page" with:(tab, page) gap:8 pad:16
+        text "{words(tab, page.route()).0}" font_size:1.4em
+        text "{words(tab, page.route()).1}"
     row slot:"frame" with:(tab, pages) grow:1
         if tab == Tab::Home
             col gap:8 pad:16 width:160 shrink:0

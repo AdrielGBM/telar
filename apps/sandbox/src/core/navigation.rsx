@@ -31,7 +31,7 @@ col gap:12 width:100%
     for area in $areas key *area
         sidebar_group label:($area.title())
             for section in $found.iter().copied().filter(|section| section.area() == $area).collect::<Vec<_>>() key *section
-                sidebar_item label:($section.title()) to:(section.peek()) current:(guide.current() == $section)
+                sidebar_item label:($section.title()) to:(section.peek()) current:(guide.is_at(&$section))
     if $areas.is_empty()
         empty_state title:$none_found
 

@@ -7,6 +7,7 @@ use telar::{
 };
 
 use super::*;
+use crate::page::tests::Numbered;
 
 /// Which screen a page is: the tab it belongs to, and the route within that tab's stack.
 type PageId = (u8, u8);
@@ -45,21 +46,25 @@ struct Harness {
 }
 
 /// Three tabs (`0`, `1`, `2`), each rooted at the route equal to its own index.
-fn build() -> (TabHost<u8, u8>, TabStacks<u8, u8>, Harness) {
+fn build() -> (TabHost<u8, Numbered>, TabStacks<u8, Numbered>, Harness) {
     build_framed(None)
 }
 
 /// The three tabs of [`build`], each shown inside what `frame` builds around its pages.
-fn build_framed(frame: Option<Rc<TabFrame<u8>>>) -> (TabHost<u8, u8>, TabStacks<u8, u8>, Harness) {
+fn build_framed(
+    frame: Option<Rc<TabFrame<u8>>>,
+) -> (TabHost<u8, Numbered>, TabStacks<u8, Numbered>, Harness) {
     reset_layout_runtime();
     let built = Rc::new(RefCell::new(Vec::new()));
     let dropped = Rc::new(RefCell::new(Vec::new()));
     let nodes = Rc::new(RefCell::new(Vec::new()));
-    let stacks = TabStacks::new(signal(0u8), &[0, 1, 2], |tab| Navigator::new(*tab));
+    let stacks = TabStacks::new(signal(0u8), &[0, 1, 2], |tab| {
+        Navigator::new(Numbered(*tab))
+    });
     let factory = {
         let (built, dropped, nodes) = (built.clone(), dropped.clone(), nodes.clone());
-        move |tab: &u8, route: &u8| {
-            let id = (*tab, *route);
+        move |tab: &u8, page: PageEntry<Numbered>| {
+            let id = (*tab, page.route().0);
             built.borrow_mut().push(id);
             let (node, _rect) = new_leaf(
                 LayoutStyle::new()
@@ -95,7 +100,7 @@ fn build_framed(frame: Option<Rc<TabFrame<u8>>>) -> (TabHost<u8, u8>, TabStacks<
     )
 }
 
-fn tick(host: &mut TabHost<u8, u8>) {
+fn tick(host: &mut TabHost<u8, Numbered>) {
     host.on_event(&Event::CursorEntered);
 }
 
@@ -137,11 +142,11 @@ fn builds_only_the_tab_you_visit() {
 #[test]
 fn each_tab_keeps_its_own_stack_across_a_switch() {
     let (mut host, stacks, h) = build();
-    stacks.push(10);
+    stacks.push(Numbered(10));
     tick(&mut host);
-    stacks.push(11);
+    stacks.push(Numbered(11));
     tick(&mut host);
-    assert_eq!(host.current_route(), Some(11));
+    assert_eq!(host.current_route(), Some(Numbered(11)));
     assert_eq!(stacks.depth(), 3);
 
     stacks.select(1);
@@ -152,13 +157,13 @@ fn each_tab_keeps_its_own_stack_across_a_switch() {
         1,
         "the tab you arrive at is at its own root, not the depth you left behind"
     );
-    assert_eq!(host.current_route(), Some(1));
+    assert_eq!(host.current_route(), Some(Numbered(1)));
 
     stacks.select(0);
     tick(&mut host);
     assert_eq!(
         host.current_route(),
-        Some(11),
+        Some(Numbered(11)),
         "coming back lands three screens deep, where you left it"
     );
     assert_eq!(stacks.depth(), 3);
@@ -178,14 +183,16 @@ fn each_tab_keeps_its_own_stack_across_a_switch() {
 #[test]
 fn tab_history_lets_back_walk_out_to_the_previous_tab() {
     reset_layout_runtime();
-    let stacks =
-        TabStacks::new(signal(0u8), &[0, 1, 2], |tab| Navigator::new(*tab)).with_tab_history();
+    let stacks = TabStacks::new(signal(0u8), &[0, 1, 2], |tab| {
+        Navigator::new(Numbered(*tab))
+    })
+    .with_tab_history();
     let mut host = TabHost::new(
         stacks.clone(),
-        |_: &u8, route: &u8| {
+        |_: &u8, page: PageEntry<Numbered>| {
             let (node, _rect) = new_leaf(LayoutStyle::new())?;
             Ok(Box::new(TestPage {
-                id: (0, *route),
+                id: (0, page.route().0),
                 node,
                 dropped: Rc::new(RefCell::new(Vec::new())),
             }) as Box<dyn LayoutItem>)
@@ -198,7 +205,7 @@ fn tab_history_lets_back_walk_out_to_the_previous_tab() {
     tick(&mut host);
     stacks.select(2);
     tick(&mut host);
-    stacks.push(20);
+    stacks.push(Numbered(20));
     tick(&mut host);
     assert!(stacks.can_pop(), "the stack has somewhere to go back to");
 
@@ -226,8 +233,8 @@ fn tab_history_lets_back_walk_out_to_the_previous_tab() {
 #[test]
 fn walking_back_through_tabs_does_not_record_the_tab_it_leaves() {
     reset_layout_runtime();
-    let stacks =
-        TabStacks::new(signal(0u8), &[0, 1], |tab| Navigator::new(*tab)).with_tab_history();
+    let stacks = TabStacks::new(signal(0u8), &[0, 1], |tab| Navigator::new(Numbered(*tab)))
+        .with_tab_history();
     stacks.select(1);
     assert!(
         stacks.back(),
@@ -244,7 +251,7 @@ fn walking_back_through_tabs_does_not_record_the_tab_it_leaves() {
 #[test]
 fn back_pops_the_active_tab_and_never_switches_tabs() {
     let (mut host, stacks, _h) = build();
-    stacks.push(10);
+    stacks.push(Numbered(10));
     tick(&mut host);
     stacks.select(1);
     tick(&mut host);
@@ -259,21 +266,21 @@ fn back_pops_the_active_tab_and_never_switches_tabs() {
     tick(&mut host);
     assert!(stacks.back(), "tab 0 still has its pushed screen to pop");
     tick(&mut host);
-    assert_eq!(host.current_route(), Some(0));
+    assert_eq!(host.current_route(), Some(Numbered(0)));
 }
 
 /// Selecting the tab you are already on is the platform's "go home": it pops that tab to its root instead of doing nothing. It is also what replaces the per-route `KeepAlive` dance a single shared stack needed.
 #[test]
 fn reselecting_the_active_tab_pops_it_to_its_root() {
     let (mut host, stacks, h) = build();
-    stacks.push(10);
+    stacks.push(Numbered(10));
     tick(&mut host);
-    stacks.push(11);
+    stacks.push(Numbered(11));
     tick(&mut host);
 
     stacks.select(0);
     tick(&mut host);
-    assert_eq!(host.current_route(), Some(0));
+    assert_eq!(host.current_route(), Some(Numbered(0)));
     assert_eq!(stacks.depth(), 1);
     let mut gone = h.dropped.borrow().clone();
     gone.sort();
@@ -312,18 +319,18 @@ fn a_background_tabs_stack_is_reconciled_on_the_way_in() {
     stacks.select(1);
     tick(&mut host);
     stacks.select(0);
-    stacks.navigator_for(&1).unwrap().push(42);
+    stacks.navigator_for(&1).unwrap().push(Numbered(42));
     tick(&mut host);
     stacks.select(1);
     tick(&mut host);
-    assert_eq!(host.current_route(), Some(42));
+    assert_eq!(host.current_route(), Some(Numbered(42)));
 }
 
 #[test]
 fn an_active_tab_outside_the_set_falls_back_to_the_first() {
     reset_layout_runtime();
     let active = signal(9u8);
-    let stacks = TabStacks::new(active, &[0, 1], |tab| Navigator::new(*tab));
+    let stacks = TabStacks::new(active, &[0, 1], |tab| Navigator::new(Numbered(*tab)));
     assert_eq!(active.peek(), 0);
     assert_eq!(stacks.peek_active(), 0);
     assert!(
@@ -335,7 +342,9 @@ fn an_active_tab_outside_the_set_falls_back_to_the_first() {
 #[test]
 fn tabs_are_reported_in_declaration_order() {
     reset_layout_runtime();
-    let stacks = TabStacks::new(signal(1u8), &[2, 1, 0], |tab| Navigator::new(*tab));
+    let stacks = TabStacks::new(signal(1u8), &[2, 1, 0], |tab| {
+        Navigator::new(Numbered(*tab))
+    });
     assert_eq!(stacks.tabs().copied().collect::<Vec<_>>(), vec![2, 1, 0]);
     assert_eq!(
         stacks.peek_active(),
@@ -345,15 +354,21 @@ fn tabs_are_reported_in_declaration_order() {
 }
 
 /// Tab 1's pages cannot be built; every other tab builds normally.
-type BrokenTabs = (TabHost<u8, u8>, TabStacks<u8, u8>, Rc<RefCell<usize>>);
+type BrokenTabs = (
+    TabHost<u8, Numbered>,
+    TabStacks<u8, Numbered>,
+    Rc<RefCell<usize>>,
+);
 
 fn build_with_a_broken_tab() -> BrokenTabs {
     reset_layout_runtime();
     let attempts = Rc::new(RefCell::new(0usize));
-    let stacks = TabStacks::new(signal(0u8), &[0, 1, 2], |tab| Navigator::new(*tab));
+    let stacks = TabStacks::new(signal(0u8), &[0, 1, 2], |tab| {
+        Navigator::new(Numbered(*tab))
+    });
     let factory = {
         let attempts = attempts.clone();
-        move |tab: &u8, _route: &u8| {
+        move |tab: &u8, _page: PageEntry<Numbered>| {
             if *tab == 1 {
                 *attempts.borrow_mut() += 1;
                 return Err(LayoutError::Engine("the tab cannot be built".into()));
@@ -403,7 +418,7 @@ fn a_tab_that_fails_to_build_is_not_retried_on_every_event_and_leaks_nothing() {
 /// A rail beside the host, outside its subtree, whose items select a tab and leave the host alone: the shape of a shell whose rail a reader works, where no event reaches the host at all.
 struct RailBesideHost {
     rail: Vec<telar::StyledContainer>,
-    host: TabHost<u8, u8>,
+    host: TabHost<u8, Numbered>,
 }
 
 impl Component for RailBesideHost {
@@ -416,7 +431,7 @@ impl Component for RailBesideHost {
 
 const TAB_NAMES: [&str; 3] = ["Home", "Search", "Profile"];
 
-fn titled_page(tab: &u8, _route: &u8) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn titled_page(tab: &u8, _page: PageEntry<Numbered>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let title = format!("{} page", TAB_NAMES[usize::from(*tab)]);
     let text = telar::Text::declaring(move || title.clone(), LayoutStyle::new(), |t| t)?;
     Ok(telar::box_item(text))
@@ -425,7 +440,9 @@ fn titled_page(tab: &u8, _route: &u8) -> Result<Box<dyn LayoutItem>, LayoutError
 fn rail_beside_host() -> telar::ComponentList {
     use telar::Accessible;
     reset_layout_runtime();
-    let stacks = TabStacks::new(signal(0u8), &[0, 1, 2], |tab| Navigator::new(*tab));
+    let stacks = TabStacks::new(signal(0u8), &[0, 1, 2], |tab| {
+        Navigator::new(Numbered(*tab))
+    });
     let host = TabHost::new(stacks.clone(), titled_page, TabSettings::default()).unwrap();
     let rail = (0u8..3)
         .map(|tab| {
@@ -525,15 +542,15 @@ fn a_frame_is_built_once_and_outlives_navigation_inside_its_tab() {
 
     stacks.select(1);
     tick(&mut host);
-    stacks.push(10);
+    stacks.push(Numbered(10));
     tick(&mut host);
-    stacks.push(11);
+    stacks.push(Numbered(11));
     tick(&mut host);
     stacks.select(0);
     tick(&mut host);
     stacks.select(1);
     tick(&mut host);
-    assert_eq!(host.current_route(), Some(11));
+    assert_eq!(host.current_route(), Some(Numbered(11)));
     assert_eq!(
         *log.builds.borrow(),
         vec![1],
@@ -568,7 +585,7 @@ fn the_tab_on_screen_is_framed_as_the_host_is_built() {
 fn pages_a_frame_places_again_move_there_without_being_rebuilt() {
     let log = frame_log();
     let (mut host, stacks, h) = build_framed(framing(0, &log));
-    stacks.push(10);
+    stacks.push(Numbered(10));
     tick(&mut host);
     let pages = log.pages.borrow().expect("the frame was handed its pages");
     let elsewhere = telar::Container::new(
@@ -600,10 +617,10 @@ fn pages_a_frame_places_again_move_there_without_being_rebuilt() {
 #[test]
 fn tall_pages_leave_the_host_the_height_it_is_given() {
     reset_layout_runtime();
-    let stacks = TabStacks::new(signal(0u8), &[0, 1], |tab| Navigator::new(*tab));
+    let stacks = TabStacks::new(signal(0u8), &[0, 1], |tab| Navigator::new(Numbered(*tab)));
     let host = TabHost::new(
         stacks,
-        |_tab: &u8, _route: &u8| {
+        |_tab: &u8, _page: PageEntry<Numbered>| {
             let (node, _rect) = new_leaf(
                 LayoutStyle::new()
                     .width(SizeDimension::Percent(1.0))

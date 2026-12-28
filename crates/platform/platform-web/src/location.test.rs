@@ -202,3 +202,82 @@ fn a_place_in_the_app_has_the_address_of_the_page_s_own_origin() {
     let public = LocationFormat::root().with_origin("https://example.com");
     assert_eq!(served(public), "https://example.com/guide");
 }
+
+fn scrolled() -> f64 {
+    window().scroll_y().unwrap()
+}
+
+/// A source past the scroll it restores to the entry the page already stood on.
+async fn open_settled() -> WebLocation {
+    let mut source = WebLocation::new(Some(LocationFormat::new("/telar-test")));
+    source.initial();
+    settle().await;
+    source
+}
+
+/// Makes the document tall enough to scroll until it drops.
+struct TallPage(web_sys::Element);
+
+impl TallPage {
+    fn new() -> Self {
+        let document = window().document().unwrap();
+        let page = document.create_element("div").unwrap();
+        page.set_attribute("style", "height: 5000px").unwrap();
+        document.body().unwrap().append_child(&page).unwrap();
+        Self(page)
+    }
+}
+
+impl Drop for TallPage {
+    fn drop(&mut self) {
+        self.0.remove();
+    }
+}
+
+#[wasm_bindgen_test]
+async fn a_changed_parameter_leaves_the_page_scrolled_where_it_is() {
+    let _page = TallPage::new();
+    let mut source = open_settled().await;
+    let first = [at("/"), at("/products?page=1")];
+    source.replace(&first);
+    window().scroll_to_with_x_and_y(0.0, 300.0);
+
+    source.push(&[first[0].clone(), first[1].clone(), at("/products?page=2")]);
+    assert_eq!(scrolled(), 300.0, "pushed");
+
+    window().scroll_to_with_x_and_y(0.0, 700.0);
+    window().history().unwrap().back().unwrap();
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/products?page=1");
+    assert_eq!(scrolled(), 700.0, "stepped back from");
+
+    source.push(&[first[0].clone(), first[1].clone(), at("/products/7")]);
+    assert_eq!(scrolled(), 0.0, "another page opens at its top");
+    window().history().unwrap().back().unwrap();
+    settle().await;
+    assert_eq!(
+        scrolled(),
+        700.0,
+        "and is left for the place it was opened from"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn the_same_page_two_visits_apart_returns_to_where_each_was_left() {
+    let _page = TallPage::new();
+    let mut source = open_settled().await;
+    let visits = [
+        at("/products?page=1"),
+        at("/products/7"),
+        at("/products?page=2"),
+    ];
+    source.replace(&visits[..1]);
+    window().scroll_to_with_x_and_y(0.0, 300.0);
+    source.push(&visits[..2]);
+    source.push(&visits);
+    window().scroll_to_with_x_and_y(0.0, 900.0);
+    source.back(2, &visits[..1]);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/products?page=1");
+    assert_eq!(scrolled(), 300.0);
+}

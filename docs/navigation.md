@@ -13,8 +13,8 @@ let nav = Navigator::new(Screen::Inbox);
 -->
 ```rsx
 nav_host navigator:nav transition:NavTransition::SlideHorizontal
-    col slot:"page" with:screen
-        match screen
+    col slot:"page" with:page
+        match page.route()
             Screen::Inbox
                 inbox
             Screen::Message(id)
@@ -24,10 +24,29 @@ nav_host navigator:nav transition:NavTransition::SlideHorizontal
 `navigator` is the stack, made in the caller's code with `Navigator::new(Screen::Inbox)` and pushed and popped from
 anywhere that holds a copy. `Navigator::kept("mail", Screen::Inbox)` makes one whose stack survives a hot reload
 under that key; one that follows the app's address needs none. It is moved through the navigator alone: `signal()`
-is the stack to read. The `page` template is built from a route on its first visit; every page fills the
-host. `policy` says how long a built page is kept: one per route for the host's life (`PagePolicy::KeepAlive`, the
-default), or one per stack entry, released when it is popped (`PagePolicy::Transient`). `on_navigate` runs when
-the page on screen changes, however the stack moved.
+is the stack to read. The `page` template is built on a page's first visit, handed its `PageEntry`, whose `route()`
+is the route the page was opened with; every page fills the host. `policy` says how long a built page is kept: one
+for each page for the host's life (`PagePolicy::KeepAlive`, the default), or for as long as its entries are on the
+stack, released as the last is popped (`PagePolicy::Transient`). `on_navigate` runs when the page on screen changes,
+however the stack moved.
+
+### Which routes are one page
+
+A page is the path of its address, and the parameters are how it is shown. With a route type that implements
+`Route`, `/products?page=1` and `/products?page=2` are one page: pushing the second over the first adds a history
+entry and leaves the page as it is, with its scroll, its focus and what was typed in it, and no transition or
+`on_navigate` runs. Back steps to `?page=1` on the same page. `/products/7` is another page, since its path is
+another.
+
+- **Reading what changed.** `page.route()` is a plain value and stays the route the page was opened with, so a
+  template that matches on it is not built again. What follows the parameters reads them from the stack, such as
+  `navigator.current()` in a `memo`.
+- **A type with no address** writes one line, `impl PageIdentity for Screen {}`, and each of its values is a page.
+  Override `is_same_page` where some of its values share one.
+- **The same page twice.** Entries next to each other on the stack that show one page share it. At two separate
+  depths, `/products` → `/products/7` → `/products`, `Transient` keeps two, each with its own state, and
+  `KeepAlive` one shown in both places.
+- **A link to a page** reads `current:(navigator.is_at(&route))`, which stays true while a parameter is set.
 
 ## Tabs
 
@@ -38,7 +57,7 @@ let stacks = TabStacks::new(signal(Tab::Today), &[Tab::Today, Tab::Reading], |_|
 ```rsx
 tab_host stacks:stacks policy:PagePolicy::Transient
     col slot:"page" with:(tab, page)
-        screen_for tab:tab page:page
+        screen_for tab:tab page:(page.route())
 ```
 
 `stacks` is `TabStacks::new(active, &[Tab::Today, Tab::Reading], |tab| Navigator::new(tab.root()))`, the state a
@@ -59,7 +78,7 @@ let stacks = TabStacks::new(signal(Tab::Today), &[Tab::Today, Tab::Reading], |_|
 ```rsx
 tab_host stacks:stacks policy:PagePolicy::Transient
     col slot:"page" with:(tab, page)
-        screen_for tab:tab page:page
+        screen_for tab:tab page:(page.route())
     row slot:"frame" with:(tab, pages) grow:1 min_height:0
         if tab == Tab::Reading
             explorer

@@ -253,7 +253,7 @@ is. A `span` takes no `current:`: a link the reader is shown as current belongs 
 
 The place under a bar comes from `use_page_anchor_at(line)`, which reads the anchor spanning a line of the primary
 scroll's view (see [docs/primary-scroll.md](primary-scroll.md#the-place-under-a-line)); a link to a route
-compares its route with the location being shown.
+reads `navigator.is_at(&route)`, true on the page that route shows whatever its parameters.
 
 | Target | A current link is |
 | --- | --- |

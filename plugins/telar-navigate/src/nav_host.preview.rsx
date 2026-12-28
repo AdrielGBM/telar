@@ -9,6 +9,8 @@ enum Screen {
     Reply,
 }
 
+impl PageIdentity for Screen {}
+
 /// What a screen says: its title and what it would hold.
 fn words(screen: Screen) -> (&'static str, &'static str) {
     match screen {
@@ -39,9 +41,9 @@ fn following(screen: RwSignal<Screen>) -> Navigator<Screen> {
 
 [preview "Default" signals(screen:Screen::Inbox) args(nav:following(screen)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 nav_host navigator:nav transition:NavTransition::SlideHorizontal
-    col slot:"page" with:screen gap:8 pad:16
-        text "{words(screen).0}" font_size:1.4em
-        text "{words(screen).1}"
+    col slot:"page" with:page gap:8 pad:16
+        text "{words(page.route()).0}" font_size:1.4em
+        text "{words(page.route()).1}"
 
 [play]
 canvas.expect_text("Inbox")?;

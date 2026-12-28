@@ -13,23 +13,23 @@ use telar::{
 
 use crate::host::{NavHost, filled, filling};
 use crate::navigator::Navigator;
-use crate::page::PagePolicy;
+use crate::page::{PageEntry, PageIdentity, PagePolicy};
 use crate::transition::{Entrance, NavTransition};
 
-/// Builds a page for a route inside a given tab. The tab is passed alongside the route so an app whose route type is shared between tabs can still tell them apart; an app whose routes already name their tab can ignore it.
-type TabPageFactory<T, R> = dyn Fn(&T, &R) -> Result<Box<dyn LayoutItem>, LayoutError>;
+/// Builds a page inside a given tab. The tab is passed alongside it so an app whose route type is shared between tabs can still tell them apart; an app whose routes already name their tab can ignore it.
+type TabPageFactory<T, R> = dyn Fn(&T, PageEntry<R>) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
 /// Builds what a tab shows around its pages, handed the tab and the pages to place.
 type TabFrame<T> = dyn Fn(&T, Children) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
 /// What a [`tab_host`] is handed.
 #[derive(Props)]
-pub struct TabHostProps<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> {
+pub struct TabHostProps<T: Clone + Debug + Eq + 'static, R: PageIdentity> {
     /// The tabs, their stacks and which one is active. Selecting a tab or navigating inside one is done on it, from anywhere that holds a copy.
     pub stacks: TabStacks<T, R>,
-    /// What a page holds, built from its tab and route on its first visit, and again only as [`policy`](Self::policy) says. Every page fills its tab.
+    /// What a page holds, built from its tab and its [`PageEntry`] on its first visit, and again only as [`policy`](Self::policy) says: a route that changes its parameters alone stays on the page it is. Every page fills its tab.
     #[props(default)]
-    pub page: Template<(T, R)>,
+    pub page: Template<(T, PageEntry<R>)>,
     /// What a tab shows around its pages, built once on the tab's first visit with the tab and its pages, which it places with `children pages`: UI of the app's own that lives as long as the tab, such as an explorer beside its stack, kept as the reader navigates inside the tab and while another tab is on screen. Placed again, as a frame that rearranges itself across a breakpoint places them, the pages move to the newest placement still standing, every page, scroll and field as it was. Not handed (the default), every tab shows its pages alone.
     #[props(default)]
     pub frame: Template<(T, Children)>,
@@ -39,7 +39,7 @@ pub struct TabHostProps<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq +
     /// How the incoming tab arrives when a different one is selected. [`NavTransition::None`] by default, which is what a tab bar does: selecting a tab swaps context rather than traveling somewhere, and animating it makes a fast switcher feel sluggish. Worth turning on for a rail that reads more like a table of contents than a tab bar.
     #[props(default)]
     pub tab_transition: NavTransition,
-    /// How long a built page is kept inside every tab: see [`PagePolicy`]. [`PagePolicy::Transient`] is the page stack's own semantics, and the sane choice here in a way it is not for one shared stack, since each tab's persistence comes from its stack staying alive rather than from pinning pages by route. [`PagePolicy::KeepAlive`] by default.
+    /// How long a built page is kept inside every tab: see [`PagePolicy`]. [`PagePolicy::Transient`] is the page stack's own semantics, and the sane choice here in a way it is not for one shared stack, since each tab's persistence comes from its stack staying alive rather than from pinning its pages. [`PagePolicy::KeepAlive`] by default.
     #[props(default)]
     pub policy: PagePolicy,
     /// Runs when the tab or the page on screen changes, however it was moved: what closes a drawer once a destination in it is chosen.
@@ -50,7 +50,7 @@ pub struct TabHostProps<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq +
 /// Shows the top of the active tab's stack, and keeps the other tabs alongside it.
 ///
 /// A tab is built on its first visit, then collapsed out of layout while another tab is on screen. Nothing is torn down on a tab switch, so a tab that was three screens deep with a half-filled form is exactly that when you come back to it. A tab selected from outside the host, a rail or a screen reader activating a rail item, shows on the next frame.
-pub fn tab_host<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static>(
+pub fn tab_host<T: Clone + Debug + Eq + 'static, R: PageIdentity>(
     props: TabHostProps<T, R>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let TabHostProps {
@@ -68,7 +68,7 @@ pub fn tab_host<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static
     });
     let host = TabHost::new(
         stacks,
-        move |tab: &T, route: &R| filled(page.build((tab.clone(), route.clone()))?),
+        move |tab: &T, entry| filled(page.build((tab.clone(), entry))?),
         TabSettings {
             frame,
             transition,
@@ -98,7 +98,7 @@ impl<T> Default for TabSettings<T> {
 }
 
 /// One tab's navigation stack, plus the [`NavHost`] rendering it and what the tab shows around it — minted on the tab's first visit, then kept for the life of the host. That is the whole point of nested stacks: a tab you leave is still standing where you left it, several screens deep, without any per-route keep-alive policy holding it up.
-struct BuiltTab<T, R: Clone + Debug + Eq + 'static> {
+struct BuiltTab<T, R: PageIdentity> {
     tab: T,
     host: Rc<RefCell<NavHost<R>>>,
     root: Root,
@@ -111,9 +111,9 @@ struct Root {
 }
 
 /// A tab's pages as its root places them: the tab's one [`NavHost`], reached through the handle the [`TabHost`] reconciles it by.
-struct TabPages<R: Clone + Debug + Eq + 'static>(Rc<RefCell<NavHost<R>>>);
+struct TabPages<R: PageIdentity>(Rc<RefCell<NavHost<R>>>);
 
-impl<R: Clone + Debug + Eq + 'static> Component for TabPages<R> {
+impl<R: PageIdentity> Component for TabPages<R> {
     fn view(&self) -> RenderNode {
         self.0.borrow().view()
     }
@@ -127,7 +127,7 @@ impl<R: Clone + Debug + Eq + 'static> Component for TabPages<R> {
     }
 }
 
-impl<R: Clone + Debug + Eq + 'static> LayoutItem for TabPages<R> {
+impl<R: PageIdentity> LayoutItem for TabPages<R> {
     fn layout_node(&self) -> NodeId {
         self.0.borrow().layout_node()
     }
@@ -327,7 +327,7 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
 /// The host [`tab_host`] builds: one [`NavHost`] per tab, and the reconcile that keeps the tab on screen the active one.
 ///
 /// A switch is reconciled whenever the host is asked for either half of itself, an event or a view, as [`NavHost`] reconciles a navigation: a tab selected from outside this host's subtree — a shell rail, or a screen reader activating a rail item, which sends no event at all — shows on the next frame.
-pub(crate) struct TabHost<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> {
+pub(crate) struct TabHost<T: Clone + Debug + Eq + 'static, R: PageIdentity> {
     stacks: TabStacks<T, R>,
     factory: Rc<TabPageFactory<T, R>>,
     settings: TabSettings<T>,
@@ -341,7 +341,7 @@ pub(crate) struct TabHost<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq
 }
 
 /// Everything a reconcile moves, behind one cell, so the view can settle before it renders. No borrow of it is held while a tab's host runs, since a page is the app's code and may select a tab.
-struct Shown<T, R: Clone + Debug + Eq + 'static> {
+struct Shown<T, R: PageIdentity> {
     tabs: Vec<BuiltTab<T, R>>,
     /// The tab currently displayed — the shadow reconciled against `stacks.active()`.
     current: T,
@@ -349,11 +349,11 @@ struct Shown<T, R: Clone + Debug + Eq + 'static> {
     failed_tab: Option<T>,
 }
 
-impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T, R> {
+impl<T: Clone + Debug + Eq + 'static, R: PageIdentity> TabHost<T, R> {
     /// Starts a host over `stacks`, building the active tab's host at once, so a factory or frame error surfaces here rather than on the first tab switch.
     pub(crate) fn new(
         stacks: TabStacks<T, R>,
-        factory: impl Fn(&T, &R) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        factory: impl Fn(&T, PageEntry<R>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
         settings: TabSettings<T>,
     ) -> Result<Self, LayoutError> {
         let content_area = new_container(filling(), &[])?;
@@ -456,7 +456,7 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
         let owner = tab.clone();
         let host = NavHost::new(
             nav,
-            move |route: &R| factory(&owner, route),
+            move |entry| factory(&owner, entry),
             self.settings.policy,
         )?
         .with_transition(self.settings.transition);
@@ -545,7 +545,7 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> TabHost<T
     }
 }
 
-impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> Component for TabHost<T, R> {
+impl<T: Clone + Debug + Eq + 'static, R: PageIdentity> Component for TabHost<T, R> {
     fn view(&self) -> RenderNode {
         // Subscribing to the active tab makes this run again on every switch, however it was made, and settling first is what makes the tab it renders the one that is active.
         let _subscribe = self.stacks.active();
@@ -569,15 +569,13 @@ impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> Component
     }
 }
 
-impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> LayoutItem
-    for TabHost<T, R>
-{
+impl<T: Clone + Debug + Eq + 'static, R: PageIdentity> LayoutItem for TabHost<T, R> {
     fn layout_node(&self) -> NodeId {
         self.content_area
     }
 }
 
-impl<T: Clone + Debug + Eq + 'static, R: Clone + Debug + Eq + 'static> Drop for TabHost<T, R> {
+impl<T: Clone + Debug + Eq + 'static, R: PageIdentity> Drop for TabHost<T, R> {
     /// Releases the owner [`new`](Self::new) minted, and every tab built under it. A host built outside any scope is a root with no ancestor to be uprooted by, so nothing else would ever free it.
     fn drop(&mut self) {
         if let Some(owner) = self.owner {

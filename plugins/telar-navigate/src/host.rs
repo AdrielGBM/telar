@@ -1,7 +1,6 @@
 //! [`NavHost`]: the widget that renders whichever page a [`Navigator`](crate::Navigator) names, and keeps the pages behind it alive.
 
 use std::cell::RefCell;
-use std::fmt::Debug;
 use std::rc::Rc;
 
 use telar::{
@@ -12,35 +11,56 @@ use telar::{
 };
 
 use crate::navigator::Navigator;
-use crate::page::PagePolicy;
+use crate::page::{PageEntry, PageIdentity, PagePolicy, run_start};
 use crate::transition::{Entrance, NavTransition};
 
-/// Builds a page for a route on its first visit, or a [`LayoutError`] if the page's widgets fail to construct.
-type PageFactory<R> = dyn Fn(&R) -> Result<Box<dyn LayoutItem>, LayoutError>;
+/// Builds a page on its first visit, or a [`LayoutError`] if the page's widgets fail to construct.
+type PageFactory<R> = dyn Fn(PageEntry<R>) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
-/// What a built page is filed under — the runtime form of [`PagePolicy`].
-///
-/// A stack only ever mutates at its top (`push`/`pop`/`replace`/`reset` truncate or touch the last entry), so an entry never changes position while it lives: its index is a stable identity, with no per-entry id to mint or to carry through a hot-reload snapshot. The route is part of the key so `replace`, which reuses the top index for a different destination, still rebuilds.
-#[derive(Clone, Debug, PartialEq)]
+/// What a built page is filed under — the runtime form of [`PagePolicy`]. Its route is the one the page was built from, whatever parameters it has come to since.
+#[derive(Clone, Debug)]
 enum PageKey<R> {
-    /// [`PagePolicy::KeepAlive`]: one page per route, shared by every stack position naming it.
-    Route(R),
-    /// [`PagePolicy::Transient`]: one page per stack entry.
-    Entry { slot: usize, route: R },
+    /// [`PagePolicy::KeepAlive`]: one page for every stack position that shows it.
+    Kept(R),
+    /// [`PagePolicy::Transient`]: one page per run of entries that show it, named by where the run starts. A stack only moves at its top, so a run keeps its start for as long as it stands.
+    Run { start: usize, route: R },
 }
 
-impl<R: Clone + Eq> PageKey<R> {
-    fn route(&self) -> &R {
-        match self {
-            PageKey::Route(r) | PageKey::Entry { route: r, .. } => r,
+impl<R: PageIdentity> PageKey<R> {
+    /// The key of the page on top of `stack`.
+    fn of_top(stack: &[R], policy: PagePolicy) -> Self {
+        let top = stack.len() - 1;
+        let route = stack[top].clone();
+        match policy {
+            PagePolicy::KeepAlive => PageKey::Kept(route),
+            PagePolicy::Transient => PageKey::Run {
+                start: run_start(stack, top),
+                route,
+            },
         }
     }
 
-    /// Whether the key still names a live stack entry. A route-keyed page always does — it belongs to the host, not to a position — while an entry-keyed one dies with its slot (popped past, replaced, or reset away).
+    fn route(&self) -> &R {
+        match self {
+            PageKey::Kept(route) | PageKey::Run { route, .. } => route,
+        }
+    }
+
+    fn is_same(&self, other: &Self) -> bool {
+        let start = |key: &Self| match key {
+            PageKey::Kept(_) => None,
+            PageKey::Run { start, .. } => Some(*start),
+        };
+        start(self) == start(other) && self.route().is_same_page(other.route())
+    }
+
+    /// Whether the host still holds the page once its stack is `stack`. A kept page belongs to the host; one of a run goes with the last of its entries.
     fn is_live(&self, stack: &[R]) -> bool {
         match self {
-            PageKey::Route(_) => true,
-            PageKey::Entry { slot, route } => stack.get(*slot) == Some(route),
+            PageKey::Kept(_) => true,
+            PageKey::Run { start, route } => stack.get(*start).is_some_and(|entry| {
+                entry.is_same_page(route) && run_start(stack, *start) == *start
+            }),
         }
     }
 }
@@ -63,28 +83,24 @@ struct BuiltPage<R> {
 /// What that costs is interior mutability, and the borrows are why a page is its own cell: dispatching to one must not hold this open, or a handler that navigates re-enters it from the flush that follows.
 struct Seen<R> {
     pages: Vec<BuiltPage<R>>,
-    /// The route currently displayed — the shadow reconciled against `nav.current()`.
-    current: R,
-    /// Key of the displayed page: which of two pages for the same route is on screen, when the policy makes them distinct.
+    /// The stack as the host last settled against it, which tells whether there is anything to settle.
+    stack: Vec<R>,
+    /// Key of the displayed page, which is not the top's when that one could not be built.
     current_key: PageKey<R>,
-    /// Stack depth at the last applied navigation, to tell a forward push from a back pop.
-    prev_depth: usize,
-    /// The key whose page failed to build, so the reconcile that follows every event does not rebuild it until the navigator names another page.
-    failed_key: Option<PageKey<R>>,
 }
 
 /// What a [`nav_host`] is handed.
 #[derive(Props)]
-pub struct NavHostProps<R: Clone + Debug + Eq + 'static> {
+pub struct NavHostProps<R: PageIdentity> {
     /// The stack whose top the host shows. Navigating is done on it, from anywhere that holds a copy.
     pub navigator: Navigator<R>,
-    /// What a route's page holds, built from the route on its first visit, and again only as [`policy`](Self::policy) says. Every page fills the host.
+    /// What a page holds, built from its [`PageEntry`] on its first visit, and again only as [`policy`](Self::policy) says: a route that changes its parameters alone stays on the page it is. Every page fills the host.
     #[props(default)]
-    pub page: Template<R>,
-    /// How the incoming page arrives when the top of the stack changes. [`NavTransition::None`] by default.
+    pub page: Template<PageEntry<R>>,
+    /// How the incoming page arrives when the page on top of the stack changes. [`NavTransition::None`] by default.
     #[props(default)]
     pub transition: NavTransition,
-    /// How long a built page is kept: one per route for the life of the host ([`PagePolicy::KeepAlive`], the default), or one per stack entry, released when it is popped ([`PagePolicy::Transient`]).
+    /// How long a built page is kept: one per page for the life of the host ([`PagePolicy::KeepAlive`], the default), or as long as its entries are on the stack, released as the last is popped ([`PagePolicy::Transient`]).
     #[props(default)]
     pub policy: PagePolicy,
     /// Runs when the page on screen changes, however the stack was moved: what closes a drawer once a destination in it is chosen.
@@ -95,7 +111,7 @@ pub struct NavHostProps<R: Clone + Debug + Eq + 'static> {
 /// Shows the top of a [`Navigator`]'s stack as a page.
 ///
 /// Pages are built lazily on first visit, and kept as [`policy`](NavHostProps::policy) says. All built pages live in one container; only the active one is displayed, so the rest take no space, and a page left and come back to is as it was left.
-pub fn nav_host<R: Clone + Debug + Eq + 'static>(
+pub fn nav_host<R: PageIdentity>(
     props: NavHostProps<R>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let NavHostProps {
@@ -105,13 +121,9 @@ pub fn nav_host<R: Clone + Debug + Eq + 'static>(
         policy,
         on_navigate,
     } = props;
-    let host = NavHost::new(
-        navigator,
-        move |route: &R| filled(page.build(route.clone())?),
-        policy,
-    )?
-    .with_transition(transition)
-    .on_navigate(on_navigate);
+    let host = NavHost::new(navigator, move |entry| filled(page.build(entry)?), policy)?
+        .with_transition(transition)
+        .on_navigate(on_navigate);
     Ok(box_item(host))
 }
 
@@ -131,8 +143,8 @@ pub(crate) fn filling() -> LayoutStyle {
 
 /// The host [`nav_host`] builds: the stack's pages, and the reconcile that keeps the one on screen the one the stack names.
 ///
-/// What happens to a page once built is the host's [`PagePolicy`]. A persistent page is filed under its route and reused forever; a stack page is filed under its stack entry, so pushing builds and popping releases, and the same route pushed twice is two screens. A navigation change is reconciled against the navigator whenever the host is asked for either half of itself — an event or a view — and drives the optional [`NavTransition`] on the incoming page. See `Seen` for why one of those was not enough.
-pub(crate) struct NavHost<R: Clone + Debug + Eq + 'static> {
+/// What happens to a page once built is the host's [`PagePolicy`]. A navigation change is reconciled against the navigator whenever the host is asked for either half of itself — an event or a view — and drives the optional [`NavTransition`] on the incoming page. See `Seen` for why one of those was not enough.
+pub(crate) struct NavHost<R: PageIdentity> {
     nav: Navigator<R>,
     factory: Box<PageFactory<R>>,
     content_area: NodeId,
@@ -150,26 +162,24 @@ pub(crate) struct NavHost<R: Clone + Debug + Eq + 'static> {
     owner: Option<OwnerId>,
 }
 
-impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
-    /// Starts a host over `nav`, building the page for its current route at once, so a factory error surfaces here rather than on the first navigation.
+impl<R: PageIdentity> NavHost<R> {
+    /// Starts a host over `nav`, building its current page at once, so a factory error surfaces here rather than on the first navigation.
     pub(crate) fn new(
         nav: Navigator<R>,
-        factory: impl Fn(&R) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        factory: impl Fn(PageEntry<R>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
         policy: PagePolicy,
     ) -> Result<Self, LayoutError> {
         let content_area = new_container(filling(), &[])?;
-        let root = nav.current();
-        let prev_depth = nav.depth();
+        let stack = nav.peek_stack(<[R]>::to_vec);
+        let key = PageKey::of_top(&stack, policy);
         let host = Self {
             nav,
             factory: Box::new(factory),
             content_area,
             seen: RefCell::new(Seen {
                 pages: Vec::new(),
-                current: root.clone(),
-                current_key: PageKey::Route(root.clone()),
-                prev_depth,
-                failed_key: None,
+                stack,
+                current_key: key.clone(),
             }),
             entrance: Entrance::new(NavTransition::None, None),
             policy,
@@ -182,8 +192,6 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
                 id
             }),
         };
-        let key = host.key_for(&root);
-        host.seen.borrow_mut().current_key = key.clone();
         if let Err(error) = host.ensure_built(key) {
             remove_node(host.content_area);
             return Err(error);
@@ -192,7 +200,7 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         Ok(host)
     }
 
-    /// Sets the animation played on the incoming page when navigation changes the current route.
+    /// Sets the animation played on the incoming page when navigation changes the page on screen.
     pub(crate) fn with_transition(mut self, transition: NavTransition) -> Self {
         self.entrance = Entrance::new(transition, self.owner);
         self
@@ -204,23 +212,12 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         self
     }
 
-    /// The key a route's page is filed under right now: its stack slot when pages are transient, the route itself when they are kept. Only the top of the stack is ever displayed, so the slot is the current depth minus one.
-    fn key_for(&self, route: &R) -> PageKey<R> {
-        match self.policy {
-            PagePolicy::KeepAlive => PageKey::Route(route.clone()),
-            PagePolicy::Transient => PageKey::Entry {
-                slot: self.nav.peek_stack(|s| s.len().saturating_sub(1)),
-                route: route.clone(),
-            },
-        }
-    }
-
     /// The page filed under `key`, or nothing when it has not been built.
     ///
     /// Handed back as its own handle rather than an index into [`Seen::pages`], because what the caller does with it is call into it — and a page's own handler may navigate, which comes straight back here.
     fn page_at(&self, key: &PageKey<R>) -> Option<Rc<RefCell<Box<dyn LayoutItem>>>> {
         let seen = self.seen.borrow();
-        let found = seen.pages.iter().find(|p| &p.key == key)?;
+        let found = seen.pages.iter().find(|p| p.key.is_same(key))?;
         Some(found.page.clone())
     }
 
@@ -233,7 +230,7 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         let (owner, page) = with_owner(self.owner, || {
             let scope = owner_scope();
             let owner = scope.id();
-            let page = (self.factory)(key.route());
+            let page = (self.factory)(PageEntry::new(key.route().clone()));
             drop(scope);
             (owner, page)
         });
@@ -261,28 +258,24 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
     fn refresh_display(&self) {
         let seen = self.seen.borrow();
         for p in &seen.pages {
-            set_display(p.node, p.key == seen.current_key);
+            set_display(p.node, p.key.is_same(&seen.current_key));
         }
     }
 
-    /// Makes `route` the displayed page: build it if needed, toggle visibility, mark the container dirty (the runner's `relayout_if_dirty` re-lays the host-owned root — never `compute_layout` here), start the entrance animation, and say the page changed.
+    /// Makes the page on top of `stack`, filed under `key`, the displayed one: build it if needed, toggle visibility, mark the container dirty (the runner's `relayout_if_dirty` re-lays the host-owned root — never `compute_layout` here), start the entrance animation, and say the page changed.
     ///
-    /// Reports whether the page was built and shown. A build error is logged once and remembered, and leaves the previous page on screen.
-    fn apply(&self, route: R) -> bool {
-        let new_depth = self.nav.depth();
-        let key = self.key_for(&route);
+    /// Reports whether the page was built and shown. A build error is logged and leaves the previous page on screen until the stack moves again.
+    fn apply(&self, key: PageKey<R>, stack: Vec<R>) -> bool {
         if let Err(error) = self.ensure_built(key.clone()) {
-            tracing::error!(route = ?route, "the page could not be built, so the previous page stays: {error}");
-            self.seen.borrow_mut().failed_key = Some(key);
+            tracing::error!(route = ?key.route(), "the page could not be built, so the previous page stays: {error}");
+            self.seen.borrow_mut().stack = stack;
             return false;
         }
         let forward = {
             let mut seen = self.seen.borrow_mut();
-            seen.failed_key = None;
-            let forward = new_depth >= seen.prev_depth;
-            seen.prev_depth = new_depth;
-            seen.current = route.clone();
-            seen.current_key = key.clone();
+            let forward = stack.len() >= seen.stack.len();
+            seen.stack = stack;
+            seen.current_key = key;
             forward
         };
         self.refresh_display();
@@ -297,7 +290,7 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         true
     }
 
-    /// Releases every entry-keyed page whose stack entry is gone — popped past, replaced, or reset away. Route-keyed pages ([`PagePolicy::KeepAlive`]) belong to the host and are never pruned.
+    /// Releases every page the stack no longer holds — popped past, replaced, or reset away.
     ///
     /// Mirrors `ReactiveList`'s unmount order: detach the survivors first so a disposed node is out of the tree before it is freed, then free it, then let the page drop. That last drop is the point of the whole policy — it releases the page's widgets, and with them their signals and effects.
     fn prune(&self) {
@@ -320,25 +313,25 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         }
     }
 
-    /// Reconciles the displayed page against the navigator's current route, building and animating in the new page when they diverge.
+    /// Reconciles the displayed page against the navigator's stack, building and animating in the new page when the top shows another one. A move inside the page on screen settles nothing on it.
     ///
     /// Both halves of [`Component`] call this — [`on_event`](Component::on_event) for a press dispatched through the tree, [`view`](Component::view) for every other way the navigator can move, an overlay's own handler among them (see `Seen`).
     ///
     /// Reports whether it actually navigated. Takes `&self` so a view can settle before it renders, this host's own and a [`TabHost`](crate::tabs::TabHost)'s around it.
     pub(crate) fn sync(&self) -> bool {
-        let top = self.nav.current();
-        // Compared by key, not by route: pushing the route already on screen is still a new stack entry, and under [`PagePolicy::Transient`] that entry gets its own page.
-        let key = self.key_for(&top);
-        let mut seen = self.seen.borrow_mut();
-        if key == seen.current_key {
-            seen.failed_key = None;
+        let moved = self
+            .nav
+            .with_stack(|stack| (stack != self.seen.borrow().stack).then(|| stack.to_vec()));
+        let Some(stack) = moved else {
             return false;
+        };
+        let key = PageKey::of_top(&stack, self.policy);
+        if !key.is_same(&self.seen.borrow().current_key) {
+            return self.apply(key, stack);
         }
-        if seen.failed_key.as_ref() == Some(&key) {
-            return false;
-        }
-        drop(seen);
-        self.apply(top)
+        self.seen.borrow_mut().stack = stack;
+        self.prune();
+        false
     }
 
     fn current_page(&self) -> Option<Rc<RefCell<Box<dyn LayoutItem>>>> {
@@ -346,10 +339,10 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
         self.page_at(&key)
     }
 
-    /// The current (top) route being displayed.
+    /// The route the page on screen was built from.
     #[cfg(test)]
     pub(crate) fn current(&self) -> R {
-        self.seen.borrow().current.clone()
+        self.seen.borrow().current_key.route().clone()
     }
 
     /// Every page built so far, for the tests that count them and for no one else.
@@ -374,7 +367,7 @@ impl<R: Clone + Debug + Eq + 'static> NavHost<R> {
     }
 }
 
-impl<R: Clone + Debug + Eq + 'static> Component for NavHost<R> {
+impl<R: PageIdentity> Component for NavHost<R> {
     fn view(&self) -> RenderNode {
         // Reconciled here as well as in `on_event`, and this is the half that catches everything else. Subscribing to the navigator makes this run again on every navigation, and settling first is what makes the page it renders the one the navigator names.
         self.sync();
@@ -390,13 +383,13 @@ impl<R: Clone + Debug + Eq + 'static> Component for NavHost<R> {
     }
 }
 
-impl<R: Clone + Debug + Eq + 'static> LayoutItem for NavHost<R> {
+impl<R: PageIdentity> LayoutItem for NavHost<R> {
     fn layout_node(&self) -> NodeId {
         self.content_area
     }
 }
 
-impl<R: Clone + Debug + Eq + 'static> Drop for NavHost<R> {
+impl<R: PageIdentity> Drop for NavHost<R> {
     /// Releases the owner [`new`](Self::new) minted, and every page owner under it. A host built outside any scope is a root with no ancestor to be uprooted by, so nothing else would ever free it.
     fn drop(&mut self) {
         if let Some(owner) = self.owner {
@@ -408,3 +401,7 @@ impl<R: Clone + Debug + Eq + 'static> Drop for NavHost<R> {
 #[cfg(test)]
 #[path = "host.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "host.pages.test.rs"]
+mod pages_tests;

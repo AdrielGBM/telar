@@ -39,7 +39,7 @@ col width:100% height:100% fill:$theme.background pad_top:($insets.top) pad_bott
             icon slot:"leading" name:"lucide:search" icon_size:16 color:$theme.muted
         navigation guide:guide query:query
         nav_host slot:"page" navigator:guide transition:NavTransition::Fade
-            section_page slot:"page" with:section section:section
+            section_page slot:"page" with:page section:(page.route())
 
 [previews "Sandbox/Shell" layout:fullscreen]
 The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.

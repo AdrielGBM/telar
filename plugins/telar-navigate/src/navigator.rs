@@ -5,9 +5,9 @@ use std::rc::Rc;
 use serde::{Deserialize, Serialize};
 use telar::{HistoryFollower, Location, ReadSignal, RwSignal, hot_signal, signal};
 
-use crate::Route;
+use crate::{PageIdentity, Route};
 
-/// A reactive navigation stack over an app-defined route type `R` (typically a small `Clone + Eq` enum).
+/// A reactive navigation stack over an app-defined route type `R` (typically a small `Clone` enum).
 ///
 /// The stack is never empty: the root route stays at the bottom, so [`current`](Self::current) always yields a page and [`pop`](Self::pop) is a no-op at the root. Reads ([`current`](Self::current), [`depth`](Self::depth), [`can_pop`](Self::can_pop), [`with_stack`](Self::with_stack)) subscribe the caller, so a widget that renders `nav.current()` re-renders on every navigation. `Copy`, a handle to one reactive signal, and shared between the shell that reads it and the controls that push/pop it, exactly like the app-state signals threaded through a GUI.
 pub struct Navigator<R: Clone + 'static> {
@@ -118,6 +118,14 @@ impl<R: Clone + 'static> Navigator<R> {
     /// The stack as a signal, root-first, for a caller that takes one to follow. It is moved through the navigator alone.
     pub fn signal(&self) -> ReadSignal<Vec<R>> {
         self.stack.read_only()
+    }
+}
+
+impl<R: PageIdentity> Navigator<R> {
+    /// Reactive read of whether the page on screen is the one `route` shows, whatever the parameters of either: what a link to that page reads for its `current:`.
+    pub fn is_at(&self, route: &R) -> bool {
+        self.stack
+            .with(|stack| stack.last().is_some_and(|shown| shown.is_same_page(route)))
     }
 }
 

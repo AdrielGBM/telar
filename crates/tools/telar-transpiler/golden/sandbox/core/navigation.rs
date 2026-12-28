@@ -64,7 +64,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
                                 { let found = found.clone(); let area = area.clone(); move || found.get().iter().copied().filter(|section| section.area() == area.get()).collect::<Vec<_>>() },
                                 |section| *section,
                                 move |__m, section| {
-                                    ::telar::__markup::MarkupCall::call(__m, SidebarItemProps::props().__follow_label({ let section = section.clone(); move || section.get().title() }).__follow_to({ let section = section.clone(); move || section.peek() }).__follow_current({ let section = section.clone(); let guide = guide.clone(); move || guide.current() == section.get() }).build(), sidebar_item)?;
+                                    ::telar::__markup::MarkupCall::call(__m, SidebarItemProps::props().__follow_label({ let section = section.clone(); move || section.get().title() }).__follow_to({ let section = section.clone(); move || section.peek() }).__follow_current({ let section = section.clone(); let guide = guide.clone(); move || guide.is_at(&section.get()) }).build(), sidebar_item)?;
                                     Ok(())
                                 },
                                 0.0,
