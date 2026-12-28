@@ -1750,6 +1750,27 @@ fn what_moved_beside_a_leaf_measured_again_is_published_too() {
     assert_eq!(layout_signal(beside).unwrap().peek().width, 30.0);
 }
 
+#[test]
+fn a_box_moved_to_the_same_place_in_another_parent_is_published_where_that_one_stands() {
+    reset_layout_runtime();
+    let moved = new_container(LayoutStyle::new().absolute().inset_start(3.0), &[]).unwrap();
+    let first = new_container(LayoutStyle::new().absolute(), &[]).unwrap();
+    let further = new_container(LayoutStyle::new().margin_start(20.0), &[first]).unwrap();
+    let root = new_container(LayoutStyle::new().flex_column(), &[further, moved]).unwrap();
+    compute_layout(
+        root,
+        AvailableSpace::Definite(100.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    assert_eq!(layout_signal(moved).unwrap().peek().x, 3.0);
+
+    set_children(further, &[first, moved]).unwrap();
+    relayout_if_dirty();
+
+    assert_eq!(layout_signal(moved).unwrap().peek().x, 23.0);
+}
+
 #[cfg(debug_assertions)]
 #[test]
 #[should_panic(expected = "`pad` does nothing on a leaf")]

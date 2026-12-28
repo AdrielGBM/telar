@@ -70,6 +70,8 @@ struct Node {
     stale: bool,
     /// Where its unrounded location was measured from and where its parent stood, both unrounded, when it was last rounded; `None` before it ever was. The two differ under a box taking no part in layout, whose children are placed from the box laying them out.
     rounded_from: Option<((f32, f32), (f32, f32))>,
+    /// The node that held it when it was last rounded: under another it stands somewhere else, even where its place in its parent is the same.
+    rounded_under: Option<NodeId>,
     /// Its unrounded size when it was last rounded: a change of it too small to move an edge onto another pixel moves the node all the same.
     rounded_size: taffy::Size<f32>,
     /// The rounding pass that last changed its rounded layout or its unrounded size, or those of anything under it, or rounded it for the first time.
@@ -97,6 +99,7 @@ impl Node {
             reach: Reach::default(),
             stale: true,
             rounded_from: None,
+            rounded_under: None,
             rounded_size: taffy::Size::ZERO,
             moved_in: 0,
             placed_from: Cell::new(None),
@@ -499,18 +502,23 @@ impl LayoutTree {
         );
         let rounded = rounded(&unrounded, from, at, grid);
         let mut moved = data.rounded_from.is_none()
+            || data.rounded_under != data.parent
             || data.rounded != rounded
             || data.rounded_size != unrounded.size;
         data.rounded = rounded;
         data.rounded_size = unrounded.size;
         data.rounded_from = Some((origin, from));
+        data.rounded_under = data.parent;
         data.stale = false;
         let children_origin = if passes_through { origin } else { at };
         let mut reach = Reach::default();
         for index in 0..self.node(node).children.len() {
             let child = self.node(node).children[index];
             let child_data = self.node(child);
-            if regrid || child_data.stale || child_data.rounded_from != Some((children_origin, at))
+            if regrid
+                || child_data.stale
+                || child_data.rounded_from != Some((children_origin, at))
+                || child_data.rounded_under != Some(node)
             {
                 moved |= self.round(child, children_origin, at, regrid);
             }
