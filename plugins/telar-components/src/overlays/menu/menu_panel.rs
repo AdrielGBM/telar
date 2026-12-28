@@ -22,7 +22,7 @@ use crate::collections::list::list::{
     DETAIL_RATIO, ItemProps, ItemToggle, ListTokens, heading, lead_of, tint, tinted,
 };
 use crate::collections::list::list_box::{drawn_box, marked, place, said};
-use crate::controls::switch::switch::{SwitchSize, TrackInk, switch_track};
+use crate::controls::switch::switch_track::{SwitchSize, SwitchTrackProps, switch_track};
 use crate::overlays::menu::menu::MenuTokens;
 use crate::shared::collection::{CollectionState, Ends, Mode};
 use crate::shared::declared_rows::{
@@ -784,13 +784,12 @@ impl<K: RowKey> Menu<K> {
         content.extend(trailing.build()?);
         if let Some(on) = toggle.filter(|_| switch) {
             let track = switch_track(
-                move || on.get(),
-                TrackInk::plain(),
-                None,
-                move || SwitchSize::row(size),
-            )?
-            .a11y_hidden();
-            content.push(box_item(track));
+                SwitchTrackProps::props()
+                    .on(Reactive::of(move || on.get()))
+                    .measures(Reactive::of(move || SwitchSize::row(size)))
+                    .build(),
+            )?;
+            content.push(box_item(telar::Accessible::a11y_hidden(track)));
         }
         if branch {
             content.push(shared::drawn_mark(
