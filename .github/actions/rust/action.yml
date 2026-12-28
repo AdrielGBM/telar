@@ -24,6 +24,9 @@ runs:
         targets: ${{ inputs.targets }}
         components: ${{ inputs.components }}
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+    # A cache carries the packages an earlier run built, stripped of their small files, and a build refuses to write over a directory it cannot tell is its own.
+    - run: rm -rf target/telar-dist
+      shell: bash
     # rustc no longer transpiles a `.rsx`, and the macro emits an error naming this command instead; it bakes on the way through, so a `src:"…"` asset resolves against an artifact that is already there.
     - if: inputs.transpile == 'true'
       run: cargo run -q -p cargo-telar -- transpile
