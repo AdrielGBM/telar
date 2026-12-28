@@ -68,12 +68,10 @@ element group
               element group
                 element group
                   element button
-                    element group
-                      element drawing
-                        matrix 1,0,0,1,228,376
-                          matrix 1,0,0,1,0,0
-                            path M3.5,3.83 C3.5,3.36 3.77,2.91 4.22,2.68 C4.66,2.44 5.21,2.44 5.65,2.68 L13.84,7.35 C14.25,7.59 14.5,8.02 14.5,8.5 C14.5,8.97 14.25,9.41 13.84,9.65 L5.65,14.32 C5.21,14.56 4.66,14.56 4.22,14.32 C3.77,14.09 3.5,13.64 3.5,13.17 Z stroke=1 stroke-color=#171a2eff cap=round join=round
-                          end
+                    element drawing
+                      matrix 1,0,0,1,228,376
+                        matrix 1,0,0,1,0,0
+                          path M3.5,3.83 C3.5,3.36 3.77,2.91 4.22,2.68 C4.66,2.44 5.21,2.44 5.65,2.68 L13.84,7.35 C14.25,7.59 14.5,8.02 14.5,8.5 C14.5,8.97 14.25,9.41 13.84,9.65 L5.65,14.32 C5.21,14.56 4.66,14.56 4.22,14.32 C3.77,14.09 3.5,13.64 3.5,13.17 Z stroke=1 stroke-color=#171a2eff cap=round join=round
                         end
                       end
                     end

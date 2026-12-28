@@ -203,17 +203,10 @@ let toggle_word = move || match playing.get() {
     true => pause.get(),
     false => play.get(),
 };
-let toggle_face = IconContent::drawn(Children::one(move || {
-    shared::mark(
-        shared::MarkProps::props()
-            .name(Reactive::of(move || match playing.get() {
-                true => Mark::Pause,
-                false => Mark::Play,
-            }))
-            .size(size)
-            .build(),
-    )
-}));
+let toggle_face = IconContent::changing(move || match playing.get() {
+    true => Mark::Pause,
+    false => Mark::Play,
+});
 let toggle = move |_: Press| playing.update(|on| *on = !*on);
 let dot_label = props.dot_label.clone();
 let dot_name = move |position: usize| match &dot_label {

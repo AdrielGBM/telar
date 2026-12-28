@@ -26,11 +26,13 @@ element group
                 element group
                   element group
                     element group
-                      element button
-                        element drawing
-                          matrix 1,0,0,1,436,305
-                            matrix 1,0,0,1,0,0
-                              path M3,6.5 L10,6.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                      element group
+                        element button
+                          element drawing
+                            matrix 1,0,0,1,436,305
+                              matrix 1,0,0,1,0,0
+                                path M3,6.5 L10,6.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                              end
                             end
                           end
                         end
@@ -39,11 +41,13 @@ element group
                   end
                   element group
                     element group
-                      element button
-                        element drawing
-                          matrix 1,0,0,1,462,305
-                            matrix 1,0,0,1,0,0
-                              path M3,6.5 L10,6.5 M6.5,3 L6.5,10 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                      element group
+                        element button
+                          element drawing
+                            matrix 1,0,0,1,462,305
+                              matrix 1,0,0,1,0,0
+                                path M3,6.5 L10,6.5 M6.5,3 L6.5,10 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                              end
                             end
                           end
                         end

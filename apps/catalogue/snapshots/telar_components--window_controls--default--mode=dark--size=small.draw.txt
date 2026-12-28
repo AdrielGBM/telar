@@ -21,12 +21,10 @@ element group
           element group
             element group
               element button
-                element group
-                  element drawing
-                    matrix 1,0,0,1,394,294
-                      matrix 1,0,0,1,0,0
-                        path M2.61,1.5 L10.39,1.5 C11,1.5 11.5,2 11.5,2.61 L11.5,10.39 C11.5,11 11,11.5 10.39,11.5 L2.61,11.5 C2,11.5 1.5,11 1.5,10.39 L1.5,2.61 C1.5,2 2,1.5 2.61,1.5 Z stroke=1 stroke-color=#ebedf5ff cap=round join=round
-                      end
+                element drawing
+                  matrix 1,0,0,1,394,294
+                    matrix 1,0,0,1,0,0
+                      path M2.61,1.5 L10.39,1.5 C11,1.5 11.5,2 11.5,2.61 L11.5,10.39 C11.5,11 11,11.5 10.39,11.5 L2.61,11.5 C2,11.5 1.5,11 1.5,10.39 L1.5,2.61 C1.5,2 2,1.5 2.61,1.5 Z stroke=1 stroke-color=#ebedf5ff cap=round join=round
                     end
                   end
                 end

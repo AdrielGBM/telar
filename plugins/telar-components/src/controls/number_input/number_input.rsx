@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use crate::forms::form::context::FormContext;
-use crate::layout::control_part::control_part::ControlPartContext;
+use crate::layout::control_part::part_button::{PartButtonProps, part_button};
 use crate::shared::edit::Edits;
 use crate::shared::field_member::FieldMember;
 use crate::shared::{self, IconContent, Mark};
@@ -192,57 +192,6 @@ struct Dragged {
     last: f32,
     axis: Option<Axis>,
     from: (f32, f32),
-}
-
-/// A button the number steps by, built as a part of the input ([`ControlPartContext`]): a shortcut for the pointer and no Tab stop, which a reader finds by `name`.
-fn step_button(
-    picture: IconContent,
-    name: &'static str,
-    press: Handler,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let built = Children::one(move || {
-        crate::button(
-            ButtonProps::props()
-                .label(Reactive::of(move || strings::text(name)))
-                .icon(picture.clone())
-                .size(ControlSize::Small)
-                .variant(Variant::Ghost)
-                .tone(Tone::Ink)
-                .on_press(move |_| press.run())
-                .build(),
-        )
-    })
-    .build_with_membership(ControlPartContext)?;
-    Ok(built.into_iter().next().expect("a button builds one item"))
-}
-
-/// What one slot of the input holds: the caller's `own` and the step `buttons`, the buttons at the frame's edge, those side by side `gap` apart.
-fn slot(
-    own: Children,
-    buttons: Vec<Rc<dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>>>,
-    outer_first: bool,
-    gap: f32,
-) -> Children {
-    if buttons.is_empty() {
-        return own;
-    }
-    Children::new(move || {
-        let built: Vec<Box<dyn LayoutItem>> = buttons
-            .iter()
-            .map(|build| build())
-            .collect::<Result<_, _>>()?;
-        let pair = Container::new(
-            LayoutStyle::row().align(telar::AlignItems::CENTER).gap(gap),
-            built,
-        )?;
-        let pair = box_item(pair);
-        let mut own = own.build()?;
-        match outer_first {
-            true => own.insert(0, pair),
-            false => own.push(pair),
-        }
-        Ok(own)
-    })
 }
 
 if let Some(step) = props.step {
@@ -522,32 +471,14 @@ let up = props
     .increment_icon
     .clone()
     .unwrap_or(IconContent::Mark(Mark::Plus));
-type Build = Rc<dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>>;
-let minus: Build = {
-    let (down, press) = (down.clone(), press(-1.0));
-    Rc::new(move || step_button(down.clone(), strings::DECREASE, press))
-};
-let plus: Build = {
-    let (up, press) = (up.clone(), press(1.0));
-    Rc::new(move || step_button(up.clone(), strings::INCREASE, press))
-};
+let (steps_down, steps_up) = (press(-1.0), press(1.0));
 let gap = shared::gap_xs(size);
-let (leading, trailing) = match props.buttons {
-    NumberButtons::Sides => (
-        slot(props.leading.clone(), vec![minus], true, gap),
-        slot(props.trailing.clone(), vec![plus], false, gap),
-    ),
-    NumberButtons::Start => (
-        slot(props.leading.clone(), vec![minus, plus], true, gap),
-        props.trailing.clone(),
-    ),
-    NumberButtons::End => (
-        props.leading.clone(),
-        slot(props.trailing.clone(), vec![minus, plus], false, gap),
-    ),
-    NumberButtons::None => (props.leading.clone(), props.trailing.clone()),
-};
-let (leading, trailing) = (FieldMember::slot(&leading), FieldMember::slot(&trailing));
+let buttons = props.buttons;
+let (leading, trailing) = (
+    FieldMember::slot(&props.leading),
+    FieldMember::slot(&props.trailing),
+);
+let (own_leading, own_trailing) = (leading.is_handed(), trailing.is_handed());
 let align = match props.buttons {
     NumberButtons::Sides => TextAlign::Center,
     NumberButtons::Start => TextAlign::End,
@@ -560,8 +491,20 @@ let name = {
 
 [view]
 captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:label_note required:caption_mark preferred_width:caption_width focus:line
-    input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) focus:line
+    input_frame size:size focus:line
             disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
+        row slot:"leading" handed:(buttons == NumberButtons::Sides) align:center gap:gap
+            view minus
+        row slot:"leading" handed:(buttons == NumberButtons::Start) align:center gap:gap
+            view minus
+            view plus
+        children leading slot:"leading" handed:own_leading
+        children trailing slot:"trailing" handed:own_trailing
+        row slot:"trailing" handed:(buttons == NumberButtons::Sides) align:center gap:gap
+            view plus
+        row slot:"trailing" handed:(buttons == NumberButtons::End) align:center gap:gap
+            view minus
+            view plus
         input value:draft placeholder:"" a11y_label:(name()) font_size:(size.text_scale())em text_align:(align) track_focus_id:line
                 text_kind:kind
                 accent:(shared::toned(props.tone.as_ref()))
@@ -571,3 +514,9 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 role:spinbutton valued:(reading()) on_step:(|direction| stepped(direction)) on_assign:(|value| assigned(value))
                 on_scrub:(|event| scrub(event))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
+
+[view "minus"]
+part_button label:(strings::text(strings::DECREASE)) icon:(down.clone()) on_press:steps_down
+
+[view "plus"]
+part_button label:(strings::text(strings::INCREASE)) icon:(up.clone()) on_press:steps_up

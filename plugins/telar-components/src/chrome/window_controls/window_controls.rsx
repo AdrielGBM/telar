@@ -22,17 +22,10 @@ pub struct Props {
 
 let size = props.size;
 let maximized = || telar::window::use_maximized();
-let maximize_mark = IconContent::drawn(Children::one(move || {
-    mark(
-        MarkProps::props()
-            .name(Reactive::of(move || match maximized() {
-                true => Mark::Restore,
-                false => Mark::Maximize,
-            }))
-            .size(size)
-            .build(),
-    )
-}));
+let maximize_mark = IconContent::changing(move || match maximized() {
+    true => Mark::Restore,
+    false => Mark::Maximize,
+});
 let maximize_name = move || {
     strings::text(match maximized() {
         true => strings::RESTORE,
