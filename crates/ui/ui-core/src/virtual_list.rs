@@ -1757,3 +1757,7 @@ mod exit;
 #[cfg(test)]
 #[path = "virtual_list.unfold.test.rs"]
 mod unfold;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "virtual_list.model.test.rs"]
+mod model_tests;

@@ -47,6 +47,7 @@ renderer-text = { workspace = true }
 renderer-tui = { workspace = true }
 
 criterion = { workspace = true }
+test-generated = { workspace = true }
 
 [[bench]]
 name = "row_edit"

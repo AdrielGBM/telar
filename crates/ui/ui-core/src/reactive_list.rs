@@ -482,3 +482,7 @@ impl Component for ReactiveList {
 #[cfg(test)]
 #[path = "reactive_list.test.rs"]
 mod tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "reactive_list.model.test.rs"]
+mod model_tests;

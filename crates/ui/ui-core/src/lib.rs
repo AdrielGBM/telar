@@ -51,6 +51,9 @@ mod item_cursor;
 mod joined;
 mod kept;
 mod keyboard;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "keyed_rows.test.rs"]
+mod keyed_rows;
 mod keyed_values;
 mod keynav;
 mod layout_item;
