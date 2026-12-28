@@ -290,6 +290,7 @@ Paced
 PageAnchor
 PageAnchorRegistration
 Paint
+PairedPress
 PasteAnswer
 PasteRequest
 Path

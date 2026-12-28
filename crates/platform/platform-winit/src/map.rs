@@ -1,7 +1,8 @@
 //! Translating winit's events into Telar's, and the input state that translation needs.
 
 use platform_core::{
-    Delivery, Event, KeyPairing, KeyPosition, KeyPress, PointerButton, PointerSource, ScrollDelta,
+    Delivery, Event, KeyPairing, KeyPosition, KeyPress, PairedPress, PointerButton, PointerSource,
+    ScrollDelta,
 };
 use winit::event::{ElementState, MouseScrollDelta, Touch, TouchPhase, WindowEvent};
 use winit::event::{Modifiers, MouseButton as WinitMouseButton};
@@ -155,8 +156,8 @@ pub enum SurfaceIntent {
     Uncovered,
     /// Deliver `WindowCloseRequested`, then close this surface.
     Close(Event),
-    /// A finger that moved: the scroll it amounts to, then the move itself. Both, because a drag is both — the list under the finger scrolls while a slider under that same finger tracks the movement.
-    Dragged(Event, Event),
+    /// Deliver these two events, in order: a finger that moved, which is the scroll it amounts to and then the move itself, since the list under it scrolls while a slider under it tracks the movement; or a key let go where nothing said so, and then going down again.
+    Both(Event, Event),
     /// The OS reported a changed appearance. The backend owns the whole `SystemPreferences` snapshot, so it re-reads and delivers that rather than a lone color scheme.
     RereadPreferences,
     /// The user asked to go back: Android's back button or gesture, a mouse's back button, a keyboard's `BrowserBack`. Delivered through `EventHandler::on_back`, whose answer decides whether the platform does anything of its own.
@@ -265,7 +266,7 @@ pub fn map_window_event(
                 TouchPhase::Moved => {
                     let moved = Event::PointerMoved { x, y, source };
                     match touch.advance(x, y, id) {
-                        Some((dx, dy)) => SurfaceIntent::Dragged(
+                        Some((dx, dy)) => SurfaceIntent::Both(
                             Event::Scrolled {
                                 delta: ScrollDelta::Pixels { x: dx, y: dy },
                                 x,
@@ -394,23 +395,33 @@ impl KeysDown {
             }
             _ => {}
         }
-        let event = match report.state {
-            ElementState::Pressed => report.key.map(|key| {
-                Event::KeyPressed(KeyPress {
+        match report.state {
+            ElementState::Pressed => {
+                let Some(key) = report.key else {
+                    return SurfaceIntent::Ignore;
+                };
+                let press = KeyPress {
                     is_repeat: report.is_repeat,
                     is_alt_graph: self.alt_graph.is_some(),
-                    ..KeyPress::typed(self.pairing.press(report.physical, key))
+                    ..KeyPress::typed(key)
                         .with_modifiers(modifiers)
                         .with_unmodified(report.unmodified)
                         .with_position(position_of(report.physical))
-                })
-            }),
-            ElementState::Released => self
-                .pairing
-                .release(&report.physical, report.key)
-                .map(|key| Event::KeyReleased { key, modifiers }),
-        };
-        event.map_or(SurfaceIntent::Ignore, SurfaceIntent::Event)
+                };
+                let PairedPress { lost, press } = self.pairing.press(report.physical, press);
+                let pressed = Event::KeyPressed(press);
+                match lost {
+                    Some(key) => {
+                        SurfaceIntent::Both(Event::KeyReleased { key, modifiers }, pressed)
+                    }
+                    None => SurfaceIntent::Event(pressed),
+                }
+            }
+            ElementState::Released => match self.pairing.release(&report.physical, report.key) {
+                Some(key) => SurfaceIntent::Event(Event::KeyReleased { key, modifiers }),
+                None => SurfaceIntent::Ignore,
+            },
+        }
     }
 }
 

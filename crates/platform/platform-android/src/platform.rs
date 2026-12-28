@@ -493,9 +493,9 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
             &mut self.keys,
         ) {
             SurfaceIntent::Event(e) => self.handler.on_event(e, at, &window),
-            SurfaceIntent::Dragged(scrolled, moved) => {
-                self.handler.on_event(scrolled, at, &window);
-                self.handler.on_event(moved, at, &window);
+            SurfaceIntent::Both(first, second) => {
+                self.handler.on_event(first, at, &window);
+                self.handler.on_event(second, at, &window);
             }
             SurfaceIntent::Resized(e) => {
                 self.handler.on_event(e, at, &window);

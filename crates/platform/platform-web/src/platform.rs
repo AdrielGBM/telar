@@ -5,8 +5,9 @@ use std::mem::ManuallyDrop;
 use std::time::Duration;
 
 use platform_core::{
-    Connection, Delivery, DocumentKey, Event, EventHandler, Key, KeyPairing, KeyPress, NamedKey,
-    Platform, PlatformError, PointerSource, PressCount, Window, WindowConfig,
+    Connection, Delivery, DocumentKey, Event, EventHandler, Key, KeyPairing, KeyPress,
+    KeyboardConvention, ModifiersState, NamedKey, PairedPress, Platform, PlatformError,
+    PointerSource, PressCount, Window, WindowConfig,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -507,6 +508,18 @@ fn install_listeners(
     }
 
     let viewport: web_sys::EventTarget = dom::window().into();
+    // On the window, so it is heard once the app has kept its own menu's from the browser. The browser's menu takes the keyboard while it is open, and with it the releases of the keys down.
+    listeners.push(listen(&viewport, "contextmenu", true, |event| {
+        let Some(asked) = event.dyn_ref::<web_sys::MouseEvent>() else {
+            return;
+        };
+        if !event.default_prevented() {
+            let_go(
+                map::mouse_modifiers(asked),
+                crate::time::event_instant(&event),
+            );
+        }
+    }));
     // On the window, so it is heard once whatever draws the app has said the copy is the app's.
     listeners.push(listen(&viewport, "copy", false, |event| {
         if asks_to_copy() {
@@ -549,6 +562,10 @@ fn install_listeners(
         |event| {
             push_attention(&event);
             if dom::document().hidden() {
+                let_go(
+                    ModifiersState::default(),
+                    crate::time::event_instant(&event),
+                );
                 leave();
             }
         },
@@ -727,29 +744,36 @@ fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sy
         if !reported.is_repeat {
             push([Event::ModifiersChanged { modifiers }], at);
         }
+        // A Mac never says that a key held under Command came up.
+        let is_command_up = !pressed && name == "Meta" && !modifiers.is_meta;
+        if is_command_up && convention == KeyboardConvention::Mac {
+            let_go(modifiers, at);
+        }
         return;
     }
     let read = reported.press(convention);
-    let typed = read.as_ref().map(|press| press.key.clone());
     // A key with no physical key behind it — an on-screen keyboard's, an input method's, one a script dispatched — has nothing to pair by, and pairing it by the empty `code` read every later one as the first.
-    let paired = match code.is_empty() {
-        true => typed,
-        false => KEYS.with(|keys| {
-            let mut keys = keys.borrow_mut();
-            match pressed {
-                true => typed.map(|key| keys.press(code.clone(), key)),
-                false => keys.release(&code, typed),
+    let has_code = !code.is_empty();
+    let paired = match (read, pressed) {
+        (Some(press), true) if has_code => KEYS.with(|keys| keys.borrow_mut().press(code, press)),
+        (read, false) if has_code => {
+            let typed = read.as_ref().map(|press| press.key.clone());
+            let Some(key) = KEYS.with(|keys| keys.borrow_mut().release(&code, typed)) else {
+                return;
+            };
+            let press =
+                read.unwrap_or_else(|| KeyPress::typed(key.clone()).with_modifiers(modifiers));
+            PairedPress {
+                lost: None,
+                press: KeyPress { key, ..press },
             }
-        }),
+        }
+        (Some(press), _) => PairedPress { lost: None, press },
+        (None, _) => return,
     };
-    let Some(key) = paired else {
-        return;
-    };
-    let press = KeyPress {
-        key: key.clone(),
-        delivery,
-        ..read.unwrap_or_else(|| KeyPress::typed(key.clone()).with_modifiers(modifiers))
-    };
+    let PairedPress { lost, press } = paired;
+    let press = press.with_delivery(delivery);
+    let key = press.key.clone();
     let tab = key == Key::Named(NamedKey::Tab);
     let leaves = owns_keyboard && tab && {
         let leaves = TAB_LEAVES.with(std::cell::Cell::get);
@@ -777,7 +801,27 @@ fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sy
     } else {
         Event::KeyReleased { key, modifiers }
     };
-    push([Event::ModifiersChanged { modifiers }, event], at);
+    let lost = lost.map(|key| Event::KeyReleased { key, modifiers });
+    push(
+        [Event::ModifiersChanged { modifiers }]
+            .into_iter()
+            .chain(lost)
+            .chain([event]),
+        at,
+    );
+}
+
+/// Reports every key down as let go, where their releases will not come.
+fn let_go(modifiers: ModifiersState, at: web_time::Instant) {
+    let keys = KEYS.with(|keys| keys.borrow_mut().release_all());
+    if keys.is_empty() {
+        return;
+    }
+    push(
+        keys.into_iter()
+            .map(|key| Event::KeyReleased { key, modifiers }),
+        at,
+    );
 }
 
 /// The keys the element a key was sent to keeps, as the document backend wrote them on it. Nothing for an element that declared none: the host itself, or anything that is not a Telar box.

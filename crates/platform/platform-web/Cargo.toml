@@ -72,7 +72,7 @@ web-time = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = { workspace = true }
-web-sys = { workspace = true, features = ["PointerEventInit"] }
+web-sys = { workspace = true, features = ["MouseEventInit", "PointerEventInit"] }
 
 [[test]]
 name = "preferences"

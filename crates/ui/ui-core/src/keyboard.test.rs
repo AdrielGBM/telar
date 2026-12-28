@@ -91,7 +91,13 @@ fn a_key_typed_through_altgr_comes_up_when_its_physical_key_does() {
     let mut pairing = platform_core::KeyPairing::default();
     observe(&Event::ModifiersChanged { modifiers: altgr });
     observe(&Event::KeyPressed(
-        KeyPress::typed(pairing.press(backslash_key, Key::Char('\\'))).with_modifiers(altgr),
+        KeyPress::typed(
+            pairing
+                .press(backslash_key, KeyPress::typed(Key::Char('\\')))
+                .press
+                .key,
+        )
+        .with_modifiers(altgr),
     ));
     assert!(key_held(&Key::Char('\\')));
 
@@ -159,4 +165,25 @@ fn no_chord_is_pressed_once_the_press_is_over() {
     press('t', None, ModifiersState::default());
     end_frame();
     assert!(!chord_pressed(&t), "and nothing is, between frames");
+}
+
+/// A Mac sends no release for a key let go under Command: the next press of it lets go of what it was, so nothing stays held.
+#[test]
+fn a_key_whose_release_never_came_is_let_go_by_its_next_press() {
+    fresh();
+    let mut pairing = platform_core::KeyPairing::default();
+    let mut press = |key| {
+        let paired = pairing.press("KeyS", KeyPress::typed(Key::Char(key)));
+        if let Some(key) = paired.lost {
+            observe(&Event::KeyReleased {
+                key,
+                modifiers: ModifiersState::default(),
+            });
+        }
+        observe(&Event::KeyPressed(paired.press));
+    };
+    press('s');
+    press('S');
+    assert!(!key_held(&Key::Char('s')));
+    assert!(key_held(&Key::Char('S')));
 }

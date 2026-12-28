@@ -91,7 +91,7 @@ pub use history::{
     unfollow_location_history,
 };
 pub use ime::{Ime, ImeTarget, TextDeletion, TextWay};
-pub use key_pairing::KeyPairing;
+pub use key_pairing::{KeyPairing, PairedPress};
 pub use key_position::KeyPosition;
 pub use key_press::{KeyPress, KeyReading};
 pub use local_date::LocalDate;

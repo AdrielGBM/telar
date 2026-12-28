@@ -1,6 +1,6 @@
 //! [`KeyPairing`]: the key a release names, taken from the press the same physical key made.
 
-use crate::Key;
+use crate::{Key, KeyPress};
 
 /// Remembers which [`Key`] each physical key produced as it went down, so its release names that key and not whatever the layout would make of it now.
 ///
@@ -19,15 +19,18 @@ impl<C> Default for KeyPairing<C> {
 }
 
 impl<C: PartialEq> KeyPairing<C> {
-    /// The key to report for `code` going down, which the layout mapped to `key`.
+    /// What to report for `code` going down as `press`.
     ///
-    /// A repeat of a key already down reports what its first press did: one hold is one key, whatever the modifiers have done since.
-    pub fn press(&mut self, code: C, key: Key) -> Key {
-        if let Some((_, first)) = self.down.iter().find(|(down, _)| *down == code) {
-            return first.clone();
+    /// A repeat reports the key its hold began as: one hold is one key, whatever the modifiers have done since. A press of a key already down that is no repeat means its release never came, as a Mac never sends one for a key let go under Command, so the key it was is let go and the press is taken as it is.
+    pub fn press(&mut self, code: C, press: KeyPress) -> PairedPress {
+        let mut lost = None;
+        let mut press = press;
+        match self.down.iter_mut().find(|(down, _)| *down == code) {
+            Some((_, first)) if press.is_repeat => press.key = first.clone(),
+            Some((_, first)) => lost = Some(std::mem::replace(first, press.key.clone())),
+            None => self.down.push((code, press.key.clone())),
         }
-        self.down.push((code, key.clone()));
-        key
+        PairedPress { lost, press }
     }
 
     /// The key to report for `code` coming up: what its press reported, or `key` — the layout's reading now, which may be no key at all — for a release whose press this never saw.
@@ -38,10 +41,24 @@ impl<C: PartialEq> KeyPairing<C> {
         }
     }
 
+    /// Lets go of every key down and gives them back to report as released, for a surface that keeps the keyboard while something keeps their releases from it.
+    pub fn release_all(&mut self) -> Vec<Key> {
+        self.down.drain(..).map(|(_, key)| key).collect()
+    }
+
     /// Forgets every key down, for a surface that lost the keyboard: the releases for them will go to whoever has it now.
     pub fn clear(&mut self) {
         self.down.clear();
     }
+}
+
+/// What a key going down is reported as; see [`KeyPairing::press`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairedPress {
+    /// The key to report as released first, where the same physical key was down and its release never came.
+    pub lost: Option<Key>,
+    /// The press to report.
+    pub press: KeyPress,
 }
 
 #[cfg(test)]

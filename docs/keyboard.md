@@ -199,6 +199,12 @@ Windows reports AltGr as Ctrl and Alt; where AltGr is known to be held those two
 Ctrl held alone with it stays. A terminal sends the character alone, so there a chord is only what the terminal
 could write: Ctrl+K on a Russian keyboard reaches the app only if the terminal sends it, and Command never does.
 
+Some releases never reach a page: a Mac sends none for a key let go while Command is held, a page that is hidden hears
+nothing, and the browser's own context menu takes the keyboard while it is open. The web platform reports the keys down
+as released when Command comes up on a Mac, when the page is hidden and when that menu opens, so `telar::key_held` does
+not stay true. On every target with a physical key, one that goes down twice without a repeat is released first as what
+it was (`KeyPairing`).
+
 A layout that prints an ASCII symbol where a US keyboard has a letter runs the symbol's chord there: Q's key on a
 Hebrew keyboard is `/`, and on a Greek one `;`.
 

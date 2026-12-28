@@ -343,3 +343,17 @@ fn every_writing_key_has_its_position() {
     }
     assert_eq!(position_of(PhysicalKey::Code(KeyCode::Enter)), None);
 }
+
+#[test]
+fn a_key_down_twice_was_let_go_in_between() {
+    let mut keys = KeysDown::default();
+    let modifiers = ModifiersState::default();
+    keys.report(backquote(ElementState::Pressed, Key::Char('s')), modifiers);
+    let again = keys.report(backquote(ElementState::Pressed, Key::Char('S')), modifiers);
+    let SurfaceIntent::Both(Event::KeyReleased { key: lost, .. }, Event::KeyPressed(press)) = again
+    else {
+        panic!("a release and a press");
+    };
+    assert_eq!(lost, Key::Char('s'));
+    assert_eq!(press.key, Key::Char('S'));
+}

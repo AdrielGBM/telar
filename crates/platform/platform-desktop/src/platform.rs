@@ -417,9 +417,9 @@ fn dispatch_intent<H: EventHandler<WinitWindow>>(
     match intent {
         SurfaceIntent::Event(e) => handler.on_event(e, at, window),
         SurfaceIntent::RereadPreferences => return WindowEventOutcome::PreferencesStale,
-        SurfaceIntent::Dragged(scrolled, moved) => {
-            handler.on_event(scrolled, at, window);
-            handler.on_event(moved, at, window);
+        SurfaceIntent::Both(first, second) => {
+            handler.on_event(first, at, window);
+            handler.on_event(second, at, window);
         }
         SurfaceIntent::Resized(e) => {
             handler.on_event(e, at, window);

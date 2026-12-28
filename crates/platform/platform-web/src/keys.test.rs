@@ -203,3 +203,110 @@ async fn a_modifier_held_by_itself_is_told_when_it_goes_down_and_when_it_comes_u
         ]
     );
 }
+
+const META: ModifiersState = ModifiersState {
+    is_meta: true,
+    ..NONE
+};
+
+fn released(key: char, modifiers: ModifiersState) -> Event {
+    Event::KeyReleased {
+        key: Key::Char(key),
+        modifiers,
+    }
+}
+
+/// A Mac never says a key held under Command came up, so it is told as let go with the Command.
+#[wasm_bindgen_test]
+async fn a_key_held_under_command_is_let_go_when_command_is_on_a_mac_alone() {
+    for (platform, is_let_go) in [("MacIntel", true), ("Linux x86_64", false)] {
+        on(platform);
+        send("keydown", &reported("Meta", "MetaLeft", META));
+        send("keydown", &reported("s", "KeyS", META));
+        heard().await;
+        send("keyup", &reported("Meta", "MetaLeft", NONE));
+        let let_go: &[Event] = match is_let_go {
+            true => &[released('s', NONE)],
+            false => &[],
+        };
+        assert_eq!(heard_keys().await, let_go, "{platform}");
+        send("keyup", &reported("s", "KeyS", NONE));
+        heard().await;
+    }
+}
+
+/// The browser's own menu holds the keyboard while it is open, so the release of a key held as it opens goes to it.
+#[wasm_bindgen_test]
+async fn the_browser_s_own_context_menu_lets_go_of_the_keys_held() {
+    on("Win32");
+    let menu = || {
+        let init = web_sys::MouseEventInit::new();
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        web_sys::MouseEvent::new_with_mouse_event_init_dict("contextmenu", &init).unwrap()
+    };
+    send("keydown", &reported("a", "KeyA", NONE));
+    heard().await;
+    let own = web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .create_element("div")
+        .unwrap();
+    host().append_child(&own).unwrap();
+    let keeps = wasm_bindgen::prelude::Closure::<dyn FnMut(web_sys::Event)>::new(
+        |event: web_sys::Event| event.prevent_default(),
+    );
+    own.add_event_listener_with_callback("contextmenu", keeps.as_ref().unchecked_ref())
+        .unwrap();
+    own.dispatch_event(&menu()).unwrap();
+    assert_eq!(
+        heard_keys().await,
+        [],
+        "the app's own menu takes no key away"
+    );
+    host().dispatch_event(&menu()).unwrap();
+    assert_eq!(heard_keys().await, [released('a', NONE)]);
+}
+
+#[wasm_bindgen_test]
+async fn a_page_hidden_lets_go_of_the_keys_held() {
+    on("Win32");
+    send("keydown", &reported("a", "KeyA", NONE));
+    heard().await;
+    let document = web_sys::window().unwrap().document().unwrap();
+    let hide = |is_hidden: bool| {
+        let property = js_sys::Object::new();
+        js_sys::Reflect::set(&property, &"value".into(), &is_hidden.into()).unwrap();
+        js_sys::Reflect::set(&property, &"configurable".into(), &JsValue::TRUE).unwrap();
+        js_sys::Object::define_property(&document, &"hidden".into(), &property);
+        document
+            .dispatch_event(&web_sys::Event::new("visibilitychange").unwrap())
+            .unwrap();
+    };
+    hide(true);
+    assert_eq!(heard_keys().await, [released('a', NONE)]);
+    hide(false);
+    heard().await;
+}
+
+/// A key that goes down again without a repeat was let go where nothing said so: it comes up as what it was and goes down as what it is now.
+#[wasm_bindgen_test]
+async fn a_key_down_twice_was_let_go_in_between() {
+    on("Win32");
+    let shift = ModifiersState {
+        is_shift: true,
+        ..NONE
+    };
+    send("keydown", &reported("s", "KeyS", NONE));
+    heard().await;
+    send("keydown", &reported("S", "KeyS", shift));
+    let events = heard_keys().await;
+    let [lost, Event::KeyPressed(press)] = events.as_slice() else {
+        panic!("{events:?}");
+    };
+    assert_eq!(*lost, released('s', shift));
+    assert_eq!(press.key, Key::Char('S'));
+    send("keyup", &reported("S", "KeyS", shift));
+    assert_eq!(heard_keys().await, [released('S', shift)]);
+}
