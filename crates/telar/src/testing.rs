@@ -140,12 +140,9 @@ pub fn find_text(tree: &ComponentList, needle: &str) -> bool {
     texts(tree).iter().any(|text| text.contains(needle))
 }
 
-/// The rect of the first command drawing `needle`.
+/// Where the first text drawing `needle` is drawn, through every transform around it: [`drawn_text`]'s rect alone.
 pub fn rect_of(tree: &ComponentList, needle: &str) -> Option<Rect> {
-    tree.commands().iter().find_map(|command| match command {
-        DrawCommand::Text { rect, text, .. } if text.contains(needle) => Some(*rect),
-        _ => None,
-    })
+    drawn_text(tree, needle).map(|drawn| drawn.rect)
 }
 
 /// Where a text is drawn and how opaque, as [`drawn_text`] finds it.
