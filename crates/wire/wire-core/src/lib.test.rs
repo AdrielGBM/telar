@@ -180,6 +180,20 @@ fn bytes_that_open_one_value_inside_another_without_end_are_refused() {
 }
 
 #[test]
+fn values_side_by_side_are_read_however_many_they_are() {
+    let beside: Vec<Shape> = (0..=MAX_DEPTH).map(|_| nested(1)).collect();
+    round_trip(beside);
+}
+
+#[test]
+fn a_value_takes_bytes_when_anything_it_holds_does() {
+    const { assert!(<((), u8)>::TAKES_BYTES && <(u8, ())>::TAKES_BYTES) };
+    const { assert!(!<((), ())>::TAKES_BYTES) };
+    const { assert!(<[u8; 1]>::TAKES_BYTES) };
+    const { assert!(!<[u8; 0]>::TAKES_BYTES && !<[(); 2]>::TAKES_BYTES) };
+}
+
+#[test]
 fn an_enum_is_spelled_by_its_written_tag_not_its_declaration_order() {
     assert_eq!(
         encode(&Shape::Named {

@@ -1364,3 +1364,41 @@ fn a_view_after_what_follows_the_view_is_refused_rather_than_read_as_part_of_it(
         assert!(error.message.contains("[view]"), "{}", error.message);
     }
 }
+
+#[test]
+fn a_closure_is_told_from_an_expression_that_holds_one() {
+    for closure in [
+        "|| go()",
+        "move |x| go(x)",
+        "(|a, b| f((a, [b])))",
+        "( move || { go() } )",
+    ] {
+        assert!(starts_closure(closure), "{closure}");
+        assert!(Value::Expr(closure.into()).is_closure(), "{closure}");
+        assert!(!Value::Quoted(closure.into()).is_closure(), "{closure}");
+    }
+    for other in [
+        "go",
+        "moved",
+        "move_to(|x| x)",
+        "(|x| x)(1)",
+        "(|x| x)(1).or(y)",
+        "",
+    ] {
+        assert!(!starts_closure(other), "{other}");
+        assert!(!Value::Expr(other.into()).is_closure(), "{other}");
+    }
+}
+
+#[test]
+fn attributes_are_equal_by_key_and_value_wherever_they_stand() {
+    let attr = |key: &str, value: Value, value_start| Attr {
+        key: key.into(),
+        value,
+        value_start,
+    };
+    let gap = attr("gap", Value::Expr("8".into()), 0);
+    assert_eq!(gap, attr("gap", Value::Expr("8".into()), 40));
+    assert_ne!(gap, attr("pad", Value::Expr("8".into()), 0));
+    assert_ne!(gap, attr("gap", Value::Quoted("8".into()), 0));
+}
