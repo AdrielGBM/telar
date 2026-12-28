@@ -184,11 +184,17 @@ every target the snapshot reads it so, and a document holds it as an inline elem
 
 `role:` on a `box`, `col`, `row` or `grid` says what the box is. A region or a heading (`role:navigation`,
 `role:h2`) only describes it. A role a person operates — `button`, `switch`, `checkbox`,
-`radio`, `tab`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `option`, `slider`, `spinbutton`, `link` —
+`radio`, `tab`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `option`, `combobox`, `slider`, `spinbutton`,
+`link` —
 also makes the box a control, as `StyledContainer::stop` does from Rust: a Tab stop that wears the
 theme's focus ring when the keyboard reaches it, pressed by the Enter and Space its role keeps the way a tap
 presses it (Enter only for a link, neither for a slider), and announced with that role. A plain `col` or `row`
 with such a role becomes a styled box, since only a styled box can be one.
+
+An `input` is a text field, and takes two roles in its place: `role:spinbutton`, a number typed as text, with its
+`valued:`, `on_step:` and `on_assign:`, and `role:combobox`, a field whose text filters the list it opens, with
+`expanded:` for whether that list shows and `on_open:` for what opens it, pointing at the list with `controls:` and at
+the choice its cursor rests on with `active_descendant:`.
 
 A role a component works out from its props is written as an expression, `role:(Role::Heading(level))`, yielding a
 `Role` or an `Option` of one, and is decided when the box is built (`StyledContainer::maybe_role`, through

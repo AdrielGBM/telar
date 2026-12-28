@@ -712,7 +712,10 @@ pub const TEXT_ROLE_VALUES: &[(&str, &str)] = &[
 ];
 
 /// The role an `input` may take in place of the one its lines give it.
-pub const INPUT_ROLE_VALUES: &[(&str, &str)] = &[("spinbutton", "SpinButton")];
+pub const INPUT_ROLE_VALUES: &[(&str, &str)] = &[
+    ("spinbutton", "SpinButton"),
+    ("combobox", "EditableComboBox"),
+];
 
 /// Why a component call cannot say `role:{value}`, for a role the vocabulary knows that is not one of [`COMPONENT_ROLE_VALUES`]. `None` for a role a call may say, and for a word no role answers to, which the ordinary value check names.
 pub fn refused_component_role(value: &str) -> Option<String> {
@@ -1971,7 +1974,13 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "The color the caret and the selection are drawn in, re-read when what it reads changes: a field marked in its tone. An expression yielding an `Option<Color>`; while it is `None`, as it is when the attribute is left out, the caret takes the text's own color and the selection the theme's `selection` band.",
                 ),
                 AttrSpec::keywords("role", INPUT_ROLE_VALUES).doc(
-                    "`spinbutton` makes the field a number typed as text, which a reader steps and sets whole: say its reading with `valued:`, how a step moves it with `on_step:` and how it takes a value with `on_assign:`. A field takes no other role.",
+                    "`spinbutton` makes the field a number typed as text, which a reader steps and sets whole: say its reading with `valued:`, how a step moves it with `on_step:` and how it takes a value with `on_assign:`. `combobox` makes a field of one line one whose text filters a list of choices it opens: say whether the list shows with `expanded:` and what opens it with `on_open:`, and point a reader at it with `controls:` and `active_descendant:`. A field takes no other role.",
+                ),
+                AttrSpec::free("expanded").doc(
+                    "With `role:combobox`, whether the list the field opens shows, re-read when what it reads changes.",
+                ),
+                AttrSpec::handler("on_open").doc(
+                    "With `role:combobox`, what opens the list: a closure taking nothing, or a `Handler` of one, run on a primary press on the field once the press has put the caret, and when a reader activates the field once it has taken the keyboard.",
                 ),
                 AttrSpec::free("valued").doc(
                     "With `role:spinbutton`, the number a reader hears the field hold, re-read when what it reads changes: an expression yielding an `Option<NumericValue>`.",
@@ -2110,6 +2119,7 @@ pub const ROLE_VALUES: &[(&str, &str)] = &[
     ("menuitemradio", "MenuItemRadio"),
     ("listbox", "ListBox"),
     ("option", "Option"),
+    ("combobox", "ComboBox"),
     ("slider", "Slider"),
     ("spinbutton", "SpinButton"),
     ("progressbar", "ProgressBar"),

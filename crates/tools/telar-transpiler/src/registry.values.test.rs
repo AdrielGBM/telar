@@ -23,6 +23,7 @@ fn beside(tag: &str, key: &str) -> String {
             ("on_step", "step"),
             ("on_assign", "assign"),
         ],
+        ("input", "expanded") => &[("role", "combobox"), ("on_open", "open")],
         (
             "box" | "row" | "col" | "grid",
             "busy" | "controls" | "current" | "keyboard_shortcut" | "toggled" | "expanded"

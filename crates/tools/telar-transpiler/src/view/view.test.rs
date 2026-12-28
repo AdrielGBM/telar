@@ -3480,10 +3480,24 @@ fn an_input_is_a_spin_button_with_its_reading_steps_and_assignment() {
 }
 
 #[test]
-fn an_input_takes_no_role_but_a_spin_button_and_that_one_whole() {
+fn an_input_is_a_combobox_with_whether_its_list_shows_and_what_opens_it() {
+    let src = "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text role:combobox expanded:$open on_open:(|| show())\ninput value:text role:combobox expanded:(shows()) on_open:opener\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(code.contains("move || open.get()"), "{code}");
+    assert!(
+        code.contains(".combo_box(move || shows(), opener"),
+        "{code}"
+    );
+}
+
+#[test]
+fn an_input_takes_no_role_but_a_spin_button_and_a_combobox_and_each_whole() {
     for (attrs, refusal) in [
         ("role:button", "expected `spinbutton`"),
         ("role:spinbutton valued:(reading())", "needs `valued:`"),
+        ("role:combobox expanded:$open", "needs `expanded:`"),
     ] {
         let src = format!(
             "[logic]\nlet text = signal(String::new());\n[view]\ninput value:text {attrs}\n"
