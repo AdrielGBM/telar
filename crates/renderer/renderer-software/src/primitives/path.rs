@@ -88,6 +88,36 @@ fn build_skia_path(data: &PathData) -> Option<tiny_skia::Path> {
     pb.finish()
 }
 
+/// Strokes `path` by filling its outline, however thin the stroke.
+///
+/// Not the pixmap's own `stroke_path`, which draws a stroke of a pixel or less by stepping along it, and steps anew from where the edge of the buffer cuts it: a line repainted in part would not be the one drawn whole.
+pub(crate) fn stroke_path(
+    pixmap: &mut tiny_skia::PixmapMut<'_>,
+    path: &tiny_skia::Path,
+    paint: &tiny_skia::Paint<'_>,
+    stroke: &renderer_core::Stroke,
+    transform: tiny_skia::Transform,
+    clip: Option<&tiny_skia::Mask>,
+) {
+    let stroke = to_skia_stroke(stroke);
+    let scale = tiny_skia::PathStroker::compute_resolution_scale(&transform);
+    let outline = match &stroke.dash {
+        Some(dash) => path
+            .dash(dash, scale)
+            .and_then(|dashed| dashed.stroke(&stroke, scale)),
+        None => path.stroke(&stroke, scale),
+    };
+    if let Some(outline) = outline {
+        pixmap.fill_path(
+            &outline,
+            paint,
+            tiny_skia::FillRule::Winding,
+            transform,
+            clip,
+        );
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_path(
     pixmap: &mut tiny_skia::PixmapMut<'_>,
@@ -237,6 +267,6 @@ pub(crate) fn draw_path(
     if let Some(s) = style.stroke {
         let mut paint = fill_to_paint(s.paint);
         paint.anti_alias = true;
-        pixmap.stroke_path(&path, &paint, &to_skia_stroke(&s), transform, clip);
+        stroke_path(pixmap, &path, &paint, &s, transform, clip);
     }
 }

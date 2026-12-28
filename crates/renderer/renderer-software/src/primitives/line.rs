@@ -3,7 +3,8 @@
 use geometry_core::{Point, Rect};
 use renderer_core::Stroke;
 
-use crate::primitives::{fill_to_paint, to_skia_stroke};
+use crate::primitives::fill_to_paint;
+use crate::primitives::path::stroke_path;
 
 pub(crate) fn draw_line(
     pixmap: &mut tiny_skia::PixmapMut<'_>,
@@ -37,5 +38,5 @@ pub(crate) fn draw_line(
     let mut paint = fill_to_paint(style.paint);
     paint.anti_alias = true;
 
-    pixmap.stroke_path(&path, &paint, &to_skia_stroke(&style), transform, clip);
+    stroke_path(pixmap, &path, &paint, &style, transform, clip);
 }

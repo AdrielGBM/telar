@@ -40,39 +40,44 @@ fn push_rect_path(pb: &mut tiny_skia::PathBuilder, rect: Rect, radius: BorderRad
     let br = radius.bottom_right.min(w / 2.0).min(h / 2.0);
     let bl = radius.bottom_left.min(w / 2.0).min(h / 2.0);
 
-    let k = renderer_core::BEZIER_CIRCLE_K;
-
+    let (right, bottom) = (x + w, y + h);
     pb.move_to(x + tl, y);
-    pb.line_to(x + w - tr, y);
-    pb.cubic_to(
-        x + w - tr + k * tr,
-        y,
-        x + w,
-        y + tr - k * tr,
-        x + w,
-        y + tr,
+    push_corner(pb, (right - tr, y), (right, y), (right, y + tr));
+    push_corner(
+        pb,
+        (right, bottom - br),
+        (right, bottom),
+        (right - br, bottom),
     );
-    pb.line_to(x + w, y + h - br);
-    pb.cubic_to(
-        x + w,
-        y + h - br + k * br,
-        x + w - br + k * br,
-        y + h,
-        x + w - br,
-        y + h,
-    );
-    pb.line_to(x + bl, y + h);
-    pb.cubic_to(
-        x + bl - k * bl,
-        y + h,
-        x,
-        y + h - bl + k * bl,
-        x,
-        y + h - bl,
-    );
-    pb.line_to(x, y + tl);
-    pb.cubic_to(x, y + tl - k * tl, x + tl - k * tl, y, x + tl, y);
+    push_corner(pb, (x + bl, bottom), (x, bottom), (x, bottom - bl));
+    push_corner(pb, (x, y + tl), (x, y), (x + tl, y));
     pb.close();
+}
+
+/// How far, in pixels, the lines a corner is drawn with may stand from its curve.
+const CORNER_TOLERANCE: f32 = 0.02;
+
+/// Goes on to `from` and rounds `corner` to `to`, in lines.
+///
+/// Lines rather than a curve, because the rasterizer steps along a curve anew where the edge of its buffer cuts it: a corner repainted in part would not be the one drawn whole, where a line cut short is the same line.
+fn push_corner(
+    pb: &mut tiny_skia::PathBuilder,
+    from: (f32, f32),
+    corner: (f32, f32),
+    to: (f32, f32),
+) {
+    pb.line_to(from.0, from.1);
+    let radius = (to.0 - from.0).abs();
+    let turn = std::f32::consts::FRAC_PI_2;
+    let steps = (turn * (radius / (8.0 * CORNER_TOLERANCE)).sqrt()).ceil() as u32;
+    for step in 1..steps {
+        let (sin, cos) = (turn * step as f32 / steps as f32).sin_cos();
+        let along = |from: f32, corner: f32, to: f32| {
+            corner + (from - corner) * (1.0 - sin) + (to - corner) * (1.0 - cos)
+        };
+        pb.line_to(along(from.0, corner.0, to.0), along(from.1, corner.1, to.1));
+    }
+    pb.line_to(to.0, to.1);
 }
 
 /// The border as one filled ring: the box's own outline with its inner edge punched out of it under the even-odd rule.

@@ -40,3 +40,37 @@ fn a_box_with_area_still_rounds() {
         "a box with area and a radius rounds"
     );
 }
+
+#[test]
+fn a_rounded_box_drawn_in_part_is_the_one_drawn_whole() {
+    const ONE_SAMPLE: u8 = 16;
+    const WHOLE: usize = 64;
+    const PART: usize = 16;
+    let covered = |rect: Rect, side: usize| {
+        let path = build_rect_path(rect, BorderRadius::all(7.0)).expect("the box has an area");
+        let mut mask = tiny_skia::Mask::new(side as u32, side as u32).expect("a mask");
+        mask.fill_path(
+            &path,
+            tiny_skia::FillRule::Winding,
+            true,
+            tiny_skia::Transform::identity(),
+        );
+        mask
+    };
+    for step in 0..20 {
+        let at = 8.0 + step as f32 / 20.0;
+        let whole = covered(Rect::new(at, at, 40.0, 40.0), WHOLE);
+        for (left, top) in (6..20).flat_map(|left| (6..20).map(move |top| (left, top))) {
+            let cut = Rect::new(at - left as f32, at - top as f32, 40.0, 40.0);
+            let part = covered(cut, PART);
+            for (x, y) in (0..PART).flat_map(|x| (0..PART).map(move |y| (x, y))) {
+                let shown = part.data()[y * PART + x];
+                let expected = whole.data()[(y + top) * WHOLE + x + left];
+                assert!(
+                    shown.abs_diff(expected) <= ONE_SAMPLE,
+                    "{shown} for {expected} at {x},{y} of the part from {left},{top}"
+                );
+            }
+        }
+    }
+}

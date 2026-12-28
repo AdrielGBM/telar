@@ -1328,6 +1328,19 @@ fn content_scrolled_past_a_clip_ending_part_way_through_a_pixel_shows_as_drawn_f
 }
 
 #[test]
+fn a_thin_line_repainted_in_part_goes_on_as_the_line_it_was() {
+    let line = || DrawCommand::Line {
+        p1: Point::new(-20.0, -30.0),
+        p2: Point::new(90.0, 57.0),
+        style: Arc::new(Stroke::new(Color::WHITE, 1.0)),
+    };
+    let dot = |color| boxed(20.0, 0.0, 6.0, 40.0, RectStyle::filled(color, 0.0));
+    let before = vec![dot(Color::BLACK), line()];
+    let after = vec![dot(Color::TRANSPARENT), line()];
+    assert_draws_over_as_from_scratch(&before, &after);
+}
+
+#[test]
 fn a_clip_with_no_area_shows_nothing_of_its_content() {
     let nothing = clipped(
         Rect::new(10.5, 10.5, 0.0, 0.0),
