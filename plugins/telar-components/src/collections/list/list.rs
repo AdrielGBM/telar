@@ -1,20 +1,16 @@
 //! The rows a list, a select and a menu are written with — [`item`] and [`group`], beside [`separator`](crate::separator), [`option`](crate::option) and [`submenu`](crate::submenu) — which their host lists from their props and draws itself, and the [`ListTokens`] those rows are drawn with.
 
-use std::rc::Rc;
-
 use telar::{
-    AlignItems, Binding, Children, Color, Container, ControlSize, Handler, KeySequence,
-    LayoutError, LayoutStyle, LinkTarget, Press, Props, Reactive, RectStyle, StyledContainer, Text,
-    TextWrap, Tone, box_item, focus::Role,
+    Binding, Children, Color, ControlSize, Handler, KeySequence, LayoutError, LinkTarget, Press,
+    Props, Reactive, Tone,
 };
 
 use crate::shared::declared_rows::{DeclaredRow, Rows, Unkeyed};
 use crate::shared::rows::RowKey;
 use crate::shared::{self, Wash};
 
-/// A row's detail and a group's heading, as shares of the label they sit with, at the alpha that makes them read as secondary without becoming a second color a theme has to answer for.
+/// A row's detail as a share of the label it sits with.
 pub(crate) const DETAIL_RATIO: f32 = 0.9;
-const HEADING_RATIO: f32 = 0.85;
 
 /// The tokens of the rows a list draws — the rows of a `list`, a menu, a select and a command menu — which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -202,56 +198,7 @@ pub fn group<K: RowKey>(_: GroupProps<K>) -> Result<DeclaredRow, LayoutError> {
     DeclaredRow::written()
 }
 
-/// A heading over rows of `size`: `label`, quiet, its start lined up with the rows' labels, `lead` px past the start of a row's own padding, where the columns the rows keep for a tick and for what sits before them end.
-pub(crate) fn heading(
-    size: ControlSize,
-    label: impl Fn() -> String + 'static,
-    lead: impl Fn() -> f32 + 'static,
-) -> Result<Container, LayoutError> {
-    let text = Text::declaring(label, LayoutStyle::new(), move |t| {
-        shared::quiet(size, t, HEADING_RATIO).with_text_wrap(TextWrap::NoWrap)
-    })?;
-    let heading_box =
-        move || lined_up(size, lead(), LayoutStyle::row()).pad_y(shared::gap_xs(size));
-    Ok(Container::new(heading_box(), vec![box_item(text)])?.styled_by(heading_box))
-}
-
 /// How far in from a row's padding the labels of rows of `size` start when `columns` columns, a tick's and what sits before the label, stand before them.
 pub(crate) fn lead_of(size: ControlSize, columns: usize) -> f32 {
     columns as f32 * (shared::icon_size(size) + shared::gap_md(size))
-}
-
-/// `row` padded at the sides as a row of `size` is, its start `lead` px further in, so what it holds lines up with the rows' labels.
-fn lined_up(size: ControlSize, lead: f32, row: LayoutStyle) -> LayoutStyle {
-    let pad = ListTokens::current().pad_x(size);
-    row.align(AlignItems::CENTER)
-        .pad_start(pad + lead)
-        .pad_end(pad)
-}
-
-/// What a list searched by typing says among its rows, as a row of its own, while more of them are on their way: `label`, quiet, after what `marker` builds, `height` px tall and lined up with the labels the rows would show, `lead` px past a row's padding, and announced as a status as it appears.
-pub(crate) fn status_row(
-    size: ControlSize,
-    label: Reactive<String>,
-    marker: Children,
-    lead: Rc<dyn Fn() -> f32>,
-    height: f32,
-) -> Result<StyledContainer, LayoutError> {
-    let text = Text::declaring(
-        move || label.get(),
-        LayoutStyle::new(),
-        move |t| shared::quiet(size, t, 1.0).with_text_wrap(TextWrap::NoWrap),
-    )?;
-    let mut said = marker.build()?;
-    said.push(box_item(text));
-    let status = move || {
-        lined_up(size, lead(), LayoutStyle::row())
-            .height(height)
-            .gap(shared::gap_md(size))
-    };
-    Ok(
-        StyledContainer::new(status(), |_| RectStyle::default(), said)?
-            .styled_by(status)
-            .role(Role::Status),
-    )
 }

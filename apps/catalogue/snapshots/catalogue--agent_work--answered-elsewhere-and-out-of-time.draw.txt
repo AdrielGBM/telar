@@ -92,8 +92,10 @@ element group
                                     end
                                   end
                                   element group
-                                    matrix 1,0,0,1,115,84
-                                      text 0,3 17x14.28 "2 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                    element group
+                                      matrix 1,0,0,1,115,84
+                                        text 0,3 17x14.28 "2 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                      end
                                     end
                                   end
                                   element group
@@ -172,8 +174,10 @@ element group
                                         end
                                       end
                                       element group
-                                        matrix 1,0,0,1,279,165
-                                          text 0,2 49x14.28 "3 results" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                        element group
+                                          matrix 1,0,0,1,279,165
+                                            text 0,2 49x14.28 "3 results" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                          end
                                         end
                                       end
                                     end
@@ -239,8 +243,10 @@ element group
                                           end
                                         end
                                         element group
-                                          matrix 1,0,0,1,180,229
-                                            text 0,2 80x14.28 "src/handles.rs" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                          element group
+                                            matrix 1,0,0,1,180,229
+                                              text 0,2 80x14.28 "src/handles.rs" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                            end
                                           end
                                         end
                                       end
@@ -662,8 +668,10 @@ element group
                                             end
                                           end
                                           element group
-                                            matrix 1,0,0,1,52,46
-                                              text 0,3 65x14.28 "3 of 5 done" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                            element group
+                                              matrix 1,0,0,1,52,46
+                                                text 0,3 65x14.28 "3 of 5 done" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                              end
                                             end
                                           end
                                           element group

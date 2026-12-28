@@ -30,8 +30,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,240,10
-                              text 0,1 12.11x14.28 "12" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,240,10
+                                text 0,1 12.11x14.28 "12" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -56,8 +58,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,245,46
-                              text 0,1 7.39x14.28 "6" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,245,46
+                                text 0,1 7.39x14.28 "6" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -85,8 +89,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,240,82
-                              text 0,1 12.2x14.28 "18" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,240,82
+                                text 0,1 12.2x14.28 "18" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -110,8 +116,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,237,118
-                              text 0,1 15.06x14.28 "48" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,237,118
+                                text 0,1 15.06x14.28 "48" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -123,8 +131,6 @@ element group
             end
             element group
               element status
-              end
-              element group
               end
             end
           end

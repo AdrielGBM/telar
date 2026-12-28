@@ -70,25 +70,23 @@ element group
                   element group
                     element group
                       element group
-                        element group
-                          matrix 1,0,0,1,330,288
-                            text 0,0 140x14.7 "No assets match “logo”" size=12.25 family=sans-serif weight=600 color=#ebedf5ff align=center lang=en
-                          end
-                        end
-                      end
-                      element group
-                        matrix 1,0,0,1,289,304
-                          text 0,0 222x14.7 "Try another name, or clear the search." size=12.25 family=sans-serif weight=400 color=#99a1b8ff align=center lang=en
+                        matrix 1,0,0,1,330,288
+                          text 0,0 140x14.7 "No assets match “logo”" size=12.25 family=sans-serif weight=600 color=#ebedf5ff align=center lang=en
                         end
                       end
                     end
                     element group
-                      element button
-                        rect 359,324 82x24 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
-                        element group
-                          matrix 1,0,0,1,368,324
-                            text 0,6 64.2x12.86 "Clear search" size=10.72 family=sans-serif weight=400 color=#7e9dffff align=center wrap=none lang=en
-                          end
+                      matrix 1,0,0,1,289,304
+                        text 0,0 222x14.7 "Try another name, or clear the search." size=12.25 family=sans-serif weight=400 color=#99a1b8ff align=center lang=en
+                      end
+                    end
+                  end
+                  element group
+                    element button
+                      rect 359,324 82x24 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                      element group
+                        matrix 1,0,0,1,368,324
+                          text 0,6 64.2x12.86 "Clear search" size=10.72 family=sans-serif weight=400 color=#7e9dffff align=center wrap=none lang=en
                         end
                       end
                     end

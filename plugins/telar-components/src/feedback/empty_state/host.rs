@@ -4,12 +4,10 @@ use std::rc::Rc;
 
 use telar::__markup::{Markup, MarkupCall, MarkupCallKeys};
 use telar::{
-    Accessible, Children, Container, LayoutError, LayoutItem, LayoutStyle, Membership, Reactive,
-    RwSignal, box_item, focus::Role, on_cleanup, signal, untrack, use_membership,
+    LayoutError, LayoutItem, Membership, Reactive, RwSignal, on_cleanup, untrack, use_membership,
 };
 
 use crate::feedback::empty_state::empty_state::{EmptyStateProps, empty_state};
-use crate::shared;
 use telar::ControlSize;
 
 /// The membership a collection builds what stands in place of its rows with: an [`empty_state`](crate::empty_state) built inside it hands its title to the collection's status, which says it, and draws it for the eye alone.
@@ -17,6 +15,11 @@ use telar::ControlSize;
 pub(crate) struct EmptyStateHost(RwSignal<Option<Reactive<String>>>);
 
 impl EmptyStateHost {
+    /// The host whose status says `words`.
+    pub(crate) fn new(words: RwSignal<Option<Reactive<String>>>) -> Self {
+        Self(words)
+    }
+
     /// The host the component being built stands in, if any.
     pub(crate) fn find() -> Option<Self> {
         use_membership::<Self>()
@@ -67,27 +70,49 @@ impl EmptyContent {
             None => Ok(()),
         }
     }
+}
 
-    /// Builds the empty state written here, else the one `fallback` describes, after `adjust` has set what the component showing it decides of it.
-    pub(crate) fn build(
-        &self,
-        fallback: impl FnOnce() -> EmptyStateProps,
-        adjust: impl FnOnce(&mut EmptyStateProps),
-    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let written = match &self.0 {
-            Some(recipe) => recipe()?,
-            None => None,
-        };
-        let (mut props, keys) = match written {
-            Some(Written { props, keys }) => (props, keys),
-            None => (fallback(), None),
-        };
-        adjust(&mut props);
-        let item = empty_state(props)?;
-        match keys {
-            Some(keys) => keys(item),
-            None => Ok(item),
+/// What an [`empty_content`] shows.
+#[derive(telar::Props)]
+pub(crate) struct EmptyContentProps {
+    /// What was written for it.
+    pub empty: EmptyContent,
+    /// The message titling the empty state shown where nothing was written, by its key.
+    pub title: &'static str,
+    /// Whether a reader hears its title as a status as it appears.
+    #[props(default)]
+    pub announced: bool,
+    /// How large the empty state shown where nothing was written is drawn.
+    pub size: ControlSize,
+}
+
+/// The empty state a component's `empty` slot holds, else one titled by `title`. Built in Rust, since what the slot holds is the item its recipe builds.
+pub(crate) fn empty_content(props: EmptyContentProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let EmptyContentProps {
+        empty,
+        title,
+        announced,
+        size,
+    } = props;
+    let written = match &empty.0 {
+        Some(recipe) => recipe()?,
+        None => None,
+    };
+    let (mut shown, keys) = match written {
+        Some(Written { props, keys }) => (props, keys),
+        None => {
+            let named = EmptyStateProps::props()
+                .title(Reactive::of(move || crate::strings::text(title)))
+                .size(size)
+                .build();
+            (named, None)
         }
+    };
+    shown.announced |= announced;
+    let item = empty_state(shown)?;
+    match keys {
+        Some(keys) => keys(item),
+        None => Ok(item),
     }
 }
 
@@ -141,37 +166,4 @@ impl MarkupCallKeys<EmptyStateProps, Box<dyn LayoutItem>> for EmptySink {
             keys: Some(Rc::new(keys)),
         })
     }
-}
-
-/// What a collection of `size` with nothing in it shows: the `status` it says so in, there all along so a reader hears it as the last row goes, beside the empty state `empty` holds while `nothing` reads true, else one titled by the localized `telar_components.nothing_to_show`. The status says the title of the empty state shown, and nothing while there is none.
-pub(crate) fn hosted(
-    size: ControlSize,
-    nothing: impl Fn() -> bool + 'static,
-    empty: EmptyContent,
-) -> Result<(Box<dyn LayoutItem>, Box<dyn LayoutItem>), LayoutError> {
-    let words: RwSignal<Option<Reactive<String>>> = signal(None);
-    let host = EmptyStateHost(words);
-    let shown = shared::shown_while(nothing, LayoutStyle::column(), move || {
-        let empty = empty.clone();
-        let content = Children::one(move || {
-            empty.build(
-                || {
-                    EmptyStateProps::props()
-                        .title(Reactive::of(|| {
-                            crate::strings::text(crate::strings::NOTHING_TO_SHOW)
-                        }))
-                        .size(size)
-                        .build()
-                },
-                |_| {},
-            )
-        })
-        .build_with_membership(host.clone())?;
-        let message = Container::new(LayoutStyle::column(), content)?;
-        Ok(box_item(message))
-    })?;
-    let status = Container::new(LayoutStyle::column().absolute(), Vec::new())?
-        .role(Role::Status)
-        .a11y_label(move || words.get().map(|title| title.get()).unwrap_or_default());
-    Ok((box_item(status), shown))
 }

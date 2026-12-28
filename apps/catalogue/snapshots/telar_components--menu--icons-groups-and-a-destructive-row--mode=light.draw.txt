@@ -48,10 +48,8 @@ element group
                               element group
                                 element group
                                   element group
-                                    element group
-                                      matrix 1,0,0,1,32,2
-                                        text 0,0 31.13x14.28 "Layer" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                                      end
+                                    matrix 1,0,0,1,32,2
+                                      text 0,0 31.13x14.28 "Layer" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
                                     end
                                   end
                                 end
@@ -119,10 +117,8 @@ element group
                               element group
                                 element group
                                   element group
-                                    element group
-                                      matrix 1,0,0,1,32,137
-                                        text 0,0 45.31x14.28 "Arrange" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                                      end
+                                    matrix 1,0,0,1,32,137
+                                      text 0,0 45.31x14.28 "Arrange" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
                                     end
                                   end
                                 end

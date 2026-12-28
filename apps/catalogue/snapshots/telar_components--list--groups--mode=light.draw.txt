@@ -15,10 +15,8 @@ element group
                         element group
                           element group
                             element group
-                              element group
-                                matrix 1,0,0,1,8,2
-                                  text 0,0 54.13x14.28 "In this file" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,2
+                                text 0,0 54.13x14.28 "In this file" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
                               end
                             end
                           end
@@ -60,10 +58,8 @@ element group
                         element group
                           element group
                             element group
-                              element group
-                                matrix 1,0,0,1,8,101
-                                  text 0,0 70x14.28 "Team library" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,101
+                                text 0,0 70x14.28 "Team library" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
                               end
                             end
                           end
@@ -130,8 +126,6 @@ element group
             end
             element group
               element status
-              end
-              element group
               end
             end
           end

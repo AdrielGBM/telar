@@ -165,8 +165,10 @@ element group
                                               end
                                             end
                                             element group
-                                              matrix 1,0,0,1,290,160
-                                                text 0,3 18x14.28 "2 ث" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                              element group
+                                                matrix 1,0,0,1,290,160
+                                                  text 0,3 18x14.28 "2 ث" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                                end
                                               end
                                             end
                                             element group

@@ -60,8 +60,10 @@ element group
                                 end
                               end
                               element group
-                                matrix 1,0,0,1,240,82
-                                  text 0,1 12.11x14.28 "12" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,240,82
+                                    text 0,1 12.11x14.28 "12" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                                  end
                                 end
                               end
                             end
@@ -107,8 +109,6 @@ element group
             end
             element group
               element status
-              end
-              element group
               end
             end
           end

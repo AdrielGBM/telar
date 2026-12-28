@@ -111,8 +111,10 @@ element group
             end
           end
           element group
-            matrix 1,0,0,1,36,78
-              text 0,10 65.23x16.8 "Loading…" size=14 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+            element group
+              matrix 1,0,0,1,36,78
+                text 0,10 65.23x16.8 "Loading…" size=14 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+              end
             end
           end
         end

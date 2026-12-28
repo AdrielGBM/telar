@@ -26,8 +26,10 @@ element group
                 end
               end
               element group
-                matrix 1,0,0,1,391,292
-                  text 0,1 55.5x14.28 "3 min ago" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                element group
+                  matrix 1,0,0,1,391,292
+                    text 0,1 55.5x14.28 "3 min ago" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                  end
                 end
               end
             end

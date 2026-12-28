@@ -1,7 +1,8 @@
 [logic]
 use crate::collections::list::list::ListTokens;
 use crate::display::activity::activity::ActivityContext;
-use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
+use crate::shared::row_detail::{RowDetailProps, row_detail};
+use crate::shared::row_leading::{RowLeadingProps, row_leading};
 use crate::shared::trigger::TriggerMember;
 use crate::shared::work_status::WorkStatus;
 use crate::shared::{

@@ -20,8 +20,10 @@ element group
                     end
                   end
                   element group
-                    matrix 1,0,0,1,362,292
-                      text 0,1 28x14.28 "0.4 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                    element group
+                      matrix 1,0,0,1,362,292
+                        text 0,1 28x14.28 "0.4 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                      end
                     end
                   end
                 end

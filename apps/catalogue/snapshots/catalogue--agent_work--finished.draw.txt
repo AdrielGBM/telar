@@ -98,8 +98,10 @@ element group
                                       end
                                     end
                                     element group
-                                      matrix 1,0,0,1,155,67
-                                        text 0,3 17x14.28 "2 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                      element group
+                                        matrix 1,0,0,1,155,67
+                                          text 0,3 17x14.28 "2 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                        end
                                       end
                                     end
                                     element group
@@ -178,8 +180,10 @@ element group
                                           end
                                         end
                                         element group
-                                          matrix 1,0,0,1,319,148
-                                            text 0,2 49x14.28 "3 results" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                          element group
+                                            matrix 1,0,0,1,319,148
+                                              text 0,2 49x14.28 "3 results" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                            end
                                           end
                                         end
                                       end
@@ -245,8 +249,10 @@ element group
                                             end
                                           end
                                           element group
-                                            matrix 1,0,0,1,220,212
-                                              text 0,2 80x14.28 "src/handles.rs" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                            element group
+                                              matrix 1,0,0,1,220,212
+                                                text 0,2 80x14.28 "src/handles.rs" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                              end
                                             end
                                           end
                                         end
@@ -709,8 +715,10 @@ element group
                                                 end
                                               end
                                               element group
-                                                matrix 1,0,0,1,223,681
-                                                  text 0,3 77.06x14.28 "2 of 3 passed" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                element group
+                                                  matrix 1,0,0,1,223,681
+                                                    text 0,3 77.06x14.28 "2 of 3 passed" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                  end
                                                 end
                                               end
                                               element group
@@ -848,8 +856,10 @@ element group
                                                             end
                                                           end
                                                           element group
-                                                            matrix 1,0,0,1,259,848
-                                                              text 0,1 86.16x12.5 "src/handles.rs:48" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                            element group
+                                                              matrix 1,0,0,1,259,848
+                                                                text 0,1 86.16x12.5 "src/handles.rs:48" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                              end
                                                             end
                                                           end
                                                         end
@@ -868,8 +878,10 @@ element group
                                                             end
                                                           end
                                                           element group
-                                                            matrix 1,0,0,1,340,876
-                                                              text 0,1 105x12.5 "src/handles.test.rs:31" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                            element group
+                                                              matrix 1,0,0,1,340,876
+                                                                text 0,1 105x12.5 "src/handles.test.rs:31" size=10.41 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                              end
                                                             end
                                                           end
                                                         end
@@ -924,8 +936,10 @@ element group
                                                 end
                                               end
                                               element group
-                                                matrix 1,0,0,1,210,939
-                                                  text 0,3 77x14.28 "2 of 2 passed" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                element group
+                                                  matrix 1,0,0,1,210,939
+                                                    text 0,3 77x14.28 "2 of 2 passed" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                                  end
                                                 end
                                               end
                                               element group
@@ -973,8 +987,10 @@ element group
                                       end
                                     end
                                     element group
-                                      matrix 1,0,0,1,253,973
-                                        text 0,3 17x14.28 "2 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                      element group
+                                        matrix 1,0,0,1,253,973
+                                          text 0,3 17x14.28 "2 s" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                        end
                                       end
                                     end
                                     element group
@@ -1206,8 +1222,10 @@ element group
                                             end
                                           end
                                           element group
-                                            matrix 1,0,0,1,52,46
-                                              text 0,3 65x14.28 "5 of 5 done" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                            element group
+                                              matrix 1,0,0,1,52,46
+                                                text 0,3 65x14.28 "5 of 5 done" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                              end
                                             end
                                           end
                                           element group
@@ -1783,8 +1801,6 @@ element group
                                       end
                                       element group
                                         element status
-                                        end
-                                        element group
                                         end
                                       end
                                     end

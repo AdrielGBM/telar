@@ -380,18 +380,14 @@ mod paint {
 }
 
 mod empty {
-    use std::rc::Rc;
+    use std::cell::Cell;
 
-    use telar::{
-        AlignItems, Container, JustifyContent, LayoutError, LayoutItem, LayoutStyle, box_item,
-    };
+    use telar::{Children, ControlSize, LayoutError, LayoutItem, Reactive};
 
-    use crate::feedback::empty_state::host::{EmptyContent, hosted};
-    use telar::ControlSize;
+    use crate::EmptyContent;
+    use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
 
-    /// What a list or a table of `size` that has no rows is wrapped in to say so: `scroll`, the list itself, and under it, while `no_rows` answers `true`, the empty state `empty` holds, else one titled by the localized `telar_components.nothing_to_show`, beside the status that says its title.
-    ///
-    /// While empty, the list keeps only `kept` px, its header row or for a list without one a row's height, so it still has a box to hold focus in, and the empty state takes the rest, centered. Beside the list rather than over it, since a list box or a grid holds nothing but its rows; and the status is there all along, so a reader hears the title when the last row goes.
+    /// `scroll`, a list or a table of `size`, beside the empty state [`rows_or_empty`] shows while `no_rows` answers `true`.
     pub(crate) fn with_empty_state(
         size: ControlSize,
         scroll: Box<dyn LayoutItem>,
@@ -399,30 +395,18 @@ mod empty {
         kept: f32,
         empty: EmptyContent,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let no_rows: Rc<dyn Fn() -> bool> = Rc::new(no_rows);
-        let frame = {
-            let no_rows = no_rows.clone();
-            move || match no_rows() {
-                true => LayoutStyle::column().height(kept).shrink(0.0),
-                false => LayoutStyle::column().grow(1.0).min_height(0.0),
-            }
-        };
-        let rows = Container::new(frame(), vec![scroll])?.styled_by(frame);
-        let shown = no_rows.clone();
-        let (status, message) = hosted(size, move || shown(), empty)?;
-        let place = move || match no_rows() {
-            true => LayoutStyle::column()
-                .grow(1.0)
-                .align(AlignItems::CENTER)
-                .justify(JustifyContent::CENTER),
-            false => LayoutStyle::column(),
-        };
-        let place = Container::new(place(), vec![status, message])?.styled_by(place);
-        let root = Container::new(
-            LayoutStyle::column().grow(1.0).min_height(0.0),
-            vec![box_item(rows), box_item(place)],
-        )?;
-        Ok(box_item(root))
+        let scroll = Cell::new(Some(scroll));
+        rows_or_empty(
+            RowsOrEmptyProps::props()
+                .size(size)
+                .nothing(Reactive::of(no_rows))
+                .kept(kept)
+                .empty(empty)
+                .children(Children::one(move || {
+                    Ok(scroll.take().expect("a list's scroll is placed once"))
+                }))
+                .build(),
+        )
     }
 }
 

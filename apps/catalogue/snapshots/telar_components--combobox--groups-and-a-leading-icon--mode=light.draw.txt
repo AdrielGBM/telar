@@ -89,10 +89,8 @@ element group
                 element group
                   element group
                     element group
-                      element group
-                        matrix 1,0,0,1,8,2
-                          text 0,0 37x14.28 "Vector" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                        end
+                      matrix 1,0,0,1,8,2
+                        text 0,0 37x14.28 "Vector" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
                       end
                     end
                   end
@@ -122,8 +120,10 @@ element group
                         end
                       end
                       element group
-                        matrix 1,0,0,1,140,64
-                          text 0,2 26.02x14.28 "Print" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                        element group
+                          matrix 1,0,0,1,140,64
+                            text 0,2 26.02x14.28 "Print" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          end
                         end
                       end
                     end

@@ -100,8 +100,10 @@ element group
                                       end
                                     end
                                     element group
-                                      matrix 1,0,0,1,657,84
-                                        text 0,3 18x14.28 "2 ث" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                      element group
+                                        matrix 1,0,0,1,657,84
+                                          text 0,3 18x14.28 "2 ث" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                        end
                                       end
                                     end
                                     element group
@@ -180,8 +182,10 @@ element group
                                           end
                                         end
                                         element group
-                                          matrix 1,0,0,1,449,165
-                                            text 0,2 47x14.28 "3 نتائج" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                          element group
+                                            matrix 1,0,0,1,449,165
+                                              text 0,2 47x14.28 "3 نتائج" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                            end
                                           end
                                         end
                                       end
@@ -247,8 +251,10 @@ element group
                                             end
                                           end
                                           element group
-                                            matrix 1,0,0,1,508,229
-                                              text 0,2 80x14.28 "src/handles.rs" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                            element group
+                                              matrix 1,0,0,1,508,229
+                                                text 0,2 80x14.28 "src/handles.rs" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                              end
                                             end
                                           end
                                         end
@@ -711,8 +717,10 @@ element group
                                                 end
                                               end
                                               element group
-                                                matrix 1,0,0,1,517,698
-                                                  text 0,3 60.48x14.28 "نجح 2 من 3" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                                element group
+                                                  matrix 1,0,0,1,517,698
+                                                    text 0,3 60.48x14.28 "نجح 2 من 3" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                                  end
                                                 end
                                               end
                                               element group
@@ -850,8 +858,10 @@ element group
                                                             end
                                                           end
                                                           element group
-                                                            matrix 1,0,0,1,455,865
-                                                              text 0,1 86.16x12.5 "src/handles.rs:48" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                                            element group
+                                                              matrix 1,0,0,1,455,865
+                                                                text 0,1 86.16x12.5 "src/handles.rs:48" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                                              end
                                                             end
                                                           end
                                                         end
@@ -870,8 +880,10 @@ element group
                                                             end
                                                           end
                                                           element group
-                                                            matrix 1,0,0,1,355,893
-                                                              text 0,1 105x12.5 "src/handles.test.rs:31" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                                            element group
+                                                              matrix 1,0,0,1,355,893
+                                                                text 0,1 105x12.5 "src/handles.test.rs:31" size=10.41 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                                              end
                                                             end
                                                           end
                                                         end
@@ -926,8 +938,10 @@ element group
                                                 end
                                               end
                                               element group
-                                                matrix 1,0,0,1,529,956
-                                                  text 0,3 61x14.28 "نجح 2 من 2" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                                element group
+                                                  matrix 1,0,0,1,529,956
+                                                    text 0,3 61x14.28 "نجح 2 من 2" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                                  end
                                                 end
                                               end
                                               element group
@@ -975,8 +989,10 @@ element group
                                       end
                                     end
                                     element group
-                                      matrix 1,0,0,1,573,990
-                                        text 0,3 18x14.28 "2 ث" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                      element group
+                                        matrix 1,0,0,1,573,990
+                                          text 0,3 18x14.28 "2 ث" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                        end
                                       end
                                     end
                                     element group
@@ -1208,8 +1224,10 @@ element group
                                             end
                                           end
                                           element group
-                                            matrix 1,0,0,1,167,46
-                                              text 0,3 67.16x14.28 "أ\u{64f}نجز 5 من 5" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                            element group
+                                              matrix 1,0,0,1,167,46
+                                                text 0,3 67.16x14.28 "أ\u{64f}نجز 5 من 5" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 dir=rtl wrap=none lang=ar
+                                              end
                                             end
                                           end
                                           element group
@@ -1785,8 +1803,6 @@ element group
                                       end
                                       element group
                                         element status
-                                        end
-                                        element group
                                         end
                                       end
                                     end

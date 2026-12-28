@@ -82,10 +82,8 @@ element group
                             element group
                               element group
                                 element group
-                                  element group
-                                    matrix 1,0,0,1,8,2
-                                      text 0,0 66.16x14.28 "Monospace" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,8,2
+                                    text 0,0 66.16x14.28 "Monospace" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                                   end
                                 end
                               end

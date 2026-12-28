@@ -24,8 +24,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,233,4
-                              text 0,18 31x14.28 "15:40" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,233,4
+                                text 0,18 31x14.28 "15:40" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -42,8 +44,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,234,62
-                              text 0,19 30.03x14.28 "15:33" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,234,62
+                                text 0,19 30.03x14.28 "15:33" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -60,8 +64,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,234,126
-                              text 0,2 30x14.28 "15:26" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,234,126
+                                text 0,2 30x14.28 "15:26" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -80,8 +86,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,236,157
-                              text 0,18 28x14.28 "15:19" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,236,157
+                                text 0,18 28x14.28 "15:19" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -98,8 +106,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,237,221
-                              text 0,2 27.44x14.28 "15:12" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,237,221
+                                text 0,2 27.44x14.28 "15:12" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -116,8 +126,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,233,251
-                              text 0,19 31x14.28 "14:05" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,233,251
+                                text 0,19 31x14.28 "14:05" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -134,8 +146,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,234,310
-                              text 0,18 30.39x14.28 "14:58" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,234,310
+                                text 0,18 30.39x14.28 "14:58" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -152,8 +166,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,236,374
-                              text 0,1 28x14.28 "14:51" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,236,374
+                                text 0,1 28x14.28 "14:51" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -170,8 +186,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,233,404
-                              text 0,18 31.34x14.28 "14:44" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,233,404
+                                text 0,18 31.34x14.28 "14:44" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -188,8 +206,10 @@ element group
                             end
                           end
                           element group
-                            matrix 1,0,0,1,234,468
-                              text 0,2 30.05x14.28 "14:37" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                            element group
+                              matrix 1,0,0,1,234,468
+                                text 0,2 30.05x14.28 "14:37" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                              end
                             end
                           end
                         end
@@ -204,8 +224,6 @@ element group
             end
             element group
               element status
-              end
-              element group
               end
             end
           end

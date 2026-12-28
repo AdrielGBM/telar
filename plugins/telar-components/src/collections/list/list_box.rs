@@ -16,7 +16,8 @@ use telar::{
 };
 
 use crate::EmptyContent;
-use crate::collections::list::list::{ItemProps, ListTokens, heading, lead_of, row_tone, tint};
+use crate::collections::list::list::{ItemProps, ListTokens, lead_of, row_tone, tint};
+use crate::collections::list::list_heading::{ListHeadingProps, list_heading};
 use crate::collections::rows_handle::RowsHandle;
 use crate::shared::collection::{CollectionState, Ends, KeyboardOn, Mode, RowCell, RowPart};
 use crate::shared::declared_rows::{
@@ -24,7 +25,8 @@ use crate::shared::declared_rows::{
 };
 use crate::shared::hover::PointerTrail;
 use crate::shared::row_cells::{ActionColumns, CellRows, action_cells, corner_keys};
-use crate::shared::row_parts::{RowDetailProps, RowLeadingProps, row_detail, row_leading};
+use crate::shared::row_detail::{RowDetailProps, row_detail};
+use crate::shared::row_leading::{RowLeadingProps, row_leading};
 use crate::shared::rows::{
     Line, Overscan, RowKey, RowPlaces, RowState, cursor_ring, row_wash, with_empty_state,
 };
@@ -615,13 +617,8 @@ impl<K: RowKey> Options<K> {
             },
             RowKind::Heading => {
                 let size = self.state.places().size();
-                let lead = {
-                    let options = self.clone();
-                    move || options.lead(size)
-                };
-                let heading = heading(size, said(shown), lead)?;
-                let held = drawn_box(shown, vec![box_item(heading)])?;
-                Ok(box_item(held.a11y_hidden()))
+                let options = self.clone();
+                list_heading(heading_of(shown, size, move || options.lead(size)))
             }
             RowKind::Rule => {
                 let rule = drawn_box(shown, row.build()?)?;
@@ -1094,9 +1091,20 @@ pub(crate) fn drawn_box<K: RowKey>(
     Ok(Container::new(style(), held)?.styled_by(style))
 }
 
-/// What the row `shown` reads says now.
-pub(crate) fn said<K: RowKey>(shown: ReadSignal<ShownRow<K>>) -> impl Fn() -> String + 'static {
-    move || shown.with(|shown| shown.row.text.clone())
+/// The heading `shown` reads over rows of `size`, whose labels start `lead` px past a row's padding.
+pub(crate) fn heading_of<K: RowKey>(
+    shown: ReadSignal<ShownRow<K>>,
+    size: ControlSize,
+    lead: impl Fn() -> f32 + 'static,
+) -> ListHeadingProps {
+    ListHeadingProps::props()
+        .label(Reactive::of(move || {
+            shown.with(|shown| shown.row.text.clone())
+        }))
+        .size(size)
+        .lead(Reactive::of(lead))
+        .drawn(Reactive::of(move || shown.with(|shown| shown.drawn)))
+        .build()
 }
 
 #[cfg(test)]

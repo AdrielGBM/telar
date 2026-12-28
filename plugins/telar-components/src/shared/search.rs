@@ -2,16 +2,13 @@
 
 use std::ops::Range;
 use std::rc::Rc;
-use telar::{
-    Children, ConsumedKeys, ControlSize, Key, LayoutError, LayoutItem, LayoutStyle, Reactive,
-    Region, RwSignal, SizeDimension, box_item, focus::FocusId, place_item,
-};
+use telar::{ControlSize, Key, LayoutError, LayoutItem, Reactive, RwSignal, focus::FocusId};
 
 use crate::EmptyContent;
-use crate::collections::list::list;
-use crate::controls::text_input::text_input::{TextInputProps, text_input};
 use crate::shared::fuzzy::fuzzy_match;
 use crate::shared::popup;
+use crate::shared::search_field::{SearchFieldProps, search_field};
+use crate::shared::search_status::{SearchStatusProps, search_status};
 use crate::strings;
 
 /// What a list searched by typing says: its field's hint, and what stands in place of its rows while the search finds none of them.
@@ -22,7 +19,7 @@ pub(crate) struct Searching {
 }
 
 impl Searching {
-    /// What a caller gave: the field's hint, `None` taking the localized `default_placeholder`, and the empty state in place of the rows ([`no_results`]).
+    /// What a caller gave: the field's hint, `None` taking the localized `default_placeholder`, and the empty state in place of the rows.
     pub(crate) fn new(
         placeholder: Option<Reactive<String>>,
         empty: EmptyContent,
@@ -51,22 +48,6 @@ impl Searching {
             (false, false) => Ok(None),
         }
     }
-}
-
-/// What stands in place of the rows of a search of `size` that finds none of them: the empty state `empty` holds, else one titled by the localized `telar_components.no_results` message, its title heard as a status as it appears.
-pub(crate) fn no_results(
-    empty: &EmptyContent,
-    size: ControlSize,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    empty.build(
-        || {
-            crate::EmptyStateProps::props()
-                .title(Reactive::of(|| strings::text(strings::NO_RESULTS)))
-                .size(size)
-                .build()
-        },
-        |props| props.announced = true,
-    )
 }
 
 /// What a host searched by typing hands the field over its rows.
@@ -104,31 +85,21 @@ pub(crate) fn head(
         row_height,
         loading,
     } = searched;
-    let pointing = {
-        let matches = Rc::clone(&matches);
-        Reactive::of(move || matches().then(|| pointed()).flatten())
-    };
-    let controls = {
-        let matches = Rc::clone(&matches);
-        Reactive::of(move || matches().then(|| controlled.get()).flatten())
-    };
-    let input = text_input(
-        TextInputProps::props()
-            .value(query)
-            .label(searching.placeholder)
-            .label_hidden(true)
-            .placeholder(searching.placeholder)
+    let input = search_field(
+        SearchFieldProps::props()
             .size(size)
-            .on_key(move |key, _| keys(&key))
-            .consumes_keys(ConsumedKeys::TAB)
-            .active_descendant(pointing)
-            .controls(controls)
+            .query(query)
+            .searching(searching.clone())
+            .matches({
+                let matches = Rc::clone(&matches);
+                Reactive::of(move || matches())
+            })
+            .pointed(Reactive::of(move || pointed()))
+            .list(controlled)
+            .keys(keys)
             .track_focus_id(field)
             .build(),
     )?;
-    place_item(input.layout_node(), |style| {
-        style.width(SizeDimension::Percent(1.0))
-    })?;
     let says = {
         let (matches, loading) = (Rc::clone(&matches), loading);
         Rc::new(move || loading.get() || !matches())
@@ -150,7 +121,7 @@ pub(crate) fn head(
     })
 }
 
-/// What a list searched by what is typed into the control it drops from stands beside: no field of its own, and under its rows the status of the search, the empty state `empty` holds ([`no_results`]) while it finds none of them and the localized `telar_components.loading` beside a spinner while `searched` says more are on their way, its rows still shown. `searched` describes the rows and their query as [`head`] takes them.
+/// What a list searched by what is typed into the control it drops from stands beside: no field of its own, and under its rows the status of the search, the empty state `empty` holds while it finds none of them and the localized `telar_components.loading` beside a spinner while `searched` says more are on their way, its rows still shown. `searched` describes the rows and their query as [`head`] takes them.
 pub(crate) fn typed(
     searched: Searched,
     empty: EmptyContent,
@@ -200,14 +171,7 @@ fn beside_rows(
     })
 }
 
-/// What a search says beside its rows.
-#[derive(Clone, Copy, PartialEq)]
-enum Said {
-    Loading,
-    NothingFound,
-}
-
-/// The status said beside rows searched by typing: that more are on their way while `loading` reads true, a row as tall as theirs lined up with their labels, else, while `matches` finds none, what `empty` shows ([`no_results`]), if it is there, else nothing.
+/// The status said beside rows searched by typing, as [`search_status`] draws it.
 fn status(
     size: ControlSize,
     empty: Option<EmptyContent>,
@@ -216,37 +180,16 @@ fn status(
     lead: Rc<dyn Fn() -> f32>,
     row_height: f32,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let says_empty = empty.is_some();
-    let said = move || match (loading.get(), says_empty && !matches()) {
-        (true, _) => Some(Said::Loading),
-        (false, true) => Some(Said::NothingFound),
-        (false, false) => None,
-    };
-    let shown = Region::when(LayoutStyle::column(), said, move |said| match said {
-        Said::Loading => {
-            let marker = Children::one(move || {
-                let spinner = crate::spinner(
-                    crate::SpinnerProps::props()
-                        .label(Reactive::of(|| strings::text(strings::LOADING)))
-                        .label_hidden(true)
-                        .size(size)
-                        .build(),
-                )?;
-                let shown = telar::Container::new(LayoutStyle::row(), vec![spinner])?;
-                Ok(box_item(telar::Accessible::a11y_hidden(shown)))
-            });
-            let label = Reactive::of(|| strings::text(strings::LOADING));
-            let status = list::status_row(size, label, marker, Rc::clone(&lead), row_height)?;
-            Ok(box_item(status))
-        }
-        Said::NothingFound => no_results(
-            empty
-                .as_ref()
-                .expect("only a list that says when nothing matches says it"),
-            size,
-        ),
-    })?;
-    Ok(box_item(shown))
+    search_status(
+        SearchStatusProps::props()
+            .size(size)
+            .maybe_empty(empty)
+            .loading(loading)
+            .matches(Reactive::of(move || matches()))
+            .lead(Reactive::of(move || lead()))
+            .row_height(row_height)
+            .build(),
+    )
 }
 
 /// The ranges of a row's label a query matched, `None` while the query finds the row nowhere.

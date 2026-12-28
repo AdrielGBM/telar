@@ -19,9 +19,10 @@ use telar::{
 };
 
 use crate::collections::list::list::{
-    DETAIL_RATIO, ItemProps, ItemToggle, ListTokens, heading, lead_of, tint, tinted,
+    DETAIL_RATIO, ItemProps, ItemToggle, ListTokens, lead_of, tint, tinted,
 };
-use crate::collections::list::list_box::{drawn_box, marked, place, said};
+use crate::collections::list::list_box::{drawn_box, heading_of, marked, place};
+use crate::collections::list::list_heading::list_heading;
 use crate::controls::switch::switch_track::{SwitchSize, SwitchTrackProps, switch_track};
 use crate::overlays::menu::menu::MenuTokens;
 use crate::shared::collection::{CollectionState, Ends, Mode};
@@ -679,13 +680,8 @@ impl<K: RowKey> Menu<K> {
             RowKind::Item | RowKind::Branch => self.command(panel, &row, shown),
             RowKind::Heading => {
                 let size = row.item().map_or(panel.size, |item| item.size);
-                let lead = {
-                    let panel = panel.clone();
-                    move || panel.lead(size)
-                };
-                let heading = heading(size, said(shown), lead)?;
-                let held = drawn_box(shown, vec![box_item(heading)])?;
-                Ok(box_item(held.a11y_hidden()))
+                let panel = panel.clone();
+                list_heading(heading_of(shown, size, move || panel.lead(size)))
             }
             RowKind::Rule => Ok(box_item(drawn_box(shown, row.build()?)?)),
         }
