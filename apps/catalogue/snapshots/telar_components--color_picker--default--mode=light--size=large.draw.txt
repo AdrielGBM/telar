@@ -221,15 +221,15 @@ element group
                       end
                     end
                     element group
-                      element group
-                      end
                     end
                   end
                   element group
-                    element drawing
-                      matrix 1,0,0,1,292,403
-                        matrix 1,0,0,1,0,0
-                          path M5,7 L10,12 L15,7 stroke=2 stroke-color=#171a2eb3 cap=round join=round
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,292,403
+                          matrix 1,0,0,1,0,0
+                            path M5,7 L10,12 L15,7 stroke=2 stroke-color=#171a2eb3 cap=round join=round
+                          end
                         end
                       end
                     end

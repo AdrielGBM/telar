@@ -59,59 +59,63 @@ element group
                         matrix 1,0,0,1,4,44
                           element group
                             element group
-                            end
-                            element group
-                            end
-                            element group
-                            end
-                            element menuitem
                               element group
                               end
                               element group
                               end
                               element group
-                                matrix 1,0,0,1,8,0
-                                  text 0,10 151.17x16.8 "Drafts" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
+                              end
+                              element menuitem
+                                element group
                                 end
-                              end
-                              element drawing
-                                matrix 1,0,0,1,167,10
-                                  matrix 1,0,0,1,0,0
-                                    path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#616680ff cap=round join=round
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,0
+                                    text 0,10 151.17x16.8 "Drafts" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
+                                  end
+                                end
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,167,10
+                                      matrix 1,0,0,1,0,0
+                                        path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#616680ff cap=round join=round
+                                      end
+                                    end
                                   end
                                 end
                               end
-                            end
-                            element menuitem
-                              rect 0,36 191x36 fill=#0000000a radius=6
-                              element group
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,8,36
-                                  text 0,10 44.19x15.12 "Drafts ›" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                              element menuitem
+                                rect 0,36 191x36 fill=#0000000a radius=6
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,36
+                                    text 0,10 44.19x15.12 "Drafts ›" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,60,36
+                                    text 0,10 123x16.8 "Draft landing page" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
+                                  end
                                 end
                               end
-                              element group
-                                matrix 1,0,0,1,60,36
-                                  text 0,10 123x16.8 "Draft landing page" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
+                              element menuitem
+                                element group
                                 end
-                              end
-                            end
-                            element menuitem
-                              element group
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,8,72
-                                  text 0,10 44.19x15.12 "Drafts ›" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                element group
                                 end
-                              end
-                              element group
-                                matrix 1,0,0,1,60,72
-                                  text 0,10 123x16.8 "Draft pricing table" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
+                                element group
+                                  matrix 1,0,0,1,8,72
+                                    text 0,10 44.19x15.12 "Drafts ›" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,60,72
+                                    text 0,10 123x16.8 "Draft pricing table" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en span=0..5[weight=600 color=#4261edff]
+                                  end
                                 end
                               end
                             end
@@ -134,8 +138,6 @@ element group
       end
     end
     element group
-      element group
-      end
     end
   end
 end

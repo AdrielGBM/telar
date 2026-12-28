@@ -1,14 +1,10 @@
-//! A list searched by typing: the field its rows are found with, or the control they are typed into, the status said beside them, and what a query makes of a row. Shared by a `menu`, a `select`, a `combobox` and the `command_menu`, whose rows their host shows by what was typed.
+//! A list searched by typing: what its field and its empty state say, and what a query makes of a row. Shared by a `menu`, a `select`, a `combobox` and the `command_menu`, whose rows their host shows by what was typed.
 
 use std::ops::Range;
-use std::rc::Rc;
-use telar::{ControlSize, Key, LayoutError, LayoutItem, Reactive, RwSignal, focus::FocusId};
+use telar::{LayoutError, Reactive};
 
 use crate::EmptyContent;
 use crate::shared::fuzzy::fuzzy_match;
-use crate::shared::popup;
-use crate::shared::search_field::{SearchFieldProps, search_field};
-use crate::shared::search_status::{SearchStatusProps, search_status};
 use crate::strings;
 
 /// What a list searched by typing says: its field's hint, and what stands in place of its rows while the search finds none of them.
@@ -48,148 +44,6 @@ impl Searching {
             (false, false) => Ok(None),
         }
     }
-}
-
-/// What a host searched by typing hands the field over its rows.
-pub(crate) struct Searched {
-    /// What is typed: the host's query.
-    pub(crate) query: RwSignal<String>,
-    /// Whether the query finds any row, read as it changes.
-    pub(crate) matches: Rc<dyn Fn() -> bool>,
-    /// The control of the row the cursor rests on, while it is built: what the field points a reader at.
-    pub(crate) pointed: Rc<dyn Fn() -> Option<FocusId>>,
-    /// How far past a row's padding the rows' labels start, which what is said in their place lines up with.
-    pub(crate) lead: Rc<dyn Fn() -> f32>,
-    /// How tall a row stands, which what is said in their place stands as.
-    pub(crate) row_height: f32,
-    /// Whether more rows are on their way, fetched for the query: said under the rows while it reads true, in place of saying none matches.
-    pub(crate) loading: Reactive<bool>,
-}
-
-/// The field over the rows `searched` describes, and the status said under them while more are on their way or in their place while its query finds none, set apart from the rows by the gap a control keeps from what it heads.
-///
-/// The field holds what is typed as the host's query and answers `keys` before it acts on them itself, so the arrows, Enter and Escape do in it what they do to the list. It points a reader at the row the cursor is on, and names the list `controlled` as the one it controls, only while there is a list to name: while nothing matches there is none. `field` receives its id in the order Tab walks.
-pub(crate) fn head(
-    searched: Searched,
-    searching: &Searching,
-    size: ControlSize,
-    keys: Rc<dyn Fn(&Key) -> bool>,
-    controlled: RwSignal<Option<FocusId>>,
-    field: RwSignal<Option<FocusId>>,
-) -> Result<popup::Search, LayoutError> {
-    let Searched {
-        query,
-        matches,
-        pointed,
-        lead,
-        row_height,
-        loading,
-    } = searched;
-    let input = search_field(
-        SearchFieldProps::props()
-            .size(size)
-            .query(query)
-            .searching(searching.clone())
-            .matches({
-                let matches = Rc::clone(&matches);
-                Reactive::of(move || matches())
-            })
-            .pointed(Reactive::of(move || pointed()))
-            .list(controlled)
-            .keys(keys)
-            .track_focus_id(field)
-            .build(),
-    )?;
-    let says = {
-        let (matches, loading) = (Rc::clone(&matches), loading);
-        Rc::new(move || loading.get() || !matches())
-    };
-    let status = status(
-        size,
-        Some(searching.empty.clone()),
-        loading,
-        Rc::clone(&matches),
-        lead,
-        row_height,
-    )?;
-    Ok(popup::Search {
-        field: Some(input),
-        status,
-        says,
-        matches,
-        gap: crate::shared::gap_md(size),
-    })
-}
-
-/// What a list searched by what is typed into the control it drops from stands beside: no field of its own, and under its rows the status of the search, the empty state `empty` holds while it finds none of them and the localized `telar_components.loading` beside a spinner while `searched` says more are on their way, its rows still shown. `searched` describes the rows and their query as [`head`] takes them.
-pub(crate) fn typed(
-    searched: Searched,
-    empty: EmptyContent,
-    size: ControlSize,
-) -> Result<popup::Search, LayoutError> {
-    let Searched {
-        matches,
-        lead,
-        row_height,
-        loading,
-        ..
-    } = searched;
-    beside_rows(size, Some(empty), loading, matches, lead, row_height)
-}
-
-/// What a list walked from its trigger alone, searched by nothing, stands beside: under its rows the localized `telar_components.loading` beside a spinner while `loading` reads true, its rows still shown, and nothing else. `matches` says whether it has any row, `lead` and `row_height` how its rows stand, as [`Searched`] says them.
-pub(crate) fn loading(
-    loading: Reactive<bool>,
-    matches: Rc<dyn Fn() -> bool>,
-    lead: Rc<dyn Fn() -> f32>,
-    row_height: f32,
-    size: ControlSize,
-) -> Result<popup::Search, LayoutError> {
-    beside_rows(size, None, loading, matches, lead, row_height)
-}
-
-/// The status said under a list's rows with no field over them, set apart by the gap between a control's parts: that more are on their way while `loading` reads true, else `empty`, if there is one, while `matches` finds none.
-fn beside_rows(
-    size: ControlSize,
-    empty: Option<EmptyContent>,
-    loading: Reactive<bool>,
-    matches: Rc<dyn Fn() -> bool>,
-    lead: Rc<dyn Fn() -> f32>,
-    row_height: f32,
-) -> Result<popup::Search, LayoutError> {
-    let says = {
-        let (matches, loading, empty) = (Rc::clone(&matches), loading, empty.is_some());
-        Rc::new(move || loading.get() || (empty && !matches()))
-    };
-    let status = status(size, empty, loading, Rc::clone(&matches), lead, row_height)?;
-    Ok(popup::Search {
-        field: None,
-        status,
-        says,
-        matches,
-        gap: crate::shared::gap_xs(size),
-    })
-}
-
-/// The status said beside rows searched by typing, as [`search_status`] draws it.
-fn status(
-    size: ControlSize,
-    empty: Option<EmptyContent>,
-    loading: Reactive<bool>,
-    matches: Rc<dyn Fn() -> bool>,
-    lead: Rc<dyn Fn() -> f32>,
-    row_height: f32,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    search_status(
-        SearchStatusProps::props()
-            .size(size)
-            .maybe_empty(empty)
-            .loading(loading)
-            .matches(Reactive::of(move || matches()))
-            .lead(Reactive::of(move || lead()))
-            .row_height(row_height)
-            .build(),
-    )
 }
 
 /// The ranges of a row's label a query matched, `None` while the query finds the row nowhere.

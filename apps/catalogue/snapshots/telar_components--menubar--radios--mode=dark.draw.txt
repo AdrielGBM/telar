@@ -54,52 +54,54 @@ element group
                       clip 4,4 174x126
                         matrix 1,0,0,1,4,4
                           element group
-                            element namedgroup
-                              element group
+                            element group
+                              element namedgroup
                                 element group
                                   element group
-                                    matrix 1,0,0,1,32,2
-                                      text 0,0 59.36x14.28 "Ruler units" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
-                                    end
-                                  end
-                                end
-                                element menuitemradio
-                                  element group
-                                  end
-                                  element group
-                                  end
-                                  element group
-                                    matrix 1,0,0,1,32,18
-                                      text 0,10 134x16.8 "Pixels" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
-                                  end
-                                end
-                                element menuitemradio
-                                  element group
-                                    element drawing
-                                      matrix 1,0,0,1,8,64
-                                        matrix 1,0,0,1,0,0
-                                          path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#ebedf5ff cap=round join=round
-                                        end
+                                    element group
+                                      matrix 1,0,0,1,32,2
+                                        text 0,0 59.36x14.28 "Ruler units" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
                                       end
                                     end
                                   end
-                                  element group
-                                  end
-                                  element group
-                                    matrix 1,0,0,1,32,54
-                                      text 0,10 134x16.8 "Points" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  element menuitemradio
+                                    element group
+                                    end
+                                    element group
+                                    end
+                                    element group
+                                      matrix 1,0,0,1,32,18
+                                        text 0,10 134x16.8 "Pixels" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                      end
                                     end
                                   end
-                                end
-                                element menuitemradio
-                                  element group
+                                  element menuitemradio
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,64
+                                          matrix 1,0,0,1,0,0
+                                            path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                    element group
+                                    end
+                                    element group
+                                      matrix 1,0,0,1,32,54
+                                        text 0,10 134x16.8 "Points" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                      end
+                                    end
                                   end
-                                  element group
-                                  end
-                                  element group
-                                    matrix 1,0,0,1,32,90
-                                      text 0,10 134x16.8 "Inches" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  element menuitemradio
+                                    element group
+                                    end
+                                    element group
+                                    end
+                                    element group
+                                      matrix 1,0,0,1,32,90
+                                        text 0,10 134x16.8 "Inches" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                      end
                                     end
                                   end
                                 end
@@ -122,8 +124,6 @@ element group
       end
     end
     element group
-      element group
-      end
     end
   end
 end

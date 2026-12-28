@@ -5,14 +5,15 @@ use std::time::Duration;
 
 use crate::EmptyContent;
 use crate::overlays::menu::bar::{BarMenu, MenubarContext};
-use crate::overlays::menu::menu_panel::{self, Config, Spec};
+use crate::overlays::menu::menu_layer::{MenuLayerProps, menu_layer};
+use crate::overlays::menu::menu_panel::{Config, Placed, Spec, Spread, Stands, TabKey};
 use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::dropdown;
 use crate::shared::hover::{HoverIntent, HoverTokens};
 use crate::shared::openings::Openings;
-use crate::shared::popup;
+use crate::shared::popup::PanelWidth;
 use crate::shared::rows::RowKey;
 use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
@@ -244,90 +245,61 @@ if let Some((bar, _, _)) = &in_bar {
     });
 }
 let spread = match in_bar.is_some() {
-    true => menu_panel::Spread::Panels,
-    false => menu_panel::Spread::Surface,
+    true => Spread::Panels,
+    false => Spread::Surface,
 };
-let panel = {
-    let (rows, on_activate, style, close) = (
-        props.children.clone(),
-        props.on_activate.clone(),
-        props.style.clone(),
-        close.clone(),
-    );
-    Children::one(move || {
-        openings.begin();
-        let trigger = anchor
-            .peek()
-            .expect("a menu opens once its trigger is built");
-        let laid = layout_signal(trigger).expect("a trigger is a laid-out node");
-        let config = Rc::new(Config {
-            width: None,
-            within: None,
-            style: style.clone(),
-            tone: tone.clone(),
-            close: close.clone(),
-            across: across.clone(),
-            tab: menu_panel::TabKey::MovesOn,
-        });
+let config = Rc::new(Config {
+    width: None,
+    within: None,
+    style: props.style,
+    tone,
+    close,
+    across,
+    tab: TabKey::MovesOn,
+    stands: Stands::OverPage,
+});
+let spec = {
+    let (rows, on_activate) = (props.children.clone(), props.on_activate.clone());
+    move || Spec {
+        rows: rows.clone(),
+        size,
+        on_activate: on_activate.clone(),
+        seed: seed.take(),
+        search: search.clone(),
+        list: open_list,
+        body,
+    }
+};
+let opened_from = move || {
+    anchor
+        .peek()
+        .expect("a menu opens once its trigger is built")
+};
+let beside = move || -> Placed {
+    let trigger = opened_from();
+    let offset = memo(move || MenuTokens::current().offset(size));
+    Rc::new(move || Anchored::new(trigger, side).align(align).gap(offset.get()))
+};
+let as_wide = move || {
+    let trigger = opened_from();
+    let laid = layout_signal(trigger).expect("a trigger is a laid-out node");
+    untrack(|| {
         let least = MenuTokens::current().width(size);
-        let offset = memo(move || MenuTokens::current().offset(size));
-        let (rows, on_activate, seed, search) = (
-            rows.clone(),
-            on_activate.clone(),
-            Rc::clone(&seed),
-            search.clone(),
-        );
-        let build = move || {
-            let built = menu_panel::panel(
-                Spec {
-                    rows,
-                    size,
-                    on_activate,
-                    place: popup::Place::Opened {
-                        anchored: Rc::new(move || {
-                            Anchored::new(trigger, side).align(align).gap(offset.get())
-                        }),
-                        width: popup::Width::AtLeast(dropdown::panel_width(
-                            least, trigger, &laid,
-                        )),
-                        dismiss: config.close.clone(),
-                    },
-                    seed: seed.take(),
-                    search,
-                },
-                config,
-            )?;
-            open_list.set(Some(built.list));
-            body.set(Some(built.body));
-            Ok(built)
-        };
-        let content = menu_panel::content(build, spread)?;
-        panels.set(Some(content.layout_node()));
-        Ok(content)
+        PanelWidth::AtLeast(dropdown::panel_width(least, trigger, &laid))
     })
 };
-effect(move || {
-    if !open.get() {
-        if open_list.peek().is_some() {
-            open_list.set(None);
-        }
-        if body.peek().is_some() {
-            body.set(None);
-        }
-        if panels.peek().is_some() {
-            panels.set(None);
-        }
-    }
-});
 
 [view]
 col
     col track_node_id:anchor on_hover:hovered on_pointer_move:moved
         children trigger member_of:opener
-    if $open
+    if openings.opened()
         if in_bar.is_some()
             overlay disclosed on_dismiss:(on_dismiss.clone()) owned_by:anchor
-                children panel
+                view panels
         else
             overlay on_dismiss:(on_dismiss.clone()) press_away:dismisses_on_press owned_by:anchor
-                children panel
+                view panels
+
+[view "panels"]
+menu_layer spec:(spec()) config:(Rc::clone(&config)) anchored:(beside()) wide:(as_wide()) spread:spread track_panels:panels

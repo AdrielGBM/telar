@@ -1,16 +1,20 @@
 [logic]
 use std::rc::Rc;
-use telar::{AlignItems, Clip, ClippedItem, StyledContainer, TextWrap, untrack};
+use telar::focus::{self, FocusId};
+use telar::{HasPopup, Key, NodeId, untrack};
 
 use crate::EmptyContent;
+use crate::collections::list::list_box::Picking;
 use crate::forms::field::context::MissingValue;
-use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{RowCollection, RowId, Rows};
-use crate::shared::dropdown::{self, ListBox, Opening};
+use crate::shared::dropdown::{self, Dropped, Dropping, Opener, SearchedBy};
+use crate::shared::dropped_list::{DroppedListProps, dropped_list};
 use crate::shared::field_member::FieldMember;
 use crate::shared::rows::RowKey;
 use crate::shared::search::Searching;
+use crate::shared::selection::{Gesture, Selection};
+use crate::shared::{self, Mark, MarkProps, mark};
 use crate::strings;
 use crate::{InputFrameProps, LabelPlacement, input_frame};
 
@@ -115,6 +119,7 @@ let placeholder = props.placeholder;
 let tone = props.tone;
 let disabled = props.disabled;
 let leading = FieldMember::slot(&props.leading);
+let leads = leading.is_handed();
 let trailing = FieldMember::slot(&props.trailing);
 let loading = props.loading;
 let on_change = props.on_change;
@@ -160,28 +165,6 @@ let shown = {
     let held = held.clone();
     move || held().unwrap_or_else(|| placeholder.get())
 };
-let is_held = held.clone();
-let shown_text = Text::declaring(
-    shown,
-    LayoutStyle::new().min_width(0.0),
-    // `NoWrap`: the choice is one line, cut at the frame's edge rather than broken to make room.
-    move |text| {
-        match is_held().is_some() {
-            true => shared::control_text(size, text, 1.0),
-            false => shared::quiet(size, text, 1.0),
-        }
-        .with_text_wrap(TextWrap::NoWrap)
-    },
-)?;
-let shown_text = ClippedItem::new(box_item(shown_text), Clip::x());
-let trigger_box = move || {
-    LayoutStyle::row()
-        .align(AlignItems::CENTER)
-        .min_height(shared::control_height(size))
-        .grow(1.0)
-        .min_width(0.0)
-};
-
 let unavailable = member.disabled(disabled.clone());
 let invalid = member.invalid();
 let described = member.description();
@@ -190,41 +173,50 @@ let name = {
     let label = label.clone();
     move || label.get()
 };
+let is_held = held.clone();
 let said = move || held().map(|label| telar::Value::Text(label.into()));
 
-let trigger = StyledContainer::new(
-    trigger_box(),
-    |_r| RectStyle::default(),
-    children![shown_text],
-)?
-.styled_by(trigger_box);
-let Opening {
-    trigger,
-    holder,
-    anchor,
-} = dropdown::list_box(
-    ListBox {
-        size,
-        rows,
-        tone,
-        value,
-        on_change,
-        width: SelectTokens::current_width,
-        offset: SelectTokens::current_offset,
-        search,
-        loading,
+let dropped = Dropped::shut();
+let opener = Opener::new(dropped);
+let landing = Rc::clone(&opener.landing);
+let picked = Handler::from(move |key: T| {
+    if let Some(on_change) = &on_change {
+        on_change.run(key);
+    }
+    dropped.open.set(false);
+});
+let keys = {
+    let opener = opener.clone();
+    move |key: &Key| opener.on_key(key)
+};
+let dropping = Dropping {
+    size,
+    rows,
+    tone,
+    selection: Selection::One(value),
+    picking: Picking {
+        picked,
+        gesture: Gesture::Only,
+        create: None,
     },
-    trigger,
-)?;
-let trigger = telar::Accessible::a11y_label(trigger.ringed_by_frame(|| true), name)
-    .disabled(unavailable.clone())
-    .described_by(move || note.get())
-    .valued(said)
-    .described(described)
-    .invalid(invalid.clone())
-    .required(required.clone());
-let focus = signal(trigger.focus_id());
-let control = Rc::new(std::cell::Cell::new(Some((trigger, holder))));
+    width: SelectTokens::current_width,
+    offset: SelectTokens::current_offset,
+    searched: match search {
+        Some(searching) => SearchedBy::Field {
+            searching,
+            keys: Rc::new(keys.clone()),
+        },
+        None => SearchedBy::Nothing,
+    },
+    loading,
+};
+let focus: RwSignal<Option<FocusId>> = signal(None);
+effect(move || {
+    if let Some(control) = focus.get() {
+        focus::set_pressed_as_it_goes_down(control);
+    }
+});
+let frame: RwSignal<Option<NodeId>> = signal(None);
 
 member.prefers_width(move || SelectTokens::current_width(size));
 let has_caption = !label_hidden;
@@ -237,32 +229,20 @@ let caption_width = (!member.in_field() && has_caption).then(preferred);
 let frame_width = (!member.in_field() && !has_caption).then(preferred);
 let caption_mark = member.caption_mark();
 
-let frame = telar::Children::one(move || {
-    let (trigger, holder) = control.take().expect("a select's frame is built once");
-    let held = box_item(telar::Container::new(
-        LayoutStyle::column().grow(1.0).min_width(0.0),
-        children![trigger, holder],
-    )?);
-    let frame = input_frame(
-        InputFrameProps::props()
-            .size(size)
-            .focus(focus)
-            .disabled(Reactive::of(unavailable.clone()))
-            .invalid(Reactive::of(invalid.clone()))
-            .maybe_preferred_width(frame_width.clone())
-            .maybe_style(style.clone())
-            .children(telar::Children::one({
-                let held = std::cell::Cell::new(Some(held));
-                move || Ok(held.take().expect("a select's control is placed once"))
-            }))
-            .leading(leading.clone())
-            .trailing(dropdown::before_chevron(size, trailing.clone()))
-            .build(),
-    )?;
-    anchor.set(frame.layout_node());
-    Ok(frame)
-});
-
 [view]
 captioned size:size label:caption placement:label_placement note:label_note track_note_id:note required:caption_mark preferred_width:caption_width
-    children frame
+    input_frame size:size focus:focus disabled:(unavailable()) invalid:(invalid()) preferred_width:frame_width style:style track_node_id:frame
+        children leading slot:"leading" handed:leads
+        col grow:1 min_width:0
+            row role:combobox a11y_label:(name()) has_popup:(HasPopup::ListBox) expanded:(dropped.shows_list())
+                    controls:(dropped.controlled()) active_descendant:(opener.pointed())
+                    disabled:(unavailable()) described_by:(note.get()) valued:(said()) described:(described()) invalid:(invalid()) required:(required())
+                    on_press:(|_| opener.toggle()) on_key:(|key: &Key| opener.on_key(key)) consumes_keys:(opener.keys()) ringed_by_frame:true track_focus_id:focus
+                    align:center min_height:(shared::control_height(size)) grow:1 min_width:0
+                    color:(if is_held().is_some() { $text.ink } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) })
+                // The choice is one line, cut at the frame's edge rather than broken to make room.
+                text "{shown()}" min_width:0 clip:(Clip::x()) text_wrap:nowrap font_size:(size.text_scale())em
+            dropped_list dropping:dropping dropped:dropped landing:landing modal:true control:focus frame:frame
+        children trailing slot:"trailing"
+        row slot:"trailing" color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
+            mark name:Mark::ChevronDown size:size

@@ -2,11 +2,12 @@
 use std::rc::Rc;
 
 use crate::overlays::menu::menu::MenuTokens;
-use crate::overlays::menu::menu_panel::{self, Config, Spec};
+use crate::overlays::menu::menu_layer::{MenuLayerProps, menu_layer};
+use crate::overlays::menu::menu_panel::{Config, Placed, Spec, Stands, TabKey};
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::openings::Openings;
-use crate::shared::popup;
+use crate::shared::popup::PanelWidth;
 use crate::shared::rows::RowKey;
 use telar::{
     Align, Anchored, ChordModifiers, CloseRequest, ConsumedKeys, ControlSize, Handler, Key,
@@ -163,67 +164,58 @@ let asks_from_keyboard = {
         wanted
     }
 };
-let panel = {
-    let (rows, on_activate, style, close) = (
-        props.children.clone(),
-        props.on_activate.clone(),
-        props.style.clone(),
-        close.clone(),
-    );
-    let (width, within) = (props.panel_width, props.within.clone());
-    Children::one(move || {
-        let Some(place) = asked.peek() else {
-            return Ok(telar::box_item(telar::Container::column(Vec::new())?));
+let (width, within) = (props.panel_width, props.within);
+let config = Rc::new(Config {
+    width,
+    within: within.clone(),
+    style: props.style,
+    tone: Reactive::default_to(|| Tone::Ink),
+    close,
+    across: None,
+    tab: TabKey::MovesOn,
+    stands: Stands::OverPage,
+});
+let opened_at = move || {
+    asked
+        .peek()
+        .expect("a context menu opens where it is asked for")
+};
+let spec = {
+    let (rows, on_activate) = (props.children.clone(), props.on_activate.clone());
+    move || Spec {
+        rows: rows.clone(),
+        size,
+        on_activate: on_activate.clone(),
+        seed: matches!(opened_at(), MenuPlace::FromKeyboard(_)),
+        search: None,
+        list: signal(None),
+        body: signal(None),
+    }
+};
+let beside = move || -> Placed {
+    let (place, within) = (opened_at(), within.clone());
+    let offset = memo(move || MenuTokens::current().offset(size));
+    Rc::new(move || {
+        let placed = match place {
+            MenuPlace::At(point) => {
+                Anchored::new(Rect::new(point.0, point.1, 0.0, 0.0), side).align(align)
+            }
+            MenuPlace::FromKeyboard(control) => {
+                Anchored::new(control, side).align(align).gap(offset.get())
+            }
         };
-        openings.begin();
-        let config = Rc::new(Config {
-            width,
-            within: within.clone(),
-            style: style.clone(),
-            tone: Reactive::default_to(|| Tone::Ink),
-            close: close.clone(),
-            across: None,
-            tab: menu_panel::TabKey::MovesOn,
-        });
-        let offset = memo(move || MenuTokens::current().offset(size));
-        let kept_in = within.clone();
-        let anchored: menu_panel::Placed = Rc::new(move || {
-            let placed = match place {
-                MenuPlace::At(point) => {
-                    Anchored::new(Rect::new(point.0, point.1, 0.0, 0.0), side).align(align)
-                }
-                MenuPlace::FromKeyboard(control) => {
-                    Anchored::new(control, side).align(align).gap(offset.get())
-                }
-            };
-            placed.within(kept_in.as_ref().and_then(Reactive::get))
-        });
-        let (rows, on_activate) = (rows.clone(), on_activate.clone());
-        let build = move || {
-            menu_panel::panel(
-                Spec {
-                    rows,
-                    size,
-                    on_activate,
-                    place: popup::Place::Opened {
-                        anchored,
-                        width: popup::Width::AtLeast(config.panel_width(size)),
-                        dismiss: config.close.clone(),
-                    },
-                    seed: matches!(place, MenuPlace::FromKeyboard(_)),
-                    search: None,
-                },
-                config,
-            )
-        };
-        menu_panel::content(build, menu_panel::Spread::Surface)
+        placed.within(within.as_ref().and_then(Reactive::get))
     })
+};
+let as_wide = {
+    let config = Rc::clone(&config);
+    move || PanelWidth::AtLeast(untrack(|| config.panel_width(size)))
 };
 
 [view]
 col
     col track_node_id:area grow:1 min_width:0 min_height:0 on_context_menu:asks_at on_any_key:(move |key: &Key| asks_from_keyboard(key)) shortcut_keys:(keyboard_keys())
         children props.target member_of:context
-    if $asked.is_some()
+    if openings.opened()
         overlay on_dismiss:on_dismiss press_away:dismisses_on_press owned_by:area
-            children panel
+            menu_layer spec:(spec()) config:(Rc::clone(&config)) anchored:(beside()) wide:(as_wide())

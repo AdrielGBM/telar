@@ -277,6 +277,7 @@ pub(crate) enum Host<K: 'static> {
 }
 
 /// What picking an option of a list dropped from a control does.
+#[derive(Clone)]
 pub(crate) struct Picking<K: 'static> {
     /// Runs with the key of the option picked, once it is chosen.
     pub(crate) picked: Handler<fn(K)>,
@@ -284,6 +285,27 @@ pub(crate) struct Picking<K: 'static> {
     pub(crate) gesture: Gesture,
     /// For a host searched by what is typed into its control that creates options of it: runs with that text when the row offered for it is picked, a row shown after the options while the text names none of them. `None` offers no such row.
     pub(crate) create: Option<Handler<fn(String)>>,
+}
+
+/// What [`option_rows`] draws.
+#[derive(Props)]
+pub(crate) struct OptionRowsProps<K: RowKey> {
+    /// The rows, over the state that walks them.
+    pub options: Rc<Options<K>>,
+    /// Runs once the rows are there to go to, before any is laid out.
+    #[props(some, default)]
+    pub on_built: Option<Handler>,
+}
+
+/// The rows of a dropped list, windowed in the scroll they are built in. Built in Rust, since no loop of a view holds its rows in groups.
+pub(crate) fn option_rows<K: RowKey>(
+    props: OptionRowsProps<K>,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let rows = props.options.rows()?;
+    if let Some(on_built) = props.on_built {
+        on_built.run();
+    }
+    Ok(box_item(rows))
 }
 
 /// The rows of a list box shown as options, over the state that walks them: a [`list`]'s, and the list a select opens.

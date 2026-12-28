@@ -1,10 +1,7 @@
 [logic]
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use telar::{
-    ConsumedKeys, FocusId, Input, Key, Lines, ModifiersState, NamedKey, TextLength, TextStyle,
-    Variant, untrack,
-};
+use telar::{ConsumedKeys, FocusId, Key, ModifiersState, NamedKey, NodeId, Variant, untrack};
 
 use crate::EmptyContent;
 use crate::collections::list::list_box::Picking;
@@ -12,14 +9,14 @@ use crate::controls::combobox::choice_tag::{ChoiceTagProps, choice_tag};
 use crate::display::tag::tag;
 use crate::forms::field::context::MissingValue;
 use crate::layout::control_part::part_button::{PartButtonProps, part_button};
-use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{RowCollection, RowId, Rows};
-use crate::shared::dropdown::{self, Anchor, Beside, Dropped, Dropping, Landing, Layer};
+use crate::shared::dropdown::{self, Dropped, Dropping, Landing, SearchedBy};
+use crate::shared::dropped_list::{DroppedListProps, dropped_list};
 use crate::shared::field_member::FieldMember;
 use crate::shared::rows::RowKey;
-use crate::shared::search::{self, Searched};
 use crate::shared::selection::{Gesture, RowSelection, Selection};
+use crate::shared::{self, Mark, MarkProps, mark};
 use crate::strings;
 use crate::{InputFrameProps, LabelPlacement, input_frame};
 
@@ -157,7 +154,8 @@ let label_hidden = props.label_hidden;
 let placeholder = props.placeholder;
 let tone = props.tone;
 let leading = FieldMember::slot(&props.leading);
-let caller_trailing = FieldMember::slot(&props.trailing);
+let leads = leading.is_handed();
+let trailing = FieldMember::slot(&props.trailing);
 let disabled = props.disabled;
 let loading = props.loading;
 let style = props.style;
@@ -396,138 +394,35 @@ let opener = {
         }
     })
 };
-let input = Input::declaring(
-    text,
-    Lines::One,
-    LayoutStyle::new()
-        .height(line_height)
-        .grow(1.0)
-        .min_width(shared::icon_size(size) * 3.0),
-    move |inherited: TextStyle| {
-        inherited.with_font_size_in(TextLength::Em(size.text_scale()), telar::Size::ZERO)
-    },
-)?
-.combo_box(move || dropped.shows_list(), opener)
-.on_key(on_key)
-.consumes_keys(move || match dropped.open.get() {
-    true => ConsumedKeys::TAB,
-    false => ConsumedKeys::EMPTY,
-})
-.active_descendant(move || {
+let pointed = move || {
+    let options = dropped.shown;
     dropped
         .open
         .get()
-        .then(|| {
-            dropped
-                .shown
-                .with(|options| options.as_ref()?.state.cursor_control())
-        })
+        .then(|| options.with(|options| options.as_ref()?.state.cursor_control()))
         .flatten()
-})
-.controls(move || dropped.controlled())
-.described(described)
-.invalid(invalid.clone())
-.required(required.clone())
-.described_by(move || note.get())
-.placeholder(placeholder.get());
-let input = telar::Accessible::a11y_label(input, name);
-line.set(Some(input.focus_id()));
-
-let anchor = Anchor::default();
-let holder = dropdown::drop_list(
-    Dropping {
-        size,
-        rows,
-        tone,
-        selection,
-        picking: Picking {
-            picked,
-            gesture: match several {
-                true => Gesture::Toggle,
-                false => Gesture::Only,
-            },
-            create,
-        },
-        width: ComboboxTokens::current_width,
-        offset: ComboboxTokens::current_offset,
-    },
-    dropped,
-    Layer::Beside,
-    anchor.clone(),
-    move || Some(query),
-    move |options, row_height, _list| {
-        let shows_any = {
-            let options = options.clone();
-            Rc::new(move || options.shows_any())
-        };
-        let status = search::typed(
-            Searched {
-                query,
-                matches: shows_any,
-                pointed: {
-                    let options = options.clone();
-                    Rc::new(move || options.state.cursor_control())
-                },
-                lead: {
-                    let options = options.clone();
-                    Rc::new(move || options.lead(size))
-                },
-                row_height,
-                loading: loading.clone(),
-            },
-            empty.clone(),
-            size,
-        )?;
-        Ok(Beside {
-            search: Some(status),
-            keyboard: line
-                .peek()
-                .expect("the field is built before its list opens"),
-        })
-    },
-    {
-        let landing = Rc::clone(&landing);
-        move |options| {
-            dropdown::land(options, landing.get());
-            dropdown::follow_query(options, dropdown::Erased::Nowhere);
-        }
-    },
-)?;
-
-let chips = match several {
-    true => {
-        let list = telar::ReactiveList::new(
-            LayoutStyle::row()
-                .wrap()
-                .align(AlignItems::CENTER)
-                .gap(shared::gap_xs(size)),
-            move || chosen.get(),
-            |(value, _)| value.clone(),
-            move |chosen| {
-                choice_tag(
-                    ChoiceTagProps::props()
-                        .label(Reactive::of(move || chosen.get().1))
-                        .size(size)
-                        .on_remove(move || remove.run(chosen.peek().0))
-                        .line(line)
-                        .build(),
-                )
-                .map(box_item)
-            },
-        )?;
-        let shown = move || {
-            LayoutStyle::row()
-                .min_width(0.0)
-                .shown(chosen.with(|chosen| !chosen.is_empty()))
-        };
-        let chips = telar::Container::new(shown(), vec![box_item(list)])?.styled_by(shown);
-        Some(box_item(chips))
-    }
-    false => None,
 };
+let dropping = Dropping {
+    size,
+    rows,
+    tone,
+    selection,
+    picking: Picking {
+        picked,
+        gesture: match several {
+            true => Gesture::Toggle,
+            false => Gesture::Only,
+        },
+        create,
+    },
+    width: ComboboxTokens::current_width,
+    offset: ComboboxTokens::current_offset,
+    searched: SearchedBy::Control { query, empty },
+    loading,
+};
+let frame: RwSignal<Option<NodeId>> = signal(None);
 let holding =
     move || text.with(|text| !text.is_empty()) || chosen.with(|chosen| !chosen.is_empty());
-let trailing = dropdown::before_chevron(size, caller_trailing);
 
 member.prefers_width(move || ComboboxTokens::current_width(size));
 let has_caption = !label_hidden;
@@ -539,70 +434,30 @@ let preferred = || Reactive::of(move || ComboboxTokens::current_width(size));
 let caption_width = (!member.in_field() && has_caption).then(preferred);
 let frame_width = (!member.in_field() && !has_caption).then(preferred);
 let caption_mark = member.caption_mark();
-let control = Rc::new(Cell::new(Some((chips, input, holder))));
-
-let frame = telar::Children::one(move || {
-    let (chips, input, holder) = control.take().expect("a combobox's frame is built once");
-    let typed = telar::Container::new(
-        LayoutStyle::row()
-            .wrap()
-            .align(AlignItems::CENTER)
-            .gap(shared::gap_md(size))
-            .gap_y(shared::gap_xs(size))
-            .pad_y((shared::control_height(size) - line_height) / 2.0)
-            .grow(1.0)
-            .min_width(0.0),
-        chips.into_iter().chain([box_item(input)]).collect(),
-    )?;
-    let mut line_and_clear = vec![box_item(typed)];
-    if let Some(clear) = &clear {
-        let clear = *clear;
-        line_and_clear.push(shared::shown_while(
-            holding,
-            LayoutStyle::row(),
-            move || {
-                part_button(
-                    PartButtonProps::props()
-                        .label(Reactive::of(|| strings::text(strings::CLEAR)))
-                        .icon(shared::Mark::Close)
-                        .on_press(move || clear.run())
-                        .build(),
-                )
-                .map(box_item)
-            },
-        )?);
-    }
-    let typed = telar::Container::new(
-        LayoutStyle::row()
-            .align(AlignItems::CENTER)
-            .gap(shared::gap_xs(size))
-            .min_width(0.0),
-        line_and_clear,
-    )?;
-    let held = box_item(telar::Container::new(
-        LayoutStyle::column().grow(1.0).min_width(0.0),
-        children![typed, holder],
-    )?);
-    let frame = input_frame(
-        InputFrameProps::props()
-            .size(size)
-            .focus(line)
-            .disabled(Reactive::of(unavailable.clone()))
-            .invalid(Reactive::of(invalid.clone()))
-            .maybe_preferred_width(frame_width.clone())
-            .maybe_style(style.clone())
-            .leading(leading.clone())
-            .trailing(trailing.clone())
-            .children(telar::Children::one({
-                let held = Cell::new(Some(held));
-                move || Ok(held.take().expect("a combobox's field is placed once"))
-            }))
-            .build(),
-    )?;
-    anchor.set(frame.layout_node());
-    Ok(frame)
-});
 
 [view]
 captioned size:size label:caption placement:label_placement note:label_note track_note_id:note required:caption_mark preferred_width:caption_width focus:line
-    children frame
+    input_frame size:size focus:line disabled:(unavailable()) invalid:(invalid()) preferred_width:frame_width style:style track_node_id:frame
+        children leading slot:"leading" handed:leads
+        col grow:1 min_width:0
+            row align:center gap:(shared::gap_xs(size)) min_width:0
+                row wrap align:center gap:(shared::gap_md(size)) gap_y:(shared::gap_xs(size)) grow:1 min_width:0
+                        pad_y:((shared::control_height(size) - line_height) / 2.0)
+                    if several
+                        row wrap align:center gap:(shared::gap_xs(size)) min_width:0 shown:(!$chosen.is_empty())
+                            for (value, label) in $chosen key value.clone()
+                                choice_tag label:($label) size:size line:line on_remove:(|| remove.run(value.peek()))
+                    input value:text placeholder:$placeholder a11y_label:(name()) font_size:(size.text_scale())em track_focus_id:line
+                            height:line_height grow:1 min_width:(shared::icon_size(size) * 3.0)
+                            role:combobox expanded:(dropped.shows_list()) on_open:opener
+                            on_key:(|key, modifiers| on_key(key, modifiers)) consumes_keys:(if dropped.open.get() { ConsumedKeys::TAB } else { ConsumedKeys::EMPTY })
+                            active_descendant:(pointed()) controls:(dropped.controlled())
+                            described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
+                if let Some(clear) = clear
+                    if holding()
+                        row shrink:0
+                            part_button label:(strings::text(strings::CLEAR)) icon:Mark::Close on_press:(move || clear.run())
+            dropped_list dropping:dropping dropped:dropped landing:landing control:line frame:frame
+        children trailing slot:"trailing"
+        row slot:"trailing" color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
+            mark name:Mark::ChevronDown size:size

@@ -587,15 +587,15 @@ element group
                                   end
                                 end
                                 element group
-                                  element group
-                                  end
                                 end
                               end
                               element group
-                                element drawing
-                                  matrix 1,0,0,1,456,722
-                                    matrix 1,0,0,1,0,0
-                                      path M3.5,4.5 L6.5,7.5 L9.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,456,722
+                                      matrix 1,0,0,1,0,0
+                                        path M3.5,4.5 L6.5,7.5 L9.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                      end
                                     end
                                   end
                                 end
@@ -629,15 +629,15 @@ element group
                                   end
                                 end
                                 element group
-                                  element group
-                                  end
                                 end
                               end
                               element group
-                                element drawing
-                                  matrix 1,0,0,1,596,722
-                                    matrix 1,0,0,1,0,0
-                                      path M3.5,4.5 L6.5,7.5 L9.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,596,722
+                                      matrix 1,0,0,1,0,0
+                                        path M3.5,4.5 L6.5,7.5 L9.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                      end
                                     end
                                   end
                                 end

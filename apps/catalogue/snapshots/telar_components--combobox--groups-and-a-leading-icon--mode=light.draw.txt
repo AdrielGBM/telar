@@ -60,10 +60,12 @@ element group
                 end
               end
               element group
-                element drawing
-                  matrix 1,0,0,1,467,303
-                    matrix 1,0,0,1,0,0
-                      path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                element group
+                  element drawing
+                    matrix 1,0,0,1,467,303
+                      matrix 1,0,0,1,0,0
+                        path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                      end
                     end
                   end
                 end
@@ -79,63 +81,67 @@ element group
   matrix 1,0,0,1,309,335
     rect 0,0 182x134 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
     element group
-      element listbox
-        clip 4,4 174x126
-          matrix 1,0,0,1,4,4
-            element group
+      element group
+        element listbox
+          clip 4,4 174x126
+            matrix 1,0,0,1,4,4
               element group
-              end
-              element namedgroup
                 element group
                   element group
-                    element group
-                      matrix 1,0,0,1,8,2
-                        text 0,0 37x14.28 "Vector" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                      end
-                    end
                   end
-                  element option
-                    rect 0,18 174x36 fill=#0000000a radius=6
+                  element namedgroup
                     element group
-                      element group
-                      end
-                      element group
-                        clip 8,28 158x17
-                          matrix 1,0,0,1,8,28
-                            text 0,0 158x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                          end
-                        end
-                      end
-                    end
-                  end
-                  element option
-                    element group
-                      element group
-                      end
-                      element group
-                        clip 8,64 124x17
-                          matrix 1,0,0,1,8,64
-                            text 0,0 124x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                          end
-                        end
-                      end
                       element group
                         element group
-                          matrix 1,0,0,1,140,64
-                            text 0,2 26.02x14.28 "Print" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                          matrix 1,0,0,1,8,2
+                            text 0,0 37x14.28 "Vector" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
                           end
                         end
                       end
-                    end
-                  end
-                  element option
-                    element group
-                      element group
+                      element option
+                        rect 0,18 174x36 fill=#0000000a radius=6
+                        element group
+                          element group
+                          end
+                          element group
+                            clip 8,28 158x17
+                              matrix 1,0,0,1,8,28
+                                text 0,0 158x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
                       end
-                      element group
-                        clip 8,100 158x17
-                          matrix 1,0,0,1,8,100
-                            text 0,0 158x16.8 "EPS" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                      element option
+                        element group
+                          element group
+                          end
+                          element group
+                            clip 8,64 124x17
+                              matrix 1,0,0,1,8,64
+                                text 0,0 124x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              matrix 1,0,0,1,140,64
+                                text 0,2 26.02x14.28 "Print" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element option
+                        element group
+                          element group
+                          end
+                          element group
+                            clip 8,100 158x17
+                              matrix 1,0,0,1,8,100
+                                text 0,0 158x16.8 "EPS" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                              end
+                            end
                           end
                         end
                       end
@@ -146,13 +152,13 @@ element group
             end
           end
         end
+        element group
+        end
+        element group
+        end
       end
       element group
       end
-      element group
-      end
-    end
-    element group
     end
   end
 end

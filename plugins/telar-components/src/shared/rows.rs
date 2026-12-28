@@ -1,5 +1,6 @@
 //! What every list that builds only the rows on screen and walks them with a cursor shares: the controls of the rows that are built, for the cursor to point a reader at, its own row built wherever the view is, and where its rows stand, built or not, for scrolling one into view and paging, and what a list or a table shows while it has no rows.
 
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::rc::Rc;
@@ -106,37 +107,43 @@ pub(crate) enum Overscan {
 /// Fixed rows are exact: every row stands where multiplying puts it, built or not, so a page or a reveal lands where it says and the scrollbar never moves under the reader, with nothing to watch or remember. Measured rows know a row's height only once it is built, so a page over rows not yet built is counted at the row height and the scrollbar moves as rows are measured, and each built row is watched; a tree or a table measures only when its rows can be taller than one line, and a list always does, since the rules between its rows are not a row tall.
 #[derive(Clone)]
 pub(crate) struct RowPlaces {
-    viewport: ScrollViewport,
+    scroll: Scroll,
     /// The size of the list the rows are drawn at, which a wrapping row's padding follows.
     size: ControlSize,
     row_height: f32,
     header: f32,
-    rows: VirtualRows<()>,
+    /// Whether each row stands at the height it was measured at rather than at the row height.
+    measured: bool,
+    /// Made as they are first asked for, once the scroll is built.
+    rows: Rc<OnceCell<VirtualRows<()>>>,
     /// Whether a row may run onto more lines than one, growing to hold them.
     wraps: bool,
     /// How the rows the list gains or loses next to each other come and go.
     runs: RunMotion,
 }
 
+/// The scroll the rows stand in.
+#[derive(Clone)]
+enum Scroll {
+    Built(ScrollViewport),
+    /// Written as the scroll is built, before the rows in it are.
+    Awaited(RwSignal<Option<ScrollViewport>>),
+}
+
 impl RowPlaces {
     /// Rows of `viewport` in a list of `size`, every one `row_height` tall.
     pub(crate) fn fixed(viewport: ScrollViewport, size: ControlSize, row_height: f32) -> Self {
-        let rows = VirtualRows::fixed(viewport.clone(), row_height);
-        Self::over(rows, viewport, size, row_height)
+        Self::over(Scroll::Built(viewport), size, row_height, false)
     }
 
-    fn over(
-        rows: VirtualRows<()>,
-        viewport: ScrollViewport,
-        size: ControlSize,
-        row_height: f32,
-    ) -> Self {
+    fn over(scroll: Scroll, size: ControlSize, row_height: f32, measured: bool) -> Self {
         Self {
-            viewport,
+            scroll,
             size,
             row_height,
             header: 0.0,
-            rows,
+            measured,
+            rows: Rc::default(),
             wraps: false,
             runs: RunMotion::Instant,
         }
@@ -162,17 +169,29 @@ impl RowPlaces {
         row_height: f32,
         wraps: bool,
     ) -> Self {
-        let rows = VirtualRows::measured(viewport.clone(), row_height);
         Self {
             wraps,
-            ..Self::over(rows, viewport, size, row_height)
+            ..Self::over(Scroll::Built(viewport), size, row_height, true)
+        }
+    }
+
+    /// Rows as [`measured`](Self::measured) stands them, of the scroll `view` receives as it is built, for a state made before the view it is drawn in.
+    pub(crate) fn awaiting(
+        view: RwSignal<Option<ScrollViewport>>,
+        size: ControlSize,
+        row_height: f32,
+        wraps: bool,
+    ) -> Self {
+        Self {
+            wraps,
+            ..Self::over(Scroll::Awaited(view), size, row_height, true)
         }
     }
 
     /// Rows under a header `height` px tall held at the top of the view: a table's column headings.
     pub(crate) fn under_header(self, height: f32) -> Self {
         Self {
-            rows: self.rows.under_header(height),
+            rows: Rc::default(),
             header: height,
             ..self
         }
@@ -186,8 +205,27 @@ impl RowPlaces {
         }
     }
 
-    pub(crate) fn viewport(&self) -> &ScrollViewport {
-        &self.viewport
+    pub(crate) fn viewport(&self) -> ScrollViewport {
+        match &self.scroll {
+            Scroll::Built(viewport) => viewport.clone(),
+            Scroll::Awaited(view) => view
+                .peek()
+                .expect("rows are asked where they stand once the scroll they are in is built"),
+        }
+    }
+
+    fn rows(&self) -> &VirtualRows<()> {
+        self.rows.get_or_init(|| {
+            let viewport = self.viewport();
+            let rows = match self.measured {
+                true => VirtualRows::measured(viewport, self.row_height),
+                false => VirtualRows::fixed(viewport, self.row_height),
+            };
+            match self.header > 0.0 {
+                true => rows.under_header(self.header),
+                false => rows,
+            }
+        })
     }
 
     /// The size of the list the rows are drawn at.
@@ -197,7 +235,7 @@ impl RowPlaces {
 
     /// Whether the rows are measured, and so may each be a different height.
     pub(crate) fn is_measured(&self) -> bool {
-        self.rows.row_height().is_none()
+        self.measured
     }
 
     /// A row's box at the list's row height: exactly it for rows on one line, and at least it for rows that wrap, which grow to hold what runs onto more lines, kept off the row's top and bottom edges by the step between rows.
@@ -255,12 +293,12 @@ impl RowPlaces {
 
     /// Scrolls the least distance down or up that brings row `index` fully into view below the header, built or not.
     pub(crate) fn show(&self, index: usize) {
-        self.rows.go_to_index(index, RowAlign::Nearest, 0.0);
+        self.rows().go_to_index(index, RowAlign::Nearest, 0.0);
     }
 
     /// The rows, named by the keys [`list`](Self::list) lists them by: what brings one into view, or keeps one built.
     pub(crate) fn keyed<Key: Hash + 'static>(&self) -> VirtualRows<Key> {
-        self.rows.rekeyed()
+        self.rows().rekeyed()
     }
 
     /// Goes to each row `handle` is asked for, wherever `seek` finds it in what the list shows its rows from.
@@ -284,13 +322,13 @@ impl RowPlaces {
     /// Where Page Down (`forward`) or Page Up takes the cursor from `from` among `count` rows: on by as many rows as the view shows whole under the header, counting a row not yet built at the row height, and at least one. Going up from a row a page or less below the header reaches the header, and a list without one stops at its first row; `None` while there are no rows.
     pub(crate) fn page(&self, from: Line, count: usize, forward: bool) -> Option<Line> {
         let last = count.checked_sub(1)?;
-        let view = self.viewport.rect().peek().height - self.header;
+        let view = self.viewport().rect().peek().height - self.header;
         if forward {
             let reach = match from {
                 Line::Head => self.header,
                 Line::Entry(at) => self.top(at) + self.height_of(at),
             } + view;
-            let at = self.rows.row_at(reach);
+            let at = self.rows().row_at(reach);
             let at = match self.top(at) + self.height_of(at) > reach + WHOLE_SLACK {
                 true => at.checked_sub(1),
                 false => Some(at),
@@ -309,7 +347,7 @@ impl RowPlaces {
                 false => Line::Entry(0),
             });
         }
-        let at = self.rows.row_at(reach);
+        let at = self.rows().row_at(reach);
         let at = match self.top(at) < reach - WHOLE_SLACK {
             true => at + 1,
             false => at,
@@ -339,11 +377,11 @@ impl RowPlaces {
     }
 
     fn top(&self, index: usize) -> f32 {
-        self.rows.offset_of(index)
+        self.rows().offset_of(index)
     }
 
     fn height_of(&self, index: usize) -> f32 {
-        self.rows.height_of(index)
+        self.rows().height_of(index)
     }
 }
 

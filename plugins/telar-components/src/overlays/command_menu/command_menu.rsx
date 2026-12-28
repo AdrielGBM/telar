@@ -1,17 +1,15 @@
 [logic]
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::EmptyContent;
+use crate::overlays::command_menu::command_card::{CommandCardProps, command_card};
 use crate::overlays::menu::menu::MenuTokens;
-use crate::overlays::menu::menu_panel::{self, Config, Spec};
+use crate::overlays::menu::menu_panel::{Config, Spec, Stands, TabKey};
 use crate::shared;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::openings::Openings;
-use crate::shared::popup;
 use crate::shared::rows::RowKey;
-use crate::shared::scrim::{Clear, Room};
 use crate::shared::search::Searching;
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
@@ -101,8 +99,6 @@ untrack(|| props.children.flatten(Mode::Activating))?;
 let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
-let panel_width = props.panel_width;
-let tokens = memo(CommandMenuTokens::current);
 let openings = Openings::new(
     move || open.get(),
     props.on_open.clone(),
@@ -120,61 +116,35 @@ let on_dismiss = {
     Handler::from(move |_: CloseRequest| dismiss.run())
 };
 let opener = TriggerContext::dialog(open, on_dismiss.clone());
-let pad = shared::gap_md(size);
-let room = Room::new();
-let backdrop = room.backdrop();
-let kept = memo(move || Clear::kept(backdrop.get()));
-let width = move || {
-    panel_width
-        .unwrap_or_else(|| tokens.get().width(size))
-        .min(room.inside(pad).width)
-};
 let searching = Searching::new(
     props.placeholder.clone(),
     props.empty.clone(),
     strings::SEARCH_COMMANDS,
 )?;
-let tone = props.tone.clone();
-// The layer the submenus open in, which the body hands over as it is built, since it stands over everything rather than on the card.
-let layer: Rc<RefCell<Option<Box<dyn LayoutItem>>>> = Rc::default();
-let body = {
-    let (rows, on_activate, dismiss, layer) = (
-        props.children.clone(),
-        props.on_activate.clone(),
-        dismiss.clone(),
-        Rc::clone(&layer),
-    );
-    Children::one(move || {
-        let config = Rc::new(Config {
-            width: None,
-            within: None,
-            style: None,
-            tone: tone.clone(),
-            close: dismiss.clone(),
-            across: None,
-            tab: menu_panel::TabKey::Stays,
-        });
-        let spec = Spec {
-            rows: rows.clone(),
-            size,
-            on_activate: on_activate.clone(),
-            place: popup::Place::Inline {
-                max_height: VISIBLE_ROWS * MenuTokens::current().row_height(size),
-            },
-            seed: false,
-            search: Some(searching.clone()),
-        };
-        let (panel, held) = menu_panel::hosted(move || menu_panel::panel(spec, config))?;
-        layer.replace(Some(held));
-        Ok(panel)
-    })
-};
-let layer = Children::one(move || {
-    let held = layer
-        .take()
-        .expect("the body hands over its layer as it is built");
-    Ok(held)
+let config = Rc::new(Config {
+    width: None,
+    within: None,
+    style: None,
+    tone: props.tone,
+    close: dismiss,
+    across: None,
+    tab: TabKey::Stays,
+    stands: Stands::OnCard {
+        max_height: VISIBLE_ROWS * MenuTokens::current().row_height(size),
+    },
 });
+let spec = {
+    let (rows, on_activate) = (props.children.clone(), props.on_activate.clone());
+    move || Spec {
+        rows: rows.clone(),
+        size,
+        on_activate: on_activate.clone(),
+        seed: false,
+        search: Some(searching.clone()),
+        list: signal(None),
+        body: signal(None),
+    }
+};
 
 [view]
 col
@@ -183,12 +153,4 @@ col
             children props.trigger member_of:opener
     if openings.opened()
         overlay on_dismiss:(on_dismiss.clone()) owned_by:anchor
-            col grow:1 min_height:0 align:center justify:start track_node_id:backdrop
-                    pad_top:($kept.top + $tokens.inset_top(size)) pad_bottom:($kept.bottom + pad)
-                    pad_start:($kept.start + pad) pad_end:($kept.end + pad)
-                col absolute:fill fill:(shared::overlay()) input_transparent presence:fade
-                col width:(width()) min_height:0 pad:(pad) fill:(shared::surface()) stroke:(shared::border())
-                        stroke_width:(shared::border_width()) radius:($tokens.radius()) surface:(props.style.clone())
-                        role:dialog a11y_label:$props.label input_opaque presence:(shared::motion::zooming())
-                    children body
-            children layer
+            command_card spec:(spec()) config:(Rc::clone(&config)) label:(props.label.clone()) panel_width:props.panel_width style:props.style

@@ -475,17 +475,7 @@ pub fn drawn_mark(
     shape: impl Fn() -> Mark + 'static,
     ink: impl Fn(&TextStyle) -> Paint + 'static,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    drawn_mark_while(size, beside, move || Some(shape()), ink)
-}
-
-/// A [`drawn_mark`] whose square stands empty while `shape` reads none, so what shows and hides it moves nothing around it: a row's tick, seen while the row is on.
-pub(crate) fn drawn_mark_while(
-    size: ControlSize,
-    beside: MarkBeside,
-    shape: impl Fn() -> Option<Mark> + 'static,
-    ink: impl Fn(&TextStyle) -> Paint + 'static,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    mark_at(move || beside.icon_size(size), shape, ink)
+    mark_at(move || beside.icon_size(size), move || Some(shape()), ink)
 }
 
 /// A [`drawn_mark`] sized from the icon size `icon` reads, followed as it changes: for a mark standing in running text, whose size is the text's.

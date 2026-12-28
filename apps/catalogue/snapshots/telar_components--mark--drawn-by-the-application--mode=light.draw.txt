@@ -154,31 +154,31 @@ element group
                       end
                     end
                     element group
-                      element group
-                      end
                     end
                   end
                   element group
                     element group
                       element group
-                        element drawing
-                          matrix 1,0,0,1,186,76
-                            rect 0,4 2x2 fill=#262633b3
-                            rect 14,4 2x2 fill=#262633b3
-                            rect 0,6 2x2 fill=#262633b3
-                            rect 2,6 2x2 fill=#262633b3
-                            rect 12,6 2x2 fill=#262633b3
-                            rect 14,6 2x2 fill=#262633b3
-                            rect 2,8 2x2 fill=#262633b3
-                            rect 4,8 2x2 fill=#262633b3
-                            rect 10,8 2x2 fill=#262633b3
-                            rect 12,8 2x2 fill=#262633b3
-                            rect 4,10 2x2 fill=#262633b3
-                            rect 6,10 2x2 fill=#262633b3
-                            rect 8,10 2x2 fill=#262633b3
-                            rect 10,10 2x2 fill=#262633b3
-                            rect 6,12 2x2 fill=#262633b3
-                            rect 8,12 2x2 fill=#262633b3
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,186,76
+                              rect 0,4 2x2 fill=#262633b3
+                              rect 14,4 2x2 fill=#262633b3
+                              rect 0,6 2x2 fill=#262633b3
+                              rect 2,6 2x2 fill=#262633b3
+                              rect 12,6 2x2 fill=#262633b3
+                              rect 14,6 2x2 fill=#262633b3
+                              rect 2,8 2x2 fill=#262633b3
+                              rect 4,8 2x2 fill=#262633b3
+                              rect 10,8 2x2 fill=#262633b3
+                              rect 12,8 2x2 fill=#262633b3
+                              rect 4,10 2x2 fill=#262633b3
+                              rect 6,10 2x2 fill=#262633b3
+                              rect 8,10 2x2 fill=#262633b3
+                              rect 10,10 2x2 fill=#262633b3
+                              rect 6,12 2x2 fill=#262633b3
+                              rect 8,12 2x2 fill=#262633b3
+                            end
                           end
                         end
                       end

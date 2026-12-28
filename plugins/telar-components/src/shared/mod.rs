@@ -42,7 +42,6 @@ use telar::{
 };
 
 pub(crate) use intent::Intent;
-pub(crate) use marks::drawn_mark_while;
 pub use marks::{Mark, MarkBeside, MarkTokens, drawn_mark};
 pub use telar::MIN_TARGET;
 

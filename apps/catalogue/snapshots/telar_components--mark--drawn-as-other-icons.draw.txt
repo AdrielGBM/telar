@@ -109,15 +109,15 @@ element group
                   end
                 end
                 element group
-                  element group
-                  end
                 end
               end
               element group
-                element drawing
-                  matrix 1,0,0,1,186,108
-                    matrix 1,0,0,1,0,0
-                      path M3.83,8.5 L13.17,8.5 M8.5,3.83 L8.5,13.17 stroke=1 stroke-color=#262633b3 cap=round join=round
+                element group
+                  element drawing
+                    matrix 1,0,0,1,186,108
+                      matrix 1,0,0,1,0,0
+                        path M3.83,8.5 L13.17,8.5 M8.5,3.83 L8.5,13.17 stroke=1 stroke-color=#262633b3 cap=round join=round
+                      end
                     end
                   end
                 end
