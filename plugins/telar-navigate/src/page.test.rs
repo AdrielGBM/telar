@@ -42,6 +42,30 @@ fn routes_are_one_page_while_only_their_parameters_differ() {
 }
 
 #[test]
+fn a_preview_chooses_among_the_three_policies() {
+    use telar::preview::{ArgValue, ControlKind, PreviewArg};
+
+    let ControlKind::Choice { variants } = PagePolicy::CONTROL else {
+        panic!("a policy is chosen from a list");
+    };
+    let chosen: Vec<PagePolicy> = variants
+        .iter()
+        .filter_map(|name| PagePolicy::from_arg_value(&ArgValue::Choice(name.to_string())))
+        .collect();
+    assert_eq!(
+        chosen,
+        [
+            PagePolicy::default(),
+            PagePolicy::KeepAlive(KeptPages::All),
+            PagePolicy::Transient,
+        ]
+    );
+    for (policy, name) in chosen.iter().zip(variants) {
+        assert_eq!(policy.to_arg_value(), ArgValue::Choice(name.to_string()));
+    }
+}
+
+#[test]
 fn a_type_with_no_address_is_a_page_for_each_value() {
     assert!(Numbered(1).is_same_page(&Numbered(1)));
     assert!(!Numbered(1).is_same_page(&Numbered(2)));

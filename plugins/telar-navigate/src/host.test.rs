@@ -91,7 +91,7 @@ fn build(transition: NavTransition) -> (NavHost<Numbered>, Navigator<Numbered>, 
             Ok(Box::new(TestPage { node }) as Box<dyn LayoutItem>)
         }
     };
-    let host = NavHost::new(nav, factory, PagePolicy::KeepAlive)
+    let host = NavHost::new(nav, factory, PagePolicy::default())
         .unwrap()
         .with_transition(transition);
     (host, nav, Harness { built, nodes })
@@ -174,7 +174,8 @@ fn keep_alive_shares_one_page_between_two_stack_entries() {
         "route 0 was not built a second time"
     );
     assert_eq!(host.built().len(), 2);
-    assert_eq!(node_of(&h, 0), host.built()[0].node);
+    let shared = node_of(&h, 0);
+    assert!(host.built().iter().any(|page| page.node == shared));
 }
 
 /// `Transient` files a page under its stack entry, which is what makes it a real page stack: the same route pushed at two depths is two independent screens, and popping one releases only that one.
@@ -295,6 +296,46 @@ fn transient_drops_pages_popped_past_but_keeps_the_stack() {
     nav.push(Numbered(1));
     tick(&mut host);
     assert_eq!(*built.borrow(), vec![0, 1, 2, 1]);
+}
+
+#[test]
+fn a_page_past_the_bound_leaves_the_layout_too() {
+    reset_layout_runtime();
+    let dropped = Rc::new(RefCell::new(Vec::new()));
+    let nodes = Rc::new(RefCell::new(Vec::new()));
+    let nav = Navigator::new(Numbered(0));
+    let factory = {
+        let (dropped, nodes) = (dropped.clone(), nodes.clone());
+        move |page: PageEntry<Numbered>| {
+            let Numbered(route) = page.route();
+            let (node, _rect) = new_leaf(LayoutStyle::new())?;
+            nodes.borrow_mut().push(node);
+            Ok(Box::new(DropPage {
+                route,
+                node,
+                dropped: dropped.clone(),
+            }) as Box<dyn LayoutItem>)
+        }
+    };
+    let policy = PagePolicy::KeepAlive(KeptPages::Last(1));
+    let mut host = NavHost::new(nav, factory, policy).unwrap();
+    for route in 1..=2 {
+        nav.push(Numbered(route));
+        tick(&mut host);
+        nav.pop();
+        tick(&mut host);
+    }
+
+    assert_eq!(*dropped.borrow(), [1]);
+    compute_layout(
+        host.layout_node(),
+        AvailableSpace::Definite(200.0),
+        AvailableSpace::Definite(100.0),
+    )
+    .unwrap();
+    let stands = |node: &NodeId| use_absolute_rect(*node).is_some();
+    let standing: Vec<bool> = nodes.borrow().iter().map(stands).collect();
+    assert_eq!(standing, [true, false, true]);
 }
 
 #[test]
@@ -547,7 +588,7 @@ fn broken_build() -> BrokenBuild {
 fn a_page_that_fails_to_build_is_reported_as_not_moved_and_the_previous_page_stays() {
     let broken = broken_build();
     let nav = Navigator::new(Numbered(0));
-    let host = NavHost::new(nav, failing_factory(&broken), PagePolicy::KeepAlive).unwrap();
+    let host = NavHost::new(nav, failing_factory(&broken), PagePolicy::default()).unwrap();
 
     nav.push(Numbered(1));
     assert!(!host.sync(), "a failed build did not move the user");
@@ -558,7 +599,7 @@ fn a_page_that_fails_to_build_is_reported_as_not_moved_and_the_previous_page_sta
 fn a_page_that_fails_to_build_is_not_rebuilt_on_every_event() {
     let broken = broken_build();
     let nav = Navigator::new(Numbered(0));
-    let mut host = NavHost::new(nav, failing_factory(&broken), PagePolicy::KeepAlive).unwrap();
+    let mut host = NavHost::new(nav, failing_factory(&broken), PagePolicy::default()).unwrap();
 
     nav.push(Numbered(1));
     for _ in 0..3 {
@@ -581,7 +622,7 @@ fn a_page_that_fails_to_build_is_not_rebuilt_on_every_event() {
 fn a_page_that_fails_to_build_leaves_no_effect_running() {
     let broken = broken_build();
     let nav = Navigator::new(Numbered(0));
-    let mut host = NavHost::new(nav, failing_factory(&broken), PagePolicy::KeepAlive).unwrap();
+    let mut host = NavHost::new(nav, failing_factory(&broken), PagePolicy::default()).unwrap();
 
     nav.push(Numbered(1));
     tick(&mut host);
@@ -596,6 +637,6 @@ fn a_host_whose_first_page_fails_to_build_frees_its_container() {
     let before = telar::testing::live_node_count();
     let nav = Navigator::new(Numbered(1));
 
-    assert!(NavHost::new(nav, failing_factory(&broken), PagePolicy::KeepAlive).is_err());
+    assert!(NavHost::new(nav, failing_factory(&broken), PagePolicy::default()).is_err());
     assert_eq!(telar::testing::live_node_count(), before);
 }

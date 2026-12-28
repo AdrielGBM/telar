@@ -3,14 +3,17 @@ use std::rc::Rc;
 
 use telar::testing::{Scoped, find_text, key_with, mount, press, rect_of, release, route};
 use telar::{
-    ComponentList, DrawCommand, Input, Key, LayoutStyle, Lines, Location, ModifiersState, Text,
-    box_item, relayout_if_dirty, reset_layout_runtime, signal,
+    ComponentList, DrawCommand, Input, Key, LayoutStyle, Lines, Location, ModifiersState, RwSignal,
+    Text, box_item, effect, relayout_if_dirty, reset_layout_runtime, signal,
 };
 
 use super::*;
 use crate::Route;
 
-const POLICIES: [PagePolicy; 2] = [PagePolicy::KeepAlive, PagePolicy::Transient];
+const POLICIES: [PagePolicy; 2] = [
+    PagePolicy::KeepAlive(KeptPages::Last(10)),
+    PagePolicy::Transient,
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Shop {
@@ -50,6 +53,9 @@ struct Visit {
     tree: Scoped<ComponentList>,
     nav: Navigator<Shop>,
     navigations: Rc<Cell<u32>>,
+    /// Read by an effect of each page, so its subscribers are the pages still standing.
+    heartbeat: RwSignal<u32>,
+    beats: Rc<Cell<u32>>,
 }
 
 fn name_of(shown: Shop) -> String {
@@ -67,11 +73,18 @@ fn visit(policy: PagePolicy) -> Visit {
 fn visit_over(nav: Navigator<Shop>, policy: PagePolicy) -> Visit {
     reset_layout_runtime();
     let navigations = Rc::new(Cell::new(0));
-    let counted = navigations.clone();
+    let beats = Rc::new(Cell::new(0));
+    let heartbeat = signal(0);
+    let (counted, beating) = (navigations.clone(), beats.clone());
     let tree = mount(
         move || {
             let page = Template::new(move |page: PageEntry<Shop>| {
                 let typed = signal(String::new());
+                let beating = beating.clone();
+                effect(move || {
+                    heartbeat.get();
+                    beating.set(beating.get() + 1);
+                });
                 let name = name_of(page.route());
                 Ok(vec![
                     box_item(Text::declaring(
@@ -110,6 +123,8 @@ fn visit_over(nav: Navigator<Shop>, policy: PagePolicy) -> Visit {
         tree,
         nav,
         navigations,
+        heartbeat,
+        beats,
     };
     visit.frame();
     visit
@@ -145,6 +160,13 @@ impl Visit {
         self.tree.commands().iter().any(
             |command| matches!(command, DrawCommand::PushLayer { opacity, .. } if *opacity < 1.0),
         )
+    }
+
+    /// How many pages still answer what they read.
+    fn standing(&self) -> u32 {
+        let before = self.beats.get();
+        self.heartbeat.set(self.heartbeat.peek() + 1);
+        self.beats.get() - before
     }
 }
 
@@ -264,4 +286,98 @@ fn a_navigation_link_stays_current_as_the_parameters_change() {
     assert!(is_current.get());
     nav.push(Shop::Item(1));
     assert!(!is_current.get());
+}
+
+#[test]
+fn pages_visited_and_left_do_not_pile_up() {
+    let visit = visit(PagePolicy::default());
+    for id in 0..40 {
+        visit.nav.push(Shop::Item(id));
+        visit.frame();
+        visit.nav.pop();
+        visit.frame();
+    }
+    assert!(visit.standing() <= 11, "{} pages stand", visit.standing());
+}
+
+/// Opens `shown` over the page on screen and comes back from it, having typed `a` in it.
+fn read_and_leave(visit: &mut Visit, shown: Shop) {
+    visit.nav.push(shown);
+    visit.frame();
+    telar::testing::settle_motion();
+    visit.type_letter('a');
+    visit.nav.pop();
+    visit.frame();
+}
+
+#[test]
+fn a_page_come_back_to_is_as_it_was_left_until_ten_others_are_left_after_it() {
+    let mut visit = visit(PagePolicy::default());
+    for id in 0..10 {
+        read_and_leave(&mut visit, Shop::Item(id));
+    }
+    visit.nav.push(Shop::Item(0));
+    assert!(visit.shows("typed: a"), "ten pages left are all kept");
+    visit.nav.pop();
+    visit.frame();
+
+    read_and_leave(&mut visit, Shop::Item(10));
+    visit.nav.push(Shop::Item(0));
+    assert!(visit.shows("typed: a"), "it was shown after the others");
+    visit.nav.replace(Shop::Item(1));
+    assert!(visit.shows("item 1"));
+    assert!(
+        !visit.shows("typed: a"),
+        "the one shown longest ago is built anew"
+    );
+}
+
+#[test]
+fn a_page_on_the_stack_is_never_released() {
+    let mut visit = visit(PagePolicy::KeepAlive(KeptPages::Last(0)));
+    visit.type_letter('a');
+    for id in 0..20 {
+        visit.nav.push(Shop::Item(id));
+        visit.frame();
+    }
+    assert_eq!(visit.standing(), 21);
+    visit.nav.pop_to_root();
+    assert!(visit.shows("typed: a"));
+    assert_eq!(visit.standing(), 1, "and none is kept off it");
+}
+
+#[test]
+fn the_page_shown_longest_ago_goes_first_however_long_the_stack_held_it() {
+    let mut visit = visit(PagePolicy::KeepAlive(KeptPages::Last(1)));
+    visit.type_letter('a');
+    read_and_leave_over(&mut visit);
+    assert!(visit.shows("item 9"));
+    visit.nav.reset(Shop::Item(1));
+    assert!(
+        visit.shows("typed: b"),
+        "the item left last is the one kept"
+    );
+    visit.nav.reset(Shop::Home);
+    assert!(!visit.shows("typed: a"));
+}
+
+/// Leaves `home` for an item where `b` is typed, and both for another item at once.
+fn read_and_leave_over(visit: &mut Visit) {
+    visit.nav.push(Shop::Item(1));
+    visit.frame();
+    telar::testing::settle_motion();
+    visit.type_letter('b');
+    visit.nav.reset(Shop::Item(9));
+    visit.frame();
+}
+
+#[test]
+fn every_page_is_kept_where_all_are_asked_for() {
+    let mut visit = visit(PagePolicy::KeepAlive(KeptPages::All));
+    for id in 0..40 {
+        read_and_leave(&mut visit, Shop::Item(id));
+    }
+    assert_eq!(visit.standing(), 41);
+    visit.nav.push(Shop::Item(0));
+    assert!(visit.shows("typed: a"));
 }

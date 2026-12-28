@@ -36,7 +36,7 @@ mod transition;
 
 pub use host::{NavHostProps, nav_host};
 pub use navigator::Navigator;
-pub use page::{PageEntry, PageIdentity, PagePolicy};
+pub use page::{KeptPages, PageEntry, PageIdentity, PagePolicy};
 pub use tabs::{TabHostProps, TabStacks, tab_host};
 pub use telar::{Location, Route};
 pub use transition::NavTransition;

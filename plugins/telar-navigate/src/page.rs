@@ -71,13 +71,57 @@ impl<R: Clone + 'static> PageEntry<R> {
 /// How long a [`nav_host`](crate::nav_host) or a [`tab_host`](crate::tab_host) keeps a page it built, set with `policy`.
 ///
 /// Which entries are one page is the same under both: those next to each other on the stack that show [the same page](PageIdentity) share it, so a parameter pushed, popped or replaced leaves it as it is.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, telar::PreviewArg)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PagePolicy {
-    /// One page for each page the routes name, for the life of the host. Revisiting reuses that subtree and everything in it — scroll position, form state, in-flight work — at the cost of never releasing a screen the user left, and of a page that appears twice on the stack being the same one in both places. Right for a small fixed set of destinations, wrong for an unbounded stack.
-    #[default]
-    KeepAlive,
-    /// A page for as long as its entries are on the stack: pushing builds one, popping its last entry releases it, and the same page at two separate depths is two independent instances — the semantics of a native page stack. Going back still finds the screen as it was left, because its entry never went away. Releasing the page drops its widgets, and with them their signals and effects.
+    /// One page for each page the routes name, kept after the stack leaves it as [`KeptPages`] says. Revisiting reuses that subtree and everything in it: scroll position, form state, in-flight work. A page that appears twice on the stack is the same one in both places.
+    KeepAlive(KeptPages),
+    /// A page for as long as its entries are on the stack: pushing builds one, popping its last entry releases it, and the same page at two separate depths is two independent instances, the semantics of a native page stack. Going back still finds the screen as it was left, because its entry never went away. Releasing the page drops its widgets, and with them their signals and effects.
     Transient,
+}
+
+impl Default for PagePolicy {
+    /// The ten pages left last, kept: enough for what a reader goes back to, bounded where each visited address is a page.
+    fn default() -> Self {
+        PagePolicy::KeepAlive(KeptPages::Last(10))
+    }
+}
+
+/// Which pages a host keeps once they are off its stack, under [`PagePolicy::KeepAlive`]. A page on the stack is never released.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum KeptPages {
+    /// Every page it built, for the life of the host: for a small fixed set of destinations, since a page for each visited id is never freed.
+    All,
+    /// This many, the ones shown last. One released is built anew when it is come back to.
+    Last(usize),
+}
+
+telar::__previews! {
+    impl telar::preview::PreviewArg for PagePolicy {
+        const CONTROL: telar::preview::ControlKind = telar::preview::ControlKind::Choice {
+            variants: &["KeepAlive", "KeepAll", "Transient"],
+        };
+
+        fn to_arg_value(&self) -> telar::preview::ArgValue {
+            let choice = match self {
+                PagePolicy::KeepAlive(KeptPages::Last(_)) => "KeepAlive",
+                PagePolicy::KeepAlive(KeptPages::All) => "KeepAll",
+                PagePolicy::Transient => "Transient",
+            };
+            telar::preview::ArgValue::Choice(choice.to_string())
+        }
+
+        fn from_arg_value(value: &telar::preview::ArgValue) -> Option<Self> {
+            let telar::preview::ArgValue::Choice(choice) = value else {
+                return None;
+            };
+            match choice.as_str() {
+                "KeepAlive" => Some(PagePolicy::default()),
+                "KeepAll" => Some(PagePolicy::KeepAlive(KeptPages::All)),
+                "Transient" => Some(PagePolicy::Transient),
+                _ => None,
+            }
+        }
+    }
 }
 
 /// Where the run of entries that show the page of `stack[index]` starts: the entries next to each other below it that show the same one.

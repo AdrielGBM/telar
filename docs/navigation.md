@@ -25,9 +25,10 @@ nav_host navigator:nav transition:NavTransition::SlideHorizontal
 anywhere that holds a copy. `Navigator::kept("mail", Screen::Inbox)` makes one whose stack survives a hot reload
 under that key; one that follows the app's address needs none. It is moved through the navigator alone: `signal()`
 is the stack to read. The `page` template is built on a page's first visit, handed its `PageEntry`, whose `route()`
-is the route the page was opened with; every page fills the host. `policy` says how long a built page is kept: one
-for each page for the host's life (`PagePolicy::KeepAlive`, the default), or for as long as its entries are on the
-stack, released as the last is popped (`PagePolicy::Transient`). `on_navigate` runs when the page on screen changes,
+is the route the page was opened with; every page fills the host. `policy` says how long a built page is kept: for
+as long as its entries are on the stack and then among the ones [kept for coming back](#how-many-pages-are-kept)
+(`PagePolicy::KeepAlive`, the default), or for as long as they are on the stack alone, released as the last is popped
+(`PagePolicy::Transient`). `on_navigate` runs when the page on screen changes,
 however the stack moved.
 
 ### Which routes are one page
@@ -47,6 +48,17 @@ another.
   depths, `/products` → `/products/7` → `/products`, `Transient` keeps two, each with its own state, and
   `KeepAlive` one shown in both places.
 - **A link to a page** reads `current:(navigator.is_at(&route))`, which stays true while a parameter is set.
+
+### How many pages are kept
+
+Under `KeepAlive` a page that leaves the stack stays built, so coming back to it finds it as it was left. By default
+the ten shown last are kept, `PagePolicy::KeepAlive(KeptPages::Last(10))`: as an eleventh is left, the one shown
+longest ago is released, with its state and its effects, and is built anew if it is come back to. A page on the stack
+is never released, however deep.
+
+- `KeptPages::Last(n)` keeps another number, for an app with more destinations than ten to hold open.
+- `KeptPages::All` keeps every one, right for a small fixed set of destinations and wrong where an address names an
+  id, since a page for each id visited would never be freed.
 
 ## Tabs
 

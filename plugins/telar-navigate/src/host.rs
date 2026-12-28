@@ -11,7 +11,7 @@ use telar::{
 };
 
 use crate::navigator::Navigator;
-use crate::page::{PageEntry, PageIdentity, PagePolicy, run_start};
+use crate::page::{KeptPages, PageEntry, PageIdentity, PagePolicy, run_start};
 use crate::transition::{Entrance, NavTransition};
 
 /// Builds a page on its first visit, or a [`LayoutError`] if the page's widgets fail to construct.
@@ -32,7 +32,7 @@ impl<R: PageIdentity> PageKey<R> {
         let top = stack.len() - 1;
         let route = stack[top].clone();
         match policy {
-            PagePolicy::KeepAlive => PageKey::Kept(route),
+            PagePolicy::KeepAlive(_) => PageKey::Kept(route),
             PagePolicy::Transient => PageKey::Run {
                 start: run_start(stack, top),
                 route,
@@ -54,10 +54,10 @@ impl<R: PageIdentity> PageKey<R> {
         start(self) == start(other) && self.route().is_same_page(other.route())
     }
 
-    /// Whether the host still holds the page once its stack is `stack`. A kept page belongs to the host; one of a run goes with the last of its entries.
-    fn is_live(&self, stack: &[R]) -> bool {
+    /// Whether an entry of `stack` still shows the page.
+    fn is_on(&self, stack: &[R]) -> bool {
         match self {
-            PageKey::Kept(_) => true,
+            PageKey::Kept(route) => stack.iter().any(|entry| entry.is_same_page(route)),
             PageKey::Run { start, route } => stack.get(*start).is_some_and(|entry| {
                 entry.is_same_page(route) && run_start(stack, *start) == *start
             }),
@@ -82,11 +82,41 @@ struct BuiltPage<R> {
 ///
 /// What that costs is interior mutability, and the borrows are why a page is its own cell: dispatching to one must not hold this open, or a handler that navigates re-enters it from the flush that follows.
 struct Seen<R> {
+    /// In the order they were last shown, the one on screen at the end.
     pages: Vec<BuiltPage<R>>,
     /// The stack as the host last settled against it, which tells whether there is anything to settle.
     stack: Vec<R>,
     /// Key of the displayed page, which is not the top's when that one could not be built.
     current_key: PageKey<R>,
+}
+
+impl<R: PageIdentity> Seen<R> {
+    /// Makes the page filed under `key` the one on screen, and the last one shown.
+    fn show(&mut self, key: PageKey<R>) {
+        if let Some(at) = self.pages.iter().position(|page| page.key.is_same(&key)) {
+            self.pages[at..].rotate_left(1);
+        }
+        self.current_key = key;
+    }
+
+    /// Takes out the pages `policy` keeps no longer: those off the stack, but for the ones it keeps of them, shown last.
+    fn take_released(&mut self, policy: PagePolicy) -> Vec<BuiltPage<R>> {
+        let kept = match policy {
+            PagePolicy::KeepAlive(KeptPages::All) => return Vec::new(),
+            PagePolicy::KeepAlive(KeptPages::Last(kept)) => kept,
+            PagePolicy::Transient => 0,
+        };
+        let stack = &self.stack;
+        let left = self.pages.iter().filter(|page| !page.key.is_on(stack));
+        let mut excess = left.count().saturating_sub(kept);
+        self.pages
+            .extract_if(.., |page| {
+                let is_released = excess > 0 && !page.key.is_on(stack);
+                excess -= usize::from(is_released);
+                is_released
+            })
+            .collect()
+    }
 }
 
 /// What a [`nav_host`] is handed.
@@ -100,7 +130,7 @@ pub struct NavHostProps<R: PageIdentity> {
     /// How the incoming page arrives when the page on top of the stack changes. [`NavTransition::None`] by default.
     #[props(default)]
     pub transition: NavTransition,
-    /// How long a built page is kept: one per page for the life of the host ([`PagePolicy::KeepAlive`], the default), or as long as its entries are on the stack, released as the last is popped ([`PagePolicy::Transient`]).
+    /// How long a built page is kept: one per page, the ten left last once they are off the stack ([`PagePolicy::KeepAlive`], the default) or as many as it says, or as long as its entries are on the stack, released as the last is popped ([`PagePolicy::Transient`]).
     #[props(default)]
     pub policy: PagePolicy,
     /// Runs when the page on screen changes, however the stack was moved: what closes a drawer once a destination in it is chosen.
@@ -275,7 +305,7 @@ impl<R: PageIdentity> NavHost<R> {
             let mut seen = self.seen.borrow_mut();
             let forward = stack.len() >= seen.stack.len();
             seen.stack = stack;
-            seen.current_key = key;
+            seen.show(key);
             forward
         };
         self.refresh_display();
@@ -290,24 +320,20 @@ impl<R: PageIdentity> NavHost<R> {
         true
     }
 
-    /// Releases every page the stack no longer holds — popped past, replaced, or reset away.
+    /// Releases every page the policy keeps no longer, of those popped past, replaced, or reset away.
     ///
     /// Mirrors `ReactiveList`'s unmount order: detach the survivors first so a disposed node is out of the tree before it is freed, then free it, then let the page drop. That last drop is the point of the whole policy — it releases the page's widgets, and with them their signals and effects.
     fn prune(&self) {
-        let live = self.nav.peek_stack(|s| s.to_vec());
         let mut seen = self.seen.borrow_mut();
-        if seen.pages.iter().all(|p| p.key.is_live(&live)) {
+        let released = seen.take_released(self.policy);
+        if released.is_empty() {
             return;
         }
-        let (keep, disposed): (Vec<_>, Vec<_>) = std::mem::take(&mut seen.pages)
-            .into_iter()
-            .partition(|p| p.key.is_live(&live));
-        seen.pages = keep;
         let nodes: Vec<NodeId> = seen.pages.iter().map(|p| p.node).collect();
         drop(seen);
         set_children(self.content_area, &nodes).ok();
         // Dropped with nothing borrowed: what goes with a page is every widget it built, and a destructor is code like any other.
-        for page in disposed {
+        for page in released {
             dispose_owner(page.owner);
             remove_node(page.node);
         }
