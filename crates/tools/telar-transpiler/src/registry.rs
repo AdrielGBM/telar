@@ -844,6 +844,12 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::handler("on_press_within").doc(
         "Runs as any button, finger or pen goes down in the box, ahead of whatever in it answers the press, and takes nothing from it: what has to know its content was pressed without being what is pressed, as a hint that goes once its control is used.",
     ),
+    AttrSpec::handler("on_press_away").doc(
+        "Runs on a press of the box that nothing it holds takes, by the primary button or the secondary one: what a scrim puts away what stands on it with. The box takes the press from what is beneath and is no control for it, so no key presses it and a reader hears nothing. When it runs is `press_away:`'s to say. An `overlay` hears a press away from what it holds itself, through its `on_dismiss:`; this is for a scrim the overlay holds.",
+    ),
+    AttrSpec::keywords_or_expression("press_away", PRESS_AWAY_VALUES).doc(
+        "When `on_press_away:` runs: `dismisses_on_release`, unless said, once a press both begun and let go on the box is over; `dismisses_on_press` as the button goes down; and `holds` never, the box then taking no press for it. Or an expression yielding a `PressAway`, decided when the box is built.",
+    ).built_with(BUILD_ANOTHER),
     AttrSpec::handler("on_non_primary_press").doc(
         "Separate from `on_press`, or every pressable box would swallow right- and middle-clicks too.",
     ),
@@ -1129,7 +1135,7 @@ pub const MODALITY_VALUES: &[(&str, &str)] = &[
     ("modeless", "::telar::Modality::Modeless"),
 ];
 
-/// `press_away:` on an `overlay` — what a press away from what it holds does.
+/// `press_away:` on an `overlay`, or on a box with `on_press_away:` — what a press away from what it holds does.
 pub const PRESS_AWAY_VALUES: &[(&str, &str)] = &[
     ("dismisses_on_press", "::telar::PressAway::DismissesOnPress"),
     (

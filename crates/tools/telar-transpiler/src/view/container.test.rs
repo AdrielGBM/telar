@@ -1512,6 +1512,30 @@ fn modality_says_whether_an_overlay_holds_the_page_and_sets_what_a_press_away_do
 }
 
 #[test]
+fn a_box_hears_a_press_away_from_what_it_holds_as_it_is_let_go_unless_said() {
+    let closure = transpiled("box on_press_away:(|| open.set(false))\n    text \"x\"\n");
+    assert!(
+        closure.contains(".on_press_away(::telar::PressAway::DismissesOnRelease, move || "),
+        "{closure}"
+    );
+    let passed_on = transpiled("box on_press_away:close press_away:(kind.press_away())\n");
+    assert!(
+        passed_on.contains(".maybe_on_press_away(kind.press_away(), "),
+        "{passed_on}"
+    );
+    for view in [
+        "box press_away:holds\n",
+        "box on_press_away:close press_away:stays\n",
+    ] {
+        let code = transpiled(view);
+        assert!(
+            code.contains("compile_error!") && code.contains("press_away"),
+            "{view}: {code}"
+        );
+    }
+}
+
+#[test]
 fn press_away_says_whether_a_press_away_from_what_an_overlay_holds_closes_it() {
     let held = transpiled("overlay on_dismiss:close press_away:holds\n    text \"x\"\n");
     assert!(held.contains("::telar::PressAway::Holds"), "{held}");

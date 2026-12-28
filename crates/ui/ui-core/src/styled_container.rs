@@ -2043,6 +2043,14 @@ impl StyledContainer {
         self
     }
 
+    /// [`on_press_away`](Self::on_press_away) for a handler the caller may not have supplied.
+    pub fn maybe_on_press_away(self, press_away: PressAway, f: Option<Handler>) -> Self {
+        match f {
+            Some(f) => self.on_press_away(press_away, f),
+            None => self,
+        }
+    }
+
     /// Runs `f` as a stroke of the primary button or the secondary one begins on this box, once, as the button goes down.
     #[track_caller]
     pub fn on_press_start(self, f: impl Into<KeptHandler>) -> Self {

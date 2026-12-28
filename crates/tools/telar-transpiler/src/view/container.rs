@@ -15,6 +15,7 @@ use super::{ChildEmit, ChildMode, ViewGen, expr_marker};
 const POINTER_HANDLERS: &[&str] = &[
     "on_press",
     "on_press_within",
+    "on_press_away",
     "on_non_primary_press",
     "on_context_menu",
     "on_long_press",
@@ -750,6 +751,7 @@ impl ViewGen<'_> {
         let on_hover = self.event_call(el, "on_hover");
         let on_pointer_move = self.event_call(el, "on_pointer_move");
         let on_press_within = self.event_call(el, "on_press_within");
+        let on_press_away = self.press_away_call(el, &mut errors);
         let on_any_key = self.hook_call(el, "on_any_key");
         let shortcut_keys = keys_call(self, el, "shortcut_keys", &mut errors);
         if on_any_key.is_empty() && !shortcut_keys.is_empty() {
@@ -828,7 +830,7 @@ impl ViewGen<'_> {
             "{hover_call}{active_call}{disabled_call}{focus_ring}{keyboard_cursor}{frames_focus_of}{ringed}{disabled}"
         );
         let chained_after_press = format!(
-            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_press_start}{on_press_within}{on_leave}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_within}{drag_transaction}{drag_item}{on_scroll}{on_focus}{on_long_press}{on_non_primary_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
+            "{presses}{focuses}{transform_call}{anchored}{on_hover}{engagement}{on_pointer_move}{on_any_key}{on_key}{on_double_press}{on_press_start}{on_press_within}{on_press_away}{on_leave}{on_drag}{on_drag_end}{on_drag_cancel}{drag_axis}{drag_within}{drag_transaction}{drag_item}{on_scroll}{on_focus}{on_long_press}{on_non_primary_press}{on_context_menu}{cursor}{drag_button}{drag_threshold}{moves_window}{input}{inert}{consumes_keys}{hit_outset}{holds_stroke}{loading}{presence}{principal}{joins}"
         );
         let styling = format!(
             "{chained_before_press}{chained_after_press}{roving}{walks}{to}{valued}{stepped}{help}{current}"
@@ -1094,29 +1096,12 @@ impl ViewGen<'_> {
                 }
             }
         };
-        let press_away = match el.attributes.iter().find(|a| a.key == "press_away") {
-            None => None,
-            Some(attr) => {
-                if dismiss.is_none() {
-                    errors.push(
-                        "`press_away:` says what a press away from what the overlay holds does: it needs the `on_dismiss:` that press would run".to_string(),
-                    );
-                }
-                match crate::style::keyword_or_expression(
-                    "press_away",
-                    attr.value.text(),
-                    crate::registry::PRESS_AWAY_VALUES,
-                    self.theme_access,
-                ) {
-                    Ok(crate::style::Spelled::Keyword(press_away)) => Some(press_away.to_string()),
-                    Ok(crate::style::Spelled::Expression(press_away)) => Some(press_away),
-                    Err(message) => {
-                        errors.push(message);
-                        None
-                    }
-                }
-            }
-        };
+        let press_away = self.press_away(el, &mut errors);
+        if press_away.is_some() && dismiss.is_none() {
+            errors.push(
+                "`press_away:` says what a press away from what the overlay holds does: it needs the `on_dismiss:` that press would run".to_string(),
+            );
+        }
         let reactive = self.reactive_layout_values(tag, &el.attributes);
         let follows = match reactive.is_empty() {
             true => String::new(),
@@ -1392,6 +1377,45 @@ impl ViewGen<'_> {
             event,
             self.forwarded_handler(attr)
         )
+    }
+
+    /// `press_away:` as the `PressAway` it names or works out, when `el` says one.
+    fn press_away(&self, el: &Element, errors: &mut Vec<String>) -> Option<String> {
+        let attr = el.attributes.iter().find(|a| a.key == "press_away")?;
+        match crate::style::keyword_or_expression(
+            "press_away",
+            attr.value.text(),
+            crate::registry::PRESS_AWAY_VALUES,
+            self.theme_access,
+        ) {
+            Ok(crate::style::Spelled::Keyword(press_away)) => Some(press_away.to_string()),
+            Ok(crate::style::Spelled::Expression(press_away)) => Some(press_away),
+            Err(message) => {
+                errors.push(message);
+                None
+            }
+        }
+    }
+
+    /// `on_press_away:` with the `press_away:` that says when it runs, as the box declares both at once. Empty without the handler.
+    fn press_away_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
+        let when = self.press_away(el, errors);
+        let Some(attr) = el.attributes.iter().find(|a| a.key == "on_press_away") else {
+            if when.is_some() {
+                errors.push(
+                    "`press_away:` says when a press away from what the box holds is heard: it needs the `on_press_away:` that press would run".to_string(),
+                );
+            }
+            return String::new();
+        };
+        let when = when.unwrap_or_else(|| "::telar::PressAway::DismissesOnRelease".to_string());
+        match attr.value.is_closure() {
+            true => format!(".on_press_away({when}, {})", self.emit_closure_value(attr)),
+            false => format!(
+                ".maybe_on_press_away({when}, ::telar::IntoHandler::into_handler({}))",
+                self.forwarded_handler(attr)
+            ),
+        }
     }
 
     /// `key:` as `.key(…)`, handed what it is written as: a closure, or the value an expression yields. Empty without the attribute.

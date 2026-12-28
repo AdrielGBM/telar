@@ -81,10 +81,6 @@ const FROM_RUST_ONLY: &[(&str, &str)] = &[
         "the rooms an anchored box has, which `anchored:` caps it to",
     ),
     (
-        "on_press_away",
-        "what a backdrop is put away by, which an `overlay` hears itself with `press_away:` and `on_dismiss:`",
-    ),
-    (
         "pad_left",
         "a side of the screen, where a view names the side the text starts from",
     ),
