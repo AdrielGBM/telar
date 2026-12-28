@@ -6,6 +6,7 @@ use crate::app::App;
 use crate::app_runtime::LocalApp;
 use crate::runner::frame_queue::frame_queue;
 use crate::runner::{FRAME_BUDGET, IDLE_GRACE};
+use platform_core::KeyPress;
 use platform_headless::HeadlessWindow;
 use test_process::OwnProcess;
 
@@ -471,12 +472,9 @@ fn the_runner_feeds_the_keyboard_registry() {
     );
 
     handler.on_event(
-        Event::KeyPressed {
-            key: platform_core::Key::Named(platform_core::NamedKey::ArrowUp),
-            modifiers: Default::default(),
-            unmodified: None,
-            delivery: Delivery::Direct,
-        },
+        Event::KeyPressed(KeyPress::typed(platform_core::Key::Named(
+            platform_core::NamedKey::ArrowUp,
+        ))),
         window.now(),
         &window,
     );

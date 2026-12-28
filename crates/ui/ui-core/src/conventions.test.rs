@@ -1,8 +1,6 @@
 use geometry_core::{LayoutGrid, Size};
 use layout_core::LayoutStyle;
-use platform_core::{
-    Event, FocusBoundary, Key, KeyboardConvention, ModifiersState, SurfaceConventions,
-};
+use platform_core::{Event, FocusBoundary, KeyboardConvention, ModifiersState, SurfaceConventions};
 
 use super::*;
 use crate::{
@@ -98,13 +96,15 @@ fn the_same_press_is_primary_on_one_surface_and_not_on_another() {
         ..ModifiersState::default()
     };
     let save = platform_core::Chord::parse("Mod+S").expect("a chord");
-    let press = Event::ModifiersChanged { modifiers: ctrl };
+    let press = Event::KeyPressed(
+        platform_core::KeyPress::typed(platform_core::Key::Char('s')).with_modifiers(ctrl),
+    );
     let primary_on = |canvas: &SurfaceCanvas| {
         canvas.with_entered(|| {
             crate::observe_keyboard(&press);
             (
                 ctrl.is_primary(platform_core::keyboard_convention()),
-                crate::chord_pressed(&save, &Key::Char('s')),
+                crate::chord_pressed(&save),
             )
         })
     };

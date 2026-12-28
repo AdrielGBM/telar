@@ -6,7 +6,7 @@ use layout_core::LayoutStyle;
 #[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 use platform_core::guest::Lifecycle;
 use platform_core::guest::{CWaker, HostServices};
-use platform_core::{Delivery, Key, ModifiersState};
+use platform_core::{Key, KeyPress, ModifiersState};
 use renderer_core::{Color, RectStyle};
 #[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 use services_core::guest::UpperTable;
@@ -184,12 +184,7 @@ fn a_press_answers_for_one_frame_and_end_frame_closes_it() {
         SurfaceConventions::default(),
         UriSchemes::default(),
     );
-    inst.on_event(&Event::KeyPressed {
-        key: Key::Char('c'),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    inst.on_event(&Event::KeyPressed(KeyPress::typed(Key::Char('c'))));
 
     inst.canvas.with_entered(|| {
         assert!(
@@ -1214,12 +1209,7 @@ fn primary_press(x: f64, y: f64) -> Event {
 }
 
 fn tab() -> Event {
-    Event::KeyPressed {
-        key: Key::Named(platform_core::NamedKey::Tab),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(platform_core::NamedKey::Tab)))
 }
 
 #[test]

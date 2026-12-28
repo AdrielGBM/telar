@@ -9,7 +9,7 @@ use std::rc::Rc;
 use geometry_core::{BorderRadius, Rect};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, NodeId};
 use platform_core::{
-    AccessAction, AccessId, ConsumedKeys, Event, Ime, ImeTarget, Key, KeyboardConvention,
+    AccessAction, AccessId, ConsumedKeys, Event, Ime, ImeTarget, Key, KeyPress, KeyboardConvention,
     ModifiersState, NamedKey, PointerButton, PointerSource, PressCount, TextDeletion,
     TextSelection, TextWay, Value, keyboard_convention,
 };
@@ -785,7 +785,12 @@ impl Editor {
     /// Applies a key while focused, editing the bound signal and/or moving the caret. Returns whether the key was consumed.
     ///
     /// A caret key or a deletion key does what [`CaretKey::of`] reads it as under the keyboard convention in force, moving by cluster, word, row or to the ends of a row or of the text; a chord of one it reads as nothing is not taken, and stays the host's and the app's shortcuts'.
-    pub(crate) fn edit(&mut self, key: &Key, mods: &ModifiersState) -> EventResult {
+    pub(crate) fn edit(&mut self, press: &KeyPress) -> EventResult {
+        let KeyPress {
+            key,
+            modifiers: mods,
+            ..
+        } = press;
         // Before the key is even read: a caret that blinked out under the hand is missing at the one moment somebody is looking for it.
         self.blink.wake();
         let goal_x = self.goal_x.take();
@@ -804,24 +809,21 @@ impl Editor {
         let replace = |text: &mut String, caret: usize, with: &str| {
             self.put(text, caret, with).unwrap_or(caret)
         };
-        match key {
-            Key::Char('a') | Key::Char('A') if *mods == convention.primary() => {
+        let command = crate::keyboard::letter_with_primary(press, &CLIPBOARD_LETTERS);
+        match (command, key) {
+            (Some('a'), _) => {
                 self.select(0, text.len(), Affinity::Downstream);
                 return EventResult::Handled;
             }
-            Key::Char('c' | 'C' | 'x' | 'X')
-                if *mods == convention.primary() && self.mask().is_some() =>
-            {
-                return EventResult::Handled;
-            }
-            Key::Char('c') | Key::Char('C') if *mods == convention.primary() => {
+            (Some('c' | 'x'), _) if self.mask().is_some() => return EventResult::Handled,
+            (Some('c'), _) => {
                 let Some(selected) = self.selected_text(&text) else {
                     return EventResult::Ignored;
                 };
                 services_core::copy_to_clipboard(selected);
                 return EventResult::Handled;
             }
-            Key::Char('x') | Key::Char('X') if *mods == convention.primary() => {
+            (Some('x'), _) => {
                 let Some(selected) = self.selected_text(&text) else {
                     return EventResult::Ignored;
                 };
@@ -829,41 +831,41 @@ impl Editor {
                 caret = replace(&mut text, caret, "");
                 edited = true;
             }
-            Key::Char('v') | Key::Char('V') if *mods == convention.primary() => {
+            (Some('v'), _) => {
                 return match services_core::clipboard_text() {
                     Some(pasted) => self.paste(&pasted),
                     None => EventResult::Ignored,
                 };
             }
             // Any other chord is a shortcut, not text.
-            Key::Char(_) if mods.is_ctrl || mods.is_meta => return EventResult::Ignored,
-            Key::Char(c) if !c.is_control() => {
+            (_, Key::Char(_)) if mods.is_ctrl || mods.is_meta => return EventResult::Ignored,
+            (_, Key::Char(c)) if !c.is_control() => {
                 caret = replace(&mut text, caret, c.encode_utf8(&mut [0; 4]));
                 edited = true;
             }
-            Key::Named(NamedKey::Space) => {
+            (_, Key::Named(NamedKey::Space)) => {
                 caret = replace(&mut text, caret, " ");
                 edited = true;
             }
-            Key::Named(NamedKey::Enter) if multi && !self.submits_on_enter(mods) => {
+            (_, Key::Named(NamedKey::Enter)) if multi && !self.submits_on_enter(mods) => {
                 caret = replace(&mut text, caret, "\n");
                 edited = true;
             }
-            Key::Named(NamedKey::Enter) => {
+            (_, Key::Named(NamedKey::Enter)) => {
                 if let Some(submit) = &self.on_submit {
                     submit.run();
                 }
                 return EventResult::Handled;
             }
-            Key::Named(NamedKey::Tab) if self.indents_on(mods) => {
+            (_, Key::Named(NamedKey::Tab)) if self.indents_on(mods) => {
                 caret = replace(&mut text, caret, TAB_INSERT);
                 edited = true;
             }
-            Key::Named(NamedKey::Tab) => {
+            (_, Key::Named(NamedKey::Tab)) => {
                 focus::step_toward(mods.is_shift);
                 return EventResult::Handled;
             }
-            Key::Named(NamedKey::Escape) => {
+            (_, Key::Named(NamedKey::Escape)) => {
                 // Before the keyboard goes back, so a caller watching focus reads what follows as the consequence.
                 if let Some(cancel) = &self.on_cancel {
                     cancel.run();
@@ -871,7 +873,7 @@ impl Editor {
                 focus::hand_back(self.id);
                 return EventResult::Handled;
             }
-            Key::Named(_) => match CaretKey::of(key, mods, convention) {
+            (_, Key::Named(_)) => match CaretKey::of(key, mods, convention) {
                 Some(CaretKey::Delete(deletion)) => return self.delete(deletion),
                 Some(CaretKey::Move(Reach::Row, _)) if !multi => return EventResult::Ignored,
                 Some(CaretKey::Move(reach, way)) => {
@@ -1324,24 +1326,20 @@ impl Editor {
                 }
             }
             // The input method owns the keys while it composes, whichever reach the editor anyway.
-            Event::KeyPressed { .. }
+            Event::KeyPressed(_)
                 if focus::is_key_target(self.id) && self.composition.is_active() =>
             {
                 EventResult::Handled
             }
-            Event::KeyPressed {
-                key,
-                modifiers,
-                unmodified,
-                ..
-            } if focus::is_key_target(self.id) => {
-                if !focus::offers(self.id, key, unmodified.as_ref(), *modifiers) {
+            Event::KeyPressed(press) if focus::is_key_target(self.id) => {
+                let KeyPress { key, modifiers, .. } = press;
+                if !focus::offers(self.id, press) {
                     return self.leave(key, modifiers);
                 }
                 if self.on_key.as_ref().is_some_and(|f| f(key, *modifiers)) {
                     return EventResult::Handled;
                 }
-                self.edit(key, modifiers)
+                self.edit(press)
             }
             _ => EventResult::Ignored,
         }
@@ -1489,10 +1487,7 @@ impl Drop for Editor {
 }
 
 /// The letters an editor answers with the primary modifier alone held: select all, copy, cut and paste.
-const CLIPBOARD_KEYS: ConsumedKeys = ConsumedKeys::character('a')
-    .with(ConsumedKeys::character('c'))
-    .with(ConsumedKeys::character('x'))
-    .with(ConsumedKeys::character('v'));
+const CLIPBOARD_LETTERS: [char; 4] = ['a', 'c', 'x', 'v'];
 
 /// The keys a field of `role` keeps under `convention`: every key and chord it takes as text or as a caret move, those of its role, and the clipboard and select-all chords it answers, with Tab only where `tab_key` says it indents.
 fn kept_keys(role: &focus::Role, tab_key: TabKey, convention: KeyboardConvention) -> ConsumedKeys {
@@ -1500,7 +1495,11 @@ fn kept_keys(role: &focus::Role, tab_key: TabKey, convention: KeyboardConvention
     let every_tab = ModifiersState::every()
         .map(|mods| platform_core::press_keys(&tab, mods))
         .fold(ConsumedKeys::EMPTY, ConsumedKeys::with);
-    let clipboard = CLIPBOARD_KEYS.chord(convention.primary_chord());
+    let clipboard = CLIPBOARD_LETTERS
+        .map(ConsumedKeys::character)
+        .into_iter()
+        .fold(ConsumedKeys::EMPTY, ConsumedKeys::with)
+        .chord(convention.primary_chord());
     let indent = match tab_key {
         TabKey::MovesFocus => ConsumedKeys::EMPTY,
         TabKey::Indents => ConsumedKeys::TAB,

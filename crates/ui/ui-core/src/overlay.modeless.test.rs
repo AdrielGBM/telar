@@ -5,9 +5,7 @@ use std::time::Duration;
 use crate::test_support::tick_at;
 use layout_core::JustifyContent;
 use motion_core::{Easing, tween};
-use platform_core::{
-    AccessNode, Delivery, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
-};
+use platform_core::{AccessNode, Delivery, Key, KeyPress, NamedKey, PointerButton, PointerSource};
 use reactive_core::{RwSignal, signal};
 use renderer_core::{Color, DrawCommand, RectStyle, Role, TextStyle};
 use web_time::Instant;
@@ -24,12 +22,7 @@ const MS: u64 = 200;
 
 /// Escape, routed as the runner routes it: the overlays first, then the tree if none took it.
 fn press_escape(tree: &mut ComponentList) {
-    let escape = Event::KeyPressed {
-        key: Key::Named(NamedKey::Escape),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let escape = Event::KeyPressed(KeyPress::typed(Key::Named(NamedKey::Escape)));
     if crate::dispatch_overlays(&escape) == EventResult::Ignored {
         tree.on_event(&escape);
     }

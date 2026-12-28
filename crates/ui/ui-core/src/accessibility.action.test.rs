@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{ConsumedKeys, Delivery, Key, ModifiersState, NamedKey};
+use platform_core::{ConsumedKeys, Key, KeyPress, NamedKey};
 use reactive_core::{RwSignal, signal};
 use renderer_core::RectStyle;
 use ui_tree::{Component, ComponentList, EventResult};
@@ -14,12 +14,7 @@ use crate::styled_container::StyledContainer;
 use focus::FocusId;
 
 fn key(named: NamedKey) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(named),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(named)))
 }
 
 fn unrouted(event: &Event) {

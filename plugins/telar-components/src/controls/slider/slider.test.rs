@@ -242,13 +242,13 @@ fn alt_with_an_arrow_steps_finer_and_alt_with_the_paging_and_edge_keys_is_left_t
     let alt = telar::testing::hold(false, true);
     assert!(telar::consumes(
         kept,
-        &telar::Key::Named(NamedKey::ArrowRight),
-        alt
+        &telar::KeyPress::typed(telar::Key::Named(NamedKey::ArrowRight)).with_modifiers(alt),
+        telar::keyboard_convention()
     ));
     assert!(!telar::consumes(
         kept,
-        &telar::Key::Named(NamedKey::PageUp),
-        alt
+        &telar::KeyPress::typed(telar::Key::Named(NamedKey::PageUp)).with_modifiers(alt),
+        telar::keyboard_convention()
     ));
     telar::testing::reset_keyboard();
 }

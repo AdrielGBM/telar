@@ -51,7 +51,7 @@ let named = item.is_named();
 
 [view]
 row role:listitem track_node_id:node track_focus_id:control track_rect:laid positioned:(place()) drag_item:(carried())
-        consumes_keys:(item.keys()) on_key:(move |key: &Key| item.step_key(key)) on_press:activate
+        consumes_keys:(item.keys()) on_key:(move |_: &Key| item.step_key()) on_press:activate
         align:center shrink:(row.map(|_| 0.0)) pad_x:(ListTokens::current().pad_x(size))
         min_height:(row.is_none().then(|| ListTokens::current().row_height(size)))
         absolute:(item.lifted().is_some()) width:(item.lifted().map(|(width, _)| width)) height:(item.lifted().map(|(_, height)| height).or(row))

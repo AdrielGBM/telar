@@ -11,12 +11,12 @@ use crate::{
     ActionSupport, ActivatedBy, AppAttention, AppId, Axis, ColorScheme, Connection, CurrentKind,
     Cursor, Delivery, Destination, DocumentSelection, DragActions, DragData, DragIcon, DragOutcome,
     DropAction, DropAnswer, DroppedData, ElementId, Event, FocusId, FollowedBy, FullscreenMode,
-    HasPopup, HistoryStep, HistoryUpdate, Ime, ImeTarget, Key, KeyboardConvention, Link,
-    LinkOpening, LocalDate, Location, MimeType, ModifiersState, NamedKey, NumericValue,
-    OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount, Role, ScrollDelta,
-    SetPosition, SortDirection, SurfaceKey, SystemPreferences, TextDeletion, TextKind, TextPlace,
-    TextScale, TextSelection, TextWay, Toggled, Value, WindowCommand, WindowConfig, WindowEdge,
-    WindowPosition,
+    HasPopup, HistoryStep, HistoryUpdate, Ime, ImeTarget, Key, KeyPosition, KeyPress,
+    KeyboardConvention, Link, LinkOpening, LocalDate, Location, MimeType, ModifiersState, NamedKey,
+    NumericValue, OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount, Role,
+    ScrollDelta, SetPosition, SortDirection, SurfaceKey, SystemPreferences, TextDeletion, TextKind,
+    TextPlace, TextScale, TextSelection, TextWay, Toggled, Value, WindowCommand, WindowConfig,
+    WindowEdge, WindowPosition,
 };
 
 fn round_trip<T: Wire + PartialEq + Debug>(value: T) {
@@ -83,18 +83,18 @@ fn every_event() -> Vec<Event> {
         Event::CursorEntered,
         Event::CursorLeft,
         Event::ScaleFactorChanged { scale_factor: 1.25 },
-        Event::KeyPressed {
-            key: Key::Char('†'),
-            modifiers: modifiers(),
-            unmodified: Some(Key::Char('t')),
-            delivery: Delivery::Direct,
-        },
-        Event::KeyPressed {
-            key: Key::Named(NamedKey::NumpadEnter),
-            modifiers: ModifiersState::default(),
-            unmodified: None,
-            delivery: Delivery::Document,
-        },
+        Event::KeyPressed(
+            KeyPress::typed(Key::Char('†'))
+                .with_modifiers(modifiers())
+                .with_unmodified(Key::Char('t'))
+                .with_position(KeyPosition::KeyT)
+                .repeated(),
+        ),
+        Event::KeyPressed(
+            KeyPress::typed(Key::Named(NamedKey::NumpadEnter))
+                .with_delivery(Delivery::Document)
+                .through_alt_graph(),
+        ),
         Event::KeyReleased {
             key: Key::Named(NamedKey::Escape),
             modifiers: modifiers(),
@@ -343,6 +343,11 @@ fn every_event_round_trips() {
 #[test]
 fn every_named_key_has_a_tag_of_its_own() {
     every_tag_decodes_to_a_value_of_its_own::<NamedKey>(57, "NamedKey");
+}
+
+#[test]
+fn every_key_position_has_a_tag_of_its_own() {
+    every_tag_decodes_to_a_value_of_its_own::<KeyPosition>(47, "KeyPosition");
 }
 
 #[test]

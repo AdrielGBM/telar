@@ -8,7 +8,7 @@ use std::rc::Rc;
 use telar::gpu::wgpu;
 use telar::testing::skip_without_gpu;
 use telar::{
-    Color, Component, Delivery, Event, EventResult, Key, LayoutItem, LayoutStyle, ModifiersState,
+    Color, Component, Event, EventResult, Key, KeyPress, LayoutItem, LayoutStyle, ModifiersState,
     NamedKey, NodeId, PointerButton, PointerSource, Rect, RectStyle, RenderNode, ShapeStyle, Size,
     TextureUi,
 };
@@ -397,12 +397,9 @@ fn tab_brings_focus_into_a_texture_ui_and_a_press_on_nothing_lets_it_go() {
     let [first, second] = focused;
 
     assert!(
-        ui.on_event(&Event::KeyPressed {
-            key: Key::Named(NamedKey::Tab),
-            modifiers: ModifiersState::default(),
-            unmodified: None,
-            delivery: Delivery::Direct,
-        }),
+        ui.on_event(&Event::KeyPressed(KeyPress::typed(Key::Named(
+            NamedKey::Tab
+        )))),
         "Tab with nothing focused is the UI's to take"
     );
     assert!(first.get(), "Tab from nothing lands on the first focusable");
@@ -414,15 +411,12 @@ fn tab_brings_focus_into_a_texture_ui_and_a_press_on_nothing_lets_it_go() {
     );
     assert!(ui.with_entered(|| telar::focus::current().is_none()));
 
-    ui.on_event(&Event::KeyPressed {
-        key: Key::Named(NamedKey::Tab),
-        modifiers: ModifiersState {
+    ui.on_event(&Event::KeyPressed(
+        KeyPress::typed(Key::Named(NamedKey::Tab)).with_modifiers(ModifiersState {
             is_shift: true,
             ..ModifiersState::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+        }),
+    ));
     assert!(
         second.get(),
         "Shift+Tab from nothing lands on the last focusable"

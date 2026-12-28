@@ -1,5 +1,5 @@
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
+use platform_core::{Event, Key, KeyPress, NamedKey};
 use renderer_core::RectStyle;
 
 use super::*;
@@ -55,12 +55,7 @@ fn walk(steps: usize) -> Vec<Option<FocusId>> {
 }
 
 fn press(key: NamedKey) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(key),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(key)))
 }
 
 /// Tab follows the page, not the order its parts were built in: a list built before the search field drawn above it — as a sidebar built from its body up does — is still reached after the field.

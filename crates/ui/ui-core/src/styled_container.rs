@@ -9,8 +9,8 @@ use geometry_core::{BorderRadius, Insets, Point, Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{
     Axis, ConsumedKeys, Cursor, Destination, DragOutcome, DroppedData, Event, IntoDestination, Key,
-    ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource, Toggled,
-    Value, WindowCommand,
+    KeyPress, NamedKey, OutgoingDrag, PointerButton, PointerHover, PointerSource, Toggled, Value,
+    WindowCommand,
 };
 use reactive_core::{IntoReactive, Reactive, ReactiveSource, ReadSignal, RwSignal, effect, signal};
 use renderer_core::{BackdropBlur, BlendMode, Border, Declared, RectStyle};
@@ -2590,27 +2590,26 @@ impl StyledContainer {
         self.on_key.is_some() && !self.focusable.keys_need_focus
     }
 
-    /// Whether the control's own key handler ([`on_key`](Self::on_key)) took `key`, which it is offered only while the control holds the keyboard and only as a key or a chord the control keeps ([`focus::offers`]).
-    fn answers_focused_key(
-        &self,
-        id: FocusId,
-        key: &Key,
-        unmodified: Option<&Key>,
-        modifiers: ModifiersState,
-    ) -> bool {
+    /// Whether the control's own key handler ([`on_key`](Self::on_key)) took `press`, which it is offered only while the control holds the keyboard and only as a key or a chord the control keeps ([`focus::offers`]).
+    fn answers_focused_key(&self, id: FocusId, press: &KeyPress) -> bool {
         self.focusable.keys_need_focus
             && focus::is_key_target(id)
-            && focus::offers(id, key, unmodified, modifiers)
-            && self.on_key.as_ref().is_some_and(|answer| answer(key))
+            && focus::offers(id, press)
+            && self
+                .on_key
+                .as_ref()
+                .is_some_and(|answer| answer(&press.key))
     }
 
-    /// Whether `key` pressed with `modifiers` fires the press of a focused control: an activation key it keeps, held as it keeps it, so a key or a chord it hands back to its host is never also taken here. A link keeps neither, since a document follows it by itself, and is followed on Enter alone everywhere else, with whatever modifiers ask for a view beside this one: Space scrolls the page it sits on.
-    fn activated_by(&self, id: FocusId, key: &Key, modifiers: ModifiersState) -> bool {
-        match key {
+    /// Whether `press` fires the press of a focused control: an activation key it keeps, held as it keeps it, so a key or a chord it hands back to its host is never also taken here. A link keeps neither, since a document follows it by itself, and is followed on Enter alone everywhere else, with whatever modifiers ask for a view beside this one: Space scrolls the page it sits on.
+    fn activated_by(&self, id: FocusId, press: &KeyPress) -> bool {
+        match press.key {
             Key::Named(NamedKey::Enter) if self.link.is_some() => true,
-            Key::Named(NamedKey::Enter | NamedKey::Space) => {
-                platform_core::consumes(focus::kept_keys(id), key, modifiers)
-            }
+            Key::Named(NamedKey::Enter | NamedKey::Space) => platform_core::consumes(
+                focus::kept_keys(id),
+                press,
+                platform_core::keyboard_convention(),
+            ),
             _ => false,
         }
     }
@@ -2765,19 +2764,20 @@ impl StyledContainer {
                 cb.run(dx, dy);
                 EventResult::Handled
             }
-            Event::KeyPressed {
-                key,
-                modifiers,
-                unmodified,
-                delivery,
-            } => {
+            Event::KeyPressed(press) => {
+                let KeyPress {
+                    key,
+                    modifiers,
+                    delivery,
+                    ..
+                } = press;
                 if self.is_shortcut_table()
                     && let Some(table) = &self.on_key
                 {
                     focus::wait_with_table(self.node, Rc::clone(table));
                 }
                 if let Some(id) = self.focusable.id
-                    && self.answers_focused_key(id, key, unmodified.as_ref(), *modifiers)
+                    && self.answers_focused_key(id, press)
                 {
                     return EventResult::Handled;
                 }
@@ -2803,7 +2803,7 @@ impl StyledContainer {
                 if self.focusable.activates
                     && let Some(id) = self.focusable.id
                     && focus::is_key_target(id)
-                    && self.activated_by(id, key, *modifiers)
+                    && self.activated_by(id, press)
                     && (self.press.element_answered(*delivery)
                         || focus::perform_by(id, focus::AccessAction::Activate, PressedBy::Key))
                 {

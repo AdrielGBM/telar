@@ -598,9 +598,9 @@ impl<P: Clone + 'static> Held<P> {
         }
     }
 
-    pub(crate) fn step_key(&self, key: &Key) -> bool {
+    pub(crate) fn step_key(&self) -> bool {
         let direction = self.node.peek().map(use_direction_at).unwrap_or_default();
-        self.group.step_key(self.slot(), self.axis, direction, key)
+        self.group.step_key(self.slot(), self.axis, direction)
     }
 
     /// What a click or Enter runs, where the caller takes it.
@@ -862,15 +862,9 @@ impl<P: Clone + 'static> Group<P> {
         }
     }
 
-    /// Moves the item at `slot` of a container running along `axis` as `key` asks, if it asks for a step: Alt with an arrow along the axis one gap earlier or later, the horizontal arrows mirrored right to left, and Alt with Home or End to its container's first or last gap. A step with nowhere to go, at an end of the list, tells a reader again where the item stands, so the key is heard to have arrived. An item in the pointer's hand is left to the pointer.
-    fn step_key(
-        self: &Rc<Self>,
-        slot: ZonePlace,
-        axis: Axis,
-        direction: Direction,
-        key: &Key,
-    ) -> bool {
-        let Some(step) = Step::asked(axis, direction, key) else {
+    /// Moves the item at `slot` of a container running along `axis` as the key being pressed asks, if it asks for a step: Alt with an arrow along the axis one gap earlier or later, the horizontal arrows mirrored right to left, and Alt with Home or End to its container's first or last gap. A step with nowhere to go, at an end of the list, tells a reader again where the item stands, so the key is heard to have arrived. An item in the pointer's hand is left to the pointer.
+    fn step_key(self: &Rc<Self>, slot: ZonePlace, axis: Axis, direction: Direction) -> bool {
+        let Some(step) = Step::asked(axis, direction) else {
             return false;
         };
         if self.session.carried_from().is_some() {
@@ -977,9 +971,9 @@ impl Step {
         arrows.with(ConsumedKeys::EDGES).chord(ChordModifiers::ALT)
     }
 
-    /// The step `key` asks of an item in a container running along `axis` and read in `direction`, if any.
-    fn asked(axis: Axis, direction: Direction, key: &Key) -> Option<Self> {
-        let alt = |named| chord_pressed(&Chord::new(Key::Named(named)).with_alt(), key);
+    /// The step the key being pressed asks of an item in a container running along `axis` and read in `direction`, if any.
+    fn asked(axis: Axis, direction: Direction) -> Option<Self> {
+        let alt = |named| chord_pressed(&Chord::new(Key::Named(named)).with_alt());
         let forward = direction != Direction::Rtl;
         let (earlier, later) = match (axis, forward) {
             (Axis::Vertical, _) => (NamedKey::ArrowUp, NamedKey::ArrowDown),

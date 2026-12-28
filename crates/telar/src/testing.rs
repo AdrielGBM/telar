@@ -27,7 +27,7 @@ use renderer_core::dirty::FrameDiff;
 use ui_core::{ComponentList, LayoutItem, OwnedBuild, WindowRoot};
 
 use crate::{
-    Delivery, Event, Key, LayoutStyle, ModifiersState, NamedKey, NodeId, PointerButton,
+    Delivery, Event, Key, KeyPress, LayoutStyle, ModifiersState, NamedKey, NodeId, PointerButton,
     PointerSource, PressCount,
 };
 
@@ -303,12 +303,7 @@ pub fn moved(x: impl Into<f64>, y: impl Into<f64>) -> Event {
 
 /// `key` going down with `modifiers` held, delivered to the tree alone ([`Delivery::Direct`]), so the tree acts on it itself on every target.
 pub fn key_with(key: Key, modifiers: ModifiersState) -> Event {
-    Event::KeyPressed {
-        key,
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(key).with_modifiers(modifiers))
 }
 
 /// `key` going down with no modifier held.

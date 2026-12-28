@@ -1614,7 +1614,7 @@ pub(crate) fn withhold(event: &Event, route: impl FnOnce(&Event) -> EventResult)
         Event::PointerPressed { .. }
         | Event::Scrolled { .. }
         | Event::Dropped { .. }
-        | Event::KeyPressed { .. }
+        | Event::KeyPressed(_)
         | Event::KeyReleased { .. } => EventResult::Ignored,
         _ => route(event.leaving().as_ref().unwrap_or(event)),
     }

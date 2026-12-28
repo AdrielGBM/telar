@@ -655,9 +655,7 @@ mod from_a_screen {
     use accesskit::{Action, AriaCurrent, Node, Role as AkRole, Toggled as AkToggled};
     use geometry_core::Size;
     use layout_core::{LayoutError, LayoutStyle};
-    use platform_core::{
-        Delivery, Event, Key, Location, ModifiersState, NamedKey, external, page_anchor,
-    };
+    use platform_core::{Event, Key, KeyPress, Location, NamedKey, external, page_anchor};
     use reactive_core::signal;
     use renderer_core::{Color, RectStyle, TextStyle};
     use ui_core::{
@@ -995,12 +993,7 @@ mod from_a_screen {
     }
 
     fn key(named: NamedKey) -> Event {
-        Event::KeyPressed {
-            key: Key::Named(named),
-            modifiers: ModifiersState::default(),
-            unmodified: None,
-            delivery: Delivery::Direct,
-        }
+        Event::KeyPressed(KeyPress::typed(Key::Named(named)))
     }
 
     fn focus_on(tree: &ComponentList, name: &str) {

@@ -248,17 +248,8 @@ pub enum Event {
         /// The new number of physical pixels per logical pixel.
         scale_factor: f64,
     },
-    /// A key going down. `key` is what the layout made of it under the modifiers held, so Option+T on macOS is `†`; `unmodified` is what it makes of the same physical key with none applied, `t` there, which is what a shortcut matches on. `None` where the backend cannot tell, and `key` is then all there is.
-    KeyPressed {
-        /// What the layout made of the press under the modifiers held.
-        key: Key,
-        /// The modifiers held when the key went down.
-        modifiers: ModifiersState,
-        /// What the same physical key makes with no modifier applied, or `None` where the backend cannot tell.
-        unmodified: Option<Key>,
-        /// Whether the element holding the keyboard saw the key first and acts on it by itself.
-        delivery: Delivery,
-    },
+    /// A key going down, or being repeated while it is held.
+    KeyPressed(crate::KeyPress),
     /// A key coming up. `key` is the one its press reported, not what the layout would make of the physical key under the modifiers held now: a backend with a physical key to go on pairs the two through [`KeyPairing`](crate::KeyPairing).
     KeyReleased {
         /// The key the matching press reported.
@@ -510,7 +501,7 @@ impl Event {
             | Self::CursorEntered
             | Self::CursorLeft
             | Self::ScaleFactorChanged { .. }
-            | Self::KeyPressed { .. }
+            | Self::KeyPressed(_)
             | Self::KeyReleased { .. }
             | Self::Ime(_)
             | Self::SelectionMoved { .. }

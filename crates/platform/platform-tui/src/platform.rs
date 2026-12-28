@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use geometry_core::{CellSize, LayoutGrid};
 use platform_core::{
-    AppAttention, Connection, Event, EventHandler, Key, KeyboardConvention, LocalDay,
+    AppAttention, Connection, Event, EventHandler, Key, KeyPress, KeyboardConvention, LocalDay,
     ModifiersState, Platform, PlatformError, PointerHover, SurfaceConventions, Termination, Window,
     WindowConfig,
 };
@@ -85,11 +85,11 @@ impl Default for TuiPlatform {
 fn is_ctrl_c(event: &Event) -> bool {
     matches!(
         event,
-        Event::KeyPressed {
+        Event::KeyPressed(KeyPress {
             key: Key::Char('c'),
             modifiers: ModifiersState { is_ctrl: true, .. },
             ..
-        }
+        })
     )
 }
 

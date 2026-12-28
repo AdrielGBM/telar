@@ -5,7 +5,7 @@ use std::rc::{Rc, Weak};
 
 use geometry_core::Transform;
 use layout_core::NodeId;
-use platform_core::{Event, ImeTarget, Key, NamedKey, Role, SurfaceKey};
+use platform_core::{Event, ImeTarget, Key, KeyPress, NamedKey, Role, SurfaceKey};
 use reactive_core::{OwnerId, dispose_owner, effect, root_scope};
 
 use crate::focus::{self, FocusId, FocusKind, Keyboard, Travel};
@@ -41,7 +41,7 @@ impl KeyRoute {
     /// `None` for an event that is neither a key nor the input method's text.
     pub fn of(event: &Event, holds_keys: bool) -> Option<Self> {
         let tab = match event {
-            Event::KeyPressed { key, .. } => *key == Key::Named(NamedKey::Tab),
+            Event::KeyPressed(KeyPress { key, .. }) => *key == Key::Named(NamedKey::Tab),
             Event::KeyReleased { .. }
             | Event::Ime(_)
             | Event::SelectionMoved { .. }
@@ -116,7 +116,8 @@ impl FrameFocus {
 
     /// Tab, or Shift+Tab, `key`, routed [`KeyRoute::Tab`]: through the surface inside and, past either end of it, on through the surface around from the stop.
     pub fn tab(&self, key: &Event) {
-        let backwards = matches!(key, Event::KeyPressed { modifiers, .. } if modifiers.is_shift);
+        let backwards =
+            matches!(key, Event::KeyPressed(KeyPress { modifiers, .. }) if modifiers.is_shift);
         if self.0.inside.tab(key) {
             self.0.in_home(|| {
                 focus::step_toward(backwards);

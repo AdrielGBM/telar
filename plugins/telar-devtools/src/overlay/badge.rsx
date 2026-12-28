@@ -29,6 +29,6 @@ row @card track_node_id:node align:center gap:(WORKBENCH_GRID * 0.75) pad_y:(WOR
         fill:(use_workbench_tokens().panel_background) hover_style(fill:$theme.surface_alt) input_opaque role:button
         toggled:(model.panel_open.get()) a11y_label:(strings::text(TOGGLE_PANEL)) described:(Some(place.description()))
         on_press:(move |_| model.panel_open.toggle()) drag_threshold:DRAG_THRESHOLD on_drag:(move |_, _| place.drag())
-        on_drag_end:(move |_, _| place.let_go()) on_drag_cancel:(move || place.give_up()) consumes_keys:(Place::kept_keys()) on_key:(move |key: &Key| place.key(key))
+        on_drag_end:(move |_, _| place.let_go()) on_drag_cancel:(move || place.give_up()) consumes_keys:(Place::kept_keys()) on_key:(move |_: &Key| place.key())
     tag label:(strings::text(DEV)) tone:success
     text @mono "{fps_label(model)}" font_weight:semibold

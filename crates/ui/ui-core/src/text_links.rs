@@ -7,7 +7,7 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use layout_core::NodeId;
 use platform_core::{
-    Delivery, Destination, Event, FollowedBy, Key, LinkOpening, NamedKey, PointerButton,
+    Delivery, Destination, Event, FollowedBy, Key, KeyPress, LinkOpening, NamedKey, PointerButton,
 };
 use reactive_core::{RwSignal, signal, untrack};
 use renderer_core::{BorderRadius, RectStyle, ShapeStyle, Span, SpanLink, WordLinks, links_among};
@@ -146,12 +146,12 @@ impl TextLinks {
 
     /// What a key does while one of the links holds the keyboard: Enter follows it and Tab moves on, as on a link that is a box. A document's own `<a>` answers the Enter that reached it first, and reports it back.
     pub(crate) fn key(&self, event: &Event) -> EventResult {
-        let Event::KeyPressed {
+        let Event::KeyPressed(KeyPress {
             key: Key::Named(key @ (NamedKey::Enter | NamedKey::Tab)),
             modifiers,
             delivery,
             ..
-        } = event
+        }) = event
         else {
             return EventResult::Ignored;
         };

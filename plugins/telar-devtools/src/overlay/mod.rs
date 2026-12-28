@@ -248,7 +248,7 @@ impl Overlay {
                 self.dispatch(event);
                 REDRAWN
             }
-            Event::KeyPressed { .. } | Event::KeyReleased { .. } if self.holds_keyboard() => {
+            Event::KeyPressed(_) | Event::KeyReleased { .. } if self.holds_keyboard() => {
                 match self.dispatch(event) {
                     EventResult::Handled => CONSUMED,
                     EventResult::Ignored => OverlayResponse::IGNORED,

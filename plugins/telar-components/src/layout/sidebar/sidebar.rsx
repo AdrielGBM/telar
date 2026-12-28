@@ -294,10 +294,8 @@ let rail_width = shared::gap_xs(ControlSize::Regular);
 
 let chord = props.shortcut.clone();
 let answers = chord.clone();
-let keys = move |key: &Key| -> bool {
-    let pressed = chord
-        .as_ref()
-        .is_some_and(|chord| chord_pressed(chord, key));
+let keys = move |_: &Key| -> bool {
+    let pressed = chord.as_ref().is_some_and(chord_pressed);
     if pressed {
         context.toggle();
     }

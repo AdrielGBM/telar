@@ -10,7 +10,8 @@ use std::rc::Rc;
 use geometry_core::{Rect, Size};
 use layout_core::LayoutStyle;
 use platform_core::{
-    Delivery, Event, EventHandler, Ime, Key, ModifiersState, NamedKey, Platform, WindowConfig,
+    Delivery, Event, EventHandler, Ime, Key, KeyPress, ModifiersState, NamedKey, Platform,
+    WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
@@ -53,12 +54,7 @@ fn line() -> f32 {
 }
 
 fn key(key: Key) -> Event {
-    Event::KeyPressed {
-        key,
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Document,
-    }
+    Event::KeyPressed(KeyPress::typed(key).with_delivery(Delivery::Document))
 }
 
 /// A surface drawn into a host of its own, with the frames a runner would draw.
@@ -585,15 +581,14 @@ async fn presses_and_drags_in_the_document_select_the_letters_under_them() {
 }
 
 fn shifted(key: Key) -> Event {
-    Event::KeyPressed {
-        key,
-        modifiers: ModifiersState {
-            is_shift: true,
-            ..ModifiersState::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Document,
-    }
+    Event::KeyPressed(
+        KeyPress::typed(key)
+            .with_modifiers(ModifiersState {
+                is_shift: true,
+                ..ModifiersState::default()
+            })
+            .with_delivery(Delivery::Document),
+    )
 }
 
 /// The element the document's focus is on, which a screen reader reads: the entry the focused field is typed through.
@@ -864,30 +859,54 @@ fn the_word_chords_of_the_convention_are_kept_from_the_browser_s_own_editing() {
         for k in [NamedKey::ArrowLeft, NamedKey::ArrowRight] {
             let k = Key::Named(k);
             assert!(
-                consumes(kept, &k, word),
+                consumes(
+                    kept,
+                    &KeyPress::typed(k.clone()).with_modifiers(word),
+                    platform_core::keyboard_convention()
+                ),
                 "{convention:?} keeps {k:?} by word"
             );
             assert!(
-                consumes(kept, &k, extending),
+                consumes(
+                    kept,
+                    &KeyPress::typed(k.clone()).with_modifiers(extending),
+                    platform_core::keyboard_convention()
+                ),
                 "{convention:?} keeps Shift and {k:?} by word"
             );
             assert!(
-                !consumes(kept, &k, other),
+                !consumes(
+                    kept,
+                    &KeyPress::typed(k.clone()).with_modifiers(other),
+                    platform_core::keyboard_convention()
+                ),
                 "{convention:?} leaves {k:?} with {other:?}"
             );
         }
         for k in [NamedKey::Backspace, NamedKey::Delete] {
             let k = Key::Named(k);
             assert!(
-                consumes(kept, &k, word),
+                consumes(
+                    kept,
+                    &KeyPress::typed(k.clone()).with_modifiers(word),
+                    platform_core::keyboard_convention()
+                ),
                 "{convention:?} keeps {k:?} by word"
             );
             assert!(
-                !consumes(kept, &k, other),
+                !consumes(
+                    kept,
+                    &KeyPress::typed(k.clone()).with_modifiers(other),
+                    platform_core::keyboard_convention()
+                ),
                 "{convention:?} leaves {k:?} with {other:?}"
             );
             assert!(
-                consumes(kept, &k, ModifiersState::default()),
+                consumes(
+                    kept,
+                    &KeyPress::typed(k.clone()),
+                    platform_core::keyboard_convention()
+                ),
                 "{convention:?}"
             );
         }

@@ -54,7 +54,7 @@ pub(crate) fn shell_in(
     )?
     .on_any_key({
         let keymap = keymap.clone();
-        move |key: &Key| keymap.on_key(key)
+        move |_: &Key| keymap.on_key()
     })
     .shortcut_keys(move || keymap.shortcut_keys());
     Ok(box_item(root))

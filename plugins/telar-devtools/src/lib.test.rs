@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use telar::backend::GuestPanic;
 use telar::testing::{key_with, moved, named, press, release};
-use telar::{Delivery, Insets, Rect};
+use telar::{Delivery, Insets, Key, ModifiersState, Rect};
 
 use super::*;
 use web_time::Instant;

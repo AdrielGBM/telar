@@ -3,7 +3,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use crate::{Key, ModifiersState, NamedKey};
+use crate::{Key, KeyPress, KeyReading, ModifiersState, NamedKey};
 
 /// Which platform's keyboard a shortcut is shown and matched for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -213,31 +213,25 @@ impl Chord {
         }
     }
 
-    /// Whether a press of `key` with `modifiers` held is this chord, under `convention`.
-    ///
-    /// Ctrl, Alt and Command must be exactly the chord's. A letter matches in either case and Shift must be exactly the chord's; any other character is matched as typed, so `?` matches the Shift that typed it, unless the chord names Shift itself. A press whose character Alt composed (Option+T is `†` on a Mac) is matched on the key it makes with no modifier, which is what `shortcut_key` answers.
-    pub fn matches(
-        &self,
-        key: &Key,
-        modifiers: ModifiersState,
-        convention: KeyboardConvention,
-    ) -> bool {
-        let wanted = self.modifiers(convention);
-        if (wanted.is_ctrl, wanted.is_alt, wanted.is_meta)
-            != (modifiers.is_ctrl, modifiers.is_alt, modifiers.is_meta)
-        {
-            return false;
-        }
-        (!self.shift_counts() || wanted.is_shift == modifiers.is_shift)
-            && fold(key.clone()) == self.key
+    /// Whether `press` is this chord under `convention`, on any of its [readings](KeyPress::readings). What holds several chords asks [`KeyPress::first_match`] instead, so that the one the key really prints wins.
+    pub fn matches(&self, press: &KeyPress, convention: KeyboardConvention) -> bool {
+        press
+            .readings(convention)
+            .any(|reading| self.names(&reading, convention))
     }
 
-    /// Whether the press must hold Shift exactly as the chord does: for a named key, a letter, or a chord that names Shift; any other character is matched however Shift typed it.
-    pub(crate) fn shift_counts(&self) -> bool {
-        match &self.key {
-            Key::Char(c) => c.is_alphabetic() || self.shift,
-            Key::Named(_) => true,
-        }
+    /// Whether this chord is what `reading` reads a press as, under `convention`.
+    ///
+    /// Ctrl, Alt and Command must be exactly the chord's. A letter matches in either case and Shift must be exactly the chord's; a symbol Shift typed matches without the chord naming Shift, so `?` needs no `Shift+`.
+    pub fn names(&self, reading: &KeyReading, convention: KeyboardConvention) -> bool {
+        let wanted = self.modifiers(convention);
+        let shifted = ModifiersState {
+            is_shift: true,
+            ..wanted
+        };
+        self.key == reading.key
+            && (wanted == reading.modifiers
+                || (reading.is_shift_spent && shifted == reading.modifiers))
     }
 
     /// The chord as `convention` shows it, one entry per key: `["Ctrl", "Shift", "Z"]`, or `["⇧", "⌘", "Z"]` on a Mac.
@@ -703,7 +697,7 @@ fn aria_key(key: &Key) -> String {
 }
 
 /// A letter in one case, so a chord written `K` and a press reporting `k` are the same key.
-fn fold(key: Key) -> Key {
+pub(crate) fn fold(key: Key) -> Key {
     match key {
         Key::Char(c) => {
             let mut lower = c.to_lowercase();

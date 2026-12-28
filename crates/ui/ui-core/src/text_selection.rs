@@ -16,7 +16,7 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use layout_reactive::RelayoutHook;
 use platform_core::{
-    Destination, DocumentSelection, Event, Key, ModifiersState, NamedKey, PointerSource, TextPlace,
+    Destination, DocumentSelection, Event, Key, KeyPress, NamedKey, PointerSource, TextPlace,
     TextWay, keyboard_convention,
 };
 use reactive_core::{
@@ -2028,22 +2028,22 @@ fn joint(before: Option<&InRow>, after: Option<&InRow>) -> String {
 }
 
 /// A key nothing on the surface took: the primary modifier with C copies what is selected and with A selects all of the block the selection or the focused control is in, and Shift with a caret key stretches the selection as it would move a field's caret. Every other key is left alone, and so is every key while nothing is selected.
-pub(crate) fn key(key: &Key, mods: &ModifiersState) -> EventResult {
+pub(crate) fn key(press: &KeyPress) -> EventResult {
     if crate::conventions::selects_text() {
         return EventResult::Ignored;
     }
-    let convention = keyboard_convention();
-    let letter = match key {
-        Key::Char(c) if *mods == convention.primary() => Some(*c),
-        _ => None,
-    };
-    match letter.map(|c| c.to_ascii_lowercase()) {
+    let KeyPress {
+        key,
+        modifiers: mods,
+        ..
+    } = press;
+    match crate::keyboard::letter_with_primary(press, &['a', 'c']) {
         Some('c') => match copy() {
             true => EventResult::Handled,
             false => EventResult::Ignored,
         },
         Some('a') => select_all(),
-        _ if mods.is_shift => match CaretKey::of(key, mods, convention) {
+        _ if mods.is_shift => match CaretKey::of(key, mods, keyboard_convention()) {
             Some(CaretKey::Move(reach, way)) => stretch(Move {
                 key: key.clone(),
                 reach,

@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use platform_core::{
-    Delivery, Event, EventHandler, Ime, Key, Platform, TextSelection, WindowConfig,
+    Delivery, Event, EventHandler, Ime, Key, KeyPress, Platform, TextSelection, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
@@ -219,9 +219,9 @@ fn typed(events: &[Event]) -> String {
     events
         .iter()
         .filter_map(|event| match event {
-            Event::KeyPressed {
+            Event::KeyPressed(KeyPress {
                 key: Key::Char(c), ..
-            } => Some(*c),
+            }) => Some(*c),
             _ => None,
         })
         .collect()
@@ -398,7 +398,7 @@ async fn a_key_the_input_method_is_handling_never_reaches_the_app() {
     assert!(
         !events
             .iter()
-            .any(|event| matches!(event, Event::KeyPressed { .. })),
+            .any(|event| matches!(event, Event::KeyPressed(_))),
         "{events:?}"
     );
 }

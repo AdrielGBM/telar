@@ -4,8 +4,8 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use layout_core::{LayoutStyle, NodeId};
 use platform_core::{
-    AccessAction, Delivery, Event, FollowedBy, Key, LinkOpening, Location, ModifiersState,
-    NamedKey, PointerButton, PointerSource, Role, location_history, receive_location_history,
+    AccessAction, Delivery, Event, FollowedBy, Key, KeyPress, LinkOpening, Location, NamedKey,
+    PointerButton, PointerSource, Role, location_history, receive_location_history,
 };
 use reactive_core::signal;
 use renderer_core::{Color, Declared, DrawCommand, ElementId, RectStyle, TextStyle};
@@ -52,12 +52,9 @@ impl Page {
     }
 
     fn key(&mut self, key: NamedKey, delivery: Delivery) -> EventResult {
-        self.send(Event::KeyPressed {
-            key: Key::Named(key),
-            modifiers: ModifiersState::default(),
-            unmodified: None,
-            delivery,
-        })
+        self.send(Event::KeyPressed(
+            KeyPress::typed(Key::Named(key)).with_delivery(delivery),
+        ))
     }
 
     fn tab(&mut self) {

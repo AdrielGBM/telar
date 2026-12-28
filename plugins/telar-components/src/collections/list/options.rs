@@ -19,7 +19,7 @@ use crate::shared::collection::{CollectionState, Ends, RowCell, RowPart};
 use crate::shared::declared_rows::{BuiltUnder, Row, RowCollection, RowId, ShownRow};
 use crate::shared::hover::PointerTrail;
 use crate::shared::row_cells::{ActionColumns, CellRows, corner_keys};
-use crate::shared::rows::{Line, RowKey, RowState, cursor_ring, row_fill};
+use crate::shared::rows::{Line, RowKey, RowState, cursor_ring, row_fill, selects_all};
 use crate::shared::selection::{Gesture, every_key};
 use crate::shared::trigger::TriggerMember;
 use crate::strings;
@@ -250,9 +250,7 @@ impl<K: RowKey> Options<K> {
         let modifiers = telar::modifiers();
         let multiple = self.state.selection().is_multiple();
         let target = match key {
-            Key::Char('a' | 'A')
-                if multiple && modifiers == telar::keyboard_convention().primary() =>
-            {
+            Key::Char(_) if multiple && selects_all() => {
                 self.state.choose_all(&rows);
                 return true;
             }
@@ -338,9 +336,7 @@ impl<K: RowKey> Options<K> {
                 .or_else(|| columns.corner(&rows, last))
         };
         let target = match key {
-            Key::Char('a' | 'A')
-                if multiple && modifiers == telar::keyboard_convention().primary() =>
-            {
+            Key::Char(_) if multiple && selects_all() => {
                 self.state.choose_all(&rows);
                 return true;
             }

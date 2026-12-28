@@ -1,4 +1,5 @@
 use super::*;
+use platform_core::KeyPress;
 
 fn mapper() -> Mapper {
     Mapper::new(8.0, 16.0, true)
@@ -53,7 +54,7 @@ fn a_terminal_without_key_releases_gets_synthetic_ones() {
         TermEvent::Key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE)),
     );
     assert!(
-        matches!(out[0], Event::KeyPressed { .. }),
+        matches!(out[0], Event::KeyPressed(_)),
         "the reported press comes through: {:?}",
         out[0]
     );
@@ -72,7 +73,7 @@ fn a_terminal_with_key_releases_gets_only_what_it_reported() {
     );
     assert_eq!(out.len(), 1);
     assert!(
-        matches!(out[0], Event::KeyPressed { .. }),
+        matches!(out[0], Event::KeyPressed(_)),
         "a terminal that reports releases gets no synthetic one: {out:?}"
     );
 }
@@ -122,10 +123,10 @@ fn the_space_key_arrives_as_named_space() {
     assert!(
         matches!(
             out[0],
-            Event::KeyPressed {
+            Event::KeyPressed(KeyPress {
                 key: Key::Named(NamedKey::Space),
                 ..
-            }
+            })
         ),
         "a button or checkbox activates on NamedKey::Space, so the key must arrive as it: {out:?}"
     );

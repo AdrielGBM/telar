@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use telar::testing::{Scoped, press, scoped};
 use telar::{
-    AvailableSpace, ComponentList, Delivery, DrawCommand, Event, Key, ModifiersState, NamedKey,
+    AvailableSpace, ComponentList, DrawCommand, Event, Key, KeyPress, ModifiersState, NamedKey,
     compute_layout, layout_signal, new_container,
 };
 
@@ -136,12 +136,7 @@ fn typing_into_a_focused_field_edits_the_bound_signal() {
         - 2.0) as f64;
     let press_y = (rect.y + rect.height / 2.0) as f64;
     tree.on_event(&press(press_x, press_y));
-    tree.on_event(&Event::KeyPressed {
-        key: Key::Char('z'),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    tree.on_event(&Event::KeyPressed(KeyPress::typed(Key::Char('z'))));
 
     assert_eq!(value.get(), "az");
 }
@@ -168,12 +163,9 @@ fn enter_fires_on_submit_while_focused() {
         - 2.0) as f64;
     let press_y = (rect.y + rect.height / 2.0) as f64;
     tree.on_event(&press(press_x, press_y));
-    tree.on_event(&Event::KeyPressed {
-        key: Key::Named(NamedKey::Enter),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    tree.on_event(&Event::KeyPressed(KeyPress::typed(Key::Named(
+        NamedKey::Enter,
+    ))));
 
     assert!(fired.get(), "Enter while focused should fire on_submit");
 }
@@ -223,12 +215,7 @@ fn a_key_hook_hears_keys_first_and_takes_only_the_ones_it_answers() {
         (rect.y + rect.height / 2.0) as f64,
     ));
     for key in [Key::Named(NamedKey::Enter), Key::Char('z')] {
-        tree.on_event(&Event::KeyPressed {
-            key,
-            modifiers: ModifiersState::default(),
-            unmodified: None,
-            delivery: Delivery::Direct,
-        });
+        tree.on_event(&Event::KeyPressed(KeyPress::typed(key)));
     }
 
     assert!(!submitted.get(), "the hook took Enter");
@@ -1242,12 +1229,9 @@ fn selected_in(tone: Option<telar::Tone>) -> Vec<telar::Color> {
         (rect.y + rect.height / 2.0) as f64,
     ));
     let primary = telar::keyboard_convention().primary();
-    tree.on_event(&Event::KeyPressed {
-        key: Key::Char('a'),
-        modifiers: primary,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    tree.on_event(&Event::KeyPressed(
+        KeyPress::typed(Key::Char('a')).with_modifiers(primary),
+    ));
     fills(&tree)
 }
 
@@ -1397,11 +1381,8 @@ fn enter_sends_an_area_that_sends_and_shift_enter_breaks_its_line() {
         (rect.x + rect.width / 2.0) as f64,
         (rect.y + rect.height / 2.0) as f64,
     ));
-    let enter = |modifiers| Event::KeyPressed {
-        key: Key::Named(NamedKey::Enter),
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
+    let enter = |modifiers| {
+        Event::KeyPressed(KeyPress::typed(Key::Named(NamedKey::Enter)).with_modifiers(modifiers))
     };
     tree.on_event(&enter(ModifiersState {
         is_shift: true,

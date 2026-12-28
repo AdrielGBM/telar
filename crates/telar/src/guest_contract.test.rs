@@ -20,8 +20,8 @@ use telar::focus::FocusId;
 use telar::hot::{HotApp, load_hot_app};
 use telar::testing::{Scoped, scoped};
 use telar::{
-    AppContext, AvailableSpace, Color, Component, ComponentList, Container, Delivery, DrawCommand,
-    Event, EventResult, Key, LayoutItem, LayoutStyle, ModifiersState, NamedKey, NodeId,
+    AppContext, AvailableSpace, Color, Component, ComponentList, Container, DrawCommand, Event,
+    EventResult, Key, KeyPress, LayoutItem, LayoutStyle, ModifiersState, NamedKey, NodeId,
     PointerButton, PointerSource, Rect, RedrawWaker, RenderNode, Size, SystemPreferences,
     Transform, WindowCommand, compute_layout, focus,
 };
@@ -456,15 +456,12 @@ fn control(nodes: &[AccessNode], role: focus::Role) -> AccessNode {
 }
 
 fn tab(backwards: bool) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(NamedKey::Tab),
-        modifiers: ModifiersState {
+    Event::KeyPressed(
+        KeyPress::typed(Key::Named(NamedKey::Tab)).with_modifiers(ModifiersState {
             is_shift: backwards,
             ..ModifiersState::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+        }),
+    )
 }
 
 /// The text the embed fixture's label draws in `frame`.
@@ -505,12 +502,7 @@ fn pressed(button: PointerButton) -> Event {
 }
 
 fn key(character: char) -> Event {
-    Event::KeyPressed {
-        key: Key::Char(character),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Char(character)))
 }
 
 fn build(fixture: &str) -> PathBuf {
@@ -528,12 +520,7 @@ fn load_embed(library: &Path, args: &[String]) -> Result<LoadedEmbed, Box<dyn st
 }
 
 fn named(key: NamedKey) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(key),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(key)))
 }
 
 /// The type the embed fixture's pad drags carry and takes drops of.

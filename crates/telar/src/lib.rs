@@ -209,11 +209,11 @@ pub use licenses::install_icon_licenses as __install_icon_licenses;
 pub use platform_core::{
     AppId, AppIdError, Chord, ChordError, ChordModifiers, ConsumedKeys, Cursor, DragActions,
     DragData, DragIcon, DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData, Event,
-    FocusBoundary, FullscreenMode, HasPopup, Key, KeySequence, KeySequenceError,
-    KeyboardConvention, MimeType, MimeTypeError, NamedKey, NumericValue, NumericValueError,
-    OutgoingDrag, Representation, ScrollDelta, SortDirection, SurfaceConventions, TAP_SLOP,
-    Termination, Toggled, Value, WindowCommand, WindowConfig, WindowEdge, WindowPosition, consumes,
-    keyboard_convention, push_window_command,
+    FocusBoundary, FullscreenMode, HasPopup, Key, KeyPosition, KeyPress, KeySequence,
+    KeySequenceError, KeyboardConvention, MimeType, MimeTypeError, NamedKey, NumericValue,
+    NumericValueError, OutgoingDrag, Representation, ScrollDelta, SortDirection,
+    SurfaceConventions, TAP_SLOP, Termination, Toggled, Value, WindowCommand, WindowConfig,
+    WindowEdge, WindowPosition, consumes, keyboard_convention, push_window_command,
 };
 pub use preferences_core::{
     CalendarAlgorithm, Digits, FirstDay, HijriCalendarAlgorithm, HourCycle, RegionalPreferences,
@@ -438,11 +438,11 @@ pub use ui_core::{
     exits_in_flight_signal, focus, focus_ring, follow_theme, fragment, fragment_positional,
     item_lines, kept, key_held, key_nav_apply, key_nav_apply_grid, key_pressed, layout_signal,
     line_box, mark_dirty, modifiers, new_container, new_leaf, on_relayout, open_overlay,
-    overlay_signal, peek_direction, peek_dismiss_depth, peek_hidden, peek_pointer_hover,
-    place_item, pointer_buttons, pointer_position, provide_theme, relayout_if_dirty, remove_node,
-    set_children, set_direction, set_display, shortcut_key, shortcut_keys, single_line_box,
-    snap_landing, step_factor, style_follows, transform_pointer, undeclare, use_absolute_rect,
-    use_context, use_direction, use_direction_at, use_dismiss_depth, use_hidden,
+    overlay_signal, peek_direction, peek_dismiss_depth, peek_hidden, peek_key_press,
+    peek_pointer_hover, place_item, pointer_buttons, pointer_position, provide_theme,
+    relayout_if_dirty, remove_node, set_children, set_direction, set_display, shortcut_keys,
+    single_line_box, snap_landing, step_factor, style_follows, transform_pointer, undeclare,
+    use_absolute_rect, use_context, use_direction, use_direction_at, use_dismiss_depth, use_hidden,
     use_inherited_text_style, use_inside, use_membership, use_pointer_hover, use_text_selected,
     visible_rect,
 };

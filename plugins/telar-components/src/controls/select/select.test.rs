@@ -523,10 +523,26 @@ fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_sh
     };
 
     let shut = kept(&tree);
-    assert!(telar::consumes(shut, &down, held(true, false)));
-    assert!(!telar::consumes(shut, &up, held(true, false)));
-    assert!(!telar::consumes(shut, &home, held(true, false)));
-    assert!(!telar::consumes(shut, &down, held(false, true)));
+    assert!(telar::consumes(
+        shut,
+        &telar::KeyPress::typed(down.clone()).with_modifiers(held(true, false)),
+        telar::keyboard_convention()
+    ));
+    assert!(!telar::consumes(
+        shut,
+        &telar::KeyPress::typed(up.clone()).with_modifiers(held(true, false)),
+        telar::keyboard_convention()
+    ));
+    assert!(!telar::consumes(
+        shut,
+        &telar::KeyPress::typed(home.clone()).with_modifiers(held(true, false)),
+        telar::keyboard_convention()
+    ));
+    assert!(!telar::consumes(
+        shut,
+        &telar::KeyPress::typed(down.clone()).with_modifiers(held(false, true)),
+        telar::keyboard_convention()
+    ));
     for (key, modifiers) in [(&home, held(true, false)), (&down, held(false, true))] {
         route(&mut tree, &key_with(key.clone(), modifiers));
         settle(&tree);
@@ -538,7 +554,11 @@ fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_sh
     assert_eq!(cursor(), Some(0), "on the choice held");
     let open = kept(&tree);
     assert!(
-        telar::consumes(open, &up, held(true, false)),
+        telar::consumes(
+            open,
+            &telar::KeyPress::typed(up.clone()).with_modifiers(held(true, false)),
+            telar::keyboard_convention()
+        ),
         "the open select keeps from a host the Alt+Up that chooses the row, though its list holds the reach"
     );
     for key in [
@@ -549,11 +569,19 @@ fn alt_with_down_opens_a_shut_select_and_is_the_only_alt_chord_it_keeps_while_sh
         &Key::Named(NamedKey::Tab),
     ] {
         assert!(
-            telar::consumes(open, key, ModifiersState::default()),
+            telar::consumes(
+                open,
+                &telar::KeyPress::typed(key.clone()),
+                telar::keyboard_convention()
+            ),
             "{key:?}"
         );
     }
-    assert!(!telar::consumes(open, &down, held(true, false)));
+    assert!(!telar::consumes(
+        open,
+        &telar::KeyPress::typed(down.clone()).with_modifiers(held(true, false)),
+        telar::keyboard_convention()
+    ));
     alt(&mut tree, NamedKey::ArrowDown);
     assert_eq!(cursor(), Some(0), "Alt+Down on an open list moves nothing");
     drop(document);

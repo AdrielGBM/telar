@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+use platform_core::{Event, Key, KeyPress, NamedKey, PointerButton, PointerSource};
 use renderer_core::{DrawCommand, RectStyle, Role};
 
 use super::*;
@@ -46,12 +46,7 @@ fn mounted(area: LayoutScrollArea) -> ui_tree::ComponentList {
 }
 
 fn press(key: NamedKey) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(key),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(key)))
 }
 
 fn elements(tree: &ui_tree::ComponentList) -> Vec<Arc<renderer_core::Element>> {

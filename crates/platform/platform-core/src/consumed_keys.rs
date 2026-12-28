@@ -1,6 +1,6 @@
 //! Reading the [`ConsumedKeys`] a box declares against the keys a backend actually receives.
 
-use crate::{Chord, Key, KeyboardConvention, ModifiersState, NamedKey};
+use crate::{Chord, Key, KeyPress, KeyReading, KeyboardConvention, ModifiersState, NamedKey};
 
 pub use semantics_core::{ChordModifiers, ConsumedKeys};
 
@@ -96,21 +96,32 @@ impl ModifiersState {
     }
 }
 
-/// The key a press is matched against shortcuts and declared keys by: with Alt held, `unmodified`, what the layout makes of the physical key with no modifier applied, since the layout may have composed the press into another character (Option+S is `ß` on a Mac); otherwise the key the press reported.
-pub fn chord_key<'a>(
-    key: &'a Key,
-    unmodified: Option<&'a Key>,
-    modifiers: ModifiersState,
-) -> &'a Key {
-    match (modifiers.is_alt, unmodified) {
-        (true, Some(unmodified)) => unmodified,
-        _ => key,
-    }
+/// Whether a box declaring `keys` keeps `press` under `convention`, on any of its [readings](KeyPress::readings): as a key of the set while the press [is plain](ModifiersState::is_plain), or as a chord of the set with exactly the modifiers held, but for a Shift that went into typing a symbol.
+pub fn consumes(keys: ConsumedKeys, press: &KeyPress, convention: KeyboardConvention) -> bool {
+    press
+        .readings(convention)
+        .any(|reading| keys.intersects(reading.keys()))
 }
 
-/// Whether a box declaring `keys` keeps a press of `key` with `modifiers` held: as a key of the set while the press [is plain](ModifiersState::is_plain), or as a chord of the set with exactly these modifiers. `key` is the one [`chord_key`] reads.
-pub fn consumes(keys: ConsumedKeys, key: &Key, modifiers: ModifiersState) -> bool {
-    keys.intersects(press_keys(key, modifiers))
+impl KeyReading {
+    /// The keys and chords that keep a press read so. A symbol Shift typed is kept with and without Shift named, as [`Chord::names`] matches it, and any other character of a key Shift typed something else on only as a chord naming Shift.
+    fn keys(&self) -> ConsumedKeys {
+        let kept = press_keys(&self.key, self.modifiers);
+        if self.is_shift_spent {
+            let unshifted = ModifiersState {
+                is_shift: false,
+                ..self.modifiers
+            };
+            return kept | press_keys(&self.key, unshifted);
+        }
+        let is_symbol = matches!(self.key, Key::Char(c) if !c.is_alphabetic());
+        match is_symbol && self.modifiers.is_shift {
+            true => held(self.modifiers).map_or(ConsumedKeys::EMPTY, |held| {
+                key_member(&self.key).chord(held)
+            }),
+            false => kept,
+        }
+    }
 }
 
 /// The keys that keep a press of `key` with `modifiers` held: the key itself while the press [is plain](ModifiersState::is_plain), which a set keeps alone or with Shift alike, and with Shift held the chord of it too; otherwise only the chord of exactly these modifiers.
@@ -137,24 +148,12 @@ fn held(modifiers: ModifiersState) -> Option<ChordModifiers> {
 }
 
 impl Chord {
-    /// The keys a shortcut table answering this chord keeps from the host under `convention`, so that every press [`matches`](Self::matches) reads as the chord is kept and as little else as a set can say.
+    /// The keys a shortcut table answering this chord keeps from the host under `convention`, so that every press that [`matches`](Self::matches) the chord is kept and as little else as a set can say.
     ///
-    /// A character other than a letter is matched whether or not Shift typed it, unless the chord names Shift, so both are kept; a chord holding no modifier but Shift at most is kept as the key, which a set keeps alone and with Shift alike. Empty for a chord on a key no host acts on by default.
+    /// A chord holding no modifier is kept as the key, which a set keeps alone and with Shift alike. Empty for a chord on a key no host acts on by default.
     pub fn consumed_keys(&self, convention: KeyboardConvention) -> ConsumedKeys {
         let member = key_member(self.key());
-        let held = self.modifiers(convention);
-        let kept = |modifiers: ModifiersState| match self::held(modifiers) {
-            None => member,
-            Some(held) => member.chord(held),
-        };
-        if self.shift_counts() || held.is_plain() {
-            return kept(held);
-        }
-        let with = |shift| ModifiersState {
-            is_shift: shift,
-            ..held
-        };
-        kept(with(false)) | kept(with(true))
+        held(self.modifiers(convention)).map_or(member, |held| member.chord(held))
     }
 }
 

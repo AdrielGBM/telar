@@ -17,7 +17,6 @@ pub mod build_report;
 pub mod chord;
 pub mod consumed_keys;
 pub mod destination;
-pub mod dom_code;
 pub mod drag_drop;
 pub mod error;
 pub mod event;
@@ -27,6 +26,8 @@ pub mod guest;
 pub mod history;
 pub mod ime;
 pub mod key_pairing;
+pub mod key_position;
+pub mod key_press;
 pub mod local_date;
 #[cfg(feature = "local-day")]
 pub mod local_day;
@@ -60,15 +61,13 @@ pub use chord::{
     KeyboardConventionContext, keyboard_convention, set_keyboard_convention,
 };
 pub use consumed_keys::{
-    ChordModifiers, ConsumedKeys, KeptKeys, chord_key, consumes, key_member, member_keys,
-    press_keys,
+    ChordModifiers, ConsumedKeys, KeptKeys, consumes, key_member, member_keys, press_keys,
 };
 pub use destination::{
     DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, FollowedBy, IntoDestination, LinkOpening,
     RouteAddress, Uri, UriError, UriSchemes, absolute_address_of, address_of, external, in_locale,
     page_anchor,
 };
-pub use dom_code::unmodified_key_of_code;
 pub use drag_drop::{
     DragActions, DragData, DragIcon, DragOffer, DragOutcome, DropAction, DropAnswer, DroppedData,
     MimeType, MimeTypeError, OutgoingDrag, Representation,
@@ -91,6 +90,8 @@ pub use history::{
 };
 pub use ime::{Ime, ImeTarget, TextDeletion, TextWay};
 pub use key_pairing::KeyPairing;
+pub use key_position::KeyPosition;
+pub use key_press::{KeyPress, KeyReading};
 pub use local_date::LocalDate;
 #[cfg(feature = "local-day")]
 pub use local_day::LocalDay;

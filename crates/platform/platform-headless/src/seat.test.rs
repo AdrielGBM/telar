@@ -1,4 +1,4 @@
-use platform_core::{DragActions, DragData, DropAction, DroppedData, MimeType};
+use platform_core::{DragActions, DragData, DropAction, DroppedData, KeyPress, MimeType};
 
 use super::*;
 
@@ -181,7 +181,7 @@ fn typed_text_comes_a_key_at_a_time_with_line_breaks_and_tabs_as_their_keys() {
         .take_events(SOURCE)
         .into_iter()
         .filter_map(|event| match event {
-            Event::KeyPressed { key, .. } => Some(key),
+            Event::KeyPressed(KeyPress { key, .. }) => Some(key),
             _ => None,
         })
         .collect();
@@ -226,12 +226,7 @@ fn a_key_goes_down_and_up_under_the_modifiers_held_until_they_are_let_go() {
     let struck = |modifiers| {
         [
             Event::ModifiersChanged { modifiers },
-            Event::KeyPressed {
-                key: key.clone(),
-                modifiers,
-                unmodified: None,
-                delivery: Delivery::Direct,
-            },
+            Event::KeyPressed(KeyPress::typed(key.clone()).with_modifiers(modifiers)),
             Event::KeyReleased {
                 key: key.clone(),
                 modifiers,

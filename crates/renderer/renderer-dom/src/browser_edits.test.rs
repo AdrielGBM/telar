@@ -1,3 +1,5 @@
+use platform_core::{KeyPosition, ModifiersState};
+
 use super::*;
 
 const PLAIN: ModifiersState = ModifiersState {
@@ -47,11 +49,14 @@ fn the_clipboard_chords_are_the_primary_modifier_alone_with_c_x_or_v() {
         is_ctrl: true,
         ..PLAIN
     };
-    for key in ["c", "x", "v", "V"] {
-        assert!(is_clipboard_chord(key, command, Mac), "{key}");
-        assert!(is_clipboard_chord(key, ctrl, Pc), "{key}");
-        assert!(!is_clipboard_chord(key, ctrl, Mac), "{key}");
-        assert!(!is_clipboard_chord(key, PLAIN, Pc), "{key}");
+    let with = |key: &KeyPress, modifiers| key.clone().with_modifiers(modifiers);
+    let latin = ['c', 'x', 'v', 'V'].map(|letter| KeyPress::typed(Key::Char(letter)));
+    let cyrillic = KeyPress::typed(Key::Char('с')).with_position(KeyPosition::KeyC);
+    for key in latin.into_iter().chain([cyrillic]) {
+        assert!(is_clipboard_chord(&with(&key, command), Mac), "{key:?}");
+        assert!(is_clipboard_chord(&with(&key, ctrl), Pc), "{key:?}");
+        assert!(!is_clipboard_chord(&with(&key, ctrl), Mac), "{key:?}");
+        assert!(!is_clipboard_chord(&with(&key, PLAIN), Pc), "{key:?}");
         for more in [
             ModifiersState {
                 is_shift: true,
@@ -63,13 +68,13 @@ fn the_clipboard_chords_are_the_primary_modifier_alone_with_c_x_or_v() {
             },
         ] {
             assert!(
-                !is_clipboard_chord(key, more, Pc),
-                "{key} with {more:?} is free for the app and the browser"
+                !is_clipboard_chord(&with(&key, more), Pc),
+                "{key:?} with {more:?} is free for the app and the browser"
             );
         }
     }
     assert!(
-        !is_clipboard_chord("a", ctrl, Pc),
+        !is_clipboard_chord(&with(&KeyPress::typed(Key::Char('a')), ctrl), Pc),
         "select-all is the field's"
     );
 }

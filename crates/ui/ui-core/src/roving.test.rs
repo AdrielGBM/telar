@@ -1,7 +1,7 @@
 use i18n_core::Direction;
 use layout_core::NodeId;
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
+use platform_core::{Event, Key, KeyPress, ModifiersState, NamedKey};
 use reactive_core::{RwSignal, signal};
 use renderer_core::{DrawCommand, RectStyle};
 
@@ -113,12 +113,9 @@ impl Page {
     }
 
     fn key_with(&mut self, key: NamedKey, modifiers: ModifiersState) -> EventResult {
-        self.tree.on_event(&Event::KeyPressed {
-            key: Key::Named(key),
-            modifiers,
-            unmodified: None,
-            delivery: Delivery::Direct,
-        })
+        self.tree.on_event(&Event::KeyPressed(
+            KeyPress::typed(Key::Named(key)).with_modifiers(modifiers),
+        ))
     }
 
     /// The keys the item `id` keeps from a host, as a document is told them.
@@ -157,8 +154,8 @@ fn alt_with_an_arrow_neither_walks_the_group_nor_is_kept_from_the_host() {
     for key in [NamedKey::ArrowRight, NamedKey::ArrowLeft, NamedKey::End] {
         assert!(!platform_core::consumes(
             kept,
-            &Key::Named(key.clone()),
-            alt
+            &platform_core::KeyPress::typed(Key::Named(key.clone())).with_modifiers(alt),
+            platform_core::keyboard_convention()
         ));
         assert_eq!(
             page.key_with(key.clone(), alt),
@@ -169,8 +166,8 @@ fn alt_with_an_arrow_neither_walks_the_group_nor_is_kept_from_the_host() {
     }
     assert!(platform_core::consumes(
         kept,
-        &Key::Named(NamedKey::ArrowRight),
-        shift
+        &platform_core::KeyPress::typed(Key::Named(NamedKey::ArrowRight)).with_modifiers(shift),
+        platform_core::keyboard_convention()
     ));
     assert_eq!(
         page.key_with(NamedKey::ArrowRight, shift),
@@ -495,12 +492,9 @@ impl Grid {
     }
 
     fn key_with(&mut self, key: NamedKey, modifiers: ModifiersState) -> EventResult {
-        self.tree.on_event(&Event::KeyPressed {
-            key: Key::Named(key),
-            modifiers,
-            unmodified: None,
-            delivery: Delivery::Direct,
-        })
+        self.tree.on_event(&Event::KeyPressed(
+            KeyPress::typed(Key::Named(key)).with_modifiers(modifiers),
+        ))
     }
 
     fn at(&self) -> (Option<FocusId>, usize) {

@@ -3,7 +3,7 @@ use std::time::Duration;
 use geometry_core::Rect;
 use i18n_core::Direction;
 use layout_core::{AvailableSpace, LayoutStyle, NodeId};
-use platform_core::{Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+use platform_core::{Event, Key, KeyPress, NamedKey, PointerButton, PointerSource};
 
 use super::*;
 use crate::container::Container;
@@ -156,12 +156,7 @@ fn wheel(delta: ScrollDelta) -> Event {
 }
 
 fn key(key: NamedKey) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(key),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(key)))
 }
 
 #[test]

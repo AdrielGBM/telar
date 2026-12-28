@@ -1211,7 +1211,7 @@ where
         }
         if matches!(
             event,
-            Event::KeyPressed { .. }
+            Event::KeyPressed(_)
                 | Event::KeyReleased { .. }
                 | Event::Ime(_)
                 | Event::Paste { .. }

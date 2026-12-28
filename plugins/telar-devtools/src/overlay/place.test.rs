@@ -131,8 +131,9 @@ const QUICK: Duration = Duration::from_millis(4);
 
 /// Presses Alt with `key`, the keyboard registry fed first as the runner feeds it, and lets go of Alt.
 fn alt(dev: &mut DevTools, key: NamedKey) {
-    let modifiers = hold(false, true);
-    dev.on_event(&key_with(Key::Named(key), modifiers));
+    let event = key_with(Key::Named(key), hold(false, true));
+    telar::backend::observe_keyboard(&event);
+    dev.on_event(&event);
     hold(false, false);
 }
 

@@ -3,7 +3,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Delivery, Key, ModifiersState, PointerButton, PointerSource, ScrollDelta};
+use platform_core::{Delivery, Key, KeyPress, PointerButton, PointerSource, ScrollDelta};
 use reactive_core::signal;
 use renderer_core::{Color, RectStyle, TextStyle};
 use ui_tree::{Component, RenderNode};
@@ -630,12 +630,7 @@ fn an_inert_subtree_takes_no_pointer_no_keys_and_no_focus() {
             delivery: Delivery::Direct,
         });
     }
-    root.on_event(&Event::KeyPressed {
-        key: Key::Char('a'),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    root.on_event(&Event::KeyPressed(KeyPress::typed(Key::Char('a'))));
     focus::clear();
     focus::focus_next();
     focus::focus_next();
@@ -679,12 +674,7 @@ fn a_shortcut_table_in_a_hidden_subtree_hears_no_keys() {
     let live = boxed(placed(200.0, 0.0, 100.0), vec![]).on_any_key(move |_key| live_key());
     let mut root = Container::new(full(), vec![Box::new(pane), Box::new(live)]).unwrap();
     lay_out(&root);
-    let key = Event::KeyPressed {
-        key: Key::Char('a'),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let key = Event::KeyPressed(KeyPress::typed(Key::Char('a')));
 
     root.on_event(&key);
     assert_eq!(
@@ -729,12 +719,7 @@ fn a_shortcut_table_in_a_hidden_scroll_area_hears_no_keys() {
     let pane_node = pane.layout_node();
     let mut root = Container::new(full(), vec![Box::new(pane)]).unwrap();
     lay_out(&root);
-    let key = Event::KeyPressed {
-        key: Key::Char('a'),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let key = Event::KeyPressed(KeyPress::typed(Key::Char('a')));
 
     root.on_event(&key);
     assert_eq!(keys.get(), 1, "shown, the table hears the key");

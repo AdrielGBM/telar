@@ -6,8 +6,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::Uri;
 use platform_core::{
-    Delivery, Event, IntoDestination, Key, Location, ModifiersState, NamedKey, PointerButton,
-    PointerSource, PressCount, external, location_history, page_anchor, receive_location_history,
+    Delivery, Event, IntoDestination, Key, KeyPress, Location, ModifiersState, NamedKey,
+    PointerButton, PointerSource, PressCount, external, location_history, page_anchor,
+    receive_location_history,
 };
 use renderer_core::{Element, Link, RectStyle, Role};
 use services_core::UriOpener;
@@ -101,12 +102,7 @@ fn tap(link: &mut StyledContainer, delivery: Delivery) {
 }
 
 fn key(named: NamedKey, delivery: Delivery) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(named),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(named)).with_delivery(delivery))
 }
 
 fn projects() -> Location {

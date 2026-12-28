@@ -9,8 +9,8 @@ use std::sync::Arc;
 use geometry_core::Rect;
 use layout_core::NodeId;
 use platform_core::{
-    ActionSupport, Axis, Chord, ConsumedKeys, Event, FocusBoundary, Key, KeyboardConvention,
-    ModifiersState, NamedKey, TabLeaves, Toggled, Value, keyboard_convention,
+    ActionSupport, Axis, Chord, ConsumedKeys, Event, FocusBoundary, Key, KeyPress,
+    KeyboardConvention, ModifiersState, NamedKey, TabLeaves, Toggled, Value, keyboard_convention,
 };
 use reactive_core::{RwSignal, effect, memo, signal};
 use renderer_core::Focusable;
@@ -614,7 +614,7 @@ pub(crate) fn deliver(
 ) -> EventResult {
     let keyed = matches!(
         event,
-        Event::KeyPressed { .. }
+        Event::KeyPressed(_)
             | Event::KeyReleased { .. }
             | Event::Ime(_)
             | Event::SelectionMoved { .. }
@@ -639,7 +639,7 @@ pub(crate) fn deliver(
     let _guard = KeystrokeGuard;
     let walked = walk();
     let answered = match event {
-        Event::KeyPressed { key, modifiers, .. }
+        Event::KeyPressed(KeyPress { key, modifiers, .. })
             if walked == EventResult::Ignored && then == Walk::Last =>
         {
             answer_waiting(key, *modifiers)
@@ -1701,16 +1701,13 @@ pub(crate) fn declare_keys(id: FocusId, keys: DeclaredKeys) {
     });
 }
 
-/// Whether the key being dispatched, pressed with `modifiers`, is offered to the own key handler of the focused control `id`: only a key or a chord it keeps, so a control never acts on a key a host sharing the keyboard acts on too. A key no set can name, a character beyond ASCII among them, is offered as it is pressed, since no host gives it a command a control could fight it for. With Alt held, the key is read from `unmodified`, as a shortcut is ([`platform_core::chord_key`]).
-pub(crate) fn offers(
-    id: FocusId,
-    key: &Key,
-    unmodified: Option<&Key>,
-    modifiers: ModifiersState,
-) -> bool {
-    let pressed = platform_core::chord_key(key, unmodified, modifiers);
-    platform_core::key_member(pressed).is_empty()
-        || platform_core::consumes(kept_keys(id), pressed, modifiers)
+/// Whether `press`, the one being dispatched, is offered to the own key handler of the focused control `id`: only a key or a chord it keeps, so a control never acts on a key a host sharing the keyboard acts on too. One no set can name however it is read, a character beyond ASCII among them, is offered, since no host gives it a command a control could fight it for.
+pub(crate) fn offers(id: FocusId, press: &KeyPress) -> bool {
+    let convention = keyboard_convention();
+    press
+        .readings(convention)
+        .all(|reading| platform_core::key_member(reading.key()).is_empty())
+        || platform_core::consumes(kept_keys(id), press, convention)
 }
 
 /// Whether a focused text entry would take this press as text — the guard for a global shortcut handler.
@@ -3312,7 +3309,8 @@ pub fn arrive(backwards: bool) -> bool {
 pub fn tab(key: &Event, dispatch: impl FnOnce(&Event) -> EventResult) -> bool {
     // A step off the end that something other than this Tab made is no reason for this one to leave.
     take_departure();
-    let backwards = matches!(key, Event::KeyPressed { modifiers, .. } if modifiers.is_shift);
+    let backwards =
+        matches!(key, Event::KeyPressed(KeyPress { modifiers, .. }) if modifiers.is_shift);
     if dispatch(key) != EventResult::Handled {
         step_toward(backwards);
     }

@@ -124,14 +124,14 @@ impl CanvasStage {
         }
     }
 
-    /// Hands every event `steps` come to over to `deliver`, but for the modifiers held, which whatever asks the keyboard reads.
+    /// Hands every event `steps` come to over to `deliver`, once whatever asks the keyboard has heard it; the modifiers held are heard by nothing else.
     fn play_out(&self, steps: Vec<SeatStep>, mut deliver: impl FnMut(&Event)) {
         self.seat.script(steps);
         while self.seat.is_busy() {
             for event in self.seat.take_events(CANVAS) {
-                match event {
-                    Event::ModifiersChanged { .. } => crate::backend::observe_keyboard(&event),
-                    event => deliver(&event),
+                crate::backend::observe_keyboard(&event);
+                if !matches!(event, Event::ModifiersChanged { .. }) {
+                    deliver(&event);
                 }
             }
         }
@@ -182,7 +182,7 @@ impl Stage for CanvasStage {
     fn tab(&self, steps: Vec<SeatStep>) -> Result<bool, PlayError> {
         let mut left = false;
         self.play_out(steps, |event| match event {
-            Event::KeyPressed { .. } => left |= self.canvas.tab(event),
+            Event::KeyPressed(_) => left |= self.canvas.tab(event),
             event => self.deliver(event),
         });
         Ok(left)
@@ -207,6 +207,7 @@ impl Stage for CanvasStage {
                 }
             }
         });
+        ui_core::end_keyboard_frame();
     }
 
     fn has_closed(&self) -> bool {

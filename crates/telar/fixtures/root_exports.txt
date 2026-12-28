@@ -215,6 +215,8 @@ KeyAnswer
 KeyNav
 KeyNavMove
 KeyPairing
+KeyPosition
+KeyPress
 KeySequence
 KeySequenceError
 KeyboardConvention
@@ -579,6 +581,7 @@ peek_direction
 peek_dismiss_depth
 peek_hidden
 peek_high_contrast_override
+peek_key_press
 peek_locale
 peek_mode
 peek_pointer_hover
@@ -652,7 +655,6 @@ set_source_opener
 set_theme
 set_title_format
 set_uri_opener
-shortcut_key
 shortcut_keys
 signal
 single_line_box

@@ -5,7 +5,8 @@ use telar::__markup::{MarkupCall, MarkupFlow, markup};
 use telar::backend::dispatch_overlays;
 use telar::testing::{named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, Delivery, Event, LayoutStyle, compute_layout, relayout_if_dirty,
+    AvailableSpace, ComponentList, Delivery, Event, KeyPress, LayoutStyle, compute_layout,
+    relayout_if_dirty,
 };
 
 use telar::{
@@ -461,12 +462,7 @@ fn a_disabled_row_does_not_commit_on_a_tap() {
 }
 
 fn char_key(c: char) -> Event {
-    Event::KeyPressed {
-        key: telar::Key::Char(c),
-        modifiers: telar::ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(telar::Key::Char(c)))
 }
 
 /// Rename · Duplicate · Delete · [disabled] Deploy. Three rows share a first letter and the fourth is out of reach, which is the whole of what type-ahead has to tell apart.

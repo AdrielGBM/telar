@@ -1,7 +1,7 @@
 use geometry_core::Rect;
 use i18n_core::Direction;
 use layout_core::{AlignItems, AvailableSpace, LayoutStyle, NodeId};
-use platform_core::{Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+use platform_core::{Event, Key, KeyPress, NamedKey, PointerButton, PointerSource};
 
 use super::*;
 use crate::container::Container;
@@ -132,12 +132,10 @@ fn the_end_key_reaches_the_padding_below_the_last_box() {
         count: None,
     };
     list.tree.on_event(&press(100.0, 100.0));
-    list.tree.on_event(&Event::KeyPressed {
-        key: Key::Named(NamedKey::End),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    list.tree
+        .on_event(&Event::KeyPressed(KeyPress::typed(Key::Named(
+            NamedKey::End,
+        ))));
     let last = list.shown(9);
     assert_eq!(last.y + last.height, VIEW.1 - BOTTOM);
 }

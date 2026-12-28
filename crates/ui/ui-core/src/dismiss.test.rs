@@ -1,6 +1,7 @@
 use std::cell::{Cell, RefCell};
 
 use super::*;
+use platform_core::KeyPress;
 
 fn reset() {
     with_stack(|s| s.entries.clear());
@@ -65,7 +66,7 @@ fn dropping_a_registration_below_the_top_withdraws_only_it() {
 
 #[test]
 fn escape_dismisses_only_past_a_focused_field() {
-    use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
+    use platform_core::{Event, Key, KeyPress, NamedKey};
 
     reset();
     crate::focus::clear();
@@ -74,12 +75,7 @@ fn escape_dismisses_only_past_a_focused_field() {
         let closed = closed.clone();
         DismissRegistration::new(move |_: CloseRequest| closed.set(true))
     };
-    let esc = Event::KeyPressed {
-        key: Key::Named(NamedKey::Escape),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let esc = Event::KeyPressed(KeyPress::typed(Key::Named(NamedKey::Escape)));
 
     let id = crate::focus::next_id();
     crate::focus::register_as(id, crate::focus::FocusKind::TextEntry);
@@ -117,9 +113,7 @@ mod transactions {
     use std::rc::Rc;
 
     use layout_core::{AvailableSpace, LayoutStyle};
-    use platform_core::{
-        Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
-    };
+    use platform_core::{Delivery, Event, Key, KeyPress, NamedKey, PointerButton, PointerSource};
     use reactive_core::{RwSignal, Transaction, dispose_owner, owner_scope, signal};
     use renderer_core::RectStyle;
 
@@ -128,12 +122,7 @@ mod transactions {
     use crate::{Component, EventResult, LayoutItem, StyledContainer, box_item};
 
     fn key(named: NamedKey) -> Event {
-        Event::KeyPressed {
-            key: Key::Named(named),
-            modifiers: ModifiersState::default(),
-            unmodified: None,
-            delivery: Delivery::Direct,
-        }
+        Event::KeyPressed(KeyPress::typed(Key::Named(named)))
     }
 
     fn click(card: &mut StyledContainer, x: f64, y: f64) {
@@ -403,14 +392,9 @@ mod transactions {
 #[test]
 fn escape_and_enter_go_past_a_focused_control_that_does_not_keep_them() {
     use crate::focus::Role;
-    use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
+    use platform_core::{Event, Key, NamedKey};
 
-    let pressed = |named| Event::KeyPressed {
-        key: Key::Named(named),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let pressed = |named| Event::KeyPressed(KeyPress::typed(Key::Named(named)));
     let (node, _) = crate::new_leaf(layout_core::LayoutStyle::new()).unwrap();
 
     reset();

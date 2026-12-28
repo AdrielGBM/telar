@@ -12,7 +12,8 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
 use platform_core::{
-    ConsumedKeys, Delivery, Event, Ime, Key, ModifiersState, NamedKey, TextDeletion, TextSelection,
+    ConsumedKeys, Delivery, Event, Ime, Key, KeyPosition, KeyPress, ModifiersState, NamedKey,
+    TextDeletion, TextSelection,
 };
 use renderer_core::{Autofill, Editing, LetterCase, TextKind};
 use wasm_bindgen::JsCast;
@@ -848,12 +849,11 @@ fn post_text(text: &str) {
 /// Both halves because a widget is entitled to expect them in pairs: one that tracked a held key would otherwise believe every character typed here is still down.
 fn post_key(key: Key) {
     let modifiers = ModifiersState::default();
-    platform_core::post_event(Event::KeyPressed {
-        key: key.clone(),
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Document,
-    });
+    platform_core::post_event(Event::KeyPressed(
+        KeyPress::typed(key.clone())
+            .with_modifiers(modifiers)
+            .with_delivery(Delivery::Document),
+    ));
     platform_core::post_event(Event::KeyReleased { key, modifiers });
 }
 
@@ -900,11 +900,14 @@ fn is_clipboard_chord(event: &web_sys::KeyboardEvent) -> bool {
         is_alt: event.alt_key(),
         is_meta: event.meta_key(),
     };
-    browser_edits::is_clipboard_chord(
-        &event.key(),
-        modifiers,
-        platform_core::keyboard_convention(),
-    )
+    let mut typed = event.key().chars().collect::<Vec<_>>().into_iter();
+    let (Some(letter), None) = (typed.next(), typed.next()) else {
+        return false;
+    };
+    let press = KeyPress::typed(Key::Char(letter))
+        .with_modifiers(modifiers)
+        .with_position(KeyPosition::of_dom_code(&event.code()));
+    browser_edits::is_clipboard_chord(&press, platform_core::keyboard_convention())
 }
 
 fn field_keeps_tab(event: &web_sys::KeyboardEvent) -> bool {

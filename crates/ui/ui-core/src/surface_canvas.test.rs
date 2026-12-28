@@ -4,7 +4,8 @@ use std::rc::Rc;
 use geometry_core::{Insets, Rect, Size, Transform};
 use layout_core::{LayoutStyle, SizeDimension};
 use platform_core::{
-    Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource, ScrollDelta,
+    Delivery, Event, Key, KeyPress, ModifiersState, NamedKey, PointerButton, PointerSource,
+    ScrollDelta,
 };
 use reactive_core::{RwSignal, detached, dispose_owner, effect, owner_scope, signal, with_owner};
 use renderer_core::{Color, RectStyle, ShapeStyle};
@@ -301,15 +302,12 @@ fn a_cache_first_reached_in_a_canvas_outlives_it() {
 }
 
 fn tab(shift: bool) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(NamedKey::Tab),
-        modifiers: ModifiersState {
+    Event::KeyPressed(
+        KeyPress::typed(Key::Named(NamedKey::Tab)).with_modifiers(ModifiersState {
             is_shift: shift,
             ..ModifiersState::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+        }),
+    )
 }
 
 const CANVAS: Size = Size::new(100.0, 100.0);

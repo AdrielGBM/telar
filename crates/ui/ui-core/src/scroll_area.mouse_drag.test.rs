@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use layout_core::{AvailableSpace, LayoutStyle, NodeId};
-use platform_core::{Event, PointerButton, PointerSource};
+use platform_core::{Event, KeyPress, PointerButton, PointerSource};
 use renderer_core::RectStyle;
 
 use super::*;
@@ -281,12 +281,9 @@ fn on_a_document_a_mouse_drag_on_something_that_drags_itself_stays_its_own() {
 #[test]
 fn a_mouse_drag_given_up_puts_the_content_back() {
     for given_up_by in [
-        Event::KeyPressed {
-            key: platform_core::Key::Named(platform_core::NamedKey::Escape),
-            modifiers: platform_core::ModifiersState::default(),
-            unmodified: None,
-            delivery: Delivery::Direct,
-        },
+        Event::KeyPressed(KeyPress::typed(platform_core::Key::Named(
+            platform_core::NamedKey::Escape,
+        ))),
         Event::PointerPressed {
             x: 50.0,
             y: AT.1,

@@ -8,7 +8,7 @@ use layout_core::{
     AlignItems, AvailableSpace, JustifyContent, LayoutError, LayoutStyle, NodeId, SizeDimension,
 };
 use motion_core::{Animated, Easing, tween};
-use platform_core::{Event, Key, NamedKey, PointerButton};
+use platform_core::{Event, Key, KeyPress, NamedKey, PointerButton};
 use reactive_core::ReadSignal;
 use renderer_core::{Color, RectStyle};
 use theme_core::use_theme_tokens;
@@ -291,10 +291,10 @@ impl Component for SurfaceScaffold {
                 }
             }
             // Escape is the keyboard's press-outside, so a surface answering one answers the other. The content gets first refusal, so a focused field hands the keyboard back on the first press and the surface closes on the second.
-            Event::KeyPressed {
+            Event::KeyPressed(KeyPress {
                 key: Key::Named(NamedKey::Escape),
                 ..
-            } => match (self.content.on_event(event), &self.dismiss) {
+            }) => match (self.content.on_event(event), &self.dismiss) {
                 (EventResult::Ignored, Some(dismiss)) => {
                     dismiss.run();
                     EventResult::Handled

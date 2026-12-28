@@ -382,8 +382,8 @@ impl Place {
     }
 
     /// Alt with an arrow steps the stats to the corner that way, and tells a reader the corner they stand in after it, or still stand in where the step had nowhere to go.
-    pub(crate) fn key(&self, key: &Key) -> bool {
-        let alt = |named| chord_pressed(&Chord::new(Key::Named(named)).with_alt(), key);
+    pub(crate) fn key(&self) -> bool {
+        let alt = |named| chord_pressed(&Chord::new(Key::Named(named)).with_alt());
         let shown = untrack(|| self.stand()).corner;
         let to = if alt(NamedKey::ArrowLeft) {
             Corner::new(shown.top(), true)

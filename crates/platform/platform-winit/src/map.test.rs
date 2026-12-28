@@ -1,5 +1,5 @@
 use super::*;
-use platform_core::{Key, NamedKey};
+use platform_core::{Key, KeyPress, NamedKey};
 use winit::keyboard::SmolStr;
 
 fn character(s: &str) -> WinitKey {
@@ -102,10 +102,10 @@ fn a_release_names_the_key_its_physical_press_produced() {
             None,
             modifiers
         ),
-        SurfaceIntent::Event(Event::KeyPressed {
+        SurfaceIntent::Event(Event::KeyPressed(KeyPress {
             key: Key::Char('\\'),
             ..
-        })
+        }))
     ));
     let released = paired_key_event(
         &mut keys,
@@ -177,11 +177,11 @@ fn a_press_carries_the_key_the_layout_makes_without_modifiers() {
     );
     assert!(matches!(
         pressed,
-        SurfaceIntent::Event(Event::KeyPressed {
+        SurfaceIntent::Event(Event::KeyPressed(KeyPress {
             key: Key::Char('†'),
             unmodified: Some(Key::Char('t')),
             ..
-        })
+        }))
     ));
 }
 

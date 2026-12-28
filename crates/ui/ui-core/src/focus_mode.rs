@@ -1,6 +1,6 @@
 //! How a tree takes the keyboard and lets it go.
 
-use platform_core::{Event, Key, NamedKey, PointerButton};
+use platform_core::{Event, Key, KeyPress, NamedKey, PointerButton};
 use ui_tree::EventResult;
 
 use crate::focus;
@@ -41,19 +41,19 @@ impl FocusMode {
         crate::text_selection::tap(event);
         match event {
             // Tab is answered by the box that holds focus, which leaves the first one: with nothing focused the key reaches nobody. Asked last, so a control that wants Tab for itself has already taken it.
-            Event::KeyPressed {
+            Event::KeyPressed(KeyPress {
                 key: Key::Named(NamedKey::Tab),
                 modifiers,
                 ..
-            } if self == Self::Standalone && focus::current().is_none() => {
+            }) if self == Self::Standalone && focus::current().is_none() => {
                 if dispatch(event) != EventResult::Handled {
                     focus::step_toward(modifiers.is_shift);
                 }
                 EventResult::Handled
             }
             // Asked last, so the focused control answers a copy or a Shift+arrow of its own first.
-            Event::KeyPressed { key, modifiers, .. } => match dispatch(event) {
-                EventResult::Ignored => crate::text_selection::key(key, modifiers),
+            Event::KeyPressed(press) => match dispatch(event) {
+                EventResult::Ignored => crate::text_selection::key(press),
                 handled => handled,
             },
             _ => dispatch(event),

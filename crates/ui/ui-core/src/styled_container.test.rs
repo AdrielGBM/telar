@@ -6,7 +6,7 @@ use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use layout_core::AvailableSpace;
-use platform_core::{Delivery, PointerButton, PointerSource, PressCount, WindowCommand};
+use platform_core::{Delivery, KeyPress, PointerButton, PointerSource, PressCount, WindowCommand};
 use renderer_core::{Border, Color, ShapeStyle};
 use theme_core::{ThemeTokens, set_theme, use_theme};
 
@@ -85,12 +85,7 @@ fn a_control_joins_the_tab_order_answers_enter_and_says_what_it_is() {
     focus::focus_next();
     assert!(focus::current().is_some(), "Tab reaches it");
 
-    let key = |named| Event::KeyPressed {
-        key: Key::Named(named),
-        modifiers: platform_core::ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let key = |named| Event::KeyPressed(KeyPress::typed(Key::Named(named)));
     assert_eq!(card.on_event(&key(NamedKey::Enter)), EventResult::Handled);
     assert_eq!(card.on_event(&key(NamedKey::Space)), EventResult::Handled);
     assert_eq!(fired.get(), 2, "Enter and Space each fire the press");
@@ -102,12 +97,7 @@ fn a_control_joins_the_tab_order_answers_enter_and_says_what_it_is() {
 }
 
 fn key_event(named: NamedKey) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(named),
-        modifiers: platform_core::ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(named)))
 }
 
 /// A focused control whose press counts into the returned cell, built by `build` from a bare box.
@@ -251,12 +241,9 @@ fn a_press_handler_alone_is_not_a_control() {
     focus::focus_next();
     assert!(focus::exposed().is_empty(), "it is not a tab stop");
     assert_eq!(
-        card.on_event(&Event::KeyPressed {
-            key: Key::Named(NamedKey::Enter),
-            modifiers: platform_core::ModifiersState::default(),
-            unmodified: None,
-            delivery: Delivery::Direct,
-        }),
+        card.on_event(&Event::KeyPressed(KeyPress::typed(Key::Named(
+            NamedKey::Enter
+        )))),
         EventResult::Ignored,
         "and Enter is left for whoever else wanted it"
     );
@@ -565,12 +552,7 @@ fn on_key_fires_on_key_press() {
     )
     .unwrap()
     .on_any_key(move |_k| sink.set(sink.get() + 1));
-    card.on_event(&Event::KeyPressed {
-        key: Key::Char('a'),
-        modifiers: platform_core::ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    card.on_event(&Event::KeyPressed(KeyPress::typed(Key::Char('a'))));
     assert_eq!(count.get(), 1, "a key press fires on_key");
 }
 
@@ -593,12 +575,7 @@ fn a_key_handler_that_took_the_key_leaves_nothing_behind() {
         sink.set(sink.get() + 1);
         matches!(key, Key::Named(NamedKey::Tab))
     });
-    let press = |key| Event::KeyPressed {
-        key,
-        modifiers: platform_core::ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let press = |key| Event::KeyPressed(KeyPress::typed(key));
 
     assert_eq!(
         card.on_event(&press(Key::Named(NamedKey::Tab))),
@@ -627,12 +604,7 @@ fn a_global_key_handler_stands_aside_while_a_field_has_the_caret() {
     )
     .unwrap()
     .on_any_key(move |_k| sink.set(sink.get() + 1));
-    let press = |key, modifiers| Event::KeyPressed {
-        key,
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let press = |key, modifiers| Event::KeyPressed(KeyPress::typed(key).with_modifiers(modifiers));
     let plain = platform_core::ModifiersState::default();
     let meta = platform_core::ModifiersState {
         is_meta: true,
@@ -674,12 +646,7 @@ fn a_focused_button_does_not_swallow_shortcuts() {
     let button = focus::next_id();
     focus::register_as(button, focus::FocusKind::Widget);
     focus::request(button);
-    card.on_event(&Event::KeyPressed {
-        key: Key::Char('3'),
-        modifiers: platform_core::ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    card.on_event(&Event::KeyPressed(KeyPress::typed(Key::Char('3'))));
     assert_eq!(count.get(), 1);
     focus::unregister(button);
 }
@@ -3703,12 +3670,7 @@ fn a_box_that_takes_focus_is_no_stop_and_a_press_on_it_gives_it_the_keyboard() {
 }
 
 fn pressed(key: Key, modifiers: platform_core::ModifiersState) -> Event {
-    Event::KeyPressed {
-        key,
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(key).with_modifiers(modifiers))
 }
 
 const ALT: platform_core::ModifiersState = platform_core::ModifiersState {
@@ -3854,12 +3816,11 @@ fn a_declared_key_is_offered_and_alt_reads_the_key_under_the_layout() {
         Key::Named(NamedKey::Escape),
         platform_core::ModifiersState::default(),
     ));
-    card.on_event(&Event::KeyPressed {
-        key: Key::Char('ß'),
-        modifiers: ALT,
-        unmodified: Some(Key::Char('s')),
-        delivery: Delivery::Direct,
-    });
+    card.on_event(&Event::KeyPressed(
+        KeyPress::typed(Key::Char('ß'))
+            .with_modifiers(ALT)
+            .with_unmodified(Some(Key::Char('s'))),
+    ));
     assert_eq!(
         *heard.borrow(),
         [Key::Named(NamedKey::Escape), Key::Char('ß')]

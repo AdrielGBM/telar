@@ -1,4 +1,4 @@
-use platform_core::{EventHandler, Key, NamedKey, Platform};
+use platform_core::{EventHandler, Key, KeyPress, NamedKey, Platform};
 
 use super::*;
 use crate::{KeyStep, PointerStep};
@@ -21,7 +21,7 @@ impl EventHandler<HeadlessWindow> for Listener {
     fn on_event(&mut self, event: Event, at: Instant, window: &HeadlessWindow) {
         let after = at.saturating_duration_since(self.opened).as_millis();
         let said = match event {
-            Event::KeyPressed { key, .. } => {
+            Event::KeyPressed(KeyPress { key, .. }) => {
                 self.due = Some(window.now() + Duration::from_secs(1));
                 self.closing = key == Key::Named(NamedKey::Escape);
                 format!("{key:?} after {after} ms")

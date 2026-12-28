@@ -3,8 +3,8 @@ use std::rc::Rc;
 
 use telar::{
     AlignItems, AvailableSpace, Border, BorderRadius, Color, Component, ComponentList, ControlSize,
-    Delivery, DrawCommand, Event, Handler, LayoutItem, LayoutStyle, PointerButton, PointerSource,
-    Reactive, RectStyle, Tone, Variant, compute_layout,
+    Delivery, DrawCommand, Event, Handler, KeyPress, LayoutItem, LayoutStyle, PointerButton,
+    PointerSource, Reactive, RectStyle, Tone, Variant, compute_layout,
     focus::Role,
     layout_signal, new_container,
     testing::{Scoped, scoped},
@@ -531,12 +531,7 @@ fn press_and_release(tree: &mut ComponentList, rect: telar::Rect) {
 }
 
 fn enter() -> Event {
-    Event::KeyPressed {
-        key: telar::Key::Named(telar::NamedKey::Enter),
-        modifiers: telar::ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(telar::Key::Named(telar::NamedKey::Enter)))
 }
 
 fn exposed_button() -> telar::focus::Exposed {

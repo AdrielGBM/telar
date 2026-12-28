@@ -157,6 +157,37 @@ a role.
 The result reaches the renderer as `Semantics::focusable`: whether Tab stops on the box right now, and the
 set it keeps. A box that cannot hold focus has `None`.
 
+## What a press can stand for
+
+A chord names what a key prints, not where it sits: `Mod+K` is the key that prints K, wherever a French or a
+Dvorak keyboard keeps it. A press says more than the character it typed, since that one depends on the layout and on
+the modifiers held: `Event::KeyPressed` carries a `KeyPress` with the key typed, the modifiers, what the key types
+alone (`unmodified`), which key of the keyboard it was (`position`, a `KeyPosition` named after what a US keyboard
+prints there), whether the system is repeating it (`is_repeat`) and whether AltGr was held (`is_alt_graph`).
+
+`KeyPress::readings(convention)` lists the ways the press can be read as a shortcut, the surest first:
+
+1. What the key typed. A symbol typed with Shift is that symbol, so `?` is not `Shift+/` unless the chord names Shift,
+   and `Mod+?` and `Mod+/` are two chords. With Alt held the key without modifiers comes first, since Option+T
+   types `†` on a Mac; with Shift held it comes after, so `Ctrl+Shift+1` is found where Shift types `!`. A Mac
+   reports Command+Shift+/ as `/`, and there it is read as the `?` it stands for.
+2. The key's position on a US keyboard, only where the layout prints nothing there a chord can name: a letter of
+   another script (`Ctrl+K` on a Russian keyboard is the key that prints Л); a digit's key that types no digit, as a
+   French one without Shift; an accented letter on a punctuation key, with Ctrl or Command held; and a character Alt
+   composed where nothing says from what. A key that types a Latin letter is only ever that letter.
+
+A character typed with AltGr is read as that character alone, so `@` on a German keyboard runs no `Ctrl+Alt+Q`, and
+nothing is read where AltGr changed nothing.
+
+Everything that asks whether a press is a chord asks these readings: `Chord::matches(&press, convention)`,
+`consumes(keys, &press, convention)` for a declared set, and `telar::chord_pressed(&chord)` for the press being
+dispatched, inside an `on_key`. `KeyPress::first_match` takes several chords with what each is bound to and tries them all
+on one reading before the next, so a chord the key prints wins over one it only stands for.
+`telar::peek_key_press()` gives the press being dispatched itself.
+
+A layout that prints an ASCII symbol where a US keyboard has a letter runs the symbol's chord there: Q's key on a
+Hebrew keyboard is `/`, and on a Greek one `;`.
+
 ## Shortcut tables
 
 A shortcut table (`StyledContainer::on_any_key`, `on_any_key:` in `.rsx`) hears a key wherever focus is
@@ -267,7 +298,7 @@ scroll role:listbox a11y_label:"Fruit" on_key:(|key| walk(key)) active_descendan
 
 | Target | Behavior |
 | --- | --- |
-| web-dom | The browser owns Tab and scrolling. The reconciler writes each focusable box's set to `data-telar-keys`, its identity to `data-telar-focus`, and `tabindex="0"` for Tab stops (`-1` for other focusables). The platform's `keydown` listener reads the set from the element the key was sent to and calls `preventDefault` only for a key or chord that element keeps or the app's [shortcut tables](#shortcut-tables) answer, read with the modifiers held as [the declaration](#the-declaration) says; with Alt held, a character the layout composed (Option+S types `ß` on a Mac) is read from the physical key, as a table matches it. Otherwise the browser's default runs. |
+| web-dom | The browser owns Tab and scrolling. The reconciler writes each focusable box's set to `data-telar-keys`, its identity to `data-telar-focus`, and `tabindex="0"` for Tab stops (`-1` for other focusables). The platform's `keydown` listener reads the set from the element the key was sent to and calls `preventDefault` only for a key or chord that element keeps or the app's [shortcut tables](#shortcut-tables) answer, read with the modifiers held as [the declaration](#the-declaration) says and by the [readings](#what-a-press-can-stand-for) a table matches it by. Otherwise the browser's default runs. |
 | web (canvas) | Nothing on a canvas is a native control, so the platform keeps Tab, Space, the arrows, Page Up/Down, Home, End and Backspace whenever the surface has focus (`WebPlatformConfig::owns_keyboard`), read as a declaration is, so a key held with Ctrl or Meta stays the browser's; the same keys with Alt, and with Shift and Alt, are kept too. On top of those it keeps what the focused control keeps and what the app's [shortcut tables](#shortcut-tables) answer, as the runner reported them after the last frame (`Window::set_kept_keys`), so Command+← in a focused field on a Mac moves its caret rather than going back in the history, so a Ctrl or Alt chord with a letter is the browser's unless a table takes it. Telar walks its own Tab order, except at its ends: see [Where Tab goes at the ends](#where-tab-goes-at-the-ends). |
 | desktop, Android, TUI, headless | Unchanged. No native default action competes for the keys, so every key reaches the app and Telar walks its own Tab order, wrapping at its ends. The declaration is still built, so a future backend with native focus can read it. |
 
@@ -361,11 +392,11 @@ gives the same one key at a time, which is what `kbd` puts on its caps. Both tak
 reading one, so what a chord shows is always the convention its caller names: the active surface's is
 `telar::keyboard_convention()`.
 
-Matching follows the same rule. `Chord::matches(key, modifiers, convention)` asks for exactly the chord's
+Matching follows the same rule. `Chord::matches(&press, convention)` asks for exactly the chord's
 Ctrl, Alt and Command; a letter matches in either case with exactly the chord's Shift, and any other character matches
-whatever Shift it took to type it, so `?` needs no `Shift+`. `telar::chord_pressed(&chord, key)` matches the
-press a key handler was given against the modifiers held now, and with Alt held it reads the key with no
-modifier applied, since Option on a Mac types `†` for T, under the active surface's convention.
+whatever Shift it took to type it, so `?` needs no `Shift+`. `telar::chord_pressed(&chord)` asks it of the press
+a key handler is being run for, under the active surface's convention. What a press counts as on a layout that prints
+something else on the key is in [What a press can stand for](#what-a-press-can-stand-for).
 `ModifiersState::is_primary(convention)` says whether the primary modifier of `convention` is held, for a
 handler that asks without a chord.
 

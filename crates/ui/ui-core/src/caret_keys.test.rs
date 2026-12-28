@@ -1,4 +1,4 @@
-use platform_core::{ConsumedKeys, consumes, key_member};
+use platform_core::{ConsumedKeys, KeyPress, consumes, key_member};
 
 use super::*;
 use crate::focus::text_edits;
@@ -256,7 +256,11 @@ fn a_chord_is_kept_exactly_when_the_editor_answers_it() {
                 let answered = CaretKey::of(&key, &mods, convention).is_some();
                 let declarable = !key_member(&key).is_empty();
                 assert_eq!(
-                    consumes(declared, &key, mods),
+                    consumes(
+                        declared,
+                        &KeyPress::typed(key.clone()).with_modifiers(mods),
+                        convention
+                    ),
                     answered && declarable,
                     "{convention:?} {key:?} {mods:?}"
                 );

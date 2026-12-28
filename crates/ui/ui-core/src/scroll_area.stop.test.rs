@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use layout_core::{AvailableSpace, LayoutStyle, NodeId};
 use platform_core::{
-    ConsumedKeys, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
+    ConsumedKeys, Event, Key, KeyPress, ModifiersState, NamedKey, PointerButton, PointerSource,
 };
 use reactive_core::{RwSignal, signal};
 use renderer_core::{DrawCommand, RectStyle, Role};
@@ -84,12 +84,7 @@ fn stops() -> Vec<Role> {
 }
 
 fn key(key: NamedKey, modifiers: ModifiersState) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(key),
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(key)).with_modifiers(modifiers))
 }
 
 fn press(key_named: NamedKey) -> Event {
@@ -284,8 +279,8 @@ fn alt_with_a_side_arrow_is_neither_scrolled_by_nor_kept_by_a_focused_area() {
     for arrow in [NamedKey::ArrowLeft, NamedKey::ArrowRight] {
         assert!(!platform_core::consumes(
             kept,
-            &Key::Named(arrow.clone()),
-            alt
+            &platform_core::KeyPress::typed(Key::Named(arrow.clone())).with_modifiers(alt),
+            platform_core::keyboard_convention()
         ));
         assert_eq!(tree.on_event(&key(arrow, alt)), EventResult::Ignored);
     }

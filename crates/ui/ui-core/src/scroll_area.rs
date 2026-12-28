@@ -10,7 +10,7 @@ use i18n_core::Direction;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use motion_core::{Animated, Easing, tween};
 use platform_core::{
-    ConsumedKeys, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
+    ConsumedKeys, Delivery, Event, Key, KeyPress, NamedKey, PointerButton, PointerSource,
     ScrollDelta,
 };
 use reactive_core::{AtDisposal, Pace, Paced, ReadSignal, RwSignal, effect, signal};
@@ -2384,12 +2384,17 @@ impl LayoutScrollArea {
     }
 
     /// Where a key held by this scroll moves its content, clamped to how far the content goes; `None` for a key that does not scroll, scrolls an axis the content fits along, or is held with Ctrl, Alt or Meta, which leave it to the host and the app's shortcuts as the area leaves it to them on every target, or with Shift, which stretches a selection but where it turns Space back.
-    fn keyed_offset(&self, key: &Key, modifiers: ModifiersState) -> Option<(f32, f32)> {
+    fn keyed_offset(&self, press: &KeyPress) -> Option<(f32, f32)> {
+        let KeyPress { key, modifiers, .. } = press;
         let stretches_a_selection = modifiers.is_shift && *key != Key::Named(NamedKey::Space);
         let viewport = self.leaf.rect.peek();
         let content = self.core.extent.peek();
         if stretches_a_selection
-            || !platform_core::consumes(scrolling_keys(viewport, content), key, modifiers)
+            || !platform_core::consumes(
+                scrolling_keys(viewport, content),
+                press,
+                platform_core::keyboard_convention(),
+            )
         {
             return None;
         }
@@ -2490,22 +2495,17 @@ impl Component for LayoutScrollArea {
             self.core.follow(*x, *y);
             return EventResult::Handled;
         }
-        if let Event::KeyPressed {
-            key,
-            modifiers,
-            unmodified,
-            ..
-        } = event
+        if let Event::KeyPressed(press) = event
             && let Some(id) = self.focus.filter(|id| focus::is_key_target(*id))
-            && focus::offers(id, key, unmodified.as_ref(), *modifiers)
+            && focus::offers(id, press)
         {
             if let Some(keys) = self.host.as_ref().and_then(|host| host.keys.as_ref())
                 && crate::input_region::receives_input(self.leaf.node)
-                && keys(key)
+                && keys(&press.key)
             {
                 return EventResult::Handled;
             }
-            if let Some((x, y)) = self.keyed_offset(key, *modifiers) {
+            if let Some((x, y)) = self.keyed_offset(press) {
                 self.core.command(x, y);
                 return EventResult::Handled;
             }

@@ -5,8 +5,8 @@ use std::mem::ManuallyDrop;
 use std::time::Duration;
 
 use platform_core::{
-    Connection, Delivery, Event, EventHandler, Key, KeyPairing, NamedKey, Platform, PlatformError,
-    PointerSource, PressCount, Window, WindowConfig,
+    Connection, Delivery, Event, EventHandler, Key, KeyPairing, KeyPosition, KeyPress, NamedKey,
+    Platform, PlatformError, PointerSource, PressCount, Window, WindowConfig,
 };
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
@@ -744,12 +744,12 @@ fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sy
         false => kept_by_target(event),
     };
     let keys = focused | kept.shortcuts;
-    let unmodified = match key {
-        Key::Char(c) if !c.is_ascii() => platform_core::unmodified_key_of_code(&code),
-        _ => None,
-    };
-    let matched = platform_core::chord_key(&key, unmodified.as_ref(), modifiers);
-    if !leaves && platform_core::consumes(keys, matched, modifiers) {
+    let press = KeyPress::typed(key.clone())
+        .with_modifiers(modifiers)
+        .with_position(KeyPosition::of_dom_code(&code))
+        .with_delivery(delivery);
+    let convention = crate::keyboard::keyboard_convention();
+    if !leaves && platform_core::consumes(keys, &press, convention) {
         event.prevent_default();
     }
     // The browser walks its own Tab order here, and reports where it landed as focus; delivered as a key too, the app would walk its own order a second step.
@@ -757,12 +757,7 @@ fn on_key(pressed: bool, owns_keyboard: bool, delivery: Delivery, event: &web_sy
         return;
     }
     let event = if pressed {
-        Event::KeyPressed {
-            key,
-            modifiers,
-            unmodified,
-            delivery,
-        }
+        Event::KeyPressed(press)
     } else {
         Event::KeyReleased { key, modifiers }
     };

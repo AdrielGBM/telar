@@ -6,8 +6,8 @@ use std::thread::{self, ThreadId};
 use std::time::Duration;
 
 use platform_core::{
-    Delivery, DragOutcome, DropAnswer, Event, Key, ModifiersState, NamedKey, OutgoingDrag,
-    PointerButton, PointerSource, PressCount, ScrollDelta, SurfaceId,
+    Delivery, DragOutcome, DropAnswer, Event, Key, KeyPress, ModifiersState, NamedKey,
+    OutgoingDrag, PointerButton, PointerSource, PressCount, ScrollDelta, SurfaceId,
 };
 
 /// What the person at the seat does next with one of its devices. A script takes any of the three on its own, or this one where it mixes them.
@@ -417,12 +417,7 @@ impl Seat {
         let modifiers = self.modifiers;
         self.deliver(
             surface,
-            Event::KeyPressed {
-                key: key.clone(),
-                modifiers,
-                unmodified: None,
-                delivery: Delivery::Direct,
-            },
+            Event::KeyPressed(KeyPress::typed(key.clone()).with_modifiers(modifiers)),
         );
         self.deliver(surface, Event::KeyReleased { key, modifiers });
     }

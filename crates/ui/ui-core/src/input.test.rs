@@ -13,39 +13,26 @@ use crate::layout_item::LayoutItem;
 use crate::text_editor::{POINT_MARK, UNDERLINE_THICKNESS};
 use crate::text_place::CARET_WIDTH;
 use geometry_core::Rect;
-use platform_core::{Delivery, Ime, NamedKey, PointerButton};
+use platform_core::{Delivery, Ime, KeyPress, NamedKey, PointerButton};
 use reactive_core::signal;
 use renderer_core::RectStyle;
 
 fn key(k: Key) -> Event {
-    Event::KeyPressed {
-        key: k,
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(k))
 }
 
 /// `k` with the primary modifier held: Command on a Mac, Ctrl elsewhere.
 fn chord(k: Key) -> Event {
-    Event::KeyPressed {
-        key: k,
-        modifiers: platform_core::keyboard_convention().primary(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(
+        KeyPress::typed(k).with_modifiers(platform_core::keyboard_convention().primary()),
+    )
 }
 
 fn shifted(k: Key) -> Event {
-    Event::KeyPressed {
-        key: k,
-        modifiers: ModifiersState {
-            is_shift: true,
-            ..ModifiersState::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(k).with_modifiers(ModifiersState {
+        is_shift: true,
+        ..ModifiersState::default()
+    }))
 }
 
 #[test]
@@ -106,6 +93,37 @@ fn cut_removes_the_selection_and_copy_leaves_it() {
     );
     input.on_event(&chord(Key::Char('x')));
     assert_eq!(value.get(), "", "cut takes it");
+}
+
+#[test]
+fn a_field_edits_by_the_same_keys_where_they_print_another_script() {
+    let (mut input, value, _built) = focused_input("привет");
+    let command = |typed, position| {
+        Event::KeyPressed(
+            KeyPress::typed(Key::Char(typed))
+                .with_modifiers(platform_core::keyboard_convention().primary())
+                .with_position(position),
+        )
+    };
+    let all = command('ф', platform_core::KeyPosition::KeyA);
+    assert_eq!(input.on_event(&all), EventResult::Handled);
+    let cut = command('ч', platform_core::KeyPosition::KeyX);
+    assert_eq!(input.on_event(&cut), EventResult::Handled);
+    assert_eq!(value.get(), "");
+}
+
+#[test]
+fn a_character_typed_with_alt_graph_is_text_where_the_system_reports_it_as_ctrl_and_alt() {
+    let (mut input, value, _built) = focused_input("");
+    let at = KeyPress::typed(Key::Char('@'))
+        .with_modifiers(ModifiersState {
+            is_ctrl: true,
+            is_alt: true,
+            ..ModifiersState::default()
+        })
+        .through_alt_graph();
+    assert_eq!(input.on_event(&Event::KeyPressed(at)), EventResult::Handled);
+    assert_eq!(value.get(), "@");
 }
 
 /// Copy and cut with nothing selected report `Ignored`, so a global shortcut table still sees the chord instead of it being swallowed by a field that did nothing with it.
@@ -363,7 +381,10 @@ fn the_shortcut_guard_covers_every_key_this_field_edits() {
         input.editor.caret.set(2);
         // Asked first, as dispatch does: a global handler decides before the field acts, and Escape proves it — the field answers by giving up the focus the guard reads.
         let guarded = focus::text_entry_takes_key(&k, plain);
-        let edited = input.editor.edit(&k, &plain) == EventResult::Handled;
+        let edited = input
+            .editor
+            .edit(&KeyPress::typed(k.clone()).with_modifiers(plain))
+            == EventResult::Handled;
         assert!(
             !edited || guarded,
             "{k:?} is edited by the field but the shortcut guard lets it through"
@@ -410,7 +431,12 @@ fn alt_with_a_caret_key_or_backspace_is_left_to_the_host_and_the_app_s_shortcuts
                 input.editor.caret.set(2);
                 let k = Key::Named(k.clone());
                 assert!(!focus::text_entry_takes_key(&k, held), "{k:?} {held:?}");
-                assert_eq!(input.editor.edit(&k, &held), EventResult::Ignored);
+                assert_eq!(
+                    input
+                        .editor
+                        .edit(&KeyPress::typed(k.clone()).with_modifiers(held)),
+                    EventResult::Ignored
+                );
                 assert_eq!(value.get(), "hello");
                 assert_eq!(input.editor.caret.get(), 2, "{convention:?} {k:?} {held:?}");
                 focus::clear();
@@ -1452,11 +1478,8 @@ fn a_clipboard_letter_with_more_than_the_primary_modifier_reaches_the_app_s_shor
         });
         focus::request(field_focus);
         let primary = convention.primary();
-        let press = |letter: char, modifiers: ModifiersState| Event::KeyPressed {
-            key: Key::Char(letter),
-            modifiers,
-            unmodified: None,
-            delivery: Delivery::Direct,
+        let press = |letter: char, modifiers: ModifiersState| {
+            Event::KeyPressed(KeyPress::typed(Key::Char(letter)).with_modifiers(modifiers))
         };
 
         tree.on_event(&press('a', primary));

@@ -5,7 +5,8 @@ use geometry_core::Rect;
 use layout_core::{AvailableSpace, LayoutStyle};
 use platform_core::{
     AccessNode, Delivery, DragActions, DragData, DragOffer, DragOutcome, DropAction, DropAnswer,
-    DroppedData, Ime, Key, MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerSource,
+    DroppedData, Ime, Key, KeyPress, MimeType, ModifiersState, NamedKey, OutgoingDrag,
+    PointerSource,
 };
 use reactive_core::{RwSignal, signal};
 use renderer_core::{DrawCommand, RectStyle, TextStyle};
@@ -211,15 +212,12 @@ fn read(nodes: &[AccessNode], role: Role) -> AccessNode {
 }
 
 fn tab(backwards: bool) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(NamedKey::Tab),
-        modifiers: ModifiersState {
+    Event::KeyPressed(
+        KeyPress::typed(Key::Named(NamedKey::Tab)).with_modifiers(ModifiersState {
             is_shift: backwards,
             ..ModifiersState::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+        }),
+    )
 }
 
 #[test]
@@ -419,12 +417,7 @@ fn a_released_guest_leaves_no_stop_no_caret_and_nothing_to_read() {
 }
 
 fn named(key: NamedKey) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(key),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(key)))
 }
 
 fn press_at(x: f64, y: f64) -> Event {

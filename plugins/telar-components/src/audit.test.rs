@@ -9,9 +9,9 @@ use telar::__markup::{MarkupCall, markup};
 use telar::backend::RenderBackend;
 use telar::testing::{CanvasTextMetrics, DomRenderer};
 use telar::{
-    Accessible, Align, Children, Color, ComponentList, Container, Event, LayoutError, LayoutItem,
-    LayoutStyle, Location, Reactive, RectStyle, Role, Size, StyledContainer, Text, TextRun,
-    TextStyle, Variant, WindowRoot, box_item, external, focus,
+    Accessible, Align, Children, Color, ComponentList, Container, Event, KeyPress, LayoutError,
+    LayoutItem, LayoutStyle, Location, Reactive, RectStyle, Role, Size, StyledContainer, Text,
+    TextRun, TextStyle, Variant, WindowRoot, box_item, external, focus,
 };
 use telar_components::{
     ButtonProps, CheckboxProps, ItemProps, ItemToggle, LinkProps, Mark, MarkProps,
@@ -703,12 +703,10 @@ async fn a_focused_tree_points_a_reader_at_its_cursor_row() {
     PAGE.with(|page| {
         let mut page = page.borrow_mut();
         let page = page.as_mut().expect("mounted");
-        page.tree.on_event(&Event::KeyPressed {
-            key: telar::Key::Named(telar::NamedKey::ArrowDown),
-            modifiers: telar::ModifiersState::default(),
-            unmodified: None,
-            delivery: telar::Delivery::Document,
-        });
+        page.tree.on_event(&Event::KeyPressed(
+            KeyPress::typed(telar::Key::Named(telar::NamedKey::ArrowDown))
+                .with_delivery(telar::Delivery::Document),
+        ));
     });
     let host = render();
     let next = pointed_at(&host, "tree");
@@ -799,12 +797,9 @@ fn key(key: telar::NamedKey) {
     PAGE.with(|page| {
         let mut page = page.borrow_mut();
         let page = page.as_mut().expect("mounted");
-        page.tree.on_event(&Event::KeyPressed {
-            key: telar::Key::Named(key),
-            modifiers: telar::ModifiersState::default(),
-            unmodified: None,
-            delivery: telar::Delivery::Document,
-        });
+        page.tree.on_event(&Event::KeyPressed(
+            KeyPress::typed(telar::Key::Named(key)).with_delivery(telar::Delivery::Document),
+        ));
     });
 }
 

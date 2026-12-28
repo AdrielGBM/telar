@@ -1,7 +1,7 @@
 use std::num::NonZeroU32;
 
 use layout_core::AvailableSpace;
-use platform_core::{AccessAction, AccessNode, Delivery, Key, ModifiersState, Value};
+use platform_core::{AccessAction, AccessNode, Key, KeyPress, Value};
 use renderer_core::{Color, TextStyle};
 use ui_tree::ComponentList;
 
@@ -154,12 +154,8 @@ impl Notes {
     /// Types `text` at whatever holds the keyboard.
     fn type_keys(&mut self, text: &str) {
         for typed in text.chars() {
-            self.tree.on_event(&Event::KeyPressed {
-                key: Key::Char(typed),
-                modifiers: ModifiersState::default(),
-                unmodified: None,
-                delivery: Delivery::Direct,
-            });
+            self.tree
+                .on_event(&Event::KeyPressed(KeyPress::typed(Key::Char(typed))));
         }
         self.settle();
     }

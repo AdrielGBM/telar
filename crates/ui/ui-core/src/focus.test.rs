@@ -1,5 +1,6 @@
 use super::*;
 use crate::Lines;
+use platform_core::KeyPress;
 
 #[test]
 fn request_release_and_ids_are_unique() {
@@ -722,7 +723,6 @@ fn remembered_focus_comes_back_as_the_last_press_or_key_left_it() {
 /// A modifier or a lock key alone leaves the pointer in charge, so Shift held for Shift+click shows no ring; a key pressed with it, as Shift+Tab, brings the ring back.
 #[test]
 fn only_a_key_beyond_a_modifier_or_a_lock_brings_the_ring_back() {
-    use platform_core::Delivery;
     clear();
     let id = next_id();
     register_as(id, FocusKind::Widget);
@@ -731,11 +731,8 @@ fn only_a_key_beyond_a_modifier_or_a_lock_brings_the_ring_back() {
         is_shift: true,
         ..ModifiersState::default()
     };
-    let key = |key: NamedKey, modifiers: ModifiersState| Event::KeyPressed {
-        key: Key::Named(key),
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
+    let key = |key: NamedKey, modifiers: ModifiersState| {
+        Event::KeyPressed(KeyPress::typed(Key::Named(key)).with_modifiers(modifiers))
     };
 
     crate::dispatch_overlays(&Event::ModifiersChanged { modifiers: shift });

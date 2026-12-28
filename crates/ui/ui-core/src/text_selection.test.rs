@@ -4,7 +4,7 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{
-    Cursor, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
+    Cursor, Delivery, Event, Key, KeyPress, ModifiersState, NamedKey, PointerButton, PointerSource,
 };
 use reactive_core::{advance_clock, fire_timers, signal};
 use renderer_core::{Color, DrawCommand, Paint, RectStyle, Role, Selecting, TextStyle};
@@ -154,12 +154,9 @@ impl Page {
 
     pub(super) fn key(&mut self, key: Key, modifiers: ModifiersState) -> EventResult {
         self.holding(modifiers, |page| {
-            page.send(Event::KeyPressed {
-                key,
-                modifiers,
-                unmodified: None,
-                delivery: Delivery::Direct,
-            })
+            page.send(Event::KeyPressed(
+                KeyPress::typed(key).with_modifiers(modifiers),
+            ))
         })
     }
 

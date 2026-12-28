@@ -3,7 +3,7 @@ use telar::backend::{AppRuntime, LocalApp};
 use telar::preview::{Layout, PreviewContext};
 use telar::testing::{Scoped, key_with, mount, press, release, route, texts};
 use telar::{
-    AccessNode, App, ColorScheme, ComponentList, Container, Delivery, Event, Input,
+    AccessNode, App, ColorScheme, ComponentList, Container, Event, Input, Key, KeyPress,
     KeyboardConvention, LayoutStyle, Lines, ModifiersState, NamedKey, Role, SizeDimension, Text,
     box_item, reset_layout_runtime,
 };
@@ -670,24 +670,19 @@ fn every_action_has_a_chord_that_runs_it() {
 
 /// The action a press of `key` with `modifiers` held runs, as the keyboard reports it with no unmodified key.
 fn action_for(key: Key, modifiers: ModifiersState) -> Option<Action> {
-    telar::backend::observe_keyboard(&Event::KeyPressed {
-        key: key.clone(),
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
-    pressed_action(&key)
+    telar::backend::observe_keyboard(&Event::KeyPressed(
+        KeyPress::typed(key).with_modifiers(modifiers),
+    ));
+    pressed_action()
 }
 
 fn chord_action(key: char, unmodified: Option<char>, modifiers: ModifiersState) -> Option<Action> {
-    let key = Key::Char(key);
-    telar::backend::observe_keyboard(&Event::KeyPressed {
-        key: key.clone(),
-        modifiers,
-        unmodified: unmodified.map(Key::Char),
-        delivery: Delivery::Direct,
-    });
-    pressed_action(&key)
+    telar::backend::observe_keyboard(&Event::KeyPressed(
+        KeyPress::typed(Key::Char(key))
+            .with_modifiers(modifiers)
+            .with_unmodified(unmodified.map(Key::Char)),
+    ));
+    pressed_action()
 }
 
 /// Option+T types `†` on macOS, so the chord has to be matched on the key the press makes with no modifier.
@@ -711,10 +706,15 @@ fn an_option_chord_composed_into_another_character_still_runs() {
 }
 
 #[test]
-fn the_unmodified_key_is_not_read_without_alt() {
+fn a_symbol_shift_types_is_not_the_one_under_it() {
+    let shift = ModifiersState {
+        is_shift: true,
+        ..ModifiersState::default()
+    };
+    assert_eq!(chord_action('?', Some('/'), shift), Some(Action::Shortcuts));
     assert_eq!(
-        chord_action('?', Some('/'), ModifiersState::default()),
-        Some(Action::Shortcuts)
+        chord_action('/', Some('/'), ModifiersState::default()),
+        Some(Action::Find)
     );
 }
 

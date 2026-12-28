@@ -267,6 +267,14 @@ fn pointed(tree: &Mounted) -> Option<String> {
         .map(|node| node.name.clone())
 }
 
+fn cyrillic_a(modifiers: ModifiersState) -> Event {
+    Event::KeyPressed(
+        telar::KeyPress::typed(Key::Char('ф'))
+            .with_modifiers(modifiers)
+            .with_position(telar::KeyPosition::KeyA),
+    )
+}
+
 #[test]
 fn the_open_branches_decide_which_rows_show_and_where_each_sits() {
     let shut = shown_rows(&catalog(), &HashSet::new(), None);
@@ -840,6 +848,12 @@ fn a_multiple_tree_says_so_and_chooses_runs_with_shift_and_rows_with_the_primary
         7,
         "the primary key with A chooses every row showing"
     );
+    tree.send(cyrillic_a(primary()));
+    assert!(
+        chosen.get().is_empty(),
+        "and on a keyboard that prints another letter there, takes them all away"
+    );
+    tree.send(key_with(Key::Char('a'), primary()));
     assert_eq!(
         active.get().as_deref(),
         Some("button"),
@@ -992,8 +1006,19 @@ fn alt_with_a_side_arrow_is_not_kept_from_the_host() {
     };
     for arrow in [NamedKey::ArrowLeft, NamedKey::ArrowRight] {
         let arrow = Key::Named(arrow);
-        assert!(telar::consumes(kept, &arrow, ModifiersState::default()));
-        assert!(!telar::consumes(kept, &arrow, alt()), "{arrow:?}");
+        assert!(telar::consumes(
+            kept,
+            &telar::KeyPress::typed(arrow.clone()),
+            telar::keyboard_convention()
+        ));
+        assert!(
+            !telar::consumes(
+                kept,
+                &telar::KeyPress::typed(arrow.clone()).with_modifiers(alt()),
+                telar::keyboard_convention()
+            ),
+            "{arrow:?}"
+        );
     }
 }
 

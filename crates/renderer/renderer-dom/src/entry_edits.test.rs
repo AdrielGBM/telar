@@ -12,8 +12,8 @@ use geometry_core::Size;
 use layout_core::LayoutStyle;
 use platform_core::consumed_keys::CONSUMED_KEYS_ATTRIBUTE;
 use platform_core::{
-    ConsumedKeys, Delivery, Event, EventHandler, Key, KeyboardConvention, ModifiersState, NamedKey,
-    Platform, WindowConfig, consumes,
+    ConsumedKeys, Delivery, Event, EventHandler, Key, KeyPress, KeyboardConvention, ModifiersState,
+    NamedKey, Platform, WindowConfig, consumes,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use reactive_core::{RwSignal, signal};
@@ -96,12 +96,11 @@ fn style() -> TextStyle {
 }
 
 fn key(key: Key, modifiers: ModifiersState) -> Event {
-    Event::KeyPressed {
-        key,
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Document,
-    }
+    Event::KeyPressed(
+        KeyPress::typed(key)
+            .with_modifiers(modifiers)
+            .with_delivery(Delivery::Document),
+    )
 }
 
 fn shift() -> ModifiersState {
@@ -360,9 +359,20 @@ async fn the_clipboard_chords_are_left_to_the_browser_and_a_paste_reaches_the_fi
         ..ctrl
     };
     for letter in ['a', 'c', 'x', 'v'] {
-        assert!(consumes(kept, &Key::Char(letter), ctrl), "Ctrl+{letter}");
         assert!(
-            !consumes(kept, &Key::Char(letter), ctrl_shift),
+            consumes(
+                kept,
+                &KeyPress::typed(Key::Char(letter)).with_modifiers(ctrl),
+                platform_core::keyboard_convention()
+            ),
+            "Ctrl+{letter}"
+        );
+        assert!(
+            !consumes(
+                kept,
+                &KeyPress::typed(Key::Char(letter)).with_modifiers(ctrl_shift),
+                platform_core::keyboard_convention()
+            ),
             "Ctrl+Shift+{letter}"
         );
     }

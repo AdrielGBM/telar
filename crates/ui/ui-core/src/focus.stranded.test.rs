@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
+use platform_core::{Event, Key, KeyPress, NamedKey};
 use reactive_core::{RwSignal, batch, signal};
 use renderer_core::{Color, RectStyle, TextStyle};
 use ui_tree::ComponentList;
@@ -53,12 +53,7 @@ fn middle_of_three(off: RwSignal<bool>) -> (ComponentList, [FocusId; 3]) {
 }
 
 fn press(key: Key) -> Event {
-    Event::KeyPressed {
-        key,
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(key))
 }
 
 #[test]

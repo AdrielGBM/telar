@@ -7,7 +7,7 @@
 //!
 //! Both are answered by keeping the state as the events go past, which is what this does. The modifier half is fed by [`Event::ModifiersChanged`], which the platform layer re-sends on focus changes — so it stays right across the alt-tab-mid-chord case that reconstruction gets wrong.
 
-use platform_core::{Chord, Event, Key, ModifiersState};
+use platform_core::{Chord, Event, Key, KeyPress, ModifiersState};
 use rustc_hash::FxHashSet;
 
 #[derive(Default)]
@@ -15,7 +15,7 @@ struct Keyboard {
     modifiers: ModifiersState,
     held: FxHashSet<Key>,
     pressed: FxHashSet<Key>,
-    last_press: Option<(Key, Key)>,
+    dispatched: Option<KeyPress>,
 }
 
 reactive_core::dropless_thread_local! {
@@ -24,26 +24,22 @@ reactive_core::dropless_thread_local! {
 
 /// Records what `event` says about the keyboard. The runner calls this for every event before dispatch.
 pub fn observe(event: &Event) {
-    if matches!(event, Event::KeyPressed { .. }) {
+    if matches!(event, Event::KeyPressed(_)) {
         crate::link::reader_moved();
     }
     KEYBOARD.with(|k| {
         let mut k = k.borrow_mut();
+        k.dispatched = match event {
+            Event::KeyPressed(press) => Some(press.clone()),
+            _ => None,
+        };
         match event {
             Event::ModifiersChanged { modifiers } => k.modifiers = *modifiers,
-            Event::KeyPressed {
-                key,
-                modifiers,
-                unmodified,
-                ..
-            } => {
-                k.modifiers = *modifiers;
-                k.last_press = unmodified
-                    .clone()
-                    .map(|unmodified| (key.clone(), unmodified));
-                // `insert` reports whether the key was absent, which separates a first press from an OS repeat.
-                if k.held.insert(key.clone()) {
-                    k.pressed.insert(key.clone());
+            Event::KeyPressed(press) => {
+                k.modifiers = press.modifiers;
+                k.held.insert(press.key.clone());
+                if !press.is_repeat {
+                    k.pressed.insert(press.key.clone());
                 }
             }
             Event::KeyReleased { key, modifiers } => {
@@ -63,7 +59,11 @@ pub fn observe(event: &Event) {
 
 /// Forgets the presses that belong to the frame just finished. The runner calls this once per frame, after dispatch, so [`key_pressed`] answers for exactly one frame.
 pub fn end_frame() {
-    KEYBOARD.with(|k| k.borrow_mut().pressed.clear());
+    KEYBOARD.with(|k| {
+        let mut k = k.borrow_mut();
+        k.pressed.clear();
+        k.dispatched = None;
+    });
 }
 
 /// The modifier keys held right now.
@@ -80,22 +80,25 @@ pub fn key_held(key: &Key) -> bool {
     KEYBOARD.with(|k| k.borrow().held.contains(key))
 }
 
-/// The key a shortcut should match for the press that reported `key`: what the layout makes of that physical key with no modifier applied.
+/// The key press being dispatched, with everything the platform said of it; `None` while anything else is.
 ///
-/// `key` is what the modifiers made of it, so Option+T on macOS is `†` and a chord matching on it never fires. This answers `t` while that press is the latest one, and `key` itself for anything else: a backend that cannot tell, or a key that is not the latest press.
-pub fn shortcut_key(key: &Key) -> Key {
-    KEYBOARD.with(|k| match &k.borrow().last_press {
-        Some((pressed, unmodified)) if pressed == key => unmodified.clone(),
-        _ => key.clone(),
-    })
+/// What a table of shortcuts matches its chords against, with [`KeyPress::first_match`]; a control that answers one asks [`chord_pressed`].
+pub fn peek_key_press() -> Option<KeyPress> {
+    KEYBOARD.with(|k| k.borrow().dispatched.clone())
 }
 
-/// Whether the press that reported `key` is `chord`, with the modifiers held now, under the active surface's keyboard convention. With Alt held it is matched on [`shortcut_key`], since the layout may have composed the key into another character, as [`platform_core::chord_key`] reads it for a platform keeping the chord from its host.
-pub fn chord_pressed(chord: &Chord, key: &Key) -> bool {
-    let modifiers = modifiers();
-    let unmodified = shortcut_key(key);
-    let matched = platform_core::chord_key(key, Some(&unmodified), modifiers);
-    chord.matches(matched, modifiers, platform_core::keyboard_convention())
+/// Whether the key press being dispatched is `chord` under the active surface's keyboard convention, as [`Chord::matches`] reads it.
+pub fn chord_pressed(chord: &Chord) -> bool {
+    peek_key_press()
+        .is_some_and(|press| chord.matches(&press, platform_core::keyboard_convention()))
+}
+
+/// Which of `letters` `press` is with the primary modifier alone held, under the active surface's keyboard convention.
+pub(crate) fn letter_with_primary(press: &KeyPress, letters: &[char]) -> Option<char> {
+    let chords = letters
+        .iter()
+        .map(|&letter| (Chord::new(Key::Char(letter)).with_primary(), letter));
+    press.first_match(chords, platform_core::keyboard_convention())
 }
 
 /// Whether `key` went down during this frame. False for a key the OS is repeating, which is what makes it the one to drive a once-per-press action while [`key_held`] drives a continuous one.

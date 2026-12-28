@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use layout_core::AvailableSpace;
-use platform_core::{Delivery, ModifiersState, PointerButton, PointerSource};
+use platform_core::{Delivery, KeyPress, PointerButton, PointerSource};
 use reactive_core::{Transaction, dispose_owner, owner_scope, signal};
 
 use super::*;
@@ -37,12 +37,7 @@ fn to(x: f64, y: f64) -> Event {
 }
 
 fn key(named: NamedKey) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(named),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(named)))
 }
 
 struct Rig {

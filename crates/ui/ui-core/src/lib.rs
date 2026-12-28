@@ -200,7 +200,7 @@ pub use joined::Joined;
 pub use kept::kept;
 pub use keyboard::{
     chord_pressed, end_frame as end_keyboard_frame, key_held, key_pressed, modifiers,
-    observe as observe_keyboard, reset as reset_keyboard, shortcut_key,
+    observe as observe_keyboard, peek_key_press, reset as reset_keyboard,
 };
 pub use keyed_values::RowItem;
 pub use keynav::{KeyNav, KeyNavMove, key_nav_apply, key_nav_apply_grid};
@@ -302,17 +302,17 @@ pub use window_root::WindowRoot;
 ///
 /// Every runner offers each event here first, a window's and a nested canvas's alike, so this is where any press says [the pointer took over](focus::pointer_took_over), and any key the keyboard did, in the surface it reaches, whatever goes on to take it.
 pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
-    use platform_core::{Event, Key, NamedKey};
+    use platform_core::{Event, Key, KeyPress, NamedKey};
     let key = match event {
-        Event::KeyPressed {
+        Event::KeyPressed(KeyPress {
             key: Key::Named(key),
             ..
-        } => Some(key),
+        }) => Some(key),
         _ => None,
     };
     match event {
         Event::PointerPressed { .. } => focus::pointer_took_over(),
-        Event::KeyPressed { key, .. } => focus::keyboard_took_over(key),
+        Event::KeyPressed(KeyPress { key, .. }) => focus::keyboard_took_over(key),
         _ => {}
     }
     drag::follow_held(event);

@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::convert::identity;
 
 use layout_core::AvailableSpace;
-use platform_core::{Delivery, KeyboardConvention, ScrollDelta};
+use platform_core::{Delivery, KeyPress, KeyboardConvention, ScrollDelta};
 use reactive_core::signal;
 use renderer_core::DrawCommand;
 use ui_tree::Component;
@@ -32,12 +32,7 @@ fn agrees(x: f32, measured: f32) -> bool {
 }
 
 fn key(k: Key) -> Event {
-    Event::KeyPressed {
-        key: k,
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(k))
 }
 
 fn shift(held: bool) {
@@ -773,15 +768,12 @@ fn a_selection_into_hebrew_is_painted_where_its_letters_are() {
     input.editor.caret.set(1);
     shift(true);
     for _ in 0..3 {
-        input.editor.on_event(&Event::KeyPressed {
-            key: Key::Named(NamedKey::ArrowRight),
-            modifiers: ModifiersState {
+        input.editor.on_event(&Event::KeyPressed(
+            KeyPress::typed(Key::Named(NamedKey::ArrowRight)).with_modifiers(ModifiersState {
                 is_shift: true,
                 ..ModifiersState::default()
-            },
-            unmodified: None,
-            delivery: Delivery::Direct,
-        });
+            }),
+        ));
     }
     shift(false);
     assert_eq!(selected(&input.editor).as_deref(), Some("b \u{5d0}"));
@@ -1077,12 +1069,9 @@ fn by_word(convention: KeyboardConvention, shift: bool) -> ModifiersState {
 }
 
 fn holding(editor: &mut Editor, k: NamedKey, modifiers: ModifiersState) -> EventResult {
-    editor.on_event(&Event::KeyPressed {
-        key: Key::Named(k),
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    })
+    editor.on_event(&Event::KeyPressed(
+        KeyPress::typed(Key::Named(k)).with_modifiers(modifiers),
+    ))
 }
 
 /// A field holding `text` with the caret at byte `at`, on a surface put on `convention`.
@@ -1426,12 +1415,7 @@ fn a_field_declares_the_word_chords_of_the_convention_in_force() {
 }
 
 fn pressed(k: NamedKey, modifiers: ModifiersState) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(k),
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(k)).with_modifiers(modifiers))
 }
 
 /// What `event` leaves of "uno dos tres" with the caret after "uno do" and, when `anchor` is given, the selection running from it: the text, the caret, and whether the field took the event.

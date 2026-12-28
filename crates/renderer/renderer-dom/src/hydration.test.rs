@@ -8,7 +8,8 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use platform_core::{
-    Delivery, Destination, Event, EventHandler, Key, Location, NamedKey, Platform, WindowConfig,
+    Delivery, Destination, Event, EventHandler, Key, KeyPress, Location, NamedKey, Platform,
+    WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
@@ -705,10 +706,10 @@ async fn a_link_and_the_keyboard_work_on_a_page_taken_over() {
     assert!(
         events.iter().any(|event| matches!(
             event,
-            Event::KeyPressed {
+            Event::KeyPressed(KeyPress {
                 key: Key::Named(NamedKey::Enter),
                 ..
-            }
+            })
         )),
         "{events:?}"
     );

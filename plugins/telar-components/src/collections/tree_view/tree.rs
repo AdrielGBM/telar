@@ -24,7 +24,7 @@ use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused
 use crate::shared;
 use crate::shared::collection::{Collection, CollectionState, Ends, Entry, RowCell, RowPart};
 use crate::shared::row_cells::{ActionColumns, CellRows, corner_keys};
-use crate::shared::rows::{Line, RowKey, RowState, row_fill};
+use crate::shared::rows::{Line, RowKey, RowState, row_fill, selects_all};
 use crate::shared::selection::{Gesture, every_key};
 use telar::{Binding, BoxText, ControlSize};
 
@@ -1028,9 +1028,7 @@ impl<K: RowKey> Tree<K> {
             }
         };
         match key {
-            Key::Char('a' | 'A')
-                if multiple && modifiers == telar::keyboard_convention().primary() =>
-            {
+            Key::Char(_) if multiple && selects_all() => {
                 self.state.choose_all(&rows);
             }
             Key::Named(NamedKey::ArrowDown) => walk(rows.step(at, true, Ends::Stop)),
@@ -1154,9 +1152,7 @@ impl<K: RowKey> Tree<K> {
                 .or_else(|| columns.corner(rows, last))
         };
         match key {
-            Key::Char('a' | 'A')
-                if multiple && modifiers == telar::keyboard_convention().primary() =>
-            {
+            Key::Char(_) if multiple && selects_all() => {
                 self.state.choose_all(rows);
             }
             Key::Named(NamedKey::ArrowDown) => {

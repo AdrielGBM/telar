@@ -3,7 +3,7 @@ use std::time::Duration;
 use geometry_core::Size;
 use layout_core::LayoutStyle;
 use platform_core::{
-    AccessAction, AccessNode, Delivery, Event, Key, ModifiersState, NamedKey, PointerSource,
+    AccessAction, AccessNode, Delivery, Event, Key, KeyPress, NamedKey, PointerSource,
 };
 use reactive_core::{advance_clock, fire_timers};
 use renderer_core::{Color, DrawCommand, Paint, RectStyle, Role, TextStyle};
@@ -330,12 +330,9 @@ fn escape_puts_the_handles_and_the_bar_away_with_the_selection() {
     phone.hold_on("Second line");
     assert!(phone.button("Copy").is_some());
 
-    phone.send(Event::KeyPressed {
-        key: Key::Named(NamedKey::Escape),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    phone.send(Event::KeyPressed(KeyPress::typed(Key::Named(
+        NamedKey::Escape,
+    ))));
 
     assert!(phone.button("Copy").is_none());
     assert!(phone.bands().is_empty());
@@ -368,12 +365,9 @@ fn escape_while_a_handle_is_dragged_puts_the_selection_back_and_keeps_it() {
         "the bar is out of the way of the handle"
     );
 
-    phone.send(Event::KeyPressed {
-        key: Key::Named(NamedKey::Escape),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    phone.send(Event::KeyPressed(KeyPress::typed(Key::Named(
+        NamedKey::Escape,
+    ))));
     phone.tap_button("Copy");
 
     assert_eq!(take_copied().as_deref(), Some("First"));

@@ -10,9 +10,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::preview::PreviewEntry;
-use telar::{
-    Chord, ConsumedKeys, Direction, Key, LayoutError, LayoutItem, RwSignal, focus, signal,
-};
+use telar::{Chord, ConsumedKeys, Direction, LayoutError, LayoutItem, RwSignal, focus, signal};
 
 use self::help::{HelpProps, help};
 use crate::canvas_toolbar::locales;
@@ -200,13 +198,12 @@ impl Action {
     }
 }
 
-/// The action the press that reported `key` runs, with the modifiers held now.
-fn pressed_action(key: &Key) -> Option<Action> {
-    ACTIONS.into_iter().find(|action| {
-        action
-            .bindings()
-            .any(|chord| telar::chord_pressed(&chord, key))
-    })
+/// The action the key being pressed runs.
+fn pressed_action() -> Option<Action> {
+    let bindings = ACTIONS
+        .into_iter()
+        .flat_map(|action| action.bindings().map(move |chord| (chord, action)));
+    telar::peek_key_press()?.first_match(bindings, telar::keyboard_convention())
 }
 
 /// What a row of the command menu runs, which the menu tells its `on_activate`.
@@ -243,12 +240,12 @@ impl Keymap {
         Ok(vec![commands::menu(self)?, shortcuts])
     }
 
-    /// Runs the action `key` names, and answers whether there was one. Nothing runs while a text entry has the caret, nor while the command menu is open; while the shortcuts overlay is, only `?` does, closing it.
-    pub(crate) fn on_key(&self, key: &Key) -> bool {
+    /// Runs the action the key being pressed names, and answers whether there was one. Nothing runs while a text entry has the caret, nor while the command menu is open; while the shortcuts overlay is, only `?` does, closing it.
+    pub(crate) fn on_key(&self) -> bool {
         if focus::text_entry_focused() || self.commands.peek() {
             return false;
         }
-        let Some(action) = pressed_action(key) else {
+        let Some(action) = pressed_action() else {
             return false;
         };
         if self.shortcuts.peek() && action != Action::Shortcuts {

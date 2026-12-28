@@ -20,7 +20,7 @@ use crate::layout::resizable::resize_handle::ResizableTokens;
 use crate::shared;
 use crate::shared::collection::{Collection, CollectionState, GridCell};
 use crate::shared::row_cells::corner_keys;
-use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_fill};
+use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_fill, selects_all};
 use crate::shared::selection::{Gesture, Selection, every_key};
 use telar::{Binding, ControlSize};
 
@@ -429,9 +429,7 @@ impl<K: RowKey> Table<K> {
         let corner = !modifiers.is_alt && (modifiers.is_ctrl || modifiers.is_meta);
         let plain = modifiers.is_plain();
         let (to, column) = match (key, line) {
-            (Key::Char('a' | 'A'), _)
-                if multiple && modifiers == telar::keyboard_convention().primary() =>
-            {
+            (Key::Char(_), _) if multiple && selects_all() => {
                 grid.choose_all(&rows);
                 return true;
             }

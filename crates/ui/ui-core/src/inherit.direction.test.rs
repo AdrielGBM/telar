@@ -1,6 +1,6 @@
 use i18n_core::Direction;
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Delivery, Event, Key, ModifiersState, NamedKey};
+use platform_core::{Event, Key, KeyPress, NamedKey};
 use reactive_core::signal;
 use renderer_core::RectStyle;
 use ui_tree::ComponentList;
@@ -100,12 +100,10 @@ impl Page {
     /// Where Right takes focus from the item `from`.
     fn right_from(&mut self, from: FocusId) -> Option<FocusId> {
         focus::request(from);
-        self.tree.on_event(&Event::KeyPressed {
-            key: Key::Named(NamedKey::ArrowRight),
-            modifiers: ModifiersState::default(),
-            unmodified: None,
-            delivery: Delivery::Direct,
-        });
+        self.tree
+            .on_event(&Event::KeyPressed(KeyPress::typed(Key::Named(
+                NamedKey::ArrowRight,
+            ))));
         focus::current()
     }
 }

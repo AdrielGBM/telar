@@ -8,8 +8,8 @@ use i18n_core::{Catalog, Entry, Message};
 use layout_core::{AvailableSpace, LayoutError, LayoutStyle, SizeDimension};
 use platform_core::{
     ConsumedKeys, Delivery, DragActions, DragData, DragOffer, DragOutcome, DropAction, DroppedData,
-    Event, Key, MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerButton, PointerSource,
-    WindowCommand,
+    Event, Key, KeyPress, MimeType, ModifiersState, NamedKey, OutgoingDrag, PointerButton,
+    PointerSource, WindowCommand,
 };
 use reactive_core::{RwSignal, effect, signal};
 use renderer_core::{Color, DrawCommand, RectStyle, ShapeStyle};
@@ -62,15 +62,12 @@ fn release(x: f32, y: f32) -> Event {
 }
 
 fn key(key: NamedKey, shift: bool) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(key),
-        modifiers: ModifiersState {
+    Event::KeyPressed(
+        KeyPress::typed(Key::Named(key)).with_modifiers(ModifiersState {
             is_shift: shift,
             ..ModifiersState::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+        }),
+    )
 }
 
 fn swatch(color: Color, style: LayoutStyle) -> Result<StyledContainer, LayoutError> {
@@ -702,12 +699,7 @@ fn the_window_hears_that_a_field_inside_the_frame_has_the_caret() {
 }
 
 fn letter(c: char) -> Event {
-    Event::KeyPressed {
-        key: Key::Char(c),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Char(c)))
 }
 
 /// A canvas whose control takes `x` while it holds focus, inside a shortcut table of the canvas's own taking `y`.

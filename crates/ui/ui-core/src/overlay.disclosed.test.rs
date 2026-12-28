@@ -1,7 +1,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use platform_core::{Delivery, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+use platform_core::{
+    Delivery, Key, KeyPress, ModifiersState, NamedKey, PointerButton, PointerSource,
+};
 use reactive_core::{RwSignal, signal};
 use renderer_core::{Color, RectStyle, Role, TextStyle};
 
@@ -159,12 +161,7 @@ impl Page {
     }
 
     fn press(&mut self, key: NamedKey, modifiers: ModifiersState) {
-        let pressed = Event::KeyPressed {
-            key: Key::Named(key),
-            modifiers,
-            unmodified: None,
-            delivery: Delivery::Direct,
-        };
+        let pressed = Event::KeyPressed(KeyPress::typed(Key::Named(key)).with_modifiers(modifiers));
         if crate::dispatch_overlays(&pressed) == EventResult::Ignored {
             self.tree.on_event(&pressed);
         }

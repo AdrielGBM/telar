@@ -1,7 +1,7 @@
 use geometry_core::Rect;
 
 use super::*;
-use crate::{AccessId, ConsumedKeys, Delivery, FocusId, Key, ModifiersState, NamedKey, Role};
+use crate::{AccessId, ConsumedKeys, FocusId, Key, KeyPress, NamedKey, Role};
 
 fn field_node(focused: bool) -> AccessNode {
     AccessNode {
@@ -83,10 +83,10 @@ impl ReportsSurface for Field {
     fn tab(&mut self, key: &Event) -> bool {
         assert!(matches!(
             key,
-            Event::KeyPressed {
+            Event::KeyPressed(KeyPress {
                 key: Key::Named(NamedKey::Tab),
                 ..
-            }
+            })
         ));
         self.tabs += 1;
         self.focused = self.tabs < 2;
@@ -127,12 +127,9 @@ impl ReportsSurface for Field {
 const SERVED: SurfaceReport<Field> = SurfaceReport::serving();
 
 fn tab() -> Vec<u8> {
-    wire_core::encode(&Event::KeyPressed {
-        key: Key::Named(NamedKey::Tab),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    })
+    wire_core::encode(&Event::KeyPressed(KeyPress::typed(Key::Named(
+        NamedKey::Tab,
+    ))))
 }
 
 fn asks(entry: impl FnOnce(*mut bool) -> CallOutcome) -> bool {

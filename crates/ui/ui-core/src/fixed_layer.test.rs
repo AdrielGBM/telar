@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use geometry_core::{Rect, Size};
 use layout_core::{AvailableSpace, LayoutStyle, NodeId, SizeDimension};
-use platform_core::{Delivery, PointerButton, PointerSource, Toggled};
+use platform_core::{Delivery, KeyPress, PointerButton, PointerSource, Toggled};
 use renderer_core::{DrawCommand, ElementId};
 use ui_tree::SegmentRoot;
 
@@ -339,12 +339,7 @@ fn a_switch_in_a_layer_is_reached_by_tab_and_flipped_by_the_keyboard() {
         "Tab goes from what comes before the layer to its switch"
     );
 
-    let key = |named| Event::KeyPressed {
-        key: platform_core::Key::Named(named),
-        modifiers: platform_core::ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let key = |named| Event::KeyPressed(KeyPress::typed(platform_core::Key::Named(named)));
     assert_eq!(
         layer.on_event(&key(platform_core::NamedKey::Space)),
         EventResult::Handled

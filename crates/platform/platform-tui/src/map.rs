@@ -5,8 +5,8 @@ use crossterm::event::{
     MouseEventKind,
 };
 use platform_core::{
-    AppAttention, Delivery, Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource,
-    ScrollDelta,
+    AppAttention, Delivery, Event, Key, KeyPress, ModifiersState, NamedKey, PointerButton,
+    PointerSource, ScrollDelta,
 };
 
 /// Where a cell sits in the logical pixel space layout works in — its center, so a click lands unambiguously inside the cell the user aimed at rather than on its boundary.
@@ -154,12 +154,9 @@ impl Mapper {
         };
         match key.kind {
             KeyEventKind::Press | KeyEventKind::Repeat => {
-                out.push(Event::KeyPressed {
-                    key: mapped.clone(),
-                    modifiers,
-                    unmodified: None,
-                    delivery: Delivery::Direct,
-                });
+                out.push(Event::KeyPressed(
+                    KeyPress::typed(mapped.clone()).with_modifiers(modifiers),
+                ));
                 if self.synthesizes_releases {
                     out.push(Event::KeyReleased {
                         key: mapped,

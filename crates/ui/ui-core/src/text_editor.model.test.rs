@@ -181,7 +181,9 @@ fn press(input: &mut Input, step: Step) {
             Key::Named(deletion(way))
         }
     };
-    input.editor.edit(&key, &modifiers);
+    input
+        .editor
+        .edit(&KeyPress::typed(key.clone()).with_modifiers(modifiers));
 }
 
 fn word_modifier() -> ModifiersState {

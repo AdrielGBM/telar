@@ -10,7 +10,7 @@ use crate::text_place::CARET_WIDTH;
 use crate::visual_lines::{Affinity, VisualLines};
 use geometry_core::Rect;
 use layout_core::AvailableSpace;
-use platform_core::{Delivery, Ime, NamedKey, PointerButton};
+use platform_core::{Ime, KeyPress, NamedKey, PointerButton};
 use reactive_core::signal;
 use renderer_core::Color;
 use renderer_core::TextWrap;
@@ -29,34 +29,21 @@ const WRAPPING: Lines = Lines::Several {
 };
 
 fn key(k: Key) -> Event {
-    Event::KeyPressed {
-        key: k,
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(k))
 }
 
 /// `k` with the primary modifier held: Command on a Mac, Ctrl elsewhere.
 fn chord(k: Key) -> Event {
-    Event::KeyPressed {
-        key: k,
-        modifiers: platform_core::keyboard_convention().primary(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(
+        KeyPress::typed(k).with_modifiers(platform_core::keyboard_convention().primary()),
+    )
 }
 
 fn shifted(k: Key) -> Event {
-    Event::KeyPressed {
-        key: k,
-        modifiers: ModifiersState {
-            is_shift: true,
-            ..ModifiersState::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(k).with_modifiers(ModifiersState {
+        is_shift: true,
+        ..ModifiersState::default()
+    }))
 }
 
 #[test]
@@ -161,7 +148,10 @@ fn the_shortcut_guard_covers_every_key_this_editor_edits() {
         area.editor.caret.set(5);
         // Asked first, as dispatch does — Escape answers by giving up the focus the guard reads.
         let guarded = focus::text_entry_takes_key(&k, plain);
-        let edited = area.editor.edit(&k, &plain) == EventResult::Handled;
+        let edited = area
+            .editor
+            .edit(&KeyPress::typed(k.clone()).with_modifiers(plain))
+            == EventResult::Handled;
         assert!(
             !edited || guarded,
             "{k:?} is edited by the editor but the shortcut guard lets it through"
@@ -220,15 +210,12 @@ fn click_focuses_and_positions_caret_without_reborrow() {
 #[test]
 fn ctrl_chord_is_ignored_as_shortcut() {
     let (mut area, value, _built) = focused("hi");
-    let save = Event::KeyPressed {
-        key: Key::Char('s'),
-        modifiers: ModifiersState {
+    let save = Event::KeyPressed(
+        KeyPress::typed(Key::Char('s')).with_modifiers(ModifiersState {
             is_ctrl: true,
             ..Default::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+        }),
+    );
     assert_eq!(area.on_event(&save), EventResult::Ignored);
     assert_eq!(value.get(), "hi");
 }
@@ -723,9 +710,11 @@ fn the_primary_modifier_with_home_and_end_goes_to_the_ends_of_the_text() {
         is_ctrl: true,
         ..ModifiersState::default()
     };
-    area.editor.edit(&Key::Named(NamedKey::Home), &ctrl);
+    area.editor
+        .edit(&KeyPress::typed(Key::Named(NamedKey::Home)).with_modifiers(ctrl));
     assert_eq!(area.editor.caret.get(), 0);
-    area.editor.edit(&Key::Named(NamedKey::End), &ctrl);
+    area.editor
+        .edit(&KeyPress::typed(Key::Named(NamedKey::End)).with_modifiers(ctrl));
     assert_eq!(area.editor.caret.get(), value.get().len());
     set_keyboard_convention(KeyboardConvention::native());
 }
@@ -743,7 +732,10 @@ fn on_a_mac_command_with_the_arrows_goes_to_the_ends_of_the_row_and_of_the_text(
     let start = lines.row(1).start;
     wrapping.area.editor.caret.set(start + 2);
     let mut press = |k: NamedKey| {
-        wrapping.area.editor.edit(&Key::Named(k), &command);
+        wrapping
+            .area
+            .editor
+            .edit(&KeyPress::typed(Key::Named(k)).with_modifiers(command));
         wrapping.area.editor.caret.get()
     };
     assert_eq!(press(NamedKey::ArrowRight), lines.row(1).end);
@@ -983,12 +975,7 @@ fn the_selection_is_read_from_outside() {
 }
 
 fn with(k: Key, modifiers: ModifiersState) -> Event {
-    Event::KeyPressed {
-        key: k,
-        modifiers,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(k).with_modifiers(modifiers))
 }
 
 const SHIFT: ModifiersState = ModifiersState {

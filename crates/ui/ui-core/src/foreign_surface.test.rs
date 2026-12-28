@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 
 use geometry_core::{Rect, Size};
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{AccessAction, ConsumedKeys, Delivery, Event, Role};
+use platform_core::{AccessAction, ConsumedKeys, Event, KeyPress, Role};
 use ui_tree::{Component, ComponentList, EventResult};
 
 use super::*;
@@ -49,7 +49,8 @@ impl ForeignSurface for Fake {
     }
 
     fn tab(&self, key: &Event) -> bool {
-        let backwards = matches!(key, Event::KeyPressed { modifiers, .. } if modifiers.is_shift);
+        let backwards =
+            matches!(key, Event::KeyPressed(KeyPress { modifiers, .. }) if modifiers.is_shift);
         let at = self.focused.get().unwrap_or(0) as i64 + if backwards { -1 } else { 1 };
         let inside = (0..CONTROLS as i64).contains(&at);
         self.focused.set(inside.then_some(at as u32));
@@ -358,15 +359,14 @@ fn the_focus_stop_tells_the_input_method_where_the_foreign_caret_is() {
 }
 
 fn tab_key(backwards: bool) -> Event {
-    Event::KeyPressed {
-        key: platform_core::Key::Named(platform_core::NamedKey::Tab),
-        modifiers: platform_core::ModifiersState {
-            is_shift: backwards,
-            ..platform_core::ModifiersState::default()
-        },
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(
+        KeyPress::typed(platform_core::Key::Named(platform_core::NamedKey::Tab)).with_modifiers(
+            platform_core::ModifiersState {
+                is_shift: backwards,
+                ..platform_core::ModifiersState::default()
+            },
+        ),
+    )
 }
 
 /// A host row laid out and drawn: a focusable before the box the foreign surface is drawn in and one after it, by their focus ids, and that box's node.
@@ -565,12 +565,7 @@ fn a_readers_move_into_the_foreign_surface_brings_its_stop_the_keys() {
 }
 
 fn named(key: platform_core::NamedKey) -> Event {
-    Event::KeyPressed {
-        key: platform_core::Key::Named(key),
-        modifiers: platform_core::ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(platform_core::Key::Named(key)))
 }
 
 /// A host dialog around a foreign form: what the dismiss stack asks of the focused control is answered by the control focused inside the foreign surface, as it is for a nested canvas.

@@ -14,6 +14,10 @@ fn held(ctrl: bool, alt: bool, shift: bool, meta: bool) -> ModifiersState {
     }
 }
 
+fn press(key: Key, modifiers: ModifiersState) -> KeyPress {
+    KeyPress::typed(key).with_modifiers(modifiers)
+}
+
 const NONE: ModifiersState = ModifiersState {
     is_shift: false,
     is_ctrl: false,
@@ -165,11 +169,11 @@ fn each_surface_keeps_the_convention_it_was_given() {
 fn mod_matches_command_on_a_mac_and_ctrl_elsewhere() {
     let undo = chord("Mod+Z");
     let z = Key::Char('z');
-    assert!(undo.matches(&z, held(false, false, false, true), Mac));
-    assert!(!undo.matches(&z, held(true, false, false, false), Mac));
-    assert!(undo.matches(&z, held(true, false, false, false), Pc));
-    assert!(!undo.matches(&z, held(false, false, false, true), Pc));
-    assert!(!undo.matches(&z, NONE, Pc));
+    assert!(undo.matches(&press(z.clone(), held(false, false, false, true)), Mac));
+    assert!(!undo.matches(&press(z.clone(), held(true, false, false, false)), Mac));
+    assert!(undo.matches(&press(z.clone(), held(true, false, false, false)), Pc));
+    assert!(!undo.matches(&press(z.clone(), held(false, false, false, true)), Pc));
+    assert!(!undo.matches(&press(z.clone(), NONE), Pc));
 }
 
 #[test]
@@ -177,41 +181,45 @@ fn a_letter_matches_in_either_case_with_shift_exactly_as_written() {
     let redo = chord("Mod+Shift+Z");
     let undo = chord("Mod+Z");
     let shifted = held(true, false, true, false);
-    assert!(redo.matches(&Key::Char('Z'), shifted, Pc));
-    assert!(redo.matches(&Key::Char('z'), shifted, Pc));
-    assert!(!undo.matches(&Key::Char('Z'), shifted, Pc));
+    assert!(redo.matches(&press(Key::Char('Z'), shifted), Pc));
+    assert!(redo.matches(&press(Key::Char('z'), shifted), Pc));
+    assert!(!undo.matches(&press(Key::Char('Z'), shifted), Pc));
     assert!(
-        undo.matches(&Key::Char('Z'), held(true, false, false, false), Pc),
+        undo.matches(&press(Key::Char('Z'), held(true, false, false, false)), Pc),
         "Caps Lock"
     );
 }
 
 #[test]
 fn a_symbol_matches_whatever_shift_it_took_to_type_it() {
-    assert!(chord("?").matches(&Key::Char('?'), held(false, false, true, false), Pc));
-    assert!(chord("?").matches(&Key::Char('?'), NONE, Pc));
-    assert!(!chord("/").matches(&Key::Char('?'), held(false, false, true, false), Pc));
-    assert!(chord("Alt+=").matches(&Key::Char('='), held(false, true, true, false), Mac));
-    assert!(!chord("Alt+Shift+1").matches(&Key::Char('1'), held(false, true, false, false), Pc));
+    assert!(chord("?").matches(&press(Key::Char('?'), held(false, false, true, false)), Pc));
+    assert!(chord("?").matches(&press(Key::Char('?'), NONE), Pc));
+    assert!(!chord("/").matches(&press(Key::Char('?'), held(false, false, true, false)), Pc));
+    assert!(chord("Alt+=").matches(&press(Key::Char('='), held(false, true, true, false)), Mac));
+    assert!(
+        !chord("Alt+Shift+1").matches(&press(Key::Char('1'), held(false, true, false, false)), Pc)
+    );
 }
 
 #[test]
 fn ctrl_alt_and_command_are_never_extra() {
     let find = chord("Mod+K");
-    assert!(!find.matches(&Key::Char('k'), held(true, true, false, false), Pc));
-    assert!(!chord("Alt+S").matches(&Key::Char('s'), held(true, true, false, false), Pc));
-    assert!(!chord("K").matches(&Key::Char('k'), held(false, false, false, true), Mac));
+    assert!(!find.matches(&press(Key::Char('k'), held(true, true, false, false)), Pc));
+    assert!(!chord("Alt+S").matches(&press(Key::Char('s'), held(true, true, false, false)), Pc));
+    assert!(!chord("K").matches(&press(Key::Char('k'), held(false, false, false, true)), Mac));
 }
 
 #[test]
 fn a_named_key_matches_with_shift_exactly_as_written() {
     let up = chord("Alt+↑");
     let arrow = Key::Named(NamedKey::ArrowUp);
-    assert!(up.matches(&arrow, held(false, true, false, false), Pc));
-    assert!(!up.matches(&arrow, held(false, true, true, false), Pc));
+    assert!(up.matches(&press(arrow.clone(), held(false, true, false, false)), Pc));
+    assert!(!up.matches(&press(arrow.clone(), held(false, true, true, false)), Pc));
     assert!(!up.matches(
-        &Key::Named(NamedKey::ArrowDown),
-        held(false, true, false, false),
+        &press(
+            Key::Named(NamedKey::ArrowDown),
+            held(false, true, false, false)
+        ),
         Pc
     ));
 }

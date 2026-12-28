@@ -5,7 +5,7 @@ use std::rc::Rc;
 use geometry_core::Rect;
 use layout_core::{AvailableSpace, LayoutStyle};
 
-use platform_core::{AccessId, Delivery};
+use platform_core::{AccessId, KeyPress};
 
 use super::*;
 use crate::container::Container;
@@ -168,13 +168,8 @@ fn a_dropped_stop_leaves_the_tab_order_and_gives_up_focus() {
 
 #[test]
 fn keys_and_text_reach_the_drawn_surface_only_while_the_stop_holds_them() {
-    use platform_core::{Ime, Key, ModifiersState, NamedKey};
-    let key = |key| Event::KeyPressed {
-        key,
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    use platform_core::{Ime, Key, NamedKey};
+    let key = |key| Event::KeyPressed(KeyPress::typed(key));
     let tab = key(Key::Named(NamedKey::Tab));
     let letter = key(Key::Char('a'));
     let text = Event::Ime(Ime::Commit("a".into()));

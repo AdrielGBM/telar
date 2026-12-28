@@ -9,8 +9,8 @@ use std::sync::Arc;
 
 use geometry_core::Rect;
 use platform_core::{
-    ChordModifiers, ConsumedKeys, Delivery, Event, EventHandler, Key, ModifiersState, NamedKey,
-    Platform, WindowConfig,
+    ChordModifiers, ConsumedKeys, Delivery, Event, EventHandler, Key, KeyPress, ModifiersState,
+    NamedKey, Platform, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{DrawCommand, Element, ElementId, Focusable, RenderBackend, Role, Semantics};
@@ -358,7 +358,7 @@ fn recorded() -> Vec<Event> {
 
 fn pressed(events: &[Event], wanted: NamedKey) -> bool {
     events.iter().any(
-        |event| matches!(event, Event::KeyPressed { key: Key::Named(key), .. } if *key == wanted),
+        |event| matches!(event, Event::KeyPressed(KeyPress { key: Key::Named(key), .. }) if *key == wanted),
     )
 }
 
@@ -761,11 +761,11 @@ async fn a_key_on_a_focused_box_says_the_document_delivered_it() {
     let delivered: Vec<Delivery> = recorded()
         .into_iter()
         .filter_map(|event| match event {
-            Event::KeyPressed {
+            Event::KeyPressed(KeyPress {
                 key: Key::Named(NamedKey::Enter),
                 delivery,
                 ..
-            } => Some(delivery),
+            }) => Some(delivery),
             _ => None,
         })
         .collect();

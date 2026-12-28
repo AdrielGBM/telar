@@ -1,7 +1,7 @@
 use geometry_core::Rect;
 use i18n_core::Direction;
 use layout_core::{AvailableSpace, LayoutStyle, NodeId};
-use platform_core::{Event, Key, ModifiersState, NamedKey, PointerButton, PointerSource};
+use platform_core::{Event, Key, KeyPress, NamedKey, PointerButton, PointerSource};
 use renderer_core::DrawCommand;
 
 use super::*;
@@ -89,12 +89,7 @@ fn wheel(x: f32, y: f32) -> Event {
 }
 
 fn key(key: NamedKey) -> Event {
-    Event::KeyPressed {
-        key: Key::Named(key),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    }
+    Event::KeyPressed(KeyPress::typed(Key::Named(key)))
 }
 
 fn press_at(x: f32, y: f32) -> Event {

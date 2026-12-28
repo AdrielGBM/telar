@@ -1,5 +1,5 @@
 use super::*;
-use platform_core::{Delivery, NamedKey};
+use platform_core::{KeyPress, KeyboardConvention, NamedKey, set_keyboard_convention};
 
 fn up() -> Key {
     Key::Named(NamedKey::ArrowUp)
@@ -20,12 +20,7 @@ fn fresh() {
 fn a_key_stays_held_until_it_is_released() {
     fresh();
     assert!(!key_held(&up()), "nothing is held before any event");
-    observe(&Event::KeyPressed {
-        key: up(),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    observe(&Event::KeyPressed(KeyPress::typed(up())));
     assert!(key_held(&up()), "a press holds the key down");
     end_frame();
     assert!(key_held(&up()), "holding outlives the frame it began in");
@@ -39,34 +34,19 @@ fn a_key_stays_held_until_it_is_released() {
 #[test]
 fn a_press_answers_for_one_frame_only() {
     fresh();
-    observe(&Event::KeyPressed {
-        key: up(),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    observe(&Event::KeyPressed(KeyPress::typed(up())));
     assert!(key_pressed(&up()), "the frame of the press answers yes");
     end_frame();
     assert!(!key_pressed(&up()), "and the next frame no longer does");
 }
 
-/// The OS repeats a held key as fresh presses. Counting them would fire a once-per-press action forty times a second for a user who simply never let go.
+/// The OS repeats a held key as further presses. Counting them would fire a once-per-press action forty times a second for a user who simply never let go.
 #[test]
 fn a_repeated_key_is_not_a_new_press() {
     fresh();
-    observe(&Event::KeyPressed {
-        key: up(),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    observe(&Event::KeyPressed(KeyPress::typed(up())));
     end_frame();
-    observe(&Event::KeyPressed {
-        key: up(),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    observe(&Event::KeyPressed(KeyPress::typed(up()).repeated()));
     assert!(key_held(&up()), "an auto-repeat leaves the key held");
     assert!(!key_pressed(&up()), "the key never came back up");
 }
@@ -87,12 +67,9 @@ fn a_bare_modifier_is_visible_without_any_key_event() {
 #[test]
 fn losing_focus_forgets_what_was_held() {
     fresh();
-    observe(&Event::KeyPressed {
-        key: up(),
-        modifiers: shift(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    observe(&Event::KeyPressed(
+        KeyPress::typed(up()).with_modifiers(shift()),
+    ));
     assert!(
         key_held(&up()) && modifiers().is_shift,
         "the key and the modifier are both live before focus goes"
@@ -113,12 +90,9 @@ fn a_key_typed_through_altgr_comes_up_when_its_physical_key_does() {
     };
     let mut pairing = platform_core::KeyPairing::default();
     observe(&Event::ModifiersChanged { modifiers: altgr });
-    observe(&Event::KeyPressed {
-        key: pairing.press(backslash_key, Key::Char('\\')),
-        modifiers: altgr,
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
+    observe(&Event::KeyPressed(
+        KeyPress::typed(pairing.press(backslash_key, Key::Char('\\'))).with_modifiers(altgr),
+    ));
     assert!(key_held(&Key::Char('\\')));
 
     observe(&Event::ModifiersChanged {
@@ -135,81 +109,54 @@ fn a_key_typed_through_altgr_comes_up_when_its_physical_key_does() {
     assert!(!key_held(&Key::Char('º')), "and nothing else went down");
 }
 
-#[test]
-fn a_shortcut_matches_the_key_the_press_makes_without_modifiers() {
-    fresh();
-    let composed = Key::Char('†');
-    observe(&Event::KeyPressed {
-        key: composed.clone(),
-        modifiers: ModifiersState::default(),
-        unmodified: Some(Key::Char('t')),
-        delivery: Delivery::Direct,
-    });
-    assert_eq!(shortcut_key(&composed), Key::Char('t'));
-    assert_eq!(
-        shortcut_key(&Key::Char('x')),
-        Key::Char('x'),
-        "a key that is not the latest press is its own"
-    );
+fn press(key: char, unmodified: Option<char>, modifiers: ModifiersState) {
+    observe(&Event::KeyPressed(
+        KeyPress::typed(Key::Char(key))
+            .with_modifiers(modifiers)
+            .with_unmodified(unmodified.map(Key::Char)),
+    ));
 }
 
-#[test]
-fn a_press_with_no_unmodified_key_is_its_own_shortcut_key() {
-    fresh();
-    observe(&Event::KeyPressed {
-        key: up(),
-        modifiers: ModifiersState::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    });
-    assert_eq!(shortcut_key(&up()), up());
+fn runs(chord: &str, key: char, unmodified: Option<char>, modifiers: ModifiersState) -> bool {
+    press(key, unmodified, modifiers);
+    chord_pressed(&Chord::parse(chord).expect("a chord"))
 }
 
-fn press(key: char, unmodified: Option<char>, modifiers: ModifiersState) -> Key {
-    let key = Key::Char(key);
-    observe(&Event::KeyPressed {
-        key: key.clone(),
-        modifiers,
-        unmodified: unmodified.map(Key::Char),
-        delivery: Delivery::Direct,
-    });
-    key
+fn held(text: &str) -> ModifiersState {
+    ModifiersState::parse(text, KeyboardConvention::Pc).expect("modifiers")
 }
 
 #[test]
 fn a_chord_is_pressed_with_the_primary_modifier_of_the_convention_in_force() {
-    use platform_core::{KeyboardConvention, set_keyboard_convention};
-
     fresh();
-    let undo = Chord::parse("Mod+Z").unwrap();
-    let ctrl = ModifiersState {
-        is_ctrl: true,
-        ..ModifiersState::default()
-    };
-    let command = ModifiersState {
-        is_meta: true,
-        ..ModifiersState::default()
-    };
     set_keyboard_convention(KeyboardConvention::Pc);
-    assert!(chord_pressed(&undo, &press('z', None, ctrl)));
-    assert!(!chord_pressed(&undo, &press('z', None, command)));
+    assert!(runs("Mod+Z", 'z', None, held("Ctrl")));
+    assert!(!runs("Mod+Z", 'z', None, held("Cmd")));
     set_keyboard_convention(KeyboardConvention::Mac);
-    assert!(chord_pressed(&undo, &press('z', None, command)));
-    assert!(!chord_pressed(&undo, &press('z', None, ctrl)));
+    assert!(runs("Mod+Z", 'z', None, held("Cmd")));
+    assert!(!runs("Mod+Z", 'z', None, held("Ctrl")));
 }
 
 #[test]
-fn a_chord_held_with_alt_is_matched_on_the_key_without_modifiers() {
+fn a_chord_is_matched_on_everything_the_press_being_dispatched_says() {
     fresh();
-    let alt = ModifiersState {
-        is_alt: true,
-        ..ModifiersState::default()
-    };
-    let cycle = Chord::parse("Alt+T").unwrap();
-    assert!(chord_pressed(&cycle, &press('†', Some('t'), alt)));
-    assert!(!chord_pressed(&cycle, &press('œ', Some('q'), alt)));
-    assert!(
-        chord_pressed(&Chord::parse("?").unwrap(), &press('?', Some('/'), shift())),
-        "without Alt the key is read as typed"
-    );
+    assert!(runs("Alt+T", '†', Some('t'), held("Alt")));
+    assert!(!runs("Alt+T", 'œ', Some('q'), held("Alt")));
+    assert!(runs("?", '?', Some('/'), shift()));
+}
+
+#[test]
+fn no_chord_is_pressed_once_the_press_is_over() {
+    fresh();
+    let t = Chord::parse("T").expect("a chord");
+    press('t', None, ModifiersState::default());
+    assert!(chord_pressed(&t));
+    observe(&Event::KeyReleased {
+        key: Key::Char('t'),
+        modifiers: ModifiersState::default(),
+    });
+    assert!(!chord_pressed(&t), "the event heard now is a release");
+    press('t', None, ModifiersState::default());
+    end_frame();
+    assert!(!chord_pressed(&t), "and nothing is, between frames");
 }

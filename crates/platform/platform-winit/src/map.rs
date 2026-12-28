@@ -1,6 +1,8 @@
 //! Translating winit's events into Telar's, and the input state that translation needs.
 
-use platform_core::{Delivery, Event, KeyPairing, PointerButton, PointerSource, ScrollDelta};
+use platform_core::{
+    Delivery, Event, KeyPairing, KeyPress, PointerButton, PointerSource, ScrollDelta,
+};
 use winit::event::{ElementState, MouseScrollDelta, Touch, TouchPhase, WindowEvent};
 use winit::event::{Modifiers, MouseButton as WinitMouseButton};
 use winit::keyboard::{Key as WinitKey, KeyLocation, NamedKey as WinitNamedKey, PhysicalKey};
@@ -342,7 +344,7 @@ pub fn map_window_event(
             event.physical_key,
             event.state,
             crate::map_key(&event.logical_key, event.location),
-            crate::map_key(&key_without_modifiers(&event), event.location),
+            key_without_modifiers(&event).and_then(|key| crate::map_key(&key, event.location)),
             *modifiers,
         ),
         WindowEvent::Ime(ime) => SurfaceIntent::Event(Event::Ime(map_ime(ime))),
@@ -361,11 +363,12 @@ fn paired_key_event(
     modifiers: platform_core::ModifiersState,
 ) -> SurfaceIntent {
     let event = match state {
-        ElementState::Pressed => key.map(|key| Event::KeyPressed {
-            key: keys.press(physical, key),
-            modifiers,
-            unmodified,
-            delivery: Delivery::Direct,
+        ElementState::Pressed => key.map(|key| {
+            Event::KeyPressed(
+                KeyPress::typed(keys.press(physical, key))
+                    .with_modifiers(modifiers)
+                    .with_unmodified(unmodified),
+            )
         }),
         ElementState::Released => keys
             .release(&physical, key)
@@ -374,15 +377,15 @@ fn paired_key_event(
     event.map_or(SurfaceIntent::Ignore, SurfaceIntent::Event)
 }
 
-/// The key `event` makes with no modifier applied; where winit cannot say, the logical key it reports.
+/// The key `event` makes with no modifier applied, where winit can say.
 #[cfg(any(
     target_os = "windows",
     target_os = "macos",
     all(unix, not(target_vendor = "apple"), not(target_os = "android"))
 ))]
-fn key_without_modifiers(event: &winit::event::KeyEvent) -> WinitKey {
+fn key_without_modifiers(event: &winit::event::KeyEvent) -> Option<WinitKey> {
     use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
-    event.key_without_modifiers()
+    Some(event.key_without_modifiers())
 }
 
 #[cfg(not(any(
@@ -390,8 +393,8 @@ fn key_without_modifiers(event: &winit::event::KeyEvent) -> WinitKey {
     target_os = "macos",
     all(unix, not(target_vendor = "apple"), not(target_os = "android"))
 )))]
-fn key_without_modifiers(event: &winit::event::KeyEvent) -> WinitKey {
-    event.logical_key.clone()
+fn key_without_modifiers(_event: &winit::event::KeyEvent) -> Option<WinitKey> {
+    None
 }
 
 // On the press, so it answers as soon as the button goes down; the release carries nothing.

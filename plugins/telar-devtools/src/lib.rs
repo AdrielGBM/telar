@@ -37,8 +37,8 @@ use telar::backend::{
     BuildOutcome, DevAction, DevOverlay, GuestStop, OverlayResponse, SegmentNodeInfo,
 };
 use telar::{
-    AccessNode, AccessViolation, Chord, ConsumedKeys, DrawCommand, Event, Insets, Key,
-    ModifiersState, Rect, Size,
+    AccessNode, AccessViolation, Chord, ConsumedKeys, DrawCommand, Event, Insets, KeyPress, Rect,
+    Size,
 };
 
 use inspect::WindowSource;
@@ -107,21 +107,24 @@ impl DevTools {
         }
     }
 
-    fn shortcut(&mut self, key: &Key, modifiers: ModifiersState) -> Option<DevAction> {
-        let pressed = |chord: &str| {
-            Chord::parse(chord)
-                .is_ok_and(|chord| chord.matches(key, modifiers, telar::keyboard_convention()))
-        };
-        if pressed(SWITCH_RENDERER_CHORD) {
-            Some(DevAction::ToggleBackend)
-        } else if pressed(SHOW_PANEL_CHORD) {
-            self.overlay()?.toggle_panel();
-            Some(DevAction::Redraw)
-        } else if pressed(SHOW_INSPECTOR_CHORD) {
-            self.overlay()?.toggle_inspector();
-            Some(DevAction::Redraw)
-        } else {
-            None
+    fn shortcut(&mut self, press: &KeyPress) -> Option<DevAction> {
+        let chords = [
+            SWITCH_RENDERER_CHORD,
+            SHOW_PANEL_CHORD,
+            SHOW_INSPECTOR_CHORD,
+        ]
+        .into_iter()
+        .filter_map(|text| Some((Chord::parse(text).ok()?, text)));
+        match press.first_match(chords, telar::keyboard_convention())? {
+            SWITCH_RENDERER_CHORD => Some(DevAction::ToggleBackend),
+            SHOW_PANEL_CHORD => {
+                self.overlay()?.toggle_panel();
+                Some(DevAction::Redraw)
+            }
+            _ => {
+                self.overlay()?.toggle_inspector();
+                Some(DevAction::Redraw)
+            }
         }
     }
 }
@@ -181,8 +184,8 @@ impl DevOverlay for DevTools {
     }
 
     fn on_event(&mut self, event: &Event) -> OverlayResponse {
-        if let Event::KeyPressed { key, modifiers, .. } = event
-            && let Some(action) = self.shortcut(key, *modifiers)
+        if let Event::KeyPressed(press) = event
+            && let Some(action) = self.shortcut(press)
         {
             return OverlayResponse {
                 consumed: false,

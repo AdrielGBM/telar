@@ -5,8 +5,8 @@ use std::hash::Hash;
 use std::rc::Rc;
 
 use telar::{
-    OwnerCell, RowAlign, RunMotion, RwSignal, ScrollViewport, Sought, VirtualRows, effect,
-    focus::FocusId, on_cleanup, signal,
+    Chord, Key, OwnerCell, RowAlign, RunMotion, RwSignal, ScrollViewport, Sought, VirtualRows,
+    chord_pressed, effect, focus::FocusId, on_cleanup, signal,
 };
 
 use crate::collections::rows_handle::RowsHandle;
@@ -17,6 +17,11 @@ pub(crate) use paint::{RowState, cursor_ring, row_fill};
 
 /// How many rows past each edge of the view are built.
 const OVERSCAN: f32 = 4.0;
+
+/// Whether the key being pressed asks a list of several choices to choose them all: A with the primary modifier alone held.
+pub(crate) fn selects_all() -> bool {
+    chord_pressed(&Chord::new(Key::Char('a')).with_primary())
+}
 
 /// How far past the view's edge a row may end and still count as shown whole when paging: rows are drawn snapped to whole pixels, and the offsets a page is worked out from are sums of fractional heights, so a run of rows that exactly fills the view would otherwise fit or not by rounding noise.
 const WHOLE_SLACK: f32 = 0.5;

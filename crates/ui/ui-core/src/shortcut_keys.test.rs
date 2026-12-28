@@ -110,7 +110,11 @@ fn what_a_field_takes_is_exactly_what_it_edits() {
                 is_meta: held & 8 != 0,
             };
             assert_eq!(
-                platform_core::consumes(focus::text_edits(convention), &key, modifiers),
+                platform_core::consumes(
+                    focus::text_edits(convention),
+                    &platform_core::KeyPress::typed(key.clone()).with_modifiers(modifiers),
+                    convention
+                ),
                 focus::edits_text(&key, modifiers, convention),
                 "{key:?} with {modifiers:?} under {convention:?}"
             );

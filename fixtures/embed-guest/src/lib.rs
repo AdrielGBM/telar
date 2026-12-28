@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use telar::{
     AppContext, Color, Container, DragActions, DragData, DrawCommand, DropTarget, Event,
-    EventResult, ImageData, Input, Key, LayoutItem, LayoutStyle, Lines, MimeType, NodeId,
+    EventResult, ImageData, Input, Key, KeyPress, LayoutItem, LayoutStyle, Lines, MimeType, NodeId,
     OutgoingDrag, PointerButton, Rect, RectStyle, RenderNode, RwSignal, StyledContainer, Text,
     TextStyle, Timer, WindowCommand, box_item, focus, push_window_command, run_after, signal,
 };
@@ -151,10 +151,10 @@ impl EmbeddedApp for Fixture {
                 self.content.as_mut().expect("built").on_event(event);
                 EventResult::Handled
             }
-            Event::KeyPressed {
+            Event::KeyPressed(KeyPress {
                 key: Key::Char('t'),
                 ..
-            } => {
+            }) => {
                 push_window_command(WindowCommand::SetTitle(format!(
                     "{} moved {} times",
                     self.title,
@@ -162,10 +162,10 @@ impl EmbeddedApp for Fixture {
                 )));
                 EventResult::Handled
             }
-            Event::KeyPressed {
+            Event::KeyPressed(KeyPress {
                 key: Key::Char('f'),
                 ..
-            } => {
+            }) => {
                 push_window_command(WindowCommand::SetTitle(telar::font_families().join("\n")));
                 EventResult::Handled
             }

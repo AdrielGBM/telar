@@ -5,8 +5,13 @@ fn named(key: NamedKey) -> Key {
     Key::Named(key)
 }
 
+fn keeps(keys: ConsumedKeys, key: &Key, modifiers: ModifiersState) -> bool {
+    let press = KeyPress::typed(key.clone()).with_modifiers(modifiers);
+    consumes(keys, &press, KeyboardConvention::Pc)
+}
+
 fn alone(keys: ConsumedKeys, key: &Key) -> bool {
-    consumes(keys, key, ModifiersState::default())
+    keeps(keys, key, ModifiersState::default())
 }
 
 const fn holding(shift: bool, ctrl: bool, alt: bool, meta: bool) -> ModifiersState {
@@ -92,8 +97,8 @@ fn nothing_focused_keeps_nothing() {
 #[test]
 fn a_key_is_kept_with_shift_held_too() {
     let keys = Role::TextInput.consumed_keys();
-    assert!(consumes(keys, &named(NamedKey::ArrowLeft), SHIFT));
-    assert!(consumes(keys, &named(NamedKey::End), SHIFT));
+    assert!(keeps(keys, &named(NamedKey::ArrowLeft), SHIFT));
+    assert!(keeps(keys, &named(NamedKey::End), SHIFT));
 }
 
 #[test]
@@ -106,12 +111,9 @@ fn a_key_held_with_alt_is_the_host_s_unless_the_box_names_that_chord() {
         Role::TextInput.consumed_keys(),
     ] {
         for key in [NamedKey::ArrowLeft, NamedKey::ArrowRight, NamedKey::Home] {
+            assert!(!keeps(keys, &named(key.clone()), ALT), "{keys:?} {key:?}");
             assert!(
-                !consumes(keys, &named(key.clone()), ALT),
-                "{keys:?} {key:?}"
-            );
-            assert!(
-                !consumes(keys, &named(key.clone()), shift_alt),
+                !keeps(keys, &named(key.clone()), shift_alt),
                 "{keys:?} {key:?}"
             );
         }
@@ -122,10 +124,10 @@ fn a_key_held_with_alt_is_the_host_s_unless_the_box_names_that_chord() {
 fn a_slider_keeps_alt_with_its_arrows_for_a_finer_step_and_nothing_else() {
     let keys = Role::Slider.consumed_keys();
     let left = named(NamedKey::ArrowLeft);
-    assert!(consumes(keys, &left, ALT));
-    assert!(consumes(keys, &left, holding(true, false, true, false)));
-    assert!(!consumes(keys, &named(NamedKey::PageUp), ALT));
-    assert!(!consumes(keys, &named(NamedKey::Home), ALT));
+    assert!(keeps(keys, &left, ALT));
+    assert!(keeps(keys, &left, holding(true, false, true, false)));
+    assert!(!keeps(keys, &named(NamedKey::PageUp), ALT));
+    assert!(!keeps(keys, &named(NamedKey::Home), ALT));
 }
 
 #[test]
@@ -134,9 +136,9 @@ fn a_combobox_keeps_alt_with_up_and_down_which_open_and_shut_its_list() {
         Role::ComboBox.consumed_keys(),
         Role::EditableComboBox.consumed_keys(),
     ] {
-        assert!(consumes(keys, &named(NamedKey::ArrowDown), ALT));
-        assert!(consumes(keys, &named(NamedKey::ArrowUp), ALT));
-        assert!(!consumes(keys, &named(NamedKey::Home), ALT));
+        assert!(keeps(keys, &named(NamedKey::ArrowDown), ALT));
+        assert!(keeps(keys, &named(NamedKey::ArrowUp), ALT));
+        assert!(!keeps(keys, &named(NamedKey::Home), ALT));
     }
 }
 
@@ -144,40 +146,40 @@ fn a_combobox_keeps_alt_with_up_and_down_which_open_and_shut_its_list() {
 fn a_key_held_with_ctrl_or_meta_is_the_host_s_command() {
     let keys = Role::Slider.consumed_keys();
     let down = named(NamedKey::ArrowDown);
-    assert!(!consumes(keys, &down, CTRL));
-    assert!(!consumes(keys, &down, holding(false, false, false, true)));
-    assert!(!consumes(keys, &down, holding(true, true, true, false)));
+    assert!(!keeps(keys, &down, CTRL));
+    assert!(!keeps(keys, &down, holding(false, false, false, true)));
+    assert!(!keeps(keys, &down, holding(true, true, true, false)));
 }
 
 #[test]
 fn a_chord_is_kept_with_exactly_its_modifiers() {
     let keys = ConsumedKeys::EDGES.chord(ChordModifiers::ALT);
     let home = named(NamedKey::Home);
-    assert!(consumes(keys, &home, ALT));
-    assert!(consumes(keys, &named(NamedKey::End), ALT));
-    assert!(!consumes(keys, &home, ModifiersState::default()));
-    assert!(!consumes(keys, &home, SHIFT));
-    assert!(!consumes(keys, &home, holding(true, false, true, false)));
-    assert!(!consumes(keys, &home, holding(false, true, true, false)));
-    assert!(!consumes(keys, &named(NamedKey::ArrowUp), ALT));
+    assert!(keeps(keys, &home, ALT));
+    assert!(keeps(keys, &named(NamedKey::End), ALT));
+    assert!(!keeps(keys, &home, ModifiersState::default()));
+    assert!(!keeps(keys, &home, SHIFT));
+    assert!(!keeps(keys, &home, holding(true, false, true, false)));
+    assert!(!keeps(keys, &home, holding(false, true, true, false)));
+    assert!(!keeps(keys, &named(NamedKey::ArrowUp), ALT));
 }
 
 #[test]
 fn a_chord_the_box_names_keeps_even_ctrl_from_the_host() {
     let keys = ConsumedKeys::HOME.chord(ChordModifiers::CTRL);
     let home = named(NamedKey::Home);
-    assert!(consumes(keys, &home, CTRL));
-    assert!(!consumes(keys, &home, ModifiersState::default()));
-    assert!(!consumes(keys, &named(NamedKey::End), CTRL));
+    assert!(keeps(keys, &home, CTRL));
+    assert!(!keeps(keys, &home, ModifiersState::default()));
+    assert!(!keeps(keys, &named(NamedKey::End), CTRL));
 }
 
 #[test]
 fn a_chord_of_several_modifiers_needs_all_of_them() {
     let keys = ConsumedKeys::ARROW_DOWN.chord(ChordModifiers::SHIFT | ChordModifiers::ALT);
     let down = named(NamedKey::ArrowDown);
-    assert!(consumes(keys, &down, holding(true, false, true, false)));
-    assert!(!consumes(keys, &down, ALT));
-    assert!(!consumes(keys, &down, SHIFT));
+    assert!(keeps(keys, &down, holding(true, false, true, false)));
+    assert!(!keeps(keys, &down, ALT));
+    assert!(!keeps(keys, &down, SHIFT));
 }
 
 const META: ModifiersState = holding(false, false, false, true);
@@ -237,14 +239,15 @@ fn a_chord_keeps_the_presses_it_matches_and_no_other_chord() {
                         }
                         _ => key.clone(),
                     };
-                    if parsed.matches(&typed, modifiers, convention) {
+                    let press = KeyPress::typed(typed.clone()).with_modifiers(modifiers);
+                    if parsed.matches(&press, convention) {
                         assert!(
-                            consumes(keys, &typed, modifiers),
+                            consumes(keys, &press, convention),
                             "{text} keeps {typed:?} with {modifiers:?}"
                         );
                     } else if !modifiers.is_plain() {
                         assert!(
-                            !consumes(keys, &typed, modifiers),
+                            !consumes(keys, &press, convention),
                             "{text} leaves {typed:?} with {modifiers:?}"
                         );
                     }
@@ -257,24 +260,24 @@ fn a_chord_keeps_the_presses_it_matches_and_no_other_chord() {
 #[test]
 fn the_primary_modifier_is_kept_as_the_convention_holds_it() {
     let k = Key::Char('k');
-    assert!(consumes(chord("Mod+K", KeyboardConvention::Pc), &k, CTRL));
-    assert!(!consumes(chord("Mod+K", KeyboardConvention::Pc), &k, META));
-    assert!(consumes(chord("Mod+K", KeyboardConvention::Mac), &k, META));
-    assert!(!consumes(chord("Mod+K", KeyboardConvention::Mac), &k, CTRL));
+    assert!(keeps(chord("Mod+K", KeyboardConvention::Pc), &k, CTRL));
+    assert!(!keeps(chord("Mod+K", KeyboardConvention::Pc), &k, META));
+    assert!(keeps(chord("Mod+K", KeyboardConvention::Mac), &k, META));
+    assert!(!keeps(chord("Mod+K", KeyboardConvention::Mac), &k, CTRL));
 }
 
 #[test]
 fn a_symbol_chord_is_kept_however_shift_typed_it_and_a_letter_chord_only_as_named() {
     let plus = chord("Alt++", KeyboardConvention::Pc);
-    assert!(consumes(plus, &Key::Char('+'), ALT));
-    assert!(consumes(
+    assert!(keeps(plus, &Key::Char('+'), ALT));
+    assert!(keeps(
         plus,
         &Key::Char('+'),
         holding(true, false, true, false)
     ));
     let grid = chord("Alt+G", KeyboardConvention::Pc);
-    assert!(consumes(grid, &Key::Char('g'), ALT));
-    assert!(!consumes(
+    assert!(keeps(grid, &Key::Char('g'), ALT));
+    assert!(!keeps(
         grid,
         &Key::Char('G'),
         holding(true, false, true, false)
@@ -288,17 +291,29 @@ fn a_chord_on_a_key_no_host_acts_on_keeps_nothing() {
 }
 
 #[test]
-fn alt_reads_the_key_the_layout_makes_without_modifiers() {
-    let composed = Key::Char('ß');
-    let unmodified = Key::Char('s');
-    assert_eq!(chord_key(&composed, Some(&unmodified), ALT), &unmodified);
-    assert_eq!(chord_key(&composed, Some(&unmodified), CTRL), &composed);
-    assert_eq!(chord_key(&composed, None, ALT), &composed);
-    assert!(consumes(
-        chord("Alt+S", KeyboardConvention::Mac),
-        chord_key(&composed, Some(&unmodified), ALT),
-        ALT
-    ));
+fn a_chord_is_kept_on_a_press_that_only_stands_for_it() {
+    let composed = KeyPress::typed(Key::Char('ß'))
+        .with_modifiers(ALT)
+        .with_unmodified(Key::Char('s'));
+    let cyrillic = KeyPress::typed(Key::Char('л'))
+        .with_modifiers(CTRL)
+        .with_position(crate::KeyPosition::KeyK);
+    let mac = KeyboardConvention::Mac;
+    assert!(consumes(chord("Alt+S", mac), &composed, mac));
+    let pc = KeyboardConvention::Pc;
+    assert!(consumes(chord("Ctrl+K", pc), &cyrillic, pc));
+    assert!(!consumes(chord("Ctrl+J", pc), &cyrillic, pc));
+}
+
+#[test]
+fn a_symbol_typed_with_shift_leaves_the_host_the_chord_of_the_key_under_it() {
+    let pc = KeyboardConvention::Pc;
+    let question = KeyPress::typed(Key::Char('?'))
+        .with_modifiers(holding(true, false, true, false))
+        .with_unmodified(Key::Char('/'));
+    assert!(consumes(chord("Alt+?", pc), &question, pc));
+    assert!(consumes(chord("Alt+Shift+/", pc), &question, pc));
+    assert!(!consumes(chord("Alt+/", pc), &question, pc));
 }
 
 #[test]
@@ -306,6 +321,6 @@ fn escape_and_delete_are_kept_as_a_box_declares_them() {
     assert_eq!(key_member(&named(NamedKey::Escape)), ConsumedKeys::ESCAPE);
     assert_eq!(key_member(&named(NamedKey::Delete)), ConsumedKeys::DELETE);
     let field = ConsumedKeys::DELETE | ConsumedKeys::DELETE.chord(ChordModifiers::CTRL);
-    assert!(consumes(field, &named(NamedKey::Delete), CTRL));
-    assert!(!consumes(field, &named(NamedKey::Delete), ALT));
+    assert!(keeps(field, &named(NamedKey::Delete), CTRL));
+    assert!(!keeps(field, &named(NamedKey::Delete), ALT));
 }

@@ -3,7 +3,7 @@ use crate::Lines;
 use renderer_core::TextStyle;
 use std::cell::Cell;
 
-use platform_core::{Delivery, PointerSource};
+use platform_core::{KeyPress, PointerSource};
 use renderer_core::RectStyle;
 
 use crate::OwnedBuild;
@@ -79,12 +79,7 @@ fn escape_dismisses_only_what_the_panel_left_alone() {
         height: 200,
     });
 
-    let escape = Event::KeyPressed {
-        key: Key::Named(NamedKey::Escape),
-        modifiers: Default::default(),
-        unmodified: None,
-        delivery: Delivery::Direct,
-    };
+    let escape = Event::KeyPressed(KeyPress::typed(Key::Named(NamedKey::Escape)));
     assert_eq!(scaffold.on_event(&escape), EventResult::Handled);
     assert_eq!(
         fired.get(),
