@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use super::*;
 use crate::{HistoryStep, LocationFormat, take_window_commands};
@@ -20,10 +20,11 @@ fn navigations() -> Vec<HistoryUpdate> {
 #[derive(Default)]
 struct Recorder {
     calls: RefCell<Vec<String>>,
+    holds: Cell<bool>,
 }
 
 impl HistoryFollower for Recorder {
-    fn adopt(&self, history: &[Location]) {
+    fn adopt(&self, history: &[Location]) -> Adoption {
         let paths: Vec<String> = history
             .iter()
             .map(|l| LocationFormat::root().format(l))
@@ -31,6 +32,10 @@ impl HistoryFollower for Recorder {
         self.calls
             .borrow_mut()
             .push(format!("adopt {}", paths.join(" ")));
+        match self.holds.get() {
+            true => Adoption::Held,
+            false => Adoption::Shown,
+        }
     }
 
     fn push(&self, location: &Location) -> bool {
@@ -408,10 +413,47 @@ fn a_renamed_anchor_is_renamed_in_every_entry_naming_it() {
     assert!(navigations().is_empty());
 }
 
+#[test]
+fn a_move_the_app_does_not_follow_is_put_back_on_both_sides() {
+    let revealed = Rc::new(RefCell::new(Vec::new()));
+    let seen = revealed.clone();
+    set_page_anchor_revealer(move |anchor| seen.borrow_mut().push(anchor.to_owned()));
+    let before = [at("/"), at("/a"), at("/a#end"), at("/b")];
+    receive_location_history(before.to_vec());
+    let follower = Rc::new(Recorder::default());
+    follow_location_history(follower.clone());
+    follower.holds.set(true);
+    navigations();
+
+    receive_location_history(before[..3].to_vec());
+    assert_eq!(*follower.calls.borrow(), ["adopt / /a"]);
+    assert_eq!(location_history(), before);
+    assert_eq!(
+        navigations(),
+        [HistoryUpdate {
+            step: HistoryStep::Stay,
+            history: before.to_vec(),
+        }]
+    );
+    assert!(revealed.borrow().is_empty(), "the reader has not moved");
+
+    report_location_history(vec![at("/"), at("/a")]);
+    assert_eq!(
+        navigations(),
+        [HistoryUpdate {
+            step: HistoryStep::Back(1),
+            history: before[..3].to_vec(),
+        }],
+        "going is the app's own step"
+    );
+}
+
 struct OnePage;
 
 impl HistoryFollower for OnePage {
-    fn adopt(&self, _history: &[Location]) {}
+    fn adopt(&self, _history: &[Location]) -> Adoption {
+        Adoption::Shown
+    }
 
     fn push(&self, _location: &Location) -> bool {
         false

@@ -8,6 +8,7 @@ AccessRule
 AccessSeverity
 AccessViolation
 Accessible
+Adoption
 Align
 AlignItems
 AnchorTarget

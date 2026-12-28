@@ -12,12 +12,21 @@ use semantics_core::LocaleTag;
 
 use crate::{HistoryStep, HistoryUpdate, Location, WindowCommand, push_window_command};
 
+/// Whether the app went where the platform's history did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Adoption {
+    /// It shows the pages it was handed, or what it has in their place.
+    Shown,
+    /// It is still where it was, asking a person about work they would lose. Once they choose to go, the move is made as the app's own.
+    Held,
+}
+
 /// What keeps the app's pages in step with its address — in practice a route stack, and in practice `Navigator::follow_location`.
 ///
 /// It sees pages only: every location it is handed or asked to open carries no fragment and no locale, and an anchor followed on a page is not an entry of its own here (see the module docs).
 pub trait HistoryFollower {
-    /// The platform's pages are now `history`: the address the app was opened at, a back or forward, a link opened into the running app.
-    fn adopt(&self, history: &[Location]);
+    /// The platform's pages are now `history`: the address the app was opened at, a back or forward, a link opened into the running app. The follower shows them, or says it [holds](Adoption::Held) the person where they were, and the platform then goes back there.
+    fn adopt(&self, history: &[Location]) -> Adoption;
 
     /// Opens `location` as a new entry, unless it is the place already shown, which adds none. `false` when there is no page for it.
     fn push(&self, location: &Location) -> bool;
@@ -165,27 +174,36 @@ pub fn location_history() -> Vec<Location> {
 /// Hands over the history the platform reports — the one it opened on, or one it moved to by itself — and tells the follower the pages it shows. Arriving at an entry that names an anchor reveals it. The runner calls this; a test or a tool with no platform can call it to stand in for one.
 ///
 /// With a locale bound, the first history settles the app's locale: the one its top entry names, or the follower's choice when it names none. Every later one is shown in the locale the app is in, and an entry that names another — one a browser returns to from before a switch — is rewritten in place.
+///
+/// A follower that [holds](Adoption::Held) the person where they were has the history put back, and the platform told to [stay](HistoryStep::Stay) there.
 pub fn receive_location_history(history: Vec<Location>) {
     let opening = with_hub(|hub| !std::mem::replace(&mut hub.opened, true));
     if opening {
         settle_locale(history.last().and_then(Location::locale));
     }
-    let (shown, arrived_at) = with_hub(|hub| {
+    let (shown, arrived_at, before) = with_hub(|hub| {
         let shown = hub.all_in_locale(history.clone());
-        let before = hub.history.last().cloned();
-        hub.history = shown.clone();
+        let before = std::mem::replace(&mut hub.history, shown.clone());
         hub.arriving = None;
         let arrived_at = shown
             .last()
-            .filter(|top| before.as_ref() != Some(*top))
+            .filter(|top| before.last() != Some(*top))
             .and_then(|top| top.fragment().map(str::to_owned));
-        (shown, arrived_at)
+        (shown, arrived_at, before)
     });
-    if shown != history {
-        replace_on_platform(shown.clone());
+    let adoption = follower().map_or(Adoption::Shown, |follower| {
+        follower.adopt(&pages_of(&shown))
+    });
+    if adoption == Adoption::Held {
+        with_hub(|hub| hub.history = before.clone());
+        push_window_command(WindowCommand::Navigate(HistoryUpdate {
+            step: HistoryStep::Stay,
+            history: before,
+        }));
+        return;
     }
-    if let Some(follower) = follower() {
-        follower.adopt(&pages_of(&shown));
+    if shown != history {
+        replace_on_platform(location_history());
     }
     if let Some(anchor) = arrived_at {
         request_reveal(anchor);

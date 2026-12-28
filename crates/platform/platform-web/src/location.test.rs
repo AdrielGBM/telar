@@ -55,12 +55,13 @@ fn at(path: &str) -> Location {
 #[wasm_bindgen_test]
 async fn pushes_write_the_address_and_back_restores_the_stack_it_left() {
     record_moves();
+    let elsewhere = wasm_bindgen::JsValue::NULL;
+    let history = window().history().unwrap();
+    history
+        .replace_state_with_url(&elsewhere, "", Some("/elsewhere"))
+        .unwrap();
     let mut source = WebLocation::new(Some(LocationFormat::new("/telar-test")));
-    let opened = source.initial();
-    assert!(
-        opened.len() <= 1,
-        "a page outside the base, or the page itself"
-    );
+    assert!(source.initial().is_empty(), "a page outside the base");
 
     let first = vec![at("/"), at("/es")];
     source.replace(&first);
@@ -241,6 +242,108 @@ async fn a_parameter_changed_beneath_the_page_on_top_is_the_one_come_back_to() {
         [vec![root, listing(3)]],
         "a reload on top of it forgets nothing"
     );
+}
+
+#[wasm_bindgen_test]
+async fn staying_returns_to_the_entry_left_with_the_forward_ones_still_there() {
+    let _page = TallPage::new();
+    record_moves();
+    let stack = [at("/"), at("/list"), at("/draft"), at("/after")];
+    for gone_back in [1, 2] {
+        let mut source = open_settled().await;
+        source.replace(&stack[..1]);
+        source.push(&stack[..2]);
+        source.push(&stack[..3]);
+        window().scroll_to_with_x_and_y(0.0, 400.0);
+        source.push(&stack);
+        source.back(1, &stack[..3]);
+        settle().await;
+        assert_eq!(scrolled(), 400.0);
+        window().scroll_to_with_x_and_y(0.0, 250.0);
+        show_page_of(&stack[..3]);
+        source.frame_drawn();
+
+        let history = window().history().unwrap();
+        history.go_with_delta(-gone_back).unwrap();
+        settle().await;
+        let beneath = stack[..3 - gone_back as usize].to_vec();
+        assert_eq!(MOVES.with(|moves| moves.take()), [beneath]);
+        source.stay(&stack[..3]);
+        settle().await;
+        assert_eq!(path_now(), "/telar-test/draft");
+        assert_eq!(scrolled(), 250.0, "where the reader had it");
+        assert!(MOVES.with(|moves| moves.take()).is_empty());
+
+        history.forward().unwrap();
+        settle().await;
+        assert_eq!(MOVES.with(|moves| moves.take()), [stack.to_vec()]);
+    }
+}
+
+#[wasm_bindgen_test]
+async fn a_second_back_before_the_first_is_answered_returns_to_the_same_entry() {
+    record_moves();
+    let mut source = open_settled().await;
+    let stack = [at("/"), at("/list"), at("/draft")];
+    source.replace(&stack[..1]);
+    source.push(&stack[..2]);
+    source.push(&stack);
+    let history = window().history().unwrap();
+    history.back().unwrap();
+    settle().await;
+    history.back().unwrap();
+    settle().await;
+    assert_eq!(MOVES.with(|moves| moves.take()).len(), 2);
+    source.stay(&stack);
+    source.stay(&stack);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/draft");
+
+    history.back().unwrap();
+    settle().await;
+    assert_eq!(MOVES.with(|moves| moves.take()), [stack[..2].to_vec()]);
+    source.stay(&stack);
+    settle().await;
+    assert_eq!(
+        path_now(),
+        "/telar-test/draft",
+        "and as often as it is asked"
+    );
+    assert!(MOVES.with(|moves| moves.take()).is_empty());
+}
+
+#[wasm_bindgen_test]
+async fn a_step_made_while_the_browser_returns_is_made_from_there() {
+    record_moves();
+    let mut source = open_settled().await;
+    let stack = [at("/"), at("/list"), at("/draft"), at("/question")];
+    source.replace(&stack[..1]);
+    source.push(&stack[..2]);
+    source.push(&stack[..3]);
+    let history = window().history().unwrap();
+
+    history.back().unwrap();
+    settle().await;
+    MOVES.with(|moves| moves.take());
+    source.stay(&stack[..3]);
+    source.push(&stack);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/question");
+    source.back(1, &stack[..3]);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/draft");
+
+    history.back().unwrap();
+    settle().await;
+    MOVES.with(|moves| moves.take());
+    source.stay(&stack[..3]);
+    source.back(1, &stack[..2]);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/list", "gone at once");
+    source.replace(&[at("/"), at("/list?page=2")]);
+    wait(400).await;
+    assert_eq!(path_now(), "/telar-test/list?page=2");
+    assert!(MOVES.with(|moves| moves.take()).is_empty());
 }
 
 fn scrolled() -> f64 {

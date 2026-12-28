@@ -3,9 +3,9 @@ use std::rc::Rc;
 
 use telar::testing::{Scoped, find_text, mount};
 use telar::{
-    ComponentList, LayoutError, LayoutItem, LayoutStyle, Leave, LeaveCause, Location,
-    LocationFormat, Route, RouteParams, RwSignal, Template, Text, box_item, hold_leave,
-    relayout_if_dirty, reset_layout_runtime, signal,
+    ComponentList, HistoryStep, LayoutError, LayoutItem, LayoutStyle, Leave, LeaveCause, Location,
+    LocationFormat, Route, RouteParams, RwSignal, Template, Text, WindowCommand, box_item,
+    hold_leave, relayout_if_dirty, reset_layout_runtime, signal,
 };
 
 use crate::{
@@ -200,6 +200,78 @@ fn a_mouse_s_back_asks_and_is_answered_for_the_platform() {
     visit.go();
     assert_eq!(telar::location_history(), [at("/")]);
     assert!(visit.shows(Desk::Home));
+}
+
+fn steps() -> Vec<HistoryStep> {
+    let commands = telar::backend::take_window_commands();
+    let steps = commands.into_iter().filter_map(|command| match command {
+        WindowCommand::Navigate(update) => Some(update.step),
+        _ => None,
+    });
+    steps.collect()
+}
+
+/// An app that follows the address, on an unsaved draft over two pages.
+fn visit_followed(policy: PagePolicy) -> Visit {
+    telar::backend::receive_location_history(vec![at("/"), at("/sign-in"), at("/drafts/1")]);
+    let nav = Navigator::new(Desk::Home).follow_location();
+    let visit = visit_over(nav, &[Desk::Home], policy);
+    steps();
+    visit
+}
+
+#[test]
+fn the_platform_s_own_back_is_undone_while_the_person_is_asked() {
+    for policy in POLICIES {
+        for arrived in [&[at("/"), at("/sign-in")][..], &[at("/")]] {
+            let visit = visit_followed(policy);
+            telar::batch(|| telar::backend::receive_location_history(arrived.to_vec()));
+            assert!(visit.shows(draft(1)));
+            assert_eq!(visit.asked(), [draft(1)]);
+            assert_eq!(telar::location_history().len(), 3);
+            assert_eq!(steps(), [HistoryStep::Stay]);
+
+            telar::batch(|| visit.go());
+            assert_eq!(telar::location_history(), arrived);
+            assert_eq!(steps(), [HistoryStep::Back(3 - arrived.len())]);
+        }
+    }
+}
+
+#[test]
+fn a_second_back_while_being_asked_asks_again() {
+    let visit = visit_followed(PagePolicy::default());
+    telar::backend::receive_location_history(vec![at("/"), at("/sign-in")]);
+    telar::backend::receive_location_history(vec![at("/")]);
+    assert_eq!(visit.asked().len(), 2);
+    assert_eq!(steps(), [HistoryStep::Stay, HistoryStep::Stay]);
+
+    let (_, first) = visit.questions.borrow()[0].clone();
+    first.go();
+    assert_eq!(visit.stack().len(), 3, "the newest is the one to answer");
+    visit.go();
+    assert_eq!(telar::location_history(), [at("/")]);
+}
+
+#[test]
+fn an_answer_given_at_once_leaves_the_platform_where_it_went() {
+    reset_layout_runtime();
+    telar::backend::receive_location_history(vec![at("/"), at("/drafts/1")]);
+    let nav = Navigator::new(Desk::Home).follow_location();
+    let page = Template::new(move |_: PageEntry<Desk>| {
+        hold_leave(|| true, |leave| leave.go());
+        Ok(Vec::new())
+    });
+    let _tree = mount(
+        move || nav_host(NavHostProps::props().navigator(nav).page(page).build()).unwrap(),
+        400,
+        300,
+    );
+    steps();
+    telar::batch(|| telar::backend::receive_location_history(vec![at("/")]));
+    assert_eq!(nav.current(), Desk::Home);
+    assert_eq!(telar::location_history(), [at("/")]);
+    assert!(steps().is_empty());
 }
 
 #[test]

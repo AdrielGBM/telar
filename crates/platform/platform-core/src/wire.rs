@@ -309,7 +309,8 @@ wire_enum!(WindowEdge {
 wire_enum!(HistoryStep {
     Push(count) = 0,
     Replace = 1,
-    Back(count) = 2
+    Back(count) = 2,
+    Stay = 3,
 });
 wire_struct!(HistoryUpdate { step, history });
 wire_enum!(WindowCommand {

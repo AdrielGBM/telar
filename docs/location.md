@@ -30,7 +30,9 @@ history are `telar`'s, and a route stack of an application's own follows the add
 - the stack opens on the location the app was launched or linked at;
 - each push, pop, replace and reset reaches the platform as one history step;
 - when the platform moves on its own (back and forward in a browser, a hash edited by hand), the stack
-  follows it, and the change is not sent back to the platform.
+  follows it, and the change is not sent back to the platform. A page with [unsaved
+  work](navigation.md#leaving) keeps the person where they are while it asks, and the platform is sent back there. A
+  browser has already moved by then, so its address bar shows the other entry for a moment.
 
 A fragment names an anchor on a page, not a page (see [docs/links.md](links.md#anchors)). The navigator sees
 the pages a history shows, `pages_of(history)`: every entry without its fragment, and an entry naming an anchor on
@@ -108,7 +110,7 @@ another rule implements the trait, `to_location` and `from_location`, which is a
 | `Location` | Segments, an optional locale, an optional fragment (an in-page anchor) and query-style params. Not a URL. |
 | `LocationFormat` | How a `Location` is written as text: `/base/es/a/b?k=v#frag`, percent-encoded, with an optional base path and trailing slash. `parse` also accepts relative references and absolute URIs, dropping their scheme and authority, and reads a first segment as the locale only for the locales `with_locales` names. `with_origin` says where the app is served, `https://example.com`, so `absolute` gives a location an address that works outside the app, as a link in what a person copies needs; the web platform says the page's own where none is given. |
 | `location_format()` | The format the running app's addresses use, for code that writes one without holding the source (a document renderer's `href`, a `--location` argument). The web platform installs its own; both read the locales the app declared. |
-| `LocationSource` | The platform side: `initial()`, `push`, `replace`, `back`. Each call receives the whole history, root-first. |
+| `LocationSource` | The platform side: `initial()`, `push`, `replace`, `back`, `stay`. Each call receives the whole history, root-first. |
 | `Event::LocationChanged { history }` | The platform moved on its own. The runner consumes it; the tree never sees it. |
 | `WindowCommand::Navigate(HistoryUpdate)` | A move the app made, queued from widget code and applied by the runner to the source. |
 | `EventHandler::on_back` | The user pressed back (Android back, a mouse's back button, a `BrowserBack` key). `false` hands the gesture back to the platform. |
@@ -184,8 +186,8 @@ Notes on the less obvious cases:
   the next frames when the entry comes back. A move that changes the parameters of the page shown and nothing else, a push or
   a step back, leaves it scrolled where it is. In-app scroll areas keep their own offsets while `nav_host` keeps
   their pages.
-- **Web popping.** A pop becomes `history.go(-n)`, which the browser completes asynchronously. A push made
-  before that traversal lands is overtaken by it.
+- **Web popping.** A pop becomes `history.go(-n)`, which the browser completes asynchronously. A push or a
+  replace made before that traversal lands waits for it, and is made from there.
 - **Desktop and terminal.** A dedicated flag is used instead of the first free argument, so an app that
   takes file paths never has one read as a location. Scanning stops at `--`. The app is not registered
   with the system as the handler of a URI scheme; an `https://` or `myapp:` URI is accepted as the flag's value. The saved history lives under
@@ -204,7 +206,10 @@ Notes on the less obvious cases:
 Implement `Platform::location_source` to return your adapter; the runner asks for it once, before `run`.
 A source that keeps something of the page an entry shows, as the browser's does its scroll, reads it in
 `frame_drawn`, since the app may have another page up by the time it is told of a move.
-Report the platform's own moves as `Event::LocationChanged` with the whole history. Call
+Report the platform's own moves as `Event::LocationChanged` with the whole history. The app
+may stay where it was, asking a person about unsaved work (see [docs/navigation.md](navigation.md#leaving)): the
+source is then told to `stay` with the history the app is still on, and a platform that keeps entries of its own goes
+back to the one it left. If the person chooses to go, that is a `back` or a `replace` like any the app makes. Call
 `EventHandler::on_back` for a back gesture, and do your platform's default when it returns `false`.
 `FixedLocation` and `ArgumentLocation` in `platform-core` are ready-made sources for a declared location and
 a command line.

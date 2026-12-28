@@ -13,6 +13,8 @@ pub enum HistoryStep {
     Replace,
     /// This many entries were taken off the top.
     Back(usize),
+    /// The platform moved by itself and the app is still where it was, asking about work that would be lost: the platform goes back there.
+    Stay,
 }
 
 /// A move of the app's history: the step, and the whole history after it, root-first.
@@ -64,6 +66,9 @@ pub trait LocationSource {
     /// `count` entries were taken off the top; `history` is what remains.
     fn back(&mut self, count: usize, history: &[Location]);
 
+    /// The app did not follow the last move the platform made by itself, reported as [`Event::LocationChanged`](crate::Event::LocationChanged): it is still at `history`, and the platform goes back to showing that. Nothing to do for a platform that keeps no history of its own.
+    fn stay(&mut self, _history: &[Location]) {}
+
     /// A frame of the app was drawn. What a source keeps of the page an entry shows, such as where it is scrolled to, is read here: by the time a move is asked for, the app may already have another page up.
     fn frame_drawn(&mut self) {}
 
@@ -79,6 +84,7 @@ pub trait LocationSource {
             }
             HistoryStep::Replace => self.replace(history),
             HistoryStep::Back(count) => self.back(count, history),
+            HistoryStep::Stay => self.stay(history),
         }
     }
 }
@@ -199,6 +205,10 @@ impl LocationSource for FixedLocation {
     }
 
     fn back(&mut self, _count: usize, history: &[Location]) {
+        self.record(history);
+    }
+
+    fn stay(&mut self, history: &[Location]) {
         self.record(history);
     }
 }

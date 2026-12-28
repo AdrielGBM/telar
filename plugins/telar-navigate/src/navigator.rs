@@ -4,8 +4,8 @@ use std::rc::{Rc, Weak};
 
 use serde::{Deserialize, Serialize};
 use telar::{
-    HistoryFollower, Location, OwnerCell, OwnerId, ReadSignal, RwSignal, ask_to_leave, effect,
-    hot_signal, memo, signal, untrack,
+    Adoption, HistoryFollower, Location, OwnerCell, OwnerId, ReadSignal, RwSignal, ask_to_leave,
+    effect, hot_signal, memo, signal, untrack,
 };
 
 use crate::guard::{Asked, Guard, Standing};
@@ -55,11 +55,7 @@ impl<R: Clone + 'static> Navigator<R> {
     }
 
     /// [`move_with`](Self::move_with) once the person has answered for the pages `answered`.
-    fn move_past(
-        &self,
-        mut answered: Vec<OwnerId>,
-        change: impl Fn(&mut Vec<R>) + 'static,
-    ) -> bool {
+    fn move_past(&self, answered: Vec<OwnerId>, change: impl Fn(&mut Vec<R>) + 'static) -> bool {
         let Some((next, leaving)) = self.moved(&change) else {
             return false;
         };
@@ -71,15 +67,24 @@ impl<R: Clone + 'static> Navigator<R> {
             .into_iter()
             .filter(|page| !answered.contains(page))
             .collect();
-        answered.extend(&unasked);
-        let nav = *self;
-        let is_asked = ask_to_leave(unasked, move || {
-            nav.move_past(answered, change);
-        });
-        if !is_asked {
+        if !self.asks(answered, unasked, change) {
             self.write(next);
         }
         true
+    }
+
+    /// Asks about the pages `unasked`, which `change` takes away as those `answered`, and makes the change once the person has chosen to leave. `false` where nothing on them would be lost.
+    fn asks(
+        &self,
+        mut answered: Vec<OwnerId>,
+        unasked: Vec<OwnerId>,
+        change: impl Fn(&mut Vec<R>) + 'static,
+    ) -> bool {
+        answered.extend(&unasked);
+        let nav = *self;
+        ask_to_leave(unasked, move || {
+            nav.move_past(answered, change);
+        })
     }
 
     /// The stack `change` makes of the one it is on, as the guard leaves it, and the owners of the pages that takes away, topmost first.
@@ -327,34 +332,48 @@ struct Follower<R: Route + 'static> {
     nav: Navigator<R>,
 }
 
+impl<R: Route + 'static> Follower<R> {
+    /// Whether the stack is the one `history` writes.
+    fn is_at(&self, history: &[Location]) -> bool {
+        self.nav.peek_stack(|stack| {
+            stack
+                .iter()
+                .map(Route::to_location)
+                .eq(history.iter().cloned())
+        })
+    }
+}
+
 /// The page to show at `location`: the one it names, or the route type's own for an address it knows no page for.
 fn route_at<R: Route>(location: &Location) -> Option<R> {
     R::from_location(location).or_else(|| R::not_found(location.clone()))
 }
 
 impl<R: Route + 'static> HistoryFollower for Follower<R> {
-    fn adopt(&self, history: &[Location]) {
-        let mut routes: Vec<R> = history.iter().filter_map(route_at).collect();
-        if routes.is_empty() {
-            routes = self.nav.peek_stack(<[R]>::to_vec);
-        }
-        let routes = self
+    fn adopt(&self, history: &[Location]) -> Adoption {
+        let routes: Vec<R> = history.iter().filter_map(route_at).collect();
+        let arrive = move |stack: &mut Vec<R>| {
+            if !routes.is_empty() {
+                stack.clone_from(&routes);
+            }
+        };
+        let (routes, leaving) = self
             .nav
-            .settled(routes)
-            .unwrap_or_else(|| self.nav.peek_stack(<[R]>::to_vec));
+            .moved(&arrive)
+            .unwrap_or_else(|| (self.nav.peek_stack(<[R]>::to_vec), Vec::new()));
         let shown: Vec<Location> = routes.iter().map(Route::to_location).collect();
+        // An app that answers at once has left already, and is where the platform is.
+        if self.nav.asks(Vec::new(), leaving, arrive) && !self.is_at(&shown) {
+            return Adoption::Held;
+        }
         // Before the stack moves, so the report its effect makes finds the platform already agreeing.
         if shown != history {
             telar::rewrite_location_history(shown.clone());
         }
-        if self.nav.peek_stack(|stack| {
-            stack
-                .iter()
-                .map(Route::to_location)
-                .ne(shown.iter().cloned())
-        }) {
+        if !self.is_at(&shown) {
             self.nav.write(routes);
         }
+        Adoption::Shown
     }
 
     fn push(&self, location: &Location) -> bool {

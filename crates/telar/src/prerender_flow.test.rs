@@ -9,9 +9,9 @@ use platform_headless::HeadlessPlatform;
 use renderer_record::{Recording, RecordingFactory};
 use telar::backend::run_with_platform_and_renderer;
 use telar::{
-    App, AppConfig, AppPathsProvider, Color, Container, Declared, Destination, HistoryFollower,
-    LayoutItem, LayoutStyle, Location, LocationFormat, NoPaths, PageAnchor, RectStyle, Role,
-    SizeDimension, Span, StyledContainer, SystemPreferences, Text, TextStyle,
+    Adoption, App, AppConfig, AppPathsProvider, Color, Container, Declared, Destination,
+    HistoryFollower, LayoutItem, LayoutStyle, Location, LocationFormat, NoPaths, PageAnchor,
+    RectStyle, Role, SizeDimension, Span, StyledContainer, SystemPreferences, Text, TextStyle,
     follow_location_history, follow_location_locale, hot_signal, location_history, prerender_page,
     replace_location, reset_layout_runtime,
 };
@@ -273,7 +273,9 @@ fn a_page_says_which_locale_its_address_falls_back_to() {
 struct TwoPages;
 
 impl HistoryFollower for TwoPages {
-    fn adopt(&self, _history: &[Location]) {}
+    fn adopt(&self, _history: &[Location]) -> Adoption {
+        Adoption::Shown
+    }
 
     fn push(&self, _location: &Location) -> bool {
         false

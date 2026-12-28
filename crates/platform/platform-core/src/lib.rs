@@ -78,7 +78,7 @@ pub use event::{
 pub use event_sink::{post_event, set_event_sink};
 pub use focus_boundary::{FocusBoundary, TabLeaves};
 pub use history::{
-    HistoryFollower, HistoryFollowerId, LocaleFollower, bind_location_locale,
+    Adoption, HistoryFollower, HistoryFollowerId, LocaleFollower, bind_location_locale,
     follow_location_history, history_back, is_following_location_history, location_has_page,
     location_history, location_locale, location_locales, location_pages, pages_of, push_location,
     push_page_anchor, receive_location_history, rename_page_anchor, replace_location,

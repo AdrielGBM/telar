@@ -11,8 +11,9 @@ use common::FillApp;
 use platform_headless::HeadlessPlatform;
 use telar::backend::run_with_platform;
 use telar::{
-    App, AppConfig, AppContext, AppPathsProvider, Color, HistorySink, LayoutItem, Location,
-    LocationFormat, NoPaths, location_history, push_location,
+    Adoption, App, AppConfig, AppContext, AppPathsProvider, Color, HistoryFollower, HistorySink,
+    LayoutItem, Location, LocationFormat, NoPaths, follow_location_history, location_history,
+    push_location,
 };
 
 fn at(path: &str) -> Location {
@@ -22,6 +23,7 @@ fn at(path: &str) -> Location {
 struct Walker {
     fill: FillApp,
     seen_at_build: Rc<RefCell<Vec<Location>>>,
+    follower: Option<Rc<dyn HistoryFollower>>,
     goes_to: Option<Location>,
     went: Cell<bool>,
 }
@@ -29,6 +31,9 @@ struct Walker {
 impl App for Walker {
     fn root(&self) -> Box<dyn LayoutItem> {
         *self.seen_at_build.borrow_mut() = location_history();
+        if let Some(follower) = self.follower.clone() {
+            follow_location_history(follower);
+        }
         self.fill.root()
     }
 
@@ -42,12 +47,21 @@ impl App for Walker {
 }
 
 fn run(platform: HeadlessPlatform, goes_to: Option<Location>) -> Vec<Location> {
+    run_following(platform, goes_to, None)
+}
+
+fn run_following(
+    platform: HeadlessPlatform,
+    goes_to: Option<Location>,
+    follower: Option<Rc<dyn HistoryFollower>>,
+) -> Vec<Location> {
     let seen_at_build = Rc::new(RefCell::new(Vec::new()));
     let app = Walker {
         fill: FillApp {
             color: Color::from_rgb_u8(1, 2, 3),
         },
         seen_at_build: seen_at_build.clone(),
+        follower,
         goes_to,
         went: Cell::new(false),
     };
@@ -96,4 +110,41 @@ fn the_platform_moving_by_itself_reaches_the_app() {
         None,
     );
     assert_eq!(location_history(), [at("/"), at("/a")]);
+}
+
+/// Keeps a person on the page they are on, whatever the platform moves to.
+struct Unsaved;
+
+impl HistoryFollower for Unsaved {
+    fn adopt(&self, _history: &[Location]) -> Adoption {
+        Adoption::Held
+    }
+
+    fn push(&self, _location: &Location) -> bool {
+        false
+    }
+
+    fn replace(&self, _location: &Location) -> bool {
+        false
+    }
+
+    fn back(&self) -> bool {
+        false
+    }
+}
+
+#[test]
+fn a_platform_whose_move_the_app_holds_is_sent_back_to_where_the_app_is() {
+    let sink = HistorySink::default();
+    let history = [at("/"), at("/a"), at("/b")];
+    run_following(
+        HeadlessPlatform::new(8, 8)
+            .with_location(history.clone())
+            .record_location_into(sink.clone())
+            .with_location_changes([vec![at("/")]]),
+        None,
+        Some(Rc::new(Unsaved)),
+    );
+    assert_eq!(location_history(), history);
+    assert_eq!(*sink.lock().unwrap(), history);
 }
