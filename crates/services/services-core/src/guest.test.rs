@@ -1339,6 +1339,16 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface dismiss stack",
     ),
     (
+        "crates/ui/ui-core/src/leave.rs",
+        "HOLDS",
+        "the app's own unsaved work, asked about before it is left",
+    ),
+    (
+        "crates/ui/ui-core/src/leave.rs",
+        "NEXT_ID",
+        "the app's own unsaved work, asked about before it is left",
+    ),
+    (
         "crates/ui/ui-core/src/disposal.rs",
         "DEPTH",
         "the app's own deferred disposal queue",

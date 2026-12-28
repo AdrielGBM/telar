@@ -241,6 +241,8 @@ LayoutScrollArea
 LayoutStyle
 LayoutTransition
 Lazy
+Leave
+LeaveCause
 LetterCase
 LineCap
 LineHeight
@@ -476,6 +478,7 @@ animate_layout
 answer
 app
 apply_move
+ask_to_leave
 backend
 batch
 box_item
@@ -538,6 +541,7 @@ fragment_positional
 gpu
 has_page_anchor
 history_back
+hold_leave
 host_reserves
 hot
 hot_restore_json
