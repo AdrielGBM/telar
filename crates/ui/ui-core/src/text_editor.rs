@@ -1875,3 +1875,7 @@ fn keep_in_view(scroll: f32, x: f32, width: f32, max: f32) -> f32 {
 #[cfg(test)]
 #[path = "text_editor.test.rs"]
 mod tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "text_editor.model.test.rs"]
+mod model_tests;

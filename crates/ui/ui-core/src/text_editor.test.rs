@@ -127,7 +127,7 @@ fn laid_out(item: &dyn LayoutItem, width: f32) {
     .unwrap();
 }
 
-fn field(
+pub(super) fn field(
     initial: &str,
     width: f32,
     finish: impl FnOnce(Input) -> Input,

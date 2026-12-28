@@ -3435,3 +3435,7 @@ mod guard_tests;
 #[cfg(test)]
 #[path = "focus.stranded.test.rs"]
 mod stranded_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "focus.model.test.rs"]
+mod model_tests;
