@@ -107,7 +107,7 @@ fn a_small_control_is_pressed_anywhere_in_the_minimum_target_centered_on_it() {
 }
 
 #[test]
-fn a_reader_and_the_input_region_are_told_the_minimum_target() {
+fn a_reader_is_told_the_minimum_target_and_what_is_beneath_the_surface_keeps_what_it_adds() {
     let presses = counter();
     let root = row(|| vec![space(50.0), box_item(button(SMALL, SMALL, &presses))]);
     let target = Rect::new(50.0 - REACH, TOP - REACH, MIN_TARGET, MIN_TARGET);
@@ -117,7 +117,10 @@ fn a_reader_and_the_input_region_are_told_the_minimum_target() {
         .find(|node| node.role == focus::Role::Button)
         .expect("the button is exposed");
     assert_eq!(control.rect, target);
-    assert_eq!(interactive_rects(), vec![target]);
+    assert_eq!(
+        interactive_rects(),
+        vec![Rect::new(50.0, TOP, SMALL, SMALL)]
+    );
     drop(root);
 }
 

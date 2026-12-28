@@ -1130,6 +1130,11 @@ fn target_area(node: NodeId, laid: Rect) -> Rect {
     grown(laid, reach(node, laid))
 }
 
+/// `laid` grown by the outset `node` declared alone: a box shorter than [`MIN_TARGET`] is found across it inside the surface, and takes nothing for it from whatever is beneath the surface.
+fn claimed_area(node: NodeId, laid: Rect) -> Rect {
+    grown(laid, outset_of(node).unwrap_or_default())
+}
+
 fn grown(rect: Rect, by: Insets) -> Rect {
     Rect::new(
         rect.x - by.left,
@@ -1412,7 +1417,7 @@ fn lets_through(node: NodeId, x: f32, y: f32) -> bool {
         .is_some_and(|(inner_x, inner_y)| pierced(node, inner_x, inner_y))
 }
 
-/// The rects of the surface that take the pointer now, in surface coordinates: its interactive boxes, less the holes transparent boxes inside opaque ones leave.
+/// The rects of the surface that take the pointer now from what is beneath the surface, in surface coordinates: its interactive boxes as they are laid out, grown by the outset each declares and never by the minimum target, less the holes transparent boxes inside opaque ones leave.
 pub fn interactive_rects() -> Vec<Rect> {
     let answers: Vec<(NodeId, ReadSignal<Rect>)> =
         with_input_ref(|r| r.answers.iter().map(|(n, a)| (*n, a.rect)).collect());
@@ -1425,7 +1430,7 @@ pub fn interactive_rects() -> Vec<Rect> {
     let mut region: Vec<Rect> = answers
         .into_iter()
         .filter(|(node, _)| receives_input(*node))
-        .filter_map(|(node, rect)| drawn(node, target_area(node, rect.peek())))
+        .filter_map(|(node, rect)| drawn(node, claimed_area(node, rect.peek())))
         .flat_map(Shape::rects)
         .collect();
     for &(node, rect, mode) in &declared {

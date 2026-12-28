@@ -449,7 +449,8 @@ read as they are. A `splitter` is the separator a person drags: a control, holdi
 Every box a person operates with the pointer is found across at least `MIN_TARGET`, 24 px, each way: a control,
 a link, and any box with a press, a long press or a drag. The runtime grows the area the pointer finds it in, never
 its layout: a 16 px mark stays 16 px where it is drawn and takes the room it took, and the pointer finds it across
-24 px centered on it, 4 px past each edge. A box that only watches the pointer, as a hover, a cursor, the wheel or a
+24 px centered on it, 4 px past each edge. A window that lets the pointer through to what is beneath it, as a shell's
+bar does, takes only what is laid out and what `hit_outset:` adds, so the added px are never taken from another window. A box that only watches the pointer, as a hover, a cursor, the wheel or a
 scroll area does, grows nothing, and neither does a box laid out with no area. `hit_outset:` is for a grab area
 deliberately larger than that, such as a splitter reaching half a gap over the panes beside it or a slider's
 track taken hold of across the smallest target; it adds to the minimum edge by edge, and an outset on one side alone is
