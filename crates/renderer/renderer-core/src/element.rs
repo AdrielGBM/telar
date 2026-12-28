@@ -48,8 +48,8 @@ pub struct Element {
     pub snap: Option<ScrollSnap>,
     /// How a box that scrolls its own content fades toward the edges past which there is more of it. A document says it as the scroller's own mask, which stays put while the browser scrolls the content under it; a target that scrolls by drawing has already drawn the content through the same fade.
     pub edge_fade: Option<EdgeFade>,
-    /// Whether a mouse dragging the content of a box that scrolls moves it, as a finger does: the app moves it, and a document keeps the browser's own drag of what the box holds (a link, a picture) off it, which would take the pointer away from the app halfway through. Every other target ignores it.
-    pub drag_scrolls: bool,
+    /// Whether a mouse dragging the box, or the content of one that scrolls, moves something of the app's. A document keeps the browser's own drag of what the box holds (a link, a picture) off it, which would take the pointer away from the app halfway through, and starts no selection there but on the words of a text, as the kernel does. Every other target ignores it.
+    pub dragged_by_mouse: bool,
     /// Whether a vertical turn of the wheel over a box that scrolls only sideways moves it sideways, as the app moves it on a target that scrolls by drawing: a document moves such a box by a vertical wheel only with Shift held, so it turns the wheel itself. Every other target ignores it.
     pub wheel_scrolls_sideways: bool,
     /// Set when the box is a picture at an address and nothing more: a document shows it as an `<img>`, which fetches, decodes and chooses a size by itself. See [`Picture`].
@@ -349,7 +349,7 @@ impl Element {
             reach: None,
             snap: None,
             edge_fade: None,
-            drag_scrolls: false,
+            dragged_by_mouse: false,
             wheel_scrolls_sideways: false,
             picture: None,
             fixed_at: None,
@@ -441,9 +441,9 @@ impl Element {
         self
     }
 
-    /// Says whether a mouse dragging this box's content moves it. See [`Element::drag_scrolls`].
+    /// Says whether a mouse drags this box or its content. See [`Element::dragged_by_mouse`].
     pub fn dragged_by_mouse(mut self, drags: bool) -> Self {
-        self.drag_scrolls = drags;
+        self.dragged_by_mouse = drags;
         self
     }
 

@@ -1,6 +1,6 @@
 //! A document's boxes activated the way a browser and an assistive technology activate them, and reported to the app: every activation of a link is the app's to run, and every one but what only the browser can do for a link that leaves the app is the app's to follow; of any other box, only the press no pointer and no key told the app of.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use platform_core::consumed_keys::FOCUS_BOX_ATTRIBUTE;
@@ -11,13 +11,18 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
 use crate::box_key::BoxKey;
-use crate::document::CAUGHT_ATTRIBUTE;
+use crate::document::{CAUGHT_ATTRIBUTE, SELECT_ATTRIBUTE, SELECT_NOTHING};
 
 /// The events a box is activated by: `click` for the primary button, Enter and a reader, `auxclick` for the middle button.
 const ACTIVATIONS: [&str; 2] = ["click", "auxclick"];
 
 /// The input a browser answers with a `click` before anything else runs.
 const INPUTS: [&str; 3] = ["keydown", "keyup", "pointerup"];
+
+/// The event a stroke begins with, heard before the browser decides whether it drags the link.
+const PRESS: &str = "pointerdown";
+
+const DRAGGABLE: &str = "draggable";
 
 /// The `pointerId` of a pointer event no pointing device made, as one made up for an assistive technology's press carries.
 const NO_POINTER: i32 = -1;
@@ -27,6 +32,8 @@ const NO_POINTER: i32 = -1;
 /// A link's `<a>` is the link: the browser activates it on a click, on Enter and for a screen reader, offers it in its context menu, and opens it in a new tab or window on a modified or middle click. Each activation is reported as [`Event::BoxActivated`], or for the run of a paragraph [`Event::RunActivated`], so the app runs what the box does when pressed, and is taken back — its default prevented — to be followed by the app as the activation asked ([`LinkOpening::pressed`]) and as the link's surface follows links.
 ///
 /// One case is left to the browser to follow, and reported as followed by it ([`FollowedBy::Surface`]): on a surface whose links go out, an activation the browser opens beside the page — a modified or middle click, or a web page outside the app, which its `<a>` opens in a new tab. A tab opened from a script is always brought to the front, never opened behind the page or in a window of its own, and some browsers refuse one opened after the click is over, which is when the app follows. On a surface that keeps its links (`data-telar-caught`) nothing is left to the browser.
+///
+/// A stroke on selectable text inside a link is the text's where it selects something or lets go of what was selected there, so the `click` it ends in activates nothing; the browser would drag the link by it, so the link is not draggable from there. Pressed anywhere else, the link is dragged as any link of a page is.
 ///
 /// Any other box hears its pointer and its keys as input, so a `click` they made is already told. One neither of them made is an assistive technology's press, which reaches a document in no other form, and is reported for the control it lands on.
 pub(crate) fn follow_links(host: &web_sys::HtmlElement) -> Option<LinkFollower> {
@@ -50,11 +57,23 @@ pub(crate) fn follow_links(host: &web_sys::HtmlElement) -> Option<LinkFollower> 
             .ok()?;
     }
 
+    let on_text: Rc<RefCell<Option<PressedText>>> = Rc::default();
+    let landed = on_text.clone();
+    let pressed = Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
+        landed.replace(PressedText::under(&event));
+    });
+    host.add_event_listener_with_callback_and_bool(PRESS, pressed.as_ref().unchecked_ref(), true)
+        .ok()?;
+
     let watched = host.clone();
     let activated = Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
         let Some((activated, followed_by)) = activation(&watched, &event, behind.get()) else {
             return;
         };
+        if on_text.take().is_some_and(|text| text.took(&event)) {
+            event.prevent_default();
+            return;
+        }
         if let FollowedBy::App(_) = followed_by {
             event.prevent_default();
         }
@@ -68,6 +87,61 @@ pub(crate) fn follow_links(host: &web_sys::HtmlElement) -> Option<LinkFollower> 
         host: host.clone(),
         activated,
         input,
+        pressed,
+    })
+}
+
+/// A block of selectable text inside a link, pressed.
+struct PressedText {
+    block: web_sys::Element,
+    /// Whether some of it was selected as the press landed, which a click lets go of.
+    was_selected: bool,
+}
+
+impl PressedText {
+    /// The text the press `event` landed on, if it is inside a link, leaving the link draggable only where it is not.
+    fn under(event: &web_sys::Event) -> Option<Self> {
+        let pressed = event.target()?.dyn_into::<web_sys::Element>().ok()?;
+        let link = pressed.closest("a[href]").ok()??;
+        let block = pressed
+            .closest(&format!("[{SELECT_ATTRIBUTE}]"))
+            .ok()
+            .flatten()
+            .filter(|block| {
+                block.get_attribute(SELECT_ATTRIBUTE).as_deref() != Some(SELECT_NOTHING)
+                    && !block.is_same_node(Some(&link))
+                    && link.contains(Some(block))
+            });
+        let Some(block) = block else {
+            let _ = link.remove_attribute(DRAGGABLE);
+            return None;
+        };
+        let _ = link.set_attribute(DRAGGABLE, "false");
+        let was_selected = takes_some_of(&block);
+        Some(Self {
+            block,
+            was_selected,
+        })
+    }
+
+    /// Whether the stroke that ends in `click` was this text's: nothing else a click comes of has a pointer behind it.
+    fn took(&self, click: &web_sys::Event) -> bool {
+        let is_pointers = click
+            .dyn_ref::<web_sys::MouseEvent>()
+            .is_some_and(|click| click.detail() > 0);
+        is_pointers && (self.was_selected || takes_some_of(&self.block))
+    }
+}
+
+/// Whether the document's selection takes some of the text of `block`.
+fn takes_some_of(block: &web_sys::Element) -> bool {
+    let selection = web_sys::window().and_then(|window| window.get_selection().ok().flatten());
+    selection.is_some_and(|selection| {
+        !selection.is_collapsed()
+            && selection
+                .get_range_at(0)
+                .and_then(|range| range.intersects_node(block))
+                .unwrap_or(false)
     })
 }
 
@@ -153,10 +227,16 @@ pub(crate) struct LinkFollower {
     host: web_sys::HtmlElement,
     activated: Closure<dyn FnMut(web_sys::Event)>,
     input: Closure<dyn FnMut(web_sys::Event)>,
+    pressed: Closure<dyn FnMut(web_sys::Event)>,
 }
 
 impl Drop for LinkFollower {
     fn drop(&mut self) {
+        let _ = self.host.remove_event_listener_with_callback_and_bool(
+            PRESS,
+            self.pressed.as_ref().unchecked_ref(),
+            true,
+        );
         for activation in ACTIVATIONS {
             let _ = self.host.remove_event_listener_with_callback(
                 activation,

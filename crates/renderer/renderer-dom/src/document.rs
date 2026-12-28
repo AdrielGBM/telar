@@ -51,7 +51,7 @@ pub(crate) const CAUGHT_ATTRIBUTE: &str = "data-telar-caught";
 /// Marks a box the app answers a long press or a context menu request on itself ([`Element::owns_context_menu`]): the document keeps the browser's own context menu, long-press callout and long-press selection off it and everything inside it.
 pub(crate) const MENU_ATTRIBUTE: &str = "data-telar-menu";
 
-/// Marks a box that scrolls whose content a mouse drags ([`Element::drag_scrolls`]): the document keeps the browser's own drag of a link or a picture inside it from starting, which would take the pointer away from the app halfway through the drag.
+/// Marks a box a mouse drags, or whose content it does ([`Element::dragged_by_mouse`]): the document keeps the browser's own drag of a link or a picture inside it from starting, which would take the pointer away from the app halfway through the drag, and a selection from starting anywhere in it but on words.
 pub(crate) const DRAG_ATTRIBUTE: &str = "data-telar-drags";
 
 /// Marks a box that scrolls only sideways that a vertical turn of the wheel moves sideways ([`Element::wheel_scrolls_sideways`]), as the app moves it on every other target.
@@ -62,7 +62,7 @@ pub(crate) const REACH_ATTRIBUTE: &str = "data-telar-reach";
 
 /// What of a box's text the document's own selection may take ([`Element::selecting`]): empty for all of it, where the host keeps it off every box that says nothing, [`SELECT_NOTHING`] for none and [`SELECT_WHOLE`] for all of it at once or none.
 pub(crate) const SELECT_ATTRIBUTE: &str = "data-telar-select";
-const SELECT_NOTHING: &str = "none";
+pub(crate) const SELECT_NOTHING: &str = "none";
 const SELECT_WHOLE: &str = "all";
 
 /// Marks the text a box is read by in place of what it draws, which a reader finds and the page does not show: see [`speak_names_in_place`].
@@ -305,7 +305,7 @@ pub(crate) struct Described {
     /// Whether the text of the box is one block a person selects, which lets the document's selection into it.
     pub selecting: Selecting,
     /// Whether a mouse dragging the box's content scrolls it, which keeps the browser's own drag of what it holds off it.
-    pub drag_scrolls: bool,
+    pub dragged_by_mouse: bool,
     /// Whether a vertical turn of the wheel moves the box sideways, which the document does by listening for the wheel on it.
     pub wheel_scrolls_sideways: bool,
     /// Whether the box makes room to scroll further than the document would by itself.
@@ -434,7 +434,7 @@ impl Described {
             (CAUGHT_ATTRIBUTE, self.caught.then(String::new)),
             (MENU_ATTRIBUTE, self.owns_context_menu.then(String::new)),
             (SELECT_ATTRIBUTE, selected(self.selecting)),
-            (DRAG_ATTRIBUTE, self.drag_scrolls.then(String::new)),
+            (DRAG_ATTRIBUTE, self.dragged_by_mouse.then(String::new)),
             (
                 SIDEWAYS_WHEEL_ATTRIBUTE,
                 self.wheel_scrolls_sideways.then(String::new),
@@ -2175,7 +2175,7 @@ fn describe(element: &Element, role: &Role, tag: &'static str, links: SurfaceLin
         caught: destination.is_some() && links == SurfaceLinks::Caught,
         owns_context_menu: element.owns_context_menu,
         selecting: element.selecting,
-        drag_scrolls: element.drag_scrolls && element.scrolls,
+        dragged_by_mouse: element.dragged_by_mouse,
         wheel_scrolls_sideways: element.wheel_scrolls_sideways && element.scrolls,
         reaches_further: element.reach.is_some() && element.scrolls && !element.primary_scroll,
         lang: semantics.lang.as_ref().map(ToString::to_string),
@@ -2256,7 +2256,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         caught: false,
         owns_context_menu: false,
         selecting: Selecting::default(),
-        drag_scrolls: false,
+        dragged_by_mouse: false,
         wheel_scrolls_sideways: false,
         reaches_further: false,
         lang: node.lang.as_ref().map(ToString::to_string),

@@ -169,6 +169,27 @@ fn holds_a_box(node: &web_sys::Node) -> bool {
         .is_some_and(|element| box_inside(element).is_some())
 }
 
+/// Whether `pressed` is a paragraph of the app or among its words, rather than a box around paragraphs.
+pub(crate) fn is_on_words(pressed: &web_sys::Element) -> bool {
+    let owner = pressed.closest(&format!("[{ID_ATTRIBUTE}]")).ok().flatten();
+    owner.is_some_and(|owner| says_words(&owner))
+}
+
+/// Whether `node` shows words of its own, past the boxes in it and what is only there for a reader.
+fn says_words(node: &web_sys::Node) -> bool {
+    let children = node.child_nodes();
+    (0..children.length())
+        .filter_map(|index| children.item(index))
+        .any(|child| match child.dyn_ref::<web_sys::Element>() {
+            Some(element) => {
+                !is_box(&child) && !element.has_attribute(SPOKEN_ATTRIBUTE) && says_words(&child)
+            }
+            None => child
+                .node_value()
+                .is_some_and(|text| !text.trim().is_empty()),
+        })
+}
+
 fn box_inside(element: &web_sys::Element) -> Option<web_sys::Element> {
     let boxes = format!("[{ID_ATTRIBUTE}]");
     element.query_selector(&boxes).ok().flatten()

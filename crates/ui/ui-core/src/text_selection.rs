@@ -118,9 +118,16 @@ struct Selections {
     /// Keeps the bands on the paragraphs the selection covers as layout moves, brings and takes them, while one is held.
     follows: Option<RelayoutHook>,
     pressed: bool,
-    /// Where a finger that may be tapping landed, off the text of every block: lifted there it lets the selection go, and moved away it scrolled and leaves it.
-    tapping: Option<(f32, f32)>,
+    /// A finger that may be tapping: lifted where it landed it lets the selection go, and moved away it scrolled and leaves it.
+    tapping: Option<Tapping>,
     made: u64,
+}
+
+/// Where a finger that has neither moved nor selected landed, and the block whose text it landed on.
+#[derive(Clone, Copy)]
+struct Tapping {
+    at: (f32, f32),
+    on: Option<NodeId>,
 }
 
 /// What a box marked [`selectable`](Selectable::selectable) says of its text, and the owner it was built under, whose theme and language what is drawn over the block follows.
@@ -162,6 +169,8 @@ fn mark<T: 'static>(node: NodeId, said: T, of: fn(&mut Selections) -> &mut Marks
 /// Says what of the text of a box, and of everything inside it, a person can select and copy. Every widget with a layout node takes it.
 pub trait Selectable: LayoutItem + Sized {
     /// Lets the text of this box and of everything inside it be selected and copied as one block while `selects` reads true: dragged across with the mouse from one paragraph to the next, a word taken by a double-click and a paragraph by a triple-click, a word by a finger held on it, and, once something is selected, stretched with Shift and the caret keys, all of the block taken with the primary modifier and A, and copied with the primary modifier and C. A block inside another is part of it. The text of a control inside the block stays the control's.
+    ///
+    /// A stroke that selects some of it, or lets go of what was selected in it, presses and drags no box around it, and a mouse drags none by it; a click that selects nothing is still the box's.
     ///
     /// While `selects` reads false, the text is left out of the block around: passed over by a selection that runs across it, in no copy, with no text cursor over it, as the numbers beside the lines of code are. The nearest box that says either wins.
     fn selectable(self, selects: impl Fn() -> bool + 'static) -> Self {
@@ -804,13 +813,14 @@ enum Part {
 struct Order(Vec<Part>);
 
 impl Order {
-    /// What `block` holds now that is shown, is not left out of it and is inside no control.
+    /// What `block` holds now that is shown, is not left out of it and is inside no control of it. The whole surface a document selects across holds every block, those a control holds among them.
     fn of(block: NodeId) -> Self {
         let mut parts = Vec::new();
         if crate::input_region::peek_hidden(block) {
             return Self(parts);
         }
-        let controls = controls();
+        let is_in_a_block = |&at: &NodeId| crate::input_region::lineage(at).any(starts_block);
+        let controls = controls().into_iter().filter(is_in_a_block).collect();
         crate::input_region::visit_inside(block, |node| match met_at(node, &controls) {
             Met::PassedOver => false,
             Met::Paragraph => {
@@ -1281,6 +1291,23 @@ impl Selected {
         self.order.ordered(self.anchor, self.focus)
     }
 
+    /// Whether anything is selected, where a click leaves only the place it landed.
+    fn takes_any(&self) -> bool {
+        self.order.place_of(self.anchor) != self.order.place_of(self.focus)
+    }
+
+    /// Whether some of what is selected is text of `block`: a document selects across every block at once.
+    fn takes_any_of(&self, block: NodeId) -> bool {
+        let is_inside = |spot: Spot| {
+            let (Spot::In {
+                paragraph: node, ..
+            }
+            | Spot::Row { list: node, .. }) = spot;
+            crate::input_region::is_inside(node, block)
+        };
+        self.takes_any() && (is_inside(self.anchor) || is_inside(self.focus))
+    }
+
     /// What it hands the handles, or `None` where it has none: nothing is selected, a finger did not make it, or a document draws it.
     fn handled(&self) -> Option<Handled> {
         let ends = self.ends();
@@ -1436,7 +1463,7 @@ pub(crate) fn clear() {
     }
 }
 
-/// Runs `dispatch` over a primary press at `at` and lets the surface's selection go unless the press landed on the text of a block, which made a selection of its own, or a document holds it and says itself when it goes. A finger has not said yet whether it taps or scrolls: it lets go as it [lifts](tap).
+/// Runs `dispatch` over a primary press at `at` and lets the surface's selection go unless the press landed on the text of a block, which made a selection of its own, or a document holds it and says itself when it goes. A finger has not said yet whether it taps, scrolls or selects: it lets go as it [lifts](tap).
 pub(crate) fn pressing<R>(
     source: &PointerSource,
     at: (f32, f32),
@@ -1444,32 +1471,46 @@ pub(crate) fn pressing<R>(
 ) -> R {
     with_selections(|s| {
         s.pressed = false;
-        s.tapping = None;
+        s.tapping = match source {
+            PointerSource::Mouse => None,
+            PointerSource::Touch { .. } => Some(Tapping { at, on: None }),
+        };
     });
     let answer = dispatch();
     let landed = with_selections(|s| std::mem::take(&mut s.pressed));
-    if landed || ui_tree::element_capture() {
-        return answer;
-    }
-    match source {
-        PointerSource::Mouse => clear(),
-        PointerSource::Touch { .. } => with_selections(|s| s.tapping = Some(at)),
+    if *source == PointerSource::Mouse && !landed {
+        let_go();
     }
     answer
 }
 
-/// Hears a finger that landed off the text of every block move or lift: one that lifts where it landed was a tap, which lets the selection go, and one that moved away was not.
+/// Lets the surface's selection go, unless a document holds it, which says itself when it goes.
+fn let_go() {
+    if !ui_tree::element_capture() {
+        clear();
+    }
+}
+
+/// Hears a finger that has selected nothing move or lift: one that lifts where it landed was a tap, which lets the selection go, and does nothing else where what it lets go of is in the text it landed on; one that moved away was not.
 pub(crate) fn tap(event: &Event) {
     match event {
         Event::PointerMoved { x, y, .. } => {
             let at = (*x as f32, *y as f32);
             with_selections(|s| {
-                s.tapping = s
-                    .tapping
-                    .filter(|from| (at.0 - from.0).hypot(at.1 - from.1) <= platform_core::TAP_SLOP);
+                s.tapping = s.tapping.filter(|Tapping { at: from, .. }| {
+                    (at.0 - from.0).hypot(at.1 - from.1) <= platform_core::TAP_SLOP
+                });
             });
         }
-        Event::PointerReleased { .. } if with_selections(|s| s.tapping.take()).is_some() => clear(),
+        Event::PointerReleased { .. } => {
+            let Some(tapping) = with_selections(|s| s.tapping.take()) else {
+                return;
+            };
+            if tapping.on.is_some_and(selects_in) {
+                crate::press::text_takes_stroke();
+            }
+            let_go();
+        }
         _ => {}
     }
 }
@@ -1485,12 +1526,33 @@ fn block_holding(paragraph: &Paragraph) -> Option<(Rc<Paragraph>, NodeId, Rc<Ord
         .then(|| (landed, block, Rc::new(order)))
 }
 
+/// The block that selects `paragraph`, or the box around it that copies words of its own.
+fn block_around(paragraph: &Paragraph) -> Option<NodeId> {
+    let controls = controls();
+    block_of(landed_on(paragraph, &controls)?.node, &controls)
+}
+
+/// Whether some of the text of `block` is selected now.
+fn selects_in(block: NodeId) -> bool {
+    standing().is_some_and(|held| held.takes_any_of(block))
+}
+
 /// Whether `paragraph` is text a block selects, which the pointer shows the text cursor over.
 pub(crate) fn selects(paragraph: &Paragraph) -> bool {
-    let controls = controls();
-    !ui_tree::element_capture()
-        && landed_on(paragraph, &controls)
-            .is_some_and(|landed| block_of(landed.node, &controls).is_some())
+    !ui_tree::element_capture() && block_around(paragraph).is_some()
+}
+
+/// A finger landing on `paragraph`, which selects nothing yet: held it selects the word there ([`hold_word`], or the document by itself), and lifted at once it is a [`tap`].
+pub(crate) fn touch(paragraph: &Paragraph) {
+    let Some(block) = block_around(paragraph) else {
+        return;
+    };
+    crate::press::stroke_landed_on_text();
+    with_selections(|s| {
+        if let Some(tapping) = &mut s.tapping {
+            tapping.on = Some(block);
+        }
+    });
 }
 
 /// Whether a finger held on `paragraph` selects a word: it is text a block selects, and no box at or above it answers a finger held on it itself.
@@ -1519,7 +1581,7 @@ fn run_at(text: &str, hit: Hit, granularity: Granularity) -> Range<usize> {
     }
 }
 
-/// A primary press at `(x, y)`, in the space `paragraph`'s leaf is laid out in: selects the run `granularity` takes there, or with `extending` stretches the selection the block holds to it. Answers whether a block selects the paragraph, so a drag from there goes on stretching it ([`Dragging`]).
+/// A primary press at `(x, y)`, in the space `paragraph`'s leaf is laid out in: selects the run `granularity` takes there, or with `extending` stretches the selection the block holds to it. Answers whether a block selects the paragraph, so a stroke from there is no drag of a box around and goes on stretching what it selected ([`Dragging`]). The stroke is the text's from here where the press selects something, or lets go of something selected in the same block. A document makes the selection itself.
 pub(crate) fn press(
     paragraph: &Paragraph,
     x: f32,
@@ -1527,12 +1589,10 @@ pub(crate) fn press(
     granularity: Granularity,
     extending: bool,
 ) -> bool {
-    if ui_tree::element_capture() {
-        return false;
-    }
     let Some((landed, block, order)) = block_holding(paragraph) else {
         return false;
     };
+    crate::press::stroke_landed_on_text();
     let extending = extending && granularity == Granularity::Cluster;
     let (low, high) = match landed.is_whole() {
         true => landed.whole(),
@@ -1549,7 +1609,7 @@ pub(crate) fn press(
         }
         None => (low, high, (low, high)),
     };
-    hold(Some(Selected {
+    let selected = Selected {
         block,
         order,
         anchor,
@@ -1558,8 +1618,14 @@ pub(crate) fn press(
         goal_x: None,
         awaiting: None,
         by_finger: false,
-    }));
-    with_selections(|s| s.pressed = true);
+    };
+    if selected.takes_any() || selects_in(block) {
+        crate::press::text_takes_stroke();
+    }
+    if !ui_tree::element_capture() {
+        hold(Some(selected));
+        with_selections(|s| s.pressed = true);
+    }
     true
 }
 
@@ -1629,6 +1695,9 @@ fn drag_to((sx, sy): (f32, f32), granularity: Granularity) {
     held.focus = focus;
     held.goal_x = None;
     held.awaiting = None;
+    if held.takes_any() {
+        crate::press::text_takes_stroke();
+    }
     hold(Some(held));
 }
 
@@ -1848,7 +1917,7 @@ pub(crate) fn copy() -> bool {
     true
 }
 
-/// Holds what a document selected by itself, or lets the selection go with none, answering whether anything changed hands. A document selects across every block on the surface, so all of them are taken as one.
+/// Holds what a document selected by itself, or lets the selection go with none, answering whether anything changed hands. A document selects across every block on the surface, so all of them are taken as one. What it selects while a stroke that began on text is under way, that stroke selected.
 pub(crate) fn follow_document(selection: Option<DocumentSelection>) -> bool {
     let selected = selection.and_then(|DocumentSelection { start, end }| {
         let block = document_position(NodeId::from(start.box_id.0)).root;
@@ -1866,8 +1935,14 @@ pub(crate) fn follow_document(selection: Option<DocumentSelection>) -> bool {
             by_finger: false,
         })
     });
-    let held = with_selections_ref(|s| s.selected.is_some());
-    let changes = held || selected.is_some();
+    let held = with_selections_ref(|s| s.selected.as_ref().map(|held| (held.anchor, held.focus)));
+    let now = selected
+        .as_ref()
+        .map(|selected| (selected.anchor, selected.focus));
+    if now != held && selected.as_ref().is_some_and(Selected::takes_any) {
+        crate::press::text_takes_stroke();
+    }
+    let changes = held.is_some() || selected.is_some();
     if changes {
         hold(selected);
     }
@@ -2119,3 +2194,7 @@ mod rows_tests;
 #[cfg(test)]
 #[path = "text_selection.formatted.test.rs"]
 mod formatted_tests;
+
+#[cfg(test)]
+#[path = "text_selection.stroke.test.rs"]
+mod stroke_tests;

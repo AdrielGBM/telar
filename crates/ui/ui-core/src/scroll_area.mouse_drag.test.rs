@@ -210,7 +210,7 @@ impl Row {
                 renderer_core::DrawCommand::PushElement { element } if element.scrolls => Some((
                     element.scroll_to,
                     element.snap.is_some(),
-                    element.drag_scrolls,
+                    element.dragged_by_mouse,
                 )),
                 _ => None,
             })

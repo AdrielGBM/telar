@@ -419,10 +419,23 @@ everything inside it one block, a block inside another being part of it. In a bl
 selection where it lands and a drag stretches it, from one paragraph into the next and across every `span`
 of each; a double-click takes a word and a third click the whole paragraph, and a drag after either goes on
 by words or paragraphs; Shift with a press stretches what is selected. A finger held still on a word selects
-it, unless a box at or above it answers a long press or a context menu itself, and lifting that finger taps
-nothing around it; a finger dragged scrolls, as it does over any page. The pointer shows the text cursor over
-text a block selects. A press on a block is still the press of the box it lands in, so a card made of
-selectable text keeps its tap.
+it, unless a box at or above it answers a long press or a context menu itself. The pointer shows the text cursor
+over text a block selects.
+
+A block may sit in a box that is pressed or dragged, a card or a notification, and each stroke is one's or the
+other's, the same on every target:
+
+- **A stroke that selects is the text's.** Once a stroke that began on the text selects something there, it
+  presses no box around it, drags none, and shows none pressed. The second click of a double-click selects a word,
+  so it is neither a press nor a double press of the box; its first click pressed it as any click does.
+- **A click that selects nothing is the box's**, so a card made of selectable text keeps its press and a link
+  is followed. The one click that is not is the one that lets go of what was selected in that text: it does only
+  that, and the next one presses.
+- **The mouse drags no box by its text**, nor scrolls by it an area with `drag_scrolls:`: a stroke from the
+  text selects. The rest of the box is where the mouse drags it, and from there nothing is selected.
+- **A finger or a pen dragged from the text drags the box or scrolls**, as over any page, and selects nothing. Held
+  still until it selects a word, it drags, scrolls and taps nothing from then on.
+- **The keyboard presses the box as ever**, whatever is selected in it.
 
 What a finger selected gets a handle at each end and a bar beside it, on every target that draws its own selection.
 Dragging a handle stretches the selection from that end, past the other one too, into the paragraphs around and into

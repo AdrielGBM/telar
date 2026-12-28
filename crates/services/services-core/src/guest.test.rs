@@ -1194,6 +1194,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own press state, set by a timer of its own",
     ),
     (
+        "crates/ui/ui-core/src/press.rs",
+        "TEXT_STROKE",
+        "the app's own press state",
+    ),
+    (
         "crates/ui/ui-core/src/keyboard.rs",
         "KEYBOARD",
         "the app's own keyboard state",

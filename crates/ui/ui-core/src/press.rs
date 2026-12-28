@@ -25,6 +25,48 @@ reactive_core::dropless_thread_local! {
     static SCROLLED: Cell<bool> = const { Cell::new(false) };
     /// The last finger press a long press answered, whose pressed look is over from that moment though the finger is still down. See [`long_pressed`].
     static LONG_PRESSED: RwSignal<Option<TouchPress>> = detached(|| signal(None));
+    /// What the stroke under way is to the text a person selects. See [`text_took_stroke`].
+    static TEXT_STROKE: RwSignal<TextStroke> = detached(|| signal(TextStroke::Elsewhere));
+}
+
+/// What a stroke is to the text a person selects ([`crate::text_selection`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TextStroke {
+    Elsewhere,
+    /// It began on text a block selects, and has selected nothing yet.
+    OnText,
+    /// It began there and selects, so it is the text's alone.
+    Taken,
+}
+
+fn set_text_stroke(now: TextStroke) {
+    TEXT_STROKE.with(|stroke| {
+        if stroke.peek() != now {
+            stroke.set(now);
+        }
+    });
+}
+
+/// A stroke begins, on nothing a person selects until a text says it landed on it.
+pub(crate) fn stroke_began() {
+    set_text_stroke(TextStroke::Elsewhere);
+}
+
+/// Said by a text a block selects that the stroke beginning landed on.
+pub(crate) fn stroke_landed_on_text() {
+    set_text_stroke(TextStroke::OnText);
+}
+
+/// Gives the stroke under way to the text it began on, because it selected something there or let go of what was selected there: from then on it drags, presses and shows pressed no box around. A stroke that began anywhere else stays whose it is.
+pub(crate) fn text_takes_stroke() {
+    if TEXT_STROKE.with(|stroke| stroke.peek()) == TextStroke::OnText {
+        set_text_stroke(TextStroke::Taken);
+    }
+}
+
+/// Reactive: whether the last stroke is the text's it began on. See [`text_takes_stroke`].
+pub(crate) fn text_took_stroke() -> bool {
+    TEXT_STROKE.with(|stroke| stroke.get()) == TextStroke::Taken
 }
 
 /// Runs `dispatch` over the children and reports whether one of them armed a long press on this press: the innermost box that answers a long press takes it, as the innermost drag owns the stroke.
@@ -290,6 +332,9 @@ impl PressGesture {
         let Event::PointerMoved { x, y, .. } = event else {
             return;
         };
+        if text_took_stroke() {
+            self.cancel();
+        }
         let (x, y) = (*x as f32, *y as f32);
         let past_slop = |(ox, oy): (f32, f32)| (x - ox).hypot(y - oy) > TAP_SLOP;
         if self.press_origin.is_some_and(past_slop) {
@@ -368,7 +413,7 @@ impl PressGesture {
         ends
     }
 
-    /// Arm a candidate tap if a press this gesture accepts lands inside `hit`, the area the pointer finds the box in, which holds `rect`, its laid-out one. Returns `Handled` when armed so the press is consumed (it does not fall through to widgets behind).
+    /// Arm a candidate tap if a press this gesture accepts lands inside `hit`, the area the pointer finds the box in, which holds `rect`, its laid-out one. Returns `Handled` when armed so the press is consumed (it does not fall through to widgets behind). A press the text it landed on [took](text_took_stroke) arms nothing.
     pub(crate) fn arm(&mut self, event: &Event, rect: Rect, hit: Rect) -> EventResult {
         if let Event::PointerPressed {
             x,
@@ -378,6 +423,7 @@ impl PressGesture {
             ..
         } = event
             && self.accepts(button)
+            && !text_took_stroke()
             && hit.contains(*x as f32, *y as f32)
         {
             let origin = (*x as f32, *y as f32);
@@ -391,7 +437,7 @@ impl PressGesture {
         EventResult::Ignored
     }
 
-    /// Complete the tap: a release by the same button that armed it, still inside `hit` (a drag past the slop already cleared the origin) and not over something drawn in front of it ([`crate::pointer::pointer_occluded`]: a sibling on top, or the part of it a viewport has scrolled out of view, where the box already showed the press canceled), fires the matching callback: a secondary one runs `on_non_primary_press` and asks for the context menu where it was pressed.
+    /// Complete the tap: a release by the same button that armed it, still inside `hit` (a drag past the slop already cleared the origin) and not over something drawn in front of it ([`crate::pointer::pointer_occluded`]: a sibling on top, or the part of it a viewport has scrolled out of view, where the box already showed the press canceled), and of a stroke no text inside [took](text_took_stroke), fires the matching callback: a secondary one runs `on_non_primary_press` and asks for the context menu where it was pressed.
     ///
     /// A link is activated by the primary button and by the middle one, which opens it beside. A tap on a link pressed and released on `rect` that a document delivered ([`Delivery::Document`]) is its element's, which the document reports back, so nothing of it fires here; one that began or ended in the target grown past it, which the element never sees, and every tap delivered to the app alone are activated here.
     pub(crate) fn release(&mut self, event: &Event, rect: Rect, hit: Rect) -> EventResult {
@@ -404,6 +450,10 @@ impl PressGesture {
         } = event
         {
             if self.armed_button.as_ref() != Some(button) {
+                return EventResult::Ignored;
+            }
+            if text_took_stroke() {
+                self.cancel();
                 return EventResult::Ignored;
             }
             let armed = self.press_origin.take().is_some();

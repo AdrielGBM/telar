@@ -616,6 +616,7 @@ impl StyledContainer {
             semantics,
             painted.unpainted_frame(self.rect.get()),
             self.press.answers_long_press(),
+            self.drag.is_set() || self.drag_source.is_some(),
             raised,
         )
     }
@@ -702,6 +703,7 @@ impl StyledContainer {
             PaintState::Active => (&self.state.active, |box_| {
                 box_.state.is_active.get()
                     && !crate::press::long_pressed(box_.state.pressed_by.get())
+                    && !crate::press::text_took_stroke()
             }),
             PaintState::Hover => (&self.state.hover, |box_| box_.state.is_hovered.get()),
         };
@@ -811,7 +813,7 @@ impl StyledContainer {
             }
             return EventResult::Handled;
         }
-        if primary && hit.contains(x as f32, y as f32) {
+        if primary && !crate::press::text_took_stroke() && hit.contains(x as f32, y as f32) {
             self.set_active(true);
         }
         let focused = match self.focusable.id {
@@ -1684,6 +1686,17 @@ impl StyledContainer {
     fn cancel_presses_within(&mut self) {
         self.press.cancel();
         self.dispatch_children(&Event::CursorLeft);
+    }
+
+    /// Gives up the stroke to the text inside that it selects ([`crate::press::text_takes_stroke`]): no tap, no long press and no drag of this box comes of it.
+    fn leave_stroke_to_text(&mut self) {
+        self.press.cancel();
+        self.cancel_away();
+        self.set_active(false);
+        self.drag.abort();
+        if let Some(source) = &mut self.drag_source {
+            source.disarm();
+        }
     }
 
     /// Drops everything that meant *the pointer is inside this box*: hover, the pressed look, and a tap still waiting for a release within the bounds. Deliberately not the drag — that one is measured from the press and does not care where the pointer has wandered to.
@@ -2591,6 +2604,13 @@ impl StyledContainer {
         }
         if self.is_passive() {
             return self.dispatch_children(event);
+        }
+        if matches!(
+            event,
+            Event::PointerMoved { .. } | Event::PointerReleased { .. }
+        ) && crate::press::text_took_stroke()
+        {
+            self.leave_stroke_to_text();
         }
         let rect = self.rect.get();
         let hit = input_region::target_for(self.node, rect, event);

@@ -195,6 +195,10 @@ name = "drag_scroll"
 path = "src/drag_scroll.test.rs"
 
 [[test]]
+name = "text_stroke"
+path = "src/text_stroke.test.rs"
+
+[[test]]
 name = "list_place"
 path = "src/list_place.test.rs"
 

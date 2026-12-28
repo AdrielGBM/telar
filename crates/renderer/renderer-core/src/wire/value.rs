@@ -460,7 +460,7 @@ wire_struct!(Element {
     reach,
     snap,
     edge_fade,
-    drag_scrolls,
+    dragged_by_mouse,
     wheel_scrolls_sideways,
     picture,
     fixed_at,

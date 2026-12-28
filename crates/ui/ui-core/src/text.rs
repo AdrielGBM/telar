@@ -577,7 +577,7 @@ impl Text {
         }
     }
 
-    /// The pointer and a finger selecting the text of the block it is in (see [`crate::text_selection`]): a mouse press selects from where it lands, a run of them a word or the paragraph, Shift stretches what is selected, and dragging stretches it on, into the paragraphs around; a finger held still selects the word under it. A press is left to the boxes around, so a tap on a card of selectable text is still the card's, but the lift of a finger whose hold selected taps nothing. Nothing of this runs on a link's press, which follows it.
+    /// The pointer and a finger selecting the text of the block it is in (see [`crate::text_selection`]): a mouse press selects from where it lands, a run of them a word or the paragraph, Shift stretches what is selected, and dragging stretches it on, into the paragraphs around; a finger held still selects the word under it. A mouse stroke from here drags nothing around, where a finger's goes on dragging and scrolling until it selects. A press is left to the boxes around for as long as it selects nothing and lets nothing selected here go ([`crate::press::text_takes_stroke`]), so a click on a card of selectable text is still the card's. Nothing of this runs on a link's press, which follows it.
     fn select(&mut self, event: &Event) -> EventResult {
         match event {
             Event::PointerPressed {
@@ -598,16 +598,24 @@ impl Text {
                     PointerSource::Mouse => {
                         let granularity = Granularity::of_presses(presses);
                         let extending = crate::keyboard::modifiers().is_shift;
-                        self.selecting.drag = crate::text_selection::press(
+                        let on_text = crate::text_selection::press(
                             &self.paragraph,
                             x,
                             y,
                             granularity,
                             extending,
-                        )
-                        .then(|| Dragging::new(granularity));
+                        );
+                        if on_text {
+                            crate::drag::claim();
+                            // A document stretches its own selection.
+                            self.selecting.drag =
+                                (!ui_tree::element_capture()).then(|| Dragging::new(granularity));
+                        }
                     }
-                    PointerSource::Touch { .. } => self.hold(x, y),
+                    PointerSource::Touch { .. } => {
+                        crate::text_selection::touch(&self.paragraph);
+                        self.hold(x, y);
+                    }
                 }
                 EventResult::Ignored
             }

@@ -681,10 +681,11 @@ fn on_pointer(
                 delivery,
             });
         }
-        // A canceled pointer never comes back up, so the press is released where it was last seen rather than left held — a finger the browser took for a system gesture must not stick a button down.
+        // A canceled pointer never comes back up, so the press is released where it was last seen rather than left held — a finger the browser took for a system gesture must not stick a button down. The pointer leaves first, so the release completes no tap.
         PointerKind::Cancel => {
             PRESSED.with(|pressed| pressed.set(None));
             let _ = host.release_pointer_capture(event.pointer_id());
+            events.push(Event::CursorLeft);
             events.push(Event::PointerReleased {
                 x,
                 y,
@@ -692,7 +693,6 @@ fn on_pointer(
                 source,
                 delivery,
             });
-            events.push(Event::CursorLeft);
         }
     }
     push(events, crate::time::event_instant(event));

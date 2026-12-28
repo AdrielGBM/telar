@@ -113,18 +113,20 @@ pub(crate) fn with_semantics(node: NodeId, semantics: Semantics) -> Arc<Element>
     Arc::new(element_of(node, semantics))
 }
 
-/// The element for a box that paints, carrying the frame its paint declares without showing, whether the box answers its own context menu, and whether it is drawn over the boxes beside it. See [`renderer_core::Element::unpainted_frame`], [`renderer_core::Element::owns_context_menu`] and [`renderer_core::Element::raised`].
+/// The element for a box that paints, carrying the frame its paint declares without showing, whether the box answers its own context menu, whether a mouse drags it, and whether it is drawn over the boxes beside it. See [`renderer_core::Element::unpainted_frame`], [`renderer_core::Element::owns_context_menu`], [`renderer_core::Element::dragged_by_mouse`] and [`renderer_core::Element::raised`].
 pub(crate) fn painted_box(
     node: NodeId,
     semantics: Semantics,
     frame: Option<renderer_core::UnpaintedFrame>,
     owns_context_menu: bool,
+    is_dragged: bool,
     raised: bool,
 ) -> Arc<Element> {
     Arc::new(
         element_of(node, semantics)
             .with_unpainted_frame(frame)
             .with_context_menu(owns_context_menu)
+            .dragged_by_mouse(is_dragged)
             .with_raised(raised),
     )
 }

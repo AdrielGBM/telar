@@ -94,6 +94,12 @@ fn set_pointing(now: Pointing) {
 }
 
 fn observe_pointing(event: &Event) {
+    // Another button pressed while the primary one is held begins no stroke of its own.
+    if let Event::PointerPressed { button, .. } = event
+        && (*button == PointerButton::Primary || !pointer_buttons().primary)
+    {
+        crate::press::stroke_began();
+    }
     match event {
         Event::PointerPressed {
             source: PointerSource::Touch { .. },
@@ -190,6 +196,7 @@ pub fn reset_pointer() {
     BUTTONS.with(|b| b.set(PointerButtons::default()));
     POSITION.with(|p| p.set(None));
     set_pointing(Pointing::Mouse);
+    crate::press::stroke_began();
 }
 
 /// Whether the move being dispatched right now landed on something drawn in front of this widget.

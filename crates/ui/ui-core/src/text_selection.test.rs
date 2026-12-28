@@ -22,7 +22,7 @@ use crate::text_runs::TextRun;
 use crate::window_root::WindowRoot;
 use ui_tree::ComponentList;
 
-fn style() -> TextStyle {
+pub(super) fn style() -> TextStyle {
     TextStyle::new(16.0, Color::BLACK)
 }
 
@@ -40,7 +40,7 @@ pub(super) fn paragraph_saying(
     Ok(box_item(Text::new(content, layout, style)?))
 }
 
-const FINGER: PointerSource = PointerSource::Touch { id: 1 };
+pub(super) const FINGER: PointerSource = PointerSource::Touch { id: 1 };
 
 pub(super) struct Page {
     tree: ComponentList,
@@ -60,7 +60,7 @@ impl Page {
     }
 
     /// Delivers `event` as the runner does: counted if it is a press, and heard by the keyboard and the pointer first.
-    fn send(&mut self, mut event: Event) -> EventResult {
+    pub(super) fn send(&mut self, mut event: Event) -> EventResult {
         crate::count_press(&mut event);
         crate::observe_keyboard(&event);
         crate::pointer::observe_pointer(&event);
@@ -68,12 +68,24 @@ impl Page {
         reactive_core::batch(|| tree.on_event(&event))
     }
 
+    /// How many boxes the page draws filled with `fill`.
+    pub(super) fn filled_with(&self, fill: Color) -> usize {
+        let fill = Some(Paint::Solid(fill));
+        self.tree
+            .commands()
+            .iter()
+            .filter(
+                |command| matches!(command, DrawCommand::Rect { style, .. } if style.fill == fill),
+            )
+            .count()
+    }
+
     /// Lays out what changed since the last frame, as the runner does before it draws.
     pub(super) fn settle(&mut self) {
         crate::relayout_if_dirty();
     }
 
-    fn press(&mut self, (x, y): (f32, f32), source: PointerSource) {
+    pub(super) fn press(&mut self, (x, y): (f32, f32), source: PointerSource) {
         self.send(Event::PointerPressed {
             x: x.into(),
             y: y.into(),
@@ -83,7 +95,7 @@ impl Page {
         });
     }
 
-    fn release(&mut self, (x, y): (f32, f32), source: PointerSource) {
+    pub(super) fn release(&mut self, (x, y): (f32, f32), source: PointerSource) {
         self.send(Event::PointerReleased {
             x: x.into(),
             y: y.into(),
@@ -93,11 +105,19 @@ impl Page {
         });
     }
 
-    fn move_to(&mut self, (x, y): (f32, f32)) {
+    pub(super) fn move_to(&mut self, (x, y): (f32, f32)) {
         self.send(Event::PointerMoved {
             x: x.into(),
             y: y.into(),
             source: PointerSource::Mouse,
+        });
+    }
+
+    pub(super) fn move_finger(&mut self, (x, y): (f32, f32)) {
+        self.send(Event::PointerMoved {
+            x: x.into(),
+            y: y.into(),
+            source: FINGER,
         });
     }
 
@@ -107,7 +127,7 @@ impl Page {
     }
 
     /// `count` clicks in a row at `at`, which the window counts as a double or a triple click.
-    fn clicks(&mut self, at: (f32, f32), count: u32) {
+    pub(super) fn clicks(&mut self, at: (f32, f32), count: u32) {
         for _ in 0..count {
             self.click(at);
         }
@@ -175,7 +195,7 @@ impl Page {
         crate::test_support::take_copied()
     }
 
-    fn hold_finger(&mut self, at: (f32, f32)) {
+    pub(super) fn hold_finger(&mut self, at: (f32, f32)) {
         self.press(at, FINGER);
         advance_clock(use_theme_tokens().motion_long_press());
         fire_timers();
@@ -207,7 +227,7 @@ pub(super) fn end_of(node: NodeId) -> (f32, f32) {
 }
 
 /// Where a press lands on a paragraph's first word.
-fn first_word_of(node: NodeId) -> (f32, f32) {
+pub(super) fn first_word_of(node: NodeId) -> (f32, f32) {
     let r = rect(node);
     (r.x + 6.0, r.y + r.height / 2.0)
 }
@@ -427,11 +447,6 @@ fn a_finger_held_on_a_word_selects_it_and_lifting_it_taps_nothing_around() {
     page.hold_finger(first_word_of(node));
     assert_eq!(page.copied().as_deref(), Some("Hold"));
     assert_eq!(taps.get(), 0, "the lift completes no tap of the card");
-
-    page.press(first_word_of(node), FINGER);
-    page.release(first_word_of(node), FINGER);
-    assert_eq!(taps.get(), 1, "a quick tap is still the card's");
-    assert_eq!(page.copied(), None, "and lets the selection go");
 }
 
 #[test]
@@ -458,14 +473,7 @@ fn a_finger_held_on_text_in_a_box_that_answers_it_opens_that_and_selects_nothing
 }
 
 fn selection_bands(page: &Page) -> usize {
-    let selection = Paint::Solid(use_theme_tokens().selection());
-    page.tree
-        .commands()
-        .iter()
-        .filter(|command| {
-            matches!(command, DrawCommand::Rect { style, .. } if style.fill == Some(selection))
-        })
-        .count()
+    page.filled_with(use_theme_tokens().selection())
 }
 
 #[test]
