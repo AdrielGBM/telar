@@ -269,6 +269,7 @@ jobs:
       - run: cargo test -p cargo-telar --test rsx_library -- --ignored
       - run: cargo test -p cargo-telar --test path_library -- --ignored
       - run: cargo test -p cargo-telar --test library_previews -- --ignored
+      - run: cargo test -p cargo-telar --test docs_blocks -- --ignored
 
   # The host/guest contract end to end: guests built as real dylibs with their own std and allocator, loaded, reloaded and unloaded by a host, which no in-process test reproduces and `test` skips because each one compiles a guest first.
   guests:

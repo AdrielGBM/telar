@@ -891,6 +891,16 @@ What changes in a `log` is announced, which suits a message that arrives whole. 
 be read piece by piece, each word it gains said over the last. `silent:` on a box keeps what changes inside it from
 being announced for as long as it reads true, though the box sits in a live region:
 
+<!-- rsx
+[logic]
+#[derive(Clone, PartialEq)]
+struct Reply {
+    id: u32,
+    text: String,
+    writing: bool,
+}
+let replies = signal(Vec::<Reply>::new());
+-->
 ```rsx
 col role:log
     for reply in $replies key reply.id

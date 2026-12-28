@@ -7,6 +7,10 @@ tab you left several screens deep until you come back to it. How a stack follows
 
 ## One stack
 
+<!-- rsx
+[logic]
+let nav = Navigator::new(Screen::Inbox);
+-->
 ```rsx
 nav_host navigator:nav transition:NavTransition::SlideHorizontal
     col slot:"page" with:screen
@@ -25,6 +29,10 @@ the page on screen changes, however the stack moved.
 
 ## Tabs
 
+<!-- rsx
+[logic]
+let stacks = TabStacks::new(signal(Tab::Today), &[Tab::Today, Tab::Reading], |_| Navigator::new(Screen::Inbox));
+-->
 ```rsx
 tab_host stacks:stacks policy:PagePolicy::Transient
     col slot:"page" with:(tab, page)
@@ -42,6 +50,10 @@ Some tabs show more than their page stack: an explorer beside a reader's pages, 
 belongs to the tab rather than to any one page, so it is built once, beside the stack, and stays as the reader
 navigates inside the tab. The `frame` template is handed the tab and its pages, and places them with `children`:
 
+<!-- rsx
+[logic]
+let stacks = TabStacks::new(signal(Tab::Today), &[Tab::Today, Tab::Reading], |_| Navigator::new(Screen::Inbox));
+-->
 ```rsx
 tab_host stacks:stacks policy:PagePolicy::Transient
     col slot:"page" with:(tab, page)
@@ -68,6 +80,13 @@ tab_host stacks:stacks policy:PagePolicy::Transient
 A `dialog`, a `drawer` or a `popover` closes as the person asks it to. One that holds something closing would throw
 away takes `on_closing`, which hears of it first and keeps the overlay open with `request.hold()`:
 
+<!-- rsx
+[logic]
+let editing = signal(false);
+let asking = signal(false);
+let name = signal(String::new());
+let changed = move || name.with(|name| !name.is_empty());
+-->
 ```rsx
 dialog title:"Edit profile" open:editing on_closing:(|request| if changed() { request.hold(); asking.set(true) })
     button slot:"trigger" label:"Edit profile"

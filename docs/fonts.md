@@ -80,9 +80,15 @@ loaded so far, and which family a surface's text sets in is that surface's own (
 
 ## Variation axes and features
 
+<!-- rsx
+[logic]
+let w = signal(400.0f32);
+-->
 ```rsx
 text "ADRIEL" font_variation:(wght $w, wdth 125, opsz 72) transition(font_variation 400ms)
-col font_features:(tnum, liga 0)          // inherited by every text below
+// Inherited by every text inside.
+col font_features:(tnum, liga 0)
+    text "1,024"
 ```
 
 `font_variation:` places the face on its variation axes, each a four-letter tag and a value that may read

@@ -1,0 +1,2 @@
+[view]
+text "The text"

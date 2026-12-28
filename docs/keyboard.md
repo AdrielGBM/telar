@@ -243,10 +243,23 @@ characters it finds a row by), answers them with `on_key` first, and scrolls wit
 the `scroll` itself that has the `role:`, with `consumes_keys:`, `on_key:`, `active_descendant:` and the rest of what a
 control says:
 
+<!-- rsx
+[logic]
+#[derive(Clone, PartialEq)]
+struct Fruit {
+    id: u32,
+    name: String,
+}
+fn walk(_key: &Key) -> bool {
+    false
+}
+let fruits = signal(Vec::<Fruit>::new());
+let cursor = signal(None::<FocusId>);
+-->
 ```rsx
-scroll role:listbox a11y_label:"Fruit" on_key:(|key| walk(key)) active_descendant:(cursor.get()) multiselectable
-    for fruit in $fruits key:fruit.id
-        text "{fruit.name}"
+scroll role:listbox a11y_label:"Fruit" on_key:(|key| walk(key)) active_descendant:$cursor multiselectable
+    for fruit in $fruits key fruit.id
+        text "{$fruit.name}"
 ```
 
 ## Per target

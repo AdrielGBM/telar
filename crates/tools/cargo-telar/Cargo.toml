@@ -61,6 +61,10 @@ name = "workshop_audit"
 path = "src/workshop_audit.test.rs"
 
 [[test]]
+name = "docs_blocks"
+path = "src/docs_blocks.test.rs"
+
+[[test]]
 name = "library_previews"
 path = "src/library_previews.test.rs"
 

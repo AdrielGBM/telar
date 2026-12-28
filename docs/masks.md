@@ -4,10 +4,16 @@ A mask shows one subtree only as far as another covers it. The source is the sha
 itself; the content is what is seen through it: by the source's alpha where the two overlap, and not at all
 where the source drew nothing. A word set over a field is a window onto the field.
 
+<!-- rsx
+[logic]
+let field = |_: Rect| RenderNode::group(vec![]);
+-->
 ```rsx
 mask width:100% height:60sh a11y_label:"SIMULACIÓN"
-    text "SIMULACIÓN" font_size:18sw font_weight:900 text_align:center   // the source
-    canvas paint:field width:100% height:100%                            // the content
+    // The source.
+    text "SIMULACIÓN" font_size:18sw font_weight:900 text_align:center
+    // The content.
+    canvas paint:field width:100% height:100%
 ```
 
 ```rust

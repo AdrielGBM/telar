@@ -227,6 +227,12 @@ fn long_text(session: &DragSession<Carried>, lines: Memo<Vec<Line>>) -> ReorderG
 }
 ```
 
+<!-- rsx
+[logic]
+let session = DragSession::<Carried>::new();
+let lines = memo(Vec::<Line>::new);
+let rows = signal(None::<VirtualRows<Line>>);
+-->
 ```rsx
 scroll grow:1 min_height:0 a11y_label:"The text"
     col gap:12 pad:16

@@ -123,6 +123,16 @@ Quotes and dashes are left as they were typed.
 Three pieces of a document can be the application's: each is handed what the text says, and follows it while the text
 arrives.
 
+<!-- rsx
+[logic]
+use telar_markdown::handed::Citation;
+fn site_of(cited: &Citation) -> String {
+    cited.site.as_deref().unwrap_or_default().to_string()
+}
+fn run(_code: &str) {}
+let reply = signal(String::new());
+let writing = signal(false);
+-->
 ```rsx
 markdown source:$reply streaming:$writing is_own_code_block:(|info| info.starts_with("chart"))
     hover_card slot:"citation" with:cited label:(site_of(&$cited))

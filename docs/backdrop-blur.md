@@ -3,8 +3,13 @@
 `backdrop_blur:` blurs what the surface drew beneath a box before the box paints itself, so a translucent fill
 reads as frosted glass over whatever lies behind it: a header over a scrolling page, a panel over a picture.
 
+<!-- rsx
+[logic]
+let frost = signal(12.0f32);
+-->
 ```rsx
-row sticky inset_top:0 fill:#ffffff8c backdrop_blur:20      // CSS: backdrop-filter: blur(10px)
+// CSS: backdrop-filter: blur(10px)
+row sticky inset_top:0 fill:#ffffff8c backdrop_blur:20
 box fill:$theme.surface backdrop_blur:$frost transition(backdrop_blur 250ms)
 ```
 

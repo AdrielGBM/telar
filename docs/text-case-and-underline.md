@@ -4,13 +4,20 @@ Text properties that change how a text is shown without changing what it says: t
 line drawn under them and a line drawn through them. They flow down the tree like `font_weight`, so a
 container names them for every text beneath it and a `span` for its own run.
 
+<!-- rsx
+[logic]
+let hovered = signal(false);
+-->
 ```rsx
-col text_case:upper letter_spacing:0.08em          // every label below in capitals
-    text t!("nav.work")                            // written "Work" in the catalog, shown "WORK"
-    text t!("nav.contact") underline:$hovered underline_offset:4
+// Every label inside in capitals.
+col text_case:upper letter_spacing:0.08em
+    // Written "Work" in the catalog, shown "WORK".
+    text "{t!(\"nav.work\")}"
+    text "{t!(\"nav.contact\")}" underline:$hovered underline_offset:4
 text "Write to me" underline underline_offset:0.18em decoration_thickness:2 decoration_color:$theme.accent
 text
-    span "was 40" strikethrough decoration_color:$theme.muted      // a price taken back, struck in a quieter color
+    // A price taken back, struck in a quieter color.
+    span "was 40" strikethrough decoration_color:$theme.muted
     span " now 32"
 ```
 

@@ -284,6 +284,11 @@ one `Shut` in something it can open, one still `Coming`, or one `Gone`.
 A `list`, a `table` and a `tree_view` take the same thing by the key their rows are given, as a handle the application makes and
 asks from any handler, before they are on screen too:
 
+<!-- rsx
+[logic]
+let readme = "readme";
+let tree = signal(vec![TreeNode::new("readme", "README.md")]);
+-->
 ```rsx
 [logic]
 let files = RowsHandle::new();
@@ -298,6 +303,19 @@ waited for, until that load fails or ends without it. A `selection` the applicat
 A `tree_view` edits the name of a node where its label stands. The application makes a `TreeNames`, hands it to the tree as
 `names:` and asks it from any handler, a menu's or the tree's `on_key`:
 
+<!-- rsx
+[logic]
+use std::path::PathBuf;
+fn rename(path: PathBuf, _name: &str) -> Result<PathBuf, String> {
+    Ok(path)
+}
+fn create(under: Option<PathBuf>, _node: TreeNode<PathBuf>, name: &str) -> Result<PathBuf, String> {
+    Ok(under.unwrap_or_default().join(name))
+}
+fn notify(_message: String) {}
+let tree = signal(Vec::<TreeNode<PathBuf>>::new());
+let keys = |_: TreeKey<PathBuf>| false;
+-->
 ```rsx
 [logic]
 let names = TreeNames::new(
@@ -310,7 +328,7 @@ let names = TreeNames::new(
 [view]
 tree_view label:"Files" items:tree names:names consumes_keys:(ConsumedKeys::function_key(2)) on_key:keys
     row slot:"row" with:file gap:6 grow:1 min_width:0 align:center
-        icon_content icon:"lucide:file"
+        icon name:"lucide:file"
         tree_label
 ```
 
@@ -380,10 +398,14 @@ Content built from a value is a prop of type `Template<T>`, `pub row: Template<T
 that row's value. A call site fills it with children that name the value with `with:`, and they read it, and every
 closure inside them takes a copy of it, as a loop's body reads its item:
 
+<!-- rsx
+[logic]
+let layers = signal(Vec::<TreeNode<u32>>::new());
+-->
 ```rsx
 tree_view label:"Layers" items:layers
     row slot:"row" with:node gap:6
-        icon_content icon:(icon_of(&node))
+        icon name:"lucide:file"
         text "{node.label}"
 ```
 
@@ -397,13 +419,17 @@ An `if`, `for` or `match` among a call's children goes whole where its elements 
 `slot:`, and the same `with:` where that slot is a `Template`, and the block is built in it, its condition reading what
 `with:` names too. Elements of one block naming several slots are an error, answered by writing a block for each:
 
+<!-- rsx
+[logic]
+let ready = signal(false);
+-->
 ```rsx
 dialog title:"Export"
     text "Choose a format."
     if $ready
         button label:"Export" slot:"footer"
     else
-        spinner slot:"footer"
+        spinner label:"Getting it ready" slot:"footer"
 ```
 
 The component builds it with the value, `children props.row with:node` in `.rsx`, where `in:` and `member_of:` still
@@ -444,6 +470,19 @@ impl telar::Look for ChipLook {
 }
 ```
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(into)]
+    pub label: Reactive<String>,
+    #[props(into)]
+    pub tone: Reactive<Tone>,
+    #[props(some, default)]
+    pub on_press: Option<Handler<fn(Press)>>,
+    #[props(some, default)]
+    pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
+}
+-->
 ```rsx
 [logic]
 let look = ChipLook { tone: props.tone.clone() };
@@ -503,6 +542,13 @@ kernel joins every control drawn in it by the control's principal surface: the b
 which every `surface:` amendment marks (`StyledContainer::principal_surface` in Rust). No control reads anything to
 take part, so any control with a principal surface is a member, one written by a plugin as much as the catalog's:
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(default)]
+    pub children: Children,
+}
+-->
 ```rsx
 [logic]
 let joined = Joined::new(Axis::Horizontal);
@@ -556,6 +602,15 @@ control written there, and a `toolbar` and a `toggle_group` walk the controls wr
 `ItemCursor`. Every control a person presses reads all three through one `PartMember`, found once as it builds,
 as `switch` does:
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(into)]
+    pub label: Reactive<String>,
+}
+let on = signal(false);
+let disabled = signal(false);
+-->
 ```rsx
 [logic]
 let held: RwSignal<Option<FocusId>> = signal(None);
@@ -603,6 +658,17 @@ that opens them in a `trigger` slot, whose content they build as the members of 
 can stand there, the catalog's `button`, `tag`, `avatar`, `bubble`, `card`, `attachment`, `activity_item`, `breadcrumb_item` and `list` rows as much as a plugin's own, joins it through one
 `TriggerMember`, found once as it builds, as `tag` does:
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(into)]
+    pub label: Reactive<String>,
+    #[props(default, into)]
+    pub disabled: Reactive<bool>,
+    #[props(default)]
+    pub open_mark: Template<Reactive<bool>>,
+}
+-->
 ```rsx
 [logic]
 let opener = TriggerMember::find();
@@ -650,6 +716,11 @@ something: `button`, `tag`, `card`, `list`, `breadcrumb_item`, `activity_item`, 
 what the control opens is open now, so a call draws one thing while it is and another while it is not, hidden from
 readers as the mark is. Handing none keeps the catalog's, and `Template::empty()` leaves it out:
 
+<!-- rsx
+[logic]
+let advanced = signal(false);
+let exports = signal(false);
+-->
 ```rsx
 collapsible open:advanced
     button slot:"trigger" label:"Advanced"
@@ -670,6 +741,17 @@ What a member holds in slots of its own is no member of the trigger: it builds e
 trailing and action of each row, so a remove button in a tag's `action` runs its own press alone, opens nothing and
 draws no mark of the trigger's:
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(into)]
+    pub label: Reactive<String>,
+    #[props(default)]
+    pub leading: Children,
+}
+let held: RwSignal<Option<FocusId>> = signal(None);
+let press = || {};
+-->
 ```rsx
 [logic]
 let leading = TriggerMember::slot(&props.leading);
@@ -691,6 +773,14 @@ submenu, a resize handle's rule, decides when the pointer means it through one `
 `HoverTokens` (see [themes.md](themes.md)), and a plugin's own hover panel is built on the same one, so it waits,
 lingers and passes on as the catalog's do. It is made once as the component builds, as `tooltip` does:
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(default)]
+    pub children: Children,
+}
+let keyboard_on = || false;
+-->
 ```rsx
 [logic]
 let trigger: RwSignal<Option<NodeId>> = signal(None);
@@ -707,7 +797,7 @@ let moved = { let pointer = pointer.clone(); move |_x, _y| pointer.moved() };
 
 [view]
 box track_node_id:trigger on_hover:over on_pointer_move:moved
-    children $props.children
+    children props.children
 ```
 
 `new` takes the group the trigger belongs to, which of the theme's waits it rests for (a closure over
@@ -742,6 +832,25 @@ control, which names itself through its own `label`. Both make what they hold me
 `FieldContext` and `field_group` through a `FieldGroupContext`, and every control, the catalog's and a plugin's own,
 reads them and tells them what it finds through one `FieldMember`, found once as it builds, as `checkbox` does:
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(into)]
+    pub label: Reactive<String>,
+    #[props(default, into)]
+    pub disabled: Reactive<bool>,
+}
+fn box_side(_size: ControlSize) -> f32 {
+    16.0
+}
+fn gap(_size: ControlSize) -> f32 {
+    8.0
+}
+let size = ControlSize::Regular;
+let selected = signal(false);
+let danger = || Color::BLACK;
+let frame = || Color::BLACK;
+-->
 ```rsx
 [logic]
 let member = FieldMember::find();
@@ -1060,6 +1169,18 @@ A `[view "name"]` section after the `[view]` holds a subtree that shares the fil
 and `view name` places it wherever a node may stand. Each placement builds its own, as if it were written there, so
 one subtree can stand wrapped in one branch of an `if` and bare in the other without being written twice:
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(into)]
+    pub label: Reactive<String>,
+    #[props(default)]
+    pub captioned: bool,
+    #[props(default)]
+    pub children: Children,
+}
+let captioned = props.captioned;
+-->
 ```rsx
 [view]
 if captioned
@@ -1077,6 +1198,11 @@ row pad:8 stroke:$theme.border
 Where the placements differ in a value, the view names it in its header with its type, and each placement hands one,
 in that order. They are in scope for the view's own body alone, and the compiler holds each placement to the types:
 
+<!-- rsx
+[logic]
+let hue = signal(0.0f32);
+let saturation = signal(1.0f32);
+-->
 ```rsx
 [view]
 col
@@ -1097,6 +1223,16 @@ A named view is built again where it is placed again. What has to go from one pl
 scroll, its focus and what was typed in it, is a `Movable`: `[logic]` makes one of what the component was handed, and
 an `outlet` shows it. It is built once, and the newest `outlet` alive has it:
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(into)]
+    pub label: Reactive<String>,
+    #[props(default)]
+    pub children: Children,
+}
+let narrow = signal(false);
+-->
 ```rsx
 [logic]
 let content = Movable::of(props.children)?;

@@ -11,6 +11,10 @@ let wide = use_surface_width() >= 1024.0;
 let gutter = breakpoint(8.0).at(640.0, 16.0).at(1024.0, 28.0).follow();
 ```
 
+<!-- rsx
+[logic]
+let gutter = signal(16.0f32);
+-->
 ```rsx
 [view]
 col pad:$gutter
@@ -77,7 +81,8 @@ wrap it in an effect.
 `font_size:` and `letter_spacing:` take the same surface units, and `em` as well:
 
 ```rsx
-col font_size:1.5em               // half again the size this column inherits
+// Half again the size this column inherits.
+col font_size:1.5em
     text "ADRIEL" font_size:22sw letter_spacing:-0.04em
 ```
 

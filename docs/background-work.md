@@ -141,7 +141,7 @@ col gap:12
     button label:"Search" on_press:(start)
     text "{$status}"
     for city in $found key city.clone()
-        text "{city}"
+        text "{$city}"
 ```
 
 Three futures are there to write one with, and a client that has futures of its own is awaited beside them:
@@ -460,6 +460,7 @@ target. A wait fires where the play says: `advance` moves the canvas's clock and
 `long_press`, by the time it holds the finger down. A drag moves the clock with the hand too, and what that brings due
 runs at the next of those two:
 
+<!-- rsx file:save_status.rsx -->
 ```rsx
 [logic]
 use std::time::Duration;

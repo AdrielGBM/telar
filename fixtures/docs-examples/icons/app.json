@@ -1,0 +1,22 @@
+{
+  "prefix": "app",
+  "info": {
+    "name": "Stand-ins for the icons the documentation names",
+    "author": {
+      "name": "Telar"
+    },
+    "license": {
+      "title": "MIT",
+      "spdx": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    },
+    "palette": false
+  },
+  "width": 24,
+  "height": 24,
+  "icons": {
+    "logo": {
+      "body": "<path d=\"M5 12h14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>"
+    }
+  }
+}

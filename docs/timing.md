@@ -65,7 +65,7 @@ effect(move || send.call(volume.get().round() as i64));
 
 [view]
 col gap:12
-    slider label:"Volume" value:volume range:(0.0..=100.0) step:1
+    slider label:"Volume" value:volume min:0 max:100 step:1
     text "Sent {$sent.len()} times"
 ```
 

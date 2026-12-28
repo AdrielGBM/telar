@@ -1,0 +1,34 @@
+{
+  "prefix": "lucide",
+  "info": {
+    "name": "Stand-ins for the icons the documentation names",
+    "author": {
+      "name": "Telar"
+    },
+    "license": {
+      "title": "MIT",
+      "spdx": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    },
+    "palette": false
+  },
+  "width": 24,
+  "height": 24,
+  "icons": {
+    "file": {
+      "body": "<path d=\"M5 12h14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>"
+    },
+    "minus": {
+      "body": "<path d=\"M5 12h14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>"
+    },
+    "plus": {
+      "body": "<path d=\"M5 12h14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>"
+    },
+    "settings": {
+      "body": "<path d=\"M5 12h14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>"
+    },
+    "check": {
+      "body": "<path d=\"M5 12h14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>"
+    }
+  }
+}

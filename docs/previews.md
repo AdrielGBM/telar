@@ -21,6 +21,7 @@ compiles none of them, so a shipping binary carries no preview code.
 
 A `[previews]` section names the component's page in the workshop, and a `[preview]` section is one variant of it:
 
+<!-- rsx file:checkbox.preview.rsx -->
 ```rsx
 [previews "Controls/Checkbox" layout:centered matrix:themes]
 Use `switch` for a setting that applies at once, a checkbox for one confirmed with a button.
@@ -189,6 +190,10 @@ type leaves the control as it was.
 A `.rsx` preview refines the control of its own args in its header, in the same vocabulary, where no prop of the
 same name can say it: an arg bound to a prop whose range the call sets, as a slider's value is.
 
+<!-- rsx
+[view]
+slider label:"Opacity" value:(signal(0.4f32))
+-->
 ```rsx
 [preview "Default" signals(opacity:0.4f32) controls(opacity:range(0, 1).step(0.01).slider)]
 slider label:"Opacity" value:opacity
@@ -205,8 +210,13 @@ them.
 A matrix renders one preview once per combination of values, to check a look across themes, languages and sizes.
 Write it in the header, either inline:
 
+<!-- rsx
+[view]
+button label:"Save"
+-->
 ```rsx
-[preview "Sizes" matrix:(mode:[light dark] locale:[en ar] viewport:[390x844 1280x800] size:[12 16])]
+[preview "Sizes" matrix:(mode:[light dark] locale:[en ar] viewport:[390x844 1280x800] size:[small large])]
+button label:"Save" size:small
 ```
 
 or by name, from `telar.toml`:
@@ -221,8 +231,13 @@ phone  = "390x844"
 laptop = "1280x800"
 ```
 
+<!-- rsx
+[view]
+button label:"Save"
+-->
 ```rsx
 [preview "Default" matrix:rtl]
+button label:"Save"
 ```
 
 - **Environment axes** are `mode`, `locale`, `dir` and `viewport`. A viewport value is a size such as `390x844` or a
@@ -428,8 +443,16 @@ the play has run: the menu it opened is in the picture, drawn over the page as i
 is snapshotted as it opens. End a play on the state worth keeping: a play that closes the menu it tested opens it
 again last. `snapshot:` in the header, or `.snapshot(SnapshotAt::…)` in Rust, picks other moments:
 
+<!-- rsx
+[view]
+button label:"Save"
+-->
 ```rsx
-[preview "Open" snapshot:both]
+[preview "Saved" snapshot:both]
+button label:"Save"
+
+[play]
+canvas.click(by_role(Role::Button).named("Save"))?;
 ```
 
 | Value | Keeps |

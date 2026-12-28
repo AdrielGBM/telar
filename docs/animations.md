@@ -116,6 +116,13 @@ desktop, Android and a terminal. Nothing here scroll-jacks: the scroll stays nat
 
 A scene is a tall track with a sticky stage, the track's `contain` progress driving what the stage shows:
 
+<!-- rsx
+[logic]
+use telar::motion::{Easing, Timeline};
+let palette = Timeline::builder(Color::BLACK)
+    .then(Color::WHITE, std::time::Duration::from_secs(1), Easing::Linear)
+    .build();
+-->
 ```rsx
 [logic]
 let p = signal(0.0f32);
@@ -297,10 +304,14 @@ in from the bottom edge as its scrim fades in, or the panel emerging out of its 
 the form it leaves is gone at once, so the panel is never drawn twice. Under reduced motion it stands in its new form
 at once. A `dialog` told `narrow_form:DialogForm::Drawer` moves the same way between its centered card, which grows out of the middle of the window as it fades in, and its sheet, its scrim staying drawn across the move.
 
+<!-- rsx
+[logic]
+let open = signal(false);
+-->
 ```rsx
 if $open
     overlay
-        col fill:(shared::overlay()) presence:fade
+        col fill:#00000080 presence:fade
             text "Saved"
 ```
 

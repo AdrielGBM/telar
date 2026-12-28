@@ -2,15 +2,7 @@
 //!
 //! [`Navigator`] is the state: a `Vec<R>` behind a reactive signal, with push/pop history. [`nav_host`] is the view: it builds each page from its `page` template on first visit, shows only the active one, and reconciles navigation whenever it is asked for an event or a view.
 //!
-//! ```rsx
-//! nav_host navigator:nav transition:NavTransition::SlideHorizontal
-//!     col slot:"page" with:screen
-//!         match screen
-//!             Screen::Inbox =>
-//!                 heading "Inbox"
-//!             Screen::Message =>
-//!                 heading "Message"
-//! ```
+//! See [docs/navigation.md](https://github.com/AdrielGBM/telar/blob/main/docs/navigation.md) for each of them in a view.
 //!
 //! A route type stays a plain `Clone` enum unless it needs an address outside the process. Implementing [`Route`] on it adds [`to_location`](Route::to_location) / [`from_location`](Route::from_location) against the platform-neutral [`Location`] (path segments, an optional in-page-anchor fragment, query-style params — not a URL), which unlocks [`Navigator::location`] and [`Navigator::locations`] for whichever target adapter serializes those further (web history, a desktop deep link, an Android intent, a TUI argument).
 //!

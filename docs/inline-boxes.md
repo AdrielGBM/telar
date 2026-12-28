@@ -4,6 +4,10 @@ A box set among the runs of a paragraph: a key cap in "Press Ctrl K to search", 
 words, a button in the middle of a sentence. The paragraph stays one text, shaped, wrapped and measured as
 one; the box is one unit in it that no line break cuts.
 
+<!-- rsx
+[logic]
+let open_index = |_: Press| {};
+-->
 ```rsx
 text font_size:14
     span "Press "
@@ -25,6 +29,12 @@ An `if`, a `match` or a `for` among the runs holds `span`s and boxes alike, as m
 paragraph stays one text through every change: the sources of an answer still being written, a name that
 becomes a link once it is known.
 
+<!-- rsx
+[logic]
+use crate::ui::citation::Source;
+let sources = signal(Vec::<Source>::new());
+let writing = signal(true);
+-->
 ```rsx
 text
     span "The bridge opened in 1931"

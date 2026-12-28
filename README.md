@@ -13,6 +13,7 @@ Telar draws every pixel itself — there is no webview and no native widget tool
 
 ## A component
 
+<!-- rsx file:feature_card.rsx -->
 ```rsx
 [logic]
 #[derive(Default)]
@@ -142,9 +143,24 @@ An attribute is `key` — a flag that asserts itself — or `key:<rust expressio
 delimiter depth 0. **Every value is Rust**, evaluated in the generated scope, so a call, a path, a method
 chain, a macro or a closure is itself and rustc judges it against the line you wrote:
 
+<!-- rsx
+[logic]
+mod space {
+    pub fn lg() -> f32 {
+        24.0
+    }
+}
+#[derive(Clone, Copy)]
+struct Draft;
+impl Draft {
+    fn save(self) {}
+}
+let draft = Draft;
+let name = "Ada";
+-->
 ```rsx
-col gap:8 pad:(space::lg() * 2.0) align:center
-    btn "Save" on_press:(|_| draft.save()) fill:$theme.primary
+col gap:8 pad:(space::lg() * 2.0) align:center fill:$theme.surface
+    button label:"Save" on_press:(|_| draft.save())
     text "Hola {name}" font_size:14
 ```
 
@@ -158,9 +174,20 @@ A loop over a reading (`$todos`) or with a `key` keeps each row while its item i
 that reads a signal keeps its branch while the same pattern goes on matching. What their patterns bind are readings
 too, so the row or the branch follows the value it shows without being built again:
 
+<!-- rsx
+[logic]
+#[derive(Clone, PartialEq)]
+struct Todo {
+    id: u32,
+    label: String,
+    done: bool,
+}
+let todos = signal(Vec::<Todo>::new());
+let draft = signal(None::<String>);
+-->
 ```rsx
 for todo in $todos key todo.id
-    checkbox label:$todo.label selected:$todo.done
+    text "{$todo.label}" strikethrough:$todo.done
 if let Some(note) = $draft
     text "{$note}"
 ```
@@ -188,11 +215,35 @@ tag, `children`, a keyword, `//` or a string, so the two never meet. Any deeper 
 sets continuation lines two levels in, apart from the children at one. A bare flag reads as a tag at the start of a
 line, so it goes after an attribute (`align:center wide`):
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(into)]
+    pub label: Reactive<String>,
+    #[props(some, default)]
+    pub on_toggle: Option<Handler<fn(bool)>>,
+}
+fn gap_of(size: ControlSize) -> f32 {
+    match size {
+        ControlSize::Small => 6.0,
+        _ => 8.0,
+    }
+}
+fn flip(selected: RwSignal<bool>, on_toggle: Option<&Handler<fn(bool)>>) {
+    selected.set(!selected.peek());
+    if let Some(on_toggle) = on_toggle {
+        on_toggle.run(selected.peek());
+    }
+}
+let on_toggle = props.on_toggle.clone();
+let selected = signal(false);
+let size = ControlSize::Regular;
+-->
 ```rsx
 row role:button toggled:$selected
         on_press:(move |_| flip(selected, on_toggle.as_ref()))
-        align:center gap:(shared::gap_sm(size))
-    mark name:Mark::Check size:size
+        align:center gap:(gap_of(size))
+    icon name:"lucide:check"
     text "{$props.label}"
 ```
 
@@ -230,10 +281,10 @@ A `.rsx` file is a module, and its component is the `pub fn` named after the fil
 
 ```rsx
 [logic]
-use crate::ui::card::{card, CardProps};
+use crate::ui::panel::{panel, PanelProps};
 
 [view]
-card pad:20
+panel pad:20
     text "inside" font_size:14
 ```
 
@@ -271,6 +322,20 @@ follows the state it reads the same way, and gives an element only attributes it
 (`hover_style: fill:$theme.surface_alt`); a state style keeps the base paint it does not name, as it does inline. A key
 the element writes itself wins over its classes, and of two classes giving one key the later wins:
 
+<!-- rsx
+[logic]
+pub struct Props {
+    pub label: &'static str,
+    #[props(default)]
+    pub size: ControlSize,
+}
+fn gap_of(size: ControlSize) -> f32 {
+    match size {
+        ControlSize::Small => 6.0,
+        _ => 8.0,
+    }
+}
+-->
 ```rsx
 [logic]
 let size = props.size;
@@ -278,7 +343,7 @@ let selected = signal(false);
 
 [style]
 @chip
-    pad_x: (shared::gap_sm(size))
+    pad_x: (gap_of(size))
     radius: full
     fill: (if $selected { $theme.accent } else { $theme.surface })
     hover_style: fill:$theme.surface_alt
@@ -301,6 +366,10 @@ pub @mono
     font_size: telar_devtools::use_workbench_tokens().mono_size
 ```
 
+<!-- rsx
+[logic]
+let seq = 1;
+-->
 ```rsx
 [style]
 use crate::styles::{mono, line as rule};

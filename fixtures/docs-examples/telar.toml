@@ -1,0 +1,10 @@
+[telar]
+theme = "crate::theme::AppTheme"
+prelude = ["telar_components", "telar_icons", "telar_markdown", "telar_navigate"]
+
+[telar.icons]
+iconify = "icons"
+
+[telar.previews.matrices]
+rtl = { "(dir locale)" = [["ltr", "en"], ["rtl", "ar"]] }
+themes = { mode = ["light", "dark"] }

@@ -1,0 +1,17 @@
+[package]
+name = "docs-examples"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+telar = { path = "../../crates/telar" }
+telar-components = { path = "../../plugins/telar-components" }
+telar-devtools = { path = "../../plugins/telar-devtools" }
+telar-grammars = { path = "../../plugins/telar-grammars" }
+telar-icons = { path = "../../plugins/telar-icons" }
+telar-markdown = { path = "../../plugins/telar-markdown" }
+telar-navigate = { path = "../../plugins/telar-navigate" }
+
+# Its own workspace root, so it is never a member of the repository's: the `docs_blocks` test fills it with the documentation's blocks and builds it on demand.
+[workspace]

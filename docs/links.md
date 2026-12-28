@@ -3,10 +3,17 @@
 A box that takes the person somewhere is a link, whatever it looks like. Telar says where it goes once, as a
 `Destination`, and each target goes there in its own way.
 
+<!-- rsx
+[logic]
+let slug = String::from("telar");
+-->
 ```rsx
-box to:Page::Project(slug)            // a typed route, or a Location
-box to:page_anchor("contact")         // a named place on the page being shown
-box to:external("https://github.com") // something outside the app
+// A typed route, or a Location.
+box to:Page::Project(slug.clone())
+// A named place on the page being shown.
+box to:page_anchor("contact")
+// Something outside the app.
+box to:external("https://github.com")
 ```
 
 ```rust
@@ -26,6 +33,16 @@ binding or a `props` place with no `$`. A plain `LinkTarget` handle always makes
 handed a target, and a link when it is: the link wins over the role. Every other destination, a `$` read, a call,
 a method, a path or an operator expression, is read as it changes.
 
+<!-- rsx
+[logic]
+pub struct Props {
+    #[props(into)]
+    pub label: Reactive<String>,
+    #[props(default, into)]
+    pub to: Option<LinkTarget>,
+}
+fn pressed() {}
+-->
 ```rsx
 box role:button to:props.to on_press:(move |_| pressed())
     text "{$props.label}"
@@ -146,9 +163,11 @@ does, through `PreviewContext::canvas`, which logs each link in its action log; 
 ## Anchors
 
 ```rsx
-col page_anchor:"contact"          // this box is the place called "contact"
-    …
-box to:page_anchor("contact")      // a link to it
+// This box is the place called "contact".
+col page_anchor:"contact"
+    text "Write to us"
+// A link to it.
+box to:page_anchor("contact")
 ```
 
 `page_anchor:` works on any built-in tag and takes a literal, `t!(…)` or an expression reading `$state`, so a name

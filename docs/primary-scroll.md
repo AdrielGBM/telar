@@ -49,6 +49,9 @@ rect and `progress` are signals of their own. A bar fixed over the page (see
 ```rsx
 [logic]
 let read = memo(|| use_primary_scroll().map_or(0.0, |page| page.progress(Axis::Vertical)));
+
+[view]
+text "{($read * 100.0).round()}%"
 ```
 
 ## The place under a line
@@ -59,6 +62,18 @@ spans the line. A bar fixed over the page reads it with its own height to know w
 mark the link to that section current (see [docs/links.md](links.md#the-current-link)) and to take that
 section's look:
 
+<!-- rsx
+[logic]
+fn act_of(place: Option<&str>) -> Act {
+    match place {
+        Some("web") => Act::Web,
+        _ => Act::Desktop,
+    }
+}
+fn theme_for(act: Act) -> AppTheme {
+    AppTheme::for_act(act, ColorScheme::Light)
+}
+-->
 ```rsx
 [logic]
 let here = memo(|| use_page_anchor_at(48.0));

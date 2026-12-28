@@ -4,11 +4,16 @@ A reading set above the run of a paragraph it reads: furigana over kanji, or a p
 The run is the reading's base. Both stay one paragraph, shaped, wrapped and measured as one text, so a reading
 never moves a line break the paragraph would not have made itself.
 
+<!-- rsx
+[logic]
+let reading = signal(Some(String::from("よ")));
+-->
 ```rsx
 text font_size:24
     span "漢字" ruby:"かんじ"
     span "を"
-    span "読む" ruby:$reading          // a String, or an Option<String> for a reading shown only sometimes
+    // A String, or an Option<String> for a reading shown only sometimes.
+    span "読む" ruby:$reading
     span "。"
 ```
 

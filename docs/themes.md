@@ -44,6 +44,21 @@ A component's `theme:` reaches what a call site nests inside it. The `children p
 it stands, under the node it is placed in, so those children draw in the theme in force there, exactly as a child
 written inline would:
 
+<!-- rsx
+[logic]
+#[derive(Clone)]
+struct Context {
+    progress: f32,
+    calm: bool,
+}
+pub struct Props {
+    #[props(default)]
+    pub children: Children,
+}
+let act = Act::Web;
+let progress = 0.0;
+let calm = false;
+-->
 ```rsx
 [logic]
 let palette = follow_theme(move || AppTheme::for_act(act, use_resolved_scheme()));
@@ -60,7 +75,7 @@ The same holds for every scope around the placeholder: a context an owner above 
 not only while they are built. Each `children` placement builds its own copy, so a placeholder inside a reactive
 `if`/`for` builds its children again whenever the branch is rebuilt.
 
-The value `in:` hands is a context: its type implements `Context`. A `struct Context` declared in `[logic]` is one
+The value `in:` hands is a context: its type implements `Context`. A `struct Context` declared in `[logic]` that is `Clone` is one
 without saying so, and a Rust type derives it, `#[derive(Clone, telar::Context)]`.
 
 In Rust, `Children::build()` and `Children::build_with(context)` build a `Children` prop under the current owner,
