@@ -3,15 +3,19 @@
 use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
-use telar::{HistoryFollower, Location, ReadSignal, RwSignal, hot_signal, signal};
+use telar::{
+    HistoryFollower, Location, ReadSignal, RwSignal, effect, hot_signal, memo, signal, untrack,
+};
 
-use crate::{PageIdentity, Route};
+use crate::guard::{Asked, Guard, Standing};
+use crate::{PageIdentity, Passage, Route};
 
 /// A reactive navigation stack over an app-defined route type `R` (typically a small `Clone` enum).
 ///
-/// The stack is never empty: the root route stays at the bottom, so [`current`](Self::current) always yields a page and [`pop`](Self::pop) is a no-op at the root. Reads ([`current`](Self::current), [`depth`](Self::depth), [`can_pop`](Self::can_pop), [`with_stack`](Self::with_stack)) subscribe the caller, so a widget that renders `nav.current()` re-renders on every navigation. `Copy`, a handle to one reactive signal, and shared between the shell that reads it and the controls that push/pop it, exactly like the app-state signals threaded through a GUI.
+/// The stack is never empty: the root route stays at the bottom, so [`current`](Self::current) always yields a page and [`pop`](Self::pop) is a no-op at the root. Reads ([`current`](Self::current), [`depth`](Self::depth), [`can_pop`](Self::can_pop), [`with_stack`](Self::with_stack)) subscribe the caller, so a widget that renders `nav.current()` re-renders on every navigation. `Copy`, a handle to its reactive state, and shared between the shell that reads it and the controls that push/pop it, exactly like the app-state signals threaded through a GUI.
 pub struct Navigator<R: Clone + 'static> {
     stack: RwSignal<Vec<R>>,
+    guard: RwSignal<Option<Guard<R>>>,
 }
 
 impl<R: Clone + 'static> Clone for Navigator<R> {
@@ -20,28 +24,56 @@ impl<R: Clone + 'static> Clone for Navigator<R> {
     }
 }
 
-// A handle to a signal and nothing more, so it moves into as many closures as a view has buttons.
+// A handle to signals and nothing more, so it moves into as many closures as a view has buttons.
 impl<R: Clone + 'static> Copy for Navigator<R> {}
 
 impl<R: Clone + 'static> Navigator<R> {
     /// Creates a navigator whose stack holds a single `root` page.
     pub fn new(root: R) -> Self {
+        Self::over(signal(vec![root]))
+    }
+
+    fn over(stack: RwSignal<Vec<R>>) -> Self {
         Self {
-            stack: signal(vec![root]),
+            stack,
+            guard: signal(None),
         }
     }
 
-    /// Makes `next` the stack: the one place it is written, whoever moves it.
-    fn move_to(&self, next: Vec<R>) {
-        debug_assert!(!next.is_empty(), "a navigator keeps at least one page");
-        self.stack.set(next);
+    /// Makes what the guard leaves of `next` the stack: the way it moves, whoever moves it. `false` where the guard leaves nothing to move to.
+    fn move_to(&self, next: Vec<R>) -> bool {
+        let Some(next) = self.settled(next) else {
+            return false;
+        };
+        self.write(next);
+        true
+    }
+
+    fn write(&self, settled: Vec<R>) {
+        debug_assert!(!settled.is_empty(), "a navigator keeps at least one page");
+        self.stack.set(settled);
+    }
+
+    /// What the guard leaves of `next`, subscribing nobody to what it reads.
+    fn settled(&self, next: Vec<R>) -> Option<Vec<R>> {
+        match self.guard.peek_with(Clone::clone) {
+            Some(guard) => untrack(|| guard.settled(next)),
+            None => Some(next),
+        }
+    }
+
+    /// Where the guard leaves `route`, subscribing the caller to what it reads.
+    pub(crate) fn standing(&self, route: &R) -> Standing {
+        self.guard
+            .with(Clone::clone)
+            .map_or(Standing::Open, |guard| guard.standing(route))
     }
 
     /// Moves to the stack `change` makes of the one it is on.
-    fn move_with(&self, change: impl FnOnce(&mut Vec<R>)) {
+    fn move_with(&self, change: impl FnOnce(&mut Vec<R>)) -> bool {
         let mut next = self.peek_stack(<[R]>::to_vec);
         change(&mut next);
-        self.move_to(next);
+        self.move_to(next)
     }
 
     /// Pushes a page onto the stack, making it the new current page (adds a history entry).
@@ -72,8 +104,7 @@ impl<R: Clone + 'static> Navigator<R> {
         if self.peek_stack(<[R]>::len) <= index + 1 {
             return false;
         }
-        self.move_with(|stack| stack.truncate(index + 1));
-        true
+        self.move_with(|stack| stack.truncate(index + 1))
     }
 
     /// Replaces the current page in place, without adding a history entry.
@@ -127,6 +158,45 @@ impl<R: Clone + 'static> Navigator<R> {
 }
 
 impl<R: PageIdentity> Navigator<R> {
+    /// Asks `guard` about every page before it is built: whether it opens, another stands in its place, or nothing can be said yet.
+    ///
+    /// ```ignore
+    /// let nav = Navigator::new(Shop::Home)
+    ///     .guarded(move |route| match (session.get(), route) {
+    ///         (Session::Restoring, route) if route.is_private() => Passage::Wait,
+    ///         (Session::Out, route) if route.is_private() => {
+    ///             Passage::Redirect(Shop::SignIn(Next { to: route.to_location() }))
+    ///         }
+    ///         _ => Passage::Open,
+    ///     })
+    ///     .follow_location();
+    /// ```
+    ///
+    /// Every entry of the stack is asked about at every move, so neither going back nor an address reaches a page the guard refuses, and again whenever what the guard reads changes, so signing out moves everyone off the private pages. An entry that comes to the same route as the one beneath it is folded into it. A redirect is asked about in turn, and a chain that never ends is an error in the log that leaves the stack as it was.
+    ///
+    /// A page the guard stops allowing is released by its host whatever its [`PagePolicy`](crate::PagePolicy), so the next person to sign in does not find what the last one left in it.
+    ///
+    /// The guard decides what is shown and protects no data. A later guard takes the place of an earlier one.
+    pub fn guarded(self, guard: impl Fn(&R) -> Passage<R> + 'static) -> Self {
+        let is_first = self.guard.peek_with(Option::is_none);
+        self.guard.set(Some(Rc::new(Asked(guard))));
+        if is_first {
+            let settled = memo(move || {
+                let stack = self.with_stack(<[R]>::to_vec);
+                self.guard.with(Clone::clone)?.settled(stack)
+            });
+            effect(move || {
+                let Some(settled) = settled.get() else {
+                    return;
+                };
+                if self.peek_stack(|stack| stack != settled) {
+                    self.write(settled);
+                }
+            });
+        }
+        self
+    }
+
     /// Reactive read of whether the page on screen is the one `route` shows, whatever the parameters of either: what a link to that page reads for its `current:`.
     pub fn is_at(&self, route: &R) -> bool {
         self.stack
@@ -143,7 +213,7 @@ impl<R: Clone + Serialize + Deserialize<'static> + 'static> Navigator<R> {
         if stack.peek_with(Vec::is_empty) {
             stack.set(vec![root]);
         }
-        Self { stack }
+        Self::over(stack)
     }
 }
 
@@ -219,6 +289,10 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
         if routes.is_empty() {
             routes = self.nav.peek_stack(<[R]>::to_vec);
         }
+        let routes = self
+            .nav
+            .settled(routes)
+            .unwrap_or_else(|| self.nav.peek_stack(<[R]>::to_vec));
         let shown: Vec<Location> = routes.iter().map(Route::to_location).collect();
         // Before the stack moves, so the report its effect makes finds the platform already agreeing.
         if shown != history {
@@ -230,7 +304,7 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
                 .map(Route::to_location)
                 .ne(shown.iter().cloned())
         }) {
-            self.nav.move_to(routes);
+            self.nav.write(routes);
         }
     }
 

@@ -91,10 +91,15 @@ fn build(transition: NavTransition) -> (NavHost<Numbered>, Navigator<Numbered>, 
             Ok(Box::new(TestPage { node }) as Box<dyn LayoutItem>)
         }
     };
-    let host = NavHost::new(nav, factory, PagePolicy::default())
+    let host = NavHost::new(nav, factory, nothing, PagePolicy::default())
         .unwrap()
         .with_transition(transition);
     (host, nav, Harness { built, nodes })
+}
+
+/// What these hosts show while a page waits, which none of theirs does.
+fn nothing() -> Result<Box<dyn LayoutItem>, LayoutError> {
+    filled(Vec::new())
 }
 
 fn tick(host: &mut NavHost<Numbered>) {
@@ -175,7 +180,7 @@ fn keep_alive_shares_one_page_between_two_stack_entries() {
     );
     assert_eq!(host.built().len(), 2);
     let shared = node_of(&h, 0);
-    assert!(host.built().iter().any(|page| page.node == shared));
+    assert!(host.built().iter().any(|page| page.built.node == shared));
 }
 
 /// `Transient` files a page under its stack entry, which is what makes it a real page stack: the same route pushed at two depths is two independent screens, and popping one releases only that one.
@@ -198,7 +203,7 @@ fn transient_gives_each_stack_entry_its_own_page() {
             }) as Box<dyn LayoutItem>)
         }
     };
-    let mut host = NavHost::new(nav, factory, PagePolicy::Transient).unwrap();
+    let mut host = NavHost::new(nav, factory, nothing, PagePolicy::Transient).unwrap();
 
     nav.push(Numbered(1));
     tick(&mut host);
@@ -245,7 +250,7 @@ fn transient_releases_a_replaced_entry() {
             }) as Box<dyn LayoutItem>)
         }
     };
-    let mut host = NavHost::new(nav, factory, PagePolicy::Transient).unwrap();
+    let mut host = NavHost::new(nav, factory, nothing, PagePolicy::Transient).unwrap();
 
     nav.push(Numbered(1));
     tick(&mut host);
@@ -274,7 +279,7 @@ fn transient_drops_pages_popped_past_but_keeps_the_stack() {
             }) as Box<dyn LayoutItem>)
         }
     };
-    let mut host = NavHost::new(nav, factory, PagePolicy::Transient).unwrap();
+    let mut host = NavHost::new(nav, factory, nothing, PagePolicy::Transient).unwrap();
 
     nav.push(Numbered(1));
     tick(&mut host);
@@ -318,7 +323,7 @@ fn a_page_past_the_bound_leaves_the_layout_too() {
         }
     };
     let policy = PagePolicy::KeepAlive(KeptPages::Last(1));
-    let mut host = NavHost::new(nav, factory, policy).unwrap();
+    let mut host = NavHost::new(nav, factory, nothing, policy).unwrap();
     for route in 1..=2 {
         nav.push(Numbered(route));
         tick(&mut host);
@@ -360,7 +365,7 @@ fn transient_teardown_releases_the_pages_effects() {
             Ok(Box::new(EffectPage { node }) as Box<dyn LayoutItem>)
         }
     };
-    let mut host = NavHost::new(nav, factory, PagePolicy::Transient).unwrap();
+    let mut host = NavHost::new(nav, factory, nothing, PagePolicy::Transient).unwrap();
 
     nav.push(Numbered(1));
     tick(&mut host);
@@ -432,15 +437,15 @@ fn replacing_a_page_keeps_its_effects(nesting: Nesting) {
     let mut host = match nesting {
         Nesting::UnderAnOwner => {
             let held = owner_scope();
-            let host = NavHost::new(nav, factory, PagePolicy::Transient).unwrap();
+            let host = NavHost::new(nav, factory, nothing, PagePolicy::Transient).unwrap();
             drop(held);
             host
         }
-        Nesting::UnderNone => NavHost::new(nav, factory, PagePolicy::Transient).unwrap(),
+        Nesting::UnderNone => NavHost::new(nav, factory, nothing, PagePolicy::Transient).unwrap(),
     };
 
     // Reconciled from inside the page being left, which is the situation this is about: a tick from a neutral owner does not reproduce it, since the incoming page is only parented to the outgoing one while it runs.
-    let leaving = host.built()[0].owner;
+    let leaving = host.built()[0].built.owner;
     nav.replace(Numbered(2));
     with_owner(Some(leaving), || tick(&mut host));
 
@@ -521,11 +526,11 @@ fn a_page_that_replaces_the_one_reconciling_it_still_plays_its_entrance() {
         let (node, _rect) = new_leaf(LayoutStyle::new())?;
         Ok(Box::new(TestPage { node }) as Box<dyn LayoutItem>)
     };
-    let mut host = NavHost::new(nav, factory, PagePolicy::Transient)
+    let mut host = NavHost::new(nav, factory, nothing, PagePolicy::Transient)
         .unwrap()
         .with_transition(NavTransition::Fade);
 
-    let leaving = host.built()[0].owner;
+    let leaving = host.built()[0].built.owner;
     nav.replace(Numbered(1));
     with_owner(Some(leaving), || tick(&mut host));
 
@@ -588,7 +593,13 @@ fn broken_build() -> BrokenBuild {
 fn a_page_that_fails_to_build_is_reported_as_not_moved_and_the_previous_page_stays() {
     let broken = broken_build();
     let nav = Navigator::new(Numbered(0));
-    let host = NavHost::new(nav, failing_factory(&broken), PagePolicy::default()).unwrap();
+    let host = NavHost::new(
+        nav,
+        failing_factory(&broken),
+        nothing,
+        PagePolicy::default(),
+    )
+    .unwrap();
 
     nav.push(Numbered(1));
     assert!(!host.sync(), "a failed build did not move the user");
@@ -599,7 +610,13 @@ fn a_page_that_fails_to_build_is_reported_as_not_moved_and_the_previous_page_sta
 fn a_page_that_fails_to_build_is_not_rebuilt_on_every_event() {
     let broken = broken_build();
     let nav = Navigator::new(Numbered(0));
-    let mut host = NavHost::new(nav, failing_factory(&broken), PagePolicy::default()).unwrap();
+    let mut host = NavHost::new(
+        nav,
+        failing_factory(&broken),
+        nothing,
+        PagePolicy::default(),
+    )
+    .unwrap();
 
     nav.push(Numbered(1));
     for _ in 0..3 {
@@ -622,7 +639,13 @@ fn a_page_that_fails_to_build_is_not_rebuilt_on_every_event() {
 fn a_page_that_fails_to_build_leaves_no_effect_running() {
     let broken = broken_build();
     let nav = Navigator::new(Numbered(0));
-    let mut host = NavHost::new(nav, failing_factory(&broken), PagePolicy::default()).unwrap();
+    let mut host = NavHost::new(
+        nav,
+        failing_factory(&broken),
+        nothing,
+        PagePolicy::default(),
+    )
+    .unwrap();
 
     nav.push(Numbered(1));
     tick(&mut host);
@@ -637,6 +660,14 @@ fn a_host_whose_first_page_fails_to_build_frees_its_container() {
     let before = telar::testing::live_node_count();
     let nav = Navigator::new(Numbered(1));
 
-    assert!(NavHost::new(nav, failing_factory(&broken), PagePolicy::default()).is_err());
+    assert!(
+        NavHost::new(
+            nav,
+            failing_factory(&broken),
+            nothing,
+            PagePolicy::default()
+        )
+        .is_err()
+    );
     assert_eq!(telar::testing::live_node_count(), before);
 }

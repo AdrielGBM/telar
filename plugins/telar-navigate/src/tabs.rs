@@ -22,6 +22,9 @@ type TabPageFactory<T, R> = dyn Fn(&T, PageEntry<R>) -> Result<Box<dyn LayoutIte
 /// Builds what a tab shows around its pages, handed the tab and the pages to place.
 type TabFrame<T> = dyn Fn(&T, Children) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
+/// Builds what a tab shows while its page waits on the guard.
+type TabWaiting<T> = dyn Fn(&T) -> Result<Box<dyn LayoutItem>, LayoutError>;
+
 /// What a [`tab_host`] is handed.
 #[derive(Props)]
 pub struct TabHostProps<T: Clone + Debug + Eq + 'static, R: PageIdentity> {
@@ -30,6 +33,9 @@ pub struct TabHostProps<T: Clone + Debug + Eq + 'static, R: PageIdentity> {
     /// What a page holds, built from its tab and its [`PageEntry`] on its first visit, and again only as [`policy`](Self::policy) says: a route that changes its parameters alone stays on the page it is. Every page fills its tab.
     #[props(default)]
     pub page: Template<(T, PageEntry<R>)>,
+    /// What stands in the place of a tab's page while the guard of its stack answers [`Passage::Wait`](crate::Passage::Wait) for it, handed the tab. Built each time a page waits, and nothing by default.
+    #[props(default)]
+    pub waiting: Template<T>,
     /// What a tab shows around its pages, built once on the tab's first visit with the tab and its pages, which it places with `children pages`: UI of the app's own that lives as long as the tab, such as an explorer beside its stack, kept as the reader navigates inside the tab and while another tab is on screen. Placed again, as a frame that rearranges itself across a breakpoint places them, the pages move to the newest placement still standing, every page, scroll and field as it was. Not handed (the default), every tab shows its pages alone.
     #[props(default)]
     pub frame: Template<(T, Children)>,
@@ -56,6 +62,7 @@ pub fn tab_host<T: Clone + Debug + Eq + 'static, R: PageIdentity>(
     let TabHostProps {
         stacks,
         page,
+        waiting,
         frame,
         transition,
         tab_transition,
@@ -70,6 +77,7 @@ pub fn tab_host<T: Clone + Debug + Eq + 'static, R: PageIdentity>(
         stacks,
         move |tab: &T, entry| filled(page.build((tab.clone(), entry))?),
         TabSettings {
+            waiting: Rc::new(move |tab: &T| filled(waiting.build(tab.clone())?)),
             frame,
             transition,
             policy,
@@ -82,6 +90,7 @@ pub fn tab_host<T: Clone + Debug + Eq + 'static, R: PageIdentity>(
 
 /// What every tab of a [`TabHost`] is built with, fixed when the host is.
 pub(crate) struct TabSettings<T> {
+    pub(crate) waiting: Rc<TabWaiting<T>>,
     pub(crate) frame: Option<Rc<TabFrame<T>>>,
     pub(crate) transition: NavTransition,
     pub(crate) policy: PagePolicy,
@@ -90,6 +99,7 @@ pub(crate) struct TabSettings<T> {
 impl<T> Default for TabSettings<T> {
     fn default() -> Self {
         Self {
+            waiting: Rc::new(|_| filled(Vec::new())),
             frame: None,
             transition: NavTransition::None,
             policy: PagePolicy::default(),
@@ -453,10 +463,12 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity> TabHost<T, R> {
         nav: Navigator<R>,
     ) -> Result<(Rc<RefCell<NavHost<R>>>, Root), LayoutError> {
         let factory = self.factory.clone();
-        let owner = tab.clone();
+        let waiting = self.settings.waiting.clone();
+        let (owner, waiting_tab) = (tab.clone(), tab.clone());
         let host = NavHost::new(
             nav,
             move |entry| factory(&owner, entry),
+            move || waiting(&waiting_tab),
             self.settings.policy,
         )?
         .with_transition(self.settings.transition);

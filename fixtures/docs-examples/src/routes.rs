@@ -1,4 +1,4 @@
-use telar::{Route, RouteParams};
+use telar::{Location, Route, RouteParams};
 use telar_navigate::PageIdentity;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Route)]
@@ -29,6 +29,43 @@ impl Default for Filters {
             page: 1,
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Route)]
+pub enum Account {
+    #[route("/")]
+    Home,
+    #[route("/orders")]
+    Orders,
+    #[route("/sign-in")]
+    SignIn(#[params] Next),
+}
+
+impl Account {
+    pub fn is_private(&self) -> bool {
+        matches!(self, Account::Orders)
+    }
+}
+
+/// Where signing in goes back to.
+#[derive(Debug, Clone, PartialEq, RouteParams)]
+pub struct Next {
+    pub to: Location,
+}
+
+impl Default for Next {
+    fn default() -> Self {
+        Self {
+            to: Location::root(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Session {
+    Restoring,
+    Out,
+    In,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

@@ -133,6 +133,67 @@ is never released, however deep.
 - `KeptPages::All` keeps every one, right for a small fixed set of destinations and wrong where an address names an
   id, since a page for each id visited would never be freed.
 
+## Guards
+
+A guard says which pages open. It is asked about a route before its page is built, and answers with a `Passage`:
+
+```rsx
+[logic]
+use crate::{Account, Next, Session};
+
+pub struct Props {
+    pub session: RwSignal<Session>,
+}
+
+let session = props.session;
+let nav = Navigator::new(Account::Home)
+    .guarded(move |route| match session.get() {
+        Session::Restoring if route.is_private() => Passage::Wait,
+        Session::Out if route.is_private() => {
+            Passage::Redirect(Account::SignIn(Next { to: route.to_location() }))
+        }
+        _ => Passage::Open,
+    })
+    .follow_location();
+
+[view]
+nav_host navigator:nav
+    text slot:"waiting" "One moment"
+    col slot:"page" with:page
+        match page.route()
+            Account::Home
+                text "Home"
+            Account::Orders
+                text "Your orders"
+            Account::SignIn(_)
+                text "Sign in"
+```
+
+| Passage | What happens |
+| --- | --- |
+| `Open` | The page is built and shown. |
+| `Redirect(route)` | `route` stands in the page's place, on the stack and in the address, and is asked about in turn. |
+| `Wait` | The entry and its address stay, and the host shows its `waiting` slot, empty by default. The page is built once the guard answers `Open`. |
+
+- **However the page is reached.** Every entry of the stack is asked about at every move: a push, going back, the
+  address the app was launched at, a link that arrives while it runs. A refused page's template never runs.
+- **When the answer changes.** The guard is asked again as what it reads changes, so signing out moves everyone off
+  the private pages, those beneath the page on screen included. It reads signals, as an effect does. Read the signal
+  that was written rather than a `memo` made from it: a memo is brought up to date after the handler ends, and a
+  handler that signs in and then pushes a page is asked about that page at once.
+- **A page that is refused is released**, whatever the `policy`, so the next person to sign in does not find what the
+  last one left in it. It may still run its effects once with the session gone, so a page reads its session as
+  something that may not be there.
+- **Entries sent to the same place** next to each other become one, so back does not stop at it twice.
+- **Going back to what was asked for.** The route a redirect goes to can carry the address, as `Next` does. A guard
+  that answers `Redirect` for the sign-in page as well while someone is signed in, with the page at that address,
+  goes on to it by itself.
+- **A chain of more than eight redirects** is taken for one that never ends: it is logged with its routes and the
+  stack stays as it was.
+- **With tabs**, each tab's navigator has its own guard, and the `waiting` slot of `tab_host` is handed the tab.
+
+A guard decides what is shown, and protects no data: what a page would show has to be refused by whoever serves it.
+
 ## Tabs
 
 <!-- rsx

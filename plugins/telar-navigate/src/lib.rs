@@ -6,6 +6,8 @@
 //!
 //! A route type is a `Clone` enum, and what it needs besides says which of its values are one page ([`PageIdentity`]). One with no address outside the process writes `impl PageIdentity for Screen {}`, and each of its values is a page. Deriving [`Route`] instead, with each page's address, makes its pages the paths of its locations, whatever their parameters, read and changed through [`PageEntry::params`], and writes [`to_location`](Route::to_location) / [`from_location`](Route::from_location) against the platform-neutral [`Location`] (path segments, an optional in-page-anchor fragment, query-style params — not a URL), which unlocks [`Navigator::location`] and [`Navigator::locations`] for whichever target adapter serializes those further (web history, a desktop deep link, an Android intent, a TUI argument).
 //!
+//! [`Navigator::guarded`] asks an application which pages open before any of them is built, answered with a [`Passage`].
+//!
 //! [`TabStacks`] and [`tab_host`] are the same pair one level up: one stack *per tab* rather than one shared stack, which is the model native tab bars use, and what lets a tab you leave stay several screens deep until you come back to it.
 //!
 //! An application depends on it beside `telar`:
@@ -28,6 +30,7 @@
 #![warn(rustdoc::broken_intra_doc_links)]
 #![warn(missing_docs)]
 
+mod guard;
 mod host;
 mod navigator;
 mod page;
@@ -35,6 +38,7 @@ mod params;
 mod tabs;
 mod transition;
 
+pub use guard::Passage;
 pub use host::{NavHostProps, nav_host};
 pub use navigator::Navigator;
 pub use page::{KeptPages, PageEntry, PageIdentity, PagePolicy};

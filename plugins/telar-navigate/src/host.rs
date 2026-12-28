@@ -4,12 +4,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use telar::{
-    Component, Container, Event, EventResult, Handler, LayoutError, LayoutItem, LayoutStyle,
-    NodeId, OwnerId, Props, RenderNode, SizeDimension, Template, box_item, dispose_owner,
-    mark_dirty, new_container, owner_scope, remove_node, set_children, set_display,
-    use_absolute_rect, with_owner,
+    Children, Component, Container, Event, EventResult, Handler, LayoutError, LayoutItem,
+    LayoutStyle, NodeId, OwnerId, Props, RenderNode, SizeDimension, Template, box_item,
+    dispose_owner, effect, mark_dirty, new_container, owner_scope, remove_node, set_children,
+    set_display, use_absolute_rect, with_owner,
 };
 
+use crate::guard::Standing;
 use crate::navigator::Navigator;
 use crate::page::{KeptPages, PageEntry, PageIdentity, PageKey, PagePolicy};
 use crate::transition::{Entrance, NavTransition};
@@ -17,13 +18,51 @@ use crate::transition::{Entrance, NavTransition};
 /// Builds a page on its first visit, or a [`LayoutError`] if the page's widgets fail to construct.
 type PageFactory<R> = dyn Fn(PageEntry<R>) -> Result<Box<dyn LayoutItem>, LayoutError>;
 
+/// Builds what the host shows while its page waits on the guard.
+pub(crate) type WaitingFactory = dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>;
+
+/// What a host built and shows: a page, or what stands in for one.
+struct Built {
+    /// Its own cell, so it is dispatched to while the host's own state is not borrowed — see [`Seen`].
+    item: Rc<RefCell<Box<dyn LayoutItem>>>,
+    node: NodeId,
+    /// Everything its build created. What is released frees its layout node, so whatever it registered against that node has to go first — and its effects have to stop before they fire at a node that is gone.
+    owner: OwnerId,
+}
+
+impl Built {
+    /// Built under `parent`, the host's own owner, and outside every borrow of the host: building runs the caller's code, and whatever it reads, writes or navigates must find the host as it always is.
+    fn under(
+        parent: Option<OwnerId>,
+        build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
+    ) -> Result<Self, LayoutError> {
+        let (owner, item) = with_owner(parent, || {
+            let scope = owner_scope();
+            (scope.id(), build())
+        });
+        match item {
+            Ok(item) => Ok(Self {
+                node: item.layout_node(),
+                item: Rc::new(RefCell::new(item)),
+                owner,
+            }),
+            Err(error) => {
+                dispose_owner(owner);
+                Err(error)
+            }
+        }
+    }
+
+    /// Frees it, once its node is out of the tree. Called with nothing borrowed: what goes with it is every widget it built, and a destructor is code like any other.
+    fn release(self) {
+        dispose_owner(self.owner);
+        remove_node(self.node);
+    }
+}
+
 struct BuiltPage<R> {
     key: PageKey<R>,
-    /// Its own cell, so a page is dispatched to while the host's own state is not borrowed — see [`Seen`].
-    page: Rc<RefCell<Box<dyn LayoutItem>>>,
-    node: NodeId,
-    /// Everything the page's build created. A pruned page frees its layout node, so whatever it registered against that node has to go first — and its effects have to stop before they fire at a node that is gone.
-    owner: OwnerId,
+    built: Built,
 }
 
 /// Everything a reconcile moves, behind one cell.
@@ -40,6 +79,12 @@ struct Seen<R> {
     stack: Vec<R>,
     /// Key of the displayed page, which is not the top's when that one could not be built.
     current_key: PageKey<R>,
+    /// What is shown in place of the current page while the guard has not answered for it.
+    waiting: Option<Built>,
+    /// Whether what is on screen was last settled for a page that waits.
+    waits: bool,
+    /// The guard released a page, or had not settled the stack yet, so the next reconcile has something to do though the stack is the same.
+    is_unsettled: bool,
 }
 
 impl<R: PageIdentity> Seen<R> {
@@ -49,6 +94,14 @@ impl<R: PageIdentity> Seen<R> {
             self.pages[at..].rotate_left(1);
         }
         self.current_key = key;
+    }
+
+    /// The nodes of everything built, in the order the container holds them.
+    fn nodes(&self) -> Vec<NodeId> {
+        let pages = self.pages.iter().map(|page| page.built.node);
+        pages
+            .chain(self.waiting.iter().map(|waiting| waiting.node))
+            .collect()
     }
 
     /// Takes out the pages `policy` keeps no longer: those off the stack, but for the ones it keeps of them, shown last.
@@ -79,6 +132,9 @@ pub struct NavHostProps<R: PageIdentity> {
     /// What a page holds, built from its [`PageEntry`] on its first visit, and again only as [`policy`](Self::policy) says: a route that changes its parameters alone stays on the page it is. Every page fills the host.
     #[props(default)]
     pub page: Template<PageEntry<R>>,
+    /// What stands in the place of a page while the guard of [`navigator`](Self::navigator) answers [`Passage::Wait`](crate::Passage::Wait) for it, as while a session is being restored. Built each time a page waits, and nothing by default.
+    #[props(default)]
+    pub waiting: Children,
     /// How the incoming page arrives when the page on top of the stack changes. [`NavTransition::None`] by default.
     #[props(default)]
     pub transition: NavTransition,
@@ -99,13 +155,19 @@ pub fn nav_host<R: PageIdentity>(
     let NavHostProps {
         navigator,
         page,
+        waiting,
         transition,
         policy,
         on_navigate,
     } = props;
-    let host = NavHost::new(navigator, move |entry| filled(page.build(entry)?), policy)?
-        .with_transition(transition)
-        .on_navigate(on_navigate);
+    let host = NavHost::new(
+        navigator,
+        move |entry| filled(page.build(entry)?),
+        move || filled(waiting.build()?),
+        policy,
+    )?
+    .with_transition(transition)
+    .on_navigate(on_navigate);
     Ok(box_item(host))
 }
 
@@ -129,8 +191,9 @@ pub(crate) fn filling() -> LayoutStyle {
 pub(crate) struct NavHost<R: PageIdentity> {
     nav: Navigator<R>,
     factory: Box<PageFactory<R>>,
+    waiting: Box<WaitingFactory>,
     content_area: NodeId,
-    seen: RefCell<Seen<R>>,
+    seen: Rc<RefCell<Seen<R>>>,
     entrance: Entrance,
     policy: PagePolicy,
     on_navigate: Option<Handler>,
@@ -149,20 +212,26 @@ impl<R: PageIdentity> NavHost<R> {
     pub(crate) fn new(
         nav: Navigator<R>,
         factory: impl Fn(PageEntry<R>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        waiting: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
         policy: PagePolicy,
     ) -> Result<Self, LayoutError> {
         let content_area = new_container(filling(), &[])?;
         let stack = nav.peek_stack(<[R]>::to_vec);
         let key = PageKey::of_top(&stack, policy);
+        let standing = telar::untrack(|| nav.standing(key.route()));
         let host = Self {
             nav,
             factory: Box::new(factory),
+            waiting: Box::new(waiting),
             content_area,
-            seen: RefCell::new(Seen {
+            seen: Rc::new(RefCell::new(Seen {
                 pages: Vec::new(),
                 stack,
                 current_key: key.clone(),
-            }),
+                waiting: None,
+                waits: standing == Standing::Waiting,
+                is_unsettled: standing == Standing::Refused,
+            })),
             entrance: Entrance::new(NavTransition::None, None),
             policy,
             on_navigate: None,
@@ -174,7 +243,12 @@ impl<R: PageIdentity> NavHost<R> {
                 id
             }),
         };
-        if let Err(error) = host.ensure_built(key) {
+        let built = match standing {
+            Standing::Open => host.ensure_built(key),
+            Standing::Waiting => host.ensure_waiting(),
+            Standing::Refused => Ok(false),
+        };
+        if let Err(error) = built {
             remove_node(host.content_area);
             return Err(error);
         }
@@ -200,68 +274,110 @@ impl<R: PageIdentity> NavHost<R> {
     fn page_at(&self, key: &PageKey<R>) -> Option<Rc<RefCell<Box<dyn LayoutItem>>>> {
         let seen = self.seen.borrow();
         let found = seen.pages.iter().find(|p| p.key.is_same(key))?;
-        Some(found.page.clone())
+        Some(found.built.item.clone())
     }
 
-    /// Builds and caches the page for `key` if it isn't already, appending its node to the container.
-    fn ensure_built(&self, key: PageKey<R>) -> Result<(), LayoutError> {
+    /// Builds and caches the page for `key` if it isn't already, appending its node to the container, and reports whether it had to.
+    fn ensure_built(&self, key: PageKey<R>) -> Result<bool, LayoutError> {
         if self.page_at(&key).is_some() {
-            return Ok(());
+            return Ok(false);
         }
-        // Built under the host's own owner, and outside every borrow of `seen`: building a page runs the caller's code, and whatever it reads, writes or navigates must find this host as it always is.
-        let (owner, page) = with_owner(self.owner, || {
-            let scope = owner_scope();
-            let owner = scope.id();
-            let page = (self.factory)(PageEntry::new(self.nav, key.clone()));
-            drop(scope);
-            (owner, page)
+        let built = Built::under(self.owner, || {
+            (self.factory)(PageEntry::new(self.nav, key.clone()))
+        })?;
+        let owner = built.owner;
+        let route = key.route().clone();
+        self.seen.borrow_mut().pages.push(BuiltPage { key, built });
+        self.place_built()?;
+        self.release_once_refused(owner, route);
+        Ok(true)
+    }
+
+    /// Builds what stands in for a page that waits if it isn't already, and reports whether it had to.
+    fn ensure_waiting(&self) -> Result<bool, LayoutError> {
+        if self.seen.borrow().waiting.is_some() {
+            return Ok(false);
+        }
+        let built = Built::under(self.owner, || (self.waiting)())?;
+        self.seen.borrow_mut().waiting = Some(built);
+        self.place_built()?;
+        Ok(true)
+    }
+
+    fn place_built(&self) -> Result<(), LayoutError> {
+        let nodes = self.seen.borrow().nodes();
+        set_children(self.content_area, &nodes)
+    }
+
+    /// Releases the page `owner` holds as soon as the guard stops allowing `route`, on screen, beneath another or kept off the stack.
+    fn release_once_refused(&self, owner: OwnerId, route: R) {
+        let (nav, content_area, seen) = (self.nav, self.content_area, self.seen.clone());
+        with_owner(Some(owner), || {
+            effect(move || {
+                if nav.standing(&route) == Standing::Open {
+                    return;
+                }
+                let refused = {
+                    let mut seen = seen.borrow_mut();
+                    let at = seen.pages.iter().position(|page| page.built.owner == owner);
+                    let Some(at) = at else {
+                        return;
+                    };
+                    seen.is_unsettled = true;
+                    seen.pages.remove(at)
+                };
+                let nodes = seen.borrow().nodes();
+                set_children(content_area, &nodes).ok();
+                refused.built.release();
+            });
         });
-        let page = match page {
-            Ok(page) => page,
-            Err(error) => {
-                dispose_owner(owner);
-                return Err(error);
-            }
-        };
-        let node = page.layout_node();
-        let mut seen = self.seen.borrow_mut();
-        seen.pages.push(BuiltPage {
-            key,
-            page: Rc::new(RefCell::new(page)),
-            node,
-            owner,
-        });
-        let nodes: Vec<NodeId> = seen.pages.iter().map(|p| p.node).collect();
-        drop(seen);
-        set_children(self.content_area, &nodes)?;
-        Ok(())
     }
 
     fn refresh_display(&self) {
         let seen = self.seen.borrow();
-        for p in &seen.pages {
-            set_display(p.node, p.key.is_same(&seen.current_key));
+        for page in &seen.pages {
+            let is_shown = seen.waiting.is_none() && page.key.is_same(&seen.current_key);
+            set_display(page.built.node, is_shown);
         }
     }
 
-    /// Makes the page on top of `stack`, filed under `key`, the displayed one: build it if needed, toggle visibility, mark the container dirty (the runner's `relayout_if_dirty` re-lays the host-owned root — never `compute_layout` here), start the entrance animation, and say the page changed.
+    /// Makes the page on top of `stack`, filed under `key`, the displayed one, or what stands in for it while it `waits`: build it if needed, toggle visibility, mark the container dirty (the runner's `relayout_if_dirty` re-lays the host-owned root — never `compute_layout` here), and, when the page is another one, start the entrance animation and say so.
     ///
-    /// Reports whether the page was built and shown. A build error is logged and leaves the previous page on screen until the stack moves again.
-    fn apply(&self, key: PageKey<R>, stack: Vec<R>) -> bool {
-        if let Err(error) = self.ensure_built(key.clone()) {
-            tracing::error!(route = ?key.route(), "the page could not be built, so the previous page stays: {error}");
-            self.seen.borrow_mut().stack = stack;
-            return false;
-        }
-        let forward = {
+    /// Reports whether another page was built and shown. A build error is logged and leaves the previous page on screen until the stack moves again.
+    fn apply(&self, key: PageKey<R>, stack: Vec<R>, waits: bool) -> bool {
+        let built = match waits {
+            true => self.ensure_waiting(),
+            false => self.ensure_built(key.clone()),
+        };
+        let is_new = match built {
+            Ok(is_new) => is_new,
+            Err(error) => {
+                tracing::error!(route = ?key.route(), "the page could not be built, so the previous page stays: {error}");
+                self.seen.borrow_mut().stack = stack;
+                return false;
+            }
+        };
+        let (forward, is_another, waited) = {
             let mut seen = self.seen.borrow_mut();
             let forward = stack.len() >= seen.stack.len();
+            let is_another = !key.is_same(&seen.current_key);
             seen.stack = stack;
             seen.show(key);
-            forward
+            let waited = if waits { None } else { seen.waiting.take() };
+            (forward, is_another, waited)
         };
-        self.refresh_display();
-        mark_dirty(self.content_area).ok();
+        if is_another || is_new || waited.is_some() {
+            if let Some(waited) = waited {
+                self.place_built().ok();
+                waited.release();
+            }
+            self.refresh_display();
+            mark_dirty(self.content_area).ok();
+        }
+        if !is_another {
+            self.prune();
+            return false;
+        }
 
         self.entrance.play(forward);
 
@@ -281,39 +397,45 @@ impl<R: PageIdentity> NavHost<R> {
         if released.is_empty() {
             return;
         }
-        let nodes: Vec<NodeId> = seen.pages.iter().map(|p| p.node).collect();
         drop(seen);
-        set_children(self.content_area, &nodes).ok();
-        // Dropped with nothing borrowed: what goes with a page is every widget it built, and a destructor is code like any other.
+        self.place_built().ok();
         for page in released {
-            dispose_owner(page.owner);
-            remove_node(page.node);
+            page.built.release();
         }
     }
 
-    /// Reconciles the displayed page against the navigator's stack, building and animating in the new page when the top shows another one. A move inside the page on screen settles nothing on it.
+    /// Reconciles the displayed page against the navigator's stack, building and animating in the new page when the top shows another one, and what stands in for it while the guard has not answered. A move inside the page on screen settles nothing on it.
     ///
     /// Both halves of [`Component`] call this — [`on_event`](Component::on_event) for a press dispatched through the tree, [`view`](Component::view) for every other way the navigator can move, an overlay's own handler among them (see `Seen`).
     ///
     /// Reports whether it actually navigated. Takes `&self` so a view can settle before it renders, this host's own and a [`TabHost`](crate::tabs::TabHost)'s around it.
     pub(crate) fn sync(&self) -> bool {
-        let moved = self
-            .nav
-            .with_stack(|stack| (stack != self.seen.borrow().stack).then(|| stack.to_vec()));
-        let Some(stack) = moved else {
+        let standing = self.nav.standing(&self.nav.current());
+        // The stack is about to move off this page, which is then what there is to settle.
+        if standing == Standing::Refused {
+            return false;
+        }
+        let waits = standing == Standing::Waiting;
+        let unsettled = self.nav.with_stack(|stack| {
+            let mut seen = self.seen.borrow_mut();
+            let was_unsettled = std::mem::take(&mut seen.is_unsettled);
+            let waited = std::mem::replace(&mut seen.waits, waits);
+            (was_unsettled || waited != waits || stack != seen.stack).then(|| stack.to_vec())
+        });
+        let Some(stack) = unsettled else {
             return false;
         };
         let key = PageKey::of_top(&stack, self.policy);
-        if !key.is_same(&self.seen.borrow().current_key) {
-            return self.apply(key, stack);
-        }
-        self.seen.borrow_mut().stack = stack;
-        self.prune();
-        false
+        self.apply(key, stack, waits)
     }
 
     fn current_page(&self) -> Option<Rc<RefCell<Box<dyn LayoutItem>>>> {
-        let key = self.seen.borrow().current_key.clone();
+        let seen = self.seen.borrow();
+        if let Some(waiting) = &seen.waiting {
+            return Some(waiting.item.clone());
+        }
+        let key = seen.current_key.clone();
+        drop(seen);
         self.page_at(&key)
     }
 

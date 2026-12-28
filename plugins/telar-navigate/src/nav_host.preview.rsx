@@ -37,6 +37,16 @@ fn following(screen: RwSignal<Screen>) -> Navigator<Screen> {
     nav
 }
 
+/// The same stack at its message, which waits on a guard until `is_ready`.
+fn guarded(is_ready: RwSignal<bool>) -> Navigator<Screen> {
+    let nav = Navigator::new(Screen::Inbox).guarded(move |screen| match screen {
+        Screen::Message if !is_ready.get() => Passage::Wait,
+        _ => Passage::Open,
+    });
+    nav.push(Screen::Message);
+    nav
+}
+
 [previews "Navigation/Nav host" layout:fullscreen props:(NavHostProps<Screen>)]
 
 [preview "Default" signals(screen:Screen::Inbox) args(nav:following(screen)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
@@ -54,3 +64,23 @@ canvas
 canvas.settle()?;
 canvas.expect_text("Friday works for me.")?;
 canvas.expect_no_text("Three unread messages.")?;
+
+[preview "Waiting" signals(is_ready:false) args(nav:guarded(is_ready)) tags:[stateful] matrix:themes]
+nav_host navigator:nav
+    col slot:"waiting" pad:16
+        text "One moment"
+    col slot:"page" with:page gap:8 pad:16
+        text "{words(page.route()).0}" font_size:1.4em
+        text "{words(page.route()).1}"
+
+[play]
+canvas.expect_text("One moment")?;
+canvas.expect_no_text("Lunch on Friday?")?;
+canvas.ctx().signal("is_ready", false).set(true);
+canvas.settle()?;
+canvas.expect_text("Lunch on Friday?")?;
+canvas.expect_no_text("One moment")?;
+canvas.ctx().signal("is_ready", false).set(false);
+canvas.settle()?;
+canvas.expect_text("One moment")?;
+canvas.expect_no_text("Lunch on Friday?")?;
