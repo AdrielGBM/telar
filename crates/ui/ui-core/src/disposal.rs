@@ -38,7 +38,7 @@ pub(crate) fn retire(owners: impl IntoIterator<Item = OwnerId>, nodes: Vec<NodeI
     });
 }
 
-/// What a build made under an owner of its own — that owner, and the layout nodes the build created — freed together when this drops, as a retired child is. Disposing the owner frees only the reactive half: a layout node is freed by [`remove_node`] and nothing else, so a tree torn down by its owner alone leaves its nodes laid out with their rect signals freed under them, and the next pass over them panics.
+/// What a build made under an owner of its own — that owner, and the layout nodes the build created — freed together when this drops, as a retired child is. Disposing the owner frees only the reactive half: a layout node is freed by [`remove_nodes`] and nothing else, so a tree torn down by its owner alone leaves its nodes laid out with their rect signals freed under them, and the next pass over them panics.
 #[must_use = "dropping the build frees what it made"]
 pub struct OwnedBuild {
     owner: OwnerId,
