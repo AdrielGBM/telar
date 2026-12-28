@@ -35,8 +35,8 @@ use crate::layout_leaf::LayoutLeaf;
 use crate::press_count::PressRun;
 use crate::surface_context::HomeSurface;
 use crate::text_edit::{
-    Granularity, floor_boundary, line_at, next_boundary, next_word_end, prev_boundary,
-    prev_word_start, word_at,
+    Granularity, ceil_boundary, floor_boundary, line_at, next_boundary, next_word_end,
+    prev_boundary, prev_word_start, word_at,
 };
 use crate::text_place::{CARET_WIDTH, Frame, Hit, Placed, RowCache, masked};
 use crate::visual_lines::{Affinity, VisualLines};
@@ -677,7 +677,7 @@ impl Editor {
     fn take_selection(&self, text: &mut String) -> Option<usize> {
         let (from, to) = self.selection(text)?;
         text.replace_range(from..to, "");
-        Some(from)
+        Some(ceil_boundary(text, from))
     }
 
     /// Selects from `anchor` to `caret`, the caret on the row `affinity` says.
@@ -709,7 +709,7 @@ impl Editor {
             .nth(overrun)
             .map_or(text.len(), |(at, _)| to + at);
         text.replace_range(from..to, &fitted);
-        Some(from + fitted.len())
+        Some(ceil_boundary(text, from + fitted.len()))
     }
 
     pub(crate) fn set_characters(&self, characters: Rc<dyn Fn() -> Characters>) {
@@ -907,7 +907,7 @@ impl Editor {
                     return EventResult::Ignored;
                 }
                 text.replace_range(gone.clone(), "");
-                gone.start
+                ceil_boundary(&text, gone.start)
             }
         };
         self.shape.wrote(&text);

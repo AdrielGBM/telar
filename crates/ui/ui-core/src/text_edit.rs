@@ -18,6 +18,14 @@ pub(crate) fn floor_boundary(text: &str, at: usize) -> usize {
     }
 }
 
+/// The grapheme cluster boundary at or after byte `at`: where the caret stands after an edit that ends there, past what joined the text before it into one cluster.
+pub(crate) fn ceil_boundary(text: &str, at: usize) -> usize {
+    match floor_boundary(text, at) {
+        stand if stand >= at => stand,
+        inside => next_boundary(text, inside),
+    }
+}
+
 /// The grapheme cluster boundary strictly before byte `at`, or 0: one press of Left or Backspace, which takes a flag, an emoji joined from several, or a letter with its marks whole.
 pub(crate) fn prev_boundary(text: &str, at: usize) -> usize {
     let at = floor_boundary(text, at);

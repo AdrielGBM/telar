@@ -1564,3 +1564,13 @@ fn a_text_area_widened_by_less_than_a_pixel_draws_its_rows_at_its_new_width() {
         assert_eq!(drawn.get(), width);
     }
 }
+
+#[test]
+fn a_letter_typed_before_a_mark_it_joins_leaves_the_caret_after_both() {
+    let (mut input, value, _built) = field("\u{301}", 200.0, identity);
+    named(&mut input.editor, NamedKey::Home);
+    for letter in ['e', 'x'] {
+        deliver(&mut input.editor, &key(Key::Char(letter)));
+    }
+    assert_eq!(value.get(), "e\u{301}x");
+}
