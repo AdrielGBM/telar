@@ -1558,14 +1558,11 @@ impl ScrollViewport {
         Some(target)
     }
 
-    /// The furthest down the view can be scrolled, from the content as last laid out, or `None` before the content and the viewport have been.
+    /// The furthest down the view can be scrolled, from the content as last laid out, or `None` before the content and the viewport have been: nowhere for content that fits but for the pixel a laid-out viewport can lose to it.
     ///
     /// An offset set while the content was taller, such as one aimed at the end of a list whose unbuilt rows were guessed too tall, is past this until something clamps it.
     pub fn max_offset_y(&self) -> Option<f32> {
-        let content = self.extent.get()?.peek();
-        let viewport = self.rect.peek();
-        (content.height > 0.0 && viewport.height > 0.0)
-            .then(|| (content.height - viewport.height).max(0.0))
+        self.peek_travels().map(|(_, down)| down.end())
     }
 
     /// How far the view can be scrolled across and down, from the content and the viewport as last laid out, without subscribing; `None` before both have been.

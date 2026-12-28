@@ -229,6 +229,24 @@ fn a_scroll_sized_by_its_content_leaves_room_for_the_padding_and_scrolls_nowhere
 }
 
 #[test]
+fn content_taller_by_the_pixel_a_view_can_lose_to_it_scrolls_nowhere_and_by_two_it_does() {
+    let furthest = |over: f32| {
+        let view = LayoutStyle::new().width(VIEW.0).height(VIEW.1);
+        let held = LayoutStyle::new().flex_column();
+        let list = Scrolled::new(view, held, 1, (100.0, VIEW.1 + over));
+        list.viewport.scroll_to_end();
+        assert_eq!(
+            Some(list.viewport.peek_offset().1),
+            list.viewport.max_offset_y(),
+            "the end is where the view goes no further"
+        );
+        list.viewport.max_offset_y()
+    };
+    assert_eq!(furthest(1.0), Some(0.0));
+    assert_eq!(furthest(2.0), Some(2.0));
+}
+
+#[test]
 fn a_padding_that_changes_moves_the_content_and_how_far_it_scrolls() {
     let list = Scrolled::column(padded());
     let before = list.viewport.max_offset_y().unwrap();

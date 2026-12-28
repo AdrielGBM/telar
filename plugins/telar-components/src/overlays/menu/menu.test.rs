@@ -2212,6 +2212,100 @@ fn the_ends_of_a_long_menu_are_drawn_in_the_gradient_laid_over_its_panel() {
     }
 }
 
+/// A menu of rows named `names`, opened from the keyboard in a window `height` tall, its panel filled with a color of its own.
+fn opened_in(height: u32, names: RwSignal<Vec<u32>>) -> telar::testing::Scoped<ComponentList> {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let rows: Rows<u32> = markup(move |rows| {
+        telar::__markup::MarkupEach::each(
+            rows,
+            move || names.get(),
+            |name| *name,
+            |rows, named| {
+                let label = Reactive::of(move || format!("Row {}", named.get()));
+                MarkupCall::call(rows, ItemProps::props().label(label).build(), item)
+            },
+            0.0,
+        )
+    });
+    let mut tree = telar::testing::mount(
+        || {
+            menu(
+                MenuProps::props()
+                    .trigger(crate::test_support::menu_trigger("Rows"))
+                    .style(|paint: telar::RectStyle, _| telar::ShapeStyle::with_fill(paint, PANEL))
+                    .on_activate(|_: u32| {})
+                    .children(rows)
+                    .build(),
+            )
+            .unwrap()
+        },
+        800,
+        height,
+    );
+    settle(&tree);
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::Enter));
+    settle(&tree);
+    tree
+}
+
+const PANEL: telar::Color = telar::Color::rgb(0.2, 0.3, 0.9);
+
+/// How many strips the open menu shows, each drawn in the panel's fill over the panel.
+fn strips(tree: &ComponentList) -> usize {
+    let commands = tree.commands();
+    let filled = commands.iter().filter(|command| {
+        matches!(command, telar::DrawCommand::Rect { style, .. } if style.fill == Some(PANEL.into()))
+    });
+    filled.count() - 1
+}
+
+/// A view is laid out on whole pixels and can lose one to what it holds: a list short of its room by that much fits, with no strip saying there is more of it and nowhere to scroll, and one two pixels short does not.
+#[test]
+fn a_list_that_fits_but_for_a_rounding_pixel_says_there_is_no_more_of_it_and_does_not_scroll() {
+    let names = signal((0..8).collect::<Vec<_>>());
+    let list = || crate::test_support::drawn(telar::focus::Role::Menu)[0].height;
+    let last = || {
+        let rows = crate::test_support::drawn(telar::focus::Role::MenuItem);
+        rows.last().expect("a menu open has rows").y
+    };
+    let whole = {
+        let _tree = opened_in(1000, names);
+        list()
+    };
+    let mut seen = Vec::new();
+    for height in (whole as u32..whole as u32 + 200).rev() {
+        let mut tree = opened_in(height, names);
+        let short = whole - list();
+        if short > 3.0 {
+            break;
+        }
+        let (at, shown) = (last(), strips(&tree));
+        let menu = crate::test_support::drawn(telar::focus::Role::Menu)[0];
+        let (x, y) = telar::testing::center(menu);
+        route(&mut tree, &telar::testing::moved(x, y));
+        route(
+            &mut tree,
+            &Event::Scrolled {
+                delta: telar::ScrollDelta::Pixels { x: 0.0, y: -40.0 },
+                x,
+                y,
+                delivery: Delivery::Direct,
+            },
+        );
+        settle(&tree);
+        let moved = last() != at;
+        assert_eq!(
+            (shown > 0, moved),
+            (short > 1.0, short > 1.0),
+            "{short} short"
+        );
+        seen.push(short);
+    }
+    assert!(seen.contains(&1.0) && seen.contains(&2.0), "{seen:?}");
+}
+
 /// A menu lists its rows again each time it opens, so what it listed the last time goes.
 #[test]
 fn a_menu_opened_and_closed_a_hundred_times_keeps_nothing_of_the_rows_it_listed() {

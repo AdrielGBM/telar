@@ -54,7 +54,7 @@ element group
     element group
       element listbox
         clip 5,5 195x269
-          matrix 1,0,0,1,5,4
+          matrix 1,0,0,1,5,5
             element group
               element option
                 element group
@@ -140,14 +140,6 @@ element group
         end
       end
       element group
-        rect 5,5 195x26 fill=#ffffffff
-        element drawing
-          matrix 1,0,0,1,93,8
-            matrix 1,0,0,1,0,0
-              path M15,12 L10,7 L5,12 stroke=2 stroke-color=#171a2eb3 cap=round join=round
-            end
-          end
-        end
       end
       element group
       end
