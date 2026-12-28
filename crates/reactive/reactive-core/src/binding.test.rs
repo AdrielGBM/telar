@@ -146,12 +146,21 @@ fn a_binding_hears_only_what_is_written_through_it() {
     let heard = Rc::new(std::cell::RefCell::new(Vec::new()));
     let bound = Binding::from(width).on_set({
         let heard = Rc::clone(&heard);
-        move |width| heard.borrow_mut().push(*width)
+        move |width| heard.borrow_mut().push(width)
     });
     bound.set(12);
     width.set(14);
     bound.update(|width| *width += 1);
     assert_eq!(*heard.borrow(), vec![12, 15]);
+}
+
+#[test]
+fn what_hears_a_write_may_write_the_source() {
+    reset_runtime();
+    let width = signal(10);
+    let bound = Binding::from(width).on_set(move |written| width.set(written.min(20)));
+    bound.set(30);
+    assert_eq!(width.get(), 20);
 }
 
 fn panic_message<R>(f: impl FnOnce() -> R) -> String {

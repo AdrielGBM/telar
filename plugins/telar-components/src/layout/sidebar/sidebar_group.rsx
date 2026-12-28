@@ -53,7 +53,7 @@ let headed = !props.label_hidden;
 let icons = memo(move || context.is_some_and(|context| context.shows_icons()));
 let kept_open: Binding<bool> = props.open.unwrap_or_else(|| signal(true).into());
 let open = match props.on_change {
-    Some(on_change) => kept_open.on_set(move |open| on_change.run(*open)),
+    Some(on_change) => kept_open.on_set(move |open| on_change.run(open)),
     None => kept_open,
 };
 let opener = TriggerContext::disclosure(open, Reactive::default());

@@ -185,7 +185,7 @@ if let Some(was) = kept.as_ref().and_then(Kept::open) {
     context.standing().set_if_changed(was);
 }
 if let Some(on_change) = props.on_change {
-    context.bind(context.standing().on_set(move |open| on_change.run(*open)));
+    context.bind(context.standing().on_set(move |open| on_change.run(open)));
 }
 let open = context.standing();
 if let Some(kept) = kept {

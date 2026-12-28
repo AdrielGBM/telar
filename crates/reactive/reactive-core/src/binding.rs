@@ -129,12 +129,6 @@ impl<T: 'static> Binding<T> {
         self.update(move |slot| *slot = value);
     }
 
-    /// This binding, running `heard` with the value after each write made through it: what a control writes when the person changes its value, and not what anything else writes to the source.
-    #[cfg_attr(debug_assertions, track_caller)]
-    pub fn on_set(self, heard: impl Fn(&T) + 'static) -> Self {
-        Self::at(self.source(), Heard { of: self, heard })
-    }
-
     /// A part of the bound value, or a value worked out of it, that can be written back: `read` takes it from the value and `write` puts a new one into it. Reading it reads this binding, and writing it updates this binding in place.
     #[cfg_attr(debug_assertions, track_caller)]
     pub fn bind<U: 'static>(
@@ -158,6 +152,12 @@ impl<T: Clone + 'static> Binding<T> {
     #[track_caller]
     pub fn peek(&self) -> T {
         self.peek_with(T::clone)
+    }
+
+    /// This binding, running `heard` with the value after each write made through it: what a control writes when the person changes its value, and not what anything else writes to the source. `heard` may write the source itself, as to take back what was chosen.
+    #[cfg_attr(debug_assertions, track_caller)]
+    pub fn on_set(self, heard: impl Fn(T) + 'static) -> Self {
+        Self::at(self.source(), Heard { of: self, heard })
     }
 }
 
@@ -210,7 +210,7 @@ struct Heard<T: 'static, H> {
     heard: H,
 }
 
-impl<T, H: Fn(&T)> Place<T> for Heard<T, H> {
+impl<T: Clone, H: Fn(T)> Place<T> for Heard<T, H> {
     fn read(&self, lend: &mut dyn FnMut(&T)) {
         self.of.with(lend);
     }
@@ -221,7 +221,7 @@ impl<T, H: Fn(&T)> Place<T> for Heard<T, H> {
 
     fn change(&self, change: &mut dyn FnMut(&mut T)) {
         self.of.update(change);
-        self.of.peek_with(&self.heard);
+        (self.heard)(self.of.peek());
     }
 }
 

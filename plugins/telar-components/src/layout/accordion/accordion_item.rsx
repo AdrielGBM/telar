@@ -60,7 +60,7 @@ let heading_level = group
     .map_or(HeadingLevel::Three, |group| group.0.heading_level);
 let open = props.open.unwrap_or_else(|| signal(false).into());
 let open = match props.on_change.clone() {
-    Some(on_change) => open.on_set(move |open: &bool| on_change.run(*open)),
+    Some(on_change) => open.on_set(move |open| on_change.run(open)),
     None => open,
 };
 let header = signal(None::<FocusId>);

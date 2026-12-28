@@ -79,7 +79,7 @@ let branches = props.children.is_handed();
 let links = props.to.is_some();
 let kept_open: Binding<bool> = props.open.unwrap_or_else(|| signal(false).into());
 let open = match props.on_change {
-    Some(on_change) => kept_open.on_set(move |open| on_change.run(*open)),
+    Some(on_change) => kept_open.on_set(move |open| on_change.run(open)),
     None => kept_open,
 };
 let row: RwSignal<Option<NodeId>> = signal(None);

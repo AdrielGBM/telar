@@ -103,7 +103,7 @@ let value = {
             differs.set(*code != typed);
             *code = typed;
         })
-        .on_set(move |code: &String| {
+        .on_set(move |code| {
             if !changed.get() {
                 return;
             }

@@ -81,7 +81,7 @@ pub(crate) fn heard<T: Clone + 'static>(
     heard: Option<Handler<fn(T)>>,
 ) -> Binding<T> {
     match heard {
-        Some(heard) => bound.on_set(move |value: &T| heard.run(value.clone())),
+        Some(heard) => bound.on_set(move |value| heard.run(value)),
         None => bound,
     }
 }

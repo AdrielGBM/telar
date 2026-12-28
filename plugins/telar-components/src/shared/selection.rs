@@ -80,11 +80,11 @@ impl<K: Clone + 'static> Selection<K> {
             return bound;
         };
         match bound {
-            Self::One(one) => Self::One(
-                one.on_set(move |one: &Option<K>| on_change.run(one.iter().cloned().collect())),
-            ),
+            Self::One(one) => {
+                Self::One(one.on_set(move |one| on_change.run(one.into_iter().collect())))
+            }
             Self::Many { rows, active } => Self::Many {
-                rows: rows.on_set(move |rows: &Vec<K>| on_change.run(rows.clone())),
+                rows: rows.on_set(move |rows| on_change.run(rows)),
                 active,
             },
         }

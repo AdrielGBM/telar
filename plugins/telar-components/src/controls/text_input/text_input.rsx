@@ -391,7 +391,7 @@ let value: Binding<String> = props
     .clone()
     .unwrap_or_else(|| signal(String::new()).into());
 let value = match props.on_change.clone() {
-    Some(on_change) => value.on_set(move |text: &String| on_change.run(text.clone())),
+    Some(on_change) => value.on_set(move |text| on_change.run(text)),
     None => value,
 };
 let member = FieldMember::find();
