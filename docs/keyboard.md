@@ -475,6 +475,11 @@ block the focused control is in when nothing is selected; `Mod+C` copies it, the
 own, each as it was written, a box set among a paragraph's words copied as the words it shows (see
 [inline-boxes.md](inline-boxes.md)). A focused field answers its own copy and its own Shift with the arrows first.
 
+`use_text_selected()` reads whether any of it is selected on the surface, so there is something to copy, and is heard only as
+that starts and as it ends. A window that takes no keyboard, a panel of a desktop shell, asks for it while it reads
+true, so that `Mod+C` reaches it, and lets it go after. What is selected in a field is not counted: the field has the
+keyboard already.
+
 `selectable:false` on a box inside a block leaves its text out: a selection passes over it, no copy takes it
 and no text cursor shows over it, as the numbers beside the lines of code are. The nearest box that says either
 wins, and `selectable:(…)` follows what it reads. `copies:"…"` on a box or a picture (`.copies(|| …)` in Rust)

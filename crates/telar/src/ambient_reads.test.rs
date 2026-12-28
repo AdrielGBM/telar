@@ -95,6 +95,7 @@ fn subscribing(node: NodeId) -> Vec<(&'static str, bool)> {
             "use_text_metrics_generation",
             read(crate::use_text_metrics_generation),
         ),
+        ("use_text_selected", read(crate::use_text_selected)),
         ("use_dismiss_depth", read(crate::use_dismiss_depth)),
         ("use_primary_scroll", read(crate::use_primary_scroll)),
         ("use_theme", read(crate::use_theme::<Plain>)),

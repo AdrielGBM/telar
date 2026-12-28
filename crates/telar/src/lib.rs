@@ -443,7 +443,7 @@ pub use ui_core::{
     shortcut_keys, single_line_box, snap_landing, step_factor, style_follows, transform_pointer,
     undeclare, use_absolute_rect, use_context, use_direction, use_direction_at, use_dismiss_depth,
     use_hidden, use_inherited_text_style, use_inside, use_membership, use_pointer_hover,
-    visible_rect,
+    use_text_selected, visible_rect,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{

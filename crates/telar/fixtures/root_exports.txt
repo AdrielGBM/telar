@@ -709,6 +709,7 @@ use_system_reduced_motion
 use_system_regional_preferences
 use_text_metrics_generation
 use_text_scale
+use_text_selected
 use_theme
 use_theme_extension
 use_theme_tokens

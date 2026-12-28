@@ -19,7 +19,9 @@ use platform_core::{
     Destination, DocumentSelection, Event, Key, ModifiersState, NamedKey, PointerSource, TextPlace,
     TextWay, keyboard_convention,
 };
-use reactive_core::{OwnerId, ReadSignal, RwSignal, current_owner, memo, signal, without_state};
+use reactive_core::{
+    OwnerId, ReadSignal, RwSignal, current_owner, in_surface_world, memo, signal, without_state,
+};
 use renderer_core::{Color, HeadingLevel, Role, Selecting, Span, TextCluster, TextLine, TextStyle};
 use rustc_hash::{FxHashMap, FxHashSet};
 use services_core::{ClipboardContent, FormattedRun};
@@ -114,6 +116,7 @@ struct Selections {
     /// The windowed lists there are, by the box of each.
     lists: Marks<Rc<RowList>>,
     selected: Option<Selected>,
+    has_any: HasAny,
     banded: Vec<Rc<Paragraph>>,
     /// Keeps the bands on the paragraphs the selection covers as layout moves, brings and takes them, while one is held.
     follows: Option<RelayoutHook>,
@@ -121,6 +124,21 @@ struct Selections {
     /// A finger that may be tapping: lifted where it landed it lets the selection go, and moved away it scrolled and leaves it.
     tapping: Option<Tapping>,
     made: u64,
+}
+
+/// Whether anything is selected, which goes on being the same signal when the tree is replaced, for a reader outside it.
+#[derive(Clone, Copy)]
+struct HasAny(RwSignal<bool>);
+
+impl Default for HasAny {
+    fn default() -> Self {
+        Self(in_surface_world(|| signal(false)))
+    }
+}
+
+/// Whether text of a block marked [`selectable`](Selectable::selectable) is selected on the active surface, so there is something to copy. Reactive, and heard only as it starts and as it ends, not as the selection stretches: what a window that takes no keyboard reads to ask for it while a person may copy. A field's own selection is not counted, as the field [has the keyboard](crate::focus) while it has one.
+pub fn use_text_selected() -> bool {
+    with_selections_ref(|s| s.has_any.0).get()
 }
 
 /// Where a finger that has neither moved nor selected landed, and the block whose text it landed on.
@@ -140,12 +158,15 @@ struct Mark {
 /// Forgets every block and paragraph, for a tree being replaced wholesale.
 pub(crate) fn reset() {
     // The count goes on, so a cleanup the replaced tree runs later cannot match what the next one registers.
-    with_selections(|s| {
+    let has_any = with_selections(|s| {
         *s = Selections {
             made: s.made,
+            has_any: s.has_any,
             ..Selections::default()
-        }
+        };
+        s.has_any.0
     });
+    has_any.set_if_changed(false);
 }
 
 /// Says `said` of `node` in the registry `of` picks until the owner building it is gone.
@@ -1418,6 +1439,8 @@ fn hold(selected: Option<Selected>) {
         (Some(_), follows) => follows,
         (None, _) => None,
     };
+    let takes_any = selected.as_ref().is_some_and(Selected::takes_any);
+    let has_any = with_selections_ref(|s| s.has_any.0);
     let before = with_selections(|s| {
         s.selected = selected;
         s.follows = follows;
@@ -1425,6 +1448,7 @@ fn hold(selected: Option<Selected>) {
         std::mem::replace(&mut s.banded, now.collect())
     });
     reactive_core::batch(|| {
+        has_any.set_if_changed(takes_any);
         for paragraph in before {
             if !banded.contains(&Rc::as_ptr(&paragraph)) && paragraph.band.is_alive() {
                 paragraph.band.set_if_changed(None);

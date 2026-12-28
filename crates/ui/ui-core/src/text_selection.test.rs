@@ -321,6 +321,86 @@ fn a_press_away_from_the_block_lets_the_selection_go() {
     assert_eq!(page.copied(), None);
 }
 
+/// Every answer `use_text_selected` has given a reader standing outside the page, the first as it is made.
+fn heard_selected() -> Rc<std::cell::RefCell<Vec<bool>>> {
+    let heard = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let hears = Rc::clone(&heard);
+    reactive_core::effect(move || hears.borrow_mut().push(crate::use_text_selected()));
+    heard
+}
+
+#[test]
+fn a_reader_is_told_once_when_something_is_selected_and_once_when_it_is_let_go() {
+    fresh();
+    let (first, first_node) = paragraph("First paragraph");
+    let (second, second_node) = paragraph("Second one");
+    let root = Container::new(
+        LayoutStyle::new().flex_column().width(300.0).height(200.0),
+        vec![box_item(block(vec![first, second]))],
+    )
+    .unwrap();
+    let mut page = Page::new(root);
+    let heard = heard_selected();
+
+    page.click(start_of(first_node));
+    assert_eq!(*heard.borrow(), [false], "a click selects nothing");
+
+    page.press(start_of(first_node), PointerSource::Mouse);
+    page.move_to(end_of(first_node));
+    page.move_to(end_of(second_node));
+    page.release(end_of(second_node), PointerSource::Mouse);
+    assert_eq!(*heard.borrow(), [false, true]);
+
+    page.click((150.0, 180.0));
+    assert_eq!(*heard.borrow(), [false, true, false]);
+}
+
+#[test]
+fn a_reader_is_told_when_the_text_that_was_selected_leaves() {
+    fresh();
+    let is_shown = signal(true);
+    let node = Rc::new(Cell::new(None));
+    let built = Rc::clone(&node);
+    let list = ReactiveList::new(
+        LayoutStyle::new().flex_column(),
+        move || if is_shown.get() { vec![0] } else { Vec::new() },
+        |row: &i32| *row,
+        move |_| {
+            let (words, at) = paragraph("Some words");
+            built.set(Some(at));
+            Ok(words)
+        },
+    )
+    .unwrap();
+    let mut page = Page::new(block(vec![box_item(list)]));
+    let node = node.get().expect("the row is built");
+    let heard = heard_selected();
+    page.drag(start_of(node), end_of(node));
+
+    is_shown.set(false);
+    page.settle();
+
+    assert_eq!(*heard.borrow(), [false, true, false]);
+}
+
+#[test]
+fn a_reader_outside_the_page_goes_on_being_told_after_the_page_is_replaced() {
+    fresh();
+    let (words, node) = paragraph("Some words");
+    let mut page = Page::new(block(vec![words]));
+    let heard = heard_selected();
+    page.drag(start_of(node), end_of(node));
+    drop(page);
+
+    super::reset();
+    assert_eq!(*heard.borrow(), [false, true, false]);
+
+    let (words, node) = paragraph("Other words");
+    let mut page = Page::new(block(vec![words]));
+    page.drag(start_of(node), end_of(node));
+    assert_eq!(*heard.borrow(), [false, true, false, true]);
+}
+
 #[test]
 fn the_primary_modifier_and_a_takes_the_whole_block_with_every_run_of_its_paragraphs() {
     fresh();
