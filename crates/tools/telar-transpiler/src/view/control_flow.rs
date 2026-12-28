@@ -646,13 +646,11 @@ impl ViewGen<'_> {
     ) -> ChildEmit {
         let pad = self.indent_str();
         let iterable = block.iterable.trim();
-        let source = self.owning(
-            &[iterable],
-            &format!(
-                "move || {}",
-                loop_items(iterable, reading, self.theme_access)
-            ),
-        );
+        let items = loop_items(iterable, reading, self.theme_access);
+        let source = match lent_whole(iterable, &items) {
+            Some(handle) => format!("::std::clone::Clone::clone(&{handle})"),
+            None => self.owning(&[iterable], &format!("move || {items}")),
+        };
         let key_expr = row_key(block);
         let window = self.virtual_window(block, clause, reading, &pad);
         if self.in_markup() {
@@ -880,6 +878,13 @@ fn loop_items(iterable: &str, reading: bool, theme_access: super::ThemeAccess) -
             "::std::iter::IntoIterator::into_iter(::std::clone::Clone::clone(&({read}))).collect::<::std::vec::Vec<_>>()"
         ),
     }
+}
+
+/// The name of the handle a `virtual` loop over `iterable`, which reads as `items`, takes its rows from, when that is all it reads: the list then borrows the items the handle holds rather than copying them all.
+fn lent_whole<'a>(iterable: &'a str, items: &str) -> Option<&'a str> {
+    let handle = iterable.strip_prefix('$')?;
+    (telar_project::is_plain_identifier(handle) && items == format!("{handle}.get()"))
+        .then_some(handle)
 }
 
 /// A reactive or `virtual` loop's `key` expression, `None` for a keyless loop.

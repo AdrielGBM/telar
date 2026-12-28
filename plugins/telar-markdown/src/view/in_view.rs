@@ -60,7 +60,7 @@ pub(crate) fn blocks_in_view(props: BlocksInViewProps) -> Result<Box<dyn LayoutI
         LayoutStyle::new().flex_column(),
         rows,
         OVERSCAN,
-        move || drawn.get(),
+        drawn,
         |block: &Rc<Block>| block.id,
         move |place, block| {
             let props = OneBlockProps::props()

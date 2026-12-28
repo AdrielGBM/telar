@@ -94,5 +94,5 @@
 620..699	1678	`|_| if let Some(rows) = rows.get() { rows.go_to(&250, RowAlign::Center, 0.0); }`
 746..753	1881	`outline`
 764..842	1931	`|_| if let Some(rows) = rows.get() { rows.go_to(&399, RowAlign::Start, 0.0); }`
-1100..1104	3077	`note`
-1183..1187	3552	`note`
+1100..1104	3061	`note`
+1183..1187	3536	`note`

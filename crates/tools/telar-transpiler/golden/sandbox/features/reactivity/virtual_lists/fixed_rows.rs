@@ -43,7 +43,7 @@ pub fn fixed_rows(props: FixedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
                 LayoutStyle::new().flex_column(),
                 __node_2,
                 (32) as f32 * 2.0,
-                { let notes = notes.clone(); move || notes.get() },
+                ::std::clone::Clone::clone(&notes),
                 move |_, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                     let __row_0 = {
                         let __text_0 = {

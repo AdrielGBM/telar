@@ -53,7 +53,7 @@ pub fn revealing_rows(props: RevealingRowsProps) -> Result<Box<dyn LayoutItem>, 
                 LayoutStyle::new().flex_column(),
                 __node_4,
                 (96) as f32,
-                { let notes = notes.clone(); move || notes.get() },
+                ::std::clone::Clone::clone(&notes),
                 |note| note.id,
                 move |_, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                     let __col_1 = {

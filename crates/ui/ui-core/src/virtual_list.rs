@@ -4,7 +4,8 @@ use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use motion_core::Tween;
 use platform_core::Event;
 use reactive_core::{
-    Memo, ReadSignal, RwSignal, after_settle, batch, effect, memo, on_cleanup, signal, untrack,
+    Memo, ReadSignal, RowSource, RwSignal, after_settle, batch, effect, memo, on_cleanup, signal,
+    untrack,
 };
 use renderer_core::Role;
 use rustc_hash::FxHashMap;
@@ -151,6 +152,19 @@ impl Keys {
         self.places().get(&key).copied()
     }
 
+    /// Where the row at each place among `new` stood among these, `None` for one that was not here.
+    fn standing_before<'a>(&'a self, new: &'a Keys) -> impl Fn(usize) -> Option<usize> + 'a {
+        let (old_end, new_end) = (self.order.len(), new.order.len());
+        let (before, after) = unchanged_ends(&self.order, &new.order);
+        let only_added = before + after == old_end;
+        move |at| match at {
+            _ if at < before => Some(at),
+            _ if at >= new_end - after => Some(old_end - (new_end - at)),
+            _ if only_added => None,
+            _ => self.place(new.order[at]),
+        }
+    }
+
     fn holds(&self, key: u64) -> bool {
         self.places().contains_key(&key)
     }
@@ -185,29 +199,18 @@ struct Present {
     groups: HashSet<u64>,
 }
 
-/// The items a source last returned, with the run of a group each stands in: rows next to each other in one group make one run, held in one box.
-struct Stored<Item> {
-    items: Vec<Item>,
+/// Where the items a source lends stand: the key of each, and the run of a group it is in, rows next to each other in one group making one run, held in one box.
+#[derive(Default)]
+struct Standing {
     present: Rc<Present>,
     runs: Vec<Option<usize>>,
     groups: Vec<(u64, RowGroup)>,
 }
 
-impl<Item> Default for Stored<Item> {
-    fn default() -> Self {
-        Self {
-            items: Vec::new(),
-            present: Rc::default(),
-            runs: Vec::new(),
-            groups: Vec::new(),
-        }
-    }
-}
-
-impl<Item> Stored<Item> {
+impl Standing {
     /// `items`, following those whose keys were `old`, each with the key `key` gives it and in the group `group` says, the runs keyed by their group, its name and how many runs of that group come before, so a group a foreign row splits makes boxes of their own.
-    fn new(
-        items: Vec<Item>,
+    fn of<Item>(
+        items: &[Item],
         old: &Rc<Keys>,
         group: impl Fn(&Item) -> Option<RowGroup>,
         key: impl Fn(usize, &Item) -> u64,
@@ -218,7 +221,7 @@ impl<Item> Stored<Item> {
         let mut groups: Vec<(u64, RowGroup)> = Vec::new();
         let mut seen: HashMap<u64, usize> = HashMap::new();
         let mut previous: Option<RowGroup> = None;
-        for item in &items {
+        for item in items {
             let current = group(item);
             match &current {
                 Some(now) if previous.as_ref() == Some(now) => runs.push(Some(groups.len() - 1)),
@@ -237,13 +240,55 @@ impl<Item> Stored<Item> {
             groups: groups.iter().map(|(key, _)| *key).collect(),
         });
         Self {
-            items,
             present,
             runs,
             groups,
         }
     }
+}
 
+/// The items a source last lent, and where they stand.
+struct Stored<Item> {
+    items: Vec<Item>,
+    standing: Standing,
+}
+
+impl<Item> Default for Stored<Item> {
+    fn default() -> Self {
+        Self {
+            items: Vec::new(),
+            standing: Standing::default(),
+        }
+    }
+}
+
+impl<Item: RowItem> Stored<Item> {
+    /// Takes up what `lent` holds, which stands as `standing` says, copying only the items that differ from the ones held under their keys.
+    fn follow(&mut self, lent: &[Item], standing: Standing) {
+        let old = std::mem::replace(&mut self.standing, standing);
+        let (old, new) = (&old.present.rows, &self.standing.present.rows);
+        if Rc::ptr_eq(old, new) && self.items.len() == lent.len() {
+            for (held, item) in self.items.iter_mut().zip(lent) {
+                if held != item {
+                    *held = item.clone();
+                }
+            }
+            return;
+        }
+        let mut held: Vec<Option<Item>> = self.items.drain(..).map(Some).collect();
+        let stood = old.standing_before(new);
+        self.items = (lent.iter().enumerate())
+            .map(|(at, item)| {
+                stood(at)
+                    .and_then(|was| held[was].take())
+                    .filter(|held| held == item)
+                    .unwrap_or_else(|| item.clone())
+            })
+            .collect();
+    }
+}
+
+impl<Item> Stored<Item> {
     /// `slots` as the list holds them: the rows of one run of a group, with the spacers between them, held in that run's box, which `boxes` is told the slots of; every other slot held directly.
     fn placed(&self, slots: Vec<Slot<Item>>, boxes: &mut GroupSlots<Item>) -> Vec<Placed<Item>> {
         let mut placed = Vec::with_capacity(slots.len());
@@ -252,7 +297,7 @@ impl<Item> Stored<Item> {
         let mut close = |open: &mut Option<(usize, Vec<Slot<Item>>)>,
                          placed: &mut Vec<Placed<Item>>| {
             if let Some((run, slots)) = open.take() {
-                let (key, group) = self.groups[run].clone();
+                let (key, group) = self.standing.groups[run].clone();
                 boxes.push((key, slots));
                 placed.push(Placed::Group { key, group });
             }
@@ -264,7 +309,7 @@ impl<Item> Stored<Item> {
                     continue;
                 }
                 Slot::Gap { .. } => None,
-                Slot::Row { at, .. } => self.runs[*at],
+                Slot::Row { at, .. } => self.standing.runs[*at],
             };
             match (&mut open, run) {
                 (Some((held, slots)), Some(run)) if *held == run => {
@@ -321,7 +366,7 @@ impl VirtualList {
     where
         Key: Hash + 'static,
         Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
+        S: RowSource<Item>,
         K: Fn(&Item) -> Key + 'static,
         B: Fn(ReadSignal<usize>, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError>
             + 'static,
@@ -353,7 +398,7 @@ impl VirtualList {
     where
         Key: Hash + 'static,
         Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
+        S: RowSource<Item>,
         K: Fn(&Item) -> Key + 'static,
         G: Fn(&Item) -> Option<RowGroup> + 'static,
         B: Fn(ReadSignal<usize>, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError>
@@ -382,7 +427,7 @@ impl VirtualList {
     ) -> Result<Self, LayoutError>
     where
         Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
+        S: RowSource<Item>,
         B: Fn(ReadSignal<usize>, ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError>
             + 'static,
     {
@@ -403,7 +448,7 @@ impl VirtualList {
         container_style: LayoutStyle,
         rows: Rc<Rows>,
         overscan: f32,
-        source: impl Fn() -> Vec<Item> + 'static,
+        source: impl RowSource<Item>,
         group: impl Fn(&Item) -> Option<RowGroup> + 'static,
         key: impl Fn(usize, &Item) -> u64 + 'static,
         motion: RunMotion,
@@ -527,37 +572,30 @@ fn collapsed(folds: &Option<Rc<Folds>>, rows: &RowHeights, run: Range<usize>) ->
 }
 
 /// The items `source` returns, their keys handed to `rows` so each row stands where its key says, and each change handed to `folds` to play.
-fn adopted_items<Item: 'static>(
+fn adopted_items<Item: RowItem>(
     rows: &Rc<Rows>,
-    source: impl Fn() -> Vec<Item> + 'static,
+    source: impl RowSource<Item>,
     group: impl Fn(&Item) -> Option<RowGroup> + 'static,
     key: impl Fn(usize, &Item) -> u64 + 'static,
     folds: Option<Rc<Folds>>,
 ) -> RwSignal<Stored<Item>> {
     let rows = Rc::clone(rows);
     stored_items(source, group, key, move |old, new| {
-        if old.is_some_and(|old| Rc::ptr_eq(&old.present.rows, &new.present.rows)) {
+        if old.is_some_and(|old| Rc::ptr_eq(old, new)) {
             return;
         }
         let change = folds.as_ref().zip(old).map(|(_, old)| {
             let heights = rows.heights.borrow();
-            Change::between(&old.present.rows.order, &new.present.rows.order, |at| {
-                heights.height(at)
-            })
+            Change::between(&old.order, &new.order, |at| heights.height(at))
         });
         let shown = old.and_then(|_| rows.shown());
-        rows.adopt(Rc::clone(&new.present.rows));
+        rows.adopt(Rc::clone(new));
         if let (Some(old), Some(shown)) = (old, shown) {
-            rows.stay_on(&shown, &old.present.rows);
+            rows.stay_on(&shown, old);
         }
         if let (Some(folds), Some(change)) = (&folds, change) {
             let band = rows.band();
-            folds.apply(
-                change,
-                &new.present.rows.order,
-                &rows.heights.borrow(),
-                band,
-            );
+            folds.apply(change, &new.order, &rows.heights.borrow(), band);
         }
     })
 }
@@ -585,7 +623,7 @@ fn window_slots<Item: RowItem>(
         let focused = focused.get();
         items.with(|stored| {
             let items = &stored.items;
-            let keys = &stored.present.rows;
+            let keys = &stored.standing.present.rows;
             let held: Vec<usize> = kept
                 .into_iter()
                 .filter_map(|key| keys.place(key))
@@ -617,7 +655,7 @@ fn window_slots<Item: RowItem>(
                 },
                 |at| Slot::Row {
                     at,
-                    key: stored.present.rows.order[at],
+                    key: stored.standing.present.rows.order[at],
                     item: items[at].clone(),
                 },
             );
@@ -648,7 +686,9 @@ struct SlotBuilder<Item: 'static> {
 impl<Item: RowItem> SlotBuilder<Item> {
     /// Starts a build of the window: a row is new against the rows the list held at the build before this one.
     fn advance(&self) {
-        let now = self.items.peek_with(|stored| Rc::clone(&stored.present));
+        let now = self
+            .items
+            .peek_with(|stored| Rc::clone(&stored.standing.present));
         let previous = self.latest.replace(now);
         self.before.replace(previous);
     }
@@ -731,10 +771,10 @@ impl<Item: RowItem> Held<Item> {
         let folds = &self.builder.folds;
         self.builder.items.peek_with(|stored| match built {
             Built::Row(key) => {
-                !stored.present.rows.holds(key)
+                !stored.standing.present.rows.holds(key)
                     && folds.as_ref().is_none_or(|folds| folds.plays_exit(key))
             }
-            Built::Group(key) => !stored.present.groups.contains(&key),
+            Built::Group(key) => !stored.standing.present.groups.contains(&key),
         })
     }
 }
@@ -874,23 +914,23 @@ fn slot_key<Item>(slot: &Slot<Item>) -> u64 {
 }
 
 /// The items `source` returns, each with the key `key` gives it and in the group `group` says, taken again whenever what it reads changes, so a window moved by a scroll or a cursor is cut from them without running the source. Each time, `changed` is handed the items the list held, `None` the first time, and those it now holds, before the list sees them.
-fn stored_items<Item: 'static>(
-    source: impl Fn() -> Vec<Item> + 'static,
+fn stored_items<Item: RowItem>(
+    source: impl RowSource<Item>,
     group: impl Fn(&Item) -> Option<RowGroup> + 'static,
     key: impl Fn(usize, &Item) -> u64 + 'static,
-    changed: impl Fn(Option<&Stored<Item>>, &Stored<Item>) + 'static,
+    changed: impl Fn(Option<&Rc<Keys>>, &Rc<Keys>) + 'static,
 ) -> RwSignal<Stored<Item>> {
     let items = signal(Stored::default());
     let first = Cell::new(true);
     effect(move || {
-        let keys = items.peek_with(|old: &Stored<Item>| Rc::clone(&old.present.rows));
-        let stored = Stored::new(source(), &keys, &group, &key);
-        batch(|| {
-            untrack(|| match first.replace(false) {
-                true => changed(None, &stored),
-                false => items.peek_with(|old| changed(Some(old), &stored)),
+        source.lend(|lent| {
+            let old = items.peek_with(|held: &Stored<Item>| Rc::clone(&held.standing.present.rows));
+            let standing = Standing::of(lent, &old, &group, &key);
+            batch(|| {
+                let old = (!first.replace(false)).then_some(&old);
+                untrack(|| changed(old, &standing.present.rows));
+                items.update(|held| held.follow(lent, standing));
             });
-            items.set(stored);
         });
     });
     items

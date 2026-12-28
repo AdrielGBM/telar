@@ -22,7 +22,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [package.metadata.telar.artifact-formats]
 assets = 8
-build = 48
+build = 49
 catalog = 2
 
 [features]

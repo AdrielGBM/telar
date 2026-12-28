@@ -44,7 +44,7 @@ pub fn estimated_rows(props: EstimatedRowsProps) -> Result<Box<dyn LayoutItem>, 
             LayoutStyle::new().flex_column(),
             __node_1,
             (64) as f32 * 2.0,
-            { let notes = notes.clone(); move || notes.get() },
+            ::std::clone::Clone::clone(&notes),
             |note| note.id,
             move |_, note| -> Result<Box<dyn LayoutItem>, LayoutError> {
                 let __col_0 = {

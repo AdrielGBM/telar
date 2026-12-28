@@ -1748,3 +1748,167 @@ mod of_either_kind {
         assert_eq!(height(VirtualRows::measured), None);
     }
 }
+
+mod lent {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use layout_core::{AvailableSpace, LayoutStyle};
+    use reactive_core::{RowSource, RwSignal, memo, on_cleanup, signal};
+
+    use super::super::*;
+    use crate::container::Container;
+    use crate::context::{
+        compute_layout, relayout_if_dirty, reset_layout_runtime, set_surface_size,
+    };
+    use crate::layout_item::box_item;
+    use crate::scroll_area::LayoutScrollArea;
+
+    const COUNT: usize = 1000;
+    /// Every row the view shows, copied a few times over on its way to being built.
+    const FEW: usize = 40;
+
+    /// An item that counts the times it is cloned, along with every other of its list.
+    struct Counted {
+        id: usize,
+        title: &'static str,
+        clones: Rc<Cell<usize>>,
+    }
+
+    impl Clone for Counted {
+        fn clone(&self) -> Self {
+            self.clones.set(self.clones.get() + 1);
+            Self {
+                clones: Rc::clone(&self.clones),
+                ..*self
+            }
+        }
+    }
+
+    impl PartialEq for Counted {
+        fn eq(&self, other: &Self) -> bool {
+            (self.id, self.title) == (other.id, other.title)
+        }
+    }
+
+    struct Listed {
+        _scroll: LayoutScrollArea,
+        items: RwSignal<Vec<Counted>>,
+        clones: Rc<Cell<usize>>,
+        shown: Rc<dyn Fn() -> Vec<(usize, &'static str)>>,
+    }
+
+    impl Listed {
+        fn over<S: RowSource<Counted>>(source: impl FnOnce(RwSignal<Vec<Counted>>) -> S) -> Self {
+            reset_layout_runtime();
+            set_surface_size(geometry_core::Size::new(200.0, 200.0));
+            let clones = Rc::new(Cell::new(0));
+            let counted = |id| Counted {
+                id,
+                title: "as written",
+                clones: Rc::clone(&clones),
+            };
+            let items = signal((0..COUNT).map(counted).collect::<Vec<_>>());
+            let source = source(items);
+            let built: Rc<RefCell<Vec<ReadSignal<Counted>>>> = Rc::default();
+            let kept = Rc::clone(&built);
+            let scroll = LayoutScrollArea::new_with(
+                LayoutStyle::new().width(200.0).height(200.0),
+                |viewport| {
+                    Ok(box_item(VirtualList::new(
+                        LayoutStyle::column(),
+                        VirtualRows::fixed(viewport, 50.0),
+                        0.0,
+                        source,
+                        |item: &Counted| item.id,
+                        move |_, item| {
+                            kept.borrow_mut().push(item);
+                            let kept = Rc::clone(&kept);
+                            on_cleanup(move || kept.borrow_mut().retain(|row| *row != item));
+                            Ok(box_item(Container::new(LayoutStyle::new(), vec![])?))
+                        },
+                    )?))
+                },
+            )
+            .unwrap();
+            compute_layout(
+                scroll.layout_node(),
+                AvailableSpace::Definite(200.0),
+                AvailableSpace::Definite(200.0),
+            )
+            .unwrap();
+            relayout_if_dirty();
+            let shown = move || {
+                let built = built.borrow();
+                let said = built
+                    .iter()
+                    .map(|row| row.with(|item| (item.id, item.title)));
+                said.collect()
+            };
+            Self {
+                _scroll: scroll,
+                items,
+                clones,
+                shown: Rc::new(shown),
+            }
+        }
+
+        /// How many items are cloned by `change` and the frame that follows it.
+        fn cloned_by(&self, change: impl FnOnce(&mut Vec<Counted>)) -> usize {
+            self.clones.set(0);
+            self.items.update(change);
+            relayout_if_dirty();
+            self.clones.get()
+        }
+    }
+
+    #[test]
+    fn an_edit_copies_the_item_edited_and_not_the_list() {
+        let listed = Listed::over(|items| items);
+        let cloned = listed.cloned_by(|items| items[1].title = "edited");
+        assert!(cloned > 0 && cloned <= FEW, "{cloned} items copied");
+        assert!((listed.shown)().contains(&(1, "edited")));
+    }
+
+    #[test]
+    fn an_edit_off_screen_is_there_when_its_row_is_built() {
+        let listed = Listed::over(|items| items);
+        let cloned = listed.cloned_by(|items| items[900].title = "edited");
+        assert!(cloned > 0 && cloned <= FEW, "{cloned} items copied");
+        listed.cloned_by(|items| drop(items.drain(..900)));
+        assert!((listed.shown)().contains(&(900, "edited")));
+    }
+
+    #[test]
+    fn an_item_taken_out_or_moved_copies_none_of_the_others() {
+        let listed = Listed::over(|items| items);
+        for change in [
+            |items: &mut Vec<Counted>| drop(items.remove(500)),
+            |items: &mut Vec<Counted>| items.swap(10, 700),
+            |items: &mut Vec<Counted>| items.reverse(),
+        ] {
+            let cloned = listed.cloned_by(change);
+            assert!(cloned <= FEW, "{cloned} items copied");
+        }
+        assert!((listed.shown)().contains(&(COUNT - 1, "as written")));
+    }
+
+    fn follows_an_edit(listed: &Listed) {
+        listed.cloned_by(|items| items[1].title = "edited");
+        assert!((listed.shown)().contains(&(1, "edited")));
+    }
+
+    #[test]
+    fn a_list_follows_a_memo_that_lends_its_items() {
+        follows_an_edit(&Listed::over(|items| {
+            memo(move || items.with(|items| items[1..].to_vec()))
+        }));
+    }
+
+    #[test]
+    fn a_list_follows_a_closure_that_returns_its_items() {
+        follows_an_edit(&Listed::over(|items| {
+            move || items.with(|items| items[1..].to_vec())
+        }));
+    }
+}

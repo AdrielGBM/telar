@@ -3,7 +3,7 @@
 use std::hash::Hash;
 
 use layout_core::{LayoutError, LayoutStyle};
-use reactive_core::{ReadSignal, signal, without_state};
+use reactive_core::{ReadSignal, RowSource, signal, without_state};
 
 use crate::child_host::{
     ChildSlot, Outgoing, fragment, fragment_branches, fragment_positional, slots_as_items,
@@ -110,7 +110,7 @@ pub trait MarkupVirtual<Key> {
     fn windowed<T: RowItem>(
         &mut self,
         window: RowWindow<Key>,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> Key + 'static,
         row: impl Fn(&mut Self::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
@@ -130,7 +130,7 @@ pub trait MarkupVirtualPositional {
     fn windowed_positional<T: RowItem>(
         &mut self,
         window: RowWindow<usize>,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         row: impl Fn(&mut Self::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError>;
 }
@@ -176,7 +176,7 @@ pub fn virtual_loop<Key, S, T, W, P>(
     window: W,
     placement: P,
     sink: &mut S,
-    source: impl Fn() -> Vec<T> + 'static,
+    source: impl RowSource<T>,
     key: impl Fn(&T) -> Key + 'static,
     row: impl Fn(&mut S::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
 ) -> Result<(), LayoutError>
@@ -194,7 +194,7 @@ pub fn virtual_loop_positional<S, T, W, P>(
     window: W,
     placement: P,
     sink: &mut S,
-    source: impl Fn() -> Vec<T> + 'static,
+    source: impl RowSource<T>,
     row: impl Fn(&mut S::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
 ) -> Result<(), LayoutError>
 where
@@ -474,7 +474,7 @@ impl<Key: Hash + 'static> MarkupVirtual<Key> for ChildrenSink {
     fn windowed<T: RowItem>(
         &mut self,
         window: RowWindow<Key>,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> Key + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
@@ -500,7 +500,7 @@ impl MarkupVirtualPositional for ChildrenSink {
     fn windowed_positional<T: RowItem>(
         &mut self,
         window: RowWindow<usize>,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         let row = move |_, item: ReadSignal<T>| Self::row_item(|sink| row(sink, item));

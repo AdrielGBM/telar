@@ -120,7 +120,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                     LayoutStyle::new().flex_column(),
                     __node_8,
                     (36) as f32 * 2.0,
-                    { let pairs = pairs.clone(); move || pairs.get() },
+                    ::std::clone::Clone::clone(&pairs),
                     |(id, name)| *id,
                     move |_, __item| -> Result<Box<dyn LayoutItem>, LayoutError> {
                         let name = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (id, name) = __value; name.to_owned() }));

@@ -1,4 +1,4 @@
-//! What one change of a list costs, from the write to the frame drawn again: an item edited, a row put before the ones on screen, a scroll by one row. The source clones every item at each edit in both lists; beyond that, a built row whose item stayed the same should cost no more than comparing it, and an item off screen in a virtual list builds and wakes no row.
+//! What one change of a list costs, from the write to the frame drawn again: an item edited, a row put before the ones on screen, a scroll by one row. The list with every row built clones every item at each edit, and the virtual one only the item edited; beyond that, a built row whose item stayed the same should cost no more than comparing it, and an item off screen in a virtual list builds and wakes no row.
 //!
 //! Each size is built only when a filter lets it run, so `row_edit/every_row_built/5000` measures it from a heap no other size has left.
 
@@ -89,7 +89,7 @@ fn rows_on_screen_built(
                 LayoutStyle::column(),
                 VirtualRows::fixed(viewport, ROW),
                 4.0 * ROW,
-                move || items.get(),
+                items,
                 |row| row.id,
                 |_, held| line(held),
             )?))

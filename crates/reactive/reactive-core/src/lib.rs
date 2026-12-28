@@ -13,6 +13,7 @@ mod memo;
 mod owner_cell;
 mod pace;
 mod reactive;
+mod row_source;
 pub use reactive_local::{reentry, thread_exit, threads};
 mod binding;
 mod runtime;
@@ -41,6 +42,7 @@ pub use reactive::{IntoReactive, Reactive, ReactiveSource};
 pub use reactive_local::{
     SurfaceSlot, detached, dropless_thread_local, released_static, surface_local,
 };
+pub use row_source::RowSource;
 #[cfg(test)]
 use runtime::set_current_surface;
 pub use runtime::{
