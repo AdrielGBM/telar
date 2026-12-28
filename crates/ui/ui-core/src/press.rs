@@ -437,6 +437,47 @@ impl PressGesture {
         EventResult::Ignored
     }
 
+    /// Completes the tap `arm` just armed as the mouse button goes down, for a control that says it is pressed then and for a context menu asked for, which a release then does not complete again. The rest of the press goes to what that opened ([`pass_press_on`](ui_tree::pass_press_on)).
+    pub(crate) fn complete_at_once(
+        &mut self,
+        event: &Event,
+        on_down: bool,
+        drags: bool,
+        shown_at: impl FnOnce() -> Option<Rect>,
+    ) {
+        let Event::PointerPressed {
+            button,
+            source: source @ PointerSource::Mouse,
+            ..
+        } = event
+        else {
+            return;
+        };
+        match button {
+            PointerButton::Primary if on_down && !self.primary.is_link() => {
+                let count = self.armed_count;
+                let shown_at = shown_at();
+                self.cancel();
+                let opening = LinkOpening::pressed(crate::modifiers(), PointerButton::Primary);
+                self.primary
+                    .fire(FollowedBy::App(opening), count, PressedBy::pointer(source));
+                if let Some(shown_at) = shown_at {
+                    ui_tree::pass_press_on(shown_at);
+                }
+            }
+            PointerButton::Secondary if !drags && self.on_non_primary_press.is_none() => {
+                if let Some(on_context_menu) = self.on_context_menu.clone() {
+                    self.cancel();
+                    let (x, y) = self.press_point;
+                    on_context_menu.run(x, y);
+                    let around = 2.0 * TAP_SLOP;
+                    ui_tree::pass_press_on(Rect::new(x - TAP_SLOP, y - TAP_SLOP, around, around));
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// Complete the tap: a release by the same button that armed it, still inside `hit` (a drag past the slop already cleared the origin) and not over something drawn in front of it ([`crate::pointer::pointer_occluded`]: a sibling on top, or the part of it a viewport has scrolled out of view, where the box already showed the press canceled), and of a stroke no text inside [took](text_took_stroke), fires the matching callback: a secondary one runs `on_non_primary_press` and asks for the context menu where it was pressed.
     ///
     /// A link is activated by the primary button and by the middle one, which opens it beside. A tap on a link pressed and released on `rect` that a document delivered ([`Delivery::Document`]) is its element's, which the document reports back, so nothing of it fires here; one that began or ended in the target grown past it, which the element never sees, and every tap delivered to the app alone are activated here.

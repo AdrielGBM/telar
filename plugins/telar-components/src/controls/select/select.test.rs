@@ -1261,3 +1261,31 @@ fn an_empty_state_on_a_select_without_search_is_refused() {
         .expect("an empty state without search is refused");
     assert!(refused.contains("goes with `search`"), "{refused}");
 }
+
+#[test]
+fn a_mouse_held_down_on_a_select_chooses_the_option_it_is_let_go_over() {
+    let value = signal(Some(Size::Small));
+    let mut tree = mounted(
+        SelectProps::<Size>::props()
+            .label("Size")
+            .value(value)
+            .children(sizes())
+            .build(),
+    );
+    let (x, y) = center(telar::visible_rect(combobox().node).unwrap());
+    route(&mut tree, &press(x, y));
+    settle(&tree);
+    assert!(is_open(), "it opens as the button goes down");
+    let (x, y) = telar::focus::exposed()
+        .into_iter()
+        .rfind(|exposed| exposed.role == Role::Option)
+        .and_then(|last| telar::visible_rect(last.node))
+        .map(center)
+        .expect("the list shows its options");
+    telar::testing::advance_time(std::time::Duration::from_millis(400));
+    route(&mut tree, &telar::testing::moved(x, y));
+    route(&mut tree, &release(x, y));
+    settle(&tree);
+    assert_eq!(value.get(), Some(Size::Large));
+    assert!(!is_open());
+}

@@ -2257,3 +2257,80 @@ fn a_menu_opened_and_closed_a_hundred_times_keeps_nothing_of_the_rows_it_listed(
     });
     assert_eq!(held[0], held[99], "{held:?}");
 }
+
+/// Where the row at `index` of the open menu is drawn, `None` while no menu shows it.
+fn row_at(index: usize) -> Option<(f64, f64)> {
+    crate::test_support::drawn(telar::focus::Role::MenuItem)
+        .get(index)
+        .copied()
+        .map(telar::testing::center)
+}
+
+fn settled(tree: &mut ComponentList, events: &[Event]) {
+    for event in events {
+        route(tree, event);
+        settle(tree);
+    }
+}
+
+/// Long enough holding the button for letting it go to choose.
+const HELD: std::time::Duration = std::time::Duration::from_millis(400);
+
+#[test]
+fn a_mouse_opens_a_menu_as_its_button_goes_down_and_chooses_where_it_is_let_go() {
+    crate::test_support::fresh_layout_runtime();
+    let seen = signal(None);
+    let mut tree = ComponentList::new(reporting(rows(&["New", "Open", "Save"]), seen));
+    let _ = tree.commands();
+
+    settled(&mut tree, &[press(20.0, 18.0)]);
+    let (x, y) = row_at(1).expect("the menu is open before the button is let go");
+    telar::testing::advance_time(HELD);
+    settled(&mut tree, &[telar::testing::moved(x, y), release(x, y)]);
+    assert_eq!(seen.get(), Some("Open"));
+    assert_eq!(row_at(1), None, "choosing closed the menu");
+}
+
+#[test]
+fn a_click_opens_a_menu_and_leaves_it_open_for_another_to_choose() {
+    crate::test_support::fresh_layout_runtime();
+    let seen = signal(None);
+    let mut tree = ComponentList::new(reporting(rows(&["New", "Open", "Save"]), seen));
+    let _ = tree.commands();
+
+    settled(&mut tree, &[press(20.0, 18.0)]);
+    telar::testing::advance_time(HELD);
+    settled(&mut tree, &[release(20.0, 18.0)]);
+    let (x, y) = row_at(2).expect("let go on the trigger, however late, it stays open");
+    assert_eq!(seen.get(), None);
+
+    settled(&mut tree, &[press(x, y), release(x, y)]);
+    assert_eq!(seen.get(), Some("Save"));
+}
+
+#[test]
+fn a_button_let_go_at_once_over_a_row_chooses_nothing() {
+    crate::test_support::fresh_layout_runtime();
+    let seen = signal(None);
+    let mut tree = ComponentList::new(reporting(rows(&["New", "Open", "Save"]), seen));
+    let _ = tree.commands();
+
+    settled(&mut tree, &[press(20.0, 18.0)]);
+    let (x, y) = row_at(0).expect("the menu is open");
+    settled(&mut tree, &[release(x, y)]);
+    assert_eq!(seen.get(), None);
+    assert!(row_at(0).is_some(), "the menu stays open");
+}
+
+#[test]
+fn a_finger_opens_a_menu_once_it_is_lifted() {
+    crate::test_support::fresh_layout_runtime();
+    let mut tree = ComponentList::new(reporting(rows(&["New", "Open"]), signal(None)));
+    let _ = tree.commands();
+
+    let [down, up] = telar::testing::finger_tap(20.0, 18.0);
+    settled(&mut tree, &[down]);
+    assert_eq!(row_at(0), None);
+    settled(&mut tree, &[up]);
+    assert!(row_at(0).is_some());
+}

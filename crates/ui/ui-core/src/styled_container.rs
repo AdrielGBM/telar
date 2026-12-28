@@ -830,6 +830,16 @@ impl StyledContainer {
         if holds {
             self.press.hold(event, hit);
         }
+        if tapped {
+            let on_down = self
+                .focusable
+                .id
+                .is_some_and(focus::is_pressed_as_it_goes_down);
+            self.press
+                .complete_at_once(event, on_down, self.drag.arms(button), || {
+                    input_region::visible_rect(self.node)
+                });
+        }
         let dragged = !claimed
             && self.drag.is_set()
             && self.drag.press(event, rect, hit) == EventResult::Handled;
@@ -1920,7 +1930,7 @@ impl StyledContainer {
         self
     }
 
-    /// Fire `f(x, y)` when the pointer asks for a context menu on the box, with where it asked in the surface's coordinates, which a menu anchored at the point opens at: a tap with the secondary button, as [`on_non_primary_press`](Self::on_non_primary_press) completes one, or a [long press](Self::on_long_press) by a finger or a pen. The keyboard's request, the context-menu key or Shift+F10, is the focused control's to answer, as a key is.
+    /// Fire `f(x, y)` when the pointer asks for a context menu on the box, with where it asked in the surface's coordinates, which a menu anchored at the point opens at: the secondary button of a mouse going down, or let go in place on a box that drags with it or answers [`on_non_primary_press`](Self::on_non_primary_press), or a [long press](Self::on_long_press) by a finger or a pen. The keyboard's request, the context-menu key or Shift+F10, is the focused control's to answer, as a key is.
     ///
     /// Like `on_non_primary_press`, it takes no primary press from the box around: a box answering only this is no button, and a tap on it still reaches whatever holds it.
     pub fn on_context_menu(self, f: impl Fn(f32, f32) + 'static) -> Self {

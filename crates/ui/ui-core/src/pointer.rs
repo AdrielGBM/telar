@@ -148,6 +148,13 @@ pub fn observe_pointer(event: &Event) {
     if matches!(event, Event::PointerPressed { .. } | Event::Scrolled { .. }) {
         crate::link::reader_moved();
     }
+    match event {
+        Event::PointerPressed { .. } => crate::focus::press_began(),
+        Event::PointerReleased { .. } | Event::FocusChanged { is_focused: false } => {
+            crate::focus::press_ended();
+        }
+        _ => {}
+    }
     if let Event::PointerMoved { x, y, .. }
     | Event::PointerPressed { x, y, .. }
     | Event::PointerReleased { x, y, .. } = event

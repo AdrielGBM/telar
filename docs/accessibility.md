@@ -542,13 +542,13 @@ as it opens. A `menu` is called what the control opening it is, its button or a 
 the submenu is a `menu` of its own, called what that row is; the deepest panel open holds the keyboard and is the menu's one Tab stop, so Tab never leaves it for a panel the arrows do not walk. The arrow toward where a line reads on (rightward, leftward in a right-to-left surface, whichever side the submenu opened on for room), Enter or Space
 open a submenu with its cursor on its first row; the arrow back or Escape shut it and hand the keyboard back to
 the panel it opened from; Escape on the first panel closes the menu and gives the keyboard back to what held it
-before, the menu's button or, for a context menu, whatever had it. A context menu asked for from the keyboard —
+before, the menu's button or, for a context menu, whatever had it. A mouse opens any of them, a `select` too, as its button goes down, so one press chooses: drag to a row and let go. Let go where it was pressed, or within a third of a second, it was a click and the list stays open for another. A finger opens one as it lifts. A context menu asked for from the keyboard —
 the context-menu key or Shift+F10 while the keyboard is inside its target — opens under the focused control, or where a widget in the target says (a tree, under its cursor row), with
 its cursor on its first row. One asked for with the pointer opens where it pressed with its cursor on no row: a
-secondary click, or on a touch screen a long press, a finger or a pen held still on the target for the theme's
+secondary press, as the button goes down, or on a touch screen a long press, a finger or a pen held still on the target for the theme's
 `motion_long_press` (half a second by default) without moving past the tap slop, which a screen has no other
 way to ask with. Lifting that finger activates nothing under it, a scroll or a drag started instead never opens
-the menu, and a mouse held still is a click like any other. What the finger pressed is drawn at rest as the menu
+the menu, and the primary button of a mouse held still is a click like any other. What the finger pressed is drawn at rest as the menu
 opens, and in a browser neither its own context menu, its long-press callout nor a selection shows over the app's. A
 `select` is a `combobox` whose list is a `listbox` of `option`s, the select-only combobox of WAI-ARIA: the
 keyboard stays on the combobox, and each option is `selected` while it is the bound choice, not while the

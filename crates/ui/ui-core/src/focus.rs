@@ -288,6 +288,8 @@ struct FocusState {
     focused: RwSignal<Option<FocusId>>,
     // A signal, not a plain flag: Tab onto the widget just clicked moves this without moving `focused`, and a ring that missed it would be stale exactly when the keyboard took over.
     pointer_focus: RwSignal<bool>,
+    // What held focus as the pointer press under way began. See [`press_began`].
+    before_press: Option<Option<FocusId>>,
     // In registration order; Tab walks it in document order (see `in_document_order`).
     order: Roster<FocusId, Entry>,
     // Regions that can hide their contents without unregistering them; consulted when stepping.
@@ -355,6 +357,7 @@ impl FocusState {
             focused: signal(None),
             // True until a key is pressed: focus a layer hands in as the surface first draws, before anyone used the keyboard, shows no ring.
             pointer_focus: signal(true),
+            before_press: None,
             order: Roster::default(),
             scopes: Roster::default(),
             scopes_at: FxHashMap::default(),
@@ -2310,6 +2313,7 @@ struct Outline {
     expanded: Option<Rc<dyn Fn() -> bool>>,
     checked: Option<Rc<dyn Fn() -> Toggled>>,
     has_popup: Option<HasPopup>,
+    pressed_as_it_goes_down: bool,
     shortcut: Option<Rc<dyn Fn() -> Option<Chord>>>,
     position: Option<SetPosition>,
     sort: Option<Rc<dyn Fn() -> Option<SortDirection>>>,
@@ -2350,6 +2354,22 @@ pub fn set_has_popup(id: FocusId, popup: HasPopup) {
             entry.outline.has_popup = Some(popup);
         }
     });
+}
+
+/// Says that a mouse presses `id` as its button goes down rather than once it is let go: what a control that opens a menu does, so the same press goes on into it and letting go over a row chooses it. A finger and a key press it as they press any other.
+pub fn set_pressed_as_it_goes_down(id: FocusId) {
+    with_focus(|s| {
+        if let Some(entry) = s.entry_mut(id) {
+            entry.outline.pressed_as_it_goes_down = true;
+        }
+    });
+}
+
+pub(crate) fn is_pressed_as_it_goes_down(id: FocusId) -> bool {
+    with_focus_ref(|s| {
+        s.entry(id)
+            .is_some_and(|entry| entry.outline.pressed_as_it_goes_down)
+    })
 }
 
 /// Declares the chord that runs the command `id` runs, re-read whenever what it reads changes, so a reader is told the key even where it is not part of the control's name. `None` while no chord runs it.
@@ -3074,9 +3094,19 @@ pub fn focusable_of(id: FocusId, role: Role, declared: Option<ConsumedKeys>) -> 
     }
 }
 
+/// Notes what holds focus as a pointer press begins, so a report of the focus the surface gives the box pressed is told apart from what the press did.
+pub(crate) fn press_began() {
+    let held = focused_signal().peek();
+    with_focus(|s| s.before_press = Some(held));
+}
+
+pub(crate) fn press_ended() {
+    with_focus(|s| s.before_press = None);
+}
+
 /// Follows a focus move the surface made on its own to the box `box_id` names (see [`Event::BoxFocused`]), reporting whether Telar's focus changed.
 ///
-/// Taken as keyboard focus, so the ring shows. A box already focused is left alone: the move that reports it may be the echo of a tap that focused it first, and re-taking it would turn that tap's ring on.
+/// Taken as keyboard focus, so the ring shows. A box already focused is left alone: the move that reports it may be the echo of a tap that focused it first, and re-taking it would turn that tap's ring on. So is one reported while a press is held that moved focus itself, as one that opens a menu does: a document focuses the box pressed whatever the press did.
 pub fn follow_box(box_id: renderer_core::ElementId) -> bool {
     // A presented control never holds focus: the document focusing a tapped row must not take focus from the tree that drives it.
     let found = with_focus_ref(|s| {
@@ -3092,7 +3122,10 @@ pub fn follow_box(box_id: renderer_core::ElementId) -> bool {
     let Some(id) = found else {
         return false;
     };
-    if focused_signal().peek() == Some(id) {
+    let focused = focused_signal().peek();
+    let moved_by_the_press =
+        with_focus_ref(|s| s.before_press).is_some_and(|before| before != focused);
+    if focused == Some(id) || moved_by_the_press {
         return false;
     }
     request(id);

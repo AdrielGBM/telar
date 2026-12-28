@@ -7,11 +7,15 @@
 //! Click-through: an overlay may opt out of blocking ([`OverlaySink::blocking`] = false). Then, even for a point inside its content rect, the event is consumed only when one of its children actually handles it; otherwise it falls through to the overlays/tree behind. This is how a full-viewport toast or tooltip layer stays non-modal — clicks on its transparent area reach the page, only its visible panel captures.
 //!
 //! Capture: the overlay that handles a press captures the gesture, so the following moves/releases route to it regardless of where the pointer travels (a drag started in an overlay keeps tracking after the pointer leaves the overlay's box), until the release. A press no overlay took captures the gesture for the tree the same way, so an overlay that opens under a pointer still held down — a menu a long press opened — does not take the release from the box that was pressed.
+//!
+//! Passed on: a box that opens an overlay as the mouse goes down hands it the rest of that press ([`pass_press_on`]). The overlay then hears the moves, and letting go over it presses what is there, so one press, drag and release opens a menu and chooses from it. Let go where it opened from, or at once, the press only opened it.
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use geometry_core::Rect;
-use platform_core::Event;
+use platform_core::{Event, PointerButton, PointerSource};
+use web_time::Instant;
 
 use crate::component::EventResult;
 
@@ -53,8 +57,15 @@ struct OverlayRegistry {
     under_pointer: Vec<u64>,
     // The same for the drag from this app or another that hovers the surface.
     under_drag: Vec<u64>,
+    // When the mouse button held down now went down, and the id of the first overlay to open since.
+    pressed_at: Option<(Instant, u64)>,
+    // Where the press under way opened an overlay from, once it was passed on to it.
+    passed_from: Option<Rect>,
     next_id: u64,
 }
+
+/// How long a press passed on is held before letting it go presses what it is over: let go sooner it was a click, which only opened the overlay.
+const HELD: Duration = Duration::from_millis(300);
 
 /// Who a pointer gesture under way belongs to, from its press until its release.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -72,6 +83,8 @@ impl OverlayRegistry {
             captured: None,
             under_pointer: Vec::new(),
             under_drag: Vec::new(),
+            pressed_at: None,
+            passed_from: None,
             next_id: 0,
         }
     }
@@ -117,7 +130,28 @@ pub fn dispatch_overlays(event: &Event) -> EventResult {
     let (entries, captured) = with_overlays_ref(|r| (r.entries.clone(), r.captured));
     let mut reached = Vec::new();
     let at = (x as f32, y as f32);
+    let chosen = with_overlays(|r| match event {
+        Event::PointerPressed { source, .. } => {
+            r.passed_from = None;
+            r.pressed_at = matches!(source, PointerSource::Mouse)
+                .then(|| (reactive_core::event_time(), r.next_id));
+            None
+        }
+        Event::PointerReleased { .. } => {
+            let (since, opened) = r.pressed_at.take()?;
+            let from = r.passed_from.take()?;
+            let held = reactive_core::event_time().saturating_duration_since(since);
+            (held >= HELD && !from.contains(at.0, at.1)).then_some(opened)
+        }
+        _ => None,
+    });
+    let passed = with_overlays_ref(|r| r.passed_from.is_some());
+    let captured = captured.filter(|_| !passed);
     let result = route(&entries, captured, event, at, &mut reached);
+    if let Some(opened) = chosen {
+        let since = entries.partition_point(|(id, _)| *id < opened);
+        press_where_let_go(&entries[since..], event);
+    }
     match event {
         Event::PointerMoved { .. } => {
             leave_unreached(|r| &mut r.under_pointer, reached, &Event::CursorLeft)
@@ -130,6 +164,50 @@ pub fn dispatch_overlays(event: &Event) -> EventResult {
         _ => {}
     }
     result
+}
+
+/// Passes the mouse press under way on to the overlays, for a box that opened one as it went down: they hear where the pointer goes from now on, and letting go over one that opened since presses what is there, unless it is let go over `from`, what the overlay was opened from, or at once. Nothing while no mouse button is down, so a box says so however it was pressed.
+pub fn pass_press_on(from: Rect) {
+    with_overlays(|r| {
+        if r.pressed_at.is_some() {
+            r.passed_from = Some(from);
+        }
+    });
+}
+
+/// Presses what is at the point a press passed on is let go at, in the topmost overlay there.
+fn press_where_let_go(entries: &[(u64, Rc<dyn OverlaySink>)], released: &Event) {
+    let Event::PointerReleased {
+        x,
+        y,
+        source,
+        delivery,
+        ..
+    } = released
+    else {
+        return;
+    };
+    let at = (*x as f32, *y as f32);
+    let over = entries
+        .iter()
+        .rev()
+        .find(|(_, sink)| !sink.fixed() && sink.hits(at.0, at.1));
+    if let Some((_, sink)) = over {
+        sink.dispatch(&Event::PointerPressed {
+            x: *x,
+            y: *y,
+            button: PointerButton::Primary,
+            source: source.clone(),
+            count: None,
+        });
+        sink.dispatch(&Event::PointerReleased {
+            x: *x,
+            y: *y,
+            button: PointerButton::Primary,
+            source: source.clone(),
+            delivery: *delivery,
+        });
+    }
 }
 
 /// [`dispatch_overlays`] for an event `at` a point, noting every overlay it was dispatched to in `reached`.

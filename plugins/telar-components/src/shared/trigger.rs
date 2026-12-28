@@ -27,6 +27,8 @@ struct Opener {
     consumes: Option<Rc<dyn Fn() -> ConsumedKeys>>,
     mark: Marked,
     in_bar: bool,
+    /// Whether a mouse opens it as its button goes down, and goes on into it to choose where it is let go.
+    pressed_into: bool,
     claimed: RwSignal<Option<FocusId>>,
 }
 
@@ -60,6 +62,7 @@ impl Opener {
             consumes: None,
             mark,
             in_bar: false,
+            pressed_into: false,
             claimed: signal(None),
         }
     }
@@ -91,6 +94,7 @@ impl TriggerContext {
         Self(Rc::new(Opener {
             keys: Some(Rc::new(keys)),
             consumes: Some(Rc::new(consumes)),
+            pressed_into: true,
             ..Opener::plain(
                 open.into(),
                 Some(HasPopup::Menu),
@@ -110,6 +114,7 @@ impl TriggerContext {
             keys: Some(Rc::new(keys)),
             consumes: Some(Rc::new(consumes)),
             in_bar: true,
+            pressed_into: true,
             ..Opener::plain(
                 open.into(),
                 Some(HasPopup::Menu),
@@ -147,6 +152,7 @@ impl TriggerContext {
             consumes: Some(Rc::new(consumes)),
             mark: Marked::Chevron,
             in_bar: false,
+            pressed_into: false,
             claimed: signal(None),
         }))
     }
@@ -165,7 +171,7 @@ impl TriggerContext {
 /// What a control reads of the component whose `trigger` slot it stands in, found once with [`find`](Self::find) as it builds: every control that can open what a component shows, first-party or a plugin's own, joins it through this alone.
 ///
 /// - **Claimed.** The control whose focus id is written into the signal handed to [`claim`](Self::claim) becomes one that opens what the component shows, followed to a new id when it is built again; every control that claims it opens the same thing, as each row of a list in the slot does.
-/// - **Opens.** A press on the control opens what the component shows, a menu, a panel, a dialog or what a collapsible holds, and another shuts it ([`press`](Self::press)); [`is_open`](Self::is_open) says which way a mark it draws points.
+/// - **Opens.** A press on the control opens what the component shows, a menu, a panel, a dialog or what a collapsible holds, and another shuts it ([`press`](Self::press)); a mouse opens a menu as its button goes down, and letting go over a row chooses it; [`is_open`](Self::is_open) says which way a mark it draws points.
 /// - **Heard.** A reader hears the control as expanded while it is open and pointing at what it shows; one that opens an overlay also says what the overlay is. In a menu bar the control is heard as one of its menu items ([`role`](Self::role)) and drawn held while its menu shows ([`held`](Self::held)).
 /// - **Disabled.** The control is unavailable while the component says so, in addition to while it says so itself ([`disabled`](Self::disabled)).
 /// - **Keys.** A control that holds focus of its own hands what the component shows the keys it is sent ([`on_key`](Self::on_key)) and keeps the ones it asks for ([`consumes`](Self::consumes)), so a menu opens on the downward arrow.
@@ -192,8 +198,13 @@ impl TriggerMember {
         let Some(TriggerContext(opener)) = &self.0 else {
             return;
         };
-        let (popup, open, controls, claimed) =
-            (opener.popup, opener.open, opener.controls, opener.claimed);
+        let (popup, open, controls, claimed, pressed_into) = (
+            opener.popup,
+            opener.open,
+            opener.controls,
+            opener.claimed,
+            opener.pressed_into,
+        );
         effect(move || {
             let Some(id) = held.get() else {
                 return;
@@ -203,6 +214,9 @@ impl TriggerMember {
             }
             if let Some(popup) = popup {
                 focus::set_has_popup(id, popup);
+            }
+            if pressed_into {
+                focus::set_pressed_as_it_goes_down(id);
             }
             let expanded = open;
             focus::set_expanded(id, move || expanded.get());

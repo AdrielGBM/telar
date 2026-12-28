@@ -482,3 +482,31 @@ fn in_a_right_to_left_region_a_long_press_opens_the_menu_at_the_finger_toward_th
         "its list starts at the finger and runs left: {menu:?} from {x}, {y}"
     );
 }
+
+#[test]
+fn a_mouse_opens_a_context_menu_as_its_secondary_button_goes_down() {
+    let mut mounted = Mounted::new(WIDE);
+    let (x, y) = mounted.document();
+    let [down, up] = secondary_click(x, y);
+    mounted.send(&[down]);
+    assert!(mounted.menu().is_some());
+    mounted.hold(long_press_time());
+    mounted.send(&[up]);
+    assert!(
+        mounted.menu().is_some(),
+        "let go where it was asked for, it stays open"
+    );
+}
+
+#[test]
+fn a_mouse_chooses_from_a_context_menu_where_its_secondary_button_is_let_go() {
+    let mut mounted = Mounted::new(WIDE);
+    let (x, y) = mounted.document();
+    let [down, _] = secondary_click(x, y);
+    mounted.send(&[down]);
+    let (x, y) = telar::testing::center(crate::test_support::drawn(Role::MenuItem)[0]);
+    mounted.hold(long_press_time());
+    let [_, up] = secondary_click(x, y);
+    mounted.send(&[telar::testing::moved(x, y), up]);
+    assert_eq!(mounted.menu(), None, "choosing closed the menu");
+}

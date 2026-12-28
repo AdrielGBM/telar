@@ -552,6 +552,41 @@ fn a_host_focus_move_echoing_a_tap_keeps_the_ring_off() {
 }
 
 #[test]
+fn a_host_focusing_the_box_pressed_takes_nothing_from_what_the_press_moved_focus_to() {
+    use crate::LayoutItem;
+    crate::context::reset_layout_runtime();
+    let (button, menu) = (laid_out_box().layout_node(), laid_out_box().layout_node());
+    let (button_id, menu_id) = (next_id(), next_id());
+    register_at(button_id, FocusKind::Widget, button);
+    register_at(menu_id, FocusKind::Widget, menu);
+    clear();
+    let button_focused = || follow_box(renderer_core::ElementId(button.into()));
+
+    let source = platform_core::PointerSource::Mouse;
+    crate::observe_pointer(&platform_core::Event::PointerPressed {
+        x: 0.0,
+        y: 0.0,
+        button: platform_core::PointerButton::Primary,
+        source: source.clone(),
+        count: None,
+    });
+    request_from_pointer(button_id);
+    request(menu_id);
+    assert!(!button_focused());
+    assert_eq!(current(), Some(menu_id));
+
+    crate::observe_pointer(&platform_core::Event::PointerReleased {
+        x: 0.0,
+        y: 0.0,
+        button: platform_core::PointerButton::Primary,
+        source,
+        delivery: platform_core::Delivery::Direct,
+    });
+    assert!(button_focused(), "once let go, a move is the person's");
+    assert_eq!(current(), Some(button_id));
+}
+
+#[test]
 fn a_host_focus_move_to_no_known_box_changes_nothing() {
     let id = next_id();
     register_as(id, FocusKind::Widget);

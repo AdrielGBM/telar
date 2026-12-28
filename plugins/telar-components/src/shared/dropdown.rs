@@ -611,6 +611,7 @@ pub(crate) fn list_box<T: RowKey>(
     };
     let trigger_node = trigger.layout_node();
     let trigger_id = trigger.focus_id().expect("a combobox is a control");
+    focus::set_pressed_as_it_goes_down(trigger_id);
 
     let holder = drop_list(
         Dropping {
