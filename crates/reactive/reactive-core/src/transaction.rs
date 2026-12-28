@@ -432,10 +432,12 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
             let (End::Revert, Some(found)) = (how, found.flatten()) else {
                 return;
             };
-            if transaction.bound().is_ok_and(|now| now.peek() != found) {
-                let _ = transaction.preview(|value| *value = found.clone());
-            }
-            transaction.restore(restores, &found);
+            runtime::batch(|| {
+                if transaction.bound().is_ok_and(|now| now.peek() != found) {
+                    let _ = transaction.preview(|value| *value = found.clone());
+                }
+                transaction.restore(restores, &found);
+            });
         }))
     }
 
@@ -451,8 +453,10 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
             let Ok(target) = transaction.bound() else {
                 return;
             };
-            target.set_if_changed(found.clone());
-            transaction.restore(restores, &found);
+            runtime::batch(|| {
+                target.set_if_changed(found.clone());
+                transaction.restore(restores, &found);
+            });
         }))
     }
 
@@ -533,11 +537,15 @@ impl<T: Clone + PartialEq + 'static> Transaction<T> {
             return whole.revert();
         }
         let open = self.close()?;
-        if open.touched {
-            self.bound()?.set(open.before.clone());
-        }
-        self.restore(open.restores, &open.before);
-        self.tell_unchanged(&open.before);
+        let target = self.bound()?;
+        // Everybody is told before an effect of the write runs, as one may dispose this transaction and with it whom to tell.
+        runtime::batch(|| {
+            if open.touched {
+                target.set(open.before.clone());
+            }
+            self.restore(open.restores, &open.before);
+            self.tell_unchanged(&open.before);
+        });
         Ok(())
     }
 

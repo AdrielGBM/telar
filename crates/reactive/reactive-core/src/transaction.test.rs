@@ -570,6 +570,34 @@ fn a_gesture_on_a_transaction_already_open_gives_back_only_what_it_changed() {
 }
 
 #[test]
+fn a_revert_is_told_though_what_it_puts_back_disposes_the_transaction() {
+    let value = signal(1);
+    let told = Rc::new(RefCell::new(Vec::new()));
+    let scope = crate::owner_scope();
+    let owner = scope.id();
+    let (restored, reverted) = (Rc::clone(&told), Rc::clone(&told));
+    let tx = Transaction::new(value)
+        .restore_with(move || {
+            let restored = Rc::clone(&restored);
+            move |before: &i32| restored.borrow_mut().push(("restored", *before))
+        })
+        .on_revert(move |before| reverted.borrow_mut().push(("reverted", *before)));
+    drop(scope);
+    tx.begin().unwrap();
+    tx.preview(|held| *held = 5).unwrap();
+    effect(move || {
+        if value.get() == 1 {
+            crate::dispose_owner(owner);
+        }
+    });
+
+    tx.revert().unwrap();
+
+    assert_eq!(*told.borrow(), [("restored", 1), ("reverted", 1)]);
+    assert_eq!(tx.begin(), Err(TransactionError::Disposed));
+}
+
+#[test]
 fn a_gesture_that_joined_keeps_what_was_written_from_elsewhere_meanwhile() {
     let value = signal(1);
     let tx = Transaction::new(value);
