@@ -6,7 +6,9 @@ use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::rc::{Rc, Weak};
 
-use reactive_core::{OwnerId, on_cleanup, owner_in_force, owner_within, untrack};
+use reactive_core::{
+    OwnerId, on_cleanup, owner_in_force, owner_within, provide_context, untrack, with_context,
+};
 
 use crate::KeptHandler;
 use crate::surface_context::HomeSurface;
@@ -67,11 +69,22 @@ impl fmt::Debug for Leave {
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct HoldId(u64);
 
+/// Whether the page around a hold is still where a person left their work; see [`hold_only_while`].
+#[derive(Clone)]
+struct Standing(Rc<dyn Fn() -> bool>);
+
+impl Standing {
+    fn around() -> Option<Self> {
+        with_context(Self::clone)
+    }
+}
+
 #[derive(Clone)]
 struct Hold {
     id: HoldId,
     owner: Option<OwnerId>,
     home: HomeSurface,
+    standing: Option<Standing>,
     unsaved: KeptHandler<fn() -> bool>,
     ask: KeptHandler<fn(Leave)>,
     /// The move the last question of this hold was about.
@@ -81,7 +94,11 @@ struct Hold {
 impl Hold {
     /// Whether leaving would lose work right now, subscribing nobody.
     fn is_in_force(&self) -> bool {
-        untrack(|| self.home.with_entered(|| self.unsaved.run())).unwrap_or(false)
+        let is_in_force = || {
+            let is_standing = self.standing.as_ref().is_none_or(|standing| (standing.0)());
+            is_standing && self.unsaved.run()
+        };
+        untrack(|| self.home.with_entered(is_in_force)).unwrap_or(false)
     }
 }
 
@@ -110,6 +127,7 @@ pub fn hold_leave(unsaved: impl Fn() -> bool + 'static, ask: impl Fn(Leave) + 's
         id,
         owner: owner_in_force(),
         home: HomeSurface::here(),
+        standing: Standing::around(),
         unsaved: unsaved.into(),
         ask: ask.into(),
         asked: Weak::new(),
@@ -124,6 +142,16 @@ pub fn hold_leave(unsaved: impl Fn() -> bool + 'static, ask: impl Fn(Leave) + 's
         });
         drop(withdrawn);
     });
+}
+
+/// Has every [`hold_leave`] made from now on under the current owner count only while `stands` reads true, on top of what an owner above it said the same way.
+///
+/// For a route stack that keeps a page it took away: the person has answered for the work on it, so closing the window is not to ask about it again, until the page is come back to.
+pub fn hold_only_while(stands: impl Fn() -> bool + 'static) {
+    let around = Standing::around();
+    provide_context(Standing(Rc::new(move || {
+        around.as_ref().is_none_or(|standing| (standing.0)()) && stands()
+    })));
 }
 
 /// What is being left, which says whose holds are asked.

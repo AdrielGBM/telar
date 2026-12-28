@@ -136,6 +136,28 @@ fn a_hold_on_one_window_does_not_hold_another() {
 }
 
 #[test]
+fn work_on_a_page_taken_away_counts_again_once_it_is_come_back_to() {
+    let (tab_stands, page_stands) = (signal(true), signal(true));
+    let tab = owner_scope();
+    hold_only_while(move || tab_stands.get());
+    let scope = owner_scope();
+    hold_only_while(move || page_stands.get());
+    let page = Page::inside(scope.id()).holding();
+    drop((scope, tab));
+
+    let asks = || ask_to_close(|| {});
+    assert!(asks());
+    page_stands.set(false);
+    assert!(!asks());
+    page_stands.set(true);
+    tab_stands.set(false);
+    assert!(!asks(), "nor where what is around it was taken away");
+    tab_stands.set(true);
+    assert!(asks());
+    assert_eq!(page.questions(), 2);
+}
+
+#[test]
 fn asking_and_leaving_run_on_the_surface_of_each() {
     let (editor, shell) = (Surface::new(), Surface::new());
     let here = || HomeSurface::here().handle();

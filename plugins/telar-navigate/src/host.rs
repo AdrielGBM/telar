@@ -6,12 +6,12 @@ use std::rc::Rc;
 use telar::{
     Children, Component, Container, Event, EventResult, Handler, LayoutError, LayoutItem,
     LayoutStyle, NodeId, OwnerId, Props, RenderNode, SizeDimension, Template, box_item,
-    dispose_owner, effect, mark_dirty, new_container, owner_scope, remove_node, set_children,
-    set_display, use_absolute_rect, with_owner,
+    dispose_owner, effect, hold_only_while, mark_dirty, new_container, owner_scope, remove_node,
+    set_children, set_display, use_absolute_rect, with_owner,
 };
 
 use crate::guard::Standing;
-use crate::navigator::Navigator;
+use crate::navigator::{Navigator, Shows};
 use crate::page::{KeptPages, PageEntry, PageIdentity, PageKey, PagePolicy};
 use crate::transition::{Entrance, NavTransition};
 
@@ -121,6 +121,20 @@ impl<R: PageIdentity> Seen<R> {
                 is_released
             })
             .collect()
+    }
+}
+
+impl<R: PageIdentity> Shows<R> for RefCell<Seen<R>> {
+    fn leaving(&self, now: &[R], next: &[R]) -> Vec<OwnerId> {
+        let seen = self.borrow();
+        let mut leaving: Vec<(usize, OwnerId)> = seen
+            .pages
+            .iter()
+            .filter(|page| !page.key.is_on(next))
+            .filter_map(|page| Some((page.key.entry_in(now)?, page.built.owner)))
+            .collect();
+        leaving.sort_unstable_by_key(|(entry, _)| std::cmp::Reverse(*entry));
+        leaving.into_iter().map(|(_, owner)| owner).collect()
     }
 }
 
@@ -243,6 +257,8 @@ impl<R: PageIdentity> NavHost<R> {
                 id
             }),
         };
+        let shows: Rc<dyn Shows<R>> = host.seen.clone();
+        nav.shown_by(Rc::downgrade(&shows));
         let built = match standing {
             Standing::Open => host.ensure_built(key),
             Standing::Waiting => host.ensure_waiting(),
@@ -282,7 +298,9 @@ impl<R: PageIdentity> NavHost<R> {
         if self.page_at(&key).is_some() {
             return Ok(false);
         }
+        let (nav, page) = (self.nav, key.clone());
         let built = Built::under(self.owner, || {
+            hold_only_while(move || nav.with_stack(|stack| page.is_on(stack)));
             (self.factory)(PageEntry::new(self.nav, key.clone()))
         })?;
         let owner = built.owner;

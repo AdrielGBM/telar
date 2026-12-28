@@ -1,14 +1,21 @@
 //! [`Navigator`]: the route stack, and the push/pop/replace commands that move it.
 
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use serde::{Deserialize, Serialize};
 use telar::{
-    HistoryFollower, Location, ReadSignal, RwSignal, effect, hot_signal, memo, signal, untrack,
+    HistoryFollower, Location, OwnerCell, OwnerId, ReadSignal, RwSignal, ask_to_leave, effect,
+    hot_signal, memo, signal, untrack,
 };
 
 use crate::guard::{Asked, Guard, Standing};
 use crate::{PageIdentity, Passage, Route};
+
+/// What shows the pages of a navigator's stack.
+pub(crate) trait Shows<R> {
+    /// The owners of the pages that have an entry in `now` and none in `next`, topmost first.
+    fn leaving(&self, now: &[R], next: &[R]) -> Vec<OwnerId>;
+}
 
 /// A reactive navigation stack over an app-defined route type `R` (typically a small `Clone` enum).
 ///
@@ -16,6 +23,7 @@ use crate::{PageIdentity, Passage, Route};
 pub struct Navigator<R: Clone + 'static> {
     stack: RwSignal<Vec<R>>,
     guard: RwSignal<Option<Guard<R>>>,
+    hosts: OwnerCell<Vec<Weak<dyn Shows<R>>>>,
 }
 
 impl<R: Clone + 'static> Clone for Navigator<R> {
@@ -37,16 +45,64 @@ impl<R: Clone + 'static> Navigator<R> {
         Self {
             stack,
             guard: signal(None),
+            hosts: OwnerCell::new(Vec::new()),
         }
     }
 
-    /// Makes what the guard leaves of `next` the stack: the way it moves, whoever moves it. `false` where the guard leaves nothing to move to.
-    fn move_to(&self, next: Vec<R>) -> bool {
-        let Some(next) = self.settled(next) else {
+    /// Moves to the stack `change` makes of the one it is on, as the guard leaves it: the way it moves, whoever moves it. Where that takes away a page with [unsaved work](telar::hold_leave) it asks first, and makes the change, of the stack as it is by then, once the person has chosen to leave. `false` where the guard leaves nothing to move to.
+    fn move_with(&self, change: impl Fn(&mut Vec<R>) + 'static) -> bool {
+        self.move_past(Vec::new(), change)
+    }
+
+    /// [`move_with`](Self::move_with) once the person has answered for the pages `answered`.
+    fn move_past(
+        &self,
+        mut answered: Vec<OwnerId>,
+        change: impl Fn(&mut Vec<R>) + 'static,
+    ) -> bool {
+        let Some((next, leaving)) = self.moved(&change) else {
             return false;
         };
-        self.write(next);
+        // The pages asked about may have gone by another way since, which leaves nothing to take away.
+        if !answered.is_empty() && !leaving.iter().any(|page| answered.contains(page)) {
+            return false;
+        }
+        let unasked: Vec<OwnerId> = leaving
+            .into_iter()
+            .filter(|page| !answered.contains(page))
+            .collect();
+        answered.extend(&unasked);
+        let nav = *self;
+        let is_asked = ask_to_leave(unasked, move || {
+            nav.move_past(answered, change);
+        });
+        if !is_asked {
+            self.write(next);
+        }
         true
+    }
+
+    /// The stack `change` makes of the one it is on, as the guard leaves it, and the owners of the pages that takes away, topmost first.
+    fn moved(&self, change: impl Fn(&mut Vec<R>)) -> Option<(Vec<R>, Vec<OwnerId>)> {
+        let now = self.peek_stack(<[R]>::to_vec);
+        let mut next = now.clone();
+        change(&mut next);
+        let next = self.settled(next)?;
+        let hosts = self.hosts.with(Clone::clone);
+        let leaving = hosts
+            .iter()
+            .filter_map(Weak::upgrade)
+            .flat_map(|host| host.leaving(&now, &next))
+            .collect();
+        Some((next, leaving))
+    }
+
+    /// Has `host` asked about its pages before any of them leaves the stack, for as long as it lives.
+    pub(crate) fn shown_by(&self, host: Weak<dyn Shows<R>>) {
+        self.hosts.update(|hosts| {
+            hosts.retain(|host| host.strong_count() > 0);
+            hosts.push(host);
+        });
     }
 
     fn write(&self, settled: Vec<R>) {
@@ -69,25 +125,18 @@ impl<R: Clone + 'static> Navigator<R> {
             .map_or(Standing::Open, |guard| guard.standing(route))
     }
 
-    /// Moves to the stack `change` makes of the one it is on.
-    fn move_with(&self, change: impl FnOnce(&mut Vec<R>)) -> bool {
-        let mut next = self.peek_stack(<[R]>::to_vec);
-        change(&mut next);
-        self.move_to(next)
-    }
-
     /// Pushes a page onto the stack, making it the new current page (adds a history entry).
     pub fn push(&self, route: R) {
-        self.move_with(|stack| stack.push(route));
+        self.move_with(move |stack| stack.push(route.clone()));
     }
 
-    /// Pops the current page, returning to the one beneath. No-op returning `false` when already at the root (the stack always keeps at least the root).
+    /// Pops the current page, returning to the one beneath. No-op returning `false` when already at the root (the stack always keeps at least the root). `true` too where the page [holds unsaved work](telar::hold_leave) and stays up while the person is asked.
     pub fn pop(&self) -> bool {
         let depth = self.peek_stack(<[R]>::len);
         depth > 1 && self.pop_to(depth - 2)
     }
 
-    /// One "back" as the user means it: asks the frontmost open dialog or drawer to close if there is one, otherwise pops a page. Reports whether anything happened, so a caller wiring a hardware/gesture back can let the gesture fall through to the OS (exiting the app) when this returns `false` at the root with nothing open.
+    /// One "back" as the user means it: asks the frontmost open dialog or drawer to close if there is one, otherwise pops a page. Reports whether anything happened, so a caller wiring a hardware/gesture back can let the gesture fall through to the OS (exiting the app) when this returns `false` at the root with nothing open. A page that asks before it goes has answered the press, so that is `true` as well.
     ///
     /// Prefer this over [`pop`](Self::pop) for any general back affordance: popping directly would tear the page out from under an open dialog instead of closing the dialog the user is looking at.
     pub fn back(&self) -> bool {
@@ -99,30 +148,30 @@ impl<R: Clone + 'static> Navigator<R> {
         self.pop_to(0);
     }
 
-    /// Pops every page above the one at `index`, counted from the root at 0, in one step, making it the current page: what a breadcrumb built from the stack does as one of its levels is pressed. No-op returning `false` when that page is the current one already or the stack holds no page there.
+    /// Pops every page above the one at `index`, counted from the root at 0, in one step, making it the current page: what a breadcrumb built from the stack does as one of its levels is pressed. No-op returning `false` when that page is the current one already or the stack holds no page there, and `true` too where a page above it [holds unsaved work](telar::hold_leave) and the person is asked first.
     pub fn pop_to(&self, index: usize) -> bool {
         if self.peek_stack(<[R]>::len) <= index + 1 {
             return false;
         }
-        self.move_with(|stack| stack.truncate(index + 1))
+        self.move_with(move |stack| stack.truncate(index + 1))
     }
 
-    /// Replaces the current page in place, without adding a history entry.
+    /// Replaces the current page in place, without adding a history entry, once the person has answered for any [unsaved work](telar::hold_leave) on it.
     pub fn replace(&self, route: R) {
-        self.move_with(|stack| {
+        self.move_with(move |stack| {
             stack.pop();
-            stack.push(route);
+            stack.push(route.clone());
         });
     }
 
     /// Puts `route` in place of the entry at `index`, one the stack holds, wherever it stands.
     pub(crate) fn replace_at(&self, index: usize, route: R) {
-        self.move_with(|stack| stack[index] = route);
+        self.move_with(move |stack| stack[index] = route.clone());
     }
 
-    /// Clears the whole stack down to a single `root` page.
+    /// Clears the whole stack down to a single `root` page, once the person has answered for any [unsaved work](telar::hold_leave) on the pages that takes away.
     pub fn reset(&self, root: R) {
-        self.move_to(vec![root]);
+        self.move_with(move |stack| *stack = vec![root.clone()]);
     }
 
     /// Reactive read of the current (top) page.
@@ -336,3 +385,7 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
 #[cfg(test)]
 #[path = "navigator.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "navigator.leaving.test.rs"]
+mod leaving_tests;

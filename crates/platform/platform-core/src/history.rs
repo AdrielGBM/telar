@@ -25,7 +25,7 @@ pub trait HistoryFollower {
     /// Shows `location` in place of the current entry. `false` when there is no page for it.
     fn replace(&self, location: &Location) -> bool;
 
-    /// Steps one entry back. `false` at the first one.
+    /// Steps one entry back. `false` at the first one, and `true` too where the page asks before it goes.
     fn back(&self) -> bool;
 
     /// Every page this follower has an address for that stands on its own — no locale, no anchor — for a tool that visits each one: a prerender writing a page per location, a sitemap. Empty when it cannot say.
@@ -304,7 +304,7 @@ fn arrive_in_locale(location: Location) -> Option<Location> {
     (shown.as_ref() != Some(&place)).then_some(place)
 }
 
-/// Steps the app's history one entry back. `false` at its first entry, where going back is the platform's to decide.
+/// Steps the app's history one entry back. `false` at its first entry, where going back is the platform's to decide, and `true` where the page asks about unsaved work before it goes, since the person was answered.
 ///
 /// An entry that names an anchor is stepped back over like any other, leaving the page where it is.
 pub fn history_back() -> bool {

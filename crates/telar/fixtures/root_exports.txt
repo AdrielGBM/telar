@@ -542,6 +542,7 @@ gpu
 has_page_anchor
 history_back
 hold_leave
+hold_only_while
 host_reserves
 hot
 hot_restore_json

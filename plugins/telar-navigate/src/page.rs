@@ -193,7 +193,7 @@ impl<R: PageIdentity> PageKey<R> {
     }
 
     /// The entry of `stack` the page shows: the topmost of those that show it.
-    fn entry_in(&self, stack: &[R]) -> Option<usize> {
+    pub(crate) fn entry_in(&self, stack: &[R]) -> Option<usize> {
         let is_shown_at = |at: &usize| match self {
             PageKey::Kept(route) => stack[*at].is_same_page(route),
             PageKey::Run { start, .. } => run_start(stack, *at) == *start,

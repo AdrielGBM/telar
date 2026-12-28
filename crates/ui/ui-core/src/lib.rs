@@ -226,7 +226,7 @@ pub use layout_leaf::LayoutLeaf;
 pub use layout_transition::{LayoutTransition, animate_layout};
 pub use lazy::Lazy;
 pub use lease_rows::{lease_branch, lease_places, lease_rows};
-pub use leave::{Leave, LeaveCause, ask_to_close, ask_to_leave, hold_leave};
+pub use leave::{Leave, LeaveCause, ask_to_close, ask_to_leave, hold_leave, hold_only_while};
 pub use link::{
     PageAnchorRegistration, activate_box, activate_run, follow_link, follow_link_beside,
     follow_pressed, has_page_anchor, page_anchors, reader_moved, register_page_anchor,

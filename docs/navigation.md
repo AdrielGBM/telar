@@ -194,6 +194,59 @@ nav_host navigator:nav
 
 A guard decides what is shown, and protects no data: what a page would show has to be refused by whoever serves it.
 
+## Leaving
+
+A page with work that closing it would throw away keeps the person there until they have said what to do with it:
+
+<!-- rsx
+[logic]
+let name = signal(String::new());
+let saved = signal(String::new());
+-->
+```rsx
+[logic]
+let leaving: RwSignal<Option<Leave>> = signal(None);
+let asking = signal(false);
+hold_leave(
+    move || name.get() != saved.get(),
+    move |leave| {
+        leaving.set(Some(leave));
+        asking.set(true);
+    },
+);
+let discard = move || {
+    asking.set(false);
+    if let Some(leave) = leaving.peek() {
+        leave.go();
+    }
+};
+
+[view]
+text_input label:"Name" value:name
+dialog kind:DialogKind::Alert title:"Discard your changes?" open:asking
+    button slot:"footer" label:"Keep editing" variant:outline on_press:(|_| asking.set(false))
+    button slot:"footer" label:"Discard" tone:danger on_press:(|_| discard())
+```
+
+`hold_leave` takes what says whether there is unsaved work, and what asks. While the first reads true, leaving hands
+the second a `Leave` instead of happening: `leave.go()` leaves as the person had asked to, and dropping it stays.
+`leave.cause()` tells a page from a window.
+
+- **What asks.** Whatever takes the page off its stack: `pop`, `pop_to`, `back`, `replace` and `reset`, the platform's
+  back button and a browser's own. `pop` and `back` then answer `true`, since the press was used, and nothing moves
+  until `go`.
+- **What does not.** What loses nothing: a page pushed over it, another tab, a changed parameter. Nor does a guard that
+  refuses the page, which has already decided.
+- **When it is read.** At the moment of leaving, so a handler that saves and then goes back is not asked. Read signals
+  in it rather than a `memo`, which is brought up to date only after the handler ends.
+- **Where it counts.** The hold is part of whatever made it, and goes with it. It holds the page around it however deep
+  inside it stands, a host inside that page included. The `policy` changes nothing: a page that will be kept asks too,
+  and is not asked about again while it is off the stack.
+- **Asked once each time.** Another attempt while the question is up asks again with a new `Leave`, and the earlier one
+  leaves nowhere. Work on several pages that leave at once is asked about one after the other, from the top.
+
+A search or a filter form is changed with nothing to lose, so no form holds a page by itself: the page says so.
+
 ## Tabs
 
 <!-- rsx
