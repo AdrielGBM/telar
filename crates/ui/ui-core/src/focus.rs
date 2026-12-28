@@ -912,6 +912,17 @@ pub fn release(id: FocusId) {
     drop_focus(id);
 }
 
+/// Takes the keyboard from a control that what is over it keeps out of reach, unless it is the one that was opened from.
+pub(crate) fn release_shut_out() {
+    let Some(id) = focused_signal().peek() else {
+        return;
+    };
+    let node = node_of(id);
+    if !reactive_core::untrack(|| Reach::around(node, true).admits(node)) {
+        release(id);
+    }
+}
+
 /// Hands the keyboard from `id`, if it holds it, to the nearest box around it that takes it back: a box [entered](mark_entered) from the control around it, which hands it to that control, or one [registered as given](register_given), such as the dialog it sits in, as [`pass_to`] does; it [releases](release) it where no such box is in reach. What a field does on Escape, so the next Escape reaches the grid whose cell the field stands in, or the layer it is in however that layer hears it.
 pub fn hand_back(id: FocusId) {
     let around = node_of(id)

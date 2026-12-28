@@ -958,6 +958,39 @@ fn a_dismissable_overlay_takes_the_keyboard_in_and_gives_it_back() {
     );
 }
 
+/// A modal overlay with nothing to focus, as one that only tells of a wait, still keeps the keyboard from the control behind it, which has it again once the overlay goes.
+#[test]
+fn a_modal_overlay_with_no_stop_takes_the_keyboard_from_what_it_covers() {
+    use crate::focus;
+
+    reset_layout_runtime();
+    let covered = crate::StyledContainer::new(
+        LayoutStyle::new().width(50.0).height(20.0),
+        |_r| renderer_core::RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .on_focus(|_| {});
+    let behind = covered.focus_id().expect("a stop");
+    focus::request(behind);
+    let (overlay, owned) = crate::OwnedBuild::run(|| {
+        Overlay::dismissable(
+            LayoutStyle::new(),
+            |_: crate::CloseRequest| {},
+            Modality::Modal,
+            PressAway::DismissesOnRelease,
+            || Ok(vec![]),
+        )
+        .unwrap()
+    });
+    assert_eq!(focus::current(), None);
+
+    drop(overlay);
+    drop(owned);
+    reactive_core::batch(|| {});
+    assert_eq!(focus::current(), Some(behind));
+}
+
 /// A box marked as where the keyboard starts is where a dismissable overlay hands it in, over a stop that reads before it, as a dialog's Close does.
 #[test]
 fn a_dismissable_overlay_hands_the_keyboard_in_where_a_box_marks_the_start() {

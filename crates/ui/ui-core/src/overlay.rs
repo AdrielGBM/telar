@@ -978,7 +978,7 @@ impl Overlay {
         let back = Rc::new(Cell::new(back));
         if dismissal.is_some() {
             if takes_keyboard {
-                take_keyboard(content);
+                take_keyboard(content, modal);
             }
             let back = Rc::clone(&back);
             reactive_core::on_cleanup(move || give_keyboard_back(content, back.get()));
@@ -1009,7 +1009,7 @@ impl Overlay {
                     false => {
                         back.set(crate::focus::remember());
                         if takes_keyboard {
-                            take_keyboard(content);
+                            take_keyboard(content, modal);
                         }
                         dismissal.restore();
                     }
@@ -1048,10 +1048,14 @@ enum Arrival {
     LeavesKeyboard,
 }
 
-/// Takes the keyboard into `content` as a dismissable overlay opens, unless what it holds took it already.
-fn take_keyboard(content: NodeId) {
-    if !crate::focus::holds_within(content) {
-        crate::focus::pass_to_first_in(content);
+/// Takes the keyboard into `content` as a dismissable overlay opens, unless what it holds took it already. A modal one with nothing to take it leaves it on the control it was [opened from](Overlay::owned_by) or nowhere, so no key reaches what the overlay covers.
+fn take_keyboard(content: NodeId, modal: bool) {
+    if crate::focus::holds_within(content) || crate::focus::pass_to_first_in(content) {
+        return;
+    }
+    if modal {
+        // The control it is opened from, which keeps the keyboard, is named once it is built.
+        reactive_core::after_settle(crate::focus::release_shut_out);
     }
 }
 
