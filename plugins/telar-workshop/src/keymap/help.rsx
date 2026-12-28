@@ -1,9 +1,9 @@
 [logic]
-use telar::RwSignal;
+use telar::{DeclaredCommand, RwSignal};
 use telar_components::{DialogProps, KbdProps, dialog, kbd};
 use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens};
 
-use super::{ACTIONS, Action, GROUPS};
+use super::{Action, grouped};
 use crate::strings::{self, KEYBOARD_SHORTCUTS};
 
 /// The shortcuts overlay `?` opens: every action that has a shortcut, under its group, with its keys on caps.
@@ -14,17 +14,14 @@ pub struct Props {
 const WIDTH: f32 = WORKBENCH_GRID * 52.0;
 
 /// Each group that has an action with a shortcut, with those actions in the order the command menu lists them.
-fn sections() -> Vec<(&'static str, Vec<Action>)> {
-    GROUPS
+fn sections() -> Vec<(String, Vec<Action>)> {
+    grouped()
         .into_iter()
-        .map(|group| {
-            let actions = ACTIONS
-                .into_iter()
-                .filter(|action| action.group() == group && !action.chords().is_empty())
-                .collect();
+        .map(|(group, mut actions)| {
+            actions.retain(|action| !action.keys().is_empty());
             (group, actions)
         })
-        .filter(|(_, actions): &(&str, Vec<Action>)| !actions.is_empty())
+        .filter(|(_, actions)| !actions.is_empty())
         .collect()
 }
 
@@ -32,9 +29,9 @@ fn sections() -> Vec<(&'static str, Vec<Action>)> {
 dialog open:props.open title:(strings::reactive(KEYBOARD_SHORTCUTS))
     col width:WIDTH gap:(WORKBENCH_GRID / 2.0)
         for (group, actions) in sections()
-            text "{strings::text(&group)}" margin_top:WORKBENCH_GRID font_weight:semibold color:(use_workbench_tokens().text_muted)
+            text "{group}" margin_top:WORKBENCH_GRID font_weight:semibold color:(use_workbench_tokens().text_muted)
             for action in actions
                 row align:center gap:WORKBENCH_GRID
-                    text "{strings::text(action.label())}" grow:1 min_width:0
-                    for chord in action.chords()
-                        kbd shortcut:chord
+                    text "{action.label()}" grow:1 min_width:0
+                    for keys in action.keys()
+                        kbd shortcut:keys

@@ -3,13 +3,13 @@ use std::time::Duration;
 
 use crate::HoverTokens;
 use telar::preview::{by_role, by_text};
-use telar::{Align, Role, Side};
+use telar::{Align, Role, Side, keys};
 
 [previews "Overlays/Tooltip" layout:centered]
 A hint beside a control: its name, the keys that do the same and a sentence on what it does, shown once the pointer rests on the control and at once while the keyboard is on it.
 
 [preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-tooltip text:"Tooltip" shortcut:"Mod+D" description:"A sentence on what the control does." side:Side::Below align:Align::Center size:regular
+tooltip text:"Tooltip" shortcut:keys!("Mod+D") description:"A sentence on what the control does." side:Side::Below align:Align::Center size:regular
     button label:"Button"
 
 [play]
@@ -25,11 +25,11 @@ canvas.expect(sentence)?;
 
 [preview "Along a toolbar" matrix:themes]
 row gap:8
-    tooltip shortcut:"V" description:"Moves the selected layers."
+    tooltip shortcut:keys!("V") description:"Moves the selected layers."
         button label:"Move" tone:ink variant:ghost
-    tooltip shortcut:"K" description:"Scales the selected layers."
+    tooltip shortcut:keys!("K") description:"Scales the selected layers."
         button label:"Scale" tone:ink variant:ghost
-    tooltip shortcut:"R" description:"Rotates the selected layers."
+    tooltip shortcut:keys!("R") description:"Rotates the selected layers."
         button label:"Rotate" tone:ink variant:ghost
 
 [play]
@@ -62,7 +62,7 @@ canvas.expect(by_text(
 ))?;
 
 [preview "Its own wait"]
-tooltip shortcut:"Mod+E" description:"Saves the selection as a file." open_delay:(Duration::from_millis(1200))
+tooltip shortcut:keys!("Mod+E") description:"Saves the selection as a file." open_delay:(Duration::from_millis(1200))
     button label:"Export" tone:ink variant:outline
 
 [play]

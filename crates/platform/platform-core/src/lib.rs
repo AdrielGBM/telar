@@ -14,7 +14,6 @@ pub mod app_context;
 pub mod app_id;
 pub mod asset_base;
 pub mod build_report;
-pub mod chord;
 pub mod consumed_keys;
 pub mod destination;
 pub mod document_key;
@@ -27,8 +26,7 @@ pub mod guest;
 pub mod history;
 pub mod ime;
 pub mod key_pairing;
-pub mod key_position;
-pub mod key_press;
+pub mod keyboard_convention;
 pub mod local_date;
 #[cfg(feature = "local-day")]
 pub mod local_day;
@@ -57,13 +55,7 @@ pub use accessibility::{
 pub use app_context::{AppContext, RedrawWaker};
 pub use app_id::{AppId, AppIdError};
 pub use asset_base::{asset_base, asset_url, set_asset_base};
-pub use chord::{
-    Chord, ChordError, KeySequence, KeySequenceError, KeyboardConvention,
-    KeyboardConventionContext, keyboard_convention, set_keyboard_convention,
-};
-pub use consumed_keys::{
-    ChordModifiers, ConsumedKeys, KeptKeys, consumes, key_member, member_keys, press_keys,
-};
+pub use consumed_keys::KeptKeys;
 pub use destination::{
     DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, FollowedBy, IntoDestination, LinkOpening,
     RouteAddress, Uri, UriError, UriSchemes, absolute_address_of, address_of, external, in_locale,
@@ -76,9 +68,8 @@ pub use drag_drop::{
 };
 pub use error::PlatformError;
 pub use event::{
-    ActivatedBy, AppAttention, Connection, Delivery, DocumentSelection, Event, Key, ModifiersState,
-    NamedKey, PointerButton, PointerHover, PointerSource, PressCount, ScrollDelta, TAP_SLOP,
-    TextPlace,
+    ActivatedBy, AppAttention, Connection, DocumentSelection, Event, PointerButton, PointerHover,
+    PointerSource, PressCount, ScrollDelta, TAP_SLOP, TextPlace,
 };
 pub use event_sink::{post_event, set_event_sink};
 pub use focus_boundary::{FocusBoundary, TabLeaves};
@@ -92,8 +83,9 @@ pub use history::{
 };
 pub use ime::{Ime, ImeTarget, TextDeletion, TextWay};
 pub use key_pairing::{KeyPairing, PairedPress};
-pub use key_position::KeyPosition;
-pub use key_press::{KeyPress, KeyReading};
+pub use keyboard_convention::{
+    KeyboardConventionContext, keyboard_convention, set_keyboard_convention,
+};
 pub use local_date::LocalDate;
 #[cfg(feature = "local-day")]
 pub use local_day::LocalDay;
@@ -116,7 +108,10 @@ pub use regional_preferences::{
 };
 pub use route::Route;
 pub use semantics_core::{
-    Direction, ElementId, LocaleTag, LocaleTagError, Location, SurfaceKey, TextKind, locale_tag,
+    Chord, ChordError, ChordModifiers, ConsumedKeys, Delivery, Direction, ElementId, Key,
+    KeyPosition, KeyPress, KeyReading, KeySequence, KeySequenceError, KeyboardConvention,
+    LocaleTag, LocaleTagError, Location, ModifiersState, NamedKey, SurfaceKey, TextKind, consumes,
+    key_member, locale_tag, member_keys, press_keys,
 };
 pub use surface_conventions::SurfaceConventions;
 pub use system_preferences::{

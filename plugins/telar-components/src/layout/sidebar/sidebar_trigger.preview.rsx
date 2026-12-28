@@ -1,7 +1,7 @@
 [logic]
 use crate::SidebarContext;
-use telar::Role;
 use telar::preview::by_role;
+use telar::{Role, keys};
 
 [previews "Layout/Sidebar trigger" layout:fullscreen]
 The button that opens and folds a sidebar from wherever it stands: in a bar over the page, or in the sidebar's own header.
@@ -23,7 +23,7 @@ canvas.expect_accessible()?;
 sidebar label:"Layers" context:layers shortcut:(None)
     sidebar_item label:"Frame 1" icon:"lucide:layers" on_press:(|_| {})
     row slot:"page" pad:8
-        sidebar_trigger sidebar:layers label:"Layers" icon:"lucide:layers" shortcut:"Alt+L" variant:outline
+        sidebar_trigger sidebar:layers label:"Layers" icon:"lucide:layers" shortcut:keys!("Alt+L") variant:outline
 
 [play]
 let trigger = by_role(Role::Button).named("Layers");

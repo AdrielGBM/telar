@@ -1,7 +1,7 @@
 [logic]
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role};
+use telar::{ControlSize, Key, NamedKey, Role, keys};
 
 /// What the command menus' rows run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -24,24 +24,24 @@ A menu searched by typing, in a dialog near the top of the window, opened from t
 command_menu label:"Command menu" open:open size:size on_activate:(|_| {}) on_open:(|| {}) on_close:(|| {})
     button slot:"trigger" label:"Command menu" size:size
     group label:"Edit"
-        item key:Command::Duplicate label:"Duplicate" shortcut:"Mod+D"
+        item key:Command::Duplicate label:"Duplicate" shortcut:keys!("Mod+D")
             icon_content slot:"leading" icon:"lucide:copy"
-        item key:Command::Group label:"Group selection" shortcut:"Mod+G"
+        item key:Command::Group label:"Group selection" shortcut:keys!("Mod+G")
             icon_content slot:"leading" icon:"lucide:group"
-        item key:Command::Ungroup label:"Ungroup" shortcut:"Mod+Shift+G"
+        item key:Command::Ungroup label:"Ungroup" shortcut:keys!("Mod+Shift+G")
             icon_content slot:"leading" icon:"lucide:ungroup"
     separator
     group label:"View"
         item key:Command::DarkMode label:"Toggle dark mode" keywords:(["theme", "appearance"])
             icon_content slot:"leading" icon:"lucide:moon"
-        item key:Command::ZoomIn label:"Zoom in" shortcut:"Mod+="
+        item key:Command::ZoomIn label:"Zoom in" shortcut:keys!("Mod+=")
             icon_content slot:"leading" icon:"lucide:zoom-in"
-        item key:Command::ZoomOut label:"Zoom out" shortcut:"Mod+-"
+        item key:Command::ZoomOut label:"Zoom out" shortcut:keys!("Mod+-")
             icon_content slot:"leading" icon:"lucide:zoom-out"
         item key:Command::Grid label:"Show grid" selected:grid toggle:ItemToggle::Switch
     separator
     group label:"File"
-        item key:Command::Export label:"Export…" shortcut:"Mod+Shift+E"
+        item key:Command::Export label:"Export…" shortcut:keys!("Mod+Shift+E")
             icon_content slot:"leading" icon:"lucide:download"
         separator
         item key:Command::Print label:"Print…" disabled
@@ -100,17 +100,17 @@ canvas.expect_action("on_activate", 1)?;
 command_menu label:"Commands" open:open
     button slot:"trigger" label:"Search commands…"
     group label:"Edit"
-        item label:"Duplicate" shortcut:"Mod+D"
+        item label:"Duplicate" shortcut:keys!("Mod+D")
             icon_content slot:"leading" icon:"lucide:copy"
-        item label:"Group selection" shortcut:"Mod+G"
+        item label:"Group selection" shortcut:keys!("Mod+G")
             icon_content slot:"leading" icon:"lucide:group"
     separator
     group label:"View"
-        item label:"Zoom in" shortcut:"Mod+="
+        item label:"Zoom in" shortcut:keys!("Mod+=")
             icon_content slot:"leading" icon:"lucide:zoom-in"
         item label:"Show grid" selected:grid toggle:ItemToggle::Switch
     separator
-    item label:"Delete" shortcut:"Delete" tone:danger
+    item label:"Delete" shortcut:keys!("Delete") tone:danger
         icon_content slot:"leading" icon:"lucide:trash"
 
 [play]
@@ -137,8 +137,8 @@ canvas.expect_toggled(grid, false)?;
 [preview "No results" args(open:signal(true)) tags:[stateful]]
 command_menu label:"Commands" open:open on_activate:(|_| {})
     button slot:"trigger" label:"Search commands…"
-    item key:Command::Duplicate label:"Duplicate" shortcut:"Mod+D"
-    item key:Command::ZoomIn label:"Zoom in" shortcut:"Mod+="
+    item key:Command::Duplicate label:"Duplicate" shortcut:keys!("Mod+D")
+    item key:Command::ZoomIn label:"Zoom in" shortcut:keys!("Mod+=")
 
 [play]
 let field = by_role(Role::TextInput);
@@ -184,11 +184,11 @@ canvas.expect_accessible()?;
 [preview "Narrow window" args(open:signal(true)) viewport:240x320 tags:[stateful]]
 command_menu label:"Commands" open:open
     button slot:"trigger" label:"Search commands…"
-    item label:"Duplicate" shortcut:"Mod+D"
+    item label:"Duplicate" shortcut:keys!("Mod+D")
         icon_content slot:"leading" icon:"lucide:copy"
-    item label:"Group selection" shortcut:"Mod+G"
+    item label:"Group selection" shortcut:keys!("Mod+G")
         icon_content slot:"leading" icon:"lucide:group"
-    item label:"Export…" shortcut:"Mod+Shift+E"
+    item label:"Export…" shortcut:keys!("Mod+Shift+E")
         icon_content slot:"leading" icon:"lucide:download"
 
 [play]

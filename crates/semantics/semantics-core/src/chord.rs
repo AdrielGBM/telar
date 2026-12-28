@@ -61,23 +61,6 @@ impl KeyboardConvention {
     }
 }
 
-reactive_local::surface_local! {
-    /// The keyboard convention of one surface.
-    slot KEYBOARD: KeyboardConvention = KeyboardConvention::native();
-    access with_keyboard, with_keyboard_ref;
-    context KeyboardConventionContext;
-}
-
-/// The convention shortcuts are shown and matched in on the active surface: the one its platform reported, [`KeyboardConvention::native`] until one is set.
-pub fn keyboard_convention() -> KeyboardConvention {
-    with_keyboard_ref(|convention| *convention)
-}
-
-/// Sets the convention of the active surface, as whatever hosts it puts the surface on its platform's conventions.
-pub fn set_keyboard_convention(convention: KeyboardConvention) {
-    with_keyboard(|current| *current = convention);
-}
-
 impl ModifiersState {
     /// Whether the primary modifier of `convention` is held: Command on a Mac, Ctrl elsewhere.
     pub fn is_primary(&self, convention: KeyboardConvention) -> bool {
@@ -335,6 +318,22 @@ impl KeySequence {
         Ok(Self { first, then })
     }
 
+    /// This sequence with `chord` pressed after it.
+    pub fn then(mut self, chord: Chord) -> Self {
+        self.then.push(chord);
+        self
+    }
+
+    /// Whether pressing `other` under `convention` presses this sequence on the way: `other` is it, or goes on from it. What binds both could never tell when to run the shorter one.
+    pub fn begins(&self, other: &Self, convention: KeyboardConvention) -> bool {
+        let pressed = |chord: &Chord| (chord.key.clone(), chord.modifiers(convention));
+        self.then.len() <= other.then.len()
+            && self
+                .steps()
+                .zip(other.steps())
+                .all(|(own, others)| pressed(own) == pressed(others))
+    }
+
     /// The chords in the order they are pressed.
     pub fn steps(&self) -> impl Iterator<Item = &Chord> {
         std::iter::once(&self.first).chain(&self.then)
@@ -368,13 +367,6 @@ impl FromStr for KeySequence {
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         Self::parse(text)
-    }
-}
-
-impl From<&'static str> for KeySequence {
-    /// Panics on text that names no sequence, so a shortcut written as a literal is refused where it is declared. Runtime text goes through [`KeySequence::parse`].
-    fn from(text: &'static str) -> Self {
-        Self::parse(text).unwrap_or_else(|error| panic!("`{text}` is not a key sequence: {error}"))
     }
 }
 

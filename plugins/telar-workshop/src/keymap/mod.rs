@@ -10,7 +10,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::preview::PreviewEntry;
-use telar::{Chord, ConsumedKeys, Direction, LayoutError, LayoutItem, RwSignal, focus, signal};
+use telar::{
+    Chord, CommandSet, Commands, ConsumedKeys, DeclaredCommand, Direction, LayoutError, LayoutItem,
+    RwSignal, focus, signal,
+};
 
 use self::help::{HelpProps, help};
 use crate::canvas_toolbar::locales;
@@ -18,189 +21,172 @@ use crate::settings::{Zoom, mode_choices};
 use crate::sidebar::listed;
 use crate::state::{PanelPosition, ViewMode, WorkshopState};
 use crate::strings::{
-    CYCLE_DIRECTION, CYCLE_LOCALE, CYCLE_MODE, FIND, FULLSCREEN, GROUP_CANVAS, GROUP_NAVIGATE,
-    GROUP_VIEW, KEYBOARD_SHORTCUTS, MOVE_PANELS, NEXT_COMPONENT, NEXT_PREVIEW, PREVIOUS_COMPONENT,
-    PREVIOUS_PREVIEW, REMOUNT, SEARCH, SHOW_CANVAS, SHOW_DOCS, SHOW_MATRIX, TOGGLE_GRID,
-    TOGGLE_MEASURE, TOGGLE_OUTLINE, TOGGLE_PANELS, TOGGLE_RULERS, TOGGLE_SIDEBAR, ZOOM_IN,
-    ZOOM_OUT, ZOOM_RESET,
+    self, CYCLE_DIRECTION, CYCLE_LOCALE, CYCLE_MODE, FIND, FULLSCREEN, GROUP_CANVAS,
+    GROUP_NAVIGATE, GROUP_VIEW, KEYBOARD_SHORTCUTS, MOVE_PANELS, NEXT_COMPONENT, NEXT_PREVIEW,
+    PREVIOUS_COMPONENT, PREVIOUS_PREVIEW, REMOUNT, SEARCH, SHOW_CANVAS, SHOW_DOCS, SHOW_MATRIX,
+    TOGGLE_GRID, TOGGLE_MEASURE, TOGGLE_OUTLINE, TOGGLE_PANELS, TOGGLE_RULERS, TOGGLE_SIDEBAR,
+    ZOOM_IN, ZOOM_OUT, ZOOM_RESET,
 };
 
-/// Something the workshop does on a shortcut, from the command menu or both.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// Something the workshop does on a shortcut, from the command menu or both, listed there and in the shortcuts overlay in this order.
+///
+/// `ZoomIn` also answers `+`, which a layout that needs Shift for it reports as itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Commands)]
+#[commands(name = "workshop")]
 pub(crate) enum Action {
+    #[command(
+        label = strings::text(FIND),
+        group = strings::text(GROUP_NAVIGATE),
+        keys("/", "Mod+K")
+    )]
     Find,
+    #[command(
+        label = strings::text(KEYBOARD_SHORTCUTS),
+        group = strings::text(GROUP_NAVIGATE),
+        keys("?")
+    )]
     Shortcuts,
+    #[command(
+        label = strings::text(PREVIOUS_PREVIEW),
+        group = strings::text(GROUP_NAVIGATE),
+        keys("Alt+↑")
+    )]
     PreviousPreview,
+    #[command(
+        label = strings::text(NEXT_PREVIEW),
+        group = strings::text(GROUP_NAVIGATE),
+        keys("Alt+↓")
+    )]
     NextPreview,
+    #[command(
+        label = strings::text(PREVIOUS_COMPONENT),
+        group = strings::text(GROUP_NAVIGATE),
+        keys("Alt+←")
+    )]
     PreviousComponent,
+    #[command(
+        label = strings::text(NEXT_COMPONENT),
+        group = strings::text(GROUP_NAVIGATE),
+        keys("Alt+→")
+    )]
     NextComponent,
+    #[command(label = strings::text(SEARCH), group = strings::text(GROUP_NAVIGATE))]
     Search,
+    #[command(label = strings::text(SHOW_CANVAS), group = strings::text(GROUP_VIEW), keys("Alt+1"))]
     ShowCanvas,
+    #[command(label = strings::text(SHOW_MATRIX), group = strings::text(GROUP_VIEW), keys("Alt+2"))]
     ShowMatrix,
+    #[command(label = strings::text(SHOW_DOCS), group = strings::text(GROUP_VIEW), keys("Alt+3"))]
     ShowDocs,
+    #[command(
+        label = strings::text(TOGGLE_SIDEBAR),
+        group = strings::text(GROUP_VIEW),
+        keys("Alt+S")
+    )]
     ToggleSidebar,
+    #[command(
+        label = strings::text(TOGGLE_PANELS),
+        group = strings::text(GROUP_VIEW),
+        keys("Alt+A")
+    )]
     TogglePanels,
+    #[command(label = strings::text(MOVE_PANELS), group = strings::text(GROUP_VIEW), keys("Alt+D"))]
     MovePanels,
+    #[command(label = strings::text(FULLSCREEN), group = strings::text(GROUP_VIEW), keys("Alt+F"))]
     Fullscreen,
+    #[command(
+        label = strings::text(CYCLE_MODE),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+T")
+    )]
     CycleMode,
+    #[command(
+        label = strings::text(CYCLE_LOCALE),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+L")
+    )]
     CycleLocale,
+    #[command(
+        label = strings::text(CYCLE_DIRECTION),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+R")
+    )]
     CycleDirection,
+    #[command(
+        label = strings::text(ZOOM_IN),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+="),
+        unlisted("Alt++", "Alt+NumAdd")
+    )]
     ZoomIn,
+    #[command(
+        label = strings::text(ZOOM_OUT),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+-"),
+        unlisted("Alt+NumSubtract")
+    )]
     ZoomOut,
+    #[command(
+        label = strings::text(ZOOM_RESET),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+0")
+    )]
     ZoomReset,
+    #[command(
+        label = strings::text(TOGGLE_GRID),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+G")
+    )]
     ToggleGrid,
+    #[command(
+        label = strings::text(TOGGLE_RULERS),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+Shift+G")
+    )]
     ToggleRulers,
+    #[command(
+        label = strings::text(TOGGLE_MEASURE),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+M")
+    )]
     ToggleMeasure,
+    #[command(
+        label = strings::text(TOGGLE_OUTLINE),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+O")
+    )]
     ToggleOutline,
+    #[command(
+        label = strings::text(REMOUNT),
+        group = strings::text(GROUP_CANVAS),
+        keys("Alt+Shift+R")
+    )]
     Remount,
 }
 
-/// Every action, in the order the command menu and the shortcuts overlay list them.
-pub(crate) const ACTIONS: [Action; 25] = [
-    Action::Find,
-    Action::Shortcuts,
-    Action::PreviousPreview,
-    Action::NextPreview,
-    Action::PreviousComponent,
-    Action::NextComponent,
-    Action::Search,
-    Action::ShowCanvas,
-    Action::ShowMatrix,
-    Action::ShowDocs,
-    Action::ToggleSidebar,
-    Action::TogglePanels,
-    Action::MovePanels,
-    Action::Fullscreen,
-    Action::CycleMode,
-    Action::CycleLocale,
-    Action::CycleDirection,
-    Action::ZoomIn,
-    Action::ZoomOut,
-    Action::ZoomReset,
-    Action::ToggleGrid,
-    Action::ToggleRulers,
-    Action::ToggleMeasure,
-    Action::ToggleOutline,
-    Action::Remount,
-];
-
-/// The groups the actions are listed under, as [`crate::strings`] keys, in order.
-pub(crate) const GROUPS: [&str; 3] = [GROUP_NAVIGATE, GROUP_VIEW, GROUP_CANVAS];
-
 impl Action {
-    /// What it is called, as a [`crate::strings`] key.
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            Self::Find => FIND,
-            Self::Shortcuts => KEYBOARD_SHORTCUTS,
-            Self::PreviousPreview => PREVIOUS_PREVIEW,
-            Self::NextPreview => NEXT_PREVIEW,
-            Self::PreviousComponent => PREVIOUS_COMPONENT,
-            Self::NextComponent => NEXT_COMPONENT,
-            Self::Search => SEARCH,
-            Self::ShowCanvas => SHOW_CANVAS,
-            Self::ShowMatrix => SHOW_MATRIX,
-            Self::ShowDocs => SHOW_DOCS,
-            Self::ToggleSidebar => TOGGLE_SIDEBAR,
-            Self::TogglePanels => TOGGLE_PANELS,
-            Self::MovePanels => MOVE_PANELS,
-            Self::Fullscreen => FULLSCREEN,
-            Self::CycleMode => CYCLE_MODE,
-            Self::CycleLocale => CYCLE_LOCALE,
-            Self::CycleDirection => CYCLE_DIRECTION,
-            Self::ZoomIn => ZOOM_IN,
-            Self::ZoomOut => ZOOM_OUT,
-            Self::ZoomReset => ZOOM_RESET,
-            Self::ToggleGrid => TOGGLE_GRID,
-            Self::ToggleRulers => TOGGLE_RULERS,
-            Self::ToggleMeasure => TOGGLE_MEASURE,
-            Self::ToggleOutline => TOGGLE_OUTLINE,
-            Self::Remount => REMOUNT,
-        }
-    }
-
-    /// One of [`GROUPS`].
-    pub(crate) fn group(self) -> &'static str {
-        match self {
-            Self::Find
-            | Self::Shortcuts
-            | Self::PreviousPreview
-            | Self::NextPreview
-            | Self::PreviousComponent
-            | Self::NextComponent
-            | Self::Search => GROUP_NAVIGATE,
-            Self::ShowCanvas
-            | Self::ShowMatrix
-            | Self::ShowDocs
-            | Self::ToggleSidebar
-            | Self::TogglePanels
-            | Self::MovePanels
-            | Self::Fullscreen => GROUP_VIEW,
-            Self::CycleMode
-            | Self::CycleLocale
-            | Self::CycleDirection
-            | Self::ZoomIn
-            | Self::ZoomOut
-            | Self::ZoomReset
-            | Self::ToggleGrid
-            | Self::ToggleRulers
-            | Self::ToggleMeasure
-            | Self::ToggleOutline
-            | Self::Remount => GROUP_CANVAS,
-        }
-    }
-
-    /// The chords that run it, written portably as `kbd` takes them and shown as the platform writes them; a tooltip names the first.
-    pub(crate) fn chords(self) -> &'static [&'static str] {
-        match self {
-            Self::Find => &["/", "Mod+K"],
-            Self::Shortcuts => &["?"],
-            Self::PreviousPreview => &["Alt+↑"],
-            Self::NextPreview => &["Alt+↓"],
-            Self::PreviousComponent => &["Alt+←"],
-            Self::NextComponent => &["Alt+→"],
-            Self::Search => &[],
-            Self::ShowCanvas => &["Alt+1"],
-            Self::ShowMatrix => &["Alt+2"],
-            Self::ShowDocs => &["Alt+3"],
-            Self::ToggleSidebar => &["Alt+S"],
-            Self::TogglePanels => &["Alt+A"],
-            Self::MovePanels => &["Alt+D"],
-            Self::Fullscreen => &["Alt+F"],
-            Self::CycleMode => &["Alt+T"],
-            Self::CycleLocale => &["Alt+L"],
-            Self::CycleDirection => &["Alt+R"],
-            Self::ZoomIn => &["Alt+="],
-            Self::ZoomOut => &["Alt+-"],
-            Self::ZoomReset => &["Alt+0"],
-            Self::ToggleGrid => &["Alt+G"],
-            Self::ToggleRulers => &["Alt+Shift+G"],
-            Self::ToggleMeasure => &["Alt+M"],
-            Self::ToggleOutline => &["Alt+O"],
-            Self::Remount => &["Alt+Shift+R"],
-        }
-    }
-
-    /// Chords that run it too without being listed: the keypad's, and `+`, which a layout that needs Shift for it reports as itself.
-    fn unlisted_chords(self) -> &'static [&'static str] {
-        match self {
-            Self::ZoomIn => &["Alt++", "Alt+NumAdd"],
-            Self::ZoomOut => &["Alt+NumSubtract"],
-            _ => &[],
-        }
-    }
-
     fn bindings(self) -> impl Iterator<Item = Chord> {
-        self.chords()
-            .iter()
-            .chain(self.unlisted_chords())
-            .filter_map(|chord| Chord::parse(chord).ok())
+        let keys = self.keys().into_iter().chain(self.unlisted_keys());
+        keys.filter_map(|keys| keys.chord().cloned())
     }
+}
+
+/// The actions under the heading each is listed under, both in order.
+fn grouped() -> Vec<(String, Vec<Action>)> {
+    let mut groups: Vec<(String, Vec<Action>)> = Vec::new();
+    for action in Action::all() {
+        let heading = action.group().unwrap_or_default();
+        match groups.iter_mut().find(|(listed, _)| *listed == heading) {
+            Some((_, actions)) => actions.push(action),
+            None => groups.push((heading, vec![action])),
+        }
+    }
+    groups
 }
 
 /// The action the key being pressed runs.
 fn pressed_action() -> Option<Action> {
-    let bindings = ACTIONS
+    let bindings = Action::all()
         .into_iter()
         .flat_map(|action| action.bindings().map(move |chord| (chord, action)));
     telar::peek_key_press()?.first_match(bindings, telar::keyboard_convention())
@@ -261,7 +247,7 @@ impl Keymap {
             return ConsumedKeys::EMPTY;
         }
         let convention = telar::keyboard_convention();
-        ACTIONS
+        Action::all()
             .into_iter()
             .filter(|action| !self.shortcuts.peek() || *action == Action::Shortcuts)
             .flat_map(Action::bindings)

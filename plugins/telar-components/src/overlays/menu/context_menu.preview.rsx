@@ -1,6 +1,6 @@
 [logic]
 use telar::preview::{by_role, by_text};
-use telar::{Key, NamedKey, NodeId, Role};
+use telar::{Key, NamedKey, NodeId, Role, keys};
 
 /// What the frame's menu runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -18,9 +18,9 @@ context_menu on_activate:(|_| {})
     col slot:"target" width:280 height:120 pad:16 gap:8 fill:$theme.surface_alt radius:8
         text "Context menu"
         button label:"Logo" variant:ghost
-    item key:Edit::Cut label:"Cut" shortcut:"Mod+X"
-    item key:Edit::Copy label:"Copy" shortcut:"Mod+C"
-    item key:Edit::Paste label:"Paste" shortcut:"Mod+V" disabled
+    item key:Edit::Cut label:"Cut" shortcut:keys!("Mod+X")
+    item key:Edit::Copy label:"Copy" shortcut:keys!("Mod+C")
+    item key:Edit::Paste label:"Paste" shortcut:keys!("Mod+V") disabled
     separator
     submenu label:"Share"
         item label:"Copy link"
@@ -42,8 +42,8 @@ canvas.expect_accessible()?;
 context_menu
     col slot:"target" width:280 height:120 pad:16 gap:8
         button label:"Logo" variant:ghost
-    item label:"Cut" shortcut:"Mod+X"
-    item label:"Copy" shortcut:"Mod+C"
+    item label:"Cut" shortcut:keys!("Mod+X")
+    item label:"Copy" shortcut:keys!("Mod+C")
     separator
     submenu label:"Share"
         item label:"Copy link"
@@ -72,8 +72,8 @@ col pad:16
         context_menu within:pane grow:1
             col slot:"target" grow:1 pad:16
                 text "Context menu"
-            item label:"Cut" shortcut:"Mod+X"
-            item label:"Copy" shortcut:"Mod+C"
+            item label:"Cut" shortcut:keys!("Mod+X")
+            item label:"Copy" shortcut:keys!("Mod+C")
 
 [play]
 canvas.secondary_click(by_text("Context menu"))?;

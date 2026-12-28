@@ -444,21 +444,53 @@ parted by a space.
 
 The components that show a shortcut take a `KeySequence` as `shortcut` and show it the platform's way: `item`,
 `kbd`, `tooltip`, `button` and a tab's `.shortcut(…)`. A
-reader hears the same text the row shows, a sequence step after step (`Ctrl+K, then S`). A string literal
-converts to one where the prop is declared, and text that names no sequence panics there, naming the step
-that names no chord; text read at run time goes through `KeySequence::parse`. A `command_menu`'s rows are `item`s,
+reader hears the same text the row shows, a sequence step after step (`Ctrl+K, then S`). `keys!("Mod+Z")`
+writes one in the source, and text that names no sequence is a compile error there, naming the step that names
+no chord; text read at run time goes through `KeySequence::parse`. A `command_menu`'s rows are `item`s,
 so they take a `shortcut` as a menu's do.
 
 ```text
 menu
     button slot:"trigger" label:"Edit" variant:ghost
-    item label:"Undo" shortcut:"Mod+Z"
-    item label:"Redo" shortcut:"Mod+Shift+Z"
+    item label:"Undo" shortcut:keys!("Mod+Z")
+    item label:"Redo" shortcut:keys!("Mod+Shift+Z")
 ```
 
 `item`'s `shortcut` only shows the keys; the application binds them itself, with `chord_pressed` in its key
 handler. A test pins what a shortcut shows by putting its surface on conventions of its own with
 `telar::backend::set_surface_conventions`, which hold for the surface active when it is called.
+
+### Declaring commands
+
+What an application does is declared once, as an enum: what each command is called, what it is shown by and
+the keys that run it.
+
+```rust
+#[derive(Clone, Copy, PartialEq, Commands)]
+#[commands(name = "editor")]
+enum Edit {
+    #[command(label = "Save", group = "File", keys("Mod+S"))]
+    Save,
+    #[command(label = "Zoom in", group = "View", keys("Mod+="), unlisted("Mod+NumAdd"), repeats)]
+    ZoomIn,
+}
+```
+
+| Written | Says |
+| --- | --- |
+| `#[commands(name = "editor")]` | the set's name, which begins each command's own: `editor.zoom_in`, the same in every language, for a file of settings, a log or a test |
+| `label = …`, `group = …` | what the command is shown and announced by, and the heading it is listed under: expressions giving a `String` or a `&str`, worked out at each read, so `label = t!("save")` follows the language |
+| `keys("…", "…")` | the shortcuts that run it, the first the one a control shows |
+| `unlisted("…")` | shortcuts that run it too and are shown nowhere, as the keypad's twin of a key |
+| `repeats` | runs again while its key is held; any other command runs once for each press |
+
+The keys are read as the program is compiled, on a Mac's convention and on the others'. Text that names no key,
+a shortcut two commands of the set have, and one that begins another's sequence, which could then never be
+pressed whole, are each an error on the line that wrote it.
+
+The derive implements `DeclaredCommand`, which answers for one command, and `CommandSet`, whose `all()` lists
+them. A command only known as the program runs, one of a plugin or a script, implements `DeclaredCommand` by
+hand on the type that holds it.
 
 ## Editing text
 

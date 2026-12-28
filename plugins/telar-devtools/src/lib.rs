@@ -37,18 +37,34 @@ use telar::backend::{
     BuildOutcome, DevAction, DevOverlay, GuestStop, OverlayResponse, SegmentNodeInfo,
 };
 use telar::{
-    AccessNode, AccessViolation, Chord, ConsumedKeys, DrawCommand, Event, Insets, KeyPress, Rect,
-    Size,
+    AccessNode, AccessViolation, Chord, CommandSet, Commands, ConsumedKeys, DeclaredCommand,
+    DrawCommand, Event, Insets, KeyPress, Rect, Size,
 };
 
 use inspect::WindowSource;
 use meter::{Clock, FrameMeter};
 use overlay::{Keeping, Overlay};
+use strings::{SHOW_INSPECTOR, SHOW_PANEL, SWITCH_RENDERER};
 
 /// The chords the overlay answers, wherever the application runs: Ctrl rather than the primary modifier, so they never meet a Command shortcut of the application or the browser.
-pub(crate) const SWITCH_RENDERER_CHORD: &str = "Ctrl+Shift+B";
-pub(crate) const SHOW_PANEL_CHORD: &str = "Ctrl+Shift+D";
-pub(crate) const SHOW_INSPECTOR_CHORD: &str = "Ctrl+Shift+I";
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Commands)]
+#[commands(name = "devtools")]
+pub(crate) enum DevCommand {
+    #[command(label = strings::text(SWITCH_RENDERER), keys("Ctrl+Shift+B"))]
+    SwitchRenderer,
+    #[command(label = strings::text(SHOW_INSPECTOR), keys("Ctrl+Shift+I"))]
+    ShowInspector,
+    #[command(label = strings::text(SHOW_PANEL), keys("Ctrl+Shift+D"))]
+    ShowPanel,
+}
+
+impl DevCommand {
+    fn chords(self) -> impl Iterator<Item = Chord> {
+        self.keys()
+            .into_iter()
+            .filter_map(|keys| keys.chord().cloned())
+    }
+}
 
 /// The namespace of the preferences the overlay keeps, each under a `telar_devtools.<name>` key of the process's preference store: the corner the badge stands in. A host with a store of its own keeps it between runs.
 pub const PREFERENCE_NAMESPACE: &str = "telar_devtools";
@@ -108,20 +124,16 @@ impl DevTools {
     }
 
     fn shortcut(&mut self, press: &KeyPress) -> Option<DevAction> {
-        let chords = [
-            SWITCH_RENDERER_CHORD,
-            SHOW_PANEL_CHORD,
-            SHOW_INSPECTOR_CHORD,
-        ]
-        .into_iter()
-        .filter_map(|text| Some((Chord::parse(text).ok()?, text)));
-        match press.first_match(chords, telar::keyboard_convention())? {
-            SWITCH_RENDERER_CHORD => Some(DevAction::ToggleBackend),
-            SHOW_PANEL_CHORD => {
+        let bindings = DevCommand::all()
+            .into_iter()
+            .flat_map(|command| command.chords().map(move |chord| (chord, command)));
+        match press.first_match(bindings, telar::keyboard_convention())? {
+            DevCommand::SwitchRenderer => Some(DevAction::ToggleBackend),
+            DevCommand::ShowPanel => {
                 self.overlay()?.toggle_panel();
                 Some(DevAction::Redraw)
             }
-            _ => {
+            DevCommand::ShowInspector => {
                 self.overlay()?.toggle_inspector();
                 Some(DevAction::Redraw)
             }
@@ -165,18 +177,14 @@ impl DevOverlay for DevTools {
     }
 
     fn shortcut_keys(&self) -> ConsumedKeys {
-        let panels = !matches!(self.overlay, Built::Failed);
-        let chords = [
-            (SWITCH_RENDERER_CHORD, true),
-            (SHOW_PANEL_CHORD, panels),
-            (SHOW_INSPECTOR_CHORD, panels),
-        ]
-        .into_iter()
-        .filter(|(_, answered)| *answered)
-        .filter_map(|(chord, _)| Chord::parse(chord).ok())
-        .fold(ConsumedKeys::EMPTY, |keys, chord| {
-            keys | chord.consumed_keys(telar::keyboard_convention())
-        });
+        let has_panels = !matches!(self.overlay, Built::Failed);
+        let chords = DevCommand::all()
+            .into_iter()
+            .filter(|command| has_panels || *command == DevCommand::SwitchRenderer)
+            .flat_map(DevCommand::chords)
+            .fold(ConsumedKeys::EMPTY, |keys, chord| {
+                keys | chord.consumed_keys(telar::keyboard_convention())
+            });
         match &self.overlay {
             Built::Ready(overlay) => chords | overlay.held_keys(),
             _ => chords,

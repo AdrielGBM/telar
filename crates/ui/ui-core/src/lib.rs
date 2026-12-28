@@ -17,6 +17,7 @@ mod caret;
 mod caret_keys;
 mod child_host;
 mod children;
+mod command_set;
 mod composition;
 mod container;
 mod context;
@@ -151,6 +152,7 @@ pub use children::{
     Children, Context, KeptChildren, KeptTemplate, Membership, Template, use_context,
     use_membership,
 };
+pub use command_set::{CommandSet, DeclaredCommand};
 pub use container::Container;
 pub use context::{
     NodeId, RelayoutHook, compute_layout, layout_grid, layout_signal, live_node_count, mark_dirty,

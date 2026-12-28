@@ -1,6 +1,6 @@
 //! The view switch in the top bar: icon tabs choosing what the area beside the sidebar shows, each named by a tooltip with the shortcut that picks it.
 
-use telar::{Children, IconName, LayoutError, LayoutItem, icon};
+use telar::{Children, DeclaredCommand, IconName, LayoutError, LayoutItem, icon};
 use telar_components::{TabProps, TabsProps, tab, tabs};
 
 use crate::keymap::Action;
@@ -27,7 +27,7 @@ pub(crate) fn view_switch(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, 
                             .value(view)
                             .label(strings::reactive(key))
                             .icon(view_icon(view))
-                            .shortcut(shown_by(view).chords()[0])
+                            .maybe_shortcut(shown_by(view).keys().into_iter().next())
                             .build())
                     })
                     .collect()

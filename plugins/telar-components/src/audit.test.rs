@@ -11,7 +11,7 @@ use telar::testing::{CanvasTextMetrics, DomRenderer};
 use telar::{
     Accessible, Align, Children, Color, ComponentList, Container, Event, KeyPress, LayoutError,
     LayoutItem, LayoutStyle, Location, Reactive, RectStyle, Role, Size, StyledContainer, Text,
-    TextRun, TextStyle, Variant, WindowRoot, box_item, external, focus,
+    TextRun, TextStyle, Variant, WindowRoot, box_item, external, focus, keys,
 };
 use telar_components::{
     ButtonProps, CheckboxProps, ItemProps, ItemToggle, LinkProps, Mark, MarkProps,
@@ -264,7 +264,7 @@ fn tools() -> Result<Box<dyn LayoutItem>, LayoutError> {
                     .tone(telar::Tone::Ink)
                     .icon("lucide:search")
                     .label("Find")
-                    .shortcut("Mod+F")
+                    .shortcut(keys!("Mod+F"))
                     .build(),
             )?,
         ])
@@ -896,7 +896,7 @@ fn view_rows() -> Rows<NoKey> {
         MarkupCall::call(rows, theme, submenu)?;
         let rulers = ItemProps::props()
             .label("Rulers")
-            .shortcut("Mod+Shift+R")
+            .shortcut(keys!("Mod+Shift+R"))
             .build();
         MarkupCall::call(rows, rulers, item)?;
         let motion = ItemProps::props()

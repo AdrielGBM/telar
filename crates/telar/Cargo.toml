@@ -400,6 +400,10 @@ name = "callback_props"
 path = "src/callback_props.test.rs"
 
 [[test]]
+name = "command_set"
+path = "src/command_set.test.rs"
+
+[[test]]
 name = "component"
 path = "src/component.test.rs"
 

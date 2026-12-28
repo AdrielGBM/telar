@@ -7,7 +7,17 @@ language, reactive signals and a self-contained renderer.
 
 Besides roles, it defines `ConsumedKeys`, the keys a focused box or an app's shortcut tables keep from its host (Tab, Space, Enter, the arrows,
 paging, Home/End, the function keys and the printable characters, alone or in chords), with each role's default in `Role::consumed_keys`. `Semantics::focusable` carries the
-set and whether the box is a Tab stop right now. See [docs/keyboard.md](https://github.com/AdrielGBM/telar/blob/main/docs/keyboard.md).
+set and whether the box is a Tab stop right now.
+
+It also defines what a keyboard says and how a shortcut is written: `Key`, `NamedKey` and `ModifiersState`; `Chord`
+and `KeySequence`, a shortcut written once and shown and matched as a `KeyboardConvention` has it; and `KeyPress`,
+a key going down: what it types, what it types alone, which key it is (`KeyPosition`), whether it is a repeat or held
+with AltGr. `KeyPress::readings` are the ways a press can be read as a shortcut, in order, and `Chord::matches`,
+`KeyPress::first_match` and `consumes` read a press by them. A declared `ConsumedKeys` is matched with `key_member`,
+`press_keys`, `consumes` and `ModifiersState::is_plain` (a key held alone or with Shift, the only way a key of the set
+is kept), and `Chord::consumed_keys` is what a chord matches, as a set. They are here, below every platform, so that the
+macros read a shortcut as the program is compiled by the same rules it is matched with as it runs. See
+[docs/keyboard.md](https://github.com/AdrielGBM/telar/blob/main/docs/keyboard.md).
 
 A control's on/off state is one `Toggled` (`Off`, `On`, `Mixed`), `Semantics::toggled`, read through its role:
 `Role::toggle_kind` says whether it is checked (checkbox, radio, switch), pressed (a button, which makes it a toggle

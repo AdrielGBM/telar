@@ -953,7 +953,7 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the per-surface measurer, which is code and cannot cross the boundary: the guest opens the one its surface is drawn with",
     ),
     (
-        "crates/platform/platform-core/src/chord.rs",
+        "crates/platform/platform-core/src/keyboard_convention.rs",
         "KEYBOARD",
         "the app's own per-surface keyboard convention, which the host hands each surface it draws with that surface's conventions",
     ),

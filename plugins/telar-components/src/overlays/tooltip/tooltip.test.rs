@@ -5,7 +5,7 @@ use telar::testing::moved;
 use telar::{
     AvailableSpace, Children, Color, ComponentList, Container, ControlSize, DrawCommand,
     LayoutItem, LayoutStyle, LineHeight, RectStyle, ShapeStyle, Side, box_item, compute_layout,
-    new_container, relayout_if_dirty,
+    keys, new_container, relayout_if_dirty,
 };
 
 fn open_delay() -> std::time::Duration {
@@ -488,7 +488,7 @@ fn a_hint_follows_a_sentence_read_from_state() {
 #[test]
 fn a_hint_with_only_a_shortcut_shows_the_shortcut_alone() {
     let props = TooltipProps::props()
-        .shortcut("Ctrl+S")
+        .shortcut(keys!("Ctrl+S"))
         .children(save_button())
         .build();
     let (heard, drawn) = heard_and_drawn_over_the_trigger(props);
@@ -758,7 +758,7 @@ fn a_hint_shows_its_name_its_shortcut_and_its_description() {
     let tooltip = tooltip(
         TooltipProps::props()
             .text("Move")
-            .shortcut("G")
+            .shortcut(keys!("G"))
             .description("Drag the selection along the ground")
             .children(trigger())
             .build(),
@@ -879,7 +879,7 @@ fn a_bubble_is_as_wide_as_what_it_says() {
     let tooltip = tooltip(
         TooltipProps::props()
             .text("Object")
-            .shortcut("1")
+            .shortcut(keys!("1"))
             .description("Pick whole bodies")
             .children(trigger())
             .build(),
@@ -1179,7 +1179,7 @@ fn every_line_of_a_bubble_reads_on_it_in_light_and_in_dark() {
             let tooltip = tooltip(
                 TooltipProps::props()
                     .text("Find")
-                    .shortcut("Ctrl+K")
+                    .shortcut(keys!("Ctrl+K"))
                     .description("Search every command")
                     .children(trigger())
                     .build(),

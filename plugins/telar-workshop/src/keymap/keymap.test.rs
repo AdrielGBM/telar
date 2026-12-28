@@ -416,7 +416,11 @@ fn the_command_menu_lists_every_preview_then_every_command_with_its_keys() {
             Command::Preview("checkbox--checked")
         ]
     );
-    assert_eq!(listed.len(), 3 + ACTIONS.len() - 1, "every action but Find");
+    assert_eq!(
+        listed.len(),
+        3 + Action::all().len() - 1,
+        "every action but Find"
+    );
 }
 
 #[test]
@@ -655,14 +659,12 @@ fn every_action_has_a_chord_that_runs_it() {
         keyboard: KeyboardConvention::Pc,
         ..telar::SurfaceConventions::default()
     });
-    for action in ACTIONS {
-        assert!(GROUPS.contains(&action.group()));
-        for text in action.chords().iter().chain(action.unlisted_chords()) {
-            let chord = Chord::parse(text).unwrap_or_else(|e| panic!("{text}: {e}"));
+    for action in Action::all() {
+        for chord in action.bindings() {
             assert_eq!(
                 action_for(chord.key().clone(), chord.modifiers(KeyboardConvention::Pc)),
                 Some(action),
-                "{text} runs {action:?}"
+                "{chord:?} runs {action:?}"
             );
         }
     }
@@ -739,7 +741,7 @@ fn every_chord_the_keymap_answers_is_kept_from_the_host() {
     let workshop = Workshop::open(entries());
     let kept = workshop.runtime.kept_keys().shortcuts;
     let convention = telar::keyboard_convention();
-    for action in ACTIONS {
+    for action in Action::all() {
         for chord in action.bindings() {
             assert!(
                 kept.contains(chord.consumed_keys(convention)),

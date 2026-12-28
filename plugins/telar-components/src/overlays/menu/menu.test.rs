@@ -5,7 +5,7 @@ use telar::__markup::{MarkupCall, MarkupFlow, markup};
 use telar::backend::dispatch_overlays;
 use telar::testing::{named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, Delivery, Event, KeyPress, LayoutStyle, compute_layout,
+    AvailableSpace, ComponentList, Delivery, Event, KeyPress, LayoutStyle, compute_layout, keys,
     relayout_if_dirty,
 };
 
@@ -1226,9 +1226,9 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
                     .trigger(crate::test_support::menu_trigger("Edit"))
                     .children(markup(|rows| {
                         for (label, shortcut) in [
-                            ("Undo", "Mod+Z"),
-                            ("Redo", "Mod+Shift+Z"),
-                            ("Format", "Mod+K F"),
+                            ("Undo", keys!("Mod+Z")),
+                            ("Redo", keys!("Mod+Shift+Z")),
+                            ("Format", keys!("Mod+K F")),
                         ] {
                             let row = ItemProps::props().label(label).shortcut(shortcut).build();
                             MarkupCall::call(rows, row, item)?;
@@ -1302,14 +1302,6 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
         ],
         "a Mac names Command, not Control"
     );
-}
-
-#[test]
-#[should_panic(
-    expected = "`Mod+Shfit+Z` is not a key sequence: step `Mod+Shfit+Z`: `Shfit` is not a modifier"
-)]
-fn a_row_s_shortcut_that_names_no_keys_is_refused_where_it_is_declared() {
-    crate::collections::list::item::ItemProps::props().shortcut("Mod+Shfit+Z");
 }
 
 /// A row can come and go while its menu is open, declared under an `if` that reads what it acts on: gone, it takes no room and the keyboard passes over it; back, it is there without the menu opening again.

@@ -3,7 +3,7 @@ use crate::shared::shown_chord;
 use crate::strings;
 use crate::{LabelPlacement, Mark, TextAutofill};
 use telar::preview::by_role;
-use telar::{Align, EnterKey, Key, KeySequence, NamedKey, NodeId, Role, TextKind};
+use telar::{Align, EnterKey, Key, NamedKey, NodeId, Role, TextKind, keys};
 use telar_i18n::{Clock, Date, Iso, Length, Time, format_date};
 
 const WRAPPED: &str = "Ring twice and leave the parcel with the neighbor at number twelve if nobody answers; the side gate is open until six.";
@@ -346,10 +346,10 @@ canvas.expect_accessible()?;
 [preview "A shortcut" matrix:themes]
 text_input label:"Find layers" label_hidden placeholder:"Find layers" width:300
     mark slot:"leading" name:Mark::Search
-    kbd slot:"trailing" shortcut:"Mod+K"
+    kbd slot:"trailing" shortcut:keys!("Mod+K")
 
 [play]
-canvas.expect(by_role(Role::KeyboardInput).named(shown_chord(&KeySequence::from("Mod+K"))))?;
+canvas.expect(by_role(Role::KeyboardInput).named(shown_chord(&keys!("Mod+K"))))?;
 canvas.type_text(by_role(Role::TextInput).named("Find layers"), "Logo")?;
 canvas.expect_value(by_role(Role::TextInput).named("Find layers"), "Logo")?;
 canvas.expect_accessible()?;

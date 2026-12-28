@@ -79,6 +79,8 @@ CloseRequest
 Color
 ColorScheme
 ColorToken
+CommandSet
+Commands
 Component
 ComponentList
 ComponentTokens
@@ -99,6 +101,7 @@ DRAG_THRESHOLD
 Dash
 DebugSettings
 Declared
+DeclaredCommand
 DecorationLength
 DecorationMetric
 DecorationStyle
@@ -538,6 +541,7 @@ key_nav_apply
 key_nav_apply_grid
 key_pressed
 keyboard_convention
+keys
 layout_grid
 layout_signal
 library_previews

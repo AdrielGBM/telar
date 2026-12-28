@@ -18,6 +18,7 @@ proc-macro = true
 hot-reload = []
 
 [dependencies]
+semantics-core = { workspace = true }
 telar-project = { workspace = true, features = ["props"] }
 
 proc-macro2 = { workspace = true }

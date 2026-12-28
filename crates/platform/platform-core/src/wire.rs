@@ -19,13 +19,12 @@ use crate::guest::RawHandles;
 use crate::{
     AccessAction, AccessAudit, AccessId, AccessNode, AccessOrigin, AccessPart, AccessRule,
     AccessSeverity, AccessViolation, ActionSupport, ActivatedBy, AppAttention, AppId, ColorScheme,
-    Connection, Cursor, Delivery, DragActions, DragData, DragIcon, DragOffer, DragOutcome,
-    DropAction, DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode,
-    HistoryStep, HistoryUpdate, Ime, ImeTarget, Key, KeyPosition, KeyPress, KeyboardConvention,
-    LinkOpening, LocalDate, LocationFormat, MimeType, ModifiersState, NamedKey, OutgoingDrag,
-    PointerButton, PointerHover, PointerSource, PressCount, RegionalPreferences, Representation,
-    ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion, TextScale, TextSelection,
-    TextWay, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
+    Connection, Cursor, DragActions, DragData, DragIcon, DragOffer, DragOutcome, DropAction,
+    DropAnswer, DroppedData, Event, FocusBoundary, FocusId, FollowedBy, FullscreenMode,
+    HistoryStep, HistoryUpdate, Ime, ImeTarget, LinkOpening, LocalDate, LocationFormat, MimeType,
+    OutgoingDrag, PointerButton, PointerHover, PointerSource, PressCount, RegionalPreferences,
+    Representation, ScrollDelta, SurfaceConventions, SystemPreferences, TextDeletion, TextScale,
+    TextSelection, TextWay, WindowCommand, WindowConfig, WindowEdge, WindowPosition,
 };
 
 wire_struct!(crate::build_report::SourceSpot {
@@ -34,140 +33,9 @@ wire_struct!(crate::build_report::SourceSpot {
     columns
 });
 
-wire_enum!(NamedKey {
-    Enter = 0,
-    Backspace = 1,
-    Escape = 2,
-    Tab = 3,
-    Delete = 4,
-    Home = 5,
-    End = 6,
-    PageUp = 7,
-    PageDown = 8,
-    ArrowUp = 9,
-    ArrowDown = 10,
-    ArrowLeft = 11,
-    ArrowRight = 12,
-    F1 = 13,
-    F2 = 14,
-    F3 = 15,
-    F4 = 16,
-    F5 = 17,
-    F6 = 18,
-    F7 = 19,
-    F8 = 20,
-    F9 = 21,
-    F10 = 22,
-    F11 = 23,
-    F12 = 24,
-    F13 = 25,
-    F14 = 26,
-    F15 = 27,
-    F16 = 28,
-    F17 = 29,
-    F18 = 30,
-    F19 = 31,
-    F20 = 32,
-    F21 = 33,
-    F22 = 34,
-    F23 = 35,
-    F24 = 36,
-    Space = 37,
-    Insert = 38,
-    CapsLock = 39,
-    ContextMenu = 40,
-    Numpad0 = 41,
-    Numpad1 = 42,
-    Numpad2 = 43,
-    Numpad3 = 44,
-    Numpad4 = 45,
-    Numpad5 = 46,
-    Numpad6 = 47,
-    Numpad7 = 48,
-    Numpad8 = 49,
-    Numpad9 = 50,
-    NumpadAdd = 51,
-    NumpadSubtract = 52,
-    NumpadMultiply = 53,
-    NumpadDivide = 54,
-    NumpadDecimal = 55,
-    NumpadEnter = 56,
-});
-wire_enum!(Key {
-    Char(character) = 0,
-    Named(key) = 1
-});
-wire_struct!(ModifiersState {
-    is_shift,
-    is_ctrl,
-    is_alt,
-    is_meta
-});
-wire_struct!(KeyPress {
-    key,
-    modifiers,
-    unmodified,
-    position,
-    is_repeat,
-    is_alt_graph,
-    delivery
-});
-wire_enum!(KeyPosition {
-    Backquote = 0,
-    Digit1 = 1,
-    Digit2 = 2,
-    Digit3 = 3,
-    Digit4 = 4,
-    Digit5 = 5,
-    Digit6 = 6,
-    Digit7 = 7,
-    Digit8 = 8,
-    Digit9 = 9,
-    Digit0 = 10,
-    Minus = 11,
-    Equal = 12,
-    KeyQ = 13,
-    KeyW = 14,
-    KeyE = 15,
-    KeyR = 16,
-    KeyT = 17,
-    KeyY = 18,
-    KeyU = 19,
-    KeyI = 20,
-    KeyO = 21,
-    KeyP = 22,
-    BracketLeft = 23,
-    BracketRight = 24,
-    Backslash = 25,
-    KeyA = 26,
-    KeyS = 27,
-    KeyD = 28,
-    KeyF = 29,
-    KeyG = 30,
-    KeyH = 31,
-    KeyJ = 32,
-    KeyK = 33,
-    KeyL = 34,
-    Semicolon = 35,
-    Quote = 36,
-    KeyZ = 37,
-    KeyX = 38,
-    KeyC = 39,
-    KeyV = 40,
-    KeyB = 41,
-    KeyN = 42,
-    KeyM = 43,
-    Comma = 44,
-    Period = 45,
-    Slash = 46,
-});
 wire_enum!(ScrollDelta {
     Lines { x, y } = 0,
     Pixels { x, y } = 1
-});
-wire_enum!(Delivery {
-    Document = 0,
-    Direct = 1
 });
 wire_enum!(PointerSource {
     Mouse = 0,
@@ -505,11 +373,6 @@ wire_struct!(ImeTarget {
     kind,
     multiline
 });
-wire_enum!(KeyboardConvention {
-    Mac = 0,
-    Pc = 1
-});
-
 wire_enum!(FocusBoundary {
     Wrap = 0,
     Release = 1

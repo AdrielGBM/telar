@@ -1,7 +1,7 @@
 [logic]
 use crate::shared::{self, Mark, MarkProps, mark};
 use telar::preview::by_role;
-use telar::{Color, ControlSize, Key, Link, Location, NamedKey, Role, external};
+use telar::{Color, ControlSize, Key, Link, Location, NamedKey, Role, external, keys};
 
 [previews "Controls/Button" layout:centered]
 A button acts here: it saves, duplicates, opens a dialog. One handed `to` goes somewhere instead, a call to action drawn as a button; words that go somewhere are a `link`.
@@ -47,7 +47,7 @@ row align:center gap:(shared::gap_md(ControlSize::Regular))
     button label:"Find layers" variant:soft
         mark slot:"leading" name:Mark::Search
     button label:"Group selection" tone:neutral variant:outline
-        kbd slot:"trailing" shortcut:"Mod+G"
+        kbd slot:"trailing" shortcut:keys!("Mod+G")
     button label:"Copy as CSS" tone:ink variant:ghost
         mark slot:"trailing" name:Mark::External
 
@@ -80,7 +80,7 @@ canvas.click_outside(by_role(Role::Button))?;
 
 [preview "Icon" matrix:themes]
 row align:center gap:(shared::gap_md(ControlSize::Regular))
-    button label:"Search layers" icon:"lucide:search" shortcut:"Mod+K" variant:ghost tone:ink on_press:(|_| {})
+    button label:"Search layers" icon:"lucide:search" shortcut:keys!("Mod+K") variant:ghost tone:ink on_press:(|_| {})
     button label:"Duplicate" icon:"lucide:copy" variant:soft
     button label:"Group selection" icon:"lucide:plus" size:small variant:outline tone:neutral
 
@@ -103,7 +103,7 @@ canvas.expect_toggled(snap, false)?;
 canvas.expect_action("on_toggle", 2)?;
 
 [preview "Shortcut"]
-button label:"Rename layer" shortcut:"F2" variant:soft
+button label:"Rename layer" shortcut:keys!("F2") variant:soft
 
 [play]
 canvas.hover(by_role(Role::Button).named("Rename layer"))?;

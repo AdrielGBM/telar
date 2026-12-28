@@ -1,4 +1,4 @@
-//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `PreviewArg`, `Context`, `Membership`, `Service`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
+//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `Commands`, `PreviewArg`, `Context`, `Membership`, `Service`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the `keys!` a shortcut is written with, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
 
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
@@ -10,8 +10,10 @@ use std::path::{Path, PathBuf};
 
 mod app_input;
 mod baked_id;
+mod commands;
 mod component;
 mod component_tokens;
+mod key_text;
 mod preview_arg;
 mod preview_id;
 mod preview_matrices;
@@ -210,6 +212,154 @@ pub fn derive_props(input: TokenStream) -> TokenStream {
     };
     let function = preview_source::component_of(&parsed.ident);
     match props::expand(parsed, function.as_ref()) {
+        Ok(tokens) => tokens.into(),
+        Err(e) => e.to_compile_error().into(),
+    }
+}
+
+/// Declares the commands of a set as the variants of an enum: implements `telar::DeclaredCommand`, what each is called, shown by and run with, and `telar::CommandSet`, all of them in the order they are written. `telar::commands` binds the set to a box.
+///
+/// ```
+/// # extern crate self as telar;
+/// # pub use semantics_core::KeySequence;
+/// # pub trait DeclaredCommand {
+/// #     fn name(&self) -> std::borrow::Cow<'static, str>;
+/// #     fn label(&self) -> String;
+/// #     fn group(&self) -> Option<String>;
+/// #     fn keys(&self) -> Vec<KeySequence>;
+/// #     fn unlisted_keys(&self) -> Vec<KeySequence>;
+/// #     fn repeats(&self) -> bool;
+/// # }
+/// # pub trait CommandSet: DeclaredCommand + Sized { fn all() -> Vec<Self>; }
+/// use telar_macros::Commands;
+/// #[derive(Commands)]
+/// #[commands(name = "editor")]
+/// enum Edit {
+///     #[command(label = "Save", group = "File", keys("Mod+S"))]
+///     Save,
+///     #[command(label = "Zoom in", keys("Mod+="), unlisted("Mod+NumAdd"), repeats)]
+///     ZoomIn,
+/// }
+///
+/// # fn main() {
+/// assert_eq!(Edit::ZoomIn.name(), "editor.zoom_in");
+/// assert_eq!(Edit::Save.label(), "Save");
+/// assert_eq!(Edit::all().len(), 2);
+/// # }
+/// ```
+///
+/// - `#[commands(name = "editor")]` names the set. A command's own name, `editor.zoom_in`, is the set's and its variant's, and stays the same whatever language it is shown in.
+/// - `label = …` is what the command is shown and announced by, and `group = …` the heading it is listed under. Each is an expression that gives a `String` or a `&str` and is worked out every time it is read, so `label = t!("save")` follows a change of language.
+/// - `keys("Mod+S", "F2")` are the shortcuts that run it, the first the one a control shows. `unlisted(…)` run it too and are shown nowhere: the keypad's twin of a key, say.
+/// - `repeats` runs it again for as long as its key is held down. Any other command runs once for each press.
+///
+/// The keys are checked as this is compiled, on a Mac and everywhere else alike. Keys that name nothing are an error:
+///
+/// ```compile_fail
+/// # extern crate self as telar;
+/// # pub use semantics_core::KeySequence;
+/// # pub trait DeclaredCommand {
+/// #     fn name(&self) -> std::borrow::Cow<'static, str>;
+/// #     fn label(&self) -> String;
+/// #     fn group(&self) -> Option<String>;
+/// #     fn keys(&self) -> Vec<KeySequence>;
+/// #     fn unlisted_keys(&self) -> Vec<KeySequence>;
+/// #     fn repeats(&self) -> bool;
+/// # }
+/// # pub trait CommandSet: DeclaredCommand + Sized { fn all() -> Vec<Self>; }
+/// use telar_macros::Commands;
+/// #[derive(Commands)]
+/// #[commands(name = "editor")]
+/// enum Edit {
+///     #[command(label = "Save", keys("Mod+Shfit+S"))]
+///     Save,
+/// }
+/// # fn main() {}
+/// ```
+///
+/// So are keys another command of the set already has:
+///
+/// ```compile_fail
+/// # extern crate self as telar;
+/// # pub use semantics_core::KeySequence;
+/// # pub trait DeclaredCommand {
+/// #     fn name(&self) -> std::borrow::Cow<'static, str>;
+/// #     fn label(&self) -> String;
+/// #     fn group(&self) -> Option<String>;
+/// #     fn keys(&self) -> Vec<KeySequence>;
+/// #     fn unlisted_keys(&self) -> Vec<KeySequence>;
+/// #     fn repeats(&self) -> bool;
+/// # }
+/// # pub trait CommandSet: DeclaredCommand + Sized { fn all() -> Vec<Self>; }
+/// use telar_macros::Commands;
+/// #[derive(Commands)]
+/// #[commands(name = "editor")]
+/// enum Edit {
+///     #[command(label = "Save", keys("Mod+S"))]
+///     Save,
+///     #[command(label = "Send", keys("Mod+S"))]
+///     Send,
+/// }
+/// # fn main() {}
+/// ```
+///
+/// And keys that begin another's, which could then never be pressed whole:
+///
+/// ```compile_fail
+/// # extern crate self as telar;
+/// # pub use semantics_core::KeySequence;
+/// # pub trait DeclaredCommand {
+/// #     fn name(&self) -> std::borrow::Cow<'static, str>;
+/// #     fn label(&self) -> String;
+/// #     fn group(&self) -> Option<String>;
+/// #     fn keys(&self) -> Vec<KeySequence>;
+/// #     fn unlisted_keys(&self) -> Vec<KeySequence>;
+/// #     fn repeats(&self) -> bool;
+/// # }
+/// # pub trait CommandSet: DeclaredCommand + Sized { fn all() -> Vec<Self>; }
+/// use telar_macros::Commands;
+/// #[derive(Commands)]
+/// #[commands(name = "editor")]
+/// enum Edit {
+///     #[command(label = "Go to", keys("Mod+K"))]
+///     GoTo,
+///     #[command(label = "Save all", keys("Mod+K S"))]
+///     SaveAll,
+/// }
+/// # fn main() {}
+/// ```
+#[proc_macro_derive(Commands, attributes(commands, command))]
+pub fn derive_commands(input: TokenStream) -> TokenStream {
+    match syn::parse::<syn::DeriveInput>(input).and_then(commands::expand) {
+        Ok(tokens) => tokens.into(),
+        Err(e) => e.to_compile_error().into(),
+    }
+}
+
+/// The `telar::KeySequence` a literal spells, `keys!("Mod+K S")`: how a shortcut that is only shown is written, on a `kbd` or a `tooltip`. Text read as the program runs goes through `KeySequence::parse` instead.
+///
+/// ```
+/// # extern crate self as telar;
+/// # pub use semantics_core::KeySequence;
+/// use telar_macros::keys;
+/// # fn main() {
+/// assert_eq!(keys!("Mod+K S").steps().count(), 2);
+/// # }
+/// ```
+///
+/// One that names no key is an error where it is written:
+///
+/// ```compile_fail
+/// # extern crate self as telar;
+/// # pub use semantics_core::KeySequence;
+/// use telar_macros::keys;
+/// # fn main() {
+/// let save = keys!("Mod+Shfit+S");
+/// # }
+/// ```
+#[proc_macro]
+pub fn keys(input: TokenStream) -> TokenStream {
+    match syn::parse::<syn::LitStr>(input).and_then(|text| key_text::expand(&text)) {
         Ok(tokens) => tokens.into(),
         Err(e) => e.to_compile_error().into(),
     }

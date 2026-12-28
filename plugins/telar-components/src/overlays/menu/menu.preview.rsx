@@ -2,7 +2,7 @@
 use crate::HoverTokens;
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
-use telar::{Align, Key, NamedKey, Role, Side};
+use telar::{Align, Key, NamedKey, Role, Side, keys};
 
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
 
@@ -46,8 +46,8 @@ A menu of rows dropped under the control in its `trigger` slot, a button, a tag 
 [preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 menu on_activate:(|_| {}) size:regular
     button slot:"trigger" label:"Menu" variant:ghost
-    item key:FileCommand::New label:"New file" shortcut:"Mod+N"
-    item key:FileCommand::Open label:"Open…" shortcut:"Mod+O"
+    item key:FileCommand::New label:"New file" shortcut:keys!("Mod+N")
+    item key:FileCommand::Open label:"Open…" shortcut:keys!("Mod+O")
     separator
     item key:FileCommand::Close label:"Close" disabled
 
@@ -67,8 +67,8 @@ canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
 [preview "Drawn as an icon" matrix:themes]
 menu
     button slot:"trigger" label:"More actions" icon:"lucide:menu" variant:ghost
-    item label:"Duplicate" shortcut:"Mod+D"
-    item label:"Group selection" shortcut:"Mod+G"
+    item label:"Duplicate" shortcut:keys!("Mod+D")
+    item label:"Group selection" shortcut:keys!("Mod+G")
 
 [play]
 let more = by_role(Role::Button).named("More actions");
@@ -86,8 +86,8 @@ menu
         for at in 0..THEMES.len()
             item label:(THEMES[at]) selected:(chosen.is(at)) toggle:ItemToggle::Radio
     submenu label:"Zoom"
-        item label:"Zoom in" shortcut:"Mod+="
-        item label:"Zoom out" shortcut:"Mod+-"
+        item label:"Zoom in" shortcut:keys!("Mod+=")
+        item label:"Zoom out" shortcut:keys!("Mod+-")
     separator
     item label:"Rulers" selected:rulers
 
@@ -211,7 +211,7 @@ canvas.expect_toggled(motion, false)?;
 menu
     button slot:"trigger" label:"Layer" variant:outline
     group label:"Layer"
-        item label:"Duplicate" shortcut:"Mod+D"
+        item label:"Duplicate" shortcut:keys!("Mod+D")
             icon_content slot:"leading" icon:"lucide:copy"
         item label:"Add to favorites"
             icon_content slot:"leading" icon:"lucide:star"
@@ -225,7 +225,7 @@ menu
             item label:"Left"
             item label:"Center"
     separator
-    item label:"Delete" shortcut:"Delete" tone:danger
+    item label:"Delete" shortcut:keys!("Delete") tone:danger
         icon_content slot:"leading" icon:"lucide:x"
 
 [play]
@@ -242,8 +242,8 @@ canvas.expect_accessible()?;
 row justify:end width:480
     menu align:Align::End
         button slot:"trigger" label:"More actions" icon:"lucide:menu" variant:ghost
-        item label:"Duplicate" shortcut:"Mod+D"
-        item label:"Group selection" shortcut:"Mod+G"
+        item label:"Duplicate" shortcut:keys!("Mod+D")
+        item label:"Group selection" shortcut:keys!("Mod+G")
 
 [play]
 canvas.click(by_role(Role::Button).named("More actions"))?;
@@ -253,8 +253,8 @@ canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
 row gap:12 align:center
     menu open:open on_open:(|| {}) on_close:(|| {})
         button slot:"trigger" label:"File" variant:outline
-        item label:"New file" shortcut:"Mod+N"
-        item label:"Open…" shortcut:"Mod+O"
+        item label:"New file" shortcut:keys!("Mod+N")
+        item label:"Open…" shortcut:keys!("Mod+O")
     button label:"Show the File menu" variant:ghost on_press:(move |_| open.set(true))
 
 [play]
@@ -278,8 +278,8 @@ canvas.expect_accessible()?;
 [preview "Its panel restyled" layout:padded matrix:themes]
 menu @sunken
     button slot:"trigger" label:"Layer" variant:outline
-    item label:"Duplicate" shortcut:"Mod+D"
-    item label:"Group selection" shortcut:"Mod+G"
+    item label:"Duplicate" shortcut:keys!("Mod+D")
+    item label:"Group selection" shortcut:keys!("Mod+G")
 
 [play]
 canvas.click(by_role(Role::Button).named("Layer"))?;
@@ -371,8 +371,8 @@ canvas.expect_accessible()?;
 col pad_top:134
     menu side:Side::Above
         button slot:"trigger" label:"File" variant:outline
-        item label:"New file" shortcut:"Mod+N"
-        item label:"Open…" shortcut:"Mod+O"
+        item label:"New file" shortcut:keys!("Mod+N")
+        item label:"Open…" shortcut:keys!("Mod+O")
         separator
         item label:"Close"
 
@@ -385,8 +385,8 @@ canvas.expect_accessible()?;
 menu
     button slot:"trigger" label:"View" variant:outline
     submenu label:"Size"
-        item label:"Larger" shortcut:"Mod+="
-        item label:"Smaller" shortcut:"Mod+-"
+        item label:"Larger" shortcut:keys!("Mod+=")
+        item label:"Smaller" shortcut:keys!("Mod+-")
     separator
     item label:"Rulers"
 

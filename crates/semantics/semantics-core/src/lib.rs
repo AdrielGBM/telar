@@ -16,12 +16,17 @@
 
 use std::sync::Arc;
 
+mod chord;
 mod colors;
 mod destination;
 mod direction;
 mod entry;
 mod facts;
 mod ids;
+mod key;
+mod key_position;
+mod key_press;
+mod key_sets;
 mod keys;
 mod layer;
 mod locale_tag;
@@ -31,6 +36,7 @@ mod reading;
 mod uri;
 pub mod wire;
 
+pub use chord::{Chord, ChordError, KeySequence, KeySequenceError, KeyboardConvention};
 pub use colors::ForcedColors;
 #[doc(hidden)]
 pub use icu_locale_core as __icu;
@@ -41,6 +47,10 @@ pub use entry::{Autofill, Characters, LetterCase, TextKind, decimal_digit};
 pub use facts::{Fact, Needed};
 pub use geometry_core::Axis;
 pub use ids::{ElementId, SurfaceKey};
+pub use key::{Delivery, Key, ModifiersState, NamedKey};
+pub use key_position::KeyPosition;
+pub use key_press::{KeyPress, KeyReading};
+pub use key_sets::{consumes, key_member, member_keys, press_keys};
 pub use keys::{ChordModifiers, ConsumedKeys};
 pub use layer::{LayerMark, Modal};
 pub use locale_tag::{LocaleTag, LocaleTagError};

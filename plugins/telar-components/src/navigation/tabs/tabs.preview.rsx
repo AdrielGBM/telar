@@ -1,7 +1,7 @@
 [logic]
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role};
+use telar::{Key, NamedKey, Role, keys};
 
 [previews "Navigation/Tabs" layout:centered props:(TabsProps<&'static str>)]
 A bar of tabs choosing one value, and after it the panel of the tab chosen. The bar is one stop in the tab order: the arrows move from tab to tab, passing over a disabled one, and choose the one they reach, or leave that to Enter and Space when its `activation` is manual. A panel is built the first time its tab is chosen and kept from then on, so what it holds keeps its state.
@@ -136,11 +136,11 @@ canvas.expect_accessible()?;
 
 [preview "Drawn as icons" matrix:themes]
 tabs value:(signal("layers")) label:"Sidebar"
-    tab value:"layers" label:"Layers" icon:"lucide:layers" shortcut:"Alt+1"
+    tab value:"layers" label:"Layers" icon:"lucide:layers" shortcut:keys!("Alt+1")
         text "Frame 1, Logo, Header and 9 more."
-    tab value:"assets" label:"Assets" icon:"lucide:star" shortcut:"Alt+2"
+    tab value:"assets" label:"Assets" icon:"lucide:star" shortcut:keys!("Alt+2")
         text "4 colors, 6 text styles, 18 components."
-    tab value:"files" label:"Pages" icon:"lucide:file-text" shortcut:"Alt+3"
+    tab value:"files" label:"Pages" icon:"lucide:file-text" shortcut:keys!("Alt+3")
         text "Cover, Flows and Archive."
 
 [play]

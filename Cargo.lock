@@ -6500,6 +6500,7 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "telar-project",
+ "telar-semantics-core",
 ]
 
 [[package]]

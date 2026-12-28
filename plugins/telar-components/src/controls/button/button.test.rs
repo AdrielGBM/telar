@@ -6,7 +6,7 @@ use telar::{
     Delivery, DrawCommand, Event, Handler, KeyPress, LayoutItem, LayoutStyle, PointerButton,
     PointerSource, Reactive, RectStyle, Tone, Variant, compute_layout,
     focus::Role,
-    layout_signal, new_container,
+    keys, layout_signal, new_container,
     testing::{Scoped, scoped},
 };
 
@@ -821,7 +821,7 @@ fn the_tooltip_shows_what_the_button_does_not_draw() {
         ButtonProps::props()
             .label("Search")
             .icon(telar::icon!("lucide:search"))
-            .shortcut("Mod+K")
+            .shortcut(keys!("Mod+K"))
             .build(),
     );
     let drawn = drawn_with_the_keyboard_on(&tree);
@@ -835,7 +835,7 @@ fn the_tooltip_shows_what_the_button_does_not_draw() {
     let tree = mounted(
         ButtonProps::props()
             .label("Duplicate")
-            .shortcut("Mod+D")
+            .shortcut(keys!("Mod+D"))
             .build(),
     );
     assert_eq!(
@@ -855,7 +855,7 @@ fn the_shortcut_is_announced_by_the_button() {
         ButtonProps::props()
             .label("Search")
             .icon(telar::icon!("lucide:search"))
-            .shortcut("Mod+K")
+            .shortcut(keys!("Mod+K"))
             .build(),
     );
     assert_eq!(

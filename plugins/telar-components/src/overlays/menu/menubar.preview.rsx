@@ -2,7 +2,7 @@
 use crate::HoverTokens;
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role};
+use telar::{Key, NamedKey, Role, keys};
 
 /// What the File menu's rows run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -22,22 +22,22 @@ A bar of menus, each one's trigger a button: one stop in the tab order whose arr
 menubar label:"Menubar"
     menu on_activate:(|_: FileCommand| {})
         button slot:"trigger" label:"File" variant:ghost tone:ink
-        item key:FileCommand::New label:"New file" shortcut:"Mod+N"
-        item key:FileCommand::Open label:"Open…" shortcut:"Mod+O"
-        item key:FileCommand::Save label:"Save" shortcut:"Mod+S"
+        item key:FileCommand::New label:"New file" shortcut:keys!("Mod+N")
+        item key:FileCommand::Open label:"Open…" shortcut:keys!("Mod+O")
+        item key:FileCommand::Save label:"Save" shortcut:keys!("Mod+S")
         separator
-        item key:FileCommand::Export label:"Export…" shortcut:"Mod+Shift+E"
+        item key:FileCommand::Export label:"Export…" shortcut:keys!("Mod+Shift+E")
     menu
         button slot:"trigger" label:"Edit" variant:ghost tone:ink
-        item label:"Undo" shortcut:"Mod+Z"
-        item label:"Redo" shortcut:"Mod+Shift+Z" disabled
+        item label:"Undo" shortcut:keys!("Mod+Z")
+        item label:"Redo" shortcut:keys!("Mod+Shift+Z") disabled
         separator
-        item label:"Duplicate" shortcut:"Mod+D"
-        item label:"Group selection" shortcut:"Mod+G"
+        item label:"Duplicate" shortcut:keys!("Mod+D")
+        item label:"Group selection" shortcut:keys!("Mod+G")
     menu
         button slot:"trigger" label:"View" variant:ghost tone:ink
-        item label:"Zoom in" shortcut:"Mod+="
-        item label:"Zoom out" shortcut:"Mod+-"
+        item label:"Zoom in" shortcut:keys!("Mod+=")
+        item label:"Zoom out" shortcut:keys!("Mod+-")
 
 [play]
 let (forward, back) = canvas.line_arrows();
@@ -99,10 +99,10 @@ canvas.expect_accessible()?;
 menubar label:"Editor"
     menu
         button slot:"trigger" label:"File" variant:ghost tone:ink
-        item label:"New file" shortcut:"Mod+N"
+        item label:"New file" shortcut:keys!("Mod+N")
     menu
         button slot:"trigger" label:"View" variant:ghost tone:ink
-        item label:"Rulers" selected:rulers shortcut:"Mod+R"
+        item label:"Rulers" selected:rulers shortcut:keys!("Mod+R")
         item label:"Snap to pixel grid" selected:snap
         item label:"Layout grid" selected:grid
 
@@ -122,7 +122,7 @@ canvas.expect_accessible()?;
 menubar label:"Editor"
     menu
         button slot:"trigger" label:"File" variant:ghost tone:ink
-        item label:"New file" shortcut:"Mod+N"
+        item label:"New file" shortcut:keys!("Mod+N")
     menu
         button slot:"trigger" label:"Units" variant:ghost tone:ink
         group label:"Ruler units"
@@ -147,15 +147,15 @@ canvas.expect_accessible()?;
 menubar label:"Editor"
     menu
         button slot:"trigger" label:"File" variant:ghost tone:ink
-        item label:"New file" shortcut:"Mod+N"
+        item label:"New file" shortcut:keys!("Mod+N")
         submenu label:"Export as"
             item label:"PNG"
             item label:"SVG"
             item label:"PDF"
-        item label:"Close" shortcut:"Mod+W"
+        item label:"Close" shortcut:keys!("Mod+W")
     menu
         button slot:"trigger" label:"Edit" variant:ghost tone:ink
-        item label:"Undo" shortcut:"Mod+Z"
+        item label:"Undo" shortcut:keys!("Mod+Z")
 
 [play]
 let (forward, back) = canvas.line_arrows();
@@ -196,9 +196,9 @@ canvas.expect_accessible()?;
 menubar label:"Editor"
     menu
         button slot:"trigger" label:"Edit" variant:ghost tone:ink
-        item label:"Duplicate" shortcut:"Mod+D"
+        item label:"Duplicate" shortcut:keys!("Mod+D")
             icon_content slot:"leading" icon:"lucide:copy"
-        item label:"Group selection" shortcut:"Mod+G"
+        item label:"Group selection" shortcut:keys!("Mod+G")
             icon_content slot:"leading" icon:"lucide:group"
         separator
         item label:"Delete" tone:danger
@@ -217,14 +217,14 @@ canvas.expect_accessible()?;
 menubar label:"Editor"
     menu
         button slot:"trigger" label:"File" variant:ghost tone:ink
-        item label:"New file" shortcut:"Mod+N"
-        item label:"Open…" shortcut:"Mod+O"
+        item label:"New file" shortcut:keys!("Mod+N")
+        item label:"Open…" shortcut:keys!("Mod+O")
     menu
         button slot:"trigger" label:"Edit" variant:ghost tone:ink
-        item label:"Undo" shortcut:"Mod+Z"
+        item label:"Undo" shortcut:keys!("Mod+Z")
     menu
         button slot:"trigger" label:"View" variant:ghost tone:ink
-        item label:"Zoom in" shortcut:"Mod+="
+        item label:"Zoom in" shortcut:keys!("Mod+=")
 
 [play]
 let edit = by_role(Role::MenuItem).named("Edit");

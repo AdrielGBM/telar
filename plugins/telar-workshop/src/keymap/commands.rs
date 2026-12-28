@@ -3,13 +3,13 @@
 use std::rc::Rc;
 
 use telar::__markup::{MarkupCall, markup};
-use telar::{KeySequence, LayoutError, LayoutItem, Reactive};
+use telar::{DeclaredCommand, KeySequence, LayoutError, LayoutItem, Reactive};
 use telar_components::{
     CommandMenuProps, GroupProps, ItemProps, Rows, SeparatorProps, command_menu, group, item,
     separator,
 };
 
-use super::{ACTIONS, Action, Command, GROUPS, Keymap};
+use super::{Action, Command, Keymap, grouped};
 use crate::sidebar::listed;
 use crate::state::WorkshopState;
 use crate::strings::{self, COMMAND_MENU, FIND, PREVIEWS};
@@ -61,19 +61,16 @@ pub(super) fn sections(state: &WorkshopState) -> Vec<Section> {
             shortcut: None,
         })
         .collect();
-    let actions = GROUPS.into_iter().map(|heading| Section {
-        heading: strings::text(heading),
-        rows: ACTIONS
+    let actions = grouped().into_iter().map(|(heading, actions)| Section {
+        heading,
+        rows: actions
             .into_iter()
-            .filter(|action| *action != Action::Find && action.group() == heading)
+            .filter(|action| *action != Action::Find)
             .map(|action| Listed {
                 command: Command::Run(action),
-                label: strings::text(action.label()),
+                label: action.label(),
                 keywords: Vec::new(),
-                shortcut: action
-                    .chords()
-                    .first()
-                    .and_then(|text| KeySequence::parse(text).ok()),
+                shortcut: action.keys().into_iter().next(),
             })
             .collect(),
     });

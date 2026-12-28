@@ -9,7 +9,7 @@ use telar::{
     Reactive, ReactiveList, Rect, RectStyle, Region, Role, RwSignal, StyledContainer, Text,
     TextWrap, box_item, children, layout_signal, memo, on_cleanup, signal, style_follows,
 };
-use telar::{ControlSize, ReadSignal};
+use telar::{ControlSize, DeclaredCommand, ReadSignal};
 use telar_components::metrics::{control_height, control_pad_x};
 use telar_components::{
     ButtonProps, SidebarTriggerProps, WindowControlsProps, sidebar_trigger, window_controls,
@@ -178,7 +178,7 @@ fn sidebar_opener(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutEr
         SidebarTriggerProps::props()
             .sidebar(state.sidebar())
             .label(strings::reactive(PREVIEWS))
-            .shortcut(Action::ToggleSidebar.chords()[0])
+            .maybe_shortcut(Action::ToggleSidebar.keys().into_iter().next())
             .build(),
     )
 }
@@ -269,7 +269,7 @@ fn find_button(
             .label(Reactive::of(move || {
                 strings::text_with(FIND_IN, &project.get())
             }))
-            .shortcut(Action::Find.chords()[0])
+            .maybe_shortcut(Action::Find.keys().into_iter().next())
             .on_press(move |_| keymap.run(Action::Find))
             .build(),
     )

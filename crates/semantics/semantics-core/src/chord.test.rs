@@ -150,21 +150,6 @@ fn a_mac_shows_symbols_in_its_own_order_and_a_pc_shows_words() {
     assert_eq!(chord("?").text(Pc), "?");
 }
 
-/// Each surface keeps the convention of the platform showing it, so a window and a terminal beside it on one thread each read their own.
-#[test]
-fn each_surface_keeps_the_convention_it_was_given() {
-    let terminal = KeyboardConventionContext::new();
-    terminal.with_entered(|| set_keyboard_convention(Pc));
-    set_keyboard_convention(Mac);
-    assert_eq!(keyboard_convention(), Mac);
-    assert_eq!(terminal.with_entered(keyboard_convention), Pc);
-    let fresh = KeyboardConventionContext::new();
-    assert_eq!(
-        fresh.with_entered(keyboard_convention),
-        KeyboardConvention::native()
-    );
-}
-
 #[test]
 fn mod_matches_command_on_a_mac_and_ctrl_elsewhere() {
     let undo = chord("Mod+Z");
@@ -318,9 +303,20 @@ fn text_that_names_no_sequence_says_which_step_and_why() {
 }
 
 #[test]
-#[should_panic(expected = "`Mod+K Kay` is not a key sequence: step `Kay`: `Kay` is not a key")]
-fn a_literal_that_names_no_sequence_is_refused_where_it_is_written() {
-    let _ = KeySequence::from("Mod+K Kay");
+fn a_sequence_begins_itself_and_whatever_goes_on_from_it() {
+    let ctrl_k = sequence("Ctrl+K");
+    assert!(ctrl_k.begins(&sequence("Ctrl+K S"), Pc));
+    assert!(ctrl_k.begins(&ctrl_k, Pc));
+    assert!(!sequence("Ctrl+K S").begins(&ctrl_k, Pc));
+    assert!(!sequence("Ctrl+K S").begins(&sequence("Ctrl+K T"), Pc));
+    assert!(sequence("Mod+K").begins(&ctrl_k, Pc));
+    assert!(!sequence("Mod+K").begins(&ctrl_k, Mac));
+}
+
+#[test]
+fn a_sequence_built_chord_by_chord_is_the_one_its_text_names() {
+    let built = KeySequence::from(chord("Mod+K")).then(chord("S"));
+    assert_eq!(built, sequence("Mod+K S"));
 }
 
 #[test]

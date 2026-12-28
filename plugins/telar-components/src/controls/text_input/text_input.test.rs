@@ -3,7 +3,7 @@ use std::rc::Rc;
 use telar::testing::{Scoped, press, scoped};
 use telar::{
     AvailableSpace, ComponentList, DrawCommand, Event, Key, KeyPress, ModifiersState, NamedKey,
-    compute_layout, layout_signal, new_container,
+    compute_layout, keys, layout_signal, new_container,
 };
 
 use crate::controls::text_input::text_input::*;
@@ -1132,8 +1132,9 @@ fn trailing_in_frame(
 /// A key cap at a frame's edge stands as far from its side as from its top, as an icon does, since it says how tall it is drawn.
 #[test]
 fn a_key_cap_in_a_slot_stands_as_far_from_the_side_as_from_the_top() {
-    let cap =
-        telar::Children::one(|| crate::kbd(crate::KbdProps::props().shortcut("Ctrl+K").build()));
+    let cap = telar::Children::one(|| {
+        crate::kbd(crate::KbdProps::props().shortcut(keys!("Ctrl+K")).build())
+    });
     let (frame, held) = trailing_in_frame(cap, |role| *role == telar::Role::KeyboardInput);
     let side = frame.x + frame.width - (held.x + held.width);
     let top = held.y - frame.y;
