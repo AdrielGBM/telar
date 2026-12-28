@@ -157,7 +157,7 @@ impl<R: Route + 'static> Navigator<R> {
 
     /// Makes this stack the app's address, on every target: it opens on the location the app was launched or linked at, every push, pop and replace is reported to the platform's history, and the platform's own moves — a browser's back and forward, a link opened into the running app — become this stack.
     ///
-    /// An entry this route type has no page for is left out rather than guessed at, and the platform's current entry is rewritten to what the stack shows instead, so a stale or hand-edited address settles on a real page without costing the user the entries before it. When nothing in the platform's history is recognized the stack stays as it was.
+    /// An address the route type knows no page for shows its [`not_found`](Route::not_found) page, in the address as it was given. A route type with none leaves the entry out rather than guess at it, and the platform's current entry is rewritten to what the stack shows instead, so a stale or hand-edited address settles on a real page without costing the user the entries before it. When nothing in the platform's history is recognized the stack stays as it was.
     ///
     /// The current route's [`title`](Route::title) becomes the page's part of the surface's title (see `telar::set_page_title`), and is derived again whenever the route — or anything its title reads, such as the active locale — moves.
     ///
@@ -190,9 +190,14 @@ struct Follower<R: Route + 'static> {
     nav: Navigator<R>,
 }
 
+/// The page to show at `location`: the one it names, or the route type's own for an address it knows no page for.
+fn route_at<R: Route>(location: &Location) -> Option<R> {
+    R::from_location(location).or_else(|| R::not_found(location.clone()))
+}
+
 impl<R: Route + 'static> HistoryFollower for Follower<R> {
     fn adopt(&self, history: &[Location]) {
-        let mut routes: Vec<R> = history.iter().filter_map(R::from_location).collect();
+        let mut routes: Vec<R> = history.iter().filter_map(route_at).collect();
         if routes.is_empty() {
             routes = self.nav.peek_stack(<[R]>::to_vec);
         }
@@ -212,7 +217,7 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
     }
 
     fn push(&self, location: &Location) -> bool {
-        let Some(route) = R::from_location(location) else {
+        let Some(route) = route_at::<R>(location) else {
             return false;
         };
         let address = route.to_location();
@@ -228,7 +233,7 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
     }
 
     fn replace(&self, location: &Location) -> bool {
-        R::from_location(location)
+        route_at(location)
             .map(|route| self.nav.replace(route))
             .is_some()
     }

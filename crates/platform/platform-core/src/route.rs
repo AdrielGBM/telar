@@ -16,8 +16,9 @@ use crate::Location;
 /// # Unknown locations
 ///
 /// [`from_location`](Self::from_location) returns `None` for a `Location` the route type does not
-/// recognize — a stale link, a hand-edited deep link, or one from a future app version. `Navigator::follow_location`
-/// leaves such an entry out; an app that wants a not-found page instead answers with one from here.
+/// recognize — a stale link, a hand-edited deep link, or one from a future app version — so a tool can tell a
+/// link that leads nowhere. `Navigator::follow_location` then asks [`not_found`](Self::not_found) for the page
+/// to show there, and leaves the entry out where there is none.
 pub trait Route: Clone {
     /// Serializes this route to its neutral location.
     fn to_location(&self) -> Location;
@@ -26,6 +27,14 @@ pub trait Route: Clone {
     fn from_location(location: &Location) -> Option<Self>
     where
         Self: Sized;
+
+    /// The page to show at `location`, an address [`from_location`](Self::from_location) knows no page for. Its own [`to_location`](Self::to_location) is that same address, so what the person opened stays in the address bar. `None` by default, which shows no page for it.
+    fn not_found(_location: Location) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        None
+    }
 
     /// The title of the page this route shows, in the active locale, if it names one: what the surface's title is derived from while a navigator following the app's address stands on it (see `docs/surface-title.md`). Routes that do not name a page (a dialog route, an in-page anchor) leave this `None`.
     ///

@@ -57,8 +57,8 @@ The pages a route type lists in `Route::pages` are the app's, read back with `lo
 navigator built on it follows the address: what a prerender writes one page for, per locale (see
 [docs/prerender.md](prerender.md)).
 
-If the platform names a location the route type does not recognize, that entry is dropped. The platform's
-current entry is then **rewritten** to what the stack shows, never stepped back, so the entries the user came
+A location the route type does not know shows the page `Route::not_found` answers for it, with the address left as
+it was asked for. With none, the entry is dropped, and the platform's current entry is then **rewritten** to what the stack shows, never stepped back, so the entries the user came
 from are kept. Only one navigator follows the location at a time, and the binding ends with the reactive
 owner it was made under.
 

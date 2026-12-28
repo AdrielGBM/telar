@@ -306,6 +306,50 @@ fn an_unknown_entry_is_dropped_and_the_current_entry_rewritten_rather_than_stepp
     assert_eq!(steps(), [(telar::HistoryStep::Replace, 2)]);
 }
 
+/// A route type with a page for the addresses it does not know.
+#[derive(Clone, PartialEq, Debug)]
+enum Site {
+    Home,
+    Missing(Location),
+}
+
+impl crate::Route for Site {
+    fn to_location(&self) -> Location {
+        match self {
+            Site::Home => Location::root(),
+            Site::Missing(location) => location.clone(),
+        }
+    }
+
+    fn from_location(location: &Location) -> Option<Self> {
+        location.segments().is_empty().then_some(Site::Home)
+    }
+
+    fn not_found(location: Location) -> Option<Self> {
+        Some(Site::Missing(location))
+    }
+}
+
+#[test]
+fn an_unknown_address_shows_the_page_there_is_for_it_and_is_left_as_it_was_given() {
+    telar::backend::receive_location_history(vec![at("/"), at("/gone?from=mail")]);
+    let nav = Navigator::new(Site::Home).follow_location();
+    assert_eq!(nav.current(), Site::Missing(at("/gone?from=mail")));
+    assert_eq!(nav.depth(), 2);
+    assert!(steps().is_empty(), "nothing is rewritten");
+
+    telar::backend::receive_location_history(vec![at("/")]);
+    assert_eq!(nav.current(), Site::Home);
+
+    assert!(telar::push_location(at("/nowhere")), "a link opens it too");
+    assert_eq!(nav.current(), Site::Missing(at("/nowhere")));
+    assert_eq!(steps(), [(telar::HistoryStep::Push(1), 2)]);
+
+    assert!(telar::replace_location(at("/elsewhere")));
+    assert_eq!(nav.current(), Site::Missing(at("/elsewhere")));
+    assert_eq!(nav.depth(), 2);
+}
+
 #[test]
 fn locations_asked_for_by_address_open_through_the_following_navigator() {
     telar::backend::receive_location_history(vec![at("/")]);

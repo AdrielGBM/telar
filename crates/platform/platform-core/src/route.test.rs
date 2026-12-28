@@ -64,3 +64,11 @@ fn title_hook_is_optional() {
     assert_eq!(TestRoute::Home.title(), None);
     assert_eq!(TestRoute::Credits.title(), Some("Credits".to_string()));
 }
+
+#[test]
+fn a_route_type_that_says_nothing_of_it_has_no_page_for_an_unknown_location() {
+    assert_eq!(
+        TestRoute::not_found(Location::root().segment("nowhere")),
+        None
+    );
+}
