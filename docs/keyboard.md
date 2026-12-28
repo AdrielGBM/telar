@@ -85,6 +85,8 @@ State adjusts it (`ui_core::focus::focusable_of`):
   It presses an item with `focus::press_with_key`, through the item's own activation, as a tap and a reader
   press it; a list, a tree, a table, a menu, a select and a combobox press the row under their cursor the same
   way, Enter in a list, a tree or a table then activating a row that press chose alone. A `toggle_group` is walked the same way: one stop, the arrows of its orientation and Home and End moving its cursor without pressing, Enter and Space pressing the option it rests on, and the radios of a `radio_group` in a toolbar are walked by the toolbar's cursor so too, chosen by Enter or Space alone.
+- A `toaster` answers F8 from anywhere on the surface while it shows a notice, bringing the keyboard to the newest one
+  and, pressed again, back to where it was (see [accessibility.md](accessibility.md#notices)).
 - A drawer's handle (`handle:true`), a splitter, keeps only the two arrows along the way its panel moves, Home
   and End: the arrow pointing away from the drawer's edge steps it to the next snap point showing more, the other
   to the next showing less, Home to the least shown and End to the most, and an arrow at the last point does

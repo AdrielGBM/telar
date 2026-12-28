@@ -812,8 +812,15 @@ A notice with an action (`ToastEnd::Action`) never puts itself away: reaching it
 than any timeout, and neither does one loading (`ToastEnd::Loading`), which waits for the update that says how the
 work went. The action is a control of the caller's, built with the handler that puts the notice away, so it brings
 its own name and is a Tab stop of its own. One on a clock (`ToastEnd::After`) holds it while the pointer rests on the
-stack, while the keyboard is on one of its buttons, and while a modal layer is up (`focus::modal_layer_up`), so a
-notice that arrives behind a dialog is still there when the dialog closes.
+stack, while the keyboard is on one of its buttons, while a modal layer is up (`focus::modal_layer_up`), so a
+notice that arrives behind a dialog is still there when the dialog closes, and while nobody can see the application, its window minimized or its page in another tab.
+
+F8 brings the keyboard to the newest notice from anywhere on the surface, and back to where it was when it is on a notice
+already. As the notice the keyboard is on goes, the keyboard moves on to the one after it, or the one before, and once
+none is left back to where it was before it came to the stack, so clearing the stack by keyboard never strands it. A notice put
+away with a press gives the keyboard back at once, since the next one would hold its clock with nobody at it. A notice is
+also swiped away to either side, which its dismiss button does for whoever does not swipe. What took a notice down is told to its
+`on_close` (`Toast::on_close`).
 
 The newest notice always shows at once. Past the toaster's `max_visible`, the oldest shown steps out of view without
 being dismissed: it is out of the tree, a reader hears none of it and Tab passes it by, and its clock is stopped. It

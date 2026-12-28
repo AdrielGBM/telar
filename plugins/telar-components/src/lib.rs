@@ -423,7 +423,9 @@ pub use overlays::menu::menu::{MenuProps, MenuTokens, menu};
 pub use overlays::menu::menu_panel::{SubmenuProps, submenu};
 pub use overlays::menu::menubar::{MenubarProps, menubar};
 pub use overlays::popover::popover::{PopoverProps, PopoverTokens, popover};
-pub use overlays::toast::toast::{Toast, ToastEnd, ToastId, Toasts, show_toast, toasts};
+pub use overlays::toast::toast::{
+    Toast, ToastClosed, ToastEnd, ToastId, Toasts, show_toast, toasts,
+};
 pub use overlays::toast::toaster::{ToastPlacement, ToastTokens, ToasterProps, toaster};
 pub use overlays::tooltip::tooltip::{TooltipProps, TooltipTokens, tooltip};
 pub use shared::copy::CopyTokens;

@@ -13,8 +13,8 @@ use telar::{
 use web_time::Instant;
 
 use crate::{
-    ButtonProps, Toast, ToastPlacement, ToastTokens, ToasterProps, Toasts, button, show_toast,
-    toaster, toasts,
+    ButtonProps, Toast, ToastClosed, ToastPlacement, ToastTokens, ToasterProps, Toasts, button,
+    show_toast, toaster, toasts,
 };
 
 /// How far short of the moment its time runs out a notice is checked as still there.
@@ -336,6 +336,7 @@ fn dismissing_the_notice_the_keyboard_is_on_lets_the_others_clocks_run() {
     mounted.after(Duration::from_secs(5));
     assert!(mounted.shows("Read me"));
 
+    telar::focus::pointer_took_over();
     mounted.queue.dismiss(focused);
     mounted.settle();
     mounted.after(Duration::from_secs(2));
@@ -1042,4 +1043,191 @@ fn a_notice_in_the_accent_or_a_color_of_its_own_is_marked_by_a_stripe_of_it() {
     let fills = mounted.fills();
     assert!(fills.contains(&brand), "the caller's color");
     assert!(fills.contains(&accent), "the accent");
+}
+
+/// Presses at the middle of the notice heard as `spoken`, moves by `across` and `down` px and lets go after resting there.
+fn stroke(mounted: &mut Mounted, spoken: &str, across: f64, down: f64) {
+    let (x, y) = mounted.notice(spoken);
+    let [pressed, _] = finger_tap(x, y);
+    let [_, released] = finger_tap(x + across, y + down);
+    mounted.send(pressed);
+    for step in 1..=4 {
+        advance_time(Duration::from_millis(200));
+        let share = f64::from(step) / 4.0;
+        mounted.send(finger_moved(x + across * share, y + down * share));
+    }
+    advance_time(Duration::from_millis(200));
+    mounted.send(released);
+}
+
+fn finger_moved(x: f64, y: f64) -> Event {
+    Event::PointerMoved {
+        x,
+        y,
+        source: telar::PointerSource::Touch { id: 0 },
+    }
+}
+
+type Heard = std::rc::Rc<std::cell::RefCell<Vec<ToastClosed>>>;
+
+/// A notice saying `message` that stays until dismissed, and what it hears took it down.
+fn listening(message: &str) -> (Toast, Heard) {
+    let heard = Heard::default();
+    let into = std::rc::Rc::clone(&heard);
+    let toast = Toast::new(message)
+        .until_dismissed()
+        .on_close(move |cause| into.borrow_mut().push(cause));
+    (toast, heard)
+}
+
+#[test]
+fn a_notice_swiped_to_either_side_goes_and_one_moved_a_little_or_down_stays() {
+    for across in [250.0, -250.0] {
+        let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+        let (toast, heard) = listening("Swiped");
+        mounted.queue.push(toast);
+        mounted.settle();
+        stroke(&mut mounted, "Swiped", 20.0, 0.0);
+        stroke(&mut mounted, "Swiped", 0.0, -250.0);
+        assert!(mounted.shows("Swiped"));
+        assert!(heard.borrow().is_empty());
+        stroke(&mut mounted, "Swiped", across, 0.0);
+        assert!(!mounted.shows("Swiped"), "{across}");
+        assert_eq!(*heard.borrow(), [ToastClosed::Swiped]);
+    }
+}
+
+#[test]
+fn a_notice_hears_once_what_took_it_down() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 5);
+    let (pressed, by_press) = listening("Pressed");
+    mounted.queue.push(pressed);
+    mounted.settle();
+    mounted.press("Dismiss");
+    assert_eq!(*by_press.borrow(), [ToastClosed::Dismissed]);
+
+    let (timed, by_time) = listening("Timed");
+    mounted.queue.push(timed.lasting(Duration::from_secs(1)));
+    mounted.send(moved(1.0, 1.0));
+    mounted.after(Duration::from_secs(2));
+    assert_eq!(*by_time.borrow(), [ToastClosed::TimedOut]);
+
+    let (acted, by_action) = listening("Acted");
+    mounted
+        .queue
+        .push(acted.with_action(Template::one(|dismiss: Handler| {
+            button(
+                ButtonProps::props()
+                    .label("Undo")
+                    .on_press(move |_| dismiss.run())
+                    .build(),
+            )
+        })));
+    mounted.settle();
+    mounted.press("Undo");
+    assert_eq!(*by_action.borrow(), [ToastClosed::Acted]);
+
+    let (dismissed, by_app) = listening("Dismissed");
+    let (cleared, by_clearing) = listening("Cleared");
+    let id = mounted.queue.push(dismissed);
+    mounted.queue.push(cleared);
+    mounted.queue.dismiss(id);
+    mounted.queue.dismiss(id);
+    mounted.queue.clear();
+    assert_eq!(*by_app.borrow(), [ToastClosed::Withdrawn]);
+    assert_eq!(*by_clearing.borrow(), [ToastClosed::Withdrawn]);
+}
+
+#[test]
+fn an_update_takes_no_notice_down() {
+    let mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    let (first, by_first) = listening("Uploading");
+    let (second, by_second) = listening("Uploaded");
+    let id = mounted.queue.push(first);
+    mounted.queue.update(id, second);
+    mounted.queue.dismiss(id);
+    assert!(by_first.borrow().is_empty());
+    assert_eq!(*by_second.borrow(), [ToastClosed::Withdrawn]);
+}
+
+/// A toaster beside a button of the page that holds the keyboard.
+fn beside_a_focused_button() -> Mounted {
+    let mut mounted = Mounted::mount(ToastPlacement::BottomEnd, 3, |toaster| {
+        let page = button(ButtonProps::props().label("Page").build())?;
+        Ok(box_item(Container::column(vec![page, toaster])?))
+    });
+    telar::focus::request(mounted.button_id("Page"));
+    mounted.settle();
+    mounted
+}
+
+/// What the notice whose dismiss button holds the keyboard says.
+fn notice_with_keyboard(mounted: &Mounted) -> Option<String> {
+    let nodes = mounted.nodes();
+    let focused = nodes
+        .iter()
+        .find(|node| node.focused && node.name == "Dismiss")?;
+    let height = |node: &telar::AccessNode| center(node.rect).1;
+    let apart = |node: &telar::AccessNode| (height(node) - height(focused)).abs();
+    nodes
+        .iter()
+        .filter(|node| ["One", "Two", "Three"].contains(&node.name.as_str()))
+        .min_by(|a, b| apart(a).total_cmp(&apart(b)))
+        .map(|node| node.name.clone())
+}
+
+#[test]
+fn the_keyboard_reaches_the_newest_notice_and_goes_on_through_the_stack_and_back_to_the_page() {
+    let mut mounted = beside_a_focused_button();
+    for message in ["One", "Two", "Three"] {
+        mounted.queue.push(Toast::new(message).until_dismissed());
+    }
+    mounted.settle();
+    let f8 = || telar::testing::named(telar::NamedKey::F8);
+    let enter = || telar::testing::named(telar::NamedKey::Enter);
+    mounted.send(f8());
+    assert_eq!(notice_with_keyboard(&mounted).as_deref(), Some("Three"));
+    mounted.send(f8());
+    assert_eq!(mounted.focused().as_deref(), Some("Page"));
+    mounted.send(f8());
+    mounted.send(enter());
+    assert!(!mounted.shows("Three"));
+    assert_eq!(notice_with_keyboard(&mounted).as_deref(), Some("Two"));
+    mounted.send(enter());
+    assert_eq!(notice_with_keyboard(&mounted).as_deref(), Some("One"));
+    mounted.send(enter());
+    assert_eq!(mounted.focused().as_deref(), Some("Page"));
+    mounted.send(f8());
+    assert_eq!(
+        mounted.focused().as_deref(),
+        Some("Page"),
+        "none is left to go to"
+    );
+}
+
+#[test]
+fn a_notice_dismissed_with_a_press_gives_the_keyboard_back_rather_than_to_the_next() {
+    let mut mounted = beside_a_focused_button();
+    mounted.queue.push(Toast::new("One").until_dismissed());
+    mounted.queue.push(Toast::new("Two").until_dismissed());
+    mounted.settle();
+    mounted.press("Dismiss");
+    assert_eq!(mounted.buttons("Dismiss").len(), 1);
+    assert_eq!(mounted.focused().as_deref(), Some("Page"));
+}
+
+#[test]
+fn an_application_nobody_can_see_holds_every_clock() {
+    let mut mounted = Mounted::new(ToastPlacement::BottomEnd, 3);
+    mounted
+        .queue
+        .push(Toast::new("Read me").lasting(Duration::from_secs(1)));
+    mounted.settle();
+    telar::backend::set_app_attention(telar::AppAttention::Hidden);
+    mounted.after(Duration::from_secs(5));
+    assert!(mounted.shows("Read me"));
+    telar::backend::set_app_attention(telar::AppAttention::Visible);
+    mounted.after(Duration::from_secs(2));
+    assert!(!mounted.shows("Read me"));
+    telar::backend::set_app_attention(telar::AppAttention::Focused);
 }
