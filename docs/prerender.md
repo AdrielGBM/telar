@@ -113,6 +113,9 @@ in a row compose the same commands and nothing animates, ten seconds of motion a
 has finished, so content that fades in is written visible. A page still changing after that is written as it
 stands, with a warning naming it.
 
+As many pages are written at once as the machine has threads, and come out as they would one after another: the files
+are the same, and what the build says of them is in the order of the pages.
+
 Text is measured with the glyph shaper and the app's own fonts, where the browser measures with its own
 canvas. The elements carry what each box *declared* (its flex and grid intent), not the rects measured here,
 so the browser lays the page out itself and a difference in measuring moves nothing — except where the app

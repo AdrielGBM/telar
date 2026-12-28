@@ -3,6 +3,7 @@
 //! The app is built once more for the machine running the build, with `telar/prerender`, and started once per page with the request in [`PRERENDER_ENV`]. What it writes back is filled into the same template the build already expanded, so a prerendered page differs from the plain one only in what the host element holds, the state it carries and the page's own language and title.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -16,6 +17,7 @@ use crate::runner::artifacts::{self, build_with_diagnostics, with_json_messages}
 use crate::runner::config::ResolvedPackage;
 
 use super::assets;
+use super::in_order::in_order;
 use super::negotiation;
 use super::page::Page;
 use super::site::{PageMeta, Site, SitePages};
@@ -98,7 +100,16 @@ pub(super) fn write_pages(
         };
         prerender(binary, package_root, &request)
     };
-    write_site(out, base, template, site, settings.dead_links(), run)
+    let threads = std::thread::available_parallelism().unwrap_or(NonZeroUsize::MIN);
+    write_site(
+        out,
+        base,
+        template,
+        site,
+        settings.dead_links(),
+        threads,
+        run,
+    )
 }
 
 /// Writes every page `run` gives for the site into `out`, over the plain `index.html` the build already wrote, and a `404.html`, and says which it wrote.
@@ -112,16 +123,29 @@ fn write_site(
     template: &str,
     site: &Site,
     dead_links: DeadLinks,
-    run: impl Fn(&PageRequest) -> Result<PrerenderedPage, String>,
+    threads: NonZeroUsize,
+    run: impl Fn(&PageRequest) -> Result<PrerenderedPage, String> + Sync,
 ) -> Result<SitePages, String> {
     let root = run(&asking_for(&PageLocation::root()))?;
     let mut pages = site_pages(&root);
-    let mut written = Vec::with_capacity(pages.pages.len());
-    for location in std::mem::take(&mut pages.pages) {
-        let page = match location == PageLocation::root() {
-            true => root.clone(),
-            false => run(&asking_for(&location))?,
-        };
+    let locations = std::mem::take(&mut pages.pages);
+    let is_root = |location: &PageLocation| *location == PageLocation::root();
+    let requests: Vec<PageRequest> = locations
+        .iter()
+        .filter(|location| !is_root(location))
+        .map(asking_for)
+        .chain([PageRequest::NotFound])
+        .collect();
+    let mut results = in_order(&requests, threads, run)?;
+    let not_found = results
+        .pop()
+        .expect("the page for a missing address is asked for last");
+    if locations.iter().any(is_root) {
+        results.insert(0, root);
+    }
+    let mut written = Vec::with_capacity(locations.len());
+    for (location, page) in locations.into_iter().zip(results) {
+        note_unsettled(&asking_for(&location), &page);
         if !page.is_elsewhere(&location) {
             written.push((location, page));
             continue;
@@ -139,7 +163,7 @@ fn write_site(
             )?;
         }
     }
-    let not_found = run(&PageRequest::NotFound)?;
+    note_unsettled(&PageRequest::NotFound, &not_found);
     let dead = dead_links_of(&written, &not_found);
     for link in &dead {
         eprintln!("[cargo-telar] {link}");
@@ -308,19 +332,21 @@ fn prerender(
     }
     let raw = std::fs::read(&request.out)
         .map_err(|e| format!("could not read {}: {e}", request.out.display()))?;
-    let page: PrerenderedPage = serde_json::from_slice(&raw).map_err(|e| {
+    serde_json::from_slice(&raw).map_err(|e| {
         format!(
             "the page the app wrote for {} could not be read: {e}",
             describe(&request.page)
         )
-    })?;
+    })
+}
+
+fn note_unsettled(request: &PageRequest, page: &PrerenderedPage) {
     if !page.settled {
         eprintln!(
             "[cargo-telar] {} was still changing when it was written; it holds the frame it had reached",
-            describe(&request.page)
+            describe(request)
         );
     }
-    Ok(page)
 }
 
 fn describe(page: &PageRequest) -> String {

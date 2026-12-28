@@ -47,7 +47,7 @@ fn written(pages: Vec<PageLocation>, locales: &[&str]) -> PrerenderedPage {
 fn app(
     pages: Vec<PageLocation>,
     locales: &'static [&str],
-) -> impl Fn(&PageRequest) -> Result<PrerenderedPage, String> {
+) -> impl Fn(&PageRequest) -> Result<PrerenderedPage, String> + Sync {
     move |request| {
         let mut page = written(pages.clone(), locales);
         let PageRequest::At { location } = request else {
@@ -70,7 +70,7 @@ fn app(
 /// The site `run` writes, with what it says it wrote and where.
 fn write(
     site: &Site,
-    run: impl Fn(&PageRequest) -> Result<PrerenderedPage, String>,
+    run: impl Fn(&PageRequest) -> Result<PrerenderedPage, String> + Sync,
 ) -> (tempfile::TempDir, SitePages) {
     let out = tempfile::tempdir().unwrap();
     std::fs::write(out.path().join("index.html"), "plain").unwrap();
@@ -80,6 +80,7 @@ fn write(
         DEFAULT_TEMPLATE,
         site,
         DeadLinks::Warn,
+        NonZeroUsize::MIN,
         run,
     )
     .unwrap();
@@ -371,12 +372,56 @@ fn a_dead_link_fails_the_build_only_where_the_project_denies_them() {
             DEFAULT_TEMPLATE,
             &site(""),
             dead_links,
+            NonZeroUsize::MIN,
             run,
         )
     };
     assert!(write(DeadLinks::Warn).is_ok());
     let refused = write(DeadLinks::Deny).expect_err("the build fails");
     assert!(refused.contains("1 link(s)"), "{refused}");
+}
+
+/// Every file under `dir` by its path within it, with what it holds.
+fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+    let mut found = BTreeMap::new();
+    let mut dirs = vec![dir.to_path_buf()];
+    while let Some(at) = dirs.pop() {
+        for entry in std::fs::read_dir(at).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                dirs.push(path);
+                continue;
+            }
+            let name = path.strip_prefix(dir).unwrap().to_path_buf();
+            found.insert(name, std::fs::read(&path).unwrap());
+        }
+    }
+    found
+}
+
+#[test]
+fn a_site_is_the_same_files_however_many_pages_are_run_at_once() {
+    let listed: Vec<PageLocation> = (0..40)
+        .map(|n| at(&["item", &n.to_string()]))
+        .chain([at(&["members"])])
+        .collect();
+    let site = site("origin = \"https://example.com\"");
+    let write = |threads: usize| {
+        let out = tempfile::tempdir().unwrap();
+        let pages = write_site(
+            out.path(),
+            &base(),
+            DEFAULT_TEMPLATE,
+            &site,
+            DeadLinks::Warn,
+            NonZeroUsize::new(threads).unwrap(),
+            app(listed.clone(), &["en", "es"]),
+        );
+        (files(out.path()), pages.unwrap())
+    };
+    let (files, pages) = write(1);
+    assert_eq!(files.len(), 2 * 41 + 2, "every page, the root and the 404");
+    assert_eq!(write(8), (files, pages));
 }
 
 #[test]
