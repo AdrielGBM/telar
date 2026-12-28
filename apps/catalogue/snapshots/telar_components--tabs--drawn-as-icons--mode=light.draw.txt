@@ -9,8 +9,6 @@ element group
             element tablist
               rect 314,270 104x36 fill=#f5f7fcff radius=12
               element group
-                element group
-                end
                 element scrollarea
                   clip 316,272 100x32
                     matrix 1,0,0,1,316,272
@@ -65,8 +63,6 @@ element group
                       end
                     end
                   end
-                end
-                element group
                 end
               end
             end

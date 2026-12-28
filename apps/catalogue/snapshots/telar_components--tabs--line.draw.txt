@@ -9,8 +9,6 @@ element group
             rect 240,264 320x32 border=0,0,1,0 border-color=#dbdeedff
             element tablist
               element group
-                element group
-                end
                 element scrollarea
                   clip 240,264 226x32
                     matrix 1,0,0,1,240,264
@@ -42,8 +40,6 @@ element group
                       end
                     end
                   end
-                end
-                element group
                 end
               end
             end

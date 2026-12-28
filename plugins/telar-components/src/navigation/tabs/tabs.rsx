@@ -2,8 +2,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::navigation::tabs::strip::{TabStripProps, Walked, tab_strip};
 use crate::navigation::tabs::tab_panel::{TabPanelProps, tab_panel};
+use crate::navigation::tabs::tab_strip::{TabStripProps, Walked, tab_strip};
 use crate::shared;
 use telar::focus::{self, FocusId};
 use telar::{

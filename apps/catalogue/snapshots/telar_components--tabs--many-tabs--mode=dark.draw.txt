@@ -9,13 +9,11 @@ element group
             element tablist
               rect 260,282 280x36 fill=#12141cff radius=12
               element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,270,292
-                        matrix 1,0,0,1,0,0
-                          path M10.5,12.5 L6.5,8.5 L10.5,4.5 stroke=1 stroke-color=#ebedf57d cap=round join=round
-                        end
+                element button
+                  element drawing
+                    matrix 1,0,0,1,270,292
+                      matrix 1,0,0,1,0,0
+                        path M10.5,12.5 L6.5,8.5 L10.5,4.5 stroke=1 stroke-color=#ebedf57d cap=round join=round
                       end
                     end
                   end
@@ -93,13 +91,11 @@ element group
                     end
                   end
                 end
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,514,292
-                        matrix 1,0,0,1,0,0
-                          path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#ebedf5b3 cap=round join=round
-                        end
+                element button
+                  element drawing
+                    matrix 1,0,0,1,514,292
+                      matrix 1,0,0,1,0,0
+                        path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#ebedf5b3 cap=round join=round
                       end
                     end
                   end
