@@ -1712,25 +1712,10 @@ impl ScrollViewport {
     }
 }
 
-/// The page as a platform sees it: what a location adapter reads and moves when it keeps a scroll position per history entry.
 /// Two handles are the same viewport when they are handles to one scroll area.
 impl PartialEq for ScrollViewport {
     fn eq(&self, other: &Self) -> bool {
         self.area == other.area
-    }
-}
-
-impl platform_core::PrimaryScroll for ScrollViewport {
-    fn offset(&self) -> (f32, f32) {
-        (self.set_x.peek(), self.set_y.peek())
-    }
-
-    // Asked from outside any dispatch (a history traversal, a restored entry), so no event is on its way to draw the frame that carries it.
-    fn scroll_to(&self, x: f32, y: f32) {
-        ScrollViewport::scroll_to(self, x, y);
-        if let Some(wake) = platform_core::loop_waker() {
-            wake();
-        }
     }
 }
 

@@ -84,6 +84,11 @@ impl LocationBinding {
         self.follow(update.history.clone());
     }
 
+    /// Tells the platform a frame was drawn, for what it keeps of the page an entry shows.
+    pub(crate) fn frame_drawn(&mut self) {
+        self.source.frame_drawn();
+    }
+
     /// Records a history the platform moved to by itself.
     pub(crate) fn follow(&mut self, history: Vec<Location>) {
         self.history = history;

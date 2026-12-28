@@ -96,8 +96,8 @@ puts a toolbar at the bottom center. Percentages and `sw`/`sh` resolve against t
 
 `use_scroll_viewport()` answers only inside a scroll area's builder. `use_primary_scroll()` answers from
 anywhere: the viewport of the page that holds the surface's [primary scroll](primary-scroll.md), or `None`
-while no page does. It is reactive: whoever reads it runs again when a page takes the primary scroll or
-lets it go, and the viewport's offset, rect and `progress` are signals of their own.
+while no page does. It is reactive: whoever reads it runs again when a page takes the primary scroll,
+lets it go, or is hidden or shown, and the viewport's offset, rect and `progress` are signals of their own.
 
 ```rsx
 [logic]

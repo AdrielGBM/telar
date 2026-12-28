@@ -64,6 +64,9 @@ pub trait LocationSource {
     /// `count` entries were taken off the top; `history` is what remains.
     fn back(&mut self, count: usize, history: &[Location]);
 
+    /// A frame of the app was drawn. What a source keeps of the page an entry shows, such as where it is scrolled to, is read here: by the time a move is asked for, the app may already have another page up.
+    fn frame_drawn(&mut self) {}
+
     /// Carries out `update`, one entry at a time for a push of several.
     fn apply(&mut self, update: &HistoryUpdate) {
         let history = &update.history;

@@ -173,3 +173,24 @@ fn the_primary_scroll_reports_how_far_the_page_has_scrolled() {
     let primary = crate::use_primary_scroll().expect("the page holds it");
     assert_eq!(primary.progress(crate::Axis::Vertical), 0.5);
 }
+
+#[test]
+fn a_page_hidden_over_another_gives_it_the_primary_scroll_and_takes_it_back() {
+    reset_layout_runtime();
+    let below = ScrollPage::new(tall_box()).unwrap();
+    let above = ScrollPage::new(tall_box()).unwrap();
+    below.viewport().scroll_to(0.0, 10.0);
+    above.viewport().scroll_to(0.0, 20.0);
+    let seen = reactive_core::signal(None::<NodeId>);
+    reactive_core::effect(move || {
+        seen.set(crate::use_primary_scroll().map(|viewport| viewport.area()));
+    });
+
+    crate::context::set_display(above.layout_node(), false);
+    assert_eq!(seen.peek(), Some(below.viewport().area()));
+    assert_eq!(platform_core::primary_scroll_offset(), Some((0.0, 10.0)));
+
+    crate::context::set_display(above.layout_node(), true);
+    assert_eq!(seen.peek(), Some(above.viewport().area()));
+    assert_eq!(platform_core::primary_scroll_offset(), Some((0.0, 20.0)));
+}

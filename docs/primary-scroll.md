@@ -41,9 +41,10 @@ distance from the start, which on web-dom the document is asked for too.
 
 `use_scroll_viewport()` answers only while a scroll area's content is being built. `use_primary_scroll()`
 answers from anywhere on the surface: the page's `ScrollViewport` while a `ScrollPage` holds the primary
-scroll, `None` while none does. It is reactive, so whoever reads it runs again when a page takes the primary
-scroll or lets it go (the newest page wins, as with the platform's claim below), and the viewport's offset,
-rect and `progress` are signals of their own. A bar fixed over the page (see
+scroll, `None` while none does. Of several pages the newest one shown holds it, as with the platform's claim
+below, so going back from a page gives it to the one gone back to. It is reactive, so whoever reads it runs
+again when a page takes the primary scroll, lets it go, or is hidden or shown, and the viewport's offset, rect
+and `progress` are signals of their own. A bar fixed over the page (see
 [docs/fixed-layer.md](fixed-layer.md)) follows the page's scroll this way:
 
 ```rsx
@@ -87,7 +88,7 @@ layer
 ```
 
 - **Reactive.** Whoever reads it runs again as the page scrolls, as places come and go or are renamed, as
-  their boxes move and when a page takes the primary scroll or lets it go. A `memo` over it changes only
+  their boxes move and when another page takes the primary scroll or lets it go. A `memo` over it changes only
   when the place does, so a bar re-dresses itself once per section rather than once per scroll tick.
 - **Which place.** A box spans the line from its top edge to just above its bottom edge, so of two sections
   that meet at the line the one below it is under it. Where several places span it, the one whose top the
@@ -371,9 +372,9 @@ as places come, go and move. In a view, `track_page_anchors:seen` writes it into
 
 | Function | Does |
 | --- | --- |
-| `primary_scroll_offset()` | The offset, or `None` when no page claimed it |
-| `scroll_primary_to(x, y)` | Moves it, and asks for a frame; `false` when no page claimed it |
-| `claim_primary_scroll(scroll)` | What `ScrollPage` calls. The newest claim wins, and dropping an older one leaves it |
+| `primary_scroll_offset()` | The offset, or `None` when no page shown claimed it |
+| `scroll_primary_to(x, y)` | Moves it, and asks for a frame; `false` when no page shown claimed it |
+| `claim_primary_scroll(scroll)` | What `ScrollPage` calls. The newest claim whose `PrimaryScroll::is_shown` answers true wins; a dropped one leaves the others |
 
 The web location adapter keeps the page's position per history entry through these (see
 [docs/location.md](location.md)). Where the document scrolls the page it reads and moves the document's

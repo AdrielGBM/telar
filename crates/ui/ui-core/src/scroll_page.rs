@@ -1,15 +1,14 @@
 //! A full-window scrolling page, and the surface's primary scroll.
 
-use std::rc::Rc;
-
 use geometry_core::Insets;
 use layout_core::{AlignItems, AvailableSpace, LayoutError, LayoutStyle, NodeId, SizeDimension};
-use platform_core::{Event, PrimaryScrollClaim};
+use platform_core::Event;
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::context::{compute_layout, mark_dirty, new_container};
 use crate::layout_item::LayoutItem;
 use crate::scroll_area::{LayoutScrollArea, ScrollViewport};
+use crate::scroll_viewports::{PrimaryClaim, claim_primary};
 
 /// A window-sized root holding a [`LayoutScrollArea`] whose viewport is recomputed on resize, so content scrolls against the current window dimensions.
 ///
@@ -20,13 +19,12 @@ use crate::scroll_area::{LayoutScrollArea, ScrollViewport};
 ///
 /// Its [arrival margin](ScrollViewport::arrival_margin) is the strip along its top and bottom that the bars of the layers fixed over the surface cover, unless one is declared with [`arrival_margin`](Self::arrival_margin): an anchor arrived at, a selection followed or a control focused stops short of it, so it is not left under the bar.
 ///
-/// While it is alive a platform can read and move it through [`platform_core::primary_scroll_offset`] and [`platform_core::scroll_primary_to`], which is how a location adapter keeps a scroll position per history entry, and the tree reads it reactively from anywhere through [`use_primary_scroll`](crate::use_primary_scroll).
+/// While it is shown, and no newer page is, a platform can read and move it through [`platform_core::primary_scroll_offset`] and [`platform_core::scroll_primary_to`], which is how a location adapter keeps a scroll position per history entry, and the tree reads it reactively from anywhere through [`use_primary_scroll`](crate::use_primary_scroll).
 pub struct ScrollPage {
     root: NodeId,
     scroll_area: LayoutScrollArea,
     viewport: ScrollViewport,
-    _primary: PrimaryScrollClaim,
-    _published: crate::scroll_viewports::PrimaryPublication,
+    _primary: PrimaryClaim,
 }
 
 impl ScrollPage {
@@ -58,8 +56,7 @@ impl ScrollPage {
                 .height(SizeDimension::Percent(1.0)),
             &[scroll_area.layout_node()],
         )?;
-        let primary = platform_core::claim_primary_scroll(Rc::new(viewport.clone()));
-        let published = crate::scroll_viewports::publish_primary(viewport.clone());
+        let primary = claim_primary(viewport.clone());
         let rect = viewport.rect();
         scroll_area.follow_arrival_margin(move || {
             crate::arrival_margin::arrival_within(
@@ -73,7 +70,6 @@ impl ScrollPage {
             scroll_area,
             viewport,
             _primary: primary,
-            _published: published,
         })
     }
 

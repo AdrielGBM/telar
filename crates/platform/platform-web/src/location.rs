@@ -1,6 +1,6 @@
 //! The browser's session history as the app's [`LocationSource`]: `pushState`/`replaceState` out, `popstate` and `hashchange` in, and the document's scroll position kept per entry.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use js_sys::{Array, Object, Reflect};
@@ -34,6 +34,8 @@ struct Shared {
     history: RefCell<Vec<Location>>,
     /// The history of the entry the browser is showing, which it goes on showing for a moment after the app has stepped back from it.
     shown: RefCell<Vec<Location>>,
+    /// Where the app had the page of that entry scrolled to in the last frame drawn of it, or where it is on its way to; `None` where the window scrolls it.
+    scroll: Cell<Option<(f64, f64)>>,
     written: RefCell<Written>,
 }
 
@@ -61,6 +63,7 @@ impl WebLocation {
             page_settings: page_settings(),
             history: RefCell::new(Vec::new()),
             shown: RefCell::new(Vec::new()),
+            scroll: Cell::new(None),
             written: RefCell::default(),
         });
         let viewport: web_sys::EventTarget = dom::window().into();
@@ -88,7 +91,7 @@ impl WebLocation {
         ];
         let write_waiting = {
             let shared = shared.clone();
-            Closure::new(move || shared.write_replace())
+            Closure::new(move || shared.write_replace(scroll_position()))
         };
         Self {
             shared,
@@ -107,7 +110,7 @@ impl Drop for WebLocation {
     // The waiting replace would call a closure dropped with this, so it is made now instead.
     fn drop(&mut self) {
         if self.shared.written.borrow().waiting.is_some() {
-            self.shared.write_replace();
+            self.shared.write_replace(scroll_position());
         }
     }
 }
@@ -123,6 +126,7 @@ impl LocationSource for WebLocation {
         );
         let history = match (current, stored) {
             (Some(current), Some((history, scroll))) if history.last() == Some(&current) => {
+                shared.scroll.set(Some(scroll));
                 restore_scroll(scroll);
                 history
             }
@@ -162,6 +166,7 @@ impl LocationSource for WebLocation {
         }
         *shared.history.borrow_mut() = history.to_vec();
         *shared.shown.borrow_mut() = history.to_vec();
+        shared.scroll.set(page_scroll().and(Some(scroll)));
         if top.fragment().is_none() && !keeps_scroll {
             scroll_page_to(0.0, 0.0);
         }
@@ -181,6 +186,14 @@ impl LocationSource for WebLocation {
         self.shared.stamp_current();
         *self.shared.history.borrow_mut() = history.to_vec();
         let _ = browser_history().go_with_delta(-(count.min(i32::MAX as usize) as i32));
+    }
+
+    // A frame drawn after the app moved and before the browser heard shows a page the entry does not.
+    fn frame_drawn(&mut self) {
+        let shared = &self.shared;
+        if *shared.shown.borrow() == platform_core::location_history() {
+            shared.scroll.set(page_scroll());
+        }
     }
 }
 
@@ -228,14 +241,22 @@ impl Shared {
     /// Writes the app's history and the current scroll position into the entry the browser is showing, so leaving it — by a push, a traversal or a reload — can come back to both. A replace still waiting is written now, address and all.
     fn stamp_current(&self) {
         if self.written.borrow().waiting.is_some() {
-            self.write_replace();
+            self.write_replace(self.left_at());
             return;
         }
-        let state = write_state(&self.history.borrow(), scroll_position(), &self.format);
+        let state = write_state(&self.history.borrow(), self.left_at(), &self.format);
         self.write_history(
             "replaceState refused to stamp the current entry",
             |history| history.replace_state(&state, ""),
         );
+    }
+
+    /// Where the entry the browser is showing leaves its page: read where the document scrolls it, and as last drawn where the app does, since the app may already have the next page up.
+    fn left_at(&self) -> (f64, f64) {
+        match self.scroll.get() {
+            Some(drawn) if !document_scrolls_the_page() => drawn,
+            _ => scroll_position(),
+        }
     }
 
     fn write_history(
@@ -263,7 +284,7 @@ impl Shared {
             written.at + WRITE_INTERVAL_MS - js_sys::Date::now()
         };
         if wait <= 0.0 {
-            self.write_replace();
+            self.write_replace(scroll_position());
             return;
         }
         let timer = dom::window()
@@ -274,17 +295,17 @@ impl Shared {
             .ok();
         match timer {
             Some(timer) => self.written.borrow_mut().waiting = Some(timer),
-            None => self.write_replace(),
+            None => self.write_replace(scroll_position()),
         }
     }
 
-    fn write_replace(&self) {
+    fn write_replace(&self, scroll: (f64, f64)) {
         self.cancel_waiting_replace();
         let history = self.history.borrow();
         let Some(top) = history.last() else {
             return;
         };
-        let state = write_state(&history, scroll_position(), &self.format);
+        let state = write_state(&history, scroll, &self.format);
         self.write_history("replaceState refused the history", |history| {
             history.replace_state_with_url(&state, "", Some(&self.href(top)))
         });
@@ -304,10 +325,11 @@ impl Shared {
             return;
         };
         let known = self.history.borrow().clone();
+        let mut returns_to = None;
         let history = match read_state(&state, &self.format) {
             Some((history, scroll)) if history.last() == Some(&current) => {
                 if !self.shows_page_of(&history) {
-                    restore_scroll(scroll);
+                    returns_to = Some(scroll);
                 }
                 history
             }
@@ -321,11 +343,15 @@ impl Shared {
             }
         };
         *self.shown.borrow_mut() = history.clone();
-        if history == known {
-            return;
+        if history != known {
+            *self.history.borrow_mut() = history.clone();
+            platform_core::post_event(Event::LocationChanged { history });
         }
-        *self.history.borrow_mut() = history.clone();
-        platform_core::post_event(Event::LocationChanged { history });
+        // Asked for after the app has been told, so its first attempt finds the page of this entry up rather than the one left.
+        if let Some(scroll) = returns_to {
+            self.scroll.set(Some(scroll));
+            restore_scroll(scroll);
+        }
     }
 }
 
@@ -345,9 +371,12 @@ fn scroll_position() -> (f64, f64) {
     if document_scrolls_the_page() {
         return document;
     }
-    platform_core::primary_scroll_offset()
-        .map(|(x, y)| (x as f64, y as f64))
-        .unwrap_or(document)
+    page_scroll().unwrap_or(document)
+}
+
+/// Where the app has the page on screen scrolled to, or `None` where it shows none that scrolls.
+fn page_scroll() -> Option<(f64, f64)> {
+    platform_core::primary_scroll_offset().map(|(x, y)| (x as f64, y as f64))
 }
 
 fn scroll_page_to(x: f64, y: f64) {

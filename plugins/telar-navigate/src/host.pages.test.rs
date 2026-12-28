@@ -381,3 +381,96 @@ fn every_page_is_kept_where_all_are_asked_for() {
     visit.nav.push(Shop::Item(0));
     assert!(visit.shows("typed: a"));
 }
+
+fn tall_scroll_page() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
+    let tall = Container::new(LayoutStyle::new().height(2000.0), vec![])?;
+    Ok(vec![box_item(telar::ScrollPage::new(box_item(tall))?)])
+}
+
+/// How far down the page that holds the surface's primary scroll is, followed from outside it.
+fn follow_page_scroll() -> telar::Memo<Option<f32>> {
+    telar::memo(|| telar::use_primary_scroll().map(|page| page.offset().1.get()))
+}
+
+fn scroll_page_to(y: f32) {
+    telar::use_primary_scroll()
+        .expect("the page on screen scrolls")
+        .scroll_to(0.0, y);
+}
+
+#[test]
+fn the_primary_scroll_is_the_page_come_back_to() {
+    for policy in POLICIES {
+        reset_layout_runtime();
+        let nav = Navigator::new(Shop::Home);
+        let page_scroll = follow_page_scroll();
+        let tree = mount(
+            move || {
+                nav_host(
+                    NavHostProps::props()
+                        .navigator(nav)
+                        .page(Template::new(|_| tall_scroll_page()))
+                        .policy(policy)
+                        .build(),
+                )
+                .unwrap()
+            },
+            400,
+            300,
+        );
+        let frame = || {
+            tree.commands();
+            relayout_if_dirty();
+        };
+        frame();
+        scroll_page_to(120.0);
+        nav.push(Shop::Item(1));
+        frame();
+        assert_eq!(page_scroll.get(), Some(0.0), "{policy:?}: just opened");
+        nav.pop();
+        frame();
+        assert_eq!(page_scroll.get(), Some(120.0), "{policy:?}: come back to");
+    }
+}
+
+#[test]
+fn the_primary_scroll_is_the_page_of_the_tab_on_screen() {
+    for policy in POLICIES {
+        reset_layout_runtime();
+        let stacks = crate::TabStacks::new(signal(0u8), &[0, 1], |_| Navigator::new(Shop::Home));
+        let page_scroll = follow_page_scroll();
+        let shown = stacks.clone();
+        let tree = mount(
+            move || {
+                crate::tab_host(
+                    crate::TabHostProps::props()
+                        .stacks(shown)
+                        .page(Template::new(|_| tall_scroll_page()))
+                        .policy(policy)
+                        .build(),
+                )
+                .unwrap()
+            },
+            400,
+            300,
+        );
+        let frame = || {
+            tree.commands();
+            relayout_if_dirty();
+        };
+        frame();
+        scroll_page_to(120.0);
+        stacks.push(Shop::Item(1));
+        frame();
+        scroll_page_to(60.0);
+        stacks.select(1);
+        frame();
+        assert_eq!(page_scroll.get(), Some(0.0), "{policy:?}: another tab");
+        stacks.select(0);
+        frame();
+        assert_eq!(page_scroll.get(), Some(60.0), "{policy:?}: back in the tab");
+        stacks.back();
+        frame();
+        assert_eq!(page_scroll.get(), Some(120.0), "{policy:?}: back inside it");
+    }
+}

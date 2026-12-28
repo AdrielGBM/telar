@@ -2,11 +2,15 @@
 //!
 //! A scroll area's content has no parent link to the area, so a climb up the layout tree from a node inside it ends at that content and never reaches the area. This records the missing link, per surface because node ids are minted per surface.
 
+use std::rc::Rc;
+
 use layout_core::NodeId;
+use platform_core::{PrimaryScroll, PrimaryScrollClaim};
 use reactive_core::{RwSignal, signal};
 use rustc_hash::FxHashMap;
 
 use crate::scroll_area::ScrollViewport;
+use crate::surface_context::HomeSurface;
 
 reactive_core::surface_local! {
     slot VIEWPORTS: Viewports = Viewports::default();
@@ -17,8 +21,8 @@ reactive_core::surface_local! {
 struct Viewports {
     by_content: FxHashMap<NodeId, (ScrollViewport, u64)>,
     made: u64,
-    /// The page whose scroll is the surface's primary scroll, with the stamp of the claim that made it so.
-    primary: RwSignal<Option<(u64, ScrollViewport)>>,
+    /// The pages that claim the surface's primary scroll, oldest first, each with the stamp of its claim.
+    primary: RwSignal<Vec<(u64, ScrollViewport)>>,
     /// The boxes of every layer fixed over the surface, with the stamp of the layer's registration.
     layers: RwSignal<Vec<(u64, Vec<NodeId>)>>,
 }
@@ -28,7 +32,7 @@ impl Default for Viewports {
         Self {
             by_content: FxHashMap::default(),
             made: 0,
-            primary: signal(None),
+            primary: signal(Vec::new()),
             layers: signal(Vec::new()),
         }
     }
@@ -104,42 +108,78 @@ fn can_move(viewport: &ScrollViewport, travel: (f32, f32)) -> bool {
     across.has_room(x, travel.0) || down.has_room(y, travel.1)
 }
 
-/// The surface's primary scroll, read reactively from anywhere: the viewport of the page that holds it, or `None` while no page does.
+/// The surface's primary scroll, read reactively from anywhere: the viewport of the page on screen that holds it, or `None` while no page does.
 ///
-/// Where [`use_scroll_viewport`](crate::use_scroll_viewport) answers only inside a scroll area's builder, this answers outside the page's content too — a bar fixed over the page, an app shell, an effect at the root — and follows the page across a rebuild: whoever reads it is run again when a page takes the primary scroll or lets it go. The viewport's own offset, rect and [`progress`](ScrollViewport::progress) are signals of their own, so reading them here follows the scroll as well.
+/// Where [`use_scroll_viewport`](crate::use_scroll_viewport) answers only inside a scroll area's builder, this answers outside the page's content too — a bar fixed over the page, an app shell, an effect at the root — and follows the page across a rebuild: whoever reads it is run again when a page takes the primary scroll, lets it go, or is hidden or shown, as a page gone back to is. The viewport's own offset, rect and [`progress`](ScrollViewport::progress) are signals of their own, so reading them here follows the scroll as well.
 pub fn use_primary_scroll() -> Option<ScrollViewport> {
-    let primary = with_viewports_ref(|v| v.primary);
-    primary.with(|primary| primary.as_ref().map(|(_, viewport)| viewport.clone()))
+    let claims = with_viewports_ref(|v| v.primary).get();
+    claims
+        .into_iter()
+        .rev()
+        .map(|(_, viewport)| viewport)
+        .find(|viewport| !crate::use_hidden(viewport.area()))
 }
 
-/// Makes `viewport` what [`use_primary_scroll`] answers until the returned publication drops. The newest wins, as with the platform's claim: a page rebuilt on the same surface is built before the old one is dropped.
-pub(crate) fn publish_primary(viewport: ScrollViewport) -> PrimaryPublication {
+/// A page's scroll as a platform sees it: what a location adapter reads and moves when it keeps a scroll position per history entry.
+struct PageScroll {
+    viewport: ScrollViewport,
+    home: HomeSurface,
+}
+
+impl PrimaryScroll for PageScroll {
+    fn offset(&self) -> (f32, f32) {
+        self.viewport.peek_offset()
+    }
+
+    // Asked from outside any dispatch (a history traversal, a restored entry), so no event is on its way to draw the frame that carries it.
+    fn scroll_to(&self, x: f32, y: f32) {
+        self.viewport.scroll_to(x, y);
+        if let Some(wake) = platform_core::loop_waker() {
+            wake();
+        }
+    }
+
+    fn is_shown(&self) -> bool {
+        let area = self.viewport.area();
+        self.home
+            .with_entered(|| !crate::peek_hidden(area))
+            .unwrap_or(false)
+    }
+}
+
+/// Makes `viewport` the surface's primary scroll, for the tree and for the platform alike, while its box is shown and no newer page's is, until the returned claim drops.
+///
+/// The newest shown wins: a page rebuilt on the same surface is built before the old one is dropped, and a page gone back to is older than the one hidden over it.
+pub(crate) fn claim_primary(viewport: ScrollViewport) -> PrimaryClaim {
     let (primary, stamp) = with_viewports(|v| {
         v.made += 1;
         (v.primary, v.made)
     });
-    primary.set(Some((stamp, viewport)));
-    PrimaryPublication { primary, stamp }
+    let platform = platform_core::claim_primary_scroll(Rc::new(PageScroll {
+        viewport: viewport.clone(),
+        home: HomeSurface::here(),
+    }));
+    primary.update(|claims| claims.push((stamp, viewport)));
+    PrimaryClaim {
+        primary,
+        stamp,
+        _platform: platform,
+    }
 }
 
-/// Holds a page's publication as the primary scroll; dropping it withdraws the page, unless a newer one has already taken its place.
-pub(crate) struct PrimaryPublication {
-    primary: RwSignal<Option<(u64, ScrollViewport)>>,
+/// Holds a page's claim to the primary scroll; dropping it withdraws that page and leaves every other.
+pub(crate) struct PrimaryClaim {
+    primary: RwSignal<Vec<(u64, ScrollViewport)>>,
     stamp: u64,
+    _platform: PrimaryScrollClaim,
 }
 
-impl Drop for PrimaryPublication {
+impl Drop for PrimaryClaim {
     fn drop(&mut self) {
-        if !self.primary.is_alive() {
-            return;
-        }
-        let current = self.primary.peek_with(|primary| {
-            primary
-                .as_ref()
-                .is_some_and(|(stamp, _)| *stamp == self.stamp)
-        });
-        if current {
-            self.primary.set(None);
+        if self.primary.is_alive() {
+            let stamp = self.stamp;
+            self.primary
+                .update(|claims| claims.retain(|(made, _)| *made != stamp));
         }
     }
 }

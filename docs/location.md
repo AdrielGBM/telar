@@ -141,8 +141,8 @@ Notes on the less obvious cases:
   pushes, so a setting made by a link survives navigation.
 - **Web scroll.** The browser's own scroll restoration is turned off (`history.scrollRestoration =
   "manual"`), because it would run before the app has drawn the page. Each entry stores the page's
-  scroll position (the surface's primary scroll, see [docs/primary-scroll.md](primary-scroll.md)) when it is left (on push, back and `pagehide`), and that position is restored over the
-  next frames when the entry comes back. A move that changes the parameters of the page shown and nothing else, a push or
+  scroll position (the surface's primary scroll, see [docs/primary-scroll.md](primary-scroll.md)) when it is left (on push, back and `pagehide`), and that position is restored into its page over
+  the next frames when the entry comes back. A move that changes the parameters of the page shown and nothing else, a push or
   a step back, leaves it scrolled where it is. In-app scroll areas keep their own offsets while `nav_host` keeps
   their pages.
 - **Web popping.** A pop becomes `history.go(-n)`, which the browser completes asynchronously. A push made
@@ -163,6 +163,8 @@ Notes on the less obvious cases:
 ## For a backend author
 
 Implement `Platform::location_source` to return your adapter; the runner asks for it once, before `run`.
+A source that keeps something of the page an entry shows, as the browser's does its scroll, reads it in
+`frame_drawn`, since the app may have another page up by the time it is told of a move.
 Report the platform's own moves as `Event::LocationChanged` with the whole history. Call
 `EventHandler::on_back` for a back gesture, and do your platform's default when it returns `false`.
 `FixedLocation` and `ArgumentLocation` in `platform-core` are ready-made sources for a declared location and

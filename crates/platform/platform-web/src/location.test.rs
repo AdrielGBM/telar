@@ -2,11 +2,14 @@
 
 #![cfg(target_arch = "wasm32")]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::sync::Arc;
 
-use platform_core::{Event, Location, LocationFormat, LocationSource};
+use platform_core::{Event, Location, LocationFormat, LocationSource, PrimaryScroll};
 use telar_platform_web::WebLocation;
+use wasm_bindgen::JsCast;
+use wasm_bindgen::prelude::Closure;
 use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
@@ -280,4 +283,76 @@ async fn the_same_page_two_visits_apart_returns_to_where_each_was_left() {
     settle().await;
     assert_eq!(path_now(), "/telar-test/products?page=1");
     assert_eq!(scrolled(), 300.0);
+}
+
+/// A page an app draws at its own offset, as on a canvas.
+#[derive(Default)]
+struct DrawnPage {
+    y: Cell<f32>,
+    is_shown: Cell<bool>,
+}
+
+impl PrimaryScroll for DrawnPage {
+    fn offset(&self) -> (f32, f32) {
+        (0.0, self.y.get())
+    }
+
+    fn scroll_to(&self, _x: f32, y: f32) {
+        self.y.set(y);
+    }
+
+    fn is_shown(&self) -> bool {
+        self.is_shown.get()
+    }
+}
+
+thread_local! {
+    /// The pages of an app that shows the first or the second of them, as its history says.
+    static PAGES: [Rc<DrawnPage>; 2] = Default::default();
+}
+
+fn show_page_of(history: &[Location]) {
+    PAGES.with(|pages| {
+        for (at, page) in pages.iter().enumerate() {
+            page.is_shown.set(at + 1 == history.len());
+        }
+    });
+    platform_core::receive_location_history(history.to_vec());
+}
+
+/// Follows a move of the browser in the next frame, as the loop of an app does.
+fn follow_moves_a_frame_late() {
+    platform_core::set_event_sink(Arc::new(|event| {
+        if let Event::LocationChanged { history } = event {
+            let frame = Closure::once_into_js(move || show_page_of(&history));
+            window()
+                .request_animation_frame(frame.unchecked_ref())
+                .unwrap();
+        }
+    }));
+}
+
+#[wasm_bindgen_test]
+async fn a_page_the_app_scrolls_is_left_and_come_back_to_where_its_entry_had_it() {
+    follow_moves_a_frame_late();
+    let [first, second] = PAGES.with(Clone::clone);
+    let _claims = [&first, &second].map(|page| platform_core::claim_primary_scroll(page.clone()));
+    let mut source = open_settled().await;
+    let history = [at("/"), at("/next")];
+    source.replace(&history[..1]);
+    show_page_of(&history[..1]);
+    first.y.set(120.0);
+    source.frame_drawn();
+
+    show_page_of(&history);
+    source.push(&history);
+    source.frame_drawn();
+    second.y.set(40.0);
+    source.frame_drawn();
+    first.y.set(0.0);
+
+    window().history().unwrap().back().unwrap();
+    settle().await;
+    assert_eq!(first.y.get(), 120.0, "the page of the entry is restored");
+    assert_eq!(second.y.get(), 40.0, "and the one left is not moved");
 }

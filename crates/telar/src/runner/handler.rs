@@ -1347,6 +1347,9 @@ where
         if let Some(pass) = self.open_frame_pass(now, window) {
             let frame = self.build_frame(&pass);
             self.submit_frame(frame, now);
+            if let Some(location) = &mut self.location {
+                location.frame_drawn();
+            }
         }
         self.report_ime_target(window);
         self.report_tab_leaves(window);

@@ -1094,6 +1094,42 @@ fn back_steps_the_history_until_there_is_none_left_to_step() {
     assert_eq!(*sink.lock().unwrap(), [at("/")]);
 }
 
+/// Counts the frames its platform is told of.
+struct FrameCount(Rc<Cell<u32>>);
+
+impl platform_core::LocationSource for FrameCount {
+    fn initial(&mut self) -> Vec<platform_core::Location> {
+        Vec::new()
+    }
+
+    fn push(&mut self, _history: &[platform_core::Location]) {}
+
+    fn replace(&mut self, _history: &[platform_core::Location]) {}
+
+    fn back(&mut self, _count: usize, _history: &[platform_core::Location]) {}
+
+    fn frame_drawn(&mut self) {
+        self.0.set(self.0.get() + 1);
+    }
+}
+
+#[test]
+fn the_source_of_the_address_hears_of_each_frame_drawn_and_of_no_other() {
+    let frames = Rc::new(Cell::new(0));
+    let mut handler = handler();
+    handler.location = Some(super::super::location::LocationBinding::new(Box::new(
+        FrameCount(frames.clone()),
+    )));
+    let window = HeadlessWindow::new(120, 80);
+    assert!(handler.on_resume(&window));
+    assert_eq!(frames.get(), 0);
+
+    run_a_pass(&mut handler, &window);
+    assert_eq!(frames.get(), 1);
+    run_a_pass(&mut handler, &window);
+    assert_eq!(frames.get(), 1, "a pass with nothing new draws no frame");
+}
+
 /// The platform moving by itself is followed and never reported straight back to it.
 #[test]
 fn a_history_the_platform_reports_is_not_echoed_to_it() {
