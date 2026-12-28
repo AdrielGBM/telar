@@ -218,8 +218,8 @@ pub use look::Look;
 pub use markup::{
     ChildrenSink, LoopAlone, LoopBeside, Markup, MarkupCall, MarkupCallKeys, MarkupEach,
     MarkupFlow, MarkupNode, MarkupPositional, MarkupVirtual, MarkupVirtualBeside,
-    MarkupVirtualPositional, PlacedIn, RowWindow, Unscrolled, WindowedBy, markup, virtual_loop,
-    virtual_loop_positional,
+    MarkupVirtualPositional, PlacedIn, RowWindow, Unscrolled, WindowedBy, markup, markup_if,
+    virtual_loop, virtual_loop_positional,
 };
 pub use mask::Mask;
 pub use members::{MemberId, Members};

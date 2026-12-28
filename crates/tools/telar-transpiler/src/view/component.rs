@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use telar_parser::{Attr, Element, ForBlock, Value, ViewNode};
+use telar_parser::{Attr, Element, ForBlock, IfBlock, Value, ViewNode};
 
 use crate::style::{
     PropCall, format_f32, hex_to_color_expr, in_application_order, layout_prop_call,
@@ -119,9 +119,13 @@ impl ViewGen<'_> {
                 continue;
             }
             let binding = format!("__recipe_{}", recipe.prop);
+            let sink = match &recipe.handed {
+                Some(handed) => format!("markup_if({handed},\n"),
+                None => "markup(\n".to_string(),
+            };
             let _ = writeln!(
                 before,
-                "{inner_pad}let {binding} = ::telar::__markup::markup(\n{built}\n{inner_pad});"
+                "{inner_pad}let {binding} = ::telar::__markup::{sink}{built}\n{inner_pad});"
             );
             let _ = write!(setters, ".{}({binding})", recipe.prop);
         }
@@ -668,6 +672,8 @@ struct Recipe {
     nodes: Vec<ViewNode>,
     /// The pattern its children name the value they are built from with, `with:node`, for a prop that is a `Template`; `None` for one that is `Children`.
     binding: Option<Binding>,
+    /// Whether any of its children is handed, where each says so with `handed:`; `None` where one goes whatever the rest say.
+    handed: Option<String>,
 }
 
 /// What a child handed through a `Template` prop names the value it is built from: the pattern, and where its text starts in the source.
@@ -725,20 +731,138 @@ fn route_children(children: &[ViewNode]) -> Routed {
                 errors.push((line, message));
                 None
             });
-            let mut nodes = nodes;
+            let (handed, mut nodes) = settle_handed(nodes, binding.is_some(), &mut errors);
             for_each_handed(&mut nodes, &mut |el| {
                 el.attributes.retain(|a| {
-                    a.key != crate::registry::SLOT_ATTR && a.key != crate::registry::WITH_ATTR
+                    ![
+                        crate::registry::SLOT_ATTR,
+                        crate::registry::WITH_ATTR,
+                        crate::registry::HANDED_ATTR,
+                    ]
+                    .contains(&a.key.as_str())
                 });
             });
             Recipe {
                 prop: prop.clone(),
                 nodes,
                 binding,
+                handed,
             }
         })
         .collect();
     Routed { recipes, errors }
+}
+
+/// What the `handed:` of a prop's children comes to: whether any of them is handed, where every one says so, and the children, each one that may be left out beside others under an `if` of its own condition.
+fn settle_handed(
+    nodes: Vec<ViewNode>,
+    templated: bool,
+    errors: &mut Vec<(usize, String)>,
+) -> (Option<String>, Vec<ViewNode>) {
+    let is_child = |node: &ViewNode| !matches!(node, ViewNode::LetStmt(_) | ViewNode::Comment(_));
+    let conditions: Vec<Option<HandedWhile>> = nodes
+        .iter()
+        .map(|node| {
+            handed_while(node, templated).unwrap_or_else(|error| {
+                errors.push(error);
+                None
+            })
+        })
+        .collect();
+    let settled: Option<Vec<String>> = nodes
+        .iter()
+        .zip(&conditions)
+        .filter(|(node, _)| is_child(node))
+        .map(|(_, condition)| condition.as_ref().map(HandedWhile::marked))
+        .collect();
+    let alone = nodes.iter().filter(|node| is_child(node)).count() == 1;
+    let nodes = nodes
+        .into_iter()
+        .zip(conditions)
+        .map(|(node, condition)| match condition {
+            Some(condition) if !alone => ViewNode::IfBlock(IfBlock {
+                condition: condition.text,
+                condition_start: condition.start,
+                then_branch: vec![node],
+                else_branch: None,
+                else_note: None,
+                line: condition.line,
+            }),
+            _ => node,
+        })
+        .collect();
+    (settled.map(|conditions| conditions.join(" || ")), nodes)
+}
+
+/// The condition a child of a call says with `handed:`, where it starts in the source and the line of the element saying it.
+#[derive(Clone)]
+struct HandedWhile {
+    text: String,
+    start: usize,
+    line: usize,
+}
+
+impl HandedWhile {
+    /// The condition as an operand of the call, its own text mapped back to the source.
+    fn marked(&self) -> String {
+        format!(
+            "({}{})",
+            expr_marker(self.start, self.text.len()),
+            self.text
+        )
+    }
+}
+
+/// The condition `node` is handed under, `None` where it says none, or why what it says is no condition and the line saying it. A block goes whole, so each element in it says the same.
+fn handed_while(node: &ViewNode, templated: bool) -> Result<Option<HandedWhile>, (usize, String)> {
+    let mut said: Option<Option<HandedWhile>> = None;
+    for el in handed(std::slice::from_ref(node)) {
+        let attr = el
+            .attributes
+            .iter()
+            .find(|a| a.key == crate::registry::HANDED_ATTR);
+        let condition = match attr {
+            None => None,
+            Some(attr) => {
+                let error = |message: &str| Err((el.line, message.to_string()));
+                let Value::Expr(written) = &attr.value else {
+                    return error(
+                        "`handed:` takes a condition, `handed:clearable` or `handed:(…)`",
+                    );
+                };
+                if templated {
+                    return error(
+                        "`handed:` goes with a child handed through a `Children` prop, and `with:` hands this one through a `Template`: write an `if` around it",
+                    );
+                }
+                if written.contains('$') {
+                    return error(
+                        "whether a child is handed is settled once, as the call is built, so `handed:` reads no `$state`: write an `if` around the child for what comes and goes",
+                    );
+                }
+                let (text, offset) = super::unparenthesized(attr);
+                Some(HandedWhile {
+                    text: text.to_string(),
+                    start: attr.value_start + offset,
+                    line: el.line,
+                })
+            }
+        };
+        match &said {
+            Some(first)
+                if first.as_ref().map(|c| &c.text) != condition.as_ref().map(|c| &c.text) =>
+            {
+                return Err((
+                    el.line,
+                    "a block is handed whole or not at all, so every element in it says the same `handed:`"
+                        .to_string(),
+                ));
+            }
+            Some(_) => {}
+            None => said = Some(condition),
+        }
+    }
+    Ok(said.flatten())
 }
 
 /// The binding the children handed through `prop` are built from, `None` when none of them names one, or why they disagree and the line of the first that does: one naming none, or another binding.
@@ -1028,6 +1152,19 @@ pub(super) fn former_key_errors(el: &Element) -> Vec<String> {
                 .map(|now| crate::registry::former_key_error(key, now)),
         })
         .collect()
+}
+
+/// Why `handed:` on `el` says nothing: like `with:`, it reaches an element only where no component call routed the element and consumed it.
+pub(super) fn stray_handed_error(el: &Element) -> Option<String> {
+    el.attributes
+        .iter()
+        .any(|attr| attr.key == crate::registry::HANDED_ATTR)
+        .then(|| {
+            format!(
+                "`handed:` says whether a component call hands over one of its children, and this `{}` is no child of a component call: write an `if` around it",
+                el.tag
+            )
+        })
 }
 
 /// Why `with:` on `el` names nothing: it reaches an element only where no component call routed the element and consumed it, so the element is no child handed through a prop. A `children` placeholder's `with:` is the value it builds with, its own.

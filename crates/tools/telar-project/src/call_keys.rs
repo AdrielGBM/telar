@@ -21,6 +21,9 @@ pub const TRACK_NODE_ID: &str = "track_node_id";
 /// The `Children` or `Template` prop a child of a call is handed through.
 pub const SLOT: &str = "slot";
 
+/// Whether a child of a call is handed to the component at all, settled as the call is built.
+pub const HANDED: &str = "handed";
+
 /// The value a child of a call is built from, named where the child is handed through a `Template` prop.
 pub const WITH: &str = "with";
 
@@ -90,6 +93,7 @@ pub fn kept_by_the_call(key: &str) -> Option<&'static str> {
         SLOT => {
             Some("hands a child of the call through the `Children` or `Template` prop it names")
         }
+        HANDED => Some("says whether a child of the call is handed to the component at all"),
         WITH => Some(
             "names the value a child of the call is built from, handed through a `Template` prop",
         ),

@@ -3642,6 +3642,66 @@ fn a_block_goes_to_the_slot_its_elements_name() {
     }
 }
 
+/// A child that says `handed:` leaves its slot out where the condition fails; beside others it is one of what the slot holds, and one that says nothing hands the slot whatever they say.
+#[test]
+fn a_slot_is_handed_where_any_of_its_children_is() {
+    let of = |children: &str| {
+        transpile_view(&format!(
+            "[logic]\nlet clears = true;\nlet reveals = false;\n[view]\nshelf\n{children}"
+        ))
+    };
+    let alone = of("    text \"a\" slot:\"end\" handed:clears\n");
+    assert!(alone.contains("markup_if(("), "{alone}");
+    assert!(!alone.contains("MarkupFlow::branch"), "{alone}");
+    assert!(!alone.contains("compile_error!"), "{alone}");
+
+    let several = of(
+        "    text \"a\" slot:\"end\" handed:clears\n    text \"b\" slot:\"end\" handed:(reveals)\n",
+    );
+    assert!(
+        several.contains("markup_if((") && several.contains(" || ("),
+        "{several}"
+    );
+
+    let always = of("    text \"a\" slot:\"end\" handed:clears\n    text \"b\" slot:\"end\"\n");
+    assert!(!always.contains("markup_if("), "{always}");
+}
+
+#[test]
+fn handed_says_a_condition_settled_as_the_call_is_built() {
+    for (child, message) in [
+        (
+            "shelf\n    text \"a\" slot:\"end\" handed:$open",
+            "reads no `$state`",
+        ),
+        (
+            "shelf\n    text \"a\" slot:\"end\" handed",
+            "`handed:` takes a condition",
+        ),
+        (
+            "shelf\n    text \"a\" slot:\"row\" with:book handed:ready",
+            "hands this one through a `Template`",
+        ),
+        (
+            "shelf\n    if $open\n        text \"a\" handed:ready\n        text \"b\"",
+            "every element in it says the same `handed:`",
+        ),
+        (
+            "row\n    text \"a\" handed:ready",
+            "no child of a component call",
+        ),
+        (
+            "row\n    button label:\"a\" handed:ready",
+            "no child of a component call",
+        ),
+    ] {
+        let code = transpile_view(&format!(
+            "[logic]\nlet open = signal(true);\n[view]\n{child}\n"
+        ));
+        assert!(code.contains(message), "{child}:\n{code}");
+    }
+}
+
 #[test]
 fn a_block_whose_elements_name_several_slots_is_an_error() {
     let code = transpile_view(

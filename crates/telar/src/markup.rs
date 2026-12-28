@@ -23,7 +23,7 @@ pub use ui_core::{
     MarkupFlow, MarkupNode, MarkupPositional, MarkupVirtual, MarkupVirtualBeside,
     MarkupVirtualPositional, PlacedIn, TextRuns, Unscrolled, WindowedBy, branch_cell, branches,
     lease_branch, lease_places, lease_rows, logical_border_radius, logical_border_widths,
-    logical_insets, markup, slots_as_items, swapped_branches, text_runs, virtual_loop,
+    logical_insets, markup, markup_if, slots_as_items, swapped_branches, text_runs, virtual_loop,
     virtual_loop_positional,
 };
 

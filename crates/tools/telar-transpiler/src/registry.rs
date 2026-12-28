@@ -611,6 +611,9 @@ pub(crate) fn former_key_error(former: &str, now: &str) -> String {
 /// The key a child of a component call names the `Children` or `Template` prop it is handed through with.
 pub const SLOT_ATTR: &str = telar_project::call_keys::SLOT;
 
+/// The key a child of a component call says with whether it is handed to the component at all.
+pub const HANDED_ATTR: &str = telar_project::call_keys::HANDED;
+
 /// The key a child of a component call names the value it is built from with, where the prop it is handed through is a `Template`; on a `children` placeholder, the value the template it places is built with.
 pub const WITH_ATTR: &str = telar_project::call_keys::WITH;
 
@@ -633,6 +636,11 @@ pub(crate) fn is_part_style_key(key: &str) -> bool {
 /// `slot:` on any child of a component call, whatever its own tag: the call routes it, so neither the child nor the callee lists it.
 const SLOT: AttrSpec = AttrSpec::free(SLOT_ATTR).doc(
     "Hands this child to the component through the `Children` or `Template` prop it names, `slot:\"header\"` through `header`, where a child without one goes through `children`. The callee places it with `children props.header`.",
+);
+
+/// `handed:` on any child of a component call, whatever its own tag: the call settles it, so neither the child nor the callee lists it.
+const HANDED: AttrSpec = AttrSpec::free(HANDED_ATTR).doc(
+    "Whether this child is handed to the component at all, settled once as the call is built, so it reads no `$state`: a slot none of whose children is handed counts as one the call left out, and the component draws what it draws without it, where an `if` around the child hands a slot that may build nothing. `button slot:\"trailing\" label:\"Clear\" handed:clearable`.",
 );
 
 /// `with:` on any child of a component call, whatever its own tag: the call builds the child from the value it names, so neither the child nor the callee lists it.
@@ -1485,6 +1493,9 @@ pub fn attr_spec(tag: &str, key: &str) -> Option<AttrSpec> {
     }
     if key == SLOT_ATTR {
         return Some(SLOT);
+    }
+    if key == HANDED_ATTR {
+        return Some(HANDED);
     }
     if !is_builtin_tag(tag) {
         if let Some(spec) = COMPONENT_INSTANCE_ATTRS.iter().find(|spec| spec.key == key) {

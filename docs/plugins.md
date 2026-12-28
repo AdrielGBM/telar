@@ -432,6 +432,20 @@ dialog title:"Export"
         spinner label:"Getting it ready" slot:"footer"
 ```
 
+Such a block hands the slot even while it builds nothing. A child that is there or not from the start says so with
+`handed:`, a condition settled as the call is built: where none of a slot's children is handed the slot counts as left out,
+so the component keeps no room for it and a placeholder's indented body stands in.
+
+<!-- rsx
+[logic]
+let clearable = true;
+let query = signal(String::new());
+-->
+```rsx
+text_input label:"Search" value:query
+    button slot:"trailing" label:"Clear" handed:clearable on_press:(move |_| query.set(String::new()))
+```
+
 The component builds it with the value, `children props.row with:node` in `.rsx`, where `in:` and `member_of:` still
 apply, or `props.row.build(node)?` in Rust; `is_handed` tells a template the call handed from none, as it does for
 `Children`, and a placeholder's indented body stands in for one not handed. A Rust caller makes one from a closure,

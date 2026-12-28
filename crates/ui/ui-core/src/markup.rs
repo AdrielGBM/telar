@@ -34,6 +34,17 @@ pub fn markup<M: Markup>(recipe: impl Fn(&mut M::Sink) -> Result<(), LayoutError
     M::from_recipe(recipe)
 }
 
+/// The `M` that `recipe` describes where `handed` is true, else the one a call that hands the prop nothing leaves it with.
+pub fn markup_if<M: Markup + Default>(
+    handed: bool,
+    recipe: impl Fn(&mut M::Sink) -> Result<(), LayoutError> + 'static,
+) -> M {
+    match handed {
+        true => markup(recipe),
+        false => M::default(),
+    }
+}
+
 /// A component call, `button label:"Save"`: its props, built where the markup stands, and `build`, the component, which makes a `Made` from them.
 ///
 /// `Made` is what the component's signature says it makes: an item for a component built where its call stands, or what a component declaring itself to the content holding it makes instead, which only a sink of that content takes.
