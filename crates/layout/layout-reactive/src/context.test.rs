@@ -1,6 +1,8 @@
 use geometry_core::Rect;
 use layout_core::{LayoutStyle, SizeDimension};
+use std::cell::RefCell;
 use std::num::NonZeroU64;
+use std::rc::Rc;
 
 use super::*;
 
@@ -1859,4 +1861,30 @@ fn a_root_given_a_size_after_it_was_laid_out_takes_it_and_fills_its_space_again_
 
     set_layout_style(root, LayoutStyle::new());
     assert_eq!(laid(), (120.0, 80.0));
+}
+
+#[test]
+fn text_a_share_of_a_box_narrower_than_its_padding_is_laid_out_in_no_room() {
+    reset_layout_runtime();
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    let widths = Rc::clone(&asked);
+    let measure = move |input: layout_core::MeasureInput<'_>| {
+        widths.borrow_mut().push(input.width);
+        (0.0, 10.0).into()
+    };
+    let quarter = LayoutStyle::new().width(SizeDimension::Percent(0.25));
+    let (text, _) = new_measured_leaf(quarter, Box::new(measure)).unwrap();
+    let style = LayoutStyle::new().flex_column().width(0.0).pad_start(1.0);
+    let narrow = new_container(style, &[text]).unwrap();
+    let root = new_container(LayoutStyle::new(), &[narrow]).unwrap();
+
+    let space = AvailableSpace::Definite(100.0);
+    compute_layout(root, space, space).unwrap();
+
+    assert_eq!(layout_signal(text).unwrap().get().width, 0.0);
+    let no_less_than_none = |width: &AvailableSpace| match width {
+        AvailableSpace::Definite(px) => *px >= 0.0,
+        _ => true,
+    };
+    assert!(asked.borrow().iter().all(no_less_than_none), "{asked:?}");
 }

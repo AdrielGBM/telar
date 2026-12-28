@@ -926,7 +926,10 @@ impl LayoutEngine {
                 width: available_width,
                 height: available_height,
             },
-            |inputs, context, style, held| {
+            |mut inputs, context, style, held| {
+                // A box narrower than its own padding hands what it stretches less than no room, which no box is laid out in.
+                inputs.known_dimensions =
+                    (inputs.known_dimensions).map(|side| side.map(|px| px.max(0.0)));
                 let containing_width = inputs.parent_size.width;
                 let placing = inputs.run_mode == taffy::RunMode::PerformLayout;
                 // Taffy 0.17 measures a flex item across its parent's axis in the room the parent offers, even when its width is its content's own.
