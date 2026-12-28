@@ -1,0 +1,63 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 369,284 62x32 fill=#3852caff border=1.5 border-color=#00000000 radius=10
+              element group
+                matrix 1,0,0,1,381,284
+                  text 0,8 38x16.8 "Reset" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
+          matrix 1,0,0,1,369,324
+            rect 0,0 283x81 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
+              element dialog
+                element scrollarea
+                  clip 0,10 283x61
+                    matrix 1,0,0,1,0,10
+                      element group
+                        element group
+                          matrix 1,0,0,1,12,2
+                            text 0,0 259x16.8 "Every setting goes back to what it was." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                          end
+                        end
+                        element button
+                          rect 12,27 259x32 fill=#4261edff border=2 border-color=#171a2eff radius=10
+                          rect 14,29 255x28 border=1 border-color=#ffffffff radius=8
+                          element group
+                            matrix 1,0,0,1,113,27
+                              text 0,8 56x16.8 "Reset all" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

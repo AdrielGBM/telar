@@ -774,7 +774,7 @@ already has them.
 ## A layer that leaves the page usable
 
 A layer can take the keyboard without holding it: a panel worked on beside the page, such as the catalog's `drawer`
-with `modality:Modality::Modeless`. From Rust it is an `Overlay::dismissable` of `Modality::Modeless`, `overlay
+or `popover` with `modality:Modality::Modeless`. From Rust it is an `Overlay::dismissable` of `Modality::Modeless`, `overlay
 modality:modeless` in `.rsx`. It takes the keyboard as it opens and gives it back as it goes, as a modal layer does,
 and Escape and Back close it while the keyboard is inside it or on the control it was opened from, which keeps the
 keyboard, leaving them to the page while the keyboard is anywhere else on it. Escape in a field inside it hands the

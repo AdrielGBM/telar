@@ -1,12 +1,13 @@
 [logic]
+use crate::overlays::dialog::dialog::InitialFocus;
 use crate::overlays::popover::popover_body::{PopoverBodyProps, popover_body};
 use crate::shared;
 use crate::shared::openings::Openings;
 use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
 use crate::shared::trigger::TriggerContext;
 use telar::{
-    Align, AlignItems, Anchored, Border, BorderRadius, CloseRequest, ControlSize, Movable,
-    NodeId, OverlayOpen, PressAway, Role, Side,
+    Align, AlignItems, Anchored, Border, BorderRadius, CloseRequest, ControlSize, Modality,
+    Movable, NodeId, OverlayOpen, PressAway, Role, Side,
 };
 
 /// A popover's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -27,9 +28,9 @@ pub struct PopoverTokens {
 
 /// A panel of controls that opens beside its `trigger`, for what is set on the spot and does not need the whole window: a color, a filter, a short form. The trigger is the caller's, a control that joins it ([`TriggerMember`](crate::TriggerMember)), a [`button`](crate::button) or a [`tag`](crate::tag) among them, which the popover makes the control that opens and shuts it.
 ///
-/// It takes the keyboard as it opens, on the first control it holds, and keeps Tab inside it. Escape, a press away from it or `open` going false closes it: the keyboard goes back to where it was at once, and the panel fades out back into the trigger, out of reach meanwhile, as it faded in out of it. It opens on its `side` of the trigger, or on the other one where that side has no room, and scrolls what it holds when even that is too little.
+/// It takes the keyboard as it opens, where its `initial_focus` says, and keeps Tab inside it; one that leaves the page usable beside it (`modality`) lets Tab walk out into the page. Escape, a press away from it or `open` going false closes it: the keyboard goes back to where it was at once, and the panel fades out back into the trigger, out of reach meanwhile, as it faded in out of it. It opens on its `side` of the trigger, or on the other one where that side has no room, and scrolls what it holds when even that is too little.
 ///
-/// On a surface narrower than the theme's `breakpoint_narrow` it opens instead on a sheet pinned to the bottom of the window over a scrim, as a drawer below does: it crosses in from the edge, and a press on the scrim or a swipe down puts it away. A surface resized across the breakpoint while it is open moves the panel from one to the other in place, keeping what it holds, the keyboard inside it and what a reader knows of it; the keyboard and a reader meet it the same either way.
+/// On a surface narrower than the theme's `breakpoint_narrow` it opens instead on a sheet pinned to the bottom of the window over a scrim, as a drawer below does: it crosses in from the edge, and a press on the scrim or a swipe down puts it away; a modeless one has no scrim there. A surface resized across the breakpoint while it is open moves the panel from one to the other in place, keeping what it holds, the keyboard inside it and what a reader knows of it; the keyboard and a reader meet it the same either way.
 ///
 /// A reader hears the panel as a dialog called by its `label`, and the control in the trigger as one that opens a dialog, expanded while it is open.
 pub struct Props {
@@ -51,6 +52,12 @@ pub struct Props {
     /// Run when the panel closes, however it closes: Escape, a press away or on its trigger, a swipe down its sheet, or its `open` set false.
     #[props(some, default)]
     pub on_close: Option<Handler>,
+    /// What the popover does to the page while it is open. [`Modality::Modal`], the default, takes every press on it, one away from the panel closing it, holds Tab inside the panel and leaves a reader nothing else to hear. [`Modality::Modeless`] leaves the page usable: a press on it reaches it and leaves the panel open, Tab walks out of the panel into the page and back, a reader still hears the page, and the sheet it stands on when the surface is narrow has no scrim. Either way it takes the keyboard as it opens, and Escape or Back closes it and gives the keyboard back; a modeless one hears them only while the keyboard is inside it or on the control that opened it.
+    #[props(default = Modality::Modal)]
+    pub modality: Modality,
+    /// Where the keyboard lands as the popover opens: its first control, the default, or the panel itself. A control inside marked `autofocus` takes it over either.
+    #[props(default)]
+    pub initial_focus: InitialFocus,
     /// Which side of the trigger it opens on, [`Side::Below`] by default; [`Side::Start`] and [`Side::End`] follow the way the surface reads.
     #[props(default = Side::Below)]
     pub side: Side,
@@ -76,6 +83,8 @@ pub struct Props {
 let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let size = props.size;
 let (side, align) = (props.side, props.align);
+let modality = props.modality;
+let panel_first = props.initial_focus == InitialFocus::Panel;
 let opened_from: RwSignal<Option<NodeId>> = signal(None);
 let anchor = match props.anchor.clone() {
     Some(anchor) => memo(move || anchor.get()),
@@ -128,6 +137,7 @@ let panel = {
                     .styled_by(dialog_box)
                     .takes_focus(Role::Dialog)
                     .described(described)
+                    .autofocus(move || panel_first)
                     .a11y_label(move || named.get());
             Ok(box_item(dialog))
         })?;
@@ -156,6 +166,7 @@ let panel = {
                         .align(align)
                         .gap(tokens.get().offset(size))
                 })?
+                .input_opaque()
                 .presence(shared::motion::emerging());
                 Ok(box_item(panel))
             }
@@ -168,7 +179,10 @@ let panel = {
                 size,
                 dismiss: dismiss.clone(),
                 press_away: PressAway::DismissesOnRelease,
-                scrim: Scrim::OnSheet,
+                scrim: match modality {
+                    Modality::Modal => Scrim::OnSheet,
+                    Modality::Modeless => Scrim::Never,
+                },
                 on_arrived: None,
             },
             move |rect| paint(BorderRadius::default(), rect),
@@ -182,5 +196,5 @@ col
     col track_node_id:opened_from
         children props.trigger member_of:opener
     if $open
-        overlay on_dismiss:(dismiss.clone()) owned_by:opened_from
+        overlay on_dismiss:(dismiss.clone()) modality:(modality) owned_by:opened_from
             children panel

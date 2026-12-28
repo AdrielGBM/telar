@@ -89,7 +89,7 @@ impl DialogKind {
     }
 }
 
-/// Where the keyboard lands as a [`dialog`](crate::dialog) or a [`drawer`](crate::drawer) opens, unless a control it holds is marked `autofocus`, which it lands on instead.
+/// Where the keyboard lands as a [`dialog`](crate::dialog), a [`drawer`](crate::drawer) or a [`popover`](crate::popover) opens, unless a control it holds is marked `autofocus`, which it lands on instead.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
 pub enum InitialFocus {
     /// The first control of its body, else of its footer, else the panel itself. Opened by a finger, a first control that is a text field gives way to the panel, so the on-screen keyboard does not rise unasked.

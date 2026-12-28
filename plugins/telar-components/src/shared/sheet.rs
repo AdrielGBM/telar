@@ -62,6 +62,8 @@ pub(crate) struct Sheet {
 pub(crate) enum Scrim {
     /// Only behind the sheet: a panel floating beside its control leaves the page as it is.
     OnSheet,
+    /// Nowhere: a panel beside a page still in use, on its sheet too.
+    Never,
     /// Behind the panel in either form: a dialog dims the page centered over it as it does on its sheet.
     Always,
 }
@@ -92,9 +94,11 @@ pub(crate) fn standing(
     let on_sheet = move || presentation.get() == Presentation::Sheet;
     let dims = sheet.scrim;
     let scrim_box = move || {
-        LayoutStyle::column()
-            .absolute_fill()
-            .shown(dims == Scrim::Always || on_sheet())
+        LayoutStyle::column().absolute_fill().shown(match dims {
+            Scrim::OnSheet => on_sheet(),
+            Scrim::Never => false,
+            Scrim::Always => true,
+        })
     };
     let pinned = Pinned::new(
         Side::Below,
@@ -103,6 +107,7 @@ pub(crate) fn standing(
         vec![DrawerSnap::Content],
         sheet.dismiss,
     );
+    let backdrop = pinned.backdrop();
     let swipe = pinned.swipe();
     let scrim = StyledContainer::new(
         scrim_box(),
@@ -120,7 +125,6 @@ pub(crate) fn standing(
         let dismiss = sheet.dismiss;
         move || dismiss.run(CloseRequest::new(CloseCause::PressAway))
     });
-    pinned.backdrop().set(Some(scrim.layout_node()));
     let paint: Rc<dyn Fn(Rect) -> RectStyle> = Rc::new(paint);
     let on_arrived = sheet.on_arrived;
     let forms = Region::swapping(
@@ -147,6 +151,7 @@ pub(crate) fn standing(
         vec![box_item(forms)],
     )?
     .input_transparent();
+    backdrop.set(Some(over.layout_node()));
     let item = box_item(
         StyledContainer::new(
             LayoutStyle::column().absolute_fill(),

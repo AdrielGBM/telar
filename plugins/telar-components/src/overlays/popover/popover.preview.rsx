@@ -1,9 +1,9 @@
 [logic]
 use telar::preview::by_role;
-use telar::{Align, Key, NamedKey, Role, Side};
+use telar::{Align, Key, Modality, NamedKey, Role, Side, Variant};
 
 [previews "Overlays/Popover" layout:centered]
-A panel of controls that opens beside its trigger and takes the keyboard while it is open: Escape or a press away closes it, and the keyboard goes back to the trigger.
+A panel of controls that opens beside its trigger and takes the keyboard while it is open: Escape or a press away closes it, and the keyboard goes back to the trigger. A modeless one leaves the page beside it usable.
 
 [preview "Default" args(open:signal(false)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 popover open:open label:"Popover" side:Side::Below size:regular on_open:(|| {}) on_close:(|| {})
@@ -83,3 +83,58 @@ popover open:open label:"Filters"
 canvas.expect(by_role(Role::Dialog).named("Filters"))?;
 canvas.expect_focused(by_role(Role::TextInput).named("Name"))?;
 canvas.expect_accessible()?;
+
+[preview "Beside a page still in use" args(open:signal(false), zoom:signal(100)) layout:padded tags:[stateful] matrix:themes]
+row gap:8 align:center width:480
+    popover open:open label:"Adjust" modality:Modality::Modeless on_close:(|| {})
+        button slot:"trigger" label:"Adjust"
+        text_input label:"Name"
+    button label:"Zoom in" variant:outline on_press:(move |_| zoom.update(|zoom| *zoom += 10))
+    text "{zoom.get()}%"
+
+[play]
+let adjust = by_role(Role::Button).named("Adjust");
+let zoom_in = by_role(Role::Button).named("Zoom in");
+let panel = by_role(Role::Dialog).named("Adjust");
+canvas.click(adjust.clone())?;
+canvas.expect_focused(by_role(Role::TextInput).named("Name"))?;
+canvas.click(zoom_in.clone())?;
+canvas.expect_text("110%")?;
+canvas.expect(panel.clone())?;
+canvas.expect_focused(zoom_in)?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect(panel.clone())?;
+canvas.expect_accessible()?;
+canvas.tab_back()?;
+canvas.expect_focused(adjust.clone())?;
+canvas.press(Key::Named(NamedKey::Escape))?;
+canvas.expect_absent(panel)?;
+canvas.expect_action("on_close", 1)?;
+canvas.expect_focused(adjust)?;
+
+[preview "Modeless on a narrow window" args(open:signal(false), zoom:signal(100)) viewport:240x320 tags:[stateful]]
+col gap:8 align:start
+    button label:"Zoom in" variant:outline on_press:(move |_| zoom.update(|zoom| *zoom += 10))
+    text "{zoom.get()}%"
+    popover open:open label:"Adjust" modality:Modality::Modeless
+        button slot:"trigger" label:"Adjust"
+        text_input label:"Name"
+
+[play]
+let panel = by_role(Role::Dialog).named("Adjust");
+canvas.click(by_role(Role::Button).named("Adjust"))?;
+canvas.click(by_role(Role::Button).named("Zoom in"))?;
+canvas.expect_text("110%")?;
+canvas.expect(panel)?;
+canvas.expect_accessible()?;
+
+[preview "Read before acting" args(open:signal(false)) tags:[stateful]]
+popover open:open label:"Reset" description:"Every setting goes back to what it was." initial_focus:InitialFocus::Panel
+    button slot:"trigger" label:"Reset"
+    button label:"Reset all"
+
+[play]
+canvas.click(by_role(Role::Button).named("Reset"))?;
+canvas.expect_focused(by_role(Role::Dialog).named("Reset"))?;
+canvas.tab()?;
+canvas.expect_focused(by_role(Role::Button).named("Reset all"))?;
