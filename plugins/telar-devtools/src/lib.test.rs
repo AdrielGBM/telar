@@ -174,6 +174,18 @@ fn the_chords_toggle_the_overlay_and_still_reach_the_app() {
 }
 
 #[test]
+fn a_chord_held_down_toggles_the_overlay_once() {
+    let mut dev = devtools();
+    drawn(&mut dev);
+    let Event::KeyPressed(press) = chord('d') else {
+        unreachable!("a chord is a key press")
+    };
+    dev.on_event(&Event::KeyPressed(press.clone()));
+    dev.on_event(&Event::KeyPressed(press.repeated()));
+    assert!(shows(&mut dev, "Telar devtools"));
+}
+
+#[test]
 fn the_chords_it_answers_are_the_keys_it_keeps_from_the_host() {
     let dev = devtools();
     let held = telar::ChordModifiers::CTRL | telar::ChordModifiers::SHIFT;

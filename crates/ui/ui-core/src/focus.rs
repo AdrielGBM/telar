@@ -333,7 +333,6 @@ struct FocusState {
     requests: u64,
     // Who the key being dispatched belongs to, fixed as its dispatch starts. See [`is_key_target`].
     keystroke: Option<Option<FocusId>>,
-    // The shortcut tables the key being dispatched passed on its way, which hear it once everything it was offered to left it. See [`deliver`].
     // What stepping past either end of the tab order does. See [`set_boundary`].
     boundary: FocusBoundary,
     departed: Option<Travel>,

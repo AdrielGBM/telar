@@ -127,7 +127,11 @@ impl DevTools {
         let bindings = DevCommand::all()
             .into_iter()
             .flat_map(|command| command.chords().map(move |chord| (chord, command)));
-        match press.first_match(bindings, telar::keyboard_convention())? {
+        let command = press.first_match(bindings, telar::keyboard_convention())?;
+        if press.is_repeat && !command.repeats() {
+            return None;
+        }
+        match command {
             DevCommand::SwitchRenderer => Some(DevAction::ToggleBackend),
             DevCommand::ShowPanel => {
                 self.overlay()?.toggle_panel();

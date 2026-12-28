@@ -49,25 +49,29 @@ pub(crate) enum Action {
     #[command(
         label = strings::text(PREVIOUS_PREVIEW),
         group = strings::text(GROUP_NAVIGATE),
-        keys("Alt+↑")
+        keys("Alt+↑"),
+        repeats
     )]
     PreviousPreview,
     #[command(
         label = strings::text(NEXT_PREVIEW),
         group = strings::text(GROUP_NAVIGATE),
-        keys("Alt+↓")
+        keys("Alt+↓"),
+        repeats
     )]
     NextPreview,
     #[command(
         label = strings::text(PREVIOUS_COMPONENT),
         group = strings::text(GROUP_NAVIGATE),
-        keys("Alt+←")
+        keys("Alt+←"),
+        repeats
     )]
     PreviousComponent,
     #[command(
         label = strings::text(NEXT_COMPONENT),
         group = strings::text(GROUP_NAVIGATE),
-        keys("Alt+→")
+        keys("Alt+→"),
+        repeats
     )]
     NextComponent,
     #[command(label = strings::text(SEARCH), group = strings::text(GROUP_NAVIGATE))]
@@ -116,14 +120,16 @@ pub(crate) enum Action {
         label = strings::text(ZOOM_IN),
         group = strings::text(GROUP_CANVAS),
         keys("Alt+="),
-        unlisted("Alt++", "Alt+NumAdd")
+        unlisted("Alt++", "Alt+NumAdd"),
+        repeats
     )]
     ZoomIn,
     #[command(
         label = strings::text(ZOOM_OUT),
         group = strings::text(GROUP_CANVAS),
         keys("Alt+-"),
-        unlisted("Alt+NumSubtract")
+        unlisted("Alt+NumSubtract"),
+        repeats
     )]
     ZoomOut,
     #[command(

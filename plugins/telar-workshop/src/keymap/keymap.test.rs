@@ -184,6 +184,26 @@ fn alt_up_and_down_walk_the_previews_and_stop_at_either_end() {
 }
 
 #[test]
+fn a_held_chord_goes_on_walking_and_zooming_and_toggles_once() {
+    let mut workshop = Workshop::open(entries());
+    let hold = |workshop: &mut Workshop, key: Key| {
+        for is_repeat in [false, true, true] {
+            let press = KeyPress::typed(key.clone()).with_modifiers(alt(false));
+            workshop.send(Event::KeyPressed(match is_repeat {
+                true => press.repeated(),
+                false => press,
+            }));
+        }
+    };
+    hold(&mut workshop, Key::Named(NamedKey::ArrowDown));
+    assert_eq!(workshop.selected(), "checkbox--checked");
+    hold(&mut workshop, Key::Char('='));
+    assert_eq!(workshop.settings().zoom, Zoom::Percent(200));
+    hold(&mut workshop, Key::Char('g'));
+    assert!(workshop.settings().grid, "shown once, not on and off again");
+}
+
+#[test]
 fn alt_left_and_right_walk_the_components_to_their_first_preview() {
     let mut workshop = Workshop::open(entries());
     workshop.state().select("button--secondary");

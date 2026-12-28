@@ -89,6 +89,7 @@ impl<C: DeclaredCommand> CommandBinding<C> {
 struct BoundCommand {
     name: Cow<'static, str>,
     chords: Vec<Chord>,
+    repeats: bool,
     is_enabled: Box<dyn Fn() -> bool>,
     run: Box<dyn Fn()>,
 }
@@ -117,6 +118,7 @@ impl<C: DeclaredCommand> From<CommandBinding<C>> for CommandTable {
                 .filter_map(KeySequence::chord)
                 .cloned()
                 .collect(),
+            repeats: command.repeats(),
             is_enabled: match enabled.clone() {
                 Some(enabled) => {
                     let command = command.clone();
@@ -284,7 +286,7 @@ fn live() -> Live {
 
 /// Runs the first live command `press` names, and says whether one did or keeps the press all the same. Every command is tried on one reading of the press before any is on the next, so a key that prints what a farther command names never runs a nearer one it only stands for.
 ///
-/// None hears what a focused text entry takes as text, so a shortcut on `3` does not run while somebody types `3` into a field.
+/// A key held down runs only a command that [repeats](DeclaredCommand::repeats), and any other keeps its repeats all the same. None hears what a focused text entry takes as text, so a shortcut on `3` does not run while somebody types `3` into a field.
 pub(crate) fn answers(press: &KeyPress) -> bool {
     if focus::text_entry_takes_key(&press.key, press.modifiers) {
         return false;
@@ -310,7 +312,7 @@ pub(crate) fn answers(press: &KeyPress) -> bool {
         let same_step = steps[step].iter().flat_map(|commands| commands.iter());
         report_conflicts(command, &chord, same_step, convention);
     }
-    if (command.is_enabled)() {
+    if (!press.is_repeat || command.repeats) && (command.is_enabled)() {
         (command.run)();
     }
     true

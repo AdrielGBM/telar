@@ -578,6 +578,101 @@ fn alt(keys: ConsumedKeys) -> ConsumedKeys {
     keys.chord(ChordModifiers::ALT)
 }
 
+/// `press` as the keyboard first reports it, or again while the key is held.
+fn reported(press: KeyPress, is_repeat: bool) -> KeyPress {
+    match is_repeat {
+        true => press.repeated(),
+        false => press,
+    }
+}
+
+#[test]
+fn a_held_key_runs_a_command_once_and_one_that_repeats_at_every_report() {
+    #[derive(Clone, PartialEq)]
+    struct Held {
+        name: &'static str,
+        key: &'static str,
+        repeats: bool,
+    }
+
+    impl DeclaredCommand for Held {
+        fn name(&self) -> Cow<'static, str> {
+            self.name.into()
+        }
+
+        fn label(&self) -> String {
+            self.name.to_string()
+        }
+
+        fn keys(&self) -> Vec<KeySequence> {
+            vec![KeySequence::parse(self.key).expect("a key")]
+        }
+
+        fn repeats(&self) -> bool {
+            self.repeats
+        }
+    }
+
+    let ran = fresh();
+    let sink = Rc::clone(&ran);
+    let mut tree = window(boxed(vec![]).commands(commands_from(
+        CommandScope::Surface,
+        || {
+            vec![
+                Held {
+                    name: "save",
+                    key: "F2",
+                    repeats: false,
+                },
+                Held {
+                    name: "zoom",
+                    key: "F3",
+                    repeats: true,
+                },
+            ]
+        },
+        move |held| sink.borrow_mut().push(held.name),
+    )));
+    let mut hold = |key: NamedKey| {
+        for is_repeat in [false, true, true] {
+            let press = reported(named(key.clone()), is_repeat);
+            assert_eq!(
+                send(&mut tree, press),
+                EventResult::Handled,
+                "a repeat it does not run on is still its own"
+            );
+        }
+        taken(&ran)
+    };
+    assert_eq!(hold(NamedKey::F2), ["save"]);
+    assert_eq!(hold(NamedKey::F3), ["zoom", "zoom", "zoom"]);
+}
+
+#[test]
+fn a_focused_control_hears_every_report_of_a_held_key() {
+    let _ran = fresh();
+    let heard = Rc::new(RefCell::new(0));
+    let sink = Rc::clone(&heard);
+    let slider = StyledContainer::new(
+        LayoutStyle::new().width(40.0).height(20.0),
+        |_| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .stop(Role::Slider)
+    .on_key(move |_: &Key| {
+        *sink.borrow_mut() += 1;
+        true
+    });
+    let id = slider.focus_id().expect("a slider holds focus");
+    let mut tree = window(boxed(vec![box_item(slider)]));
+    focus::request(id);
+    for is_repeat in [false, true, true] {
+        send(&mut tree, reported(named(NamedKey::ArrowRight), is_repeat));
+    }
+    assert_eq!(*heard.borrow(), 3);
+}
+
 /// The key that prints `ы` where a US keyboard has S stands for both, and what it prints comes first however far the command is.
 #[test]
 fn a_command_on_what_the_key_prints_runs_before_a_nearer_one_on_what_it_stands_for() {

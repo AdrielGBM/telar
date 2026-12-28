@@ -258,6 +258,10 @@ A table is live while Tab could reach its box: not while the box is hidden, disa
 it is not in is up. Under a modal, then, only the commands bound inside it run. None runs on a press a focused text entry takes as
 text or as a caret move (`/` and Alt+1 are typed, Ctrl+K and Alt+← are not).
 
+A key held down runs its command once, however often the keyboard repeats it, unless the command
+[`repeats`](#declaring-commands), as zooming in or walking a list does; the repeats of any other are kept from the host all the same. A
+focused control hears every one.
+
 A sequence of several chords can be declared and is shown, but no table runs one yet: only a shortcut of one chord does.
 
 The keys of the live tables are kept from the host, with nothing more to declare. So are those of a command that cannot run
