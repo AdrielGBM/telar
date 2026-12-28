@@ -1,0 +1,76 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+          end
+          element button
+            rect 357,290 86x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,369,290
+                text 0,8 62x16.8 "Close file" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      rect 0,0 800x600 fill=#00000080
+    end
+    element group
+      element group
+        element group
+          rect 198,239 404x122 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
+          element group
+            element alertdialog
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,214,255
+                          text 0,0 372.81x25.2 "Close “Poster” without publishing it?" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,214,284
+                        text 0,0 372.81x16.8 "The draft stays on this device, and nobody else sees it." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element button
+                  rect 360,313 145x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                  element group
+                    matrix 1,0,0,1,372,313
+                      text 0,8 121x16.8 "Back to the poster" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                    end
+                  end
+                end
+                element button
+                  rect 513,313 73x32 fill=#f06b70ff border=1.5 border-color=#00000000 radius=10
+                  element group
+                    matrix 1,0,0,1,525,313
+                      text 0,8 49.48x16.8 "Close it" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

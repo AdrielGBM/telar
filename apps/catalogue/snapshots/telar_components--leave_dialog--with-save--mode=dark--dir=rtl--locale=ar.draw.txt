@@ -1,0 +1,84 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+          end
+          element button
+            rect 357,290 86x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,369,290
+                text 0,8 62x16.8 "Close file" size=14 family=sans-serif weight=400 color=#0d0f1fff dir=rtl wrap=none lang=ar
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      rect 0,0 800x600 fill=#00000080
+    end
+    element group
+      element group
+        element group
+          rect 232,239 336x122 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
+          element group
+            element alertdialog
+              element group
+                element group
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,283,255
+                          text 0,0 269x25.2 "لديك تغييرات غير محفوظة" size=21 family=sans-serif weight=600 color=#ebedf5ff dir=rtl lang=ar
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,248,284
+                        text 0,0 304x16.8 "إذا خرجت دون حفظها فستفقدها." size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl lang=ar
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element button
+                  rect 379,313 138x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                  element group
+                    matrix 1,0,0,1,391,313
+                      text 0,8 114x16.8 "متابعة التحرير" size=14 family=sans-serif weight=400 color=#7e9dffff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+                element button
+                  rect 305,313 66x32 fill=#f06b70ff border=1.5 border-color=#00000000 radius=10
+                  element group
+                    matrix 1,0,0,1,317,313
+                      text 0,8 42.16x16.8 "تجاهل" size=14 family=sans-serif weight=400 color=#0d0f1fff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+                element button
+                  rect 248,313 49x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+                  element group
+                    matrix 1,0,0,1,260,313
+                      text 0,8 25.3x16.8 "حفظ" size=14 family=sans-serif weight=400 color=#0d0f1fff dir=rtl wrap=none lang=ar
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

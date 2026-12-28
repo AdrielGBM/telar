@@ -44,6 +44,7 @@ pub(crate) const DATE_WITHIN: &str = "date_within";
 pub(crate) const DAY: &str = "day";
 pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
 pub(crate) const DECREASE: &str = "decrease";
+pub(crate) const DISCARD: &str = "discard";
 pub(crate) const DISMISS: &str = "dismiss";
 pub(crate) const END_BEFORE_START: &str = "end_before_start";
 pub(crate) const END_DATE: &str = "end_date";
@@ -65,6 +66,8 @@ pub(crate) const HOUR: &str = "hour";
 pub(crate) const HUE: &str = "hue";
 pub(crate) const INCREASE: &str = "increase";
 pub(crate) const INFORMATION: &str = "information";
+pub(crate) const KEEP_EDITING: &str = "keep_editing";
+pub(crate) const LEAVING_LOSES_CHANGES: &str = "leaving_loses_changes";
 pub(crate) const LIGHTNESS: &str = "lightness";
 pub(crate) const LOADING: &str = "loading";
 pub(crate) const MAXIMIZE: &str = "maximize";
@@ -112,6 +115,7 @@ pub(crate) const RESTORE: &str = "restore";
 pub(crate) const RETRY_FILE: &str = "retry_file";
 pub(crate) const SATURATION: &str = "saturation";
 pub(crate) const SATURATION_BRIGHTNESS: &str = "saturation_brightness";
+pub(crate) const SAVE: &str = "save";
 pub(crate) const SEARCH: &str = "search";
 pub(crate) const SEARCH_COMMANDS: &str = "search_commands";
 pub(crate) const SEARCH_LIST: &str = "search_list";
@@ -137,6 +141,7 @@ pub(crate) const TITLED_MESSAGE: &str = "titled_message";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
 pub(crate) const TOGGLE_SIDEBAR: &str = "toggle_sidebar";
 pub(crate) const TOO_LONG: &str = "too_long";
+pub(crate) const UNSAVED_CHANGES: &str = "unsaved_changes";
 pub(crate) const UPLOAD_FAILED: &str = "upload_failed";
 pub(crate) const UPLOADING: &str = "uploading";
 pub(crate) const UPLOADING_FILE: &str = "uploading_file";
@@ -510,6 +515,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: DISCARD,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تجاهل")),
+                (locale_tag!("en"), Message::Plain("Discard")),
+                (locale_tag!("es"), Message::Plain("Descartar")),
+            ],
+        },
+        Entry {
             key: DISMISS,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("تجاهل")),
@@ -785,6 +798,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: KEEP_EDITING,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("متابعة التحرير")),
+                (locale_tag!("en"), Message::Plain("Keep editing")),
+                (locale_tag!("es"), Message::Plain("Seguir editando")),
+            ],
+        },
+        Entry {
             key: KEYS_RESERVED,
             messages: &[
                 (
@@ -825,6 +846,23 @@ static CATALOG: Catalog = Catalog {
                 (
                     locale_tag!("es"),
                     Message::Format(&[Part::Arg("count"), Part::Lit(" kB")]),
+                ),
+            ],
+        },
+        Entry {
+            key: LEAVING_LOSES_CHANGES,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plain("إذا خرجت دون حفظها فستفقدها."),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("If you leave without saving them, they are lost."),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Si sales sin guardarlos, se pierden."),
                 ),
             ],
         },
@@ -1446,6 +1484,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: SAVE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("حفظ")),
+                (locale_tag!("en"), Message::Plain("Save")),
+                (locale_tag!("es"), Message::Plain("Guardar")),
+            ],
+        },
+        Entry {
             key: SEARCH,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("بحث")),
@@ -1898,6 +1944,20 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("max"),
                         Part::Lit(" caracteres."),
                     ]),
+                ),
+            ],
+        },
+        Entry {
+            key: UNSAVED_CHANGES,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("لديك تغييرات غير محفوظة")),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("You have unsaved changes"),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Tienes cambios sin guardar"),
                 ),
             ],
         },

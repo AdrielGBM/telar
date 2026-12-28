@@ -170,6 +170,9 @@ mod key_recorder_test;
 #[path = "last_line.test.rs"]
 mod last_line_test;
 #[cfg(test)]
+#[path = "overlays/leave_dialog/leave_dialog.test.rs"]
+mod leave_dialog_test;
+#[cfg(test)]
 #[path = "display/line_gutter/line_gutter.test.rs"]
 mod line_gutter_test;
 #[cfg(test)]
@@ -438,6 +441,7 @@ pub use overlays::dialog::dialog::{
 };
 pub use overlays::drawer::drawer::{DrawerProps, DrawerSnap, DrawerTokens, drawer};
 pub use overlays::hover_card::hover_card::{HoverCardProps, HoverCardTokens, hover_card};
+pub use overlays::leave_dialog::leave_dialog::{LeaveDialogProps, leave_dialog};
 pub use overlays::menu::context_menu::{
     ContextMenuContext, ContextMenuProps, MenuPlace, context_menu,
 };

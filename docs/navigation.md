@@ -228,6 +228,22 @@ dialog kind:DialogKind::Alert title:"Discard your changes?" open:asking
     button slot:"footer" label:"Discard" tone:danger on_press:(|_| discard())
 ```
 
+`telar-components` has that question ready made, with a Save where it is told how to:
+
+<!-- rsx
+[logic]
+let name = signal(String::new());
+let saved = signal(String::new());
+
+[view]
+-->
+```rsx
+leave_dialog dirty:(name.get() != saved.get()) on_save:(move |leave: Leave| {
+    saved.set(name.get());
+    leave.go();
+})
+```
+
 `hold_leave` takes what says whether there is unsaved work, and what asks. While the first reads true, leaving hands
 the second a `Leave` instead of happening: `leave.go()` leaves as the person had asked to, and dropping it stays.
 `leave.cause()` tells a page from a window.
