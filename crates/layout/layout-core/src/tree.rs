@@ -259,6 +259,17 @@ impl LayoutTree {
         data.arrangement.contents && data.style.display != Display::None
     }
 
+    /// Whether `node` has no place of its own: it is hidden, or takes no part in layout and holds nothing that has one.
+    pub(crate) fn stands_nowhere(&self, node: NodeId) -> bool {
+        let data = self.node(node);
+        data.style.display == Display::None
+            || data.arrangement.contents
+                && data
+                    .children
+                    .iter()
+                    .all(|&child| self.stands_nowhere(child))
+    }
+
     /// The box that lays `node` out: its parent, or past every box taking no part in layout, the first one above them that does.
     pub(crate) fn layout_parent(&self, node: NodeId) -> Option<NodeId> {
         let mut at = self.node(node).parent;
@@ -504,7 +515,7 @@ impl LayoutTree {
                 moved |= self.round(child, children_origin, at, regrid);
             }
             let child_data = self.node(child);
-            if child_data.style.display == Display::None || child_data.scroll_content {
+            if child_data.scroll_content || self.stands_nowhere(child) {
                 continue;
             }
             let (location, size) = (child_data.rounded.location, child_data.rounded.size);
@@ -528,7 +539,7 @@ impl LayoutTree {
         let mut cover: Option<(f32, f32, f32, f32)> = None;
         for index in 0..self.node(node).children.len() {
             let child = self.node(node).children[index];
-            if self.node(child).style.display == Display::None {
+            if self.stands_nowhere(child) {
                 continue;
             }
             if self.passes_through(child) {

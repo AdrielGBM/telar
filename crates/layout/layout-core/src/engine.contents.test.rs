@@ -184,3 +184,56 @@ fn a_leading_margin_stands_along_whichever_box_lays_the_node_out() {
     engine.set_children(other, &[held]).unwrap();
     assert_eq!(apart(&mut engine, other), (0.0, 28.0), "moved to a column");
 }
+
+#[test]
+fn a_box_taking_no_part_in_layout_covers_no_more_for_an_empty_one_in_it() {
+    let mut engine = LayoutEngine::new();
+    let (above, below) = (cell(&mut engine, 30.0), cell(&mut engine, 30.0));
+    let hidden = cell(&mut engine, 30.0);
+    engine.set_display(hidden, false);
+    let mut grouping = |children: &[NodeId]| {
+        engine
+            .new_container(LayoutStyle::new().contents(), children)
+            .unwrap()
+    };
+    let empty = grouping(&[]);
+    let holding_only_empty = grouping(&[empty, hidden]);
+    let outer = grouping(&[holding_only_empty, below]);
+    let column = engine
+        .new_container(LayoutStyle::new().flex_column(), &[above, outer])
+        .unwrap();
+    lay_out(&mut engine, column, 400.0);
+    let at = rects(&engine, column);
+    assert_eq!(at[&outer], at[&below]);
+
+    let added = cell(&mut engine, 30.0);
+    engine.set_children(empty, &[added]).unwrap();
+    lay_out(&mut engine, column, 400.0);
+    let at = rects(&engine, column);
+    assert_eq!(
+        at[&outer].y, at[&added].y,
+        "it covers what the empty one now holds"
+    );
+    assert_eq!(at[&outer].height, 40.0);
+}
+
+#[test]
+fn an_empty_box_taking_no_part_in_layout_adds_nothing_to_what_scrolls() {
+    let mut engine = LayoutEngine::new();
+    engine.set_direction(Direction::Rtl);
+    let line = cell(&mut engine, 30.0);
+    let empty = engine
+        .new_container(LayoutStyle::new().contents(), &[])
+        .unwrap();
+    let content = engine
+        .new_container(LayoutStyle::new().flex_column().pad(10.0), &[line, empty])
+        .unwrap();
+    let host = engine
+        .new_scroll(LayoutStyle::new().width(200.0).height(100.0))
+        .unwrap();
+    engine.set_scroll_content(host, content).unwrap();
+    lay_out(&mut engine, host, 200.0);
+
+    let extent = engine.scroll_extent(content).unwrap();
+    assert_eq!((extent.x, extent.width), (0.0, 200.0));
+}

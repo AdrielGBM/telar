@@ -1032,11 +1032,10 @@ impl LayoutEngine {
         let mut right = layout.size.width;
         let mut bottom = layout.size.height;
         for &child in self.tree.children(node) {
-            let style = self.tree.style(child);
-            if style.display == taffy::Display::None || self.scroll_contents.contains(&child) {
+            if self.scroll_contents.contains(&child) || self.tree.stands_nowhere(child) {
                 continue;
             }
-            let padding = if style.position == taffy::Position::Absolute {
+            let padding = if self.tree.style(child).position == taffy::Position::Absolute {
                 taffy::Rect::zero()
             } else {
                 layout.padding
