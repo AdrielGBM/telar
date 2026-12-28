@@ -383,6 +383,7 @@ tiny-skia = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 telar = { path = ".", features = ["preview-snapshots"] }
 telar-embed = { workspace = true, features = ["host"] }
+test-generated = { workspace = true }
 tokio = { workspace = true, features = ["io-util", "net", "rt-multi-thread"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
@@ -452,6 +453,10 @@ path = "src/installed_renderer.test.rs"
 [[test]]
 name = "location_flow"
 path = "src/location_flow.test.rs"
+
+[[test]]
+name = "route_params"
+path = "src/route_params.test.rs"
 
 [[test]]
 name = "preview_harness"

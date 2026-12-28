@@ -38,6 +38,10 @@ pub mod primary_scroll;
 mod regional_env;
 pub mod regional_preferences;
 pub mod route;
+pub mod route_params;
+#[doc(hidden)]
+pub mod route_parts;
+pub mod route_value;
 pub mod surface_conventions;
 pub mod system_preferences;
 pub mod termination;
@@ -107,6 +111,8 @@ pub use regional_preferences::{
     UnknownRegionalPreferences,
 };
 pub use route::Route;
+pub use route_params::RouteParams;
+pub use route_value::RouteValue;
 pub use semantics_core::{
     Chord, ChordError, ChordModifiers, ConsumedKeys, Delivery, Direction, ElementId, Key,
     KeyPosition, KeyPress, KeyReading, KeySequence, KeySequenceError, KeyboardConvention,

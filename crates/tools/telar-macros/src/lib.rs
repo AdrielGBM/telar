@@ -1,4 +1,4 @@
-//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `Commands`, `PreviewArg`, `Context`, `Membership`, `Service`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the `keys!` a shortcut is written with, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
+//! The proc macros: `app!` and `rsx_modules!`, which transpile a project's `.rsx` at build time, `library_previews!`, which tests a library's previews, plus the `Props`, `Commands`, `PreviewArg`, `Context`, `Membership`, `Service`, `RouteParams`, `RouteValue`, `ComponentTokens` and `ThemeTokens` derives, the `t!` catalog lookup, the `keys!` a shortcut is written with, the baked id behind a plugin's `icon!`, and the names and location behind `telar::preview::preview!`.
 
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
@@ -21,6 +21,8 @@ mod preview_source;
 mod props;
 mod props_schema;
 mod provided;
+mod route_params;
+mod route_value;
 mod rsx_source;
 mod t_macro;
 mod theme_tokens;
@@ -427,6 +429,52 @@ pub fn derive_service(input: TokenStream) -> TokenStream {
         Ok(parsed) => provided::expand(parsed, "AsService").into(),
         Err(e) => e.to_compile_error().into(),
     }
+}
+
+/// Implements `telar::RouteParams` for a struct with named fields: how a page is shown, as the parameters of its address.
+///
+/// ```ignore
+/// #[derive(Clone, Debug, PartialEq, telar::RouteParams)]
+/// struct Filters {
+///     #[param("q")]
+///     search: String,
+///     sort: Sort,
+///     page: usize,
+///     tags: Vec<String>,
+/// }
+///
+/// impl Default for Filters {
+///     fn default() -> Self {
+///         Self { search: String::new(), sort: Sort::Newest, page: 1, tags: Vec::new() }
+///     }
+/// }
+/// ```
+///
+/// A field is a `telar::RouteValue`, an `Option` of one or a `Vec` of one, under its own name or the one `#[param("…")]` gives it. What the struct's `Default` holds is left out of the address, and what cannot be read falls back to it.
+#[proc_macro_derive(RouteParams, attributes(param))]
+pub fn derive_route_params(input: TokenStream) -> TokenStream {
+    derived(input, route_params::expand)
+}
+
+/// Implements `telar::RouteValue` for an enum whose variants have no fields, each written in an address as its name in kebab case, `ByPrice` as `by-price`.
+///
+/// ```ignore
+/// #[derive(Clone, Copy, Debug, Default, PartialEq, telar::RouteValue)]
+/// enum Sort { #[default] Newest, ByPrice }
+/// ```
+#[proc_macro_derive(RouteValue)]
+pub fn derive_route_value(input: TokenStream) -> TokenStream {
+    derived(input, route_value::expand)
+}
+
+fn derived(
+    input: TokenStream,
+    expand: fn(syn::DeriveInput) -> syn::Result<TokenStream2>,
+) -> TokenStream {
+    syn::parse::<syn::DeriveInput>(input)
+        .and_then(expand)
+        .unwrap_or_else(|e| e.to_compile_error())
+        .into()
 }
 
 /// An id of a component-named asset kind baked into the calling crate, as the value its component accepts: `__baked_id!(icon, "mdi:home", ::telar)` expands to `("mdi:home", Arc<SvgData>, monochrome)` with the data inlined from `.telar/assets.rs`, or to a `compile_error!` on the literal when the artifact does not hold it. Reached through a naming macro, such as `telar::icon!`, which passes the path its crate reaches `telar` by.

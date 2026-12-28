@@ -136,6 +136,10 @@ macro_rules! __without_previews {
 #[path = "previews_gate.test.rs"]
 mod previews_gate_tests;
 
+#[cfg(all(doctest, feature = "runtime"))]
+#[path = "route_errors.test.rs"]
+mod route_errors_tests;
+
 #[cfg(test)]
 #[path = "root_exports.test.rs"]
 mod root_exports;
@@ -347,8 +351,8 @@ pub use platform_core::{
 #[cfg(feature = "runtime")]
 pub use platform_core::{
     CurrentKind, DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, Destination, IntoDestination,
-    LinkOpening, Route, RouteAddress, Uri, UriError, UriSchemes, absolute_address_of, address_of,
-    external, in_locale, page_anchor,
+    LinkOpening, Route, RouteAddress, RouteParams, RouteValue, Uri, UriError, UriSchemes,
+    absolute_address_of, address_of, external, in_locale, page_anchor,
 };
 #[cfg(feature = "runtime")]
 pub use preferences_core::{
@@ -527,6 +531,8 @@ pub use telar_macros::{
     Commands, ComponentTokens, Context, Membership, PreviewArg, Props, Service, ThemeTokens, app,
     component, identity, keys, library_previews, rsx_modules, t,
 };
+#[cfg(feature = "runtime")]
+pub use telar_macros::{RouteParams, RouteValue};
 // Reached only through a macro naming a baked asset by id, such as `icon!`.
 #[doc(hidden)]
 pub use telar_macros::__baked_id;
