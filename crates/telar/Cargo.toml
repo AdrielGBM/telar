@@ -515,6 +515,10 @@ name = "path_lays_out"
 path = "src/path_lays_out.test.rs"
 
 [[test]]
+name = "close_flow"
+path = "src/close_flow.test.rs"
+
+[[test]]
 name = "lifecycle_flow"
 path = "src/lifecycle_flow.test.rs"
 

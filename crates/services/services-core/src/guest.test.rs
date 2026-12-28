@@ -1349,6 +1349,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own unsaved work, asked about before it is left",
     ),
     (
+        "crates/ui/ui-core/src/leave.rs",
+        "ASKED",
+        "the app's own unsaved work, asked about before it is left",
+    ),
+    (
         "crates/ui/ui-core/src/disposal.rs",
         "DEPTH",
         "the app's own deferred disposal queue",

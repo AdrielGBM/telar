@@ -95,6 +95,10 @@ name = "title"
 path = "src/title.test.rs"
 
 [[test]]
+name = "unload"
+path = "src/unload.test.rs"
+
+[[test]]
 name = "lifecycle"
 path = "src/lifecycle.test.rs"
 

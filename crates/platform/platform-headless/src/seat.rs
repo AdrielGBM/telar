@@ -19,6 +19,8 @@ pub enum SeatStep {
     Finger(FingerStep),
     /// Something done with the keyboard.
     Key(KeyStep),
+    /// Something done with the window itself.
+    Window(WindowStep),
 }
 
 impl From<PointerStep> for SeatStep {
@@ -36,6 +38,37 @@ impl From<FingerStep> for SeatStep {
 impl From<KeyStep> for SeatStep {
     fn from(step: KeyStep) -> Self {
         Self::Key(step)
+    }
+}
+
+impl From<WindowStep> for SeatStep {
+    fn from(step: WindowStep) -> Self {
+        Self::Window(step)
+    }
+}
+
+/// What the person at the seat does next with a window, out of the app's reach.
+#[derive(Debug, Clone, PartialEq)]
+pub enum WindowStep {
+    /// They ask the window system to close the window of `surface`, as by the button it draws on it.
+    Close {
+        /// The surface the window shows.
+        surface: SurfaceId,
+    },
+}
+
+/// What the seat has for a surface.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SeatEvent {
+    /// An event of one of its devices.
+    Event(Event),
+    /// The person asked for its window to close.
+    CloseRequest,
+}
+
+impl From<Event> for SeatEvent {
+    fn from(event: Event) -> Self {
+        Self::Event(event)
     }
 }
 
@@ -146,7 +179,7 @@ struct Shared {
 #[derive(Default)]
 struct Seat {
     steps: VecDeque<SeatStep>,
-    delivered: HashMap<SurfaceId, Vec<Event>>,
+    delivered: HashMap<SurfaceId, Vec<SeatEvent>>,
     unsettled: HashSet<SurfaceId>,
     homes: HashMap<SurfaceId, Home>,
     pointer: Option<(SurfaceId, f64, f64)>,
@@ -200,7 +233,7 @@ impl HeadlessSeat {
     }
 
     /// What the seat has for `surface`. Asking when nothing is waiting says the surface handled the last batch, which is what lets the script move on.
-    pub fn take_events(&self, surface: SurfaceId) -> Vec<Event> {
+    pub fn take_events(&self, surface: SurfaceId) -> Vec<SeatEvent> {
         let mut seat = self.lock();
         if let Some(events) = seat.delivered.remove(&surface) {
             return events;
@@ -336,11 +369,14 @@ impl Seat {
             .all(|surface| self.homes.get(surface) == Some(&here))
     }
 
-    fn deliver(&mut self, surface: SurfaceId, event: Event) {
+    fn deliver(&mut self, surface: SurfaceId, event: impl Into<SeatEvent>) {
         if self.homes.get(&surface) == Some(&Home::Closed) {
             return;
         }
-        self.delivered.entry(surface).or_default().push(event);
+        self.delivered
+            .entry(surface)
+            .or_default()
+            .push(event.into());
         self.unsettled.insert(surface);
     }
 
@@ -349,6 +385,9 @@ impl Seat {
             SeatStep::Pointer(step) => self.point(step),
             SeatStep::Finger(step) => self.touch(step),
             SeatStep::Key(step) => self.strike(step),
+            SeatStep::Window(WindowStep::Close { surface }) => {
+                self.deliver(surface, SeatEvent::CloseRequest)
+            }
         }
     }
 

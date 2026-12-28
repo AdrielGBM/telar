@@ -187,6 +187,7 @@ HistoryFollowerId
 HistorySink
 HistoryStep
 HistoryUpdate
+HoldPlace
 HoldsParams
 HourCycle
 IconName
@@ -543,7 +544,6 @@ gpu
 has_page_anchor
 history_back
 hold_leave
-hold_only_while
 host_reserves
 hot
 hot_restore_json
@@ -623,6 +623,7 @@ peek_surface_title
 peek_system_preferences
 peek_text_metrics_generation
 peek_thread_mode
+place_holds
 place_item
 pointer_buttons
 pointer_position

@@ -694,6 +694,29 @@ mod in_a_window {
     }
 
     #[test]
+    fn a_window_asked_to_close_ends_the_run_unless_its_application_asks_first() -> PlayResult {
+        fn plain() -> Box<dyn LayoutItem> {
+            label(|| String::from("Nothing to lose"))
+        }
+        let mut visitor = of(plain)?;
+        visitor.request_close()?;
+        visitor.settle().expect_err("the window closed");
+
+        fn editor() -> Box<dyn LayoutItem> {
+            let asked = signal(None);
+            crate::hold_leave(|| true, move |leave| asked.set(Some(leave)));
+            button("Discard", move || {
+                asked.with(|leave: &Option<crate::Leave>| leave.iter().for_each(crate::Leave::go))
+            })
+        }
+        let mut visitor = of(editor)?;
+        visitor.request_close()?;
+        visitor.click(named("Discard"))?;
+        visitor.settle().expect_err("the window closed");
+        Ok(())
+    }
+
+    #[test]
     fn nothing_is_done_in_a_window_its_application_closed() -> PlayResult {
         fn page() -> Box<dyn LayoutItem> {
             button("Quit", crate::window::close)

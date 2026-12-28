@@ -12,7 +12,7 @@ use platform_core::{
 use web_time::Instant;
 
 use crate::platform::{FRAME_BUDGET, SEAT_PATIENCE, SEAT_WAIT, seat_stalled};
-use crate::{FrameSink, HeadlessPlatform, HeadlessSeat, HeadlessWindow, SeatStep};
+use crate::{FrameSink, HeadlessPlatform, HeadlessSeat, HeadlessWindow, SeatEvent, SeatStep};
 
 /// A shared slot [`HeadlessPlatform::keep_run_in`] leaves a run in, since [`Platform::run`](platform_core::Platform::run) yields no value.
 pub type RunSink = Rc<RefCell<Option<HeadlessRun>>>;
@@ -116,7 +116,7 @@ impl HeadlessRun {
         self.connection_changes.push_back(connection);
     }
 
-    /// Whether the app asked for its window to close, which ended the run: it takes no more turns, and nothing its seat does over the window reaches it.
+    /// Whether its window closed, by the app or by the person who asked it to, which ended the run: it takes no more turns, and nothing its seat does over the window reaches it.
     pub fn has_closed(&self) -> bool {
         self.closed
     }
@@ -145,7 +145,16 @@ impl HeadlessRun {
             self.deliver(Event::ConnectionChanged { connection });
         }
         for event in self.seat.take_events(self.surface) {
-            self.deliver(event);
+            match event {
+                SeatEvent::Event(event) => self.deliver(event),
+                SeatEvent::CloseRequest => {
+                    if self.handler.on_close_requested(&self.window) {
+                        self.handler.about_to_wait();
+                        self.close();
+                        return None;
+                    }
+                }
+            }
         }
         self.window.clock().advance(passing);
         self.handler.on_redraw(&self.window);
@@ -185,10 +194,14 @@ impl HeadlessRun {
 
     fn close_if_asked(&mut self) {
         if self.handler.take_exit_request() {
-            self.closed = true;
-            self.handler.on_leaving();
-            self.seat.close(self.surface);
+            self.close();
         }
+    }
+
+    fn close(&mut self) {
+        self.closed = true;
+        self.handler.on_leaving();
+        self.seat.close(self.surface);
     }
 
     fn deliver(&mut self, event: Event) {

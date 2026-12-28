@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::process::{Child, ExitStatus, Stdio};
@@ -16,8 +16,20 @@ const TOLD_VAR: &str = "TELAR_TEST_TOLD";
 const RESUMED: &str = "resumed";
 const LEFT: &str = "resumed, told it is leaving";
 
+const ASKED: &str = "resumed, asked to close";
+const ASKED_AGAIN: &str = "resumed, asked to close, asked again";
+
+/// What an application does when it is asked to close.
+#[derive(Clone, Copy)]
+enum Asked {
+    Closes,
+    /// It asks the person about their work, however often.
+    Asks,
+    Hangs,
+}
+
 /// An application that writes to a file what it is told.
-struct Told(PathBuf);
+struct Told(PathBuf, Asked);
 
 impl EventHandler<TuiWindow> for Told {
     fn on_resume(&mut self, _window: &TuiWindow) -> bool {
@@ -26,18 +38,36 @@ impl EventHandler<TuiWindow> for Told {
     }
     fn on_event(&mut self, _event: Event, _at: Instant, _window: &TuiWindow) {}
     fn on_redraw(&mut self, _window: &TuiWindow) {}
+    fn on_close_requested(&mut self, _window: &TuiWindow) -> bool {
+        if matches!(self.1, Asked::Closes) {
+            return true;
+        }
+        let told = match std::fs::read_to_string(&self.0).unwrap().as_str() {
+            RESUMED => ASKED,
+            _ => ASKED_AGAIN,
+        };
+        std::fs::write(&self.0, told).unwrap();
+        if matches!(self.1, Asked::Hangs) {
+            std::thread::sleep(2 * DEADLINE);
+        }
+        false
+    }
     fn on_leaving(&mut self) {
         std::fs::write(&self.0, LEFT).unwrap();
     }
 }
 
 fn run_the_application(termination: Termination) {
+    run_an_application_that(Asked::Closes, termination);
+}
+
+fn run_an_application_that(asked: Asked, termination: Termination) {
     let told = PathBuf::from(std::env::var_os(TOLD_VAR).unwrap());
     TuiPlatform::new(TuiPlatformConfig {
         termination,
         ..TuiPlatformConfig::default()
     })
-    .run(WindowConfig::default(), Told(told))
+    .run(WindowConfig::default(), Told(told, asked))
     .unwrap();
 }
 
@@ -85,6 +115,14 @@ impl InTerminal {
     fn send(&self, signal: i32) {
         // SAFETY: the process is this test's own child, which has not been waited for.
         assert_eq!(unsafe { libc::kill(self.child.id() as i32, signal) }, 0);
+    }
+
+    fn type_ctrl_c(&mut self) {
+        self.type_text("\x03");
+    }
+
+    fn type_text(&mut self, text: &str) {
+        self.screen.write_all(text.as_bytes()).unwrap();
     }
 
     /// Takes what the process draws, which would otherwise fill the terminal and hold the process, until `is_reached`.
@@ -187,4 +225,49 @@ fn a_program_that_answers_signals_itself_is_not_ended_for_them() {
         (status.signal(), told.as_str()),
         (Some(libc::SIGTERM), RESUMED)
     );
+}
+
+#[test]
+fn ctrl_c_closes_a_terminal_application_that_loses_nothing() {
+    let test = "ctrl_c_closes_a_terminal_application_that_loses_nothing";
+    let mut own = OwnProcess::new(module_path!(), test);
+    if own.is_current() {
+        return run_the_application(Termination::EndsTheLoop);
+    }
+    let mut process = InTerminal::start(&mut own, "ctrl-c");
+    process.type_ctrl_c();
+    let (status, told) = process.end();
+    assert_eq!((status.code(), told.as_str()), (Some(0), LEFT));
+}
+
+#[test]
+fn ctrl_c_pressed_twice_in_a_row_closes_an_application_that_goes_on_asking() {
+    let test = "ctrl_c_pressed_twice_in_a_row_closes_an_application_that_goes_on_asking";
+    let mut own = OwnProcess::new(module_path!(), test);
+    if own.is_current() {
+        return run_an_application_that(Asked::Asks, Termination::EndsTheLoop);
+    }
+    let mut process = InTerminal::start(&mut own, "asks");
+    process.type_ctrl_c();
+    process.draw_until(|process| process.told() == ASKED);
+    process.type_text("x\x03");
+    process.draw_until(|process| process.told() == ASKED_AGAIN);
+    process.type_ctrl_c();
+    let (status, told) = process.end();
+    assert_eq!((status.code(), told.as_str()), (Some(0), LEFT));
+}
+
+#[test]
+fn a_second_ctrl_c_ends_an_application_that_hangs_on_the_first() {
+    let test = "a_second_ctrl_c_ends_an_application_that_hangs_on_the_first";
+    let mut own = OwnProcess::new(module_path!(), test);
+    if own.is_current() {
+        return run_an_application_that(Asked::Hangs, Termination::EndsTheLoop);
+    }
+    let mut process = InTerminal::start(&mut own, "hangs");
+    process.type_ctrl_c();
+    process.draw_until(|process| process.told() == ASKED);
+    process.type_ctrl_c();
+    let (status, told) = process.end();
+    assert_eq!((status.code(), told.as_str()), (Some(130), ASKED));
 }

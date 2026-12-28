@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use platform_core::{AppAttention, Connection};
-use platform_headless::{FingerStep, KeyStep, PointerStep, SeatStep};
+use platform_headless::{FingerStep, KeyStep, PointerStep, SeatStep, WindowStep};
 
 use crate::{
     AccessNode, BuildFailure, Direction, Key, ModifiersState, NamedKey, NestedCanvas,
@@ -518,6 +518,16 @@ impl<V> Visitor<V> {
         self.stage.resize(Size::new(width, height));
         self.settle_now();
         self.step(format!("resize to {width}×{height}"), Ok(()))
+    }
+
+    /// Asks for the window to close, as a person does with the button the window system draws on it, which an application that would lose [unsaved work](crate::hold_leave) answers with a question. Once it closes the run is over, and every step after this one fails. A canvas has no window, and fails it.
+    pub fn request_close(&mut self) -> PlayResult {
+        let surface = self.stage.id();
+        let outcome = self
+            .stage
+            .perform(vec![WindowStep::Close { surface }.into()]);
+        self.settle_now();
+        self.step(String::from("ask to close"), outcome)
     }
 
     /// Leaves the application for another window, puts it out of sight, or comes back to it, as [`use_app_attention`](crate::use_app_attention) reads it on the surface. A canvas goes on being shown to whoever looks at what it is drawn in: only what it shows is told otherwise.

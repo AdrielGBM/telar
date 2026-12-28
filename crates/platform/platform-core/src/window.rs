@@ -322,6 +322,9 @@ pub trait Window {
     /// What this window takes a drop under at the point the drag last hovered; `None` refuses.
     fn answer_drag(&self, _answer: Option<crate::DropAnswer>) {}
 
+    /// Whether the app holds [unsaved work](crate::WindowCommand::HoldUnload), for a platform that ends the app without asking it: a browser then asks the person itself. No-op where the platform asks the app through [`on_close_requested`](EventHandler::on_close_requested).
+    fn hold_unload(&self, _is_held: bool) {}
+
     /// Shows (`true`) or hides (`false`) the icon of the drag under way beside the pointer. No-op where the platform draws none.
     fn show_drag_icon(&self, _shown: bool) {}
 
@@ -378,6 +381,12 @@ pub trait EventHandler<W: Window> {
     /// `false` hands the gesture back to the platform, to do what back means there for an app with nowhere left to go: Android sends the task to the background. Defaults to `false`.
     fn on_back(&mut self, _window: &W) -> bool {
         false
+    }
+    /// Someone asked for the window to close from outside the app, by the button the window system draws, a shortcut of the system's or Ctrl+C in a terminal, and whether it closes now.
+    ///
+    /// `false` where the app keeps it open while it asks a person about work they would lose; once they choose to go, [`take_exit_request`](Self::take_exit_request) says so. Defaults to `true`, there being nobody to ask.
+    fn on_close_requested(&mut self, _window: &W) -> bool {
+        true
     }
     /// Rebuilds this handler's UI from its app, on the surface it is already running on.
     ///
@@ -439,6 +448,9 @@ impl<W: Window> EventHandler<W> for Box<dyn EventHandler<W>> {
     }
     fn on_back(&mut self, window: &W) -> bool {
         (**self).on_back(window)
+    }
+    fn on_close_requested(&mut self, window: &W) -> bool {
+        (**self).on_close_requested(window)
     }
     fn remount(&mut self, window: &W) {
         (**self).remount(window)

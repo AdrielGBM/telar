@@ -315,7 +315,8 @@ the app runs in a signal handler.
 | macOS | the session ending, or Quit in the Dock, for an app with a window |
 | Windows | Ctrl+C, Ctrl+Break, the console closing and the session ending |
 
-In a terminal app Ctrl+C is a key and not a signal, which `TuiOptions::quit_on_ctrl_c` decides on.
+In a terminal app Ctrl+C is a key and not a signal, which `TuiOptions::quit_on_ctrl_c` decides on. None of these ask
+about [unsaved work](navigation.md#leaving), as closing the window or pressing Ctrl+C in a terminal app does.
 
 Asking twice does not wait: a second `SIGINT` or `SIGTERM`, or a second Ctrl+C on Windows, ends the process at once,
 so an app that is stuck can still be stopped. A second `SIGHUP` is not one, since a terminal that closes may send two.

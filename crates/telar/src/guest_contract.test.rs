@@ -66,6 +66,8 @@ fn a_hot_guest_with_an_allocator_of_its_own_runs_reloads_and_unloads() {
         let snapshot = app.hot_snapshot().expect("its state crosses");
         app.hot_restore(&snapshot);
         app.drain_window_commands();
+        app.request_close();
+        assert_eq!(app.drain_window_commands(), [WindowCommand::Close]);
         app.next_timer_due();
 
         let window = telar::inspect::snapshot(&tree.frame());

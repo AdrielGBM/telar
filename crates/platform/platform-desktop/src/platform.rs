@@ -321,8 +321,7 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
             );
         }
         // A custom title-bar close button sets the handler's exit request during dispatch, so it is honored alongside the OS close.
-        if matches!(outcome, WindowEventOutcome::CloseRequested) || self.handler.take_exit_request()
-        {
+        if matches!(outcome, WindowEventOutcome::Closed) || self.handler.take_exit_request() {
             event_loop.exit();
         }
     }
@@ -330,7 +329,7 @@ impl<H: EventHandler<WinitWindow>> ApplicationHandler<UserEvent> for WinitRunner
 
 enum WindowEventOutcome {
     Continue,
-    CloseRequested,
+    Closed,
     PreferencesStale,
 }
 
@@ -406,7 +405,7 @@ fn create_window_from_config(
     }
 }
 
-// Returns whether the surface requested close.
+// Returns whether the surface closes.
 fn dispatch_intent<H: EventHandler<WinitWindow>>(
     handler: &mut H,
     window: &WinitWindow,
@@ -430,9 +429,10 @@ fn dispatch_intent<H: EventHandler<WinitWindow>>(
             handler.owe_presentation();
             window.request_redraw();
         }
-        SurfaceIntent::Close(e) => {
-            handler.on_event(e, at, window);
-            return WindowEventOutcome::CloseRequested;
+        SurfaceIntent::Close => {
+            if handler.on_close_requested(window) {
+                return WindowEventOutcome::Closed;
+            }
         }
         // A desktop window has nothing of its own to do with a back nobody took.
         SurfaceIntent::Back => {
@@ -978,7 +978,7 @@ impl ApplicationHandler<UserEvent> for WinitMultiRunner {
         if redrawn && !panicked {
             surface.publish_accessibility();
         }
-        let close = matches!(dispatched, Ok(WindowEventOutcome::CloseRequested));
+        let close = matches!(dispatched, Ok(WindowEventOutcome::Closed));
         // A panicked handler is in an unknown state, so unmount rather than poll it.
         let exit_requested = !panicked && surface.handler.take_exit_request();
         if panicked {

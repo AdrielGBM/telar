@@ -53,6 +53,8 @@ where
     pub(super) scale_factor: f32,
     // Set when the app pushed `WindowCommand::Close`; polled via `take_exit_request` to leave the run loop.
     pub(super) exit_requested: bool,
+    // Whether the app kept the window open the last time it was asked to close, and the person has done nothing in it since.
+    pub(super) close_refused: bool,
     // Built from the window at resume and handed to app code, so background threads can request a redraw.
     pub(super) redraw_waker: Option<platform_core::RedrawWaker>,
     // Reused across frames, so command scaling allocates neither a fresh Vec nor redundant style Arcs.
@@ -161,6 +163,7 @@ where
         loop_batch: LoopBatch::default(),
         scale_factor: 1.0,
         exit_requested: false,
+        close_refused: false,
         redraw_waker: None,
         scale_scratch: renderer_core::ScaleScratch::new(),
         dev: D::default(),
@@ -292,6 +295,7 @@ where
                 WindowCommand::Focus => window.focus_window(),
                 WindowCommand::SetCursor(cursor) => window.set_cursor(cursor),
                 WindowCommand::Close => self.exit_requested = true,
+                WindowCommand::HoldUnload(is_held) => window.hold_unload(is_held),
                 WindowCommand::Navigate(update) => {
                     if let Some(location) = &mut self.location {
                         location.apply(&update);
@@ -1223,6 +1227,9 @@ where
         ) {
             self.pacer.last_input = Some(now);
         }
+        if event.is_act() {
+            self.close_refused = false;
+        }
         match &event {
             Event::ScaleFactorChanged { scale_factor } => {
                 self.scale_factor = *scale_factor as f32;
@@ -1453,6 +1460,7 @@ where
         action: platform_core::AccessAction,
     ) {
         self.entered(|this| {
+            this.close_refused = false;
             this.follow_box_event(&Event::AccessAction { id, action });
         });
     }
@@ -1486,6 +1494,25 @@ where
                 window.request_redraw();
             }
             went_back
+        })
+    }
+
+    /// Asks the app, which may keep the window open while it asks about work that would be lost, again however often it is asked. A request after one whose question was lost, with nothing done in the window since, closes it whatever the app says: nobody saw what kept it open.
+    fn on_close_requested(&mut self, window: &W) -> bool {
+        self.entered(|this| {
+            let was_refused = std::mem::replace(&mut this.close_refused, true);
+            if was_refused && !this.app.is_asking_to_leave() {
+                return true;
+            }
+            this.follow_time(window);
+            let app = &this.app;
+            app.event_batch(|| app.request_close());
+            this.loop_batch.flush();
+            this.apply_window_commands(window);
+            window.request_redraw();
+            let closes = std::mem::take(&mut this.exit_requested);
+            this.close_refused = !closes;
+            closes
         })
     }
 

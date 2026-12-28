@@ -1,7 +1,7 @@
 use platform_core::{EventHandler, Key, KeyPress, NamedKey, Platform};
 
 use super::*;
-use crate::{KeyStep, PointerStep};
+use crate::{KeyStep, PointerStep, WindowStep};
 
 /// Says what it hears and when, asks for a frame a second after the last key, and for its window to close at Escape.
 struct Listener {
@@ -176,4 +176,41 @@ fn a_run_played_to_its_end_stops_where_its_app_closes_its_window() {
         *heard.borrow(),
         ["resumed", "40×20", "Named(Escape) after 0 ms", "suspended"]
     );
+}
+
+#[test]
+fn a_window_the_person_closes_goes_unless_its_app_keeps_it() {
+    /// Keeps its window open the first time it is asked to close.
+    #[derive(Default)]
+    struct Unsaved(bool);
+
+    impl EventHandler<HeadlessWindow> for Unsaved {
+        fn on_resume(&mut self, _window: &HeadlessWindow) -> bool {
+            true
+        }
+        fn on_event(&mut self, _event: Event, _at: Instant, _window: &HeadlessWindow) {}
+        fn on_redraw(&mut self, _window: &HeadlessWindow) {}
+        fn on_close_requested(&mut self, _window: &HeadlessWindow) -> bool {
+            std::mem::replace(&mut self.0, true)
+        }
+    }
+
+    let sink = RunSink::default();
+    let platform = HeadlessPlatform::new(40, 20).keep_run_in(Rc::clone(&sink));
+    let started = platform.run(WindowConfig::default(), Unsaved::default());
+    started.unwrap();
+    let mut run = sink.take().expect("the run was kept");
+    let close = WindowStep::Close {
+        surface: run.surface(),
+    };
+    run.perform([close.clone()]).unwrap();
+    assert!(!run.has_closed());
+    run.perform([close.clone()]).unwrap();
+    assert!(run.has_closed());
+
+    let (mut run, heard) = kept();
+    run.perform([close]).unwrap();
+    assert!(run.has_closed(), "an app that says nothing is closed");
+    drop(run);
+    assert_eq!(*heard.borrow(), ["resumed", "suspended"]);
 }

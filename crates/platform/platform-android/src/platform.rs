@@ -512,9 +512,10 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                 self.handler.owe_presentation();
                 window.request_redraw();
             }
-            SurfaceIntent::Close(e) => {
-                self.handler.on_event(e, at, &window);
-                event_loop.exit();
+            SurfaceIntent::Close => {
+                if self.handler.on_close_requested(&window) {
+                    event_loop.exit();
+                }
             }
             SurfaceIntent::RereadPreferences => self.reread_preferences(),
             SurfaceIntent::Back => {

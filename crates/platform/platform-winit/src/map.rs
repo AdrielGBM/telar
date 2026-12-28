@@ -154,8 +154,8 @@ pub enum SurfaceIntent {
     Redraw,
     /// The window is in sight again. Make the next frame owed to the compositor and request a redraw: a system can refuse a hidden window's frames, and nothing in the UI changed that would ask for one.
     Uncovered,
-    /// Deliver `WindowCloseRequested`, then close this surface.
-    Close(Event),
+    /// The window system asks the window to close: its own close button, a shortcut of the system's. Delivered through `EventHandler::on_close_requested`, whose answer decides whether it does.
+    Close,
     /// Deliver these two events, in order: a finger that moved, which is the scroll it amounts to and then the move itself, since the list under it scrolls while a slider under it tracks the movement; or a key let go where nothing said so, and then going down again.
     Both(Event, Event),
     /// The OS reported a changed appearance. The backend owns the whole `SystemPreferences` snapshot, so it re-reads and delivers that rather than a lone color scheme.
@@ -200,7 +200,7 @@ pub fn map_window_event(
     keys: &mut KeysDown,
 ) -> SurfaceIntent {
     match event {
-        WindowEvent::CloseRequested => SurfaceIntent::Close(Event::WindowCloseRequested),
+        WindowEvent::CloseRequested => SurfaceIntent::Close,
         WindowEvent::Resized(size) => SurfaceIntent::Resized(Event::WindowResized {
             width: platform_core::logical_extent(size.width, *scale_factor),
             height: platform_core::logical_extent(size.height, *scale_factor),

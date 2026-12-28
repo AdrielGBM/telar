@@ -37,9 +37,12 @@ pub fn use_maximized() -> bool {
     ui_core::use_surface_maximized()
 }
 
-/// Close the window (and, for a single-window app, exit the app).
+/// Close the window (and, for a single-window app, exit the app), once the person has answered for the work a [`hold_leave`](crate::hold_leave) on it would lose. What a title bar's own close button and a Quit entry call; the button the window system draws and Ctrl+C in a terminal go the same way.
 pub fn close() {
-    push_window_command(WindowCommand::Close);
+    let close = || push_window_command(WindowCommand::Close);
+    if !ui_core::ask_to_close(close) {
+        close();
+    }
 }
 
 /// Renames the app in this window's title. The title the window shows is derived from it and from the page the app's address stands on, `Credits — Portfolio`, and follows both; see [`set_title_format`](crate::set_title_format) for another rule and `docs/surface-title.md` for what each target shows it in.

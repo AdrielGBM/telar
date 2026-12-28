@@ -1,11 +1,12 @@
 //! The browser surface, as a window.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use platform_core::{Cursor, Window};
 
 use crate::dom;
+use crate::platform::{Listener, listen};
 
 struct Inner {
     host: web_sys::HtmlElement,
@@ -13,6 +14,8 @@ struct Inner {
     width: Cell<u32>,
     height: Cell<u32>,
     scale: Cell<f64>,
+    /// Listened to only while there is work to lose: a page that always listens is never kept to come back to at once.
+    unload: RefCell<Option<Listener>>,
 }
 
 /// One element of a page, presented as a window.
@@ -34,6 +37,7 @@ impl WebWindow {
                 width: Cell::new(0),
                 height: Cell::new(0),
                 scale: Cell::new(1.0),
+                unload: RefCell::default(),
             }),
         };
         window.measure();
@@ -144,6 +148,18 @@ impl Window for WebWindow {
 
     fn set_title(&self, title: &str) {
         dom::document().set_title(title);
+    }
+
+    /// Has the browser ask before it closes, reloads or leaves the page, in words of its own.
+    fn hold_unload(&self, is_held: bool) {
+        let listener = is_held.then(|| {
+            listen(dom::window().as_ref(), "beforeunload", false, |event| {
+                event.prevent_default();
+                // What a browser that takes no notice of the default prevented reads.
+                let _ = js_sys::Reflect::set(&event, &"returnValue".into(), &"unsaved".into());
+            })
+        });
+        *self.inner.unload.borrow_mut() = listener;
     }
 
     fn set_tab_leaves(&self, leaves: platform_core::TabLeaves) {

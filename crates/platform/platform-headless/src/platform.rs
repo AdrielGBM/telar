@@ -12,7 +12,7 @@ use platform_core::{
 
 use crate::HeadlessClock;
 use crate::run::{HeadlessRun, RunSink};
-use crate::seat::HeadlessSeat;
+use crate::seat::{HeadlessSeat, SeatEvent};
 use crate::window::{HeadlessWindow, TitleSink, Wake};
 
 // How much time a run lets pass on its clock before each frame, the 60fps budget a handler paces its frames by, so every redraw of a run rasterizes; and how long of real time a frame with nothing due sleeps for work on another thread to wake it, as long as the frame would last on a screen.
@@ -216,22 +216,23 @@ pub(crate) fn seat_stalled() -> PlatformError {
     PlatformError("the seat still has steps for a surface that never took them".to_string())
 }
 
-/// Whether the app of `surface` asked for its window to close, which the seat is told and the app let go of as a window that closes does, the last of them ending the application.
+/// Whether the window of `surface` closes, because the person `was_let_go` or its app asked for it, which the seat is told and the app let go of as a window that closes does, the last of them ending the application.
 fn closed<H: EventHandler<HeadlessWindow>>(
     seat: &HeadlessSeat,
     surface: SurfaceId,
     handler: &mut H,
+    was_let_go: bool,
     is_last: bool,
 ) -> bool {
-    let asked = handler.take_exit_request();
-    if asked {
+    let closes = handler.take_exit_request() || was_let_go;
+    if closes {
         if is_last {
             handler.on_leaving();
         }
         handler.on_suspend();
         seat.close(surface);
     }
-    asked
+    closes
 }
 
 /// Ends the application of every window still open, telling it once that it will not run again.
@@ -342,7 +343,8 @@ impl MultiSurfacePlatform for HeadlessPlatform {
             if resumed.is_err() {
                 tracing::error!(?id, "the surface panicked during build; unmounting it");
             }
-            let stays = matches!(resumed, Ok(true)) && !closed(&seat, *id, handler, open == 1);
+            let stays =
+                matches!(resumed, Ok(true)) && !closed(&seat, *id, handler, false, open == 1);
             open -= usize::from(!stays);
             stays
         });
@@ -364,9 +366,19 @@ impl MultiSurfacePlatform for HeadlessPlatform {
                 let events = seat.take_events(*id);
                 let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     for event in events {
-                        handler.on_event(event, window.now(), window);
+                        match event {
+                            SeatEvent::Event(event) => {
+                                handler.on_event(event, window.now(), window)
+                            }
+                            SeatEvent::CloseRequest => {
+                                if handler.on_close_requested(window) {
+                                    return true;
+                                }
+                            }
+                        }
                     }
-                    handler.on_redraw(window)
+                    handler.on_redraw(window);
+                    false
                 }));
                 let waits = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     handler.about_to_wait()
@@ -375,7 +387,8 @@ impl MultiSurfacePlatform for HeadlessPlatform {
                 if drawn.is_err() {
                     tracing::error!(?id, "the surface panicked during redraw; unmounting it");
                 }
-                let stays = drawn.is_ok() && !closed(&seat, *id, handler, open == 1);
+                let stays = drawn
+                    .is_ok_and(|was_let_go| !closed(&seat, *id, handler, was_let_go, open == 1));
                 open -= usize::from(!stays);
                 stays
             });

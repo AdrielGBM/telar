@@ -32,7 +32,8 @@ use crate::{
 };
 
 pub use platform_headless::{
-    FingerStep, HeadlessPlatform, HeadlessSeat, KeyStep, PointerStep, SeatStep,
+    FingerStep, HeadlessPlatform, HeadlessSeat, KeyStep, PointerStep, SeatEvent, SeatStep,
+    WindowStep,
 };
 pub use reactive_core::{
     advance_clock, live_cell_count, live_owner_count, live_signal_count, reset_runtime,

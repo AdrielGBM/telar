@@ -649,6 +649,13 @@ let undoing = commands_from(CommandScope::Surface, || vec![EditCommand::Undo, Ed
 let shapes = commands_from(CommandScope::Within, || vec![EditCommand::Cut, EditCommand::Copy], move |command| …);
 ```
 
+### Ctrl+C in a terminal
+
+A terminal app reads Ctrl+C as a key, and by default takes it for a request to close: the app closes, unless a page
+[holds unsaved work](navigation.md#leaving) and asks first. Pressed again with nothing else in between, it closes the
+app without asking, and it ends one that hangs, so there is always a way out. An app that wants the chord for itself
+sets `TuiOptions::quit_on_ctrl_c` to `false` and has to offer another way to leave.
+
 ## Editing text
 
 `Input` is the editor of every field, of one line or of several as its `Lines` say, so every field edits

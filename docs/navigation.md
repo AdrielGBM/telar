@@ -244,8 +244,32 @@ the second a `Leave` instead of happening: `leave.go()` leaves as the person had
   and is not asked about again while it is off the stack.
 - **Asked once each time.** Another attempt while the question is up asks again with a new `Leave`, and the earlier one
   leaves nowhere. Work on several pages that leave at once is asked about one after the other, from the top.
+- **Asked where it is seen.** The question is the page's own, so a page with work that is out of sight is shown again
+  first: its tab is selected, and what stood over it, already answered for, goes.
 
 A search or a filter form is changed with nothing to lose, so no form holds a page by itself: the page says so.
+
+Closing is leaving too. `telar::window::close()`, which a title bar's own button and a Quit entry call, asks about
+everything unsaved in that window, on the pages beneath the top and in the other tabs included, and so does whoever
+closes it from outside:
+
+| Target | Asks | Asks nothing |
+| --- | --- | --- |
+| Desktop | The window's close button and the shortcut the system closes a window by | Quit in a Mac's menu bar and Dock (⌘Q), the session ending, a process [asked to end](targets.md#when-the-process-is-asked-to-end) |
+| Terminal | Ctrl+C, while [`quit_on_ctrl_c`](keyboard.md#ctrlc-in-a-terminal) leaves it to the app | The terminal closing, a process asked to end |
+| Browser | Closing or reloading the tab, or following a link out of the app: the browser asks, in words of its own, and only once the person has touched the page | A phone's browser closed from the list of apps |
+| Android | Back, on a page above the root | Back at the root, which leaves the app in the background as it is, and the app removed from the recent ones |
+
+However often a person closes a window whose question is up, it stands and asks again. The question is up while the app
+keeps the `Leave` it was handed last, so let go of it once they chose to stay.
+
+There is always a way out. A question that was lost, its `Leave` dropped with nothing done in the window since, as by an
+`ask` that failed, lets the next request close the window. In a terminal, Ctrl+C pressed twice in a row closes the app
+whatever it says, and an app that hangs and answers neither is ended half a second later, with the terminal put back.
+`cargo telar dev` reloads an app without asking.
+
+A test closes a window as a person does with [`Visitor::request_close`](testing.md), and a scripted run with a step of
+its seat, `WindowStep::Close`.
 
 ## Tabs
 

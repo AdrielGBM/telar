@@ -110,6 +110,13 @@ impl<R: Clone + 'static> Navigator<R> {
         });
     }
 
+    /// Takes away what stands over the entry at `index`, whose person has answered for the work on it, and says whether there was anything.
+    pub(crate) fn uncover(&self, index: usize) -> bool {
+        let (under, depth) = self.peek_stack(|stack| (stack[..=index].to_vec(), stack.len()));
+        let settled = self.settled(under).filter(|under| under.len() < depth);
+        settled.map(|settled| self.write(settled)).is_some()
+    }
+
     fn write(&self, settled: Vec<R>) {
         debug_assert!(!settled.is_empty(), "a navigator keeps at least one page");
         self.stack.set(settled);

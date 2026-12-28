@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use platform_core::{AppAttention, Connection};
-use platform_headless::{HeadlessSeat, SeatStep};
+use platform_headless::{HeadlessSeat, SeatEvent, SeatStep};
 
 use ui_core::accessibility::{Located, located};
 
@@ -129,6 +129,10 @@ impl CanvasStage {
         self.seat.script(steps);
         while self.seat.is_busy() {
             for event in self.seat.take_events(CANVAS) {
+                let event = match event {
+                    SeatEvent::Event(event) => event,
+                    SeatEvent::CloseRequest => unreachable!("a canvas has no window to close"),
+                };
                 crate::backend::observe_keyboard(&event);
                 if !matches!(event, Event::ModifiersChanged { .. }) {
                     deliver(&event);
@@ -174,6 +178,9 @@ impl Stage for CanvasStage {
     }
 
     fn perform(&self, steps: Vec<SeatStep>) -> PlayResult {
+        if steps.iter().any(|step| matches!(step, SeatStep::Window(_))) {
+            return Err(PlayError::new("a canvas has no window to close"));
+        }
         self.play_out(steps, |event| self.deliver(event));
         Ok(())
     }

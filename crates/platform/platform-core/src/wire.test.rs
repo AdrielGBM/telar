@@ -78,7 +78,6 @@ fn every_event() -> Vec<Event> {
             width: 800,
             height: 600,
         },
-        Event::WindowCloseRequested,
         Event::FocusChanged { is_focused: true },
         Event::CursorEntered,
         Event::CursorLeft,
@@ -330,7 +329,7 @@ fn every_event_round_trips() {
         tags.insert(encode(&event)[0]);
         round_trip(event);
     }
-    assert_eq!(tags.len(), 38);
+    assert_eq!(tags.len(), 37);
     assert_eq!(
         decode::<Event>(&[38]),
         Err(WireError::Tag {
@@ -396,6 +395,7 @@ fn every_window_command() -> Vec<WindowCommand> {
         WindowCommand::ToggleMaximize,
         WindowCommand::SetMaximized(true),
         WindowCommand::Close,
+        WindowCommand::HoldUnload(true),
         WindowCommand::SetTitle("Título".into()),
         WindowCommand::Focus,
         WindowCommand::SetCursor(Cursor::Grabbing),

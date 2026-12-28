@@ -1,4 +1,4 @@
-use reactive_core::{OwnerId, RwSignal, dispose_owner, effect, owner_scope, signal};
+use reactive_core::{OwnerId, RwSignal, batch, dispose_owner, effect, owner_scope, signal};
 
 use super::*;
 use crate::Surface;
@@ -135,13 +135,107 @@ fn a_hold_on_one_window_does_not_hold_another() {
     assert_eq!(page.question().cause(), LeaveCause::Window);
 }
 
+/// A place in view or behind another, which stands while its signal says so.
+struct Place {
+    stands: RwSignal<bool>,
+    covered_by: Vec<OwnerId>,
+    is_shown: Rc<Cell<bool>>,
+}
+
+impl Place {
+    fn new(stands: RwSignal<bool>) -> Self {
+        Self {
+            stands,
+            covered_by: Vec::new(),
+            is_shown: Rc::new(Cell::new(true)),
+        }
+    }
+}
+
+impl HoldPlace for Place {
+    fn stands(&self) -> bool {
+        self.stands.get()
+    }
+
+    fn covered_by(&self) -> Vec<OwnerId> {
+        self.covered_by.clone()
+    }
+
+    fn show(&self) -> bool {
+        !self.is_shown.replace(true)
+    }
+}
+
+#[test]
+fn work_out_of_sight_is_asked_about_once_it_is_brought_into_view() {
+    let over = Page::new();
+    let is_shown = Rc::new(Cell::new(false));
+    let seen = Rc::new(Cell::new(None));
+    let scope = owner_scope();
+    place_holds(Place {
+        covered_by: vec![over.owner],
+        is_shown: is_shown.clone(),
+        ..Place::new(signal(true))
+    });
+    let leaving = Rc::new(RefCell::new(None));
+    let (shown, seen_by_question, asked) = (is_shown.clone(), seen.clone(), leaving.clone());
+    hold_leave(
+        || true,
+        move |leave| {
+            seen_by_question.set(Some(shown.get()));
+            asked.replace(Some(leave));
+        },
+    );
+    drop(scope);
+
+    let (made, go) = moves();
+    batch(|| {
+        assert!(ask_to_close(go));
+        assert_eq!(over.questions(), 1, "what is over it is asked about first");
+        over.question().go();
+        assert!(is_shown.get());
+        assert_eq!(seen.get(), None, "asked once what it took has settled");
+    });
+    assert_eq!(seen.get(), Some(true));
+    leaving.take().expect("it was asked").go();
+    assert_eq!(made.get(), 1);
+}
+
+#[test]
+fn the_platform_is_told_while_there_is_work_to_lose() {
+    let told = || {
+        let commands = platform_core::take_window_commands();
+        let held = commands.into_iter().filter_map(|command| match command {
+            WindowCommand::HoldUnload(is_held) => Some(is_held),
+            _ => None,
+        });
+        held.collect::<Vec<_>>()
+    };
+    let (first, stands) = (Page::new(), signal(true));
+    assert_eq!(told(), [true]);
+    let scope = owner_scope();
+    place_holds(Place::new(stands));
+    let second = Page::inside(scope.id()).holding();
+    drop(scope);
+    assert!(told().is_empty(), "one is as good as two");
+
+    first.unsaved.set(false);
+    assert!(told().is_empty());
+    stands.set(false);
+    assert_eq!(told(), [false], "a page taken away has nothing to lose");
+    stands.set(true);
+    assert_eq!(told(), [true]);
+    dispose_owner(second.owner);
+    assert_eq!(told(), [false]);
+}
+
 #[test]
 fn work_on_a_page_taken_away_counts_again_once_it_is_come_back_to() {
     let (tab_stands, page_stands) = (signal(true), signal(true));
     let tab = owner_scope();
-    hold_only_while(move || tab_stands.get());
+    place_holds(Place::new(tab_stands));
     let scope = owner_scope();
-    hold_only_while(move || page_stands.get());
+    place_holds(Place::new(page_stands));
     let page = Page::inside(scope.id()).holding();
     drop((scope, tab));
 
@@ -198,4 +292,25 @@ fn being_asked_subscribes_nobody_to_what_is_unsaved() {
     page.unsaved.set(false);
     page.unsaved.set(true);
     assert_eq!(attempts.get(), 1);
+}
+
+#[test]
+fn a_question_is_up_while_the_application_keeps_what_answers_it() {
+    let (editor, viewer) = (Surface::new(), Surface::new());
+    let page = editor.with_entered(Page::new);
+    let is_up = || editor.with_entered(is_asking_to_leave);
+    assert!(!is_up());
+
+    editor.with_entered(|| ask_to_close(|| {}));
+    assert!(is_up());
+    assert!(
+        !viewer.with_entered(is_asking_to_leave),
+        "nor on another window"
+    );
+    page.asked.take();
+    assert!(!is_up(), "let go of, as by a person who stays");
+
+    editor.with_entered(|| ask_to_close(|| {}));
+    page.question().go();
+    assert!(!is_up(), "answered, whoever still keeps it");
 }

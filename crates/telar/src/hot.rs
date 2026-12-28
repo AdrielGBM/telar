@@ -458,6 +458,17 @@ impl crate::app_runtime::AppRuntime for HotApp {
             .ask(|entries, handled| unsafe { (entries.navigate_back)(handled) })
     }
 
+    // What asks first, and its window commands, are the dylib's.
+    fn request_close(&self) {
+        self.library()
+            .call(|entries| unsafe { (entries.request_close)() });
+    }
+
+    fn is_asking_to_leave(&self) -> bool {
+        self.library()
+            .ask(|entries, asking| unsafe { (entries.is_asking_to_leave)(asking) })
+    }
+
     // `spawn_task` registers its callback in the reactive-core copy of whoever called it, so both sides are drained.
     fn drain_tasks(&self) {
         reactive_core::drain_tasks();

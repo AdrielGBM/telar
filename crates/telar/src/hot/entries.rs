@@ -67,6 +67,8 @@ platform_core::entry_table! {
         open_title: fn(LentBytes<(String, String)>);
         open_font_family: fn(LentBytes<Option<FontFamily>>);
         navigate_back: fn(*mut bool);
+        request_close: fn();
+        is_asking_to_leave: fn(*mut bool);
         drain_tasks: fn();
         fire_timers: fn();
         next_timer_due: fn(*mut Timestamp, *mut bool);

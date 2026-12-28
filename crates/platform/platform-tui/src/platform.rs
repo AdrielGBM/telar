@@ -11,7 +11,7 @@ use platform_core::{
     SurfaceConventions, Termination, Window, WindowConfig,
 };
 
-use crate::input::InputReader;
+use crate::input::{InputReader, QuitsAnswered};
 use crate::map::Mapper;
 use crate::term::{self, TerminalMode};
 use crate::window::TuiWindow;
@@ -41,6 +41,8 @@ pub struct TuiPlatformConfig {
     /// Whether the terminal is asked to report the mouse, which also stops it selecting text on its own.
     pub mouse: bool,
     /// Whether Ctrl+C asks the application to close.
+    ///
+    /// The application may ask about unsaved work before it does. A second press with no other input between closes it whatever it answers, and ends the process where the application answers nothing at all, so there is always a way out.
     ///
     /// On by default, because raw mode turns Ctrl+C from a signal into an ordinary key: an app that does not bind it would otherwise have no way out at all, and the user would need another terminal to kill it. An app that wants the chord for itself turns this off and handles the key.
     pub quit_on_ctrl_c: bool,
@@ -145,7 +147,11 @@ impl Platform for TuiPlatform {
         platform_network::watch(move |connection| {
             let _ = reported.send(Woken::Connection(connection));
         });
-        let input = InputReader::start(wake.clone());
+        let quits = QuitsAnswered::default();
+        let input = InputReader::start(
+            wake.clone(),
+            self.config.quit_on_ctrl_c.then(|| quits.clone()),
+        );
 
         let result = self.drive(
             &mut handler,
@@ -153,6 +159,7 @@ impl Platform for TuiPlatform {
             &mut mapper,
             mode.pointer_hover(),
             &woken,
+            &quits,
         );
 
         handler.on_leaving();
@@ -174,6 +181,7 @@ impl TuiPlatform {
         mapper: &mut Mapper,
         hover: PointerHover,
         woken: &mpsc::Receiver<Woken>,
+        quits: &QuitsAnswered,
     ) -> Result<(), PlatformError> {
         let mut day = LocalDay::now();
         handler.new_events();
@@ -206,6 +214,8 @@ impl TuiPlatform {
         let mut events = Vec::new();
         let mut waited_for = None;
         let mut reading = Reading::new(self.config.reading.clone());
+        // Whether the last thing the person did was to press Ctrl+C.
+        let mut has_asked_to_quit = false;
         loop {
             handler.new_events();
             if day.is_some_and(|day| day.has_ended()) {
@@ -220,6 +230,7 @@ impl TuiPlatform {
             }
 
             let mut quit = false;
+            let mut asked_to_quit = 0;
             for woken in waited_for.take().into_iter().chain(woken.try_iter()) {
                 match woken {
                     Woken::Input(event) => mapper.map(event, &mut events),
@@ -237,8 +248,13 @@ impl TuiPlatform {
 
             for event in events.drain(..) {
                 if self.config.quit_on_ctrl_c && is_ctrl_c(&event) {
-                    quit = true;
+                    asked_to_quit += 1;
+                    quit |= std::mem::replace(&mut has_asked_to_quit, true)
+                        || handler.on_close_requested(window);
                     continue;
+                }
+                if event.is_act() {
+                    has_asked_to_quit = false;
                 }
                 if let Event::WindowResized { width, height } = event {
                     window.set_grid(
@@ -261,6 +277,7 @@ impl TuiPlatform {
                     deadline.saturating_duration_since(window.now())
                 })
                 .min(IDLE_POLL);
+            quits.answer(asked_to_quit);
             // A redraw asked for by a reactive flush is served on the next turn rather than waited out.
             if !window.take_redraw_request() {
                 waited_for = woken.recv_timeout(wait).ok();

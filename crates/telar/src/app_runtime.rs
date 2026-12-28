@@ -210,6 +210,16 @@ pub trait AppRuntime: 'static {
         crate::location::navigate_back()
     }
 
+    /// Asks the window to close, as the application's own button does; see [`window::close`](crate::window::close).
+    fn request_close(&self) {
+        crate::window::close();
+    }
+
+    /// Whether the application still has the question [`request_close`](Self::request_close) asked; see [`is_asking_to_leave`](ui_core::is_asking_to_leave).
+    fn is_asking_to_leave(&self) -> bool {
+        ui_core::is_asking_to_leave()
+    }
+
     /// Runs the completion callbacks of `spawn_task` work that finished since the last frame, on the UI thread.
     fn drain_tasks(&self) {
         reactive_core::drain_tasks();

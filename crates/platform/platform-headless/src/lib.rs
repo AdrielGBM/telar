@@ -16,5 +16,5 @@ mod window;
 pub use clock::HeadlessClock;
 pub use platform::{FrameSink, HeadlessPlatform, SurfaceFrameSink};
 pub use run::{HeadlessRun, RunSink};
-pub use seat::{FingerStep, HeadlessSeat, KeyStep, PointerStep, SeatStep};
+pub use seat::{FingerStep, HeadlessSeat, KeyStep, PointerStep, SeatEvent, SeatStep, WindowStep};
 pub use window::{HeadlessWindow, TitleSink};

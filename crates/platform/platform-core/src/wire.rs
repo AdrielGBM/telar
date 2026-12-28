@@ -163,7 +163,6 @@ wire_struct!(SystemPreferences {
 });
 wire_enum!(Event {
     WindowResized { width, height } = 0,
-    WindowCloseRequested = 1,
     FocusChanged { is_focused } = 2,
     CursorEntered = 3,
     CursorLeft = 4,
@@ -328,6 +327,7 @@ wire_enum!(WindowCommand {
     StartDrag(drag) = 11,
     AcceptDrop(answer) = 12,
     ShowDragIcon(shown) = 13,
+    HoldUnload(held) = 14,
 });
 
 wire_enum!(FullscreenMode {

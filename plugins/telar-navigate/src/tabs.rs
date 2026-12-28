@@ -5,10 +5,10 @@ use std::fmt::Debug;
 use std::rc::Rc;
 
 use telar::{
-    Children, Component, Event, EventResult, Handler, LayoutError, LayoutItem, Movable, NodeId,
-    OwnerId, Props, RenderNode, RwSignal, Template, box_item, dispose_owner, mark_dirty,
-    new_container, owner_scope, remove_node, set_children, set_display, signal, use_absolute_rect,
-    with_owner,
+    Children, Component, Event, EventResult, Handler, HoldPlace, LayoutError, LayoutItem, Movable,
+    NodeId, OwnerId, Props, RenderNode, RwSignal, Template, box_item, dispose_owner, mark_dirty,
+    new_container, owner_scope, place_holds, remove_node, set_children, set_display, signal,
+    use_absolute_rect, with_owner,
 };
 
 use crate::host::{NavHost, filled, filling};
@@ -118,6 +118,22 @@ struct BuiltTab<T, R: PageIdentity> {
 struct Root {
     item: Rc<RefCell<Box<dyn LayoutItem>>>,
     node: NodeId,
+}
+
+/// A tab, as the unsaved work in it is held: another one on screen covers it and takes nothing away.
+struct TabPlace<T: Clone + Eq + 'static, R: Clone + 'static> {
+    stacks: TabStacks<T, R>,
+    tab: T,
+}
+
+impl<T: Clone + Eq + 'static, R: Clone + 'static> HoldPlace for TabPlace<T, R> {
+    fn show(&self) -> bool {
+        let is_away = self.stacks.peek_active() != self.tab;
+        if is_away {
+            self.stacks.select(self.tab.clone());
+        }
+        is_away
+    }
 }
 
 /// A tab's pages as its root places them: the tab's one [`NavHost`], reached through the handle the [`TabHost`] reconciles it by.
@@ -465,6 +481,10 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity> TabHost<T, R> {
         let factory = self.factory.clone();
         let waiting = self.settings.waiting.clone();
         let (owner, waiting_tab) = (tab.clone(), tab.clone());
+        place_holds(TabPlace {
+            stacks: self.stacks.clone(),
+            tab: tab.clone(),
+        });
         let host = NavHost::new(
             nav,
             move |entry| factory(&owner, entry),

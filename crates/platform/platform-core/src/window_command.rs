@@ -15,8 +15,10 @@ pub enum WindowCommand {
     ToggleMaximize,
     /// Explicitly set the maximized state.
     SetMaximized(bool),
-    /// Close the window (and, for a single-window app, exit the app).
+    /// Close the window (and, for a single-window app, exit the app), asking nobody: what asks first is whoever pushes it.
     Close,
+    /// Whether the app has [unsaved work](crate::Window::hold_unload), for a platform that ends it without asking it.
+    HoldUnload(bool),
     /// Update the OS window title.
     SetTitle(String),
     /// Bring the window to the front and give it input focus. Honored where the window manager allows programmatic activation (some Wayland compositors ignore it).
@@ -45,6 +47,7 @@ impl WindowCommand {
             | Self::ToggleMaximize
             | Self::SetMaximized(_)
             | Self::Close
+            | Self::HoldUnload(_)
             | Self::SetTitle(_)
             | Self::Focus
             | Self::SetCursor(_)

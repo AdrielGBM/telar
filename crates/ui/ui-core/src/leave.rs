@@ -6,8 +6,10 @@ use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::rc::{Rc, Weak};
 
+use platform_core::{WindowCommand, push_window_command};
 use reactive_core::{
-    OwnerId, on_cleanup, owner_in_force, owner_within, provide_context, untrack, with_context,
+    OwnerId, after_settle, effect, on_cleanup, owner_in_force, owner_within, provide_context,
+    untrack, with_context,
 };
 
 use crate::KeptHandler;
@@ -24,7 +26,14 @@ pub enum LeaveCause {
 
 type Move = Box<dyn FnOnce()>;
 
-/// A person leaving work they would lose, held until the application says what they chose: [`go`](Self::go) leaves, and dropping it stays.
+reactive_core::surface_local! {
+    /// The move the question asked last on this surface is about.
+    slot ASKED: Weak<RefCell<Option<Move>>> = Weak::new();
+    access with_asked, with_asked_ref;
+    context AskedContext;
+}
+
+/// A person leaving work they would lose, held until the application says what they chose: [`go`](Self::go) leaves, and dropping it stays. While the application keeps it the question counts as being up, and a window asked to close again asks again.
 ///
 /// One attempt to leave hands out one, and a later attempt another in its place: the earlier one leaves nowhere from then on.
 #[derive(Clone)]
@@ -69,13 +78,42 @@ impl fmt::Debug for Leave {
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct HoldId(u64);
 
-/// Whether the page around a hold is still where a person left their work; see [`hold_only_while`].
-#[derive(Clone)]
-struct Standing(Rc<dyn Fn() -> bool>);
+/// Where a page stands among the others of its application, which decides what becomes of the work held on it; see [`place_holds`].
+pub trait HoldPlace {
+    /// Whether the page is still where a person left their work. One a route stack took away and keeps is not: they answered for the work on it, so nothing asks about it again until it is come back to. Read as a signal is, by whoever tracks it.
+    fn stands(&self) -> bool {
+        true
+    }
 
-impl Standing {
-    fn around() -> Option<Self> {
-        with_context(Self::clone)
+    /// The owners of the pages shown over it, topmost first: work on one of them is asked about before the work here.
+    fn covered_by(&self) -> Vec<OwnerId> {
+        Vec::new()
+    }
+
+    /// Brings the page into view, so that a question asked on it is seen, and says whether that took anything.
+    fn show(&self) -> bool;
+}
+
+/// The places around a hold, outermost first.
+#[derive(Clone, Default)]
+struct Places(Rc<Vec<Rc<dyn HoldPlace>>>);
+
+impl Places {
+    fn around() -> Self {
+        with_context(Self::clone).unwrap_or_default()
+    }
+
+    fn stand(&self) -> bool {
+        self.0.iter().all(|place| place.stands())
+    }
+
+    fn covered_by(&self) -> Vec<OwnerId> {
+        self.0.iter().flat_map(|place| place.covered_by()).collect()
+    }
+
+    fn show(&self) -> bool {
+        let shown = self.0.iter().filter(|place| place.show());
+        shown.count() > 0
     }
 }
 
@@ -84,7 +122,9 @@ struct Hold {
     id: HoldId,
     owner: Option<OwnerId>,
     home: HomeSurface,
-    standing: Option<Standing>,
+    places: Places,
+    /// Whether it counts for the platform, which is told before it ends the application without asking it.
+    counts: bool,
     unsaved: KeptHandler<fn() -> bool>,
     ask: KeptHandler<fn(Leave)>,
     /// The move the last question of this hold was about.
@@ -92,13 +132,21 @@ struct Hold {
 }
 
 impl Hold {
-    /// Whether leaving would lose work right now, subscribing nobody.
+    /// Whether leaving would lose work, subscribing whoever tracks it.
+    fn holds(&self) -> bool {
+        let holds = || self.places.stand() && self.unsaved.run();
+        self.home.with_entered(holds).unwrap_or(false)
+    }
+
+    /// The pages over the one it is on.
+    fn covered_by(&self) -> Vec<OwnerId> {
+        let covered_by = || untrack(|| self.places.covered_by());
+        self.home.with_entered(covered_by).unwrap_or_default()
+    }
+
+    /// [`holds`](Self::holds) right now, subscribing nobody.
     fn is_in_force(&self) -> bool {
-        let is_in_force = || {
-            let is_standing = self.standing.as_ref().is_none_or(|standing| (standing.0)());
-            is_standing && self.unsaved.run()
-        };
-        untrack(|| self.home.with_entered(is_in_force)).unwrap_or(false)
+        untrack(|| self.holds())
     }
 }
 
@@ -123,17 +171,24 @@ pub fn hold_leave(unsaved: impl Fn() -> bool + 'static, ask: impl Fn(Leave) + 's
         next.set(next.get() + 1);
         HoldId(next.get())
     });
+    let home = HomeSurface::here();
     let hold = Hold {
         id,
         owner: owner_in_force(),
-        home: HomeSurface::here(),
-        standing: Standing::around(),
+        home,
+        places: Places::around(),
+        counts: false,
         unsaved: unsaved.into(),
         ask: ask.into(),
         asked: Weak::new(),
     };
-    HOLDS.with(|holds| holds.borrow_mut().push(hold));
+    HOLDS.with(|holds| holds.borrow_mut().push(hold.clone()));
+    effect(move || {
+        let counts = hold.holds();
+        untrack(|| count(&hold.home, id, counts));
+    });
     on_cleanup(move || {
+        count(&home, id, false);
         // Dropped with the list released: what a hold captured is the caller's, and its `Drop` may make or withdraw another.
         let withdrawn = HOLDS.with(|holds| {
             let mut holds = holds.borrow_mut();
@@ -144,14 +199,35 @@ pub fn hold_leave(unsaved: impl Fn() -> bool + 'static, ask: impl Fn(Leave) + 's
     });
 }
 
-/// Has every [`hold_leave`] made from now on under the current owner count only while `stands` reads true, on top of what an owner above it said the same way.
+/// Notes whether the hold `id` of `home` has work to lose, telling the platform where that makes it the first one on its surface, or leaves none.
+fn count(home: &HomeSurface, id: HoldId, counts: bool) {
+    let change = HOLDS.with(|holds| {
+        let mut holds = holds.borrow_mut();
+        let any_counts = |holds: &[Hold]| {
+            let mut here = holds
+                .iter()
+                .filter(|hold| hold.home.handle() == home.handle());
+            here.any(|hold| hold.counts)
+        };
+        let before = any_counts(&holds);
+        holds.iter_mut().find(|hold| hold.id == id)?.counts = counts;
+        let after = any_counts(&holds);
+        (before != after).then_some(after)
+    });
+    if let Some(is_held) = change {
+        home.with_entered(|| push_window_command(WindowCommand::HoldUnload(is_held)));
+    }
+}
+
+/// Has every [`hold_leave`] made from now on under the current owner stand in `place`, inside the places an owner above it named the same way.
 ///
-/// For a route stack that keeps a page it took away: the person has answered for the work on it, so closing the window is not to ask about it again, until the page is come back to.
-pub fn hold_only_while(stands: impl Fn() -> bool + 'static) {
-    let around = Standing::around();
-    provide_context(Standing(Rc::new(move || {
-        around.as_ref().is_none_or(|standing| (standing.0)()) && stands()
-    })));
+/// What a route stack says of each page it builds, and a set of tabs of each tab, so that the work on one that is out of sight is asked about where the person sees the question.
+pub fn place_holds(place: impl HoldPlace + 'static) {
+    let around = Places::around();
+    let places = around.0.iter().cloned();
+    provide_context(Places(Rc::new(
+        places.chain([Rc::new(place) as _]).collect(),
+    )));
 }
 
 /// What is being left, which says whose holds are asked.
@@ -179,15 +255,22 @@ impl Left {
                 .find(|hold| !answered.contains(&hold.id) && is_left(hold) && hold.is_in_force())
                 .cloned()
         };
-        match self {
-            Self::Pages(pages) => pages.iter().find_map(|page| {
+        let first_on = |pages: &[OwnerId]| {
+            pages.iter().find_map(|page| {
                 first(&|hold| hold.owner.is_some_and(|owner| owner_within(owner, *page)))
-            }),
+            })
+        };
+        let mut next = match self {
+            Self::Pages(pages) => first_on(pages),
             Self::Window => {
                 let here = HomeSurface::here().handle();
                 first(&|hold| hold.home.handle() == here)
             }
+        }?;
+        while let Some(over) = first_on(&next.covered_by()) {
+            next = over;
         }
+        Some(next)
     }
 }
 
@@ -214,7 +297,18 @@ fn ask(left: Left, mut answered: Vec<HoldId>, go: Move) -> Result<(), Move> {
             held.asked = Rc::downgrade(&asked.go);
         }
     });
-    hold.home.with_entered(|| hold.ask.run(asked));
+    let has_moved = hold.home.with_entered(|| {
+        with_asked(|last| *last = Rc::downgrade(&asked.go));
+        untrack(|| hold.places.show())
+    });
+    let question = move || {
+        hold.home.with_entered(|| hold.ask.run(asked));
+    };
+    match has_moved {
+        // Asked once the page is in view, for the question to take the keyboard.
+        Some(true) => after_settle(question),
+        _ => question(),
+    }
     Ok(())
 }
 
@@ -228,6 +322,11 @@ pub fn ask_to_leave(pages: Vec<OwnerId>, go: impl FnOnce() + 'static) -> bool {
 /// Asks a person before this surface closes, as [`ask_to_leave`] does before a page goes: `true` where a [`hold_leave`] on it has work to lose.
 pub fn ask_to_close(go: impl FnOnce() + 'static) -> bool {
     ask(Left::Window, Vec::new(), Box::new(go)).is_ok()
+}
+
+/// Whether the application still has the question asked last on this surface: the [`Leave`] it was handed is kept somewhere and has not left. `false` once a person chose to stay, and where the question was lost before anyone saw it.
+pub fn is_asking_to_leave() -> bool {
+    with_asked_ref(Weak::upgrade).is_some_and(|go| go.borrow().is_some())
 }
 
 #[cfg(test)]

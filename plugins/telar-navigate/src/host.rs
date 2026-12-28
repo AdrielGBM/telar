@@ -1,12 +1,12 @@
 //! [`NavHost`]: the widget that renders whichever page a [`Navigator`](crate::Navigator) names, and keeps the pages behind it alive.
 
 use std::cell::RefCell;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use telar::{
-    Children, Component, Container, Event, EventResult, Handler, LayoutError, LayoutItem,
-    LayoutStyle, NodeId, OwnerId, Props, RenderNode, SizeDimension, Template, box_item,
-    dispose_owner, effect, hold_only_while, mark_dirty, new_container, owner_scope, remove_node,
+    Children, Component, Container, Event, EventResult, Handler, HoldPlace, LayoutError,
+    LayoutItem, LayoutStyle, NodeId, OwnerId, Props, RenderNode, SizeDimension, Template, box_item,
+    dispose_owner, effect, mark_dirty, new_container, owner_scope, place_holds, remove_node,
     set_children, set_display, use_absolute_rect, with_owner,
 };
 
@@ -135,6 +135,34 @@ impl<R: PageIdentity> Shows<R> for RefCell<Seen<R>> {
             .collect();
         leaving.sort_unstable_by_key(|(entry, _)| std::cmp::Reverse(*entry));
         leaving.into_iter().map(|(_, owner)| owner).collect()
+    }
+}
+
+/// A page of the stack, as the unsaved work on it is held.
+struct PagePlace<R: PageIdentity> {
+    nav: Navigator<R>,
+    key: PageKey<R>,
+    seen: Weak<RefCell<Seen<R>>>,
+}
+
+impl<R: PageIdentity> HoldPlace for PagePlace<R> {
+    fn stands(&self) -> bool {
+        self.nav.with_stack(|stack| self.key.is_on(stack))
+    }
+
+    fn covered_by(&self) -> Vec<OwnerId> {
+        let stack = self.nav.peek_stack(<[R]>::to_vec);
+        let entry = self.key.entry_in(&stack);
+        entry
+            .zip(self.seen.upgrade())
+            .map_or_else(Vec::new, |(entry, seen)| {
+                seen.leaving(&stack, &stack[..=entry])
+            })
+    }
+
+    fn show(&self) -> bool {
+        let entry = self.nav.peek_stack(|stack| self.key.entry_in(stack));
+        entry.is_some_and(|entry| self.nav.uncover(entry))
     }
 }
 
@@ -298,9 +326,13 @@ impl<R: PageIdentity> NavHost<R> {
         if self.page_at(&key).is_some() {
             return Ok(false);
         }
-        let (nav, page) = (self.nav, key.clone());
+        let place = PagePlace {
+            nav: self.nav,
+            key: key.clone(),
+            seen: Rc::downgrade(&self.seen),
+        };
         let built = Built::under(self.owner, || {
-            hold_only_while(move || nav.with_stack(|stack| page.is_on(stack)));
+            place_holds(place);
             (self.factory)(PageEntry::new(self.nav, key.clone()))
         })?;
         let owner = built.owner;

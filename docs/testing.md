@@ -101,7 +101,8 @@ breakpoint in the middle of a script, `resize` the window. To lose the network o
 `set_connection` and `set_app_attention` ([what each target says](targets.md#what-each-target-says-of-the-app)).
 
 The run is real, and so is what it reaches: an application that calls a server calls it here. Point it at one of your
-own before you drive it. When the application closes its window the run is over, and every step after that fails.
+own before you drive it. `request_close` asks for its window to close, which the application may answer with
+[a question](navigation.md#leaving). When the window closes the run is over, and every step after that fails.
 
 ## Pictures
 

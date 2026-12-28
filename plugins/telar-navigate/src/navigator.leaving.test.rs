@@ -307,8 +307,8 @@ fn what_loses_no_work_asks_nothing() {
     }
 }
 
-#[test]
-fn another_tab_asks_nothing_and_going_back_inside_one_does() {
+/// Two tabs of desks, the first of them on screen.
+fn tabs() -> (TabStacks<u8, Desk>, Questions, Scoped<ComponentList>) {
     reset_layout_runtime();
     let stacks = TabStacks::new(signal(0u8), &[0, 1], |_| Navigator::new(Desk::Home));
     let questions = Questions::default();
@@ -321,6 +321,12 @@ fn another_tab_asks_nothing_and_going_back_inside_one_does() {
         400,
         300,
     );
+    (stacks, questions, tree)
+}
+
+#[test]
+fn another_tab_asks_nothing_and_going_back_inside_one_does() {
+    let (stacks, questions, tree) = tabs();
     let frame = || {
         relayout_if_dirty();
         tree.commands();
@@ -370,10 +376,49 @@ fn work_on_two_pages_is_asked_about_from_the_top_down() {
         assert_eq!(visit.asked(), [draft(2)]);
         visit.go();
         assert_eq!(visit.asked(), [draft(2), draft(1)]);
-        assert_eq!(visit.stack().len(), 3, "nothing goes until both answered");
+        assert_eq!(visit.stack(), [Desk::Home, draft(1)]);
+        assert!(
+            visit.shows(draft(1)),
+            "the question is asked where it is seen"
+        );
         visit.go();
         assert_eq!(visit.stack(), [Desk::Home]);
     }
+}
+
+#[test]
+fn closing_the_window_brings_the_page_with_the_work_back_into_view() {
+    for policy in POLICIES {
+        let visit = visit(&[Desk::Home, draft(1), draft(2), Desk::SignIn], policy);
+        let closes = || telar::backend::take_window_commands().contains(&WindowCommand::Close);
+        telar::window::close();
+        assert_eq!(visit.asked(), [draft(2)], "the nearest to the top");
+        assert!(visit.shows(draft(2)));
+        visit.go();
+        assert_eq!(visit.asked(), [draft(2), draft(1)]);
+        assert!(visit.shows(draft(1)));
+        assert!(!closes());
+        visit.go();
+        assert!(closes());
+    }
+}
+
+#[test]
+fn closing_the_window_asks_in_the_tab_the_work_is_in() {
+    let (stacks, questions, tree) = tabs();
+    let frame = || {
+        relayout_if_dirty();
+        tree.commands();
+    };
+    stacks.push(draft(1));
+    frame();
+    stacks.select(1);
+    frame();
+    telar::window::close();
+    frame();
+    assert_eq!(questions.borrow().len(), 1);
+    assert_eq!(stacks.peek_active(), 0);
+    assert!(find_text(&tree, &name_of(draft(1))));
 }
 
 #[test]

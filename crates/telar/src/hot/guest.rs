@@ -409,6 +409,14 @@ pub(super) unsafe extern "C" fn navigate_back(handled: *mut bool) -> CallOutcome
     guest_entry(|| unsafe { handled.write(crate::navigate_back()) })
 }
 
+pub(super) extern "C" fn request_close() -> CallOutcome {
+    guest_entry(crate::window::close)
+}
+
+pub(super) unsafe extern "C" fn is_asking_to_leave(asking: *mut bool) -> CallOutcome {
+    guest_entry(|| unsafe { asking.write(ui_core::is_asking_to_leave()) })
+}
+
 pub(super) extern "C" fn drain_tasks() -> CallOutcome {
     guest_entry(crate::backend::drain_tasks)
 }

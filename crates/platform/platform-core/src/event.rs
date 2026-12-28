@@ -2,7 +2,7 @@
 
 use std::num::NonZeroU8;
 
-use semantics_core::{Delivery, ElementId, Key, ModifiersState, SurfaceKey};
+use semantics_core::{Delivery, ElementId, Key, ModifiersState, NamedKey, SurfaceKey};
 
 #[derive(Debug, Clone, PartialEq)]
 /// A wheel or trackpad delta, in whole notches or in pixels already traveled.
@@ -81,8 +81,6 @@ pub enum Event {
         /// The new height, in logical pixels.
         height: u32,
     },
-    /// The user asked to close the window, as with its close button; the window stays open until the handler lets it close.
-    WindowCloseRequested,
     /// The window gained or lost keyboard focus.
     FocusChanged {
         /// Whether the window now has focus.
@@ -334,6 +332,21 @@ pub enum Event {
 }
 
 impl Event {
+    /// Whether it is something a person does in the window, which may be their answer to what it asked them: a key, a press, a scroll, what they type or paste. The pointer moving over it is not, nor is Alt+F4, which asks the window to close and which some systems tell it about as well.
+    pub fn is_act(&self) -> bool {
+        match self {
+            Self::KeyPressed(press) => {
+                !(press.modifiers.is_alt && press.key == Key::Named(NamedKey::F4))
+            }
+            Self::Ime(_)
+            | Self::Paste { .. }
+            | Self::Delete { .. }
+            | Self::PointerPressed { .. }
+            | Self::Scrolled { .. } => true,
+            _ => false,
+        }
+    }
+
     /// Where on the surface it happened, in logical pixels from the top left corner, for one that has a place: what the pointer does, the wheel it turns, and a drag hovering or dropped. Whatever is drawn on top of a point is offered the event first. `None` for one that belongs to the surface, to the keyboard or to a box it names.
     pub fn point(&self) -> Option<(f64, f64)> {
         match self {
@@ -345,7 +358,6 @@ impl Event {
             | Self::DragOver { x, y, .. }
             | Self::Dropped { x, y, .. } => Some((*x, *y)),
             Self::WindowResized { .. }
-            | Self::WindowCloseRequested
             | Self::FocusChanged { .. }
             | Self::CursorEntered
             | Self::CursorLeft
