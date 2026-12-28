@@ -42,8 +42,10 @@ element group
             end
             element group
               element group
-                matrix 1,0,0,1,509,321
-                  text 0,0 41.38x14.28 "40 / 40" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                element group
+                  matrix 1,0,0,1,509,321
+                    text 0,0 41.38x14.28 "40 / 40" size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
+                  end
                 end
               end
             end

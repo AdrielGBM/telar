@@ -35,6 +35,7 @@ pub(crate) mod trigger;
 pub(crate) mod type_ahead;
 pub(crate) mod work_status;
 
+use std::rc::Rc;
 use telar::{
     AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, BoxText, Color, Container, Handler,
     IconName, KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
@@ -574,11 +575,18 @@ pub enum IconContent {
     Icon(IconName),
     /// One of the catalog's marks, drawn as the theme maps it.
     Mark(Mark),
+    /// One of the catalog's marks, whichever this reads, redrawn in place as it changes.
+    Changing(Rc<dyn Fn() -> Mark>),
     /// What the caller builds, centered in the square an icon stands in with no padding of its own, so its size says how far it stands from the control's edge: a disc of a color a swatch offers, a preview of a style.
     Drawn(telar::Children),
 }
 
 impl IconContent {
+    /// The mark `shape` reads, redrawn in place as it changes: play while something is paused and pause while it plays.
+    pub fn changing(shape: impl Fn() -> Mark + 'static) -> Self {
+        Self::Changing(Rc::new(shape))
+    }
+
     /// `content`, built where the picture stands, centered there.
     pub fn drawn(content: telar::Children) -> Self {
         Self::Drawn(content)
@@ -648,6 +656,11 @@ pub(crate) fn icon_content(props: IconContentProps) -> Result<Box<dyn LayoutItem
         IconContent::Mark(shape) => {
             marks::mark_at(move || size.side(), move || Some(shape), |text| text.color)
         }
+        IconContent::Changing(shape) => marks::mark_at(
+            move || size.side(),
+            move || Some(shape()),
+            |text| text.color,
+        ),
         IconContent::Drawn(content) => centered(content),
     }
 }

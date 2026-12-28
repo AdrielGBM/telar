@@ -2,17 +2,17 @@
 use crate::LabelPlacement;
 use std::rc::Rc;
 
-use crate::ButtonProps;
+use crate::controls::text_input::character_count::{CharacterCountProps, character_count};
 use crate::forms::field::context::MissingValue;
 use crate::forms::form::context::FormContext;
-use crate::layout::control_part::control_part::ControlPartContext;
-use crate::shared;
+use crate::layout::control_part::part_button::{PartButtonProps, part_button};
 use crate::shared::field_member::FieldMember;
+use crate::shared::{self, IconContent, Mark};
 use crate::strings;
 use telar::{
     Autofill, Binding, BoxText, ConsumedKeys, ControlSize, EnterKey, FocusId, Key, Lines,
     ModifiersState, PasteAnswer, PasteRequest, SizeDimension, TabKey, TextKind, TextWrap, Tone,
-    Variant, use_membership,
+    use_membership,
 };
 
 /// What a [`text_input`] lets the platform offer to fill it with, from what it keeps of the person: a password manager, a browser's or a phone's saved details.
@@ -191,90 +191,6 @@ impl Placed {
     }
 }
 
-/// What the trailing slot holds: the clear button while there is text to clear, the button that shows a secret input's text while `shown` is passed, then the caller's own.
-fn trailing_with_own(
-    trailing: Children,
-    clear: Option<Handler>,
-    shown: Option<RwSignal<bool>>,
-    value: Binding<String>,
-    line: RwSignal<Option<FocusId>>,
-) -> Children {
-    Children::new(move || {
-        let mut built = match &clear {
-            Some(clear) => vec![cleared_by(value.clone(), clear.clone(), line)?],
-            None => Vec::new(),
-        };
-        if let Some(shown) = shown {
-            built.push(revealed_by(shown)?);
-        }
-        built.extend(trailing.build()?);
-        Ok(built)
-    })
-}
-
-/// The button that shows a secret input's text and hides it again: a small ghost `button` named for what it will do, "Show password" or "Hide password", drawn as an open eye or one struck through. Its picture is redrawn in place, so the button keeps the keyboard as it changes.
-fn revealed_by(shown: RwSignal<bool>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let eye = Children::one(move || {
-        shared::mark(
-            shared::MarkProps::props()
-                .name(Reactive::of(move || match shown.get() {
-                    true => shared::Mark::EyeStruck,
-                    false => shared::Mark::Eye,
-                }))
-                .size(ControlSize::Small)
-                .build(),
-        )
-    });
-    crate::button(
-        ButtonProps::props()
-            .label(Reactive::of(move || match shown.get() {
-                true => strings::text(strings::HIDE_PASSWORD),
-                false => strings::text(strings::SHOW_PASSWORD),
-            }))
-            .icon(shared::IconContent::drawn(eye))
-            .size(ControlSize::Small)
-            .variant(Variant::Ghost)
-            .tone(Tone::Ink)
-            .on_press(move |_| shown.update(|shown| *shown = !*shown))
-            .build(),
-    )
-}
-
-/// The clear button, shown while `value` holds text: a small ghost `button` with the Close mark, named "Clear", which runs `clear` and hands the keyboard back to the line typed into, as Escape in the input does. A part of the input ([`ControlPartContext`]) rather than a Tab stop, since Escape does from the keyboard what it does.
-fn cleared_by(
-    value: Binding<String>,
-    clear: Handler,
-    line: RwSignal<Option<FocusId>>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    shared::shown_while(
-        move || value.with(|text| !text.is_empty()),
-        LayoutStyle::row(),
-        move || {
-            let clear = clear.clone();
-            let mut built = Children::one(move || {
-                let clear = clear.clone();
-                crate::button(
-                    ButtonProps::props()
-                        .label(Reactive::of(|| strings::text(strings::CLEAR)))
-                        .icon(shared::Mark::Close)
-                        .size(ControlSize::Small)
-                        .variant(Variant::Ghost)
-                        .tone(Tone::Ink)
-                        .on_press(move |_| {
-                            clear.run();
-                            if let Some(id) = line.peek() {
-                                telar::focus::pass_to(id);
-                            }
-                        })
-                        .build(),
-                )
-            })
-            .build_with_membership(ControlPartContext)?;
-            Ok(built.remove(0))
-        },
-    )
-}
-
 /// `on_key` with Escape emptying `value` through `clear` while it holds text, once `on_key` has heard it and left it.
 fn escape_clears(
     on_key: Option<Handler<fn(Key, ModifiersState) -> bool>>,
@@ -292,46 +208,6 @@ fn escape_clears(
         }
         false
     })
-}
-
-/// How many characters `value` holds, against `max` where there is one, drawn in [`shared::error_ink`] once it is past `max`.
-fn counted(
-    size: ControlSize,
-    value: Binding<String>,
-    max: Option<usize>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let count: Rc<dyn Fn() -> usize> = Rc::new(move || value.with(|text| text.chars().count()));
-    let over = {
-        let count = Rc::clone(&count);
-        move || max.is_some_and(|max| count() > max)
-    };
-    let shown = {
-        let count = Rc::clone(&count);
-        move || match max {
-            None => count().to_string(),
-            Some(max) => format!("{} / {max}", count()),
-        }
-    };
-    let said = move || {
-        let n = count().to_string();
-        match max {
-            None => strings::text_with(strings::CHARACTERS, &[("count", &n)]),
-            Some(max) => strings::text_with(
-                strings::CHARACTERS_OF,
-                &[("count", &n), ("max", &max.to_string())],
-            ),
-        }
-    };
-    let text = Text::declaring(shown, LayoutStyle::new().shrink(0.0), move |t| {
-        let text = shared::quiet(size, t, shared::CAPTION_RATIO);
-        if over() {
-            text.with_color(shared::error_ink())
-        } else {
-            text
-        }
-    })?
-    .a11y_label(said);
-    Ok(box_item(text))
 }
 
 /// An input box's paint before the caller's amendment.
@@ -417,17 +293,21 @@ let leads = props.leading.is_handed();
 let reveals = props.secret && !props.reveal_button_hidden;
 let trails = props.trailing.is_handed() || clear.is_some() || reveals;
 let slotted = leads || trails;
+let clearable = clear.is_some();
+let clears = {
+    let value = value.clone();
+    move || {
+        if let Some(clear) = clear {
+            clear.run();
+        }
+        if let Some(id) = line.peek() {
+            telar::focus::pass_to(id);
+        }
+    }
+};
 let leading = FieldMember::slot(&props.leading);
-let trailing = FieldMember::slot(&match trails {
-    true => trailing_with_own(
-        props.trailing.clone(),
-        clear.clone(),
-        reveals.then_some(shown),
-        value.clone(),
-        line,
-    ),
-    false => Children::default(),
-});
+let trailing = FieldMember::slot(&props.trailing);
+let own_trailing = trailing.is_handed();
 let header = FieldMember::slot(&props.header);
 let footer = FieldMember::slot(&props.footer);
 let keys = match &clear {
@@ -447,7 +327,15 @@ let placed = Placed::of(member.in_field(), has_caption, props.counter);
 member.prefers_width(move || TextInputTokens::current().width(size));
 let count = {
     let value = value.clone();
-    Children::one(move || counted(size, value.clone(), props.max_length))
+    Children::one(move || {
+        character_count(
+            CharacterCountProps::props()
+                .size(size)
+                .value(value.clone())
+                .max(props.max_length)
+                .build(),
+        )
+    })
 };
 {
     let (held, empty) = (value.clone(), value.clone());
@@ -519,9 +407,16 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
     view frame
 
 [view "frame"]
-input_frame size:size leading:(leading.clone()) trailing:(trailing.clone()) header:(header.clone()) footer:(footer.clone())
+input_frame size:size leading:(leading.clone()) header:(header.clone()) footer:(footer.clone())
         focus:line lines:frame_lines reads:(kind.direction())
         disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
+    if value.with(|text| !text.is_empty())
+        part_button slot:"trailing" handed:clearable label:(strings::text(strings::CLEAR)) icon:Mark::Close on_press:(clears.clone())
+    // A Tab stop of its own, since nothing typed into the field does what it does.
+    button slot:"trailing" handed:reveals label:(strings::text(if $shown { strings::HIDE_PASSWORD } else { strings::SHOW_PASSWORD }))
+            icon:(IconContent::changing(move || if shown.get() { Mark::EyeStruck } else { Mark::Eye }))
+            size:small variant:ghost tone:ink on_press:(move |_| shown.update(|shown| *shown = !*shown))
+    children trailing slot:"trailing" handed:own_trailing
     if multiline
         scroll min_height:(rows as f32 * $lines_text.line) max_height:(max_rows as f32 * $lines_text.line)
             input value:value lines:lines placeholder:(hint()) a11y_label:(name())

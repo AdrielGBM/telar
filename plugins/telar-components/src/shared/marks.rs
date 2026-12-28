@@ -210,6 +210,7 @@ pub struct MarkTokens {
 enum DrawnAs {
     Icon(IconName),
     Mark(Mark),
+    Changing(Rc<dyn Fn() -> Mark>),
     Content(Content),
 }
 
@@ -228,6 +229,7 @@ impl From<IconContent> for DrawnAs {
         match content {
             IconContent::Icon(icon) => Self::Icon(icon),
             IconContent::Mark(mark) => Self::Mark(mark),
+            IconContent::Changing(shape) => Self::Changing(shape),
             IconContent::Drawn(content) => Self::Content(Content(Rc::new(content.keep()))),
         }
     }
@@ -242,7 +244,7 @@ impl MarkTokens {
     fn content(&self, mark: Mark) -> Option<Content> {
         match self.drawn_as.get(&mark)? {
             DrawnAs::Content(content) => Some(content.clone()),
-            DrawnAs::Icon(_) | DrawnAs::Mark(_) => None,
+            DrawnAs::Icon(_) | DrawnAs::Mark(_) | DrawnAs::Changing(_) => None,
         }
     }
 }
@@ -293,13 +295,17 @@ enum Standing {
 /// What `shape` is drawn as: what the theme maps it to, or the catalog's own where the theme maps it to nothing or nothing has answered for its icon yet.
 fn standing_for(shape: Mark) -> Option<Standing> {
     let own = || telar_icons::artwork(&shape.icon());
+    let of = |other: Mark| {
+        (
+            telar_icons::artwork(&other.icon()),
+            other.follows_the_line(),
+        )
+    };
     let (artwork, follows) = match MarkTokens::current().drawn_as.get(&shape) {
         Some(DrawnAs::Content(_)) => return Some(Standing::Content),
         Some(DrawnAs::Icon(icon)) => (telar_icons::artwork(icon).or_else(own), false),
-        Some(DrawnAs::Mark(other)) => (
-            telar_icons::artwork(&other.icon()),
-            other.follows_the_line(),
-        ),
+        Some(DrawnAs::Mark(other)) => of(*other),
+        Some(DrawnAs::Changing(other)) => of(other()),
         None => (own(), false),
     };
     Some(Standing::Artwork(

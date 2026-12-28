@@ -128,8 +128,10 @@ element group
               end
               element group
                 element group
-                  matrix 1,0,0,1,519,361
-                    text 0,0 41x14.28 "80 / 80" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+                  element group
+                    matrix 1,0,0,1,519,361
+                      text 0,0 41x14.28 "80 / 80" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 lang=en
+                    end
                   end
                 end
               end
