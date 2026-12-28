@@ -5,7 +5,7 @@ use telar::testing::{Scoped, key_with, mount, press, release, route, texts};
 use telar::{
     AccessNode, App, ColorScheme, CommandScope, ComponentList, ConsumedKeys, Container, Event,
     Input, Key, KeyPress, KeyboardConvention, LayoutStyle, Lines, ModifiersState, NamedKey, Role,
-    SizeDimension, StyledContainer, Text, box_item, commands, reset_layout_runtime,
+    SizeDimension, StyledContainer, Text, box_item, commands, focus, reset_layout_runtime,
 };
 use telar_components::{ReorderableProps, reorderable};
 
@@ -505,17 +505,22 @@ fn shortcuts_wait_while_the_shortcuts_overlay_is_open() {
     assert_eq!(workshop.selected(), "button--primary");
 }
 
+/// What a key types is the field's, and any other shortcut runs with the caret in one.
 #[test]
-fn no_shortcut_fires_while_a_field_in_the_chrome_has_the_caret() {
+fn a_shortcut_nothing_types_runs_while_a_field_in_the_chrome_has_the_caret() {
     let mut workshop = Workshop::open(entries());
     workshop.state().focus_search();
     settle(&workshop.tree);
     assert!(focus::text_entry_focused());
-    workshop.alt('s');
-    workshop.alt('g');
-    workshop.alt_arrow(NamedKey::ArrowDown);
-    workshop.alt('3');
     workshop.type_text("/?");
+    assert!(workshop.dialogs().is_empty());
+    assert!(
+        workshop.state().search().get().contains("/?"),
+        "the field takes what it is typed"
+    );
+    workshop.state().search().set(String::new());
+    workshop.alt_arrow(NamedKey::ArrowDown);
+    assert_eq!(workshop.selected(), "button--secondary");
     workshop.press(
         Key::Char('k'),
         ModifiersState {
@@ -523,19 +528,11 @@ fn no_shortcut_fires_while_a_field_in_the_chrome_has_the_caret() {
             ..ModifiersState::default()
         },
     );
-    assert!(workshop.state().sidebar_open().get());
-    assert_eq!(workshop.settings(), CanvasSettings::default());
-    assert_eq!(workshop.selected(), "button--primary");
-    assert_eq!(workshop.state().view().get(), ViewMode::Canvas);
-    assert!(workshop.dialogs().is_empty());
-    assert!(
-        workshop.state().search().get().contains("/?"),
-        "the field takes what it is typed"
-    );
+    assert_eq!(workshop.dialogs(), ["Command menu"]);
 }
 
 #[test]
-fn no_shortcut_fires_while_a_field_inside_the_canvas_has_the_caret() {
+fn a_field_inside_the_canvas_keeps_what_it_types() {
     let mut workshop = Workshop::open(vec![
         PreviewEntry::new("form--field", "form", "Field", field).layout(Layout::Fullscreen),
         PreviewEntry::new("form--other", "form", "Other", blank),
@@ -546,12 +543,13 @@ fn no_shortcut_fires_while_a_field_inside_the_canvas_has_the_caret() {
         focus::text_entry_focused(),
         "the field inside the canvas has the caret"
     );
-    workshop.alt('g');
-    workshop.alt_arrow(NamedKey::ArrowDown);
-    workshop.type_text("?");
-    assert!(!workshop.settings().grid);
-    assert_eq!(workshop.selected(), "form--field");
+    workshop.type_text("?/");
     assert!(workshop.dialogs().is_empty());
+    assert!(workshop.draws("?/"), "{:?}", texts(&workshop.tree));
+    workshop.alt('g');
+    assert!(!workshop.settings().grid, "a character with Alt is typed");
+    workshop.alt_arrow(NamedKey::ArrowDown);
+    assert_eq!(workshop.selected(), "form--other");
 }
 
 /// Three folders in a column, each stepped with Alt and the vertical arrows.
@@ -820,7 +818,7 @@ fn every_chord_the_keymap_answers_is_kept_from_the_host() {
 }
 
 #[test]
-fn the_host_keeps_no_chord_while_the_keymap_stands_aside() {
+fn the_host_keeps_no_chord_that_would_run_nothing() {
     let mut workshop = Workshop::open(entries());
     workshop.type_text("?");
     assert_eq!(
@@ -839,9 +837,14 @@ fn the_host_keeps_no_chord_while_the_keymap_stands_aside() {
     assert!(!workshop.runtime.consumed_keys().commands.is_empty());
     workshop.state().focus_search();
     settle(&workshop.tree);
-    assert_eq!(
-        workshop.runtime.consumed_keys().commands,
-        ConsumedKeys::EMPTY,
+    let kept = workshop.runtime.consumed_keys().commands;
+
+    assert!(
+        kept.contains(ConsumedKeys::character('k').chord(telar::ChordModifiers::CTRL)),
         "a field in the chrome has the caret"
+    );
+    assert!(
+        !kept.contains(ConsumedKeys::character('?')),
+        "which types it"
     );
 }

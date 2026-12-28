@@ -9,14 +9,14 @@
 use telar::{
     Accessible, Axis, Children, Clip, ClippedItem, Color, CommandScope, Container, ControlSize,
     LayoutError, LayoutItem, LayoutStyle, Movable, Reactive, RectStyle, Region, Role, ShapeStyle,
-    SizeDimension, StyledContainer, box_item, commands_from, style_follows, use_theme_tokens,
+    SizeDimension, StyledContainer, box_item, commands, style_follows, use_theme_tokens,
 };
 use telar_components::{
     PaneLimit, PaneSize, SidebarProps, SizedPane, SplitPaneProps, metrics, split_pane, window_edges,
 };
 use telar_devtools::{use_workbench_tokens, workbench_card, workbench_fill};
 
-use crate::keymap::Keymap;
+use crate::keymap::{Action, Keymap};
 use crate::state::{PANEL_MAX_FRACTION, PANEL_MIN_SIZE, PanelPosition, ViewMode, WorkshopState};
 use crate::strings::{self, PANELS, PREVIEWS, RESIZE_PANELS, RESIZE_SIDEBAR, WORKSPACE};
 use crate::top_bar::Frame;
@@ -54,11 +54,9 @@ pub(crate) fn shell_in(
     )?
     .commands({
         let running = keymap.clone();
-        commands_from(
-            CommandScope::Surface,
-            move || keymap.live(),
-            move |action| running.run(action),
-        )
+        commands(CommandScope::Surface, move |action: Action| {
+            running.run(action)
+        })
     });
     Ok(box_item(root))
 }

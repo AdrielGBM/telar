@@ -1,6 +1,6 @@
 //! The workshop's keyboard: the shortcuts it answers anywhere, the command menu that finds every preview and runs every command, and the `?` overlay listing the shortcuts.
 //!
-//! Its chords hold Alt, so they never meet the devtools' Ctrl+Shift ones. A key reaches the focused control first, in the canvas or in the chrome around it, and a shortcut runs only on a key that control does not keep, so a control that takes an Alt chord keeps it: Alt+← steps a focused slider in a side panel rather than going to the previous preview. None fires while a text entry has the caret, in the chrome or inside a canvas: the keys are the field's. A host that shares the keyboard, a browser drawing the workshop as a page, keeps those chords from its own commands. While the command menu or the shortcuts overlay is up none of them runs, but for the `?` the overlay binds itself to close it.
+//! Its chords hold Alt, so they never meet the devtools' Ctrl+Shift ones. A key reaches the focused control first, in the canvas or in the chrome around it, and a shortcut runs only on a key that control does not keep, so a control that takes an Alt chord keeps it: Alt+← steps a focused slider in a side panel rather than going to the previous preview. While a text entry has the caret, in the chrome or inside a canvas, the keys it types and those it edits with are the field's, `/` and `?` among them, and the rest run as anywhere. A host that shares the keyboard, a browser drawing the workshop as a page, keeps those chords from its own commands. While the command menu or the shortcuts overlay is up none of them runs, but for the `?` the overlay binds itself to close it.
 
 telar::rsx_modules!();
 
@@ -11,8 +11,7 @@ use std::rc::Rc;
 
 use telar::preview::PreviewEntry;
 use telar::{
-    CommandSet, Commands, DeclaredCommand, Direction, LayoutError, LayoutItem, RwSignal, focus,
-    signal,
+    CommandSet, Commands, DeclaredCommand, Direction, LayoutError, LayoutItem, RwSignal, signal,
 };
 
 use self::help::{HelpProps, help};
@@ -215,14 +214,6 @@ impl Keymap {
     pub(crate) fn overlays(&self) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
         let shortcuts = help(HelpProps::props().open(self.shortcuts).build())?;
         Ok(vec![commands::menu(self)?, shortcuts])
-    }
-
-    /// The actions whose keys run them now: none while a text entry has the caret, whose keys are the field's.
-    pub(crate) fn live(&self) -> Vec<Action> {
-        match focus::text_entry_focused() {
-            true => Vec::new(),
-            false => Action::all(),
-        }
     }
 
     pub(crate) fn run(&self, action: Action) {
