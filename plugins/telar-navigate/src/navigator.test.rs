@@ -1,33 +1,13 @@
 use super::*;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, telar::Route)]
 enum Route {
+    #[route("/")]
     Home,
+    #[route("/settings", was = "/preferences")]
     Settings,
+    #[route("/detail", unlisted)]
     Detail,
-}
-
-impl crate::Route for Route {
-    fn to_location(&self) -> Location {
-        match self {
-            Route::Home => Location::root(),
-            Route::Settings => Location::root().segment("settings"),
-            Route::Detail => Location::root().segment("detail"),
-        }
-    }
-
-    fn from_location(location: &Location) -> Option<Self> {
-        match location.segments() {
-            [] => Some(Route::Home),
-            [s] if s == "settings" => Some(Route::Settings),
-            [s] if s == "detail" => Some(Route::Detail),
-            _ => None,
-        }
-    }
-
-    fn pages() -> Vec<Self> {
-        vec![Route::Home, Route::Settings]
-    }
 }
 
 #[test]
@@ -306,28 +286,22 @@ fn an_unknown_entry_is_dropped_and_the_current_entry_rewritten_rather_than_stepp
     assert_eq!(steps(), [(telar::HistoryStep::Replace, 2)]);
 }
 
-/// A route type with a page for the addresses it does not know.
-#[derive(Clone, PartialEq, Debug)]
-enum Site {
-    Home,
-    Missing(Location),
+#[test]
+fn an_older_address_opens_its_page_and_is_corrected_in_place() {
+    telar::backend::receive_location_history(vec![at("/"), at("/preferences")]);
+    let nav = Navigator::new(Route::Home).follow_location();
+    assert_eq!(nav.current(), Route::Settings);
+    assert_eq!(steps(), [(telar::HistoryStep::Replace, 2)]);
+    assert_eq!(telar::location_history(), [at("/"), at("/settings")]);
 }
 
-impl crate::Route for Site {
-    fn to_location(&self) -> Location {
-        match self {
-            Site::Home => Location::root(),
-            Site::Missing(location) => location.clone(),
-        }
-    }
-
-    fn from_location(location: &Location) -> Option<Self> {
-        location.segments().is_empty().then_some(Site::Home)
-    }
-
-    fn not_found(location: Location) -> Option<Self> {
-        Some(Site::Missing(location))
-    }
+/// A route type with a page for the addresses it does not know.
+#[derive(Clone, PartialEq, Debug, telar::Route)]
+enum Site {
+    #[route("/")]
+    Home,
+    #[not_found]
+    Missing(Location),
 }
 
 #[test]
@@ -420,6 +394,7 @@ thread_local! {
         telar::detached(|| telar::signal("en"));
 }
 
+/// A route type written by hand, saying no more than it has to.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Page {
     Home,

@@ -1,17 +1,12 @@
 //! What the guide holds: its areas, the sections under each, and the concepts each section shows.
 
 use telar::highlight::RsxSource;
-use telar::{LayoutError, LayoutItem, Location, Route, t};
+use telar::{LayoutError, LayoutItem, Route, t};
 use telar_navigate::Navigator;
 
 /// The sections read, the one shown last, handed to everything the guide shows: its address follows it.
 #[derive(Clone, Copy, telar::Context)]
 pub struct Guide(pub Navigator<Section>);
-
-/// Where a concept's file stands under `src/features`: its area and its section, which are the section's address too.
-fn folders(file: &str) -> impl Iterator<Item = &str> {
-    file.split('/').take(2)
-}
 
 /// One concept: a live example built from its own `.rsx` file, the source of that file, and what it shows.
 pub struct Concept {
@@ -159,57 +154,106 @@ impl Area {
     }
 }
 
-/// One section of the guide: a subject of telar's API, shown as a page of concepts.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+/// One section of the guide: a subject of telar's API, shown as a page of concepts, at the address of the folder that holds them.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Route)]
 pub enum Section {
+    #[route("/layout/flex", was = "/", title = t!("section.flex"))]
     Flex,
+    #[route("/layout/sizing", title = t!("section.sizing"))]
     Sizing,
+    #[route("/layout/responsive", title = t!("section.responsive"))]
     Responsive,
+    #[route("/layout/positioning", title = t!("section.positioning"))]
     Positioning,
+    #[route("/layout/scrolling", title = t!("section.scrolling"))]
     Scrolling,
+    #[route("/layout/layers", title = t!("section.layers"))]
     Layers,
+    #[route("/text/typography", title = t!("section.typography"))]
     Typography,
+    #[route("/text/fonts", title = t!("section.fonts"))]
     Fonts,
+    #[route("/text/fitted_text", title = t!("section.fitted_text"))]
     FittedText,
+    #[route("/text/case_and_underline", title = t!("section.case_and_underline"))]
     CaseAndUnderline,
+    #[route("/text/ruby", title = t!("section.ruby"))]
     Ruby,
+    #[route("/paint/color", title = t!("section.color"))]
     Color,
+    #[route("/paint/boxes", title = t!("section.boxes"))]
     Boxes,
+    #[route("/paint/gradients", title = t!("section.gradients"))]
     Gradients,
+    #[route("/paint/shadows", title = t!("section.shadows"))]
     Shadows,
+    #[route("/paint/opacity", title = t!("section.opacity"))]
     Opacity,
+    #[route("/paint/images", title = t!("section.images"))]
     Images,
+    #[route("/paint/svg", title = t!("section.svg"))]
     Svg,
+    #[route("/paint/paths", title = t!("section.paths"))]
     Paths,
+    #[route("/paint/transforms", title = t!("section.transforms"))]
     Transforms,
+    #[route("/paint/blend", title = t!("section.blend"))]
     Blend,
+    #[route("/paint/backdrop", title = t!("section.backdrop"))]
     Backdrop,
+    #[route("/motion/transitions", title = t!("section.transitions"))]
     Transitions,
+    #[route("/motion/springs", title = t!("section.springs"))]
     Springs,
+    #[route("/motion/frame_clock", title = t!("section.frame_clock"))]
     FrameClock,
+    #[route("/motion/scroll_timelines", title = t!("section.scroll_timelines"))]
     ScrollTimelines,
+    #[route("/motion/reduced_motion", title = t!("section.reduced_motion"))]
     ReducedMotion,
+    #[route("/reactivity/signals", title = t!("section.signals"))]
     Signals,
+    #[route("/reactivity/conditions", title = t!("section.conditions"))]
     Conditions,
+    #[route("/reactivity/lists", title = t!("section.lists"))]
     Lists,
+    #[route("/reactivity/virtual_lists", title = t!("section.virtual_lists"))]
     VirtualLists,
+    #[route("/reactivity/built_again", title = t!("section.built_again"))]
     BuiltAgain,
+    #[route("/reactivity/timing", title = t!("section.timing"))]
     Timing,
+    #[route("/input/press_and_hover", title = t!("section.press_and_hover"))]
     PressAndHover,
+    #[route("/input/drag", title = t!("section.drag"))]
     Drag,
+    #[route("/input/pointer_events", title = t!("section.pointer_events"))]
     PointerEvents,
+    #[route("/input/keyboard", title = t!("section.keyboard"))]
     Keyboard,
+    #[route("/input/text_entry", title = t!("section.text_entry"))]
     TextEntry,
+    #[route("/platform/system_preferences", title = t!("section.system_preferences"))]
     SystemPreferences,
+    #[route("/platform/surface_title", title = t!("section.surface_title"))]
     SurfaceTitle,
+    #[route("/platform/background_work", title = t!("section.background_work"))]
     BackgroundWork,
+    #[route("/platform/files", title = t!("section.files"))]
     Files,
+    #[route("/location/links", title = t!("section.links"))]
     Links,
+    #[route("/location/address", title = t!("section.address"))]
     Address,
+    #[route("/location/current_place", title = t!("section.current_place"))]
     CurrentPlace,
+    #[route("/location/translations", title = t!("section.translations"))]
     Translations,
+    #[route("/location/locale_address", title = t!("section.locale_address"))]
     LocaleAddress,
+    #[route("/accessibility/names", title = t!("section.names"))]
     Names,
+    #[route("/accessibility/roles", title = t!("section.roles"))]
     Roles,
 }
 
@@ -229,57 +273,7 @@ impl Section {
     }
 
     pub fn title(self) -> String {
-        match self {
-            Section::Flex => t!("section.flex"),
-            Section::Sizing => t!("section.sizing"),
-            Section::Responsive => t!("section.responsive"),
-            Section::Positioning => t!("section.positioning"),
-            Section::Scrolling => t!("section.scrolling"),
-            Section::Layers => t!("section.layers"),
-            Section::Typography => t!("section.typography"),
-            Section::Fonts => t!("section.fonts"),
-            Section::FittedText => t!("section.fitted_text"),
-            Section::CaseAndUnderline => t!("section.case_and_underline"),
-            Section::Ruby => t!("section.ruby"),
-            Section::Color => t!("section.color"),
-            Section::Boxes => t!("section.boxes"),
-            Section::Gradients => t!("section.gradients"),
-            Section::Shadows => t!("section.shadows"),
-            Section::Opacity => t!("section.opacity"),
-            Section::Images => t!("section.images"),
-            Section::Svg => t!("section.svg"),
-            Section::Paths => t!("section.paths"),
-            Section::Transforms => t!("section.transforms"),
-            Section::Blend => t!("section.blend"),
-            Section::Backdrop => t!("section.backdrop"),
-            Section::Transitions => t!("section.transitions"),
-            Section::Springs => t!("section.springs"),
-            Section::FrameClock => t!("section.frame_clock"),
-            Section::ScrollTimelines => t!("section.scroll_timelines"),
-            Section::ReducedMotion => t!("section.reduced_motion"),
-            Section::Signals => t!("section.signals"),
-            Section::Conditions => t!("section.conditions"),
-            Section::Lists => t!("section.lists"),
-            Section::VirtualLists => t!("section.virtual_lists"),
-            Section::BuiltAgain => t!("section.built_again"),
-            Section::Timing => t!("section.timing"),
-            Section::PressAndHover => t!("section.press_and_hover"),
-            Section::Drag => t!("section.drag"),
-            Section::PointerEvents => t!("section.pointer_events"),
-            Section::Keyboard => t!("section.keyboard"),
-            Section::TextEntry => t!("section.text_entry"),
-            Section::SystemPreferences => t!("section.system_preferences"),
-            Section::SurfaceTitle => t!("section.surface_title"),
-            Section::BackgroundWork => t!("section.background_work"),
-            Section::Files => t!("section.files"),
-            Section::Links => t!("section.links"),
-            Section::Address => t!("section.address"),
-            Section::CurrentPlace => t!("section.current_place"),
-            Section::Translations => t!("section.translations"),
-            Section::LocaleAddress => t!("section.locale_address"),
-            Section::Names => t!("section.names"),
-            Section::Roles => t!("section.roles"),
-        }
+        Route::title(&self).expect("every section's route says its title")
     }
 
     pub fn page(self) -> &'static Page {
@@ -352,27 +346,6 @@ impl Section {
                 .concepts
                 .iter()
                 .any(|concept| found(concept.title) || found(concept.about))
-    }
-}
-
-impl Route for Section {
-    fn to_location(&self) -> Location {
-        Location::from_segments(folders(self.page().concepts[0].file))
-    }
-
-    fn from_location(location: &Location) -> Option<Self> {
-        if location.segments().is_empty() {
-            return Section::all().next();
-        }
-        Section::all().find(|section| section.to_location().segments() == location.segments())
-    }
-
-    fn title(&self) -> Option<String> {
-        Some(Section::title(*self))
-    }
-
-    fn pages() -> Vec<Self> {
-        Section::all().collect()
     }
 }
 

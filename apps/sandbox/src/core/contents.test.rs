@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use telar::Location;
+
 use super::*;
 
 #[test]
@@ -10,6 +12,17 @@ fn every_section_stands_under_one_area_once() {
     for area in Area::ALL {
         assert!(!area.sections().is_empty(), "{area:?} lists no section");
     }
+}
+
+#[test]
+fn a_section_stands_at_the_address_of_its_folder() {
+    for section in Section::all() {
+        for concept in section.page().concepts {
+            let folders: Vec<&str> = concept.file.split('/').take(2).collect();
+            assert_eq!(section.to_location().segments(), folders, "{section:?}");
+        }
+    }
+    assert_eq!(Section::pages(), Section::all().collect::<Vec<_>>());
 }
 
 #[test]

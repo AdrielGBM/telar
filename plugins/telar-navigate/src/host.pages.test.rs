@@ -3,49 +3,34 @@ use std::rc::Rc;
 
 use telar::testing::{Scoped, find_text, key_with, mount, press, rect_of, release, route};
 use telar::{
-    ComponentList, DrawCommand, Input, Key, LayoutStyle, Lines, Location, ModifiersState, RwSignal,
-    Text, box_item, effect, relayout_if_dirty, reset_layout_runtime, signal,
+    ComponentList, DrawCommand, Input, Key, LayoutStyle, Lines, ModifiersState, Route, RouteParams,
+    RwSignal, Text, box_item, effect, relayout_if_dirty, reset_layout_runtime, signal,
 };
 
 use super::*;
-use crate::Route;
 
 const POLICIES: [PagePolicy; 2] = [
     PagePolicy::KeepAlive(KeptPages::Last(10)),
     PagePolicy::Transient,
 ];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Shop {
-    Home,
-    Products { page: u32 },
-    Item(u32),
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, RouteParams)]
+struct Listing {
+    page: u32,
 }
 
-impl Route for Shop {
-    fn to_location(&self) -> Location {
-        match self {
-            Shop::Home => Location::root(),
-            Shop::Products { page } => Location::root()
-                .segment("products")
-                .with_param("page", page.to_string()),
-            Shop::Item(id) => Location::root().segment("item").segment(id.to_string()),
-        }
-    }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Route)]
+enum Shop {
+    #[route("/")]
+    Home,
+    #[route("/products")]
+    Products(#[params] Listing),
+    #[route("/item/:id")]
+    Item { id: u32 },
+}
 
-    fn from_location(location: &Location) -> Option<Self> {
-        match location.segments() {
-            [] => Some(Shop::Home),
-            [products] if products == "products" => Some(Shop::Products {
-                page: location
-                    .param("page")
-                    .and_then(|page| page.parse().ok())
-                    .unwrap_or(1),
-            }),
-            [item, id] if item == "item" => id.parse().ok().map(Shop::Item),
-            _ => None,
-        }
-    }
+fn products(page: u32) -> Shop {
+    Shop::Products(Listing { page })
 }
 
 /// A shop whose every page is a named field, open on the home page.
@@ -61,8 +46,8 @@ struct Visit {
 fn name_of(shown: Shop) -> String {
     match shown {
         Shop::Home => "home".into(),
-        Shop::Products { .. } => "products".into(),
-        Shop::Item(id) => format!("item {id}"),
+        Shop::Products(_) => "products".into(),
+        Shop::Item { id } => format!("item {id}"),
     }
 }
 
@@ -174,13 +159,13 @@ impl Visit {
 fn a_changed_parameter_keeps_the_page_and_what_was_typed_in_it() {
     for policy in POLICIES {
         let mut visit = visit(policy);
-        visit.nav.push(Shop::Products { page: 1 });
+        visit.nav.push(products(1));
         assert!(visit.is_fading_in(), "{policy:?}: another page arrives");
         telar::testing::settle_motion();
         visit.type_letter('a');
         let navigations = visit.navigations.get();
 
-        visit.nav.replace(Shop::Products { page: 2 });
+        visit.nav.replace(products(2));
 
         assert!(visit.shows("typed: a"), "{policy:?}");
         assert!(!visit.is_fading_in(), "{policy:?}: nothing arrives");
@@ -192,11 +177,11 @@ fn a_changed_parameter_keeps_the_page_and_what_was_typed_in_it() {
 fn a_parameter_visited_and_stepped_back_from_keeps_the_page() {
     for policy in POLICIES {
         let mut visit = visit(policy);
-        visit.nav.push(Shop::Products { page: 1 });
+        visit.nav.push(products(1));
         visit.frame();
         visit.type_letter('a');
 
-        visit.nav.push(Shop::Products { page: 2 });
+        visit.nav.push(products(2));
         assert!(visit.shows("typed: a"), "{policy:?}: forward");
         visit.nav.pop();
         assert!(visit.shows("typed: a"), "{policy:?}: and back");
@@ -226,12 +211,12 @@ fn the_platforms_back_and_forward_between_two_parameters_keep_the_page() {
 #[test]
 fn the_same_page_at_two_depths_keeps_two_states_in_a_page_stack() {
     let mut visit = visit(PagePolicy::Transient);
-    visit.nav.push(Shop::Products { page: 1 });
+    visit.nav.push(products(1));
     visit.frame();
     visit.type_letter('a');
 
-    visit.nav.push(Shop::Item(7));
-    visit.nav.push(Shop::Products { page: 1 });
+    visit.nav.push(Shop::Item { id: 7 });
+    visit.nav.push(products(1));
     assert!(visit.shows("products"));
     assert!(!visit.shows("typed: a"), "another instance of the page");
 
@@ -244,9 +229,7 @@ fn the_same_page_at_two_depths_keeps_two_states_in_a_page_stack() {
 #[test]
 fn a_changed_parameter_keeps_the_page_of_a_tab() {
     reset_layout_runtime();
-    let stacks = crate::TabStacks::new(signal(0u8), &[0, 1], |_| {
-        Navigator::new(Shop::Products { page: 1 })
-    });
+    let stacks = crate::TabStacks::new(signal(0u8), &[0, 1], |_| Navigator::new(products(1)));
     let shown = stacks.clone();
     let builds = Rc::new(Cell::new(0));
     let counted = builds.clone();
@@ -269,7 +252,7 @@ fn a_changed_parameter_keeps_the_page_of_a_tab() {
         400,
         300,
     );
-    stacks.push(Shop::Products { page: 2 });
+    stacks.push(products(2));
     relayout_if_dirty();
     assert!(find_text(&tree, "products of tab 0"));
     assert_eq!(builds.get(), 1);
@@ -278,13 +261,13 @@ fn a_changed_parameter_keeps_the_page_of_a_tab() {
 #[test]
 fn a_navigation_link_stays_current_as_the_parameters_change() {
     let nav = Navigator::new(Shop::Home);
-    let is_current = telar::memo(move || nav.is_at(&Shop::Products { page: 1 }));
+    let is_current = telar::memo(move || nav.is_at(&products(1)));
     assert!(!is_current.get());
-    nav.push(Shop::Products { page: 1 });
+    nav.push(products(1));
     assert!(is_current.get());
-    nav.replace(Shop::Products { page: 3 });
+    nav.replace(products(3));
     assert!(is_current.get());
-    nav.push(Shop::Item(1));
+    nav.push(Shop::Item { id: 1 });
     assert!(!is_current.get());
 }
 
@@ -292,7 +275,7 @@ fn a_navigation_link_stays_current_as_the_parameters_change() {
 fn pages_visited_and_left_do_not_pile_up() {
     let visit = visit(PagePolicy::default());
     for id in 0..40 {
-        visit.nav.push(Shop::Item(id));
+        visit.nav.push(Shop::Item { id });
         visit.frame();
         visit.nav.pop();
         visit.frame();
@@ -314,17 +297,17 @@ fn read_and_leave(visit: &mut Visit, shown: Shop) {
 fn a_page_come_back_to_is_as_it_was_left_until_ten_others_are_left_after_it() {
     let mut visit = visit(PagePolicy::default());
     for id in 0..10 {
-        read_and_leave(&mut visit, Shop::Item(id));
+        read_and_leave(&mut visit, Shop::Item { id });
     }
-    visit.nav.push(Shop::Item(0));
+    visit.nav.push(Shop::Item { id: 0 });
     assert!(visit.shows("typed: a"), "ten pages left are all kept");
     visit.nav.pop();
     visit.frame();
 
-    read_and_leave(&mut visit, Shop::Item(10));
-    visit.nav.push(Shop::Item(0));
+    read_and_leave(&mut visit, Shop::Item { id: 10 });
+    visit.nav.push(Shop::Item { id: 0 });
     assert!(visit.shows("typed: a"), "it was shown after the others");
-    visit.nav.replace(Shop::Item(1));
+    visit.nav.replace(Shop::Item { id: 1 });
     assert!(visit.shows("item 1"));
     assert!(
         !visit.shows("typed: a"),
@@ -337,7 +320,7 @@ fn a_page_on_the_stack_is_never_released() {
     let mut visit = visit(PagePolicy::KeepAlive(KeptPages::Last(0)));
     visit.type_letter('a');
     for id in 0..20 {
-        visit.nav.push(Shop::Item(id));
+        visit.nav.push(Shop::Item { id });
         visit.frame();
     }
     assert_eq!(visit.standing(), 21);
@@ -352,7 +335,7 @@ fn the_page_shown_longest_ago_goes_first_however_long_the_stack_held_it() {
     visit.type_letter('a');
     read_and_leave_over(&mut visit);
     assert!(visit.shows("item 9"));
-    visit.nav.reset(Shop::Item(1));
+    visit.nav.reset(Shop::Item { id: 1 });
     assert!(
         visit.shows("typed: b"),
         "the item left last is the one kept"
@@ -363,11 +346,11 @@ fn the_page_shown_longest_ago_goes_first_however_long_the_stack_held_it() {
 
 /// Leaves `home` for an item where `b` is typed, and both for another item at once.
 fn read_and_leave_over(visit: &mut Visit) {
-    visit.nav.push(Shop::Item(1));
+    visit.nav.push(Shop::Item { id: 1 });
     visit.frame();
     telar::testing::settle_motion();
     visit.type_letter('b');
-    visit.nav.reset(Shop::Item(9));
+    visit.nav.reset(Shop::Item { id: 9 });
     visit.frame();
 }
 
@@ -375,10 +358,10 @@ fn read_and_leave_over(visit: &mut Visit) {
 fn every_page_is_kept_where_all_are_asked_for() {
     let mut visit = visit(PagePolicy::KeepAlive(KeptPages::All));
     for id in 0..40 {
-        read_and_leave(&mut visit, Shop::Item(id));
+        read_and_leave(&mut visit, Shop::Item { id });
     }
     assert_eq!(visit.standing(), 41);
-    visit.nav.push(Shop::Item(0));
+    visit.nav.push(Shop::Item { id: 0 });
     assert!(visit.shows("typed: a"));
 }
 
@@ -424,7 +407,7 @@ fn the_primary_scroll_is_the_page_come_back_to() {
         };
         frame();
         scroll_page_to(120.0);
-        nav.push(Shop::Item(1));
+        nav.push(Shop::Item { id: 1 });
         frame();
         assert_eq!(page_scroll.get(), Some(0.0), "{policy:?}: just opened");
         nav.pop();
@@ -460,7 +443,7 @@ fn the_primary_scroll_is_the_page_of_the_tab_on_screen() {
         };
         frame();
         scroll_page_to(120.0);
-        stacks.push(Shop::Item(1));
+        stacks.push(Shop::Item { id: 1 });
         frame();
         scroll_page_to(60.0);
         stacks.select(1);

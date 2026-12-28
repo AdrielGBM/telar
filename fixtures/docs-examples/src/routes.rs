@@ -1,20 +1,10 @@
-use telar::{Location, Route, RouteParams};
+use telar::{Route, RouteParams};
 use telar_navigate::PageIdentity;
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Route)]
 pub enum Page {
-    Project(String),
-}
-
-impl Route for Page {
-    fn to_location(&self) -> Location {
-        let Self::Project(slug) = self;
-        Location::root().segment("projects").segment(slug.clone())
-    }
-
-    fn from_location(_location: &Location) -> Option<Self> {
-        None
-    }
+    #[route("/projects/:slug")]
+    Project { slug: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Route)]

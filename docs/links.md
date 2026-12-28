@@ -9,7 +9,7 @@ let slug = String::from("telar");
 -->
 ```rsx
 // A typed route, or a Location.
-box to:Page::Project(slug.clone())
+box to:(Page::Project { slug: slug.clone() })
 // A named place on the page being shown.
 box to:page_anchor("contact")
 // Something outside the app.
@@ -17,7 +17,7 @@ box to:external("https://github.com")
 ```
 
 ```rust
-StyledContainer::new(style, paint, children)?.to(move || Page::Project(slug.clone()))
+StyledContainer::new(style, paint, children)?.to(move || Page::Project { slug: slug.clone() })
 ```
 
 `to:` takes any expression; one that reads `$state` is re-read when that state changes. `external("…")` only
