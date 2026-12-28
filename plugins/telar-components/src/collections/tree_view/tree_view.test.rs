@@ -630,14 +630,7 @@ fn shutting_a_branch_around_the_cursor_by_its_chevron_brings_the_cursor_out() {
     tree.expanded.set(set(&["inputs", "button"]));
     tree.keys(&[NamedKey::ArrowDown, NamedKey::ArrowDown]);
     assert_eq!(pointed(&tree).as_deref(), Some("Primary"));
-    let inputs = tree.row("Inputs").rect;
-    let tokens = TreeViewTokens::current();
-    let chevron = inputs.x
-        + tokens.pad_x(ControlSize::Regular)
-        + crate::shared::icon_size(ControlSize::Regular) / 2.0;
-    let (_, y) = telar::testing::center(inputs);
-    tree.send(press(chevron as f64, y));
-    tree.send(release(chevron as f64, y));
+    press_chevron(&mut tree, "Inputs");
     assert!(tree.open().is_empty());
     assert_eq!(pointed(&tree).as_deref(), Some("Inputs"));
     assert_eq!(
@@ -645,6 +638,38 @@ fn shutting_a_branch_around_the_cursor_by_its_chevron_brings_the_cursor_out() {
         None,
         "the chevron opens and shuts without choosing"
     );
+}
+
+/// Presses the chevron of the top-level branch `name`.
+fn press_chevron(tree: &mut Mounted, name: &str) {
+    let row = tree.row(name).rect;
+    let chevron = row.x
+        + TreeViewTokens::current().pad_x(ControlSize::Regular)
+        + crate::shared::icon_size(ControlSize::Regular) / 2.0;
+    let (_, y) = telar::testing::center(row);
+    tree.send(press(chevron as f64, y));
+    tree.send(release(chevron as f64, y));
+}
+
+#[test]
+fn opening_a_branch_by_its_chevron_brings_the_cursor_to_it() {
+    let mut tree = Mounted::focused(catalog(), |props| props);
+    assert_eq!(pointed(&tree).as_deref(), Some("Inputs"));
+    press_chevron(&mut tree, "Layout");
+    assert_eq!(tree.open(), ["layout"]);
+    assert_eq!(pointed(&tree).as_deref(), Some("Layout"));
+}
+
+#[test]
+fn the_application_may_take_back_a_choice_as_it_hears_of_it() {
+    let chosen = signal(None::<Arc<str>>);
+    let mut tree = Mounted::focused(catalog(), move |props| {
+        props
+            .selection(chosen)
+            .on_change(move |_| chosen.set(Some("about".into())))
+    });
+    tree.key(NamedKey::Enter);
+    assert_eq!(chosen.get().as_deref(), Some("about"));
 }
 
 #[test]

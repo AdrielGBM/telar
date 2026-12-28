@@ -1001,7 +1001,6 @@ impl<K: RowKey> Tree<K> {
             return false;
         }
         if row.node.is_branch() && !self.select_branches {
-            self.put_cursor(&row.node.id);
             self.toggle(rows, index);
             return false;
         }
@@ -1030,22 +1029,14 @@ impl<K: RowKey> Tree<K> {
             .update(|set| set.retain(|id| *id != node.id && !within.contains(id)));
     }
 
-    /// Opens or shuts the branch at `index`; shutting one with the cursor inside moves the cursor onto it, where it would otherwise vanish.
+    /// Opens or shuts the branch at `index`, which takes the cursor.
     fn toggle(&self, rows: &[Rc<Row<K>>], index: usize) {
-        let row = &rows[index];
-        if !self.is_open(&row.node.id) {
-            self.open(&row.node.id);
-            return;
+        let node = &rows[index].node;
+        self.put_cursor(&node.id);
+        match self.is_open(&node.id) {
+            true => self.shut(node),
+            false => self.open(&node.id),
         }
-        let cursor = self.state.cursor();
-        let holds_cursor = rows[index + 1..]
-            .iter()
-            .take_while(|inner| inner.position.level > row.position.level)
-            .any(|inner| cursor.as_ref().is_some_and(|at| at.row == inner.node.id));
-        if holds_cursor {
-            self.put_cursor(&row.node.id);
-        }
-        self.shut(&row.node);
     }
 
     fn toggle_id(&self, id: &K) {
@@ -1877,7 +1868,7 @@ fn guides<K: RowKey>(
         .collect()
 }
 
-/// The open-or-shut chevron, the spinner standing in for it while the branch's children load, both in the faded ink of the text around them, or the empty column a leaf keeps so its label lines up with its siblings'. Pressing the chevron toggles the branch without selecting the row, and a reader hears the row's state rather than the mark.
+/// The open-or-shut chevron, the spinner standing in for it while the branch's children load, both in the faded ink of the text around them, or the empty column a leaf keeps so its label lines up with its siblings'. Pressing the chevron toggles the branch and moves the cursor to its row, without selecting it, and a reader hears the row's state rather than the mark.
 fn caret<K: RowKey>(
     tree: &Rc<Tree<K>>,
     row: &BuiltRow<K>,
