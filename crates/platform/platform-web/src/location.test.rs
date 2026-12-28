@@ -206,6 +206,43 @@ fn a_place_in_the_app_has_the_address_of_the_page_s_own_origin() {
     assert_eq!(served(public), "https://example.com/guide");
 }
 
+#[wasm_bindgen_test]
+async fn a_parameter_changed_beneath_the_page_on_top_is_the_one_come_back_to() {
+    record_moves();
+    let mut source = open_settled().await;
+    let [root, item] = [at("/"), at("/products/7")];
+    let listing = |page: u32| at(&format!("/products?page={page}"));
+    source.replace(&[root.clone(), listing(1)]);
+    source.push(&[root.clone(), listing(1), item.clone()]);
+    source.replace(&[root.clone(), listing(2), item.clone()]);
+
+    window().history().unwrap().back().unwrap();
+    settle().await;
+    assert_eq!(
+        MOVES.with(|moves| moves.take()),
+        [vec![root.clone(), listing(2)]]
+    );
+    assert_eq!(path_now(), "/telar-test/products?page=2");
+
+    window().history().unwrap().forward().unwrap();
+    settle().await;
+    let forward = vec![root.clone(), listing(2), item.clone()];
+    assert_eq!(MOVES.with(|moves| moves.take()), [forward]);
+
+    drop(source);
+    let mut reloaded = open_settled().await;
+    reloaded.replace(&[root.clone(), listing(3), item]);
+    drop(reloaded);
+    let _reloaded = open_settled().await;
+    window().history().unwrap().back().unwrap();
+    settle().await;
+    assert_eq!(
+        MOVES.with(|moves| moves.take()),
+        [vec![root, listing(3)]],
+        "a reload on top of it forgets nothing"
+    );
+}
+
 fn scrolled() -> f64 {
     window().scroll_y().unwrap()
 }

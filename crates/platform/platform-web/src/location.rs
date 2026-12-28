@@ -19,7 +19,7 @@ const WRITE_INTERVAL_MS: f64 = 200.0;
 
 /// The browser's session history, as the app's address.
 ///
-/// Every entry carries the app's whole history in its `history.state`, so a reload or a traversal restores the stack the entry was made from rather than a single page, and the page's scroll position (the surface's primary scroll), so back and forward return to where the reader was. The browser's own scroll restoration is turned off, since it would restore before the app has drawn the page it belongs to.
+/// Every entry carries the app's whole history in its `history.state`, with the browser's own place for each part of it, so a reload or a traversal restores the stack the entry was made from rather than a single page, as the app has changed it since, and the page's scroll position (the surface's primary scroll), so back and forward return to where the reader was. The browser's own scroll restoration is turned off, since it would restore before the app has drawn the page it belongs to.
 ///
 /// `?telar-*` page settings are kept out of the locations the app sees and written back onto every address it pushes, so a setting made by a link survives navigating.
 pub struct WebLocation {
@@ -28,12 +28,29 @@ pub struct WebLocation {
     _listeners: Vec<Listener>,
 }
 
+/// A page of the app's history, and which of the browser's entries, counted from the first the app was opened on, was written for it: `None` for one the browser was never given, as those beneath the page an app opens several deep on.
+#[derive(Clone, Debug, PartialEq)]
+struct Entry {
+    location: Location,
+    index: Option<u32>,
+}
+
+fn locations(entries: &[Entry]) -> Vec<Location> {
+    entries.iter().map(|entry| entry.location.clone()).collect()
+}
+
+fn top(entries: &[Entry]) -> Option<&Location> {
+    entries.last().map(|entry| &entry.location)
+}
+
 struct Shared {
     format: LocationFormat,
     page_settings: Vec<(String, String)>,
-    history: RefCell<Vec<Location>>,
+    history: RefCell<Vec<Entry>>,
     /// The history of the entry the browser is showing, which it goes on showing for a moment after the app has stepped back from it.
-    shown: RefCell<Vec<Location>>,
+    shown: RefCell<Vec<Entry>>,
+    /// The browser's entry the app stands on, or that it was last asked to go to.
+    at: Cell<u32>,
     /// Where the app had the page of that entry scrolled to in the last frame drawn of it, or where it is on its way to; `None` where the window scrolls it.
     scroll: Cell<Option<(f64, f64)>>,
     written: RefCell<Written>,
@@ -63,6 +80,7 @@ impl WebLocation {
             page_settings: page_settings(),
             history: RefCell::new(Vec::new()),
             shown: RefCell::new(Vec::new()),
+            at: Cell::new(0),
             scroll: Cell::new(None),
             written: RefCell::default(),
         });
@@ -124,16 +142,21 @@ impl LocationSource for WebLocation {
             &browser_history().state().unwrap_or(JsValue::NULL),
             &shared.format,
         );
-        let history = match (current, stored) {
-            (Some(current), Some((history, scroll))) if history.last() == Some(&current) => {
-                shared.scroll.set(Some(scroll));
-                restore_scroll(scroll);
-                history
+        let entries = match (current, stored) {
+            (Some(current), Some(stamped)) if top(&stamped.entries) == Some(&current) => {
+                shared.scroll.set(Some(stamped.scroll));
+                restore_scroll(stamped.scroll);
+                shared.at.set(stamped.index);
+                stamped.entries
             }
-            (current, _) => current.into_iter().collect(),
+            (current, _) => {
+                let index = Some(shared.at.get());
+                let opened = current.map(|location| Entry { location, index });
+                opened.into_iter().collect()
+            }
         };
-        *shared.history.borrow_mut() = history.clone();
-        *shared.shown.borrow_mut() = history.clone();
+        let history = locations(&entries);
+        shared.stand_on(entries);
         shared.stamp_current();
         // Stamping the entry the page loaded on opens no window, so the first replace after it lands at once.
         shared.written.borrow_mut().at = 0.0;
@@ -152,20 +175,27 @@ impl LocationSource for WebLocation {
         } else {
             (0.0, 0.0)
         };
-        let state = write_state(history, scroll, &shared.format);
         let href = shared.href(top);
-        let committed = shared.write_history(
+        let at = shared.at.get();
+        let (above, in_place) = (shared.placed(history, at + 1), shared.placed(history, at));
+        let entries = if shared.write_history(
             "pushState refused the entry; replacing the current one",
-            |history| history.push_state_with_url(&state, "", Some(&href)),
-        ) || shared
-            .write_history("replaceState refused the entry too", |history| {
-                history.replace_state_with_url(&state, "", Some(&href))
-            });
-        if !committed {
+            |history| {
+                let state = write_state(&above, scroll, &shared.format);
+                history.push_state_with_url(&state, "", Some(&href))
+            },
+        ) {
+            shared.at.set(at + 1);
+            above
+        } else if shared.write_history("replaceState refused the entry too", |history| {
+            let state = write_state(&in_place, scroll, &shared.format);
+            history.replace_state_with_url(&state, "", Some(&href))
+        }) {
+            in_place
+        } else {
             return;
-        }
-        *shared.history.borrow_mut() = history.to_vec();
-        *shared.shown.borrow_mut() = history.to_vec();
+        };
+        shared.stand_on(entries);
         shared.scroll.set(page_scroll().and(Some(scroll)));
         if top.fragment().is_none() && !keeps_scroll {
             scroll_page_to(0.0, 0.0);
@@ -176,28 +206,94 @@ impl LocationSource for WebLocation {
         if history.is_empty() {
             return;
         }
-        *self.shared.history.borrow_mut() = history.to_vec();
-        *self.shared.shown.borrow_mut() = history.to_vec();
+        let entries = self.shared.placed(history, self.shared.at.get());
+        self.shared.stand_on(entries);
         self.shared.replace_soon(&self.write_waiting);
     }
 
-    // The entries the app stepped back over are kept, so the browser's forward button can return to them.
-    fn back(&mut self, count: usize, history: &[Location]) {
-        self.shared.stamp_current();
-        *self.shared.history.borrow_mut() = history.to_vec();
-        let _ = browser_history().go_with_delta(-(count.min(i32::MAX as usize) as i32));
+    // The entries the app stepped back over are kept, so the browser's forward button can return to them. How far it is there is the browser's to count: it has entries the app replaced, and may have none for a page the app opened deep on.
+    fn back(&mut self, _count: usize, history: &[Location]) {
+        let shared = &self.shared;
+        shared.stamp_current();
+        let entries: Vec<Entry> = shared
+            .history
+            .borrow()
+            .iter()
+            .take(history.len())
+            .cloned()
+            .collect();
+        match entries.last().and_then(|entry| entry.index) {
+            Some(index) => {
+                *shared.history.borrow_mut() = entries;
+                shared.go_to(index);
+            }
+            None => self.replace(history),
+        }
     }
 
     // A frame drawn after the app moved and before the browser heard shows a page the entry does not.
     fn frame_drawn(&mut self) {
         let shared = &self.shared;
-        if *shared.shown.borrow() == platform_core::location_history() {
+        if locations(&shared.shown.borrow()) == platform_core::location_history() {
             shared.scroll.set(page_scroll());
         }
     }
 }
 
 impl Shared {
+    /// The app and the browser agree on `entries`.
+    fn stand_on(&self, entries: Vec<Entry>) {
+        *self.shown.borrow_mut() = entries.clone();
+        *self.history.borrow_mut() = entries;
+    }
+
+    /// `history` with the browser's place for each page, the top one's being `at`: those the app was on already keep theirs, by their depth where only what they show changed.
+    fn placed(&self, history: &[Location], at: u32) -> Vec<Entry> {
+        let known = self.history.borrow();
+        let is_as_deep = known.len() == history.len();
+        let shared = known
+            .iter()
+            .zip(history)
+            .take_while(|(entry, location)| entry.location == **location)
+            .count();
+        let place_of = |depth: usize| match depth + 1 == history.len() {
+            true => Some(at),
+            false => known
+                .get(depth)
+                .filter(|_| is_as_deep || depth < shared)
+                .and_then(|entry| entry.index)
+                // Written over by the page on top, as one the app opens another above in one move is.
+                .filter(|index| *index != at),
+        };
+        history
+            .iter()
+            .enumerate()
+            .map(|(depth, location)| Entry {
+                location: location.clone(),
+                index: place_of(depth),
+            })
+            .collect()
+    }
+
+    /// Asks the browser for its entry `index`, which it goes to in a moment.
+    fn go_to(&self, index: u32) {
+        let delta = i64::from(index) - i64::from(self.at.replace(index));
+        // A delta of zero reloads the page.
+        if delta != 0 {
+            let _ = browser_history().go_with_delta(delta as i32);
+        }
+    }
+
+    /// What the app has on the pages of `stamped` by now: one it changed after another was opened over it could not be written into its own entry, which the browser was no longer on.
+    fn as_known(&self, stamped: &[Entry]) -> Vec<Entry> {
+        let known = self.history.borrow();
+        let by_now = |entry: &Entry| {
+            let same = |other: &&Entry| other.index.is_some() && other.index == entry.index;
+            known.iter().find(same).unwrap_or(entry).clone()
+        };
+        stamped.iter().map(by_now).collect()
+    }
+
     fn current(&self) -> Option<Location> {
         let location = dom::window().location();
         let reference = format!(
@@ -212,7 +308,7 @@ impl Shared {
 
     /// Whether `history` ends in the page the browser is showing with other parameters: another way to show it, which leaves it scrolled where it is.
     fn shows_page_of(&self, history: &[Location]) -> bool {
-        let shown = self.shown.borrow();
+        let shown = locations(&self.shown.borrow());
         let (Some(from), Some(to)) = (shown.last(), history.last()) else {
             return false;
         };
@@ -238,13 +334,13 @@ impl Shared {
         self.format.format(&with_settings)
     }
 
-    /// Writes the app's history and the current scroll position into the entry the browser is showing, so leaving it — by a push, a traversal or a reload — can come back to both. A replace still waiting is written now, address and all.
+    /// Writes the history it stands for and the current scroll position into the entry the browser is showing, so leaving it — by a push, a traversal or a reload — can come back to both. A replace still waiting is written now, address and all.
     fn stamp_current(&self) {
         if self.written.borrow().waiting.is_some() {
             self.write_replace(self.left_at());
             return;
         }
-        let state = write_state(&self.history.borrow(), self.left_at(), &self.format);
+        let state = write_state(&self.shown.borrow(), self.left_at(), &self.format);
         self.write_history(
             "replaceState refused to stamp the current entry",
             |history| history.replace_state(&state, ""),
@@ -302,7 +398,7 @@ impl Shared {
     fn write_replace(&self, scroll: (f64, f64)) {
         self.cancel_waiting_replace();
         let history = self.history.borrow();
-        let Some(top) = history.last() else {
+        let Some(top) = top(&history) else {
             return;
         };
         let state = write_state(&history, scroll, &self.format);
@@ -326,25 +422,34 @@ impl Shared {
         };
         let known = self.history.borrow().clone();
         let mut returns_to = None;
-        let history = match read_state(&state, &self.format) {
-            Some((history, scroll)) if history.last() == Some(&current) => {
-                if !self.shows_page_of(&history) {
-                    returns_to = Some(scroll);
+        match read_state(&state, &self.format) {
+            Some(stamped) if top(&stamped.entries) == Some(&current) => {
+                self.at.set(stamped.index);
+                let entries = self.as_known(&stamped.entries);
+                if !self.shows_page_of(&locations(&entries)) {
+                    returns_to = Some(stamped.scroll);
                 }
-                history
+                let is_behind = entries != stamped.entries;
+                self.stand_on(entries);
+                if is_behind {
+                    self.write_replace(stamped.scroll);
+                }
             }
-            _ if known.last() == Some(&current) => known.clone(),
+            _ if top(&known) == Some(&current) => self.stand_on(known.clone()),
             _ => {
-                let mut history = known.clone();
-                history.push(current);
-                *self.history.borrow_mut() = history.clone();
+                let index = self.at.get() + 1;
+                self.at.set(index);
+                let mut entries = known.clone();
+                entries.push(Entry {
+                    location: current,
+                    index: Some(index),
+                });
+                self.stand_on(entries);
                 self.stamp_current();
-                history
             }
-        };
-        *self.shown.borrow_mut() = history.clone();
-        if history != known {
-            *self.history.borrow_mut() = history.clone();
+        }
+        let history = locations(&self.history.borrow());
+        if history != locations(&known) {
             platform_core::post_event(Event::LocationChanged { history });
         }
         // Asked for after the app has been told, so its first attempt finds the page of this entry up rather than the one left.
@@ -422,13 +527,25 @@ fn restore_scroll((x, y): (f64, f64)) {
     }
 }
 
-fn write_state(history: &[Location], (x, y): (f64, f64), format: &LocationFormat) -> JsValue {
-    let entries: Array = history
+/// What an entry of the browser carries: the app's history as it was written, its own index in the browser's, and where its page was scrolled to.
+struct Stamped {
+    entries: Vec<Entry>,
+    index: u32,
+    scroll: (f64, f64),
+}
+
+fn write_state(entries: &[Entry], (x, y): (f64, f64), format: &LocationFormat) -> JsValue {
+    let history: Array = entries
         .iter()
-        .map(|location| JsValue::from_str(&format.format(location)))
+        .map(|entry| JsValue::from_str(&format.format(&entry.location)))
+        .collect();
+    let indexes: Array = entries
+        .iter()
+        .map(|entry| entry.index.map_or(JsValue::NULL, JsValue::from))
         .collect();
     let telar = Object::new();
-    let _ = Reflect::set(&telar, &"history".into(), &entries);
+    let _ = Reflect::set(&telar, &"history".into(), &history);
+    let _ = Reflect::set(&telar, &"indexes".into(), &indexes);
     let _ = Reflect::set(&telar, &"scrollX".into(), &x.into());
     let _ = Reflect::set(&telar, &"scrollY".into(), &y.into());
     let state = Object::new();
@@ -436,26 +553,34 @@ fn write_state(history: &[Location], (x, y): (f64, f64), format: &LocationFormat
     state.into()
 }
 
-fn read_state(state: &JsValue, format: &LocationFormat) -> Option<(Vec<Location>, (f64, f64))> {
+fn read_state(state: &JsValue, format: &LocationFormat) -> Option<Stamped> {
     let telar = Reflect::get(state, &STATE_KEY.into()).ok()?;
-    let entries: Array = Reflect::get(&telar, &"history".into())
-        .ok()?
-        .dyn_into()
-        .ok()?;
-    let history: Vec<Location> = entries
+    let list =
+        |key: &str| -> Option<Array> { Reflect::get(&telar, &key.into()).ok()?.dyn_into().ok() };
+    let (history, indexes) = (list("history")?, list("indexes")?);
+    let entries: Vec<Entry> = history
         .iter()
-        .filter_map(|entry| format.parse(&entry.as_string()?))
+        .zip(indexes.iter())
+        .filter_map(|(address, index)| {
+            Some(Entry {
+                location: format.parse(&address.as_string()?)?,
+                index: index.as_f64().map(|index| index as u32),
+            })
+        })
         .collect();
-    if history.is_empty() {
-        return None;
-    }
+    let index = entries.last()?.index?;
     let number = |key: &str| {
         Reflect::get(&telar, &key.into())
             .ok()
             .and_then(|value| value.as_f64())
             .unwrap_or_default()
     };
-    Some((history, (number("scrollX"), number("scrollY"))))
+    let scroll = (number("scrollX"), number("scrollY"));
+    Some(Stamped {
+        entries,
+        index,
+        scroll,
+    })
 }
 
 fn is_page_setting(key: &str) -> bool {
