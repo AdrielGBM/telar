@@ -22,7 +22,9 @@ nav_host navigator:nav transition:NavTransition::SlideHorizontal
 ```
 
 `navigator` is the stack, made in the caller's code with `Navigator::new(Screen::Inbox)` and pushed and popped from
-anywhere that holds a copy. The `page` template is built from a route on its first visit; every page fills the
+anywhere that holds a copy. `Navigator::kept("mail", Screen::Inbox)` makes one whose stack survives a hot reload
+under that key; one that follows the app's address needs none. It is moved through the navigator alone: `signal()`
+is the stack to read. The `page` template is built from a route on its first visit; every page fills the
 host. `policy` says how long a built page is kept: one per route for the host's life (`PagePolicy::KeepAlive`, the
 default), or one per stack entry, released when it is popped (`PagePolicy::Transient`). `on_navigate` runs when
 the page on screen changes, however the stack moved.

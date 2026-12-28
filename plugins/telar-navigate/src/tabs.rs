@@ -170,7 +170,7 @@ const TAB_HISTORY_LIMIT: usize = 32;
 impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
     /// Mints one stack per entry of `tabs`, in that order, with `active` naming the one on screen.
     ///
-    /// `navigator_for` builds each tab's stack: `Navigator::new(root)` for a plain one, or `Navigator::from_signal(hot_signal(key, vec![root]), root)` to keep that tab's history across a hot-reload dylib swap. Minting every stack up front is cheap — a stack is one signal holding a `Vec<R>`; it is the *pages* that are deferred, and [`tab_host`] still builds those on a tab's first visit.
+    /// `navigator_for` builds each tab's stack: `Navigator::new(root)` for a plain one, or `Navigator::kept(key, root)`, with a key of the tab's own, to keep that tab's history across a hot reload. Minting every stack up front is cheap — a stack is one signal holding a `Vec<R>`; it is the *pages* that are deferred, and [`tab_host`] still builds those on a tab's first visit.
     ///
     /// `active` is clamped into the set, so a tab restored from a hot snapshot (or a deep link) that no longer exists falls back to the first tab rather than leaving the host with no stack to show. An empty `tabs` is read as "just the active one", which keeps the never-empty invariant without a fallible constructor.
     pub fn new(

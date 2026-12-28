@@ -2,13 +2,14 @@
 
 use std::rc::Rc;
 
-use telar::{HistoryFollower, Location, RwSignal, signal};
+use serde::{Deserialize, Serialize};
+use telar::{HistoryFollower, Location, ReadSignal, RwSignal, hot_signal, signal};
 
 use crate::Route;
 
 /// A reactive navigation stack over an app-defined route type `R` (typically a small `Clone + Eq` enum).
 ///
-/// The stack is never empty: the root route stays at the bottom, so [`current`](Self::current) always yields a page and [`pop`](Self::pop) is a no-op at the root. Reads ([`current`](Self::current), [`depth`](Self::depth), [`can_pop`](Self::can_pop), [`with_stack`](Self::with_stack)) subscribe the caller, so a widget that renders `nav.current()` re-renders on every navigation. `Copy` — it is a handle to one reactive signal — and shared between the shell that reads it and the controls that push/pop it, exactly like the app-state signals threaded through a GUI.
+/// The stack is never empty: the root route stays at the bottom, so [`current`](Self::current) always yields a page and [`pop`](Self::pop) is a no-op at the root. Reads ([`current`](Self::current), [`depth`](Self::depth), [`can_pop`](Self::can_pop), [`with_stack`](Self::with_stack)) subscribe the caller, so a widget that renders `nav.current()` re-renders on every navigation. `Copy`, a handle to one reactive signal, and shared between the shell that reads it and the controls that push/pop it, exactly like the app-state signals threaded through a GUI.
 pub struct Navigator<R: Clone + 'static> {
     stack: RwSignal<Vec<R>>,
 }
@@ -30,31 +31,28 @@ impl<R: Clone + 'static> Navigator<R> {
         }
     }
 
-    /// Adopts an externally owned stack signal, seeding it with `root` when it is empty.
-    ///
-    /// Lets the stack come from somewhere the navigator itself cannot reach — notably `telar::hot_signal`, so the history survives a hot-reload dylib swap. The `root` seed also repairs a restored snapshot that deserialized to an empty vector, upholding the never-empty invariant [`current`](Self::current) relies on.
-    pub fn from_signal(stack: RwSignal<Vec<R>>, root: R) -> Self {
-        if stack.with(|s| s.is_empty()) {
-            stack.update(|s| s.push(root));
-        }
-        Self { stack }
+    /// Makes `next` the stack: the one place it is written, whoever moves it.
+    fn move_to(&self, next: Vec<R>) {
+        debug_assert!(!next.is_empty(), "a navigator keeps at least one page");
+        self.stack.set(next);
+    }
+
+    /// Moves to the stack `change` makes of the one it is on.
+    fn move_with(&self, change: impl FnOnce(&mut Vec<R>)) {
+        let mut next = self.peek_stack(<[R]>::to_vec);
+        change(&mut next);
+        self.move_to(next);
     }
 
     /// Pushes a page onto the stack, making it the new current page (adds a history entry).
     pub fn push(&self, route: R) {
-        self.stack.update(|s| s.push(route));
+        self.move_with(|stack| stack.push(route));
     }
 
     /// Pops the current page, returning to the one beneath. No-op returning `false` when already at the root (the stack always keeps at least the root).
     pub fn pop(&self) -> bool {
-        // Read the length under its own borrow first: `.with` holds the runtime borrow across the closure, so mutating inside it would re-borrow. Release it, then `.update`.
-        if self.stack.with(|s| s.len()) <= 1 {
-            return false;
-        }
-        self.stack.update(|s| {
-            s.pop();
-        });
-        true
+        let depth = self.peek_stack(<[R]>::len);
+        depth > 1 && self.pop_to(depth - 2)
     }
 
     /// One "back" as the user means it: asks the frontmost open dialog or drawer to close if there is one, otherwise pops a page. Reports whether anything happened, so a caller wiring a hardware/gesture back can let the gesture fall through to the OS (exiting the app) when this returns `false` at the root with nothing open.
@@ -71,27 +69,24 @@ impl<R: Clone + 'static> Navigator<R> {
 
     /// Pops every page above the one at `index`, counted from the root at 0, in one step, making it the current page: what a breadcrumb built from the stack does as one of its levels is pressed. No-op returning `false` when that page is the current one already or the stack holds no page there.
     pub fn pop_to(&self, index: usize) -> bool {
-        if self.stack.with(|s| s.len()) <= index + 1 {
+        if self.peek_stack(<[R]>::len) <= index + 1 {
             return false;
         }
-        self.stack.update(|s| s.truncate(index + 1));
+        self.move_with(|stack| stack.truncate(index + 1));
         true
     }
 
     /// Replaces the current page in place, without adding a history entry.
     pub fn replace(&self, route: R) {
-        self.stack.update(|s| {
-            s.pop();
-            s.push(route);
+        self.move_with(|stack| {
+            stack.pop();
+            stack.push(route);
         });
     }
 
     /// Clears the whole stack down to a single `root` page.
     pub fn reset(&self, root: R) {
-        self.stack.update(|s| {
-            s.clear();
-            s.push(root);
-        });
+        self.move_to(vec![root]);
     }
 
     /// Reactive read of the current (top) page.
@@ -120,9 +115,22 @@ impl<R: Clone + 'static> Navigator<R> {
         self.stack.peek_with(|s| f(s))
     }
 
-    /// The backing signal, for callers that need to observe or drive the stack directly.
-    pub fn signal(&self) -> RwSignal<Vec<R>> {
-        self.stack
+    /// The stack as a signal, root-first, for a caller that takes one to follow. It is moved through the navigator alone.
+    pub fn signal(&self) -> ReadSignal<Vec<R>> {
+        self.stack.read_only()
+    }
+}
+
+impl<R: Clone + Serialize + Deserialize<'static> + 'static> Navigator<R> {
+    /// A navigator whose stack survives a hot reload under `key`, as [`hot_signal`] keeps a value: it opens on the stack it had, or on `root` alone.
+    ///
+    /// One that [follows the address](Self::follow_location) needs no key, since the app's history is handed to every new library.
+    pub fn kept(key: &str, root: R) -> Self {
+        let stack = hot_signal(key, vec![root.clone()]);
+        if stack.peek_with(Vec::is_empty) {
+            stack.set(vec![root]);
+        }
+        Self { stack }
     }
 }
 
@@ -191,7 +199,7 @@ impl<R: Route + 'static> HistoryFollower for Follower<R> {
                 .map(Route::to_location)
                 .ne(shown.iter().cloned())
         }) {
-            self.nav.stack.set(routes);
+            self.nav.move_to(routes);
         }
     }
 

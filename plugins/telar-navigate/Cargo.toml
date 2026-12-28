@@ -25,7 +25,9 @@ include = [
 
 [dependencies]
 telar = { workspace = true, features = ["runtime"] }
+
+serde = { workspace = true }
 tracing = { workspace = true }
 
 [dev-dependencies]
-telar = { workspace = true, features = ["previews"] }
+telar = { workspace = true, features = ["dev", "previews"] }

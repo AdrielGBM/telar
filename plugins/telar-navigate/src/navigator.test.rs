@@ -1,6 +1,6 @@
 use super::*;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 enum Route {
     Home,
     Settings,
@@ -134,25 +134,42 @@ fn back_closes_an_open_overlay_before_popping_a_page() {
 }
 
 #[test]
-fn from_signal_adopts_an_existing_stack() {
-    let stack = signal(vec![Route::Home, Route::Settings]);
-    let nav = Navigator::from_signal(stack, Route::Home);
-    assert_eq!(nav.current(), Route::Settings, "the restored top is kept");
-    assert_eq!(nav.depth(), 2);
+fn a_kept_navigator_opens_on_its_root_where_nothing_was_kept() {
+    let nav = Navigator::kept("a stack no reload has kept", Route::Home);
+    assert_eq!(nav.peek_stack(<[Route]>::to_vec), [Route::Home]);
     nav.push(Route::Detail);
+    assert_eq!(nav.current(), Route::Detail);
+}
+
+#[test]
+fn a_kept_navigator_opens_on_the_stack_it_had_before_a_reload() {
+    let nav = Navigator::kept("reading", Route::Home);
+    nav.push(Route::Settings);
+    telar::hot_restore_json(&telar::hot_snapshot_json());
+
+    let reloaded = Navigator::kept("reading", Route::Home);
     assert_eq!(
-        stack.with(|s| s.len()),
-        3,
-        "the navigator drives the adopted signal"
+        reloaded.peek_stack(<[Route]>::to_vec),
+        [Route::Home, Route::Settings]
     );
 }
 
 #[test]
-fn from_signal_seeds_an_empty_stack_with_the_root() {
-    let nav = Navigator::from_signal(signal(Vec::new()), Route::Home);
+fn a_kept_navigator_never_opens_on_an_empty_stack() {
+    telar::hot_restore_json(r#"{"emptied": "[]"}"#);
+    let nav = Navigator::kept("emptied", Route::Home);
     assert_eq!(nav.current(), Route::Home);
-    assert_eq!(nav.depth(), 1);
-    assert!(!nav.can_pop(), "a signal-seeded stack starts at its root");
+    assert!(!nav.can_pop());
+}
+
+#[test]
+fn the_stack_is_followed_through_its_signal() {
+    let nav = Navigator::new(Route::Home);
+    let stack = nav.signal();
+    nav.push(Route::Settings);
+    assert_eq!(stack.get(), [Route::Home, Route::Settings]);
+    nav.pop_to_root();
+    assert_eq!(stack.get(), [Route::Home]);
 }
 
 #[test]

@@ -160,7 +160,7 @@ impl Area {
 }
 
 /// One section of the guide: a subject of telar's API, shown as a page of concepts.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Section {
     Flex,
     Sizing,
