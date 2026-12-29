@@ -91,7 +91,7 @@ fn a_span_is_stated_and_a_single_track_is_not() {
 
 #[test]
 fn an_explicit_placement_says_its_line_and_span() {
-    let out = css(LayoutStyle::new().col_at(2, 1).row_at(3, 2));
+    let out = css(LayoutStyle::new().col_at(2).row_at(3).row_span(2));
     assert!(out.contains("grid-column:2 / span 1;"), "got {out}");
     assert!(out.contains("grid-row:3 / span 2;"), "got {out}");
 }
@@ -99,7 +99,7 @@ fn an_explicit_placement_says_its_line_and_span() {
 /// A negative line counts from the end of the explicit grid, as CSS defines, so the dump must keep the sign rather than treat it as a track count.
 #[test]
 fn an_explicit_placement_keeps_a_negative_line() {
-    let out = css(LayoutStyle::new().col_at(-1, 1));
+    let out = css(LayoutStyle::new().col_at(-1));
     assert!(out.contains("grid-column:-1 / span 1;"), "got {out}");
 }
 

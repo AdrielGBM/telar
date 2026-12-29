@@ -443,6 +443,19 @@ fn a_count_of_columns_is_a_grid_of_even_columns() {
 }
 
 #[test]
+fn a_line_of_a_grid_is_a_number_or_an_expression() {
+    assert_eq!(call("col_at", "2").as_deref(), Some(".col_at(2)"));
+    assert_eq!(call("row_at", "-1").as_deref(), Some(".row_at(-1)"));
+    assert!(call("col_at", "($line + 1)").is_some_and(|call| call.contains("line.get() + 1")));
+    for wrong in ["0", "first", "1.5", "50%"] {
+        assert!(
+            invalid("col_at", wrong).is_some_and(|why| why.contains(&format!("`col_at:{wrong}`"))),
+            "{wrong}"
+        );
+    }
+}
+
+#[test]
 fn contents_is_a_flag() {
     assert_eq!(call("contents", "").as_deref(), Some(".contents()"));
 }

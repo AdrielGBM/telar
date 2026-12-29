@@ -61,6 +61,7 @@ fn written(key: &str) -> Written {
         "wrap" => (&[""], TWO, Row),
         "cols" => (&["3"], ROOM, Row),
         "col_span" | "row_span" => (&["2"], "", Grid),
+        "col_at" | "row_at" => (&["3"], "", Grid),
         "contents" => (&[""], "", Grid),
         _ => panic!("say how `{key}:` is written so that what it does shows"),
     };

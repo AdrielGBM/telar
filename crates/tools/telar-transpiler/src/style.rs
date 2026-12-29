@@ -272,6 +272,8 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
         "inset_main_end" => format!(".inset_main_end({})", format_number(value, theme)?),
         "inset_cross_start" => format!(".inset_cross_start({})", format_number(value, theme)?),
         "inset_cross_end" => format!(".inset_cross_end({})", format_number(value, theme)?),
+        "col_at" => format!(".col_at({})", track_line(key, written, value, theme)?),
+        "row_at" => format!(".row_at({})", track_line(key, written, value, theme)?),
         "col_span" => format!(".col_span({})", track_count(key, value)?),
         "row_span" => format!(".row_span({})", track_count(key, value)?),
         "cols" => {
@@ -394,6 +396,26 @@ fn is_bare_word(value: &str) -> bool {
     value
         .chars()
         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
+}
+
+/// Whether `value` is a number written with a fraction or a unit, `1.5` or `50%`, which counts nothing.
+fn is_measure(value: &str) -> bool {
+    value.parse::<f32>().is_ok()
+        || value.starts_with(|c: char| c.is_ascii_digit()) && !crate::rust::is_const_expr(value)
+}
+
+/// The line of a grid `value` names: a whole number other than 0, or an expression.
+fn track_line(key: &str, written: &str, value: &str, theme: ThemeAccess) -> Result<String, String> {
+    match value.trim().parse::<i16>() {
+        Ok(0) => Err(format!(
+            "`{key}:0` names no line: a grid's lines are counted from 1, or from -1 at its end"
+        )),
+        Ok(line) => Ok(line.to_string()),
+        Err(_) if is_bare_word(written.trim()) || is_measure(value.trim()) => Err(format!(
+            "`{key}:{value}` is not a line of the grid: write its number, or an expression in parens"
+        )),
+        Err(_) => Ok(crate::view::substitute_reads(value, theme)),
+    }
 }
 
 fn track_count(key: &str, value: &str) -> Result<u16, String> {

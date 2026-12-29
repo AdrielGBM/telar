@@ -99,7 +99,7 @@ fn placed(carousel: &Carousel, index: Option<usize>) -> LayoutStyle {
         false => style,
     };
     if carousel.arrangement.fade {
-        return style.col_at(1, 1).row_at(1, 1);
+        return style.col_at(1).row_at(1);
     }
     let track = carousel.track();
     let line = track
@@ -107,7 +107,7 @@ fn placed(carousel: &Carousel, index: Option<usize>) -> LayoutStyle {
         .get(index)
         .map_or(1, |column| *column as i16 + 1);
     match carousel.arrangement.axis {
-        Axis::Horizontal => style.width(track.item).col_at(line, 1).row_at(1, 1),
-        Axis::Vertical => style.height(track.item).row_at(line, 1).col_at(1, 1),
+        Axis::Horizontal => style.width(track.item).col_at(line).row_at(1),
+        Axis::Vertical => style.height(track.item).row_at(line).col_at(1),
     }
 }

@@ -142,7 +142,7 @@ fn a_box_with_contents_takes_only_whether_it_is_shown_and_says_where_the_rest_go
     let keys: std::collections::BTreeSet<&str> = tag_attr_keys("box")
         .into_iter()
         .filter(|key| layout_attrs().any(|spec| spec.key == *key))
-        .chain(["col_span", "row_span"])
+        .chain(["col_at", "row_at", "col_span", "row_span"])
         .collect();
     for key in keys {
         for tag in ["box", "row", "col"] {

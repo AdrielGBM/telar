@@ -1647,6 +1647,12 @@ const TRANSFORM_ATTRS: &[AttrSpec] = &[
 
 /// Where a box sits in the `grid` holding it, carried by every box a grid can hold.
 const GRID_ITEM_ATTRS: &[AttrSpec] = &[
+    AttrSpec::num("col_at").doc(
+        "The column line of its `grid` the box starts at, counted from 1, or from the end where negative; where it is not written the box takes the next free place, in the order the boxes are written. A whole number, or an expression yielding an `i16`, followed as it reads: `col_at:(line())` for a box that moves among the columns while the order it is written in stays. Boxes at one line of both axes share a cell and stand over one another, the later on top. Read only on a box a `grid` holds directly.",
+    ),
+    AttrSpec::num("row_at").doc(
+        "The row line of its `grid` the box starts at: `col_at`, along the other axis.",
+    ),
     AttrSpec::free("col_span").doc(
         "How many of its `grid`'s columns the box takes, a whole number; one where it is not written. Read only on a box a `grid` holds directly.",
     ),

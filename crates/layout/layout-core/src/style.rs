@@ -1395,39 +1395,27 @@ impl LayoutStyle {
         self
     }
 
-    /// Has the item span `count` column tracks from where auto-placement puts it.
+    /// Has the item span `count` column tracks from the line [`Self::col_at`] names, or from where auto-placement puts it.
     pub fn col_span(mut self, count: u16) -> Self {
-        self.inner.grid_column = taffy::geometry::Line {
-            start: GridPlacement::Span(count),
-            end: GridPlacement::Auto,
-        };
+        spans(&mut self.inner.grid_column, count);
         self
     }
 
-    /// Has the item span `count` row tracks from where auto-placement puts it.
+    /// Has the item span `count` row tracks, as [`Self::col_span`] does for columns.
     pub fn row_span(mut self, count: u16) -> Self {
-        self.inner.grid_row = taffy::geometry::Line {
-            start: GridPlacement::Span(count),
-            end: GridPlacement::Auto,
-        };
+        spans(&mut self.inner.grid_row, count);
         self
     }
 
-    /// Places the item at an explicit column line (1-based, or negative to count from the end, as CSS defines) and has it span `span` tracks from there. Overlap with another explicitly placed item is not checked — that's the caller's job. Leaving the row auto on an otherwise-pinned item still moves taffy's shared auto-placement cursor, which can shift where a later, fully auto-placed sibling lands — pin both axes to avoid that.
-    pub fn col_at(mut self, start: i16, span: u16) -> Self {
-        self.inner.grid_column = taffy::geometry::Line {
-            start: GridPlacement::Line(start.into()),
-            end: GridPlacement::Span(span),
-        };
+    /// Places the item at an explicit column line (1-based, or negative to count from the end, as CSS defines), one track wide unless [`Self::col_span`] says otherwise. Overlap with another explicitly placed item is not checked — that's the caller's job. Leaving the row auto on an otherwise-pinned item still moves taffy's shared auto-placement cursor, which can shift where a later, fully auto-placed sibling lands — pin both axes to avoid that.
+    pub fn col_at(mut self, line: i16) -> Self {
+        starts_at(&mut self.inner.grid_column, line);
         self
     }
 
     /// Places the item at an explicit row line, as [`Self::col_at`] does for columns.
-    pub fn row_at(mut self, start: i16, span: u16) -> Self {
-        self.inner.grid_row = taffy::geometry::Line {
-            start: GridPlacement::Line(start.into()),
-            end: GridPlacement::Span(span),
-        };
+    pub fn row_at(mut self, line: i16) -> Self {
+        starts_at(&mut self.inner.grid_row, line);
         self
     }
 
@@ -1583,6 +1571,26 @@ impl Default for LayoutStyle {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Has the item placed by `along` span `count` tracks, from the line it is pinned to if there is one.
+fn spans(along: &mut taffy::geometry::Line<GridPlacement>, count: u16) {
+    match along.start {
+        GridPlacement::Line(_) => along.end = GridPlacement::Span(count),
+        _ => along.start = GridPlacement::Span(count),
+    }
+}
+
+/// Pins the item placed by `along` to `line`, as many tracks long as it spans already.
+fn starts_at(along: &mut taffy::geometry::Line<GridPlacement>, line: i16) {
+    let span = match (&along.start, &along.end) {
+        (GridPlacement::Span(count), _) | (_, GridPlacement::Span(count)) => *count,
+        _ => 1,
+    };
+    *along = taffy::geometry::Line {
+        start: GridPlacement::Line(line.into()),
+        end: GridPlacement::Span(span),
+    };
 }
 
 #[cfg(test)]

@@ -398,7 +398,7 @@ fn three_column_grid(engine: &mut LayoutEngine, children: &[NodeId]) -> NodeId {
 fn engine_grid_explicit_placement_puts_the_item_at_the_requested_cell() {
     let mut engine = LayoutEngine::new();
     let item = engine
-        .new_leaf(LayoutStyle::new().col_at(2, 1).row_at(1, 1))
+        .new_leaf(LayoutStyle::new().col_at(2).row_at(1))
         .unwrap();
     three_column_grid(&mut engine, &[item]);
 
@@ -412,7 +412,7 @@ fn engine_grid_explicit_placement_puts_the_item_at_the_requested_cell() {
 fn an_absolute_box_fills_the_cell_of_the_grid_it_names() {
     use crate::track::TemplateTrack;
     let mut engine = LayoutEngine::new();
-    let in_second_column = || LayoutStyle::new().col_at(2, 1).absolute_fill();
+    let in_second_column = || LayoutStyle::new().col_at(2).absolute_fill();
     let inner = engine.new_leaf(in_second_column()).unwrap();
     let nested = engine
         .new_container(
@@ -437,16 +437,21 @@ fn an_absolute_box_fills_the_cell_of_the_grid_it_names() {
 
 #[test]
 fn engine_grid_explicit_span_covers_tracks_from_its_start() {
-    let mut engine = LayoutEngine::new();
-    let item = engine.new_leaf(LayoutStyle::new().col_at(1, 2)).unwrap();
-    three_column_grid(&mut engine, &[item]);
+    for style in [
+        LayoutStyle::new().col_at(1).col_span(2),
+        LayoutStyle::new().col_span(2).col_at(1),
+    ] {
+        let mut engine = LayoutEngine::new();
+        let item = engine.new_leaf(style).unwrap();
+        three_column_grid(&mut engine, &[item]);
 
-    let rect = engine.layout(item).unwrap();
-    assert_eq!(rect.x, 0.0_f32);
-    assert_eq!(
-        rect.width, 100.0_f32,
-        "spans 2 tracks of 50px from column line 1"
-    );
+        let rect = engine.layout(item).unwrap();
+        assert_eq!(
+            (rect.x, rect.width),
+            (0.0, 100.0),
+            "2 tracks of 50px from column line 1, whichever is said first"
+        );
+    }
 }
 
 /// Taffy's auto-placement flows unplaced items into the first free cell scanning the grid, explicit items included or not: an item pinned to column 2 leaves column 1's cell free for the auto item that follows it in the tree, even though it comes second in document order.
@@ -454,7 +459,7 @@ fn engine_grid_explicit_span_covers_tracks_from_its_start() {
 fn engine_grid_mixes_auto_and_explicit_cells() {
     let mut engine = LayoutEngine::new();
     let pinned = engine
-        .new_leaf(LayoutStyle::new().col_at(2, 1).row_at(1, 1).height(40.0))
+        .new_leaf(LayoutStyle::new().col_at(2).row_at(1).height(40.0))
         .unwrap();
     let auto = engine.new_leaf(LayoutStyle::new().height(40.0)).unwrap();
     three_column_grid(&mut engine, &[pinned, auto]);
@@ -474,10 +479,10 @@ fn engine_grid_mixes_auto_and_explicit_cells() {
 fn engine_grid_two_explicit_items_on_the_same_cell_overlap() {
     let mut engine = LayoutEngine::new();
     let a = engine
-        .new_leaf(LayoutStyle::new().col_at(1, 1).row_at(1, 1))
+        .new_leaf(LayoutStyle::new().col_at(1).row_at(1))
         .unwrap();
     let b = engine
-        .new_leaf(LayoutStyle::new().col_at(1, 1).row_at(1, 1))
+        .new_leaf(LayoutStyle::new().col_at(1).row_at(1))
         .unwrap();
     three_column_grid(&mut engine, &[a, b]);
 
@@ -493,7 +498,7 @@ fn engine_grid_explicit_row_template_sizes_the_row_an_item_lands_at() {
     use crate::track::TemplateTrack;
     let mut engine = LayoutEngine::new();
     let item = engine
-        .new_leaf(LayoutStyle::new().col_at(1, 1).row_at(2, 1))
+        .new_leaf(LayoutStyle::new().col_at(1).row_at(2))
         .unwrap();
     let root = engine
         .new_container(

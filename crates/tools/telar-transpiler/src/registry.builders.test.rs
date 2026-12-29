@@ -49,10 +49,6 @@ const FROM_RUST_ONLY: &[(&str, &str)] = &[
         "how a text says it draws, which the `text` tag says itself",
     ),
     (
-        "col_at",
-        "a grid places its boxes in the order they are written, so a box moves by moving its line",
-    ),
-    (
         "declaring",
         "the text keys written on the box itself, `font_size:` and the rest",
     ),
@@ -87,10 +83,6 @@ const FROM_RUST_ONLY: &[(&str, &str)] = &[
     (
         "pad_right",
         "a side of the screen, where a view names the side the text starts from",
-    ),
-    (
-        "row_at",
-        "a grid places its boxes in the order they are written, so a box moves by moving its line",
     ),
     (
         "row_tracks",
