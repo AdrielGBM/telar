@@ -32,6 +32,7 @@ enum BarCommand {
 let node: RwSignal<Option<NodeId>> = signal(None);
 let bar = MenubarContext::new(Axis::Horizontal, move || node.get());
 let cursor = bar.cursor();
+shared::acts_on_what_was_focused(node);
 let enters = {
     let bar = bar.clone();
     commands(

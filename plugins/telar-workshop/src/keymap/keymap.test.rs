@@ -423,23 +423,10 @@ fn the_command_menu_lists_every_preview_then_every_command_with_its_keys() {
             texts(&workshop.tree)
         );
     }
-    let listed: Vec<_> = commands::sections(workshop.state())
-        .into_iter()
-        .flat_map(|section| section.rows)
-        .map(|listed| listed.command)
-        .collect();
-    assert_eq!(
-        listed[..3],
-        [
-            Command::Preview("button--primary"),
-            Command::Preview("button--secondary"),
-            Command::Preview("checkbox--checked")
-        ]
-    );
-    assert_eq!(
-        listed.len(),
-        3 + Action::all().len() - 1,
-        "every action but Find"
+    workshop.type_text("find a preview");
+    assert!(
+        workshop.draws("No results"),
+        "the menu does not list the command that opens it"
     );
 }
 

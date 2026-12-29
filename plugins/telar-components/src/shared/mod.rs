@@ -36,10 +36,12 @@ pub(crate) mod type_ahead;
 pub(crate) mod work_status;
 
 use std::rc::Rc;
+use telar::focus::{self, FocusId};
 use telar::{
-    AlignItems, BODY_TEXT_CONTRAST, Binding, BorderRadius, BoxText, Color, Container, Handler,
-    IconName, KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST, Reactive, Rect,
-    TextStyle, Tone, box_item, use_theme_tokens,
+    AlignItems, AnyCommand, BODY_TEXT_CONTRAST, Binding, BorderRadius, BoxText, Color, Container,
+    Handler, IconName, KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST,
+    NodeId, Reactive, Rect, RwSignal, TextStyle, Tone, box_item, effect, memo, on_cleanup,
+    use_theme_tokens,
 };
 
 pub(crate) use intent::Intent;
@@ -706,6 +708,33 @@ pub(crate) fn flip(selected: &Binding<bool>, on_toggle: Option<&Handler<fn(bool)
     if let Some(on_toggle) = on_toggle {
         on_toggle.run(next);
     }
+}
+
+/// Whether `command` can run now from the box `from`, read reactively: not while nothing that could answer it there binds it.
+pub(crate) fn can_run(command: &AnyCommand, from: Option<NodeId>) -> bool {
+    telar::use_command(command, from).is_some_and(|found| found.use_enabled())
+}
+
+/// Whether the command of the control `held` names cannot run now, which disables the control; never for one that runs none.
+pub(crate) fn cannot_run(
+    command: Option<&AnyCommand>,
+    held: RwSignal<Option<FocusId>>,
+) -> Reactive<bool> {
+    let Some(command) = command.cloned() else {
+        return Reactive::default();
+    };
+    let stuck = memo(move || !can_run(&command, held.get().and_then(focus::use_node_of)));
+    Reactive::of(move || stuck.get())
+}
+
+/// Says that the controls in the box `bar` holds act on what held the keyboard before them, while it is built: a toolbar's, a bar of menus'.
+pub(crate) fn acts_on_what_was_focused(bar: RwSignal<Option<NodeId>>) {
+    effect(move || {
+        if let Some(bar) = bar.get() {
+            focus::mark_aside(bar, focus::Aside::Bar);
+            on_cleanup(move || focus::unmark_aside(bar));
+        }
+    });
 }
 
 /// `sequence` the way the platform writes it, `⇧⌘Z` on a Mac and `Ctrl+Shift+Z` elsewhere, step after step (`Ctrl+K, then S`): what a hint shows and a reader hears.

@@ -7,16 +7,18 @@ element group
         element group
           element group
             element group
-              rect 16,16 280x120 fill=#12141cff radius=8
               element group
-                matrix 1,0,0,1,32,32
-                  text 0,0 248x16.8 "Context menu" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element button
+                rect 16,16 280x120 fill=#12141cff radius=8
                 element group
-                  matrix 1,0,0,1,139,57
-                    text 0,8 34x16.8 "Logo" size=14 family=sans-serif weight=400 color=#96b0feff wrap=none lang=en
+                  matrix 1,0,0,1,32,32
+                    text 0,0 248x16.8 "Context menu" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                  end
+                end
+                element button
+                  element group
+                    matrix 1,0,0,1,139,57
+                      text 0,8 34x16.8 "Logo" size=14 family=sans-serif weight=400 color=#96b0feff wrap=none lang=en
+                    end
                   end
                 end
               end

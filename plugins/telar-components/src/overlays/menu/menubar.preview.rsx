@@ -1,8 +1,9 @@
 [logic]
 use crate::HoverTokens;
+use crate::previews::sample::{Sample, sample_commands};
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role, keys};
+use telar::{CommandScope, Key, NamedKey, Role, commands};
 
 /// What the File menu's rows run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -19,25 +20,26 @@ const UNITS: [&str; 3] = ["Pixels", "Points", "Inches"];
 A bar of menus, each one's trigger a button: one stop in the tab order whose arrows walk the menus, Down, Enter or Space opening the one under the cursor. With a menu open, Left and Right move to the menu beside it and the pointer reaching another item opens that one at once. F10 brings the keyboard to the bar. Use a `toolbar` for controls that act at once, and a `navigation_menu` for links.
 
 [preview "Default" viewport:720x320 matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-menubar label:"Menubar"
-    menu on_activate:(|_: FileCommand| {})
-        button slot:"trigger" label:"File" variant:ghost tone:ink
-        item key:FileCommand::New label:"New file" shortcut:keys!("Mod+N")
-        item key:FileCommand::Open label:"Open…" shortcut:keys!("Mod+O")
-        item key:FileCommand::Save label:"Save" shortcut:keys!("Mod+S")
-        separator
-        item key:FileCommand::Export label:"Export…" shortcut:keys!("Mod+Shift+E")
-    menu
-        button slot:"trigger" label:"Edit" variant:ghost tone:ink
-        item label:"Undo" shortcut:keys!("Mod+Z")
-        item label:"Redo" shortcut:keys!("Mod+Shift+Z") disabled
-        separator
-        item label:"Duplicate" shortcut:keys!("Mod+D")
-        item label:"Group selection" shortcut:keys!("Mod+G")
-    menu
-        button slot:"trigger" label:"View" variant:ghost tone:ink
-        item label:"Zoom in" shortcut:keys!("Mod+=")
-        item label:"Zoom out" shortcut:keys!("Mod+-")
+row commands:(sample_commands())
+    menubar label:"Menubar"
+        menu on_activate:(|_: FileCommand| {})
+            button slot:"trigger" label:"File" variant:ghost tone:ink
+            item key:FileCommand::New command:Sample::NewFile
+            item key:FileCommand::Open command:Sample::Open
+            item key:FileCommand::Save command:Sample::Save
+            separator
+            item key:FileCommand::Export command:Sample::Export
+        menu
+            button slot:"trigger" label:"Edit" variant:ghost tone:ink
+            item command:Sample::Undo
+            item command:Sample::Redo disabled
+            separator
+            item command:Sample::Duplicate
+            item command:Sample::Group
+        menu
+            button slot:"trigger" label:"View" variant:ghost tone:ink
+            item command:Sample::ZoomIn
+            item command:Sample::ZoomOut
 
 [play]
 let (forward, back) = canvas.line_arrows();
@@ -96,15 +98,20 @@ canvas.expect_expanded(file, true)?;
 canvas.expect_accessible()?;
 
 [preview "Ticks" signals(rulers:true snap:false grid:true) viewport:720x320 tags:[stateful] matrix:themes]
-menubar label:"Editor"
-    menu
-        button slot:"trigger" label:"File" variant:ghost tone:ink
-        item label:"New file" shortcut:keys!("Mod+N")
-    menu
-        button slot:"trigger" label:"View" variant:ghost tone:ink
-        item label:"Rulers" selected:rulers shortcut:keys!("Mod+R")
-        item label:"Snap to pixel grid" selected:snap
-        item label:"Layout grid" selected:grid
+row commands:(commands(CommandScope::Within, move |command: Sample| {
+    if command == Sample::Rulers {
+        rulers.update(|on| *on = !*on);
+    }
+}))
+    menubar label:"Editor"
+        menu
+            button slot:"trigger" label:"File" variant:ghost tone:ink
+            item command:Sample::NewFile
+        menu
+            button slot:"trigger" label:"View" variant:ghost tone:ink
+            item command:Sample::Rulers selected:rulers
+            item label:"Snap to pixel grid" selected:snap
+            item label:"Layout grid" selected:grid
 
 [play]
 let view = by_role(Role::MenuItem).named("View");
@@ -119,15 +126,16 @@ canvas.expect_toggled(snap, true)?;
 canvas.expect_accessible()?;
 
 [preview "Radios" signals(unit:0usize) viewport:720x320 tags:[stateful] matrix:themes]
-menubar label:"Editor"
-    menu
-        button slot:"trigger" label:"File" variant:ghost tone:ink
-        item label:"New file" shortcut:keys!("Mod+N")
-    menu
-        button slot:"trigger" label:"Units" variant:ghost tone:ink
-        group label:"Ruler units"
-            for at in 0..UNITS.len()
-                item label:(UNITS[at]) selected:(unit.is(at)) toggle:ItemToggle::Radio
+row commands:(sample_commands())
+    menubar label:"Editor"
+        menu
+            button slot:"trigger" label:"File" variant:ghost tone:ink
+            item command:Sample::NewFile
+        menu
+            button slot:"trigger" label:"Units" variant:ghost tone:ink
+            group label:"Ruler units"
+                for at in 0..UNITS.len()
+                    item label:(UNITS[at]) selected:(unit.is(at)) toggle:ItemToggle::Radio
 
 [play]
 let units = by_role(Role::MenuItem).named("Units");
@@ -144,18 +152,19 @@ canvas.expect_toggled(by_role(Role::MenuItemRadio).containing("Pixels"), false)?
 canvas.expect_accessible()?;
 
 [preview "A submenu" viewport:720x320 matrix:themes]
-menubar label:"Editor"
-    menu
-        button slot:"trigger" label:"File" variant:ghost tone:ink
-        item label:"New file" shortcut:keys!("Mod+N")
-        submenu label:"Export as"
-            item label:"PNG"
-            item label:"SVG"
-            item label:"PDF"
-        item label:"Close" shortcut:keys!("Mod+W")
-    menu
-        button slot:"trigger" label:"Edit" variant:ghost tone:ink
-        item label:"Undo" shortcut:keys!("Mod+Z")
+row commands:(sample_commands())
+    menubar label:"Editor"
+        menu
+            button slot:"trigger" label:"File" variant:ghost tone:ink
+            item command:Sample::NewFile
+            submenu label:"Export as"
+                item label:"PNG"
+                item label:"SVG"
+                item label:"PDF"
+            item command:Sample::Close
+        menu
+            button slot:"trigger" label:"Edit" variant:ghost tone:ink
+            item command:Sample::Undo
 
 [play]
 let (forward, back) = canvas.line_arrows();
@@ -193,20 +202,21 @@ canvas.expect_cursor(by_role(Role::MenuItem).named("SVG"))?;
 canvas.expect_accessible()?;
 
 [preview "Icons" viewport:720x320 matrix:themes]
-menubar label:"Editor"
-    menu
-        button slot:"trigger" label:"Edit" variant:ghost tone:ink
-        item label:"Duplicate" shortcut:keys!("Mod+D")
-            icon_content slot:"leading" icon:"lucide:copy"
-        item label:"Group selection" shortcut:keys!("Mod+G")
-            icon_content slot:"leading" icon:"lucide:group"
-        separator
-        item label:"Delete" tone:danger
-            icon_content slot:"leading" icon:"lucide:trash"
-    menu
-        button slot:"trigger" label:"Arrange" variant:ghost tone:ink
-        item label:"Show layers"
-            icon_content slot:"leading" icon:"lucide:layers"
+row commands:(sample_commands())
+    menubar label:"Editor"
+        menu
+            button slot:"trigger" label:"Edit" variant:ghost tone:ink
+            item command:Sample::Duplicate
+                icon_content slot:"leading" icon:"lucide:copy"
+            item command:Sample::Group
+                icon_content slot:"leading" icon:"lucide:group"
+            separator
+            item label:"Delete" tone:danger
+                icon_content slot:"leading" icon:"lucide:trash"
+        menu
+            button slot:"trigger" label:"Arrange" variant:ghost tone:ink
+            item label:"Show layers"
+                icon_content slot:"leading" icon:"lucide:layers"
 
 [play]
 canvas.click(by_role(Role::MenuItem).named("Edit"))?;
@@ -214,17 +224,18 @@ canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
 canvas.expect_accessible()?;
 
 [preview "Right to left" viewport:720x320 dir:rtl]
-menubar label:"Editor"
-    menu
-        button slot:"trigger" label:"File" variant:ghost tone:ink
-        item label:"New file" shortcut:keys!("Mod+N")
-        item label:"Open…" shortcut:keys!("Mod+O")
-    menu
-        button slot:"trigger" label:"Edit" variant:ghost tone:ink
-        item label:"Undo" shortcut:keys!("Mod+Z")
-    menu
-        button slot:"trigger" label:"View" variant:ghost tone:ink
-        item label:"Zoom in" shortcut:keys!("Mod+=")
+row commands:(sample_commands())
+    menubar label:"Editor"
+        menu
+            button slot:"trigger" label:"File" variant:ghost tone:ink
+            item command:Sample::NewFile
+            item command:Sample::Open
+        menu
+            button slot:"trigger" label:"Edit" variant:ghost tone:ink
+            item command:Sample::Undo
+        menu
+            button slot:"trigger" label:"View" variant:ghost tone:ink
+            item command:Sample::ZoomIn
 
 [play]
 let edit = by_role(Role::MenuItem).named("Edit");

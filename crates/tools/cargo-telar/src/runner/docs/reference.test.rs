@@ -11,6 +11,7 @@ fn card() -> ComponentDoc {
             name: "title".into(),
             takes: "String".into(),
             required: true,
+            filled_by: None,
             default: None,
             excludes: Vec::new(),
             doc: "What it is called.".into(),

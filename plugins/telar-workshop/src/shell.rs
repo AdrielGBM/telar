@@ -37,10 +37,7 @@ pub(crate) fn shell_in(
     frame: Frame,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let keymap = Keymap::new(state);
-    let mut regions = vec![
-        top_bar::top_bar(state, &keymap, project_name, frame)?,
-        body(state)?,
-    ];
+    let mut regions = vec![top_bar::top_bar(state, project_name, frame)?, body(state)?];
     regions.extend(keymap.overlays()?);
     if frame == Frame::Own {
         regions.push(window_edges()?);

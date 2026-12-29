@@ -8,14 +8,15 @@ use std::rc::Rc;
 
 use telar::__markup::{Leased, Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
-    Children, Context, LayoutError, LayoutItem, Memo, Reactive, ReadSignal, RowGroup, RowItem,
-    box_item, memo,
+    AnyCommand, Children, Context, LayoutError, LayoutItem, Memo, NodeId, Reactive, ReadSignal,
+    RowGroup, RowItem, RwSignal, box_item, memo,
 };
 
 use crate::collections::list::item::{GroupProps, ItemProps};
 use crate::controls::select::option::OptionProps;
 use crate::layout::separator::separator::SeparatorProps;
 use crate::overlays::menu::menu_panel::SubmenuProps;
+use crate::shared::can_run;
 use crate::shared::collection::{Collection, Entry, Mode};
 use crate::shared::declaring::{Block, Piece, Refused, Region, Within, Written};
 use crate::shared::rows::RowKey;
@@ -86,6 +87,8 @@ pub struct RowEntry<K> {
     pub disabled: bool,
     /// The prop it was handed that only a [`list`](crate::list) draws, its `to` or its `action`, which a menu, a select and a combobox refuse: `None` for a row that has neither.
     pub list_only: Option<ListOnly>,
+    /// The command it runs, which only a menu's row does.
+    pub command: Option<AnyCommand>,
 }
 
 /// A prop of an [`item`](crate::item) that only a [`list`](crate::list) draws, which a menu, a select and a combobox refuse.
@@ -330,7 +333,11 @@ impl<K: RowKey> Rows<K> {
     }
 
     fn listed(&self, mode: Mode) -> Result<RowCollection<K>, Refused> {
-        let mut listing = Listing::new(mode);
+        self.listed_from(mode, None)
+    }
+
+    fn listed_from(&self, mode: Mode, from: Option<NodeId>) -> Result<RowCollection<K>, Refused> {
+        let mut listing = Listing::new(mode, from);
         listing.rows(self)?;
         listing.finish()
     }
@@ -342,6 +349,18 @@ impl<K: RowKey> Rows<K> {
         }
         let rows = self.clone();
         memo(move || rows.listed(mode))
+    }
+
+    /// [`declared`](Self::declared) for a menu, whose rows run the commands they name from the box `from` holds: one whose command cannot run from there is disabled.
+    pub(crate) fn declared_from(
+        &self,
+        from: RwSignal<Option<NodeId>>,
+    ) -> Memo<Result<RowCollection<K>, Refused>> {
+        if let Some(written) = &self.0 {
+            written.refresh();
+        }
+        let rows = self.clone();
+        memo(move || rows.listed_from(Mode::Activating, from.get()))
     }
 }
 
@@ -576,6 +595,8 @@ impl<K: Clone> Clone for Level<K> {
 /// A host's rows as they are flattened: each row declared, in order, with where it stands.
 struct Listing<K: 'static> {
     mode: Mode,
+    /// The box the commands its rows name are run from.
+    from: Option<NodeId>,
     rows: Vec<Rc<Row<K>>>,
     /// The positions of the declarations holding the next one, the last the next one's own.
     path: Vec<usize>,
@@ -583,9 +604,10 @@ struct Listing<K: 'static> {
 }
 
 impl<K: RowKey> Listing<K> {
-    fn new(mode: Mode) -> Self {
+    fn new(mode: Mode, from: Option<NodeId>) -> Self {
         Self {
             mode,
+            from,
             rows: Vec::new(),
             path: vec![0],
             at: Level {
@@ -698,7 +720,14 @@ impl<K: RowKey> Listing<K> {
             keywords,
             disabled,
             list_only,
+            command,
         } = held.entry();
+        if command.is_some() && self.mode != Mode::Activating {
+            return Err(Refused::new(format!(
+                "the row \"{text}\" takes `command:`, which only a menu runs: a list, a select or a combobox chooses its rows"
+            )));
+        }
+        let disabled = disabled || command.is_some_and(|command| !can_run(&command, self.from));
         let slot = self.take_slot();
         let id = match key {
             Some(key) => RowId::Keyed(key),
@@ -1105,6 +1134,7 @@ fn item_entry<K, J: Clone + 'static>(props: &ItemProps<J>, key: Option<K>) -> Ro
             (false, true) => Some(ListOnly::Action),
             (false, false) => None,
         },
+        command: props.command.clone(),
     }
 }
 
@@ -1139,6 +1169,7 @@ impl<T: RowKey> RowDecl<T> for OptionProps<T> {
             keywords: self.keywords.get(),
             disabled: self.disabled.get(),
             list_only: None,
+            command: None,
         }
     }
 
@@ -1167,6 +1198,7 @@ impl<K: RowKey> RowDecl<K> for GroupProps<K> {
             keywords: Vec::new(),
             disabled: false,
             list_only: None,
+            command: None,
         }
     }
 
@@ -1190,6 +1222,7 @@ fn submenu_entry<K: RowKey, N: Clone>(props: &SubmenuProps<K, N>, key: Option<K>
         keywords: Vec::new(),
         disabled: props.disabled.get(),
         list_only: None,
+        command: None,
     }
 }
 
@@ -1243,6 +1276,7 @@ impl<K: RowKey> RowDecl<K> for SeparatorProps {
             keywords: Vec::new(),
             disabled: false,
             list_only: None,
+            command: None,
         }
     }
 }

@@ -1,7 +1,7 @@
 //! The rows a list, a select and a menu are written with — [`item`] and [`group`], beside [`separator`](crate::separator), [`option`](crate::option) and [`submenu`](crate::submenu) — which their host lists from their props and draws itself, and the [`ListTokens`] those rows are drawn with.
 
 use telar::{
-    Binding, Children, Color, ControlSize, Handler, KeySequence, LayoutError, LinkTarget, Press,
+    AnyCommand, Binding, Children, Color, ControlSize, Handler, LayoutError, LinkTarget, Press,
     Props, Reactive, Tone,
 };
 
@@ -68,14 +68,17 @@ pub(crate) fn row_tone(own: Reactive<Tone>, host: Reactive<Tone>) -> Reactive<To
 
 /// One row of a list, a select's list or a menu, declared in its host's markup: what it says, what finds it, and, in a menu, what committing it does.
 #[derive(Props)]
-#[props(former(checked = selected, radio = "write `toggle:ItemToggle::Radio`", switch = "write `toggle:ItemToggle::Switch`, its state in `selected:`", hint = detail, children = "write `label:`, and what stands around it in the `leading`, `trailing` and `action` slots"))]
+#[props(former(checked = selected, radio = "write `toggle:ItemToggle::Radio`", switch = "write `toggle:ItemToggle::Switch`, its state in `selected:`", hint = detail, shortcut = "write `command:`, a command some box binds: it gives the keys, and the label where none is written", children = "write `label:`, and what stands around it in the `leading`, `trailing` and `action` slots"))]
 pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// What the row is named by among the rows of the list, the select or the menu holding it: what its selection, its cursor and what it reports name it by. [`Unkeyed`] (the default) leaves it to the loop it is written in, whose `key` names it, or to where it stands, for a row of a menu whose place cannot change.
     #[props(default, retypes)]
     pub key: K,
-    /// What the row says, and what a reader, type-ahead and a search field know it by.
+    /// What the row says, and what a reader, type-ahead and a search field know it by. A row with a `command` that writes none says what the command is called.
     #[props(into)]
     pub label: Reactive<String>,
+    /// The command the row of a menu runs once the menu has closed, after its own `on_press`, which some box binds with `commands:`: it gives the row its label where none is written, shows the keys that run it trailing, quiet, as the platform writes them (`⌘Z` on a Mac, `Ctrl+Z` elsewhere), and grays the row while it cannot run or nothing the menu reaches binds it. It acts on what held the keyboard before the menu opened, which takes it back: Copy acts on the field being typed into. A `selected` beside it says whether what the command turns on is on, and is the command's to change. A list, a select and a combobox refuse it, where it is written: their rows are chosen.
+    #[props(some, into, default, fills(label), excludes(on_toggle))]
+    pub command: Option<AnyCommand>,
     /// Other words a list's search field finds the row by, which its label does not say: `"theme"` for "Toggle dark mode". Never shown. Empty (the default) leaves the row found by its label alone.
     #[props(into, default)]
     pub keywords: Reactive<Vec<String>>,
@@ -112,9 +115,6 @@ pub struct ItemProps<K: Clone + 'static = Unkeyed> {
     /// Trailing text, quiet: a count, a units suffix, the value a setting holds.
     #[props(some, into, default)]
     pub detail: Option<Reactive<String>>,
-    /// The keys that run the row's command without the menu, written portably as [`KeySequence`] reads them (`"Mod+Z"`, `"Mod+K S"`) and shown trailing, quiet, as the platform writes it: `⌘Z` on a Mac, `Ctrl+Z` elsewhere. Only shown: the application binds the keys itself.
-    #[props(some, into, default)]
-    pub shortcut: Option<KeySequence>,
     /// Fired when the row of a menu is committed, after the menu has closed and told its `on_activate` of the row, handed a [`Press`] that opens nothing, as a menu row is no link.
     #[props(some, default)]
     pub on_press: Option<Handler<fn(Press)>>,
@@ -138,6 +138,7 @@ impl<K: Clone + 'static> ItemProps<K> {
         let Self {
             key: _,
             label,
+            command,
             keywords,
             size,
             disabled,
@@ -150,12 +151,12 @@ impl<K: Clone + 'static> ItemProps<K> {
             on_toggle,
             toggle,
             detail,
-            shortcut,
             on_press,
         } = self;
         ItemProps {
             key: Unkeyed,
             label,
+            command,
             keywords,
             size,
             disabled,
@@ -168,7 +169,6 @@ impl<K: Clone + 'static> ItemProps<K> {
             on_toggle,
             toggle,
             detail,
-            shortcut,
             on_press,
         }
     }

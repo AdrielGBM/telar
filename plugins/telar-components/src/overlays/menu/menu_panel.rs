@@ -17,7 +17,7 @@ use telar::{
 
 use crate::collections::list::item::{ItemProps, ItemToggle, lead_of, tint, tinted};
 use crate::overlays::menu::menu::MenuTokens;
-use crate::shared::collection::{CollectionState, Ends, Mode};
+use crate::shared::collection::{CollectionState, Ends};
 use crate::shared::declared_rows::{
     BuiltUnder, DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, Unkeyed,
 };
@@ -42,6 +42,8 @@ type MenuRow<K> = Rc<Row<K>>;
 
 /// What every panel of one menu, its submenus' included, is drawn and closed with.
 pub(crate) struct Config {
+    /// The box it opens from, which the commands its rows run are looked up from.
+    pub(crate) opened_from: RwSignal<Option<NodeId>>,
     /// Every panel's width where the caller names one; else the tokens'.
     pub(crate) width: Option<f32>,
     /// The box every panel is kept inside, as well as inside the window.
@@ -238,7 +240,7 @@ impl<K: RowKey> Menu<K> {
             list,
             body,
         } = spec;
-        let declared = rows.declared(Mode::Activating);
+        let declared = rows.declared_from(config.opened_from);
         untrack(|| declared.get())?;
         let entries = move || {
             declared
@@ -304,6 +306,15 @@ impl<K: RowKey> Menu<K> {
             let (Some(keyboard), Some(within)) = (deepest, within()) else {
                 return;
             };
+            let aside: Vec<NodeId> = within
+                .iter()
+                .copied()
+                .chain(focus::use_node_of(keyboard))
+                .collect();
+            for node in &aside {
+                focus::mark_aside(*node, focus::Aside::Menu);
+            }
+            on_cleanup(move || aside.into_iter().for_each(focus::unmark_aside));
             // Focus is within the boxes round a control as it takes the keyboard, so a list still to be hung in the menu waits.
             let hung = focus::use_node_of(keyboard)
                 .is_some_and(|list| within.iter().any(|node| telar::use_inside(list, *node)));
@@ -436,23 +447,31 @@ impl<K: RowKey> Menu<K> {
             .is_some_and(|across| across.run(forward))
     }
 
-    /// Puts the cursor on the first row of `panel` it can take.
-    fn seed(&self, panel: &Panel<K>) {
-        let rows = untrack(|| panel.rows.get());
-        if let Some(first) = rows.first() {
-            self.state.put_cursor(&rows[first].id);
-        }
-    }
-
-    /// Puts the cursor on the first row the query finds each time it changes, every submenu shut, so a menu narrowed by typing always leads with its first match.
-    fn follow(self: &Rc<Self>, query: RwSignal<String>) {
-        let menu = self.clone();
+    /// Puts the cursor on the first row of `panel`, the first one, that it can take, as the menu opens where that is asked for, and on the one that comes to be first while nothing has moved it: what a row's command acts on is bound after a menu built open with its page. Where the menu is searched by typing, each change of its query shuts every submenu and starts again, so a menu narrowed by typing always leads with its first match.
+    pub(crate) fn lead(self: &Rc<Self>, panel: &Panel<K>) {
+        let query = match &self.search {
+            Some((query, _)) => Some(*query),
+            None if self.seeded => None,
+            None => return,
+        };
+        let (menu, rows) = (self.clone(), panel.rows);
+        let led: RefCell<Option<(Option<String>, Option<RowId<K>>)>> = RefCell::default();
         effect(move || {
-            query.with(|_| ());
+            let typed = query.map(|query| query.get());
+            let first = rows.with(|rows| Some(rows[rows.first()?].id.clone()));
             untrack(|| {
-                menu.state.close_all();
-                menu.seed(&menu.root());
+                let (starts, rests) = match &*led.borrow() {
+                    Some((was, at)) => (*was != typed, *at == menu.state.cursor()),
+                    None => (true, false),
+                };
+                if starts && typed.is_some() {
+                    menu.state.close_all();
+                }
+                if let Some(first) = first.as_ref().filter(|_| starts || rests) {
+                    menu.state.put_cursor(first);
+                }
             });
+            led.replace(Some((typed, first)));
         });
     }
 
@@ -478,7 +497,7 @@ impl<K: RowKey> Menu<K> {
         }
     }
 
-    /// Commits the row `id` of the panel at `level`, as a press on it by `by` does, and the keys through it: a branch opens; any other row flips the state it is bound to, then, but for a switch, closes the whole menu and reports its key, then runs its own `on_press`. A disabled row does nothing.
+    /// Commits the row `id` of the panel at `level`, as a press on it by `by` does, and the keys through it: a branch opens; any other row flips the state it is bound to, then, but for a switch, closes the whole menu and reports its key, then runs its own `on_press` and its command. A disabled row does nothing.
     pub(crate) fn commit(&self, level: usize, id: &RowId<K>, by: PressedBy) {
         let entries = self.state.entries();
         let Some(row) = entries.iter().find(|row| &row.id == id) else {
@@ -498,7 +517,15 @@ impl<K: RowKey> Menu<K> {
         let Some(item) = row.item() else {
             return;
         };
-        match (self.toggle_of(&row.id, &item), item.toggle) {
+        let toggle = match item.command {
+            Some(_) => None,
+            None => self.toggle_of(&row.id, &item),
+        };
+        // Found before the row's own work, which may take down the box it is looked up from.
+        let from = self.config.opened_from.peek();
+        let command = (item.command.as_ref())
+            .and_then(|command| untrack(|| telar::use_command(command, from)));
+        match (toggle, item.toggle) {
             (Some(on), ItemToggle::Radio) if !on.get() => {
                 on.set(true);
                 if let Some(on_toggle) = &item.on_toggle {
@@ -520,6 +547,9 @@ impl<K: RowKey> Menu<K> {
                 count: None,
                 by,
             });
+        }
+        if let Some(command) = command {
+            command.run();
         }
     }
 
@@ -557,15 +587,6 @@ impl<K: RowKey> Menu<K> {
         let id = self.pointed_id(panel)?;
         let query = self.state.query_text();
         (panel.rows).with(|rows| Some(rows[rows.position(&id)?].built_under(query)))
-    }
-
-    /// Puts the cursor on the first row of `panel`, the first one, as the menu opens where that is asked for, and each time its query changes where it is searched by typing.
-    pub(crate) fn lead(self: &Rc<Self>, panel: &Panel<K>) {
-        match &self.search {
-            Some((query, _)) => self.follow(*query),
-            None if self.seeded => self.seed(panel),
-            None => {}
-        }
     }
 
     /// The ranges of the label of the row `id` the query matched, while the menu is searched by typing.

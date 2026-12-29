@@ -1,3 +1,4 @@
+use telar::__markup::{MarkupCall, markup};
 use telar::focus::{self, Role};
 use telar::testing::{key_with, named, route};
 use telar::{
@@ -5,8 +6,11 @@ use telar::{
     OverlayOpen, RwSignal, compute_layout, relayout_if_dirty, signal,
 };
 
-use crate::test_support::{ghost_ink_button, menu_items};
-use crate::{ButtonProps, MenuProps, MenubarProps, button, menu, menubar};
+use crate::test_support::{Does, Done, doing, ghost_ink_button, menu_items, menu_trigger};
+use crate::{
+    ButtonProps, ItemProps, MenuProps, MenubarProps, TextInputProps, button, item, menu, menubar,
+    text_input,
+};
 
 /// A bar's menu called `label`, its trigger disabled where `disabled` says, open while `open` reads true.
 fn bar_menu(
@@ -170,4 +174,62 @@ fn one_menu_shows_at_a_time_however_it_was_opened() {
     settle(&tree);
     assert!(!open[0].get(), "File shuts as Edit opens");
     assert!(open[1].get());
+}
+
+/// What the menus of a bar name is bound on a box, so its keys run it with every menu shut; and picked from a menu it acts on what held the keyboard before the bar.
+#[test]
+fn a_command_in_a_menu_runs_on_its_keys_and_from_the_menu_on_the_field_beside_the_bar() {
+    const SAVE: Does = Does("Save", "Mod+S");
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let done = Done::default();
+    let menus = Children::one(|| {
+        let rows =
+            markup(|rows| MarkupCall::call(rows, ItemProps::props().command(SAVE).build(), item));
+        menu(
+            MenuProps::props()
+                .trigger(menu_trigger("File"))
+                .children(rows)
+                .build(),
+        )
+    });
+    let bar = menubar(
+        MenubarProps::props()
+            .label("Editor")
+            .children(menus)
+            .build(),
+    );
+    let field = TextInputProps::props()
+        .label("Name")
+        .value(signal(String::new()));
+    let field = doing(
+        "field",
+        &[SAVE],
+        &done,
+        vec![text_input(field.build()).unwrap()],
+    );
+    let page = doing("page", &[SAVE], &done, vec![bar.unwrap(), field]);
+    telar::testing::lay_out_row(page.layout_node(), 600.0, 400.0);
+    let mut tree = ComponentList::new(telar::WindowRoot::new(page));
+    settle(&tree);
+    let ctrl = ModifiersState {
+        is_ctrl: true,
+        ..ModifiersState::default()
+    };
+    focus::focus_next();
+    route(&mut tree, &key_with(Key::Char('s'), ctrl));
+    assert_eq!(done.take(), ["page: Save"], "the keyboard is on the bar");
+
+    focus::focus_next();
+    route(&mut tree, &key_with(Key::Char('s'), ctrl));
+    assert_eq!(done.take(), ["field: Save"]);
+    press(&mut tree, NamedKey::F10);
+    press(&mut tree, NamedKey::ArrowDown);
+    press(&mut tree, NamedKey::Enter);
+    assert_eq!(done.take(), ["field: Save"]);
+    assert_eq!(
+        focused(&tree),
+        Some((Role::TextInput, "Name".to_string())),
+        "the field has the keyboard back"
+    );
 }

@@ -12,11 +12,12 @@ use platform_core::{
     Chord, ConsumedKeys, KeyPress, KeySequence, KeyboardConvention, SurfaceConsumedKeys,
     keyboard_convention,
 };
-use reactive_core::untrack;
+use reactive_core::{RwSignal, signal, untrack};
 use rustc_hash::FxHashSet;
 
+use crate::focus::FocusId;
 use crate::roster::Roster;
-use crate::{CommandSet, DeclaredCommand, KeptHandler, focus, input_region};
+use crate::{AnyCommand, CommandSet, DeclaredCommand, KeptHandler, PressedBy, focus, input_region};
 
 /// Where the focus has to be for the keys of a table of commands to run them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -90,8 +91,8 @@ struct BoundCommand {
     name: Cow<'static, str>,
     chords: Vec<Chord>,
     repeats: bool,
-    is_enabled: Box<dyn Fn() -> bool>,
-    run: Box<dyn Fn()>,
+    is_enabled: Rc<dyn Fn() -> bool>,
+    run: Rc<dyn Fn()>,
 }
 
 /// A [`CommandBinding`] with the kind of its commands left out, so that one box takes the commands of several kinds: `commands:([CommandTable::from(files), CommandTable::from(edits)])`. A cheap handle: clones are the same table.
@@ -122,13 +123,13 @@ impl<C: DeclaredCommand> From<CommandBinding<C>> for CommandTable {
             is_enabled: match enabled.clone() {
                 Some(enabled) => {
                     let command = command.clone();
-                    Box::new(move || enabled.run(command.clone()))
+                    Rc::new(move || enabled.run(command.clone()))
                 }
-                None => Box::new(|| true),
+                None => Rc::new(|| true),
             },
             run: {
                 let run = run.clone();
-                Box::new(move || run.run(command.clone()))
+                Rc::new(move || run.run(command.clone()))
             },
         };
         let commands: Rc<dyn Fn() -> Rc<[BoundCommand]>> = match listed {
@@ -180,17 +181,38 @@ struct BoxCommands {
     tables: Rc<[CommandTable]>,
 }
 
-#[derive(Default)]
 struct Bindings {
     next: u64,
     boxes: Roster<u64, BoxCommands>,
+    /// Bumped as a box binds commands or withdraws them, so a control that runs one looks it up again.
+    revision: RwSignal<u64>,
+    /// The controls that run a command, each by the box it stands on, for a build with debug assertions to check that something binds it.
+    controls: Roster<u64, (NodeId, AnyCommand)>,
+    /// The revision [`report_unbound_commands`] last looked at the controls of, `None` while one was added since.
+    checked_at: Option<u64>,
+    /// The commands already said to be bound nowhere.
+    unbound: FxHashSet<String>,
     /// The pairs of commands already said to share a key.
     reported: FxHashSet<[String; 2]>,
 }
 
+impl Bindings {
+    fn new() -> Self {
+        Self {
+            next: 0,
+            boxes: Roster::default(),
+            revision: signal(0),
+            controls: Roster::default(),
+            checked_at: None,
+            unbound: FxHashSet::default(),
+            reported: FxHashSet::default(),
+        }
+    }
+}
+
 reactive_core::surface_local! {
     /// The commands bound to the boxes of the active surface.
-    slot BINDINGS: Bindings = Bindings::default();
+    slot BINDINGS: Bindings = Bindings::new();
     access with_bindings, with_bindings_ref;
     context CommandBindingsContext;
 }
@@ -201,18 +223,28 @@ pub(crate) struct BindingId(u64);
 
 /// Binds `tables` to the box `node`, in the active surface.
 pub(crate) fn bind(node: NodeId, tables: CommandTables) -> BindingId {
-    with_bindings(|bindings| {
+    let id = with_bindings(|bindings| {
         bindings.next += 1;
         let id = bindings.next;
         let tables = tables.0.into();
         bindings.boxes.push(id, BoxCommands { node, tables });
         BindingId(id)
-    })
+    });
+    bound_changed();
+    id
+}
+
+fn bound_changed() {
+    let revision = with_bindings_ref(|bindings| bindings.revision);
+    if revision.is_alive() {
+        revision.set(revision.peek().wrapping_add(1));
+    }
 }
 
 /// Withdraws the commands `id` names.
 pub(crate) fn release(id: BindingId) {
     let released = with_bindings(|bindings| bindings.boxes.remove(id.0));
+    bound_changed();
     // Outside the borrow: what a command's closure holds may bind or release others as it drops.
     drop(released);
 }
@@ -228,10 +260,16 @@ fn live_in_order() -> Vec<Vec<CommandTable>> {
         .chunk_by(|(one, _), (other, _)| one == other)
         .map(|step| step.iter().flat_map(|(_, tables)| tables.clone()).collect())
         .collect();
+    steps.push(in_document_order(elsewhere).flatten().collect());
+    steps
+}
+
+/// What stands on each of `boxes`, as a reader meets them; those under one root before those under the next.
+fn in_document_order<T>(boxes: Vec<(NodeId, T)>) -> impl Iterator<Item = T> {
     let mut roots: Vec<NodeId> = Vec::new();
-    let mut placed: Vec<_> = elsewhere
+    let mut placed: Vec<_> = boxes
         .into_iter()
-        .map(|(node, tables)| {
+        .map(|(node, held)| {
             let position = input_region::document_position(node);
             let root = roots
                 .iter()
@@ -240,12 +278,11 @@ fn live_in_order() -> Vec<Vec<CommandTable>> {
                     roots.push(position.root);
                     roots.len() - 1
                 });
-            ((root, position.path), tables)
+            ((root, position.path), held)
         })
         .collect();
     placed.sort_by(|(one, _), (other, _)| one.cmp(other));
-    steps.push(placed.into_iter().flat_map(|(_, tables)| tables).collect());
-    steps
+    placed.into_iter().map(|(_, held)| held)
 }
 
 /// The live tables of a surface.
@@ -282,6 +319,157 @@ fn live() -> Live {
         }
     }
     live
+}
+
+/// A command as a control finds it bound: what says whether it can run now, and what runs it. See [`use_command`].
+#[derive(Clone)]
+pub struct FoundCommand {
+    is_enabled: Rc<dyn Fn() -> bool>,
+    run: Rc<dyn Fn()>,
+    acts_on: Option<FocusId>,
+}
+
+impl FoundCommand {
+    /// Whether the command can run now, read reactively.
+    pub fn use_enabled(&self) -> bool {
+        (self.is_enabled)()
+    }
+
+    /// Runs the command, unless it cannot run now. The keyboard goes back first to the control the command acts on, where it was found from one: Copy picked from a menu leaves the caret in the field it copied from.
+    pub fn run(&self) {
+        if !untrack(|| self.use_enabled()) {
+            return;
+        }
+        if let Some(control) = self.acts_on {
+            focus::pass_to(control);
+        }
+        (self.run)();
+    }
+
+    /// [`run`](Self::run) from a control that keeps the keyboard, as one pressed with a key does.
+    pub(crate) fn run_in_place(&self) {
+        if untrack(|| self.use_enabled()) {
+            (self.run)();
+        }
+    }
+}
+
+/// What `command` runs for a control on the box `from`, read reactively: the caller runs again as a box binds it or withdraws it, and as the keyboard moves to another control. `None` while nothing that could answer the control binds it.
+///
+/// Looked up around the control first, as far as the boxes that hold what it acts on too: the control that has the keyboard, or that had it before a toolbar or a menu took it ([`focus::mark_aside`]). Then from that one up, the innermost first, so Copy in a menu over two fields acts on the one being typed into. Then among the other tables that answer anywhere on the surface, in document order. The first that binds it answers, one that cannot run it now included. A table is asked only while its box is shown and enabled, and from a control in a modal only one bound inside that modal is.
+pub fn use_command(command: &AnyCommand, from: Option<NodeId>) -> Option<FoundCommand> {
+    with_bindings_ref(|bindings| bindings.revision).get();
+    let acted_on = focus::use_acted_on();
+    let before = acted_on
+        .and_then(focus::node_of)
+        .map(focus::use_way_from)
+        .unwrap_or_default();
+    let around = from.map(focus::use_way_from).unwrap_or_default();
+    let bound = |scope: Option<CommandScope>, tables: &[CommandTable]| {
+        let name = command.name();
+        tables
+            .iter()
+            .filter(|table| scope.is_none_or(|scope| table.scope == scope))
+            .find_map(|table| {
+                let commands = (table.commands)();
+                let found = commands.iter().find(|bound| bound.name == name)?;
+                Some((Rc::clone(&found.is_enabled), Rc::clone(&found.run)))
+            })
+    };
+    let boxes: Vec<(NodeId, Rc<[CommandTable]>)> = with_bindings_ref(|bindings| {
+        let bound = |bound: &BoxCommands| (bound.node, Rc::clone(&bound.tables));
+        bindings.boxes.iter().map(bound).collect()
+    });
+    let mut on_the_way = Vec::new();
+    let mut elsewhere = Vec::new();
+    for (node, tables) in boxes {
+        let up_from_it = around.iter().position(|at| *at == node);
+        let up_from_before = before.iter().position(|at| *at == node);
+        let place = match (up_from_it, up_from_before) {
+            (_, Some(up)) => Some((true, up)),
+            (Some(up), None) => Some((false, up)),
+            (None, None) => None,
+        };
+        let scope = place.is_none().then_some(CommandScope::Surface);
+        let Some(found) = bound(scope, &tables) else {
+            continue;
+        };
+        if !focus::use_reaches(&around, node) {
+            continue;
+        }
+        match place {
+            Some(place) => on_the_way.push((place, found)),
+            None => elsewhere.push((node, found)),
+        }
+    }
+    let nearest = on_the_way
+        .into_iter()
+        .min_by_key(|(place, _)| *place)
+        .map(|((is_acted_on, _), found)| (found, acted_on.filter(|_| is_acted_on)));
+    let ((is_enabled, run), acts_on) =
+        nearest.or_else(|| Some((in_document_order(elsewhere).next()?, None)))?;
+    Some(FoundCommand {
+        is_enabled,
+        run,
+        acts_on,
+    })
+}
+
+/// Runs `command` for a control on the box `from` that `by` pressed, unless it cannot run now or nothing binds it: what a control does that has more to do on a press than run it. The keyboard goes back to what the command acts on after a press by a pointer ([`FoundCommand::run`]), and stays on the control otherwise.
+pub fn run_command(command: &AnyCommand, from: Option<NodeId>, by: PressedBy) {
+    let Some(found) = untrack(|| use_command(command, from)) else {
+        return;
+    };
+    match by {
+        PressedBy::Mouse | PressedBy::Touch => found.run(),
+        PressedBy::Key | PressedBy::Reader | PressedBy::App => found.run_in_place(),
+    }
+}
+
+/// A control that runs a command, withdrawn with [`release_control`] when its box goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ControlId(u64);
+
+/// Notes that the control on `node` runs `command`, for [`report_unbound_commands`].
+pub(crate) fn note_control(node: NodeId, command: AnyCommand) -> ControlId {
+    with_bindings(|bindings| {
+        bindings.next += 1;
+        bindings.controls.push(bindings.next, (node, command));
+        bindings.checked_at = None;
+        ControlId(bindings.next)
+    })
+}
+
+/// Withdraws the control `id` names.
+pub(crate) fn release_control(id: ControlId) {
+    let released = with_bindings(|bindings| bindings.controls.remove(id.0));
+    // Outside the borrow: what a command holds may release others as it drops.
+    drop(released);
+}
+
+/// Logs, once for each, the commands a control of the active surface runs that nothing binds, which leaves the control disabled: nothing in a build without debug assertions. The runner asks after every frame, once the boxes around a control are built, and it looks again only as a control or what is bound has changed since.
+pub fn report_unbound_commands() {
+    if !cfg!(debug_assertions) {
+        return;
+    }
+    let revision = with_bindings_ref(|bindings| bindings.revision).peek();
+    let controls: Vec<(NodeId, AnyCommand)> =
+        with_bindings(
+            |bindings| match bindings.checked_at.replace(revision) == Some(revision) {
+                true => Vec::new(),
+                false => bindings.controls.iter().cloned().collect(),
+            },
+        );
+    for (node, command) in controls {
+        let name = command.name().into_owned();
+        if untrack(|| use_command(&command, Some(node))).is_none()
+            && with_bindings(|bindings| bindings.unbound.insert(name.clone()))
+        {
+            tracing::warn!(
+                "`{name}` is on a control and bound nowhere it reaches, so the control is disabled: bind it with `commands:` on a box around the control, or anywhere on the surface with `CommandScope::Surface`"
+            );
+        }
+    }
 }
 
 /// Runs the first live command `press` names, and says whether one did or keeps the press all the same. Every command is tried on one reading of the press before any is on the next, so a key that prints what a farther command names never runs a nearer one it only stands for.

@@ -44,6 +44,31 @@ pub mod __markup {
     pub struct Given;
     pub struct Optional;
 
+    /// Stands in for the runtime's.
+    pub trait PropSlot<T> {
+        type Filled;
+
+        fn fill(self, value: impl FnOnce() -> T) -> Self::Filled;
+    }
+
+    pub struct Filled<T>(pub T);
+
+    impl<T> PropSlot<T> for Filled<T> {
+        type Filled = Self;
+
+        fn fill(self, value: impl FnOnce() -> T) -> Self {
+            Self(value())
+        }
+    }
+
+    impl<T> PropSlot<T> for T {
+        type Filled = T;
+
+        fn fill(self, _: impl FnOnce() -> T) -> T {
+            self
+        }
+    }
+
     /// Stands in for the runtime's, as far as these props take it.
     pub trait PropOption<T, Kind, Shape> {
         fn into_option(self) -> Option<T>;
@@ -588,4 +613,76 @@ struct FlagProps {
 fn a_struct_that_names_its_former_props_still_builds() {
     assert_eq!(ChoiceProps::props().value("small").build().value, "small");
     assert!(FlagProps::props().selected(true).build().selected);
+}
+
+/// What a `FilledProps` takes its label from.
+#[derive(Clone)]
+pub struct Named(&'static str);
+
+impl From<&Named> for String {
+    fn from(named: &Named) -> Self {
+        named.0.to_string()
+    }
+}
+
+#[derive(Props)]
+pub struct FilledProps {
+    #[props(into)]
+    pub label: String,
+    pub size: f32,
+    #[props(some, default, fills(label), excludes(plain))]
+    pub named: Option<Named>,
+    #[props(default)]
+    pub plain: bool,
+}
+
+/// The required prop takes its value from the one that fills it where a call writes no other, in any order with the rest.
+#[test]
+fn a_required_prop_is_filled_by_the_one_that_says_so() {
+    let filled = FilledProps::props().named(Named("Save")).size(1.0).build();
+    assert_eq!(
+        (filled.label.as_str(), filled.named.unwrap().0),
+        ("Save", "Save")
+    );
+    let filled = FilledProps::props().size(1.0).named(Named("Save")).build();
+    assert_eq!(filled.label, "Save");
+    let twice = FilledProps::props()
+        .size(1.0)
+        .named(Named("Save"))
+        .named(Named("Open"));
+    assert_eq!(twice.build().label, "Open");
+    let handed = FilledProps::props()
+        .size(1.0)
+        .__forward_named(Some(Named("Save")));
+    assert_eq!(handed.build().label, "Save");
+}
+
+#[test]
+fn a_required_prop_written_as_well_keeps_what_was_written() {
+    let before = FilledProps::props()
+        .label("Mine")
+        .size(1.0)
+        .named(Named("Save"));
+    assert_eq!(before.build().label, "Mine");
+    let after = FilledProps::props()
+        .size(1.0)
+        .named(Named("Save"))
+        .label("Mine");
+    assert_eq!(after.build().label, "Mine");
+    let maybe = FilledProps::props()
+        .size(1.0)
+        .maybe_named(None)
+        .label("Mine");
+    let maybe = maybe.build();
+    assert!(maybe.named.is_none());
+    assert_eq!(maybe.label, "Mine");
+}
+
+/// Whether an `Option` handed on holds a value is known only as the program runs.
+#[test]
+#[should_panic(expected = "leaves the required `label` with nothing to be")]
+fn a_none_handed_on_with_the_required_prop_unwritten_says_what_is_missing() {
+    let _ = FilledProps::props()
+        .size(1.0)
+        .__forward_named(None::<Named>);
 }

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use syn::ext::IdentExt;
-use syn::{Fields, FnArg, Item, Pat, Type, UseTree, Visibility};
+use syn::{Fields, FnArg, Ident, Item, Pat, Type, UseTree, Visibility};
 use telar_project::props::{
     Component, Doc, PropDeclaration, PropsDeclaration, argument_of, expr_text, type_text,
 };
@@ -36,6 +36,8 @@ pub(super) struct PropDoc {
     pub(super) name: String,
     pub(super) takes: String,
     pub(super) required: bool,
+    /// The prop a required one takes its value from where a call writes that one and not this.
+    pub(super) filled_by: Option<String>,
     /// The default as it is written, or `None` for a required prop and for one whose default is its type's.
     pub(super) default: Option<String>,
     /// The props it cannot be written with.
@@ -427,12 +429,19 @@ impl Function {
 
 impl Declared {
     fn of(doc: Doc, layer: bool, props: impl Iterator<Item = PropDeclaration>) -> Self {
+        let props: Vec<PropDeclaration> = props.collect();
+        let filling = |filled: &Ident| {
+            let fills = |prop: &&PropDeclaration| prop.fills.as_ref() == Some(filled);
+            Some(props.iter().find(fills)?.name.unraw().to_string())
+        };
         let props = props
+            .iter()
             .map(|prop| {
                 let described = PropDoc {
                     name: prop.name.unraw().to_string(),
                     takes: type_text(&prop.ty),
                     required: prop.is_required(),
+                    filled_by: filling(&prop.name),
                     default: prop.default.iter().flatten().map(expr_text).next(),
                     excludes: prop
                         .excludes
@@ -441,7 +450,7 @@ impl Declared {
                         .collect(),
                     doc: prop.doc.text(),
                 };
-                (described, prop.ty)
+                (described, prop.ty.clone())
             })
             .collect();
         Self { doc, layer, props }

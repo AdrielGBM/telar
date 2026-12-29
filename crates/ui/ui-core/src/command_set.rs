@@ -1,8 +1,11 @@
 //! [`DeclaredCommand`] and [`CommandSet`]: what an application can do, said once, for every place that names it, shows its keys or runs it.
 
 use std::borrow::Cow;
+use std::fmt;
+use std::rc::Rc;
 
 use platform_core::KeySequence;
+use reactive_core::Reactive;
 
 /// Something an application does: what it is called, how it is shown, and the keys that run it.
 ///
@@ -66,4 +69,89 @@ pub trait DeclaredCommand: Clone + PartialEq + 'static {
 pub trait CommandSet: DeclaredCommand {
     /// The commands, in the order they are listed.
     fn all() -> Vec<Self>;
+}
+
+/// A command with its kind left out, as a control that runs one takes it: `command:Edit::Save` on a `button`, a menu's `item` or a `tab` holds one of any kind. A cheap handle, equal to another of the same [name](DeclaredCommand::name).
+#[derive(Clone)]
+pub struct AnyCommand(Rc<dyn Described>);
+
+/// What any command says of itself, whatever kind it is of.
+trait Described {
+    fn name(&self) -> Cow<'static, str>;
+    fn label(&self) -> String;
+    fn group(&self) -> Option<String>;
+    fn keys(&self) -> Vec<KeySequence>;
+}
+
+impl<C: DeclaredCommand> Described for C {
+    fn name(&self) -> Cow<'static, str> {
+        DeclaredCommand::name(self)
+    }
+
+    fn label(&self) -> String {
+        DeclaredCommand::label(self)
+    }
+
+    fn group(&self) -> Option<String> {
+        DeclaredCommand::group(self)
+    }
+
+    fn keys(&self) -> Vec<KeySequence> {
+        DeclaredCommand::keys(self)
+    }
+}
+
+impl AnyCommand {
+    /// What names it. See [`DeclaredCommand::name`].
+    pub fn name(&self) -> Cow<'static, str> {
+        self.0.name()
+    }
+
+    /// What it is shown and announced by, in the language in force. See [`DeclaredCommand::label`].
+    pub fn label(&self) -> String {
+        self.0.label()
+    }
+
+    /// The heading it is listed under. See [`DeclaredCommand::group`].
+    pub fn group(&self) -> Option<String> {
+        self.0.group()
+    }
+
+    /// The keys that run it, the first of them the ones a control shows. See [`DeclaredCommand::keys`].
+    pub fn keys(&self) -> Vec<KeySequence> {
+        self.0.keys()
+    }
+
+    /// The keys a control that runs it shows, `None` for one no key runs.
+    pub fn shown_keys(&self) -> Option<KeySequence> {
+        self.keys().into_iter().next()
+    }
+}
+
+impl<C: DeclaredCommand> From<C> for AnyCommand {
+    fn from(command: C) -> Self {
+        Self(Rc::new(command))
+    }
+}
+
+impl PartialEq for AnyCommand {
+    fn eq(&self, other: &Self) -> bool {
+        self.name() == other.name()
+    }
+}
+
+impl Eq for AnyCommand {}
+
+impl fmt::Debug for AnyCommand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("AnyCommand").field(&self.name()).finish()
+    }
+}
+
+/// The label of a control that runs the command, read again as the language changes.
+impl From<&AnyCommand> for Reactive<String> {
+    fn from(command: &AnyCommand) -> Self {
+        let command = command.clone();
+        Reactive::of(move || command.label())
+    }
 }

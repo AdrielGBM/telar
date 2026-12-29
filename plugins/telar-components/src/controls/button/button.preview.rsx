@@ -1,4 +1,5 @@
 [logic]
+use crate::previews::sample::{Sample, sample_commands};
 use crate::shared::{self, Mark, MarkProps, mark};
 use telar::preview::by_role;
 use telar::{Color, ControlSize, Key, Link, Location, NamedKey, Role, external, keys};
@@ -79,8 +80,8 @@ canvas.expect_text("Copies of Frame 1: 2")?;
 canvas.click_outside(by_role(Role::Button))?;
 
 [preview "Icon" matrix:themes]
-row align:center gap:(shared::gap_md(ControlSize::Regular))
-    button label:"Search layers" icon:"lucide:search" shortcut:keys!("Mod+K") variant:ghost tone:ink on_press:(|_| {})
+row commands:(sample_commands()) align:center gap:(shared::gap_md(ControlSize::Regular))
+    button command:Sample::Search icon:"lucide:search" variant:ghost tone:ink on_press:(|_| {})
     button label:"Duplicate" icon:"lucide:copy" variant:soft
     button label:"Group selection" icon:"lucide:plus" size:small variant:outline tone:neutral
 
@@ -103,7 +104,8 @@ canvas.expect_toggled(snap, false)?;
 canvas.expect_action("on_toggle", 2)?;
 
 [preview "Shortcut"]
-button label:"Rename layer" shortcut:keys!("F2") variant:soft
+row commands:(sample_commands())
+    button command:Sample::Rename variant:soft
 
 [play]
 canvas.hover(by_role(Role::Button).named("Rename layer"))?;

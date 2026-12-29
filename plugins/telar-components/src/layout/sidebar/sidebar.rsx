@@ -1,16 +1,16 @@
 [logic]
-use std::borrow::Cow;
-
 use crate::layout::resizable::resize_handle::{ResizeHandleProps, SizeEdit, resize_handle};
-use crate::layout::sidebar::context::{SidebarArrangement, SidebarContext, SidebarFold};
+use crate::layout::sidebar::context::{
+    SidebarArrangement, SidebarContext, SidebarFold, ToggleSidebar,
+};
 use crate::overlays::drawer::drawer::{DrawerProps, drawer};
 use crate::shared;
 use crate::strings;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Chord, Color, CommandScope, ControlSize, DeclaredCommand, JustifyContent, KeySequence,
-    LayoutStyle, Movable, NodeId, Role, RwSignal, Side, Size, commands_from, focus,
-    store_preference, stored_preference, untrack, use_surface_width, use_theme_tokens,
+    Chord, Color, CommandScope, ControlSize, JustifyContent, LayoutStyle, Movable, NodeId,
+    Role, RwSignal, Side, Size, commands_from, focus, store_preference, stored_preference,
+    untrack, use_surface_width, use_theme_tokens,
 };
 
 /// A sidebar's own tokens, which an application's theme supplies through a `#[theme(extension)]` field. They hold its geometry: its colors are the theme's roles.
@@ -295,30 +295,11 @@ let most = Reactive::of(move || Size::new(tokens.get().limits(size).1, 0.0));
 // Thin, so a scrollbar at the panel's edge stays in reach: a pointer meets the rail from further off than it is drawn.
 let rail_width = shared::gap_xs(ControlSize::Regular);
 
-/// Opens or folds the sidebar, on the keys its `shortcut` names.
-#[derive(Clone, PartialEq)]
-struct ToggleSidebar(Chord);
-
-impl DeclaredCommand for ToggleSidebar {
-    fn name(&self) -> Cow<'static, str> {
-        Cow::Borrowed("sidebar.toggle")
-    }
-
-    fn label(&self) -> String {
-        strings::text(strings::TOGGLE_SIDEBAR)
-    }
-
-    fn keys(&self) -> Vec<KeySequence> {
-        vec![self.0.clone().into()]
-    }
-}
-
-let chord = props.shortcut.clone();
 let toggles = commands_from(
     CommandScope::Surface,
-    move || match &chord {
-        Some(chord) if context.folds() => vec![ToggleSidebar(chord.clone())],
-        _ => Vec::new(),
+    move || match context.folds() {
+        true => vec![ToggleSidebar::of(context)],
+        false => Vec::new(),
     },
     move |_: ToggleSidebar| context.toggle(),
 );

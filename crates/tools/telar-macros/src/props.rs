@@ -30,6 +30,8 @@ pub struct Prop {
     pub callback: Option<Callback>,
     /// `#[props(excludes(a, b))]`: props that cannot be set together with this one. Checked by the builder's types, and symmetric: after `a`, this one cannot be set either.
     pub excludes: Vec<Ident>,
+    /// `#[props(fills(label))]`: the required prop that takes its value from this one, by `From<&T>` of what this one holds, where a call sets this one and not that.
+    pub fills: Option<Ident>,
     /// The `T` of a field holding a `Template<T>`: what its markup is built from, which its `__template_<name>` setter hands the closure.
     pub template: Option<Type>,
     /// `#[props(retypes)]`: setting this prop changes the type parameter with a default that its type names to the type of the value set.
@@ -511,6 +513,39 @@ fn callback_of(
         output,
         optional,
     }))
+}
+
+/// How the setters of a prop that fills a required one say it: the bound of that prop's slot, the slot's type once filled, and the expressions that work out the value and store it there.
+struct Filling {
+    slot: Ident,
+    bounded: TokenStream2,
+    after: TokenStream2,
+    /// The filled prop's field, taking its value from `held`, the `Option` the filling prop is about to hold.
+    stored: TokenStream2,
+    field: Ident,
+}
+
+impl Filling {
+    fn new(props: &Ident, prop: &Prop, target: &Prop, slot: &Ident) -> Self {
+        let (ty, field) = (&target.ty, &target.name);
+        let message = format!(
+            "`{}` of `{props}` was handed a `None`, which leaves the required `{}` with nothing to be: write it too",
+            prop.name.unraw(),
+            field.unraw()
+        );
+        Self {
+            slot: slot.clone(),
+            bounded: quote! { #slot: ::telar::__markup::PropSlot<#ty> },
+            after: quote! { <#slot as ::telar::__markup::PropSlot<#ty>>::Filled },
+            stored: quote! {
+                ::telar::__markup::PropSlot::<#ty>::fill(self.#field, || match &held {
+                    ::core::option::Option::Some(held) => <#ty as ::core::convert::From<_>>::from(held),
+                    ::core::option::Option::None => ::core::panic!(#message),
+                })
+            },
+            field: field.clone(),
+        }
+    }
 }
 
 /// The `T` of a field holding a `Template<T>`, or `None` for any other type. Refuses the declarations its setter cannot serve: an `Option` of one, since a template the call does not hand is the default already and builds nothing, and `some` or `into`, which leave nothing to wrap or convert.
@@ -1049,18 +1084,34 @@ pub fn expand(
             }))
             .collect(),
     );
-    let all_set = with_own(
-        false,
-        required
-            .iter()
-            .map(|p| {
+    let is_filled = |target: &Prop| props.iter().any(|p| p.fills.as_ref() == Some(&target.name));
+    // Every way the slots stand once all are set, each with the props another one filled.
+    let mut filled_in: Vec<Vec<Ident>> = vec![Vec::new()];
+    for target in required.iter().filter(|p| is_filled(p)) {
+        for mut filled in filled_in.clone() {
+            filled.push(target.name.clone());
+            filled_in.push(filled);
+        }
+    }
+    let all_set: Vec<(TokenStream2, Vec<Ident>)> = filled_in
+        .into_iter()
+        .map(|filled| {
+            let set = required.iter().map(|p| {
                 let ty = &p.ty;
-                quote! { #ty }
-            })
-            .chain(group_params.iter().cloned())
-            .chain(states.iter().cloned())
-            .collect(),
-    );
+                match filled.contains(&p.name) {
+                    true => quote! { ::telar::__markup::Filled<#ty> },
+                    false => quote! { #ty },
+                }
+            });
+            let set = with_own(
+                false,
+                set.chain(group_params.iter().cloned())
+                    .chain(states.iter().cloned())
+                    .collect(),
+            );
+            (set, filled)
+        })
+        .collect();
     let own_declared = with_own(true, Vec::new());
     let build_declared = with_own(true, group_params.iter().chain(&states).cloned().collect());
     let definitions = exclusions
@@ -1214,6 +1265,18 @@ pub fn expand(
                 }
             })
             .collect();
+        let filling = p.fills.as_ref().and_then(|filled| {
+            let target = required.iter().find(|target| target.name == *filled)?;
+            Some(Filling::new(&input.ident, p, target, &slot_of(target)?))
+        });
+        // The slot of the prop this one fills, as an impl of its setters declares it or as they leave it, and every other as it is.
+        let slots_filling = |filled: fn(&Filling) -> &TokenStream2| -> Vec<TokenStream2> {
+            let as_named = |s: &Ident| match &filling {
+                Some(filling) if filling.slot == *s => filled(filling).clone(),
+                _ => quote! { #s },
+            };
+            slots.iter().map(as_named).collect()
+        };
         let slot_names = slots.iter().map(|s| quote! { #s });
         let before = with_own(
             false,
@@ -1223,33 +1286,60 @@ pub fn expand(
                 .chain(state_params(false))
                 .collect(),
         );
-        let after = with_own(
-            false,
-            slot_names
-                .clone()
+        let after = |slots: Vec<TokenStream2>| {
+            let after = slots
+                .into_iter()
                 .chain(parameters(true))
-                .chain(state_params(true))
-                .collect(),
-        );
-        let declared = with_own(
-            true,
-            slot_names.chain(bounded).chain(declared_states).collect(),
-        );
-        let returns = quote! { #builder #after };
+                .chain(state_params(true));
+            with_own(false, after.collect())
+        };
+        let declared = |slots: Vec<TokenStream2>| {
+            let declared = slots
+                .into_iter()
+                .chain(bounded.clone())
+                .chain(declared_states.clone());
+            with_own(true, declared.collect())
+        };
+        let left = after(slots_filling(|filling| &filling.after));
+        let returns = quote! { #builder #left };
         let (param, stored) = p.setter_param();
         let rebuild = |value: &TokenStream2| rebuilt(name, value);
-        let maybe = p.maybe_setter(&returns, &rebuild);
-        let forward = p.forward_setter(&returns, None);
+        let held = match &filling {
+            Some(filling) => {
+                let (field, filled) = (&filling.field, &filling.stored);
+                let fields = props.iter().map(|other| match &other.name {
+                    other if other == name => quote! { #other: held },
+                    other if other == field => quote! { #other: #filled },
+                    other => quote! { #other: self.#other },
+                });
+                Some(quote! {
+                    #builder { #(#fields,)* __excludes: ::core::marker::PhantomData }
+                })
+            }
+            None => None,
+        };
+        let plain = after(slot_names.clone().collect());
+        let maybe = p.maybe_setter(&quote! { #builder #plain }, &rebuild);
+        let handed = held.as_ref().map(|held| quote! { let held = value; #held });
+        let forward = p.forward_setter(&returns, handed);
         let follow = p.follow_setter(&input.ident, &returns);
         let template = p.template_setter(&returns);
-        let body = rebuilt(name, &stored);
+        let body = match &held {
+            Some(held) => quote! { let held = #stored; #held },
+            None => rebuilt(name, &stored),
+        };
+        let filling_declared = declared(slots_filling(|filling| &filling.bounded));
+        let plain_declared = declared(slot_names.collect());
         quote! {
-            impl #declared #builder #before #where_clause {
+            impl #plain_declared #builder #before #where_clause {
+                #maybe
+            }
+
+            impl #filling_declared #builder #before #where_clause {
                 #[cfg_attr(debug_assertions, track_caller)]
                 pub fn #name(self, value: #param) -> #returns {
                     #body
                 }
-                #maybe
                 #forward
                 #follow
                 #template
@@ -1270,18 +1360,18 @@ pub fn expand(
             .chain(group_params.iter().cloned())
             .chain(states.iter().cloned())
             .collect();
-        let render = |set: bool| {
+        let filled = is_filled(target);
+        let render = |now: TokenStream2| {
             with_own(
                 false,
                 required
                     .iter()
                     .enumerate()
                     .map(|(i, p)| {
-                        let (slot, marker) = (&slots[i], &markers[i]);
-                        match (p.name == target.name, set) {
-                            (true, true) => quote! { #ty },
-                            (true, false) => quote! { #marker },
-                            (false, _) => quote! { #slot },
+                        let slot = &slots[i];
+                        match p.name == target.name {
+                            true => now.clone(),
+                            false => quote! { #slot },
                         }
                     })
                     .chain(group_params.iter().cloned())
@@ -1289,7 +1379,10 @@ pub fn expand(
                     .collect(),
             )
         };
-        let (before, after) = (render(false), render(true));
+        let marker = marker_of(target);
+        let unset = std::iter::once(render(quote! { #marker }))
+            .chain(filled.then(|| render(quote! { ::telar::__markup::Filled<#ty> })));
+        let after = render(quote! { #ty });
         let (param, stored) = target.setter_param();
         let carried = rebuilt(name, &stored);
         let given = rebuilt(name, &quote! { value });
@@ -1298,7 +1391,7 @@ pub fn expand(
         let template = target.template_setter(&quote! { #builder #after });
         let others = with_own(true, others);
         quote! {
-            impl #others #builder #before #where_clause {
+            #(impl #others #builder #unset #where_clause {
                 #[cfg_attr(debug_assertions, track_caller)]
                 pub fn #name(self, value: #param) -> #builder #after {
                     #carried
@@ -1306,7 +1399,7 @@ pub fn expand(
                 #forward
                 #follow
                 #template
-            }
+            })*
         }
     });
 
@@ -1324,10 +1417,47 @@ pub fn expand(
         )
     });
 
-    let moved = props.iter().map(|p| {
-        let field = &p.name;
-        quote! { #field: self.#field }
+    // A slot another prop may fill is built from either way it was set, which makes one `build` for each way the filled slots stand.
+    let builds = all_set.iter().map(|(set, filled)| {
+        let moved = props.iter().map(|p| {
+            let field = &p.name;
+            match filled.contains(field) {
+                true => quote! { #field: self.#field.0 },
+                false => quote! { #field: self.#field },
+            }
+        });
+        quote! {
+            impl #build_declared #builder #set #where_clause {
+                pub fn build(self) -> #name #own {
+                    #name { #(#moved),* }
+                }
+            }
+        }
     });
+    let slot_impls = required
+        .iter()
+        .zip(&markers)
+        .filter(|(p, _)| is_filled(p))
+        .map(|(p, marker)| {
+            let ty = &p.ty;
+            // Only the struct's parameters the prop's type names, since an impl may declare no other.
+            let named_by_it = angled(
+                input
+                    .generics
+                    .type_params()
+                    .filter(|param| substituted(ty, &param.ident, &quote! { () }) != *ty)
+                    .map(undefaulted),
+            );
+            quote! {
+                impl #named_by_it ::telar::__markup::PropSlot<#ty> for #marker {
+                    type Filled = ::telar::__markup::Filled<#ty>;
+
+                    fn fill(self, value: impl ::core::ops::FnOnce() -> #ty) -> Self::Filled {
+                        ::telar::__markup::Filled(value())
+                    }
+                }
+            }
+        });
 
     // A `Clone` of its own rather than a derive the author writes, because a props struct that cannot be cloned cannot reach a closure that runs again, and `[view]` puts one around any node whose layout is computed. This is also why a callback prop is a shared `Handler`: a unique box has no second owner to give.
     let cloned = props.iter().map(|p| {
@@ -1388,11 +1518,9 @@ pub fn expand(
 
         #(#former_setters)*
 
-        impl #build_declared #builder #all_set #where_clause {
-            pub fn build(self) -> #name #own {
-                #name { #(#moved),* }
-            }
-        }
+        #(#builds)*
+
+        #(#slot_impls)*
 
         impl #own_declared ::core::clone::Clone for #name #own #where_clause {
             fn clone(&self) -> Self {
@@ -1615,6 +1743,7 @@ fn collect(input: &DeriveInput) -> Result<Vec<Prop>, syn::Error> {
         .map(read_prop)
         .collect::<Result<_, _>>()?;
     check_exclusions(&props)?;
+    check_fills(&props)?;
     Ok(props)
 }
 
@@ -1674,6 +1803,40 @@ fn check_exclusions(props: &[Prop]) -> Result<(), syn::Error> {
     Ok(())
 }
 
+/// Refuses a `fills` whose value could not reach the prop it names: one that is no required prop of the struct, one another prop fills already, and one written on a prop that is required, is a callback or holds no `Option`.
+fn check_fills(props: &[Prop]) -> Result<(), syn::Error> {
+    for (index, prop) in props.iter().enumerate() {
+        let Some(filled) = &prop.fills else {
+            continue;
+        };
+        let (key, filled_key) = (prop.name.unraw(), filled.unraw());
+        let is_optional = !prop.is_required() && prop.optional_value().is_some();
+        let refused = match props.iter().find(|p| p.name == *filled) {
+            None => Some(format!(
+                "`{key}` fills `{filled_key}`, which is not a prop of this struct"
+            )),
+            Some(target) if !target.is_required() => Some(format!(
+                "`{filled_key}` has a default, so `{key}` has nothing to fill: drop one of the two"
+            )),
+            Some(_) if !is_optional => Some(format!(
+                "`{key}` fills `{filled_key}` with what it holds, so it is declared `#[props(some, default)]` on an `Option`"
+            )),
+            Some(_)
+                if props[..index]
+                    .iter()
+                    .any(|p| p.fills.as_ref() == Some(filled)) =>
+            {
+                Some(format!("another prop fills `{filled_key}` already"))
+            }
+            Some(_) => None,
+        };
+        if let Some(message) = refused {
+            return Err(syn::Error::new(filled.span(), message));
+        }
+    }
+    Ok(())
+}
+
 fn read_prop(field: &syn::Field) -> Result<Prop, syn::Error> {
     let name = field.ident.as_ref().expect("named fields have idents");
     let PropDeclaration {
@@ -1686,6 +1849,7 @@ fn read_prop(field: &syn::Field) -> Result<Prop, syn::Error> {
         doc,
         control,
         excludes,
+        fills,
     } = PropDeclaration::read(name, &field.ty, &field.attrs)?;
     let control = control.as_ref().map(Control::parse).transpose()?;
     let callback = callback_of(&name, &ty, some, into, default.is_some())?;
@@ -1700,6 +1864,7 @@ fn read_prop(field: &syn::Field) -> Result<Prop, syn::Error> {
         control,
         callback,
         excludes,
+        fills,
         template,
         retypes,
     })

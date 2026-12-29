@@ -17,13 +17,14 @@ fn a_prop_reads_what_its_attributes_say_across_any_number_of_them() {
     let prop = read(parse_quote! {
         /// How far it stands.
         #[props(into, default = 4.0)]
-        #[props(excludes(near, far), control = slider)]
+        #[props(excludes(near, far), fills(name), control = slider)]
         pub depth: Reactive<f32>
     })
     .expect("the field reads");
     assert!(prop.into && !prop.some && !prop.retypes && !prop.is_required());
     assert_eq!(prop.doc.text(), "How far it stands.");
     assert_eq!(prop.excludes, ["near", "far"]);
+    assert!(prop.fills.is_some_and(|filled| filled == "name"));
     assert!(prop.control.is_some());
 }
 

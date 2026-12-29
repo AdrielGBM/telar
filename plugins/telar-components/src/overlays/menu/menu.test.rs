@@ -5,7 +5,7 @@ use telar::__markup::{MarkupCall, MarkupFlow, markup};
 use telar::backend::dispatch_overlays;
 use telar::testing::{named, press, release, route};
 use telar::{
-    AvailableSpace, ComponentList, Delivery, Event, KeyPress, LayoutStyle, compute_layout, keys,
+    AvailableSpace, ComponentList, Delivery, Event, KeyPress, LayoutStyle, compute_layout,
     relayout_if_dirty,
 };
 
@@ -20,6 +20,8 @@ use crate::overlays::menu::menu_panel::{SubmenuProps, submenu};
 use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::dropdown;
 use crate::shared::panel_pad;
+use crate::test_support::{Does, Done, doing, menu_trigger};
+use crate::{TextInputProps, text_input};
 
 fn panel_width() -> f32 {
     dropdown::width(ControlSize::Regular, None)
@@ -1225,12 +1227,12 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
                 MenuProps::props()
                     .trigger(crate::test_support::menu_trigger("Edit"))
                     .children(markup(|rows| {
-                        for (label, shortcut) in [
-                            ("Undo", keys!("Mod+Z")),
-                            ("Redo", keys!("Mod+Shift+Z")),
-                            ("Format", keys!("Mod+K F")),
+                        for command in [
+                            Does("Undo", "Mod+Z"),
+                            Does("Redo", "Mod+Shift+Z"),
+                            Does("Format", "Mod+K F"),
                         ] {
-                            let row = ItemProps::props().label(label).shortcut(shortcut).build();
+                            let row = ItemProps::props().command(command).build();
                             MarkupCall::call(rows, row, item)?;
                         }
                         Ok(())
@@ -2428,4 +2430,86 @@ fn a_finger_opens_a_menu_once_it_is_lifted() {
     assert_eq!(row_at(0), None);
     settled(&mut tree, &[up]);
     assert!(row_at(0).is_some());
+}
+
+const COPY: Does = Does("Copy", "Mod+C");
+
+/// A menu of `COPY` over two fields, each copying what is its own, in a window.
+fn over_two_fields(done: &Done) -> ComponentList {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let field = |label: &'static str| {
+        let props = TextInputProps::props()
+            .label(label)
+            .value(signal(String::new()));
+        doing(
+            label,
+            &[COPY],
+            done,
+            vec![text_input(props.build()).unwrap()],
+        )
+    };
+    let rows =
+        markup(|rows| MarkupCall::call(rows, ItemProps::props().command(COPY).build(), item));
+    let menu = menu(
+        MenuProps::props()
+            .trigger(menu_trigger("Edit"))
+            .children(rows)
+            .build(),
+    )
+    .unwrap();
+    let window = telar::Container::new(
+        LayoutStyle::new().flex_column().width(400.0).height(300.0),
+        vec![menu, field("Title"), field("Notes")],
+    )
+    .unwrap();
+    telar::backend::set_surface_size(telar::Size::new(400.0, 300.0));
+    compute_layout(
+        window.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(300.0),
+    )
+    .unwrap();
+    let tree = ComponentList::new(telar::WindowRoot::new(telar::box_item(window)));
+    settle(&tree);
+    tree
+}
+
+/// The control of `role` a reader meets after `before` others of it.
+fn control(role: telar::Role, before: usize) -> telar::focus::Exposed {
+    telar::focus::exposed()
+        .into_iter()
+        .filter(|control| control.role == role)
+        .nth(before)
+        .unwrap_or_else(|| panic!("{role:?} {before} is on the surface"))
+}
+
+/// A row acts on the field the keyboard was in before the menu opened, and gives it the keyboard back.
+#[test]
+fn a_row_s_command_acts_on_the_field_the_menu_was_opened_from() {
+    let done = Done::default();
+    let mut tree = over_two_fields(&done);
+    for (at, name) in [(1, "Notes"), (0, "Title")] {
+        let field = control(telar::Role::TextInput, at).id;
+        telar::focus::request(field);
+        telar::focus::request(control(telar::Role::Button, 0).id);
+        route(&mut tree, &named(NamedKey::ArrowDown));
+        settle(&tree);
+        assert!(control(telar::Role::MenuItem, 0).enabled, "{name}");
+        route(&mut tree, &named(NamedKey::Enter));
+        settle(&tree);
+        assert_eq!(done.take(), [format!("{name}: Copy")]);
+        assert_eq!(telar::focus::current(), Some(field), "{name}");
+    }
+}
+
+/// A row is grayed while nothing the menu acts on binds its command.
+#[test]
+fn a_row_whose_command_nothing_can_answer_is_disabled() {
+    let done = Done::default();
+    let mut tree = over_two_fields(&done);
+    telar::focus::request(control(telar::Role::Button, 0).id);
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    assert!(!control(telar::Role::MenuItem, 0).enabled);
 }

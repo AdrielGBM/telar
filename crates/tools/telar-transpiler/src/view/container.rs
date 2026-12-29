@@ -232,9 +232,9 @@ fn role_contradictions(
                 .to_string(),
         );
     }
-    if has("keyboard_shortcut") && !operated {
+    if has("command") && !operated {
         errors.push(
-            "`keyboard_shortcut:` names the chord that runs a control's command: it needs a role a person operates, such as `role:button`"
+            "`command:` makes the box a control that runs the command: it needs a role a person operates, such as `role:button`"
                 .to_string(),
         );
     }
@@ -638,12 +638,7 @@ impl ViewGen<'_> {
             &mut errors,
         );
         let busy = self.predicate_call(el, "busy");
-        let keyboard_shortcut = self.reading_call(
-            el,
-            "keyboard_shortcut",
-            "the chord to read: an expression yielding an `Option<Chord>`",
-            &mut errors,
-        );
+        let command = self.command_call(el, &mut errors);
         let controls = self.reading_call(
             el,
             "controls",
@@ -903,7 +898,7 @@ impl ViewGen<'_> {
                     "StyledContainer::{ctor}({style}, {closure}, {children})?{layer_calls}{blend}{chained_before_press}{on_press}{chained_after_press}"
                 );
                 let states = format!(
-                    "{toggled}{operated_only}{roving}{walks}{busy}{keyboard_shortcut}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
+                    "{toggled}{operated_only}{roving}{walks}{busy}{command}{controls}{valued}{stepped}{help}{to}{current}{styled_by}{declaring}"
                 );
                 match reach {
                     reach if let Some(computed_role) = split_role => {
@@ -1254,6 +1249,24 @@ impl ViewGen<'_> {
         }
     }
 
+    /// `command:` as `.command(…)`: a command of any kind, or an `Option` of one whose `None` runs none.
+    fn command_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
+        const KEY: &str = "command";
+        let Some(attr) = el.attributes.iter().find(|a| a.key == KEY) else {
+            return String::new();
+        };
+        if attr.value.is_flag() {
+            errors.push(format!(
+                "`{KEY}:` needs the command a press runs: a command, or an `Option` of one"
+            ));
+            return String::new();
+        }
+        let command = self.forwarded_handler(attr);
+        format!(
+            ".declaring_if((&::telar::__markup::Handed({command})).declared(), |__s, __v| __s.{KEY}(__v))"
+        )
+    }
+
     /// `presence:` as `.presence(…)`: `fade`, the default fade, or an expression yielding a `Transition`, or an `Option` of one whose `None` declares none.
     fn presence_call(&self, el: &Element, errors: &mut Vec<String>) -> String {
         let Some(attr) = el.attributes.iter().find(|a| a.key == "presence") else {
@@ -1293,7 +1306,7 @@ impl ViewGen<'_> {
         )
     }
 
-    /// `key:` as `.key(move || …)`, for `valued:`, `keyboard_shortcut:` and `keyboard_cursor:`: a closure, so a reading built from `$state` follows it. Written bare it reads nothing, which is a build error saying what it `needs`.
+    /// `key:` as `.key(move || …)`, for `valued:` and `keyboard_cursor:`: a closure, so a reading built from `$state` follows it. Written bare it reads nothing, which is a build error saying what it `needs`.
     pub(super) fn reading_call(
         &self,
         el: &Element,

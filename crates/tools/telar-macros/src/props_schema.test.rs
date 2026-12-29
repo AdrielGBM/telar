@@ -171,7 +171,7 @@ fn an_unknown_prop_attribute_lists_the_known_ones() {
         .expect_err("not a prop attribute")
         .to_string();
     assert!(
-        error.contains("`retypes`, `doc`, `control` and `excludes`"),
+        error.contains("`retypes`, `doc`, `control`, `excludes` and `fills`"),
         "{error}"
     );
 }
@@ -405,6 +405,31 @@ fn an_exclusion_that_cannot_hold_is_an_error_naming_the_prop() {
         (
             "struct P { #[props(default, excludes(b))] a: bool, #[props(default, excludes(a))] b: bool }",
             "`a` already excludes `b`; state it once",
+        ),
+    ] {
+        let error = expand_str(source).expect_err(source).to_string();
+        assert!(error.contains(says), "{source}: {error}");
+    }
+}
+
+#[test]
+fn a_prop_that_cannot_fill_another_is_an_error_naming_it() {
+    for (source, says) in [
+        (
+            "struct P { #[props(some, default, fills(missing))] a: Option<u8> }",
+            "`missing`, which is not a prop",
+        ),
+        (
+            "struct P { #[props(some, default, fills(b))] a: Option<u8>, #[props(default)] b: u8 }",
+            "`b` has a default",
+        ),
+        (
+            "struct P { #[props(default, fills(b))] a: u8, b: u8 }",
+            "declared `#[props(some, default)]`",
+        ),
+        (
+            "struct P { #[props(some, default, fills(c))] a: Option<u8>, #[props(some, default, fills(c))] b: Option<u8>, c: u8 }",
+            "another prop fills `c` already",
         ),
     ] {
         let error = expand_str(source).expect_err(source).to_string();

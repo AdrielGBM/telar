@@ -345,6 +345,7 @@ where
 
     /// Tells the window which keys the app keeps from its host now that a frame settled, when that changed: what its focused control keeps, and what its shortcut tables and the dev overlay answer wherever focus is. A platform that decides about a key before the app hears it keeps these from its host too.
     fn report_consumed_keys(&mut self, window: &W) {
+        self.app.report_unbound_commands();
         let app = self.app.consumed_keys();
         let kept = platform_core::SurfaceConsumedKeys {
             commands: app.commands | self.dev.command_keys(),

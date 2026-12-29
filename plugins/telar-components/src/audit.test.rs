@@ -9,9 +9,10 @@ use telar::__markup::{MarkupCall, markup};
 use telar::backend::RenderBackend;
 use telar::testing::{CanvasTextMetrics, DomRenderer};
 use telar::{
-    Accessible, Align, Children, Color, ComponentList, Container, Event, KeyPress, LayoutError,
-    LayoutItem, LayoutStyle, Location, Reactive, RectStyle, Role, Size, StyledContainer, Text,
-    TextRun, TextStyle, Variant, WindowRoot, box_item, external, focus, keys,
+    Accessible, Align, Children, Color, CommandScope, Commands, ComponentList, Container, Event,
+    KeyPress, LayoutError, LayoutItem, LayoutStyle, Location, Reactive, RectStyle, Role, Size,
+    StyledContainer, Text, TextRun, TextStyle, Variant, WindowRoot, box_item, commands, external,
+    focus,
 };
 use telar_components::{
     ButtonProps, CheckboxProps, ItemProps, ItemToggle, LinkProps, Mark, MarkProps,
@@ -212,10 +213,12 @@ fn controls() -> Result<Box<dyn LayoutItem>, LayoutError> {
     controls.extend(everyday()?);
     controls.extend([tools()?, split()?, resizable_box()?]);
     controls.extend(overlays()?);
-    let column = Container::new(
+    let column = StyledContainer::new(
         LayoutStyle::new().flex_column().gap(12.0).pad(16.0),
+        |_| RectStyle::default(),
         controls,
-    )?;
+    )?
+    .commands(commands(CommandScope::Surface, |_: Drawing| {}));
     Ok(box_item(column))
 }
 
@@ -244,6 +247,16 @@ fn tree() -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
+/// What the fixture's controls run.
+#[derive(Clone, Copy, PartialEq, Commands)]
+#[commands(name = "drawing")]
+enum Drawing {
+    #[command(label = "Find", keys("Mod+F"))]
+    Find,
+    #[command(label = "Rulers", keys("Mod+Shift+R"))]
+    Rulers,
+}
+
 /// A toolbar of two buttons drawn as icons, one of them a toggle.
 fn tools() -> Result<Box<dyn LayoutItem>, LayoutError> {
     use telar_components::{ButtonProps, ToolbarProps, button, toolbar};
@@ -263,8 +276,7 @@ fn tools() -> Result<Box<dyn LayoutItem>, LayoutError> {
                     .variant(telar::Variant::Ghost)
                     .tone(telar::Tone::Ink)
                     .icon("lucide:search")
-                    .label("Find")
-                    .shortcut(keys!("Mod+F"))
+                    .command(Drawing::Find)
                     .build(),
             )?,
         ])
@@ -894,10 +906,7 @@ fn view_rows() -> Rows<NoKey> {
             .children(choices)
             .build();
         MarkupCall::call(rows, theme, submenu)?;
-        let rulers = ItemProps::props()
-            .label("Rulers")
-            .shortcut(keys!("Mod+Shift+R"))
-            .build();
+        let rulers = ItemProps::props().command(Drawing::Rulers).build();
         MarkupCall::call(rows, rulers, item)?;
         let motion = ItemProps::props()
             .label("Reduce motion")

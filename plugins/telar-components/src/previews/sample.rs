@@ -82,3 +82,52 @@ pub(crate) fn expect_names(canvas: &mut Play, query: &Query, names: &[&str]) -> 
         )))
     }
 }
+
+/// The commands of a drawing application, for the previews of what runs one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, telar::Commands)]
+#[commands(name = "sample")]
+pub(crate) enum Sample {
+    #[command(label = "New file", keys("Mod+N"))]
+    NewFile,
+    #[command(label = "Open…", keys("Mod+O"))]
+    Open,
+    #[command(label = "Save", keys("Mod+S"))]
+    Save,
+    #[command(label = "Export…", keys("Mod+Shift+E"))]
+    Export,
+    #[command(label = "Close", keys("Mod+W"))]
+    Close,
+    #[command(label = "Undo", keys("Mod+Z"), repeats)]
+    Undo,
+    #[command(label = "Redo", keys("Mod+Shift+Z"), repeats)]
+    Redo,
+    #[command(label = "Cut", keys("Mod+X"))]
+    Cut,
+    #[command(label = "Copy", keys("Mod+C"))]
+    Copy,
+    #[command(label = "Paste", keys("Mod+V"))]
+    Paste,
+    #[command(label = "Duplicate", keys("Mod+D"))]
+    Duplicate,
+    #[command(label = "Delete", keys("Delete"))]
+    Delete,
+    #[command(label = "Group selection", keys("Mod+G"))]
+    Group,
+    #[command(label = "Ungroup", keys("Mod+Shift+G"))]
+    Ungroup,
+    #[command(label = "Rename layer", keys("F2"))]
+    Rename,
+    #[command(label = "Search layers", keys("Mod+K"))]
+    Search,
+    #[command(label = "Zoom in", keys("Mod+="), repeats)]
+    ZoomIn,
+    #[command(label = "Zoom out", keys("Mod+-"), repeats)]
+    ZoomOut,
+    #[command(label = "Rulers", keys("Mod+R"))]
+    Rulers,
+}
+
+/// Every [`Sample`] command, bound where a preview shows one and doing nothing.
+pub(crate) fn sample_commands() -> telar::CommandTable {
+    telar::commands(telar::CommandScope::Within, |_: Sample| {}).into()
+}

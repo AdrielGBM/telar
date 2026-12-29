@@ -182,14 +182,6 @@ fn grouped() -> Vec<(String, Vec<Action>)> {
     groups
 }
 
-/// What a row of the command menu runs, which the menu tells its `on_activate`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum Command {
-    /// Selects the preview of this id.
-    Preview(&'static str),
-    Run(Action),
-}
-
 /// What runs the workshop's actions, and the command menu and shortcuts overlay it opens. A cheap handle: clones share one.
 #[derive(Clone)]
 pub(crate) struct Keymap {
@@ -263,15 +255,6 @@ impl Keymap {
             Action::ToggleMeasure => state.inspection().measure().update(|on| *on = !*on),
             Action::ToggleOutline => state.inspection().outline().update(|on| *on = !*on),
             Action::Remount => state.remount(),
-        }
-    }
-
-    fn run_command(&self, command: Command) {
-        match command {
-            Command::Preview(id) => {
-                self.state.select(id);
-            }
-            Command::Run(action) => self.run(action),
         }
     }
 

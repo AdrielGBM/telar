@@ -6,12 +6,12 @@ use telar::{
     Delivery, DrawCommand, Event, Handler, KeyPress, LayoutItem, LayoutStyle, PointerButton,
     PointerSource, Reactive, RectStyle, Tone, Variant, compute_layout,
     focus::Role,
-    keys, layout_signal, new_container,
+    layout_signal, new_container,
     testing::{Scoped, scoped},
 };
 
 use crate::shared;
-use crate::test_support::{docs, followed};
+use crate::test_support::{Does, Done, docs, doing, followed};
 use crate::{ButtonProps, ButtonTokens, button};
 
 /// A ghost button in `ink` paints no surface, so its label is a word on the page like any other and takes the ink the page is written in, as a toolbar's buttons do in a region that declared its own color.
@@ -718,6 +718,18 @@ fn mounted(props: ButtonProps) -> Scoped<ComponentList> {
     centered(|| button(props).unwrap())
 }
 
+/// [`mounted`] in a box that binds `commands`.
+fn mounted_running(commands: &'static [Does], props: ButtonProps) -> Scoped<ComponentList> {
+    mounted_item(|| {
+        doing(
+            "page",
+            commands,
+            &Done::default(),
+            vec![button(props).unwrap()],
+        )
+    })
+}
+
 fn drawn_texts(tree: &ComponentList) -> Vec<String> {
     tree.commands()
         .iter()
@@ -814,14 +826,16 @@ fn a_button_drawn_as_an_icon_is_a_square_as_tall_as_its_size() {
     }
 }
 
+const SEARCH: Does = Does("Search", "Mod+K");
+
 /// The label of a button drawn as an icon is what its tooltip shows, beside its shortcut; a button drawn as words shows them already, so its tooltip is the shortcut alone, and without a shortcut it has none.
 #[test]
 fn the_tooltip_shows_what_the_button_does_not_draw() {
-    let tree = mounted(
+    let tree = mounted_running(
+        &[SEARCH],
         ButtonProps::props()
-            .label("Search")
+            .command(SEARCH)
             .icon(telar::icon!("lucide:search"))
-            .shortcut(keys!("Mod+K"))
             .build(),
     );
     let drawn = drawn_with_the_keyboard_on(&tree);
@@ -832,10 +846,10 @@ fn the_tooltip_shows_what_the_button_does_not_draw() {
     assert_eq!(heard_button(&tree).description, None);
     drop(tree);
 
-    let tree = mounted(
+    let tree = mounted_running(
+        &[Does("Duplicate", "Mod+D")],
         ButtonProps::props()
-            .label("Duplicate")
-            .shortcut(keys!("Mod+D"))
+            .command(Does("Duplicate", "Mod+D"))
             .build(),
     );
     assert_eq!(
@@ -848,14 +862,13 @@ fn the_tooltip_shows_what_the_button_does_not_draw() {
     assert_eq!(drawn_with_the_keyboard_on(&tree), ["Duplicate"]);
 }
 
-/// The key binding a button's tooltip shows belongs to the button it activates, and is told to a reader in the form it takes.
+/// The keys a button's tooltip shows run what the button does, and are told to a reader in the form it takes.
 #[test]
-fn the_shortcut_is_announced_by_the_button() {
+fn the_keys_of_its_command_are_announced_by_the_button() {
     let tree = mounted(
         ButtonProps::props()
-            .label("Search")
+            .command(SEARCH)
             .icon(telar::icon!("lucide:search"))
-            .shortcut(keys!("Mod+K"))
             .build(),
     );
     assert_eq!(
@@ -1314,4 +1327,39 @@ fn a_label_is_in_the_weight_of_the_text_around_it_until_the_button_tokens_name_o
         });
         assert_eq!(weight, Some(drawn), "{label_weight:?}");
     }
+}
+
+/// A press runs the button's own work, then its command, and a state shown beside a command is the command's to change.
+#[test]
+fn a_press_runs_the_command_and_leaves_its_state_to_it() {
+    let done = Done::default();
+    let bold = telar::signal(false);
+    let mut tree = mounted_item(|| {
+        let own = Rc::clone(&done);
+        let button = button(
+            ButtonProps::props()
+                .command(Does("Bold", "Mod+B"))
+                .selected(bold)
+                .on_press(move |_| own.borrow_mut().push("pressed".to_string()))
+                .build(),
+        );
+        doing(
+            "page",
+            &[Does("Bold", "Mod+B")],
+            &done,
+            vec![button.unwrap()],
+        )
+    });
+    assert_eq!(heard_button(&tree).name, "Bold");
+    let at = heard_button(&tree).rect;
+    press_and_release(&mut tree, at);
+    assert_eq!(done.take(), ["pressed", "page: Bold"]);
+    assert!(!bold.get());
+}
+
+/// A button whose command nothing binds is disabled, whatever its own `disabled` says.
+#[test]
+fn a_button_whose_command_is_bound_nowhere_is_disabled() {
+    let _tree = mounted(ButtonProps::props().command(SEARCH).build());
+    assert!(!exposed_button().enabled);
 }

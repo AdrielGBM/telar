@@ -206,7 +206,7 @@ caller says: `row role:(props.filter.then_some(Role::Button)) toggled:props.sele
 
 Only what a box declares to answer the pointer belongs to the control and applies only while it is one: pointer
 handlers other than `on_press`, state styles, `cursor:` and `hit_outset:`. So do `toggled:`, `busy:`,
-`keyboard_shortcut:` and `track_focus_id:`, which a box with no control role has nothing to carry. Everything else applies
+`command:` and `track_focus_id:`, which a box with no control role has nothing to carry. Everything else applies
 either way: what the box paints and lays out, so a `fill:` or `radius:` survives a role that is `None`, and
 `on_press:`, `on_key:`, `on_focus:`, `consumes_keys:`, `valued:`, `inert:`, `disabled:`, `keyboard_cursor:` and
 `input_opaque`. `to:`, `reached_by:` and `input_transparent` are build errors with such a role: a destination makes a
@@ -252,7 +252,7 @@ handle holds a target, and a plain `LinkTarget` handle always makes a link.
 
 Two combinations are build errors: `toggled:` on a box whose role carries no on/off state (no role, a region,
 a slider), and an operated role other than `link` together with a `to:` destination the box always has, since a
-box with a destination is a link whatever else it said. `busy:` and `keyboard_shortcut:` (see
+box with a destination is a link whatever else it said. `busy:` and `command:` (see
 [Shortcuts](#shortcuts)) need a role a person operates. A box that also has `on_key:` hears its keys first: an
 Enter or Space the handler takes is the handler's, and one it leaves presses the box. A box with
 `consumes_keys:` is pressed only by the Enter or Space it declares.
@@ -311,7 +311,7 @@ its owner reaches it, as an event takes its handler: a closure, a `Handler`, or 
 leave unset, decided when the box is built. `Some` presents the box with its role, the handler being what `Focus`
 on it runs; `None` leaves it what its role makes it, a control and its own Tab stop, or a box its role only
 describes. So one markup serves a button that is an item of a toolbar inside one and a Tab stop of its own
-anywhere else. `toggled:`, `busy:`, `disabled:` and `keyboard_shortcut:` apply either way. A row with `to:` is a
+anywhere else. `toggled:`, `busy:`, `disabled:` and `command:` apply either way. A row with `to:` is a
 link its owner presents: no Tab stop of its own, walked to with the owner's keys, announced as a link, and
 followed when it is activated, as a link that is its own Tab stop is on Enter; from Rust, `presented` and `to`
 make it in either order. An owner must press the row under its cursor through that same activation, Enter as
@@ -1162,16 +1162,15 @@ has no way to make a `scroll` one, so there `a11y_label:` always means the stop'
 
 ## Shortcuts
 
-A control that runs the same command as a key says which, so a reader can tell the key before it is used:
-from Rust `StyledContainer::keyboard_shortcut(move || Some(redo.clone()))` on the control the key activates
-(never on a tooltip, which only describes it), and in a view `keyboard_shortcut:(Some(redo.clone()))` on a box
-whose role a person operates (on any other box it is a build error), where `redo` is the `Chord` parsed from `"Mod+Shift+Z"` where
-it was declared, its parse error reported there. The reader is told
-`Chord::aria` of it under the keyboard convention in force: the ARIA `aria-keyshortcuts` grammar with every
+A control that runs a [command](keyboard.md#controls-that-run-a-command) says the keys that run it too, so a reader can
+tell them before they are used: from Rust `StyledContainer::command(Edit::Redo)` on the control
+(never on a tooltip, which only describes it), and in a view `command:Edit::Redo` on a box
+whose role a person operates (on any other box it is a build error). The reader is told
+`Chord::aria` of the first of the command's keys under the keyboard convention in force: the ARIA `aria-keyshortcuts` grammar with every
 key spelled as UI Events names it, so `Mod+Shift+Z` is `Control+Shift+Z` on a PC and `Shift+Meta+Z` on a
 Mac, and `Ctrl++` is `Control+Plus`. It is `aria-keyshortcuts` in a document, AccessKit `keyboard_shortcut`
-on the desktop, and `, shortcut Control+Z` in the terminal's reading; `None` says nothing.
-The catalog sets it on a menu row, a button and a tab with `shortcut`. Those props are a `KeySequence`, which may be a sequence (`"Mod+K S"`) to show; a reader
+on the desktop, and `, shortcut Control+Z` in the terminal's reading; a command no key runs says nothing.
+The catalog's menu row, button and tab take it as their `command`. A command's keys may be a sequence (`"Mod+K S"`), which is shown; a reader
 is told the keys only of a sequence of one chord, since `aria-keyshortcuts` has no form for a sequence.
 
 The visible shortcut stays in the control's name (`Undo, Ctrl+Z`; a menu row is `Open file Ctrl+O`).

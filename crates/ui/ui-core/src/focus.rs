@@ -319,6 +319,14 @@ struct FocusState {
     autofocused: FxHashMap<NodeId, Rc<dyn Fn() -> bool>>,
     // The boxes entered from the control around them, each with what hands the keyboard back to it. See [`mark_entered`].
     entered: FxHashMap<NodeId, KeptHandler>,
+    // The boxes whose controls act on what held the keyboard before them. See [`mark_aside`].
+    aside: FxHashMap<NodeId, Aside>,
+    // Bumped as a box is said to hold such controls or no longer to, so what looks for the modal they are in looks again.
+    aside_revision: RwSignal<u64>,
+    // The last control to hold the keyboard that does not act on another, while it stands: what the controls that do act on. See [`use_acted_on`].
+    acted_on: RwSignal<Option<FocusId>>,
+    // What `acted_on` was before the control it is now, for a layer that hands the keyboard in as it is built, before its box can be marked.
+    acted_on_before: Option<FocusId>,
     // Bumped when a gate or an ownership link is registered, so the guard re-reads an ancestry it could not have subscribed to yet.
     reach: RwSignal<u64>,
     // Bumped when an entry joins or leaves the order, so a scroll area re-reads whether a stop inside it takes its own away.
@@ -372,6 +380,10 @@ impl FocusState {
             starts: FxHashSet::default(),
             autofocused: FxHashMap::default(),
             entered: FxHashMap::default(),
+            aside: FxHashMap::default(),
+            aside_revision: signal(0),
+            acted_on: signal(None),
+            acted_on_before: None,
             reach: signal(0),
             roster: signal(0),
             layers: signal(0),
@@ -453,6 +465,15 @@ fn set_focused(new: Option<FocusId>) {
         let of = |id: Option<FocusId>| id.and_then(|id| s.holding.get(&id).map(|(_, held)| *held));
         (of(old), of(new))
     });
+    let acted_on = with_focus_ref(|s| s.acted_on);
+    let acts_on = match new {
+        Some(id) if acts_on_another(id) => acted_on.peek(),
+        Some(id) => Some(id),
+        None => acted_on.peek().filter(|kept| old != Some(*kept)),
+    };
+    if acts_on != acted_on.peek() {
+        with_focus(|s| s.acted_on_before = acted_on.peek());
+    }
     let lineage: Vec<NodeId> = new
         .and_then(node_of)
         .map(|node| crate::input_region::lineage(node).collect())
@@ -476,6 +497,7 @@ fn set_focused(new: Option<FocusId>) {
     });
     reactive_core::batch(|| {
         focused.set(new);
+        acted_on.set_if_changed(acts_on);
         if let Some(left) = left {
             left.set(false);
         }
@@ -588,10 +610,23 @@ fn key_target() -> Option<FocusId> {
 
 /// The box of [`key_target`] and every box around it, innermost first, a layer being inside the box it is [owned by](set_scope_owner) wherever it was declared: the way a key climbs through the commands bound around the focus.
 pub(crate) fn way_from_key_target() -> Vec<NodeId> {
-    let mut way: Vec<NodeId> = key_target().and_then(node_of).into_iter().collect();
+    key_target()
+        .and_then(node_of)
+        .map(|node| way_up(node, crate::input_region::logical_parent))
+        .unwrap_or_default()
+}
+
+/// The box `node` and every box around it as [`way_from_key_target`] climbs them, read reactively: the caller runs again when one of them is hung elsewhere or a layer is given another owner.
+pub(crate) fn use_way_from(node: NodeId) -> Vec<NodeId> {
+    with_focus_ref(|s| s.layers).get();
+    way_up(node, crate::input_region::use_logical_parent)
+}
+
+fn way_up(node: NodeId, parent: fn(NodeId) -> Option<NodeId>) -> Vec<NodeId> {
+    let mut way = vec![node];
     while let Some(up) = way
         .last()
-        .and_then(|at| scope_owner_at(*at).or_else(|| crate::input_region::logical_parent(*at)))
+        .and_then(|at| scope_owner_at(*at).or_else(|| parent(*at)))
         .filter(|up| !way.contains(up))
     {
         way.push(up);
@@ -1006,6 +1041,8 @@ pub fn blur_from_pointer(x: f32, y: f32) {
 /// Clears focus entirely, whoever holds it, and withdraws any request still waiting on its batch. The next Tab starts from the top.
 pub fn clear() {
     supersede_deferred();
+    with_focus(|s| s.acted_on_before = None);
+    with_focus_ref(|s| s.acted_on).set_if_changed(None);
     with_focus(|s| s.stranded = None);
     if focused_signal().peek().is_some() {
         set_focused(None);
@@ -1414,6 +1451,7 @@ pub fn unregister(id: FocusId) {
         leave_once_settled(leave);
     }
     release(id);
+    forget_acted_on(id);
     forget_holding(id);
     forget_placed(id);
     forget_cursor_mark(id);
@@ -1519,10 +1557,12 @@ pub(crate) fn forget_nodes() {
         s.scopes_at.clear();
         s.traps.clear();
         s.overlays.clear();
+        s.aside.clear();
         (entries, s.scopes.take_all())
     });
     for entry in &entries {
         release(entry.id);
+        forget_acted_on(entry.id);
         forget_holding(entry.id);
         forget_placed(entry.id);
         forget_cursor_mark(entry.id);
@@ -1861,6 +1901,104 @@ impl Reach {
 /// Whether Tab can land on `node` now. See [`Reach`].
 pub(crate) fn reachable(node: Option<NodeId>) -> bool {
     Reach::around(node, false).admits(node)
+}
+
+/// Whether a control the boxes `way` lead up from reaches what stands on `node`, read reactively: `node` is shown and takes input, nothing around it is shut or disabled, and it is inside the modal the control is in, if it is in one. A menu is no such modal, its rows acting on what is under it once it has closed.
+pub(crate) fn use_reaches(way: &[NodeId], node: NodeId) -> bool {
+    let is_shut = |at: NodeId| {
+        !crate::input_region::gate_admits(at) || scopes_showing(at).any(|(showing, _)| !showing())
+    };
+    if crate::input_region::use_hidden(node) || crate::input_region::lineage(node).any(is_shut) {
+        return false;
+    }
+    use_modal_on(way).is_none_or(|modal| use_way_from(node).contains(&modal))
+}
+
+/// The scopes on the box `at`, each with what says whether it shows and whether it holds the keyboard inside itself.
+fn scopes_showing(at: NodeId) -> impl Iterator<Item = (Rc<dyn Fn() -> bool>, bool)> {
+    with_focus_ref(|s| {
+        let on_it = s.scopes_at.get(&at).into_iter().flatten();
+        on_it
+            .filter_map(|id| s.scopes.get(*id))
+            .map(|scope| (Rc::clone(&scope.showing), scope.walked == Walked::Trapped))
+            .collect::<Vec<_>>()
+    })
+    .into_iter()
+}
+
+/// The innermost modal up among the boxes `way`, a menu's own layer left out.
+fn use_modal_on(way: &[NodeId]) -> Option<NodeId> {
+    with_focus_ref(|s| s.aside_revision).get();
+    let mut is_in_menu = false;
+    way.iter().copied().find(|&at| {
+        is_in_menu |= with_focus_ref(|s| s.aside.get(&at) == Some(&Aside::Menu));
+        let is_modal = scopes_showing(at).any(|(showing, traps)| traps && showing());
+        is_modal && !std::mem::take(&mut is_in_menu)
+    })
+}
+
+/// What a box is that holds controls acting on what held the keyboard before them. See [`mark_aside`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aside {
+    /// A bar over what it acts on, or one control of such a kind: a toolbar, a bar of menus, a button that runs a command. A field typed into inside it is on its own all the same.
+    Bar,
+    /// A menu, whose rows act once it has closed.
+    Menu,
+}
+
+/// Says that the controls in the box `node` act on what held the keyboard before one of them took it, as Copy in a toolbar or in a menu acts on the field that was being typed into: a command one of them runs is looked up from there ([`use_command`](crate::use_command)). Withdrawn with [`unmark_aside`].
+pub fn mark_aside(node: NodeId, aside: Aside) {
+    with_focus(|s| s.aside.insert(node, aside));
+    aside_changed();
+    let acted_on = with_focus_ref(|s| s.acted_on);
+    if acted_on.peek().is_some_and(acts_on_another) {
+        acted_on.set(with_focus(|s| s.acted_on_before.take()));
+    }
+}
+
+/// Withdraws what [`mark_aside`] said of `node`.
+pub fn unmark_aside(node: NodeId) {
+    with_focus(|s| s.aside.remove(&node));
+    aside_changed();
+}
+
+fn aside_changed() {
+    bump(with_focus_ref(|s| s.aside_revision));
+}
+
+/// Whether the control `id` acts on what held the keyboard before it: one that opens a menu, or one in a box [marked](mark_aside) so.
+pub(crate) fn acts_on_another(id: FocusId) -> bool {
+    let (node, opens_menu, is_text) = with_focus_ref(|s| {
+        let entry = s.entry(id);
+        (
+            entry.and_then(|entry| entry.node),
+            entry.is_some_and(|entry| entry.outline.has_popup == Some(HasPopup::Menu)),
+            s.text_entries.contains(&id),
+        )
+    });
+    let Some(node) = node else { return false };
+    opens_menu
+        || with_focus_ref(|s| {
+            !s.aside.is_empty()
+                && crate::input_region::lineage(node).any(|at| match s.aside.get(&at) {
+                    Some(Aside::Menu) => true,
+                    Some(Aside::Bar) => !is_text,
+                    None => false,
+                })
+        })
+}
+
+/// The control the ones that act on another act on: the one that holds the keyboard, or that held it before one of them took it. Reactive.
+pub(crate) fn use_acted_on() -> Option<FocusId> {
+    with_focus_ref(|s| s.acted_on).get()
+}
+
+fn forget_acted_on(id: FocusId) {
+    with_focus(|s| s.acted_on_before = s.acted_on_before.filter(|before| *before != id));
+    let acted_on = with_focus_ref(|s| s.acted_on);
+    if acted_on.peek() == Some(id) {
+        acted_on.set(None);
+    }
 }
 
 /// Whether Tab could land on the control `id` now, were it a stop: shown, enabled, and outside any modal holding focus elsewhere.
@@ -2350,7 +2488,7 @@ pub(crate) fn is_pressed_as_it_goes_down(id: FocusId) -> bool {
 }
 
 /// Declares the chord that runs the command `id` runs, re-read whenever what it reads changes, so a reader is told the key even where it is not part of the control's name. `None` while no chord runs it.
-pub fn set_keyboard_shortcut(id: FocusId, read: impl Fn() -> Option<Chord> + 'static) {
+pub(crate) fn set_keyboard_shortcut(id: FocusId, read: impl Fn() -> Option<Chord> + 'static) {
     let read: Rc<dyn Fn() -> Option<Chord>> = Rc::new(read);
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {

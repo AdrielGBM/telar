@@ -9,7 +9,7 @@ use telar::{
     Reactive, ReactiveList, Rect, RectStyle, Region, Role, RwSignal, StyledContainer, Text,
     TextWrap, box_item, children, layout_signal, memo, on_cleanup, signal, style_follows,
 };
-use telar::{ControlSize, DeclaredCommand, ReadSignal};
+use telar::{ControlSize, ReadSignal};
 use telar_components::metrics::{control_height, control_pad_x};
 use telar_components::{
     ButtonProps, SidebarTriggerProps, WindowControlsProps, sidebar_trigger, window_controls,
@@ -17,7 +17,7 @@ use telar_components::{
 use telar_devtools::WORKBENCH_GRID;
 
 use crate::arrangement::FindPlacement;
-use crate::keymap::{Action, Keymap};
+use crate::keymap::Action;
 use crate::state::WorkshopState;
 use crate::strings::{self, FIND_IN, PREVIEW, PREVIEWS, WORKSHOP};
 use crate::tool_button::tool_button;
@@ -48,7 +48,6 @@ impl Frame {
 
 pub(crate) fn top_bar(
     state: &WorkshopState,
-    keymap: &Keymap,
     project_name: Option<String>,
     frame: Frame,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -59,7 +58,7 @@ pub(crate) fn top_bar(
     });
     let placement = FindPlacement::follow();
     let start = start(state)?;
-    let end = end(state, keymap, project, placement, frame)?;
+    let end = end(state, project, placement, frame)?;
     let laid_out = signal(None::<ReadSignal<Rect>>);
     let centered = centering(start.layout_node(), end.layout_node(), laid_out);
     let bar = StyledContainer::new(
@@ -72,7 +71,7 @@ pub(crate) fn top_bar(
         |_| RectStyle::default(),
         vec![
             side(start, JustifyContent::START, centered)?,
-            middle(keymap, project, placement, centered)?,
+            middle(project, placement, centered)?,
             side(end, JustifyContent::END, centered)?,
         ],
     )?
@@ -178,19 +177,17 @@ fn sidebar_opener(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutEr
         SidebarTriggerProps::props()
             .sidebar(state.sidebar())
             .label(strings::reactive(PREVIEWS))
-            .maybe_shortcut(Action::ToggleSidebar.keys().into_iter().next())
+            .command(Action::ToggleSidebar)
             .build(),
     )
 }
 
 /// The command menu's field in the middle of the bar, while the bar has room for one: as wide as the field while the field is centered, and the whole room between the groups, the field in the middle of it, while it is not.
 fn middle(
-    keymap: &Keymap,
     project: Reactive<String>,
     placement: Memo<FindPlacement>,
     centered: Memo<bool>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let keymap = keymap.clone();
     let style = move || {
         let middle = LayoutStyle::row()
             .align(AlignItems::CENTER)
@@ -205,14 +202,7 @@ fn middle(
     let middle = Region::when(
         style(),
         move || (placement.get() == FindPlacement::Field).then_some(()),
-        move |()| {
-            find_field(
-                FindFieldProps::props()
-                    .keymap(keymap.clone())
-                    .project(project)
-                    .build(),
-            )
-        },
+        move |()| find_field(FindFieldProps::props().project(project).build()),
     )?;
     style_follows(middle.layout_node(), style);
     Ok(box_item(middle))
@@ -228,13 +218,11 @@ enum End {
 /// The command menu's button where the bar has no room for its field, the view switch, then the window's controls where the workshop frames its window.
 fn end(
     state: &WorkshopState,
-    keymap: &Keymap,
     project: Reactive<String>,
     placement: Memo<FindPlacement>,
     frame: Frame,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let state = state.clone();
-    let keymap = keymap.clone();
     let end = ReactiveList::new(
         group(),
         move || {
@@ -248,7 +236,7 @@ fn end(
         |part: &End| *part,
         move |part| {
             held(match part.peek() {
-                End::Find => find_button(&keymap, project)?,
+                End::Find => find_button(project)?,
                 End::Views => view_switch::view_switch(&state)?,
                 End::Controls => window_controls(WindowControlsProps::props().build())?,
             })
@@ -258,19 +246,14 @@ fn end(
 }
 
 /// The command menu's trigger as an icon button, with the name and the shortcut of the field it stands in for.
-fn find_button(
-    keymap: &Keymap,
-    project: Reactive<String>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let keymap = keymap.clone();
+fn find_button(project: Reactive<String>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     tool_button(
         ButtonProps::props()
             .icon(telar_icons::icon!("lucide:search"))
             .label(Reactive::of(move || {
                 strings::text_with(FIND_IN, &project.get())
             }))
-            .maybe_shortcut(Action::Find.keys().into_iter().next())
-            .on_press(move |_| keymap.run(Action::Find))
+            .command(Action::Find)
             .build(),
     )
 }

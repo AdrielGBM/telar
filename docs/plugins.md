@@ -127,6 +127,11 @@ but its trait bounds were not satisfied``. Props on the same side still combine 
 including `maybe_to(None)`: whether the `Option` holds a value is not known when the call is compiled, so a component that hands
 on `props.to` and `props.selected` together is refused as well, and picks one before it does. Both sides need a default.
 
+A required prop another one can stand in for says so on that one with `fills`: `#[props(some, into, default, fills(label))]
+command: Option<AnyCommand>`, on `button`, gives the button the label of the command it runs, so
+`button command:Edit::Save` is whole. The value comes from `From<&AnyCommand>` for the type of `label`. A call that writes
+both keeps the `label` it wrote, in either order, and one that writes neither is refused as for any required prop.
+
 A prop that was renamed or taken away leaves its old name on the struct, with what to write now, so a call still setting it
 is refused with the answer rather than with a method that was not found:
 

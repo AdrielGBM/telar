@@ -1,7 +1,19 @@
 [logic]
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
-use telar::{Key, NamedKey, Role, keys};
+use telar::{CommandScope, Commands, Key, NamedKey, Role, commands};
+
+/// The panels of the sidebar drawn as icons, each the command that shows it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Commands)]
+#[commands(name = "panel")]
+enum Panel {
+    #[command(label = "Layers", keys("Alt+1"))]
+    Layers,
+    #[command(label = "Assets", keys("Alt+2"))]
+    Assets,
+    #[command(label = "Pages", keys("Alt+3"))]
+    Pages,
+}
 
 [previews "Navigation/Tabs" layout:centered props:(TabsProps<&'static str>)]
 A bar of tabs choosing one value, and after it the panel of the tab chosen. The bar is one stop in the tab order: the arrows move from tab to tab, passing over a disabled one, and choose the one they reach, or leave that to Enter and Space when its `activation` is manual. A panel is built the first time its tab is chosen and kept from then on, so what it holds keeps its state.
@@ -134,14 +146,15 @@ canvas.click(by_role(Role::Tab).named("Code"))?;
 canvas.expect_toggled(by_role(Role::Tab).named("Code"), true)?;
 canvas.expect_accessible()?;
 
-[preview "Drawn as icons" matrix:themes]
-tabs value:(signal("layers")) label:"Sidebar"
-    tab value:"layers" label:"Layers" icon:"lucide:layers" shortcut:keys!("Alt+1")
-        text "Frame 1, Logo, Header and 9 more."
-    tab value:"assets" label:"Assets" icon:"lucide:star" shortcut:keys!("Alt+2")
-        text "4 colors, 6 text styles, 18 components."
-    tab value:"files" label:"Pages" icon:"lucide:file-text" shortcut:keys!("Alt+3")
-        text "Cover, Flows and Archive."
+[preview "Drawn as icons" args(panel:signal(Panel::Layers)) tags:[stateful] matrix:themes]
+col commands:(commands(CommandScope::Surface, move |to: Panel| panel.set(to)))
+    tabs value:panel label:"Sidebar"
+        tab value:Panel::Layers command:Panel::Layers icon:"lucide:layers"
+            text "Frame 1, Logo, Header and 9 more."
+        tab value:Panel::Assets command:Panel::Assets icon:"lucide:star"
+            text "4 colors, 6 text styles, 18 components."
+        tab value:Panel::Pages command:Panel::Pages icon:"lucide:file-text"
+            text "Cover, Flows and Archive."
 
 [play]
 let assets = by_role(Role::Tab).named("Assets");

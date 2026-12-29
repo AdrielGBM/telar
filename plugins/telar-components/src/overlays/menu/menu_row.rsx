@@ -14,7 +14,7 @@ use crate::shared::rows::{RowKey, cursor_ring};
 use crate::shared::sheet::Presentation;
 use crate::shared::{self, Mark, MarkProps, mark, shown_chord};
 use telar::focus::{self, FocusId};
-use telar::{HasPopup, KeySequence, NodeId, Press, ReadSignal, Role, untrack};
+use telar::{AnyCommand, HasPopup, NodeId, Press, ReadSignal, Role, untrack};
 
 /// A row of a menu that runs a command, flips a state or opens a submenu, drawn from what its markup declares.
 pub(crate) struct Props<K: RowKey> {
@@ -41,15 +41,15 @@ let toggle = menu.toggle_of(&id, &item);
 let ItemProps {
     label,
     size,
-    disabled,
     tone,
     leading,
     trailing,
     toggle: drawn_as,
     detail,
-    shortcut,
+    command,
     ..
 } = item;
+let disabled = memo(move || shown.get().row.disabled);
 let role = match (&toggle, drawn_as) {
     (None, _) => Role::MenuItem,
     (Some(_), ItemToggle::Radio) => Role::MenuItemRadio,
@@ -64,10 +64,10 @@ let path = {
     let menu = Rc::clone(&menu);
     Reactive::of(move || menu.path_of(&shown.get().row))
 };
-let keys = shortcut
-    .clone()
-    .map(|shortcut| Reactive::of(move || shown_chord(&shortcut)));
-let chord = shortcut.as_ref().and_then(KeySequence::chord).cloned();
+let keys = command
+    .as_ref()
+    .and_then(AnyCommand::shown_keys)
+    .map(|keys| Reactive::of(move || shown_chord(&keys)));
 let tokens = memo(ListTokens::current);
 let ticks = panel.ticked;
 let leads = panel.led;
@@ -182,7 +182,7 @@ menu.state.built().track(id.clone(), held);
 
 [view]
 row role:(role) reached_by:reach toggled:toggle expanded:expanded has_popup:(branch.then_some(HasPopup::Menu))
-        controls:(submenu()) keyboard_shortcut:(chord.clone()) positioned:(place(shown)) disabled:(disabled.get())
+        controls:(submenu()) command:(command.clone()) positioned:(place(shown)) disabled:(disabled.get())
         keyboard_cursor:(ring()) track_node_id:node track_focus_id:held
         on_press:press on_hover:hovered on_pointer_move:moved
         align:center height:(MenuTokens::current().row_height(size)) pad_x:($tokens.pad_x(size)) gap:(shared::gap_md(size))

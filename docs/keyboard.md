@@ -482,21 +482,11 @@ of one step however it is spaced, so `"Ctrl + +"` is one step. A single chord is
 `KeySequence::chord()` gives it back. `KeySequence::text(convention)` writes each step the platform's way,
 parted by a space.
 
-The components that show a shortcut take a `KeySequence` as `shortcut` and show it the platform's way: `item`,
-`kbd`, `tooltip`, `button` and a tab's `.shortcut(…)`. A
-reader hears the same text the row shows, a sequence step after step (`Ctrl+K, then S`). `keys!("Mod+Z")`
+`kbd` and `tooltip` show a `KeySequence` handed as `shortcut` the platform's way, and the controls that
+[run a command](#controls-that-run-a-command) show its keys so. A
+reader hears the same text that is shown, a sequence step after step (`Ctrl+K, then S`). `keys!("Mod+Z")`
 writes one in the source, and text that names no sequence is a compile error there, naming the step that names
-no chord; text read at run time goes through `KeySequence::parse`. A `command_menu`'s rows are `item`s,
-so they take a `shortcut` as a menu's do.
-
-```text
-menu
-    button slot:"trigger" label:"Edit" variant:ghost
-    item label:"Undo" shortcut:keys!("Mod+Z")
-    item label:"Redo" shortcut:keys!("Mod+Shift+Z")
-```
-
-`item`'s `shortcut` only shows the keys; the application binds them itself, in a [shortcut table](#shortcut-tables). A test pins what a shortcut shows by putting its surface on conventions of its own with
+no chord; text read at run time goes through `KeySequence::parse`. A test pins what a shortcut shows by putting its surface on conventions of its own with
 `telar::backend::set_surface_conventions`, which hold for the surface active when it is called.
 
 ### Declaring commands
@@ -530,6 +520,37 @@ pressed whole, are each an error on the line that wrote it.
 The derive implements `DeclaredCommand`, which answers for one command, and `CommandSet`, whose `all()` lists
 them. A command only known as the program runs, one of a plugin or a script, implements `DeclaredCommand` by
 hand on the type that holds it.
+
+### Controls that run a command
+
+A `button`, a menu's `item` and a `tab` take a `command`, which some box [binds](#shortcut-tables):
+
+```text
+menu
+    button slot:"trigger" label:"Edit" variant:ghost
+    item command:Edit::Undo
+    item command:Edit::Redo
+```
+
+The command gives the control its label, unless the call writes one; the keys it shows, in the row of a menu and in the
+tooltip of a button and a tab, and says to a reader; and whether it can be used, since the control is disabled while the
+command cannot run, in addition to its own `disabled`. A press runs the control's own `on_press`, if it has one, then the
+command; a press on a `tab` chooses the tab as on any other, choosing it being what the command does. A `selected` beside a `command` says whether what the
+command turns on is on, and only the command changes it. A control of one's own is a box: `box role:button command:Edit::Undo`,
+or `StyledContainer::command`, whose press runs the command unless the box has an `on_press`, which then calls
+`telar::run_command` itself.
+
+A control in a toolbar or in a menu acts on what held the keyboard before the control took it, so Copy acts on the field
+being typed into, and gives the keyboard back to it: a menu always, and a control pressed with a pointer. The command is looked up
+
+1. on the boxes around the control, the nearest first, up to those that hold what it acts on as well;
+2. on the boxes around what it acts on, the nearest first;
+3. among the other tables of `CommandScope::Surface` on the surface, as the page reads.
+
+The first box that binds the command answers, whether or not it can run it now. A control inside a modal finds only what is
+bound inside that modal, as its keys do. A command nothing binds where the control looks leaves the control disabled, and a build
+with debug assertions logs it once: bind the commands of an application at its root. A `menubar` binds nothing: the commands its
+menus name are bound on a box as any other, so their keys run them with every menu shut.
 
 ## Editing text
 

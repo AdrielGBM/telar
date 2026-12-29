@@ -152,10 +152,11 @@ pub use children::{
     Children, Context, KeptChildren, KeptTemplate, Membership, Template, use_context,
     use_membership,
 };
-pub use command_set::{CommandSet, DeclaredCommand};
+pub use command_set::{AnyCommand, CommandSet, DeclaredCommand};
 pub use commands::{
-    CommandBinding, CommandScope, CommandTable, CommandTables, commands, commands_from,
-    peek_command_keys, peek_surface_consumed_keys,
+    CommandBinding, CommandScope, CommandTable, CommandTables, FoundCommand, commands,
+    commands_from, peek_command_keys, peek_surface_consumed_keys, report_unbound_commands,
+    run_command, use_command,
 };
 pub use container::Container;
 pub use context::{

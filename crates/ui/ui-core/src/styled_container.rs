@@ -427,7 +427,7 @@ pub struct StyledContainer {
     style: Rc<dyn Fn(Rect) -> RectStyle>,
     state: StateStyle,
     // A closure, so `view()` and the pointer path both re-read it. `None` skips the call on pointer moves.
-    disabled_source: Option<Box<dyn Fn() -> bool>>,
+    disabled_source: Option<Rc<dyn Fn() -> bool>>,
     // A closure, so `view()` re-reads it and a `transition:opacity` resolves per render. `None` is opaque.
     opacity: Option<Rc<dyn Fn() -> f32>>,
     when_faded: WhenFaded,
@@ -477,6 +477,8 @@ pub struct StyledContainer {
     link: Option<Rc<dyn Fn() -> Option<Destination>>>,
     link_token: Option<u64>,
     commands: Option<crate::commands::BindingId>,
+    // The command a press runs, for a control that runs one.
+    runs: Option<crate::commands::ControlId>,
     current: Option<Rc<dyn Fn() -> bool>>,
     // Where a box that is no control sits; a control keeps it in the focus order with the rest of its state.
     position: Option<Rc<dyn Fn() -> Option<focus::SetPosition>>>,
@@ -577,6 +579,7 @@ impl StyledContainer {
             link: None,
             link_token: None,
             commands: None,
+            runs: None,
             current: None,
             position: None,
             sort: None,
@@ -843,6 +846,9 @@ impl StyledContainer {
                 source.press(event, hit);
             }
             return EventResult::Handled;
+        }
+        if self.focusable.id.is_some_and(focus::acts_on_another) {
+            crate::text_selection::keep();
         }
         if primary && !crate::press::text_took_stroke() && hit.contains(x as f32, y as f32) {
             self.set_active(true);
@@ -1189,12 +1195,17 @@ impl StyledContainer {
     /// Marks the box unusable while `f` reads true: it stops taking the pointer, stops tracking hover and the pressed state, stops showing its [`cursor`](Self::cursor), lets go of the keyboard if a control in it holds it, and paints its [`disabled_style`](Self::disabled_style) ahead of every other state.
     ///
     /// Closed here rather than left to each widget because the web never asks anyone to write it: `disabled` is platform semantics that a selector and the hit-tester read for free, and a catalog that made every component re-implement it would get a different subset right in each one. The failure it prevents is small and immediate — a control the application has already disabled still lighting up under the pointer and still showing a hand cursor, which says "press me" about something that will do nothing.
+    ///
+    /// Said more than once, as by a control whose [`command`](Self::command) cannot run now, it is unusable while any of them reads true.
     pub fn disabled(mut self, f: impl Fn() -> bool + 'static) -> Self {
-        let f = std::rc::Rc::new(f);
-        self.disabled_source = Some({
-            let f = f.clone();
-            Box::new(move || f())
-        });
+        let f: Rc<dyn Fn() -> bool> = match self.disabled_source.take() {
+            Some(before) => Rc::new(move || before() || f()),
+            None => Rc::new(f),
+        };
+        self.disabled_source = Some(Rc::clone(&f));
+        if let Some(before) = self.focusable.scope.take() {
+            focus::unregister_scope(before);
+        }
         // The same mechanism a hidden overlay uses, so a disabled wrapper reads as a `fieldset` to the keyboard too rather than shielding the mouse and leaving Tab a way in.
         self.focusable.scope = Some(focus::register_scope_because(
             self.node,
@@ -1562,12 +1573,26 @@ impl StyledContainer {
         self.once_registered(move |id| focus::set_has_popup(id, popup))
     }
 
-    /// Declares the chord that runs this control's command without the control, re-read whenever what it reads changes; `None` while no chord runs it. A reader is told the keys in the form its platform takes (`aria-keyshortcuts`, an accessibility tree's keyboard shortcut) and the keys follow the convention in force. See [`focus::set_keyboard_shortcut`].
-    pub fn keyboard_shortcut(
-        self,
-        chord: impl Fn() -> Option<platform_core::Chord> + 'static,
-    ) -> Self {
-        self.once_registered(move |id| focus::set_keyboard_shortcut(id, chord))
+    /// Makes the control one that runs `command`, which some box binds ([`commands`](Self::commands)): a press runs it, unless [`on_press`](Self::on_press) says what a press does instead; the control is disabled while the command cannot run, or while nothing binds it where the control reaches, which a build with debug assertions logs; and a reader is told the keys that run it, in the form its platform takes (`aria-keyshortcuts`, an accessibility tree's keyboard shortcut) and under the convention in force. What it is called is the control's to say, as [`AnyCommand::label`](crate::AnyCommand::label) says it.
+    ///
+    /// The command acts on what held the keyboard before the control took it, and the keyboard goes back there after a press by a pointer: Copy on a toolbar acts on the field being typed into. [`use_command`](crate::use_command) says where it is looked up.
+    pub fn command(mut self, command: impl Into<crate::AnyCommand>) -> Self {
+        let command = command.into();
+        let node = self.node;
+        focus::mark_aside(node, focus::Aside::Bar);
+        self.runs = Some(crate::commands::note_control(node, command.clone()));
+        if !self.press.activates() {
+            let command = command.clone();
+            self = self.on_press(move |press| crate::run_command(&command, Some(node), press.by));
+        }
+        let keys = command.clone();
+        let cannot_run = reactive_core::memo(move || {
+            crate::use_command(&command, Some(node)).is_none_or(|found| !found.use_enabled())
+        });
+        self.disabled(move || cannot_run.get())
+            .once_registered(move |id| {
+                focus::set_keyboard_shortcut(id, move || keys.shown_keys()?.chord().cloned())
+            })
     }
 
     /// Declares where this box sits in its hierarchy and among its siblings, for a reader that cannot count them: a row of a virtualized tree, whose neighbors may not be built, or the header row of a table whose rows are not all built. A target says only the numbers the box's role takes ([`Role::positioning`](renderer_core::Role::positioning)).
@@ -2794,6 +2819,10 @@ impl Drop for StyledContainer {
         self.home.with_entered(|| {
             if let Some(bound) = self.commands {
                 crate::commands::release(bound);
+            }
+            if let Some(control) = self.runs {
+                crate::commands::release_control(control);
+                focus::unmark_aside(self.node);
             }
             if let Some(id) = self.focusable.id {
                 focus::unregister(id);

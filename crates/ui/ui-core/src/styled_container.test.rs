@@ -12,8 +12,10 @@ use theme_core::{ThemeTokens, set_theme, use_theme};
 
 use super::*;
 use crate::test_support::{Ran, bound};
-use crate::{CommandScope, CommandTable};
-use platform_core::ScrollDelta;
+use crate::{CommandScope, CommandTable, DeclaredCommand};
+use platform_core::{KeySequence, ScrollDelta};
+use reactive_core::RwSignal;
+use std::borrow::Cow;
 
 #[test]
 fn box_transform_identity_is_none() {
@@ -2998,18 +3000,34 @@ fn a_keyboard_cursor_draws_the_focus_ring_while_it_answers_one() {
     );
 }
 
-/// A control that runs the same command as a key says so in the form a reader takes, under the keyboard convention in force and re-read as what it reads changes; while it names no chord it says nothing.
+/// A command whose key follows what it reads, as one a person can give another key does.
+#[derive(Clone, PartialEq)]
+struct Rebound(RwSignal<Option<KeySequence>>);
+
+impl DeclaredCommand for Rebound {
+    fn name(&self) -> Cow<'static, str> {
+        "redo".into()
+    }
+
+    fn label(&self) -> String {
+        "Redo".to_string()
+    }
+
+    fn keys(&self) -> Vec<KeySequence> {
+        self.0.get().into_iter().collect()
+    }
+}
+
+/// A control that runs a command says the keys that run it too in the form a reader takes, under the keyboard convention in force and re-read as what they read changes; a command no key runs says nothing.
 #[test]
 fn a_control_says_the_keys_that_run_its_command() {
-    use platform_core::{Chord, KeyboardConvention, set_keyboard_convention};
+    use platform_core::{KeyboardConvention, set_keyboard_convention};
 
-    let parsed = |text: &str| Chord::parse(text).expect("the chord parses");
+    let parsed = |text: &str| KeySequence::parse(text).expect("the shortcut parses");
     focus::clear();
-    let chord = reactive_core::signal(Some(parsed("Mod+Shift+Z")));
-    let (mut button, built) = laid_out_box(|card| {
-        card.stop(focus::Role::Button)
-            .keyboard_shortcut(move || chord.get())
-    });
+    let keys = reactive_core::signal(Some(parsed("Mod+Shift+Z")));
+    let (mut button, built) =
+        laid_out_box(|card| card.stop(focus::Role::Button).command(Rebound(keys)));
     settle(&mut button);
 
     set_keyboard_convention(KeyboardConvention::Pc);
@@ -3028,12 +3046,12 @@ fn a_control_says_the_keys_that_run_its_command() {
     );
     set_keyboard_convention(KeyboardConvention::Pc);
 
-    chord.set(Some(parsed("Alt+1")));
+    keys.set(Some(parsed("Alt+1")));
     assert_eq!(
         semantics_of(&button).keyboard_shortcut.as_deref(),
         Some("Alt+1")
     );
-    chord.set(None);
+    keys.set(None);
     assert_eq!(semantics_of(&button).keyboard_shortcut, None);
 
     drop(built);

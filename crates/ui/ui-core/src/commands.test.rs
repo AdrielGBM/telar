@@ -4,7 +4,8 @@ use std::rc::Rc;
 use geometry_core::Size;
 use layout_core::LayoutStyle;
 use platform_core::{
-    ChordModifiers, Event, Key, KeyPosition, KeyboardConvention, ModifiersState, NamedKey,
+    ChordModifiers, Delivery, Event, Key, KeyPosition, KeyboardConvention, ModifiersState,
+    NamedKey, PointerButton, PointerSource,
 };
 use reactive_core::signal;
 use renderer_core::{Color, RectStyle, TextStyle};
@@ -718,4 +719,214 @@ fn two_commands_live_in_one_place_on_one_key_are_said_once_and_a_nearer_one_hidi
         said[0].contains("files.open") && said[0].contains("view.outline"),
         "{said:?}"
     );
+}
+
+const COPY: Named = Named {
+    name: "copy",
+    keys: "Ctrl+C",
+};
+
+/// [`COPY`], telling `ran` that `place` did it, while `can` says it may.
+fn copying(
+    scope: CommandScope,
+    place: &'static str,
+    can: RwSignal<bool>,
+    ran: &Ran,
+) -> CommandBinding<Named> {
+    let ran = Rc::clone(ran);
+    commands_from(scope, || vec![COPY], move |_| ran.borrow_mut().push(place))
+        .enabled(move |_| can.get())
+}
+
+/// A button that copies, and the id it holds focus by.
+fn copy_button() -> (Box<dyn LayoutItem>, FocusId) {
+    let button = StyledContainer::new(
+        LayoutStyle::new().width(40.0).height(20.0),
+        |_| RectStyle::default(),
+        vec![],
+    )
+    .unwrap()
+    .stop(Role::Button)
+    .command(COPY);
+    let id = button.focus_id().expect("a button holds focus");
+    (box_item(button), id)
+}
+
+fn heard(id: FocusId) -> focus::Exposed {
+    focus::exposed()
+        .into_iter()
+        .find(|control| control.id == id)
+        .expect("the control is on the surface")
+}
+
+fn click(tree: &mut ComponentList, id: FocusId) {
+    let at = crate::use_absolute_rect(heard(id).node).expect("the control is laid out");
+    let (x, y) = (at.x as f64 + 1.0, at.y as f64 + 1.0);
+    let (button, source) = (PointerButton::Primary, PointerSource::Mouse);
+    tree.on_event(&Event::PointerPressed {
+        x,
+        y,
+        button,
+        source: source.clone(),
+        count: None,
+    });
+    tree.on_event(&Event::PointerReleased {
+        x,
+        y,
+        button,
+        source,
+        delivery: Delivery::Direct,
+    });
+}
+
+#[test]
+fn a_control_runs_the_command_a_box_binds_and_is_disabled_while_it_cannot() {
+    let ran = fresh();
+    let can_copy = signal(true);
+    let (control, id) = copy_button();
+    let root = boxed(vec![control]).commands(copying(CommandScope::Within, "page", can_copy, &ran));
+    let mut tree = window(root);
+    assert_eq!(
+        (heard(id).enabled, heard(id).keyboard_shortcut.as_deref()),
+        (true, Some("Control+C"))
+    );
+    click(&mut tree, id);
+    assert_eq!(taken(&ran), ["page"]);
+    can_copy.set(false);
+    assert!(!heard(id).enabled);
+    click(&mut tree, id);
+    assert!(taken(&ran).is_empty());
+}
+
+#[test]
+fn a_control_whose_command_nothing_binds_is_disabled_and_said_once() {
+    let ran = fresh();
+    let (control, id) = copy_button();
+    let bound = signal(false);
+    let beside = {
+        let ran = Rc::clone(&ran);
+        fragment_branches(
+            Outgoing::PlayingTheirExits,
+            move || (bound.get(), bound.get()),
+            move |bound| {
+                let anywhere = CommandScope::Surface;
+                let table = bound
+                    .peek()
+                    .then(|| copying(anywhere, "beside", signal(true), &ran));
+                Ok(vec![crate::ChildSlot::stat(box_item(
+                    boxed(vec![]).commands(table),
+                ))])
+            },
+        )
+    };
+    let root = StyledContainer::from_slots(
+        LayoutStyle::new().flex_column(),
+        |_| RectStyle::default(),
+        vec![crate::ChildSlot::stat(control), beside],
+    )
+    .unwrap();
+    let mut tree = window(root);
+    let said = warnings_while(|| {
+        report_unbound_commands();
+        report_unbound_commands();
+    });
+    assert!(!heard(id).enabled);
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("copy"), "{said:?}");
+
+    bound.set(true);
+    crate::relayout_if_dirty();
+    assert!(heard(id).enabled);
+    click(&mut tree, id);
+    assert_eq!(taken(&ran), ["beside"]);
+}
+
+/// A bar over two panes acts on the one the keyboard was in, and a click on it leaves the keyboard there.
+#[test]
+fn a_control_in_a_bar_acts_on_what_held_the_keyboard_before_it() {
+    let ran = fresh();
+    let can = signal(true);
+    let (copy, in_bar) = copy_button();
+    let (left, in_left) = button();
+    let (right, in_right) = button();
+    let pane = |control, name| {
+        box_item(boxed(vec![control]).commands(copying(CommandScope::Within, name, can, &ran)))
+    };
+    let (left, right) = (pane(left, "left"), pane(right, "right"));
+    let mut tree = window(boxed(vec![copy, left, right]));
+    assert!(!heard(in_bar).enabled, "no pane has the keyboard yet");
+
+    for (control, place) in [(in_left, "left"), (in_right, "right")] {
+        focus::request(control);
+        click(&mut tree, in_bar);
+        assert_eq!(taken(&ran), [place]);
+        assert_eq!(focus::current(), Some(control), "{place}");
+    }
+
+    focus::request(in_bar);
+    assert!(heard(in_bar).enabled);
+    send(&mut tree, named(NamedKey::Enter));
+    assert_eq!(taken(&ran), ["right"]);
+    assert_eq!(
+        focus::current(),
+        Some(in_bar),
+        "a key pressed on the bar leaves the keyboard on it"
+    );
+}
+
+/// What stands around both the control and what had the keyboard is not nearer to the control than what is inside it.
+#[test]
+fn a_command_bound_nearer_what_had_the_keyboard_wins_over_the_page_s_and_loses_to_the_bar_s_own() {
+    let ran = fresh();
+    let can = signal(true);
+    let on = |place| copying(CommandScope::Surface, place, can, &ran);
+    let (page_copy, on_page) = copy_button();
+    let (bar_copy, on_bar) = copy_button();
+    let (field, in_field) = button();
+    let bar = boxed(vec![bar_copy]).commands(on("bar"));
+    let pane = boxed(vec![field]).commands(on("pane"));
+    let root = boxed(vec![page_copy, box_item(bar), box_item(pane)]).commands(on("page"));
+    let mut tree = window(root);
+    click(&mut tree, on_page);
+    assert_eq!(taken(&ran), ["page"], "nothing had the keyboard");
+    focus::request(in_field);
+    click(&mut tree, on_page);
+    assert_eq!(taken(&ran), ["pane"]);
+    click(&mut tree, on_bar);
+    assert_eq!(taken(&ran), ["bar"]);
+}
+
+/// A dialog's button runs what the dialog binds, and the page's under it goes on naming what the page binds.
+/// A layer hands the keyboard in as it is built, which may be before anything says what the layer is.
+#[test]
+fn a_bar_marked_once_the_keyboard_is_in_it_acts_on_what_had_it_before() {
+    let ran = fresh();
+    let can = signal(true);
+    let (plain, on_field) = button();
+    let field = boxed(vec![plain]).commands(copying(CommandScope::Within, "field", can, &ran));
+    let (copy, on_bar) = copy_button();
+    let (other, on_other) = button();
+    let bar = boxed(vec![copy, other]);
+    let node = bar.layout_node();
+    let _tree = window(boxed(vec![box_item(field), box_item(bar)]));
+    focus::request(on_field);
+    focus::request(on_other);
+    assert!(!heard(on_bar).enabled);
+    focus::mark_aside(node, focus::Aside::Bar);
+    assert!(heard(on_bar).enabled);
+}
+
+#[test]
+fn a_control_in_a_modal_reaches_only_what_is_bound_inside_it() {
+    let ran = fresh();
+    let copies = |place| copying(CommandScope::Surface, place, signal(true), &ran);
+    let enabled_in = |dialog: StyledContainer, copy: FocusId| {
+        let dialog = Overlay::new(LayoutStyle::new(), move || Ok(vec![box_item(dialog)])).unwrap();
+        let _tree = window(boxed(vec![box_item(dialog)]).commands(copies("page")));
+        heard(copy).enabled
+    };
+    let (copy, id) = copy_button();
+    assert!(!enabled_in(boxed(vec![copy]), id));
+    let (copy, id) = copy_button();
+    assert!(enabled_in(boxed(vec![copy]).commands(copies("dialog")), id));
 }

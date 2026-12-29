@@ -25,6 +25,15 @@ struct Plain;
 
 impl crate::ThemeTokens for Plain {}
 
+#[derive(Clone, Copy, PartialEq, crate::Commands)]
+#[commands(name = "ambient")]
+enum Command {
+    #[command(label = "Unbound")]
+    Unbound,
+}
+
+use Command::Unbound;
+
 fn read<T>(hook: impl FnOnce() -> T) -> bool {
     reads_state(hook).1
 }
@@ -39,6 +48,10 @@ fn laid_out() -> NodeId {
 fn subscribing(node: NodeId) -> Vec<(&'static str, bool)> {
     vec![
         ("use_theme_tokens", read(crate::use_theme_tokens)),
+        (
+            "use_command",
+            read(|| crate::use_command(&Unbound.into(), Some(node))),
+        ),
         ("use_mode", read(crate::use_mode)),
         ("use_resolved_scheme", read(crate::use_resolved_scheme)),
         ("use_scheme_preference", read(crate::use_scheme_preference)),

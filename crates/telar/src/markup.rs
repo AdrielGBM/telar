@@ -4,6 +4,7 @@
 pub mod kw;
 #[cfg(feature = "runtime")]
 mod markup_declared;
+mod markup_filled;
 mod markup_number;
 mod markup_option;
 mod markup_placement;
@@ -12,6 +13,7 @@ mod markup_placement;
 pub use markup_declared::{
     DeclaringIf, Handed, HandsItself, Said, SaysItself, follow_declared, follow_or_default,
 };
+pub use markup_filled::{Filled, PropSlot};
 pub use markup_number::{Float, Int, PropNumber};
 pub use markup_option::{PropOption, prop_kind, prop_shape};
 pub use markup_placement::{InFlow, in_flow};

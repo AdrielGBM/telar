@@ -7,12 +7,14 @@ element group
         element group
           element group
             element group
-              element button
-                rect 32,32 248x32 fill=#00000000 border=2 border-color=#171a2eff radius=10
-                rect 34,34 244x28 border=1 border-color=#ffffffff radius=8
-                element group
-                  matrix 1,0,0,1,139,32
-                    text 0,8 34x16.8 "Logo" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none lang=en
+              element group
+                element button
+                  rect 32,32 248x32 fill=#00000000 border=2 border-color=#171a2eff radius=10
+                  rect 34,34 244x28 border=1 border-color=#ffffffff radius=8
+                  element group
+                    matrix 1,0,0,1,139,32
+                      text 0,8 34x16.8 "Logo" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none lang=en
+                    end
                   end
                 end
               end

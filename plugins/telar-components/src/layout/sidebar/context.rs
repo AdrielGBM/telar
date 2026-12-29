@@ -1,12 +1,14 @@
 //! [`SidebarContext`]: what a [`sidebar`](crate::sidebar) shares with what it holds and with the control that opens and folds it.
 
+use std::borrow::Cow;
 use std::cell::Cell;
 use telar::focus::FocusId;
 
+use crate::strings;
 use telar::{
-    Binding, Children, Chord, Container, LayoutError, LayoutItem, LayoutStyle, LinkWatch, Movable,
-    NodeId, Reactive, RovingAxis, RovingGroup, RwSignal, Side, effect, enclosing_scroll_viewport,
-    layout_signal, signal, untrack, use_context,
+    Binding, Children, Chord, Container, DeclaredCommand, KeySequence, LayoutError, LayoutItem,
+    LayoutStyle, LinkWatch, Movable, NodeId, Reactive, RovingAxis, RovingGroup, RwSignal, Side,
+    effect, enclosing_scroll_viewport, layout_signal, signal, untrack, use_context,
 };
 
 /// What a [`sidebar`](crate::sidebar) does where there is room for it beside the page, once it is folded.
@@ -186,5 +188,43 @@ pub(crate) fn reveal_as_current(current: Reactive<bool>, row: RwSignal<Option<No
 impl Default for SidebarContext {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// Opens or folds the sidebar, on the keys its `shortcut` names.
+#[derive(Clone)]
+pub(crate) struct ToggleSidebar(SidebarContext);
+
+impl PartialEq for ToggleSidebar {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.own_open == other.0.own_open
+    }
+}
+
+impl ToggleSidebar {
+    pub(crate) fn of(sidebar: SidebarContext) -> Self {
+        Self(sidebar)
+    }
+}
+
+impl DeclaredCommand for ToggleSidebar {
+    fn name(&self) -> Cow<'static, str> {
+        Cow::Borrowed(match self.0.side.get() {
+            Side::End => "sidebar.toggle_end",
+            _ => "sidebar.toggle",
+        })
+    }
+
+    fn label(&self) -> String {
+        strings::text(strings::TOGGLE_SIDEBAR)
+    }
+
+    fn keys(&self) -> Vec<KeySequence> {
+        self.0
+            .shortcut
+            .get()
+            .into_iter()
+            .map(KeySequence::from)
+            .collect()
     }
 }

@@ -383,7 +383,10 @@ fn write_component(out: &mut String, component: &ComponentDoc) {
     }
     listed(out, "Props", &component.props, |prop| {
         let default = match (&prop.default, prop.required) {
-            (_, true) => ", required".to_string(),
+            (_, true) => match &prop.filled_by {
+                Some(filling) => format!(", required unless `{filling}` is written"),
+                None => ", required".to_string(),
+            },
             (Some(default), _) => format!(", `{default}` by default"),
             (None, false) => String::new(),
         };

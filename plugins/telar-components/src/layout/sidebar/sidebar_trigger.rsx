@@ -1,10 +1,10 @@
 [logic]
-use crate::layout::sidebar::context::SidebarContext;
+use crate::layout::sidebar::context::{SidebarContext, ToggleSidebar};
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{IconContent, Mark};
 use crate::strings;
 use crate::{ButtonProps, button};
-use telar::{ConsumedKeys, ControlSize, KeySequence, LayoutStyle, Region, Side, Tone, Variant};
+use telar::{AnyCommand, ConsumedKeys, ControlSize, LayoutStyle, Region, Side, Tone, Variant};
 
 /// The button that opens and folds a [`sidebar`](crate::sidebar): beside the page, or in its drawer on a narrow surface, where it is what opens it. It stands anywhere on the same surface, in the sidebar's own header or in a bar over the page, and takes the [`SidebarContext`] of the sidebar it works.
 ///
@@ -18,9 +18,9 @@ pub struct Props {
     /// What it draws, the whole of its face as any button's `icon` is, so it is replaced rather than left out: content of the caller's ([`IconContent::drawn`]) reads whether the sidebar is open from [`SidebarContext::is_open`]. `None` (the default) is [`Mark::PanelStart`], or [`Mark::PanelEnd`] for a sidebar at the end.
     #[props(some, into, default)]
     pub icon: Option<IconContent>,
-    /// The keys its tooltip shows. `None` (the default) shows the sidebar's own shortcut; an application that binds the sidebar to keys of its own names them here.
+    /// The command a press runs, whose keys its tooltip shows, for an application that opens and folds the sidebar with one of its own. `None` (the default) is the sidebar's, which its `shortcut` runs.
     #[props(some, into, default)]
-    pub shortcut: Option<KeySequence>,
+    pub command: Option<AnyCommand>,
     /// How large it is drawn, as [`ControlSize`] works it out.
     #[props(default)]
     pub size: ControlSize,
@@ -31,7 +31,7 @@ pub struct Props {
 let sidebar = props.sidebar;
 let opener = TriggerContext::panel(
     Reactive::of(move || sidebar.is_open()),
-    move || sidebar.toggle(),
+    || {},
     |_| false,
     || ConsumedKeys::ACTIVATION,
     Reactive::default(),
@@ -51,22 +51,22 @@ let name = Reactive::of(move || match &label {
     Some(label) => label.get(),
     None => strings::text(strings::TOGGLE_SIDEBAR),
 });
-let (icon, shortcut, size, variant) = (
+let (icon, command, size, variant) = (
     props.icon.clone(),
-    props.shortcut.clone(),
+    props.command.clone(),
     props.size,
     props.variant,
 );
 let face = Children::one(move || {
-    let icon = icon.clone();
-    let shortcut = shortcut.clone();
+    let (icon, command) = (icon.clone(), command.clone());
     let drawn = Region::new(
         LayoutStyle::row(),
         move || {
-            let own = sidebar.shortcut.get().map(KeySequence::from);
-            (sidebar.side.get(), shortcut.clone().or(own))
+            let own = || ToggleSidebar::of(sidebar).into();
+            let command = command.clone().unwrap_or_else(own);
+            (sidebar.side.get(), command.keys(), command)
         },
-        move |(side, shortcut)| {
+        move |(side, _, command)| {
             let own = match side {
                 Side::End => Mark::PanelEnd,
                 _ => Mark::PanelStart,
@@ -75,7 +75,7 @@ let face = Children::one(move || {
                 ButtonProps::props()
                     .label(name)
                     .icon(icon.clone().unwrap_or_else(|| own.into()))
-                    .maybe_shortcut(shortcut)
+                    .command(command)
                     .size(size)
                     .variant(variant)
                     .tone(Tone::Ink)

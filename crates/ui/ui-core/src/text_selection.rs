@@ -1508,6 +1508,14 @@ pub(crate) fn pressing<R>(
     answer
 }
 
+/// Said by a control that acts on what is selected as it is pressed, so the press does not let the selection go before Copy in the menu it opens has copied it.
+pub(crate) fn keep() {
+    with_selections(|s| {
+        s.pressed = true;
+        s.tapping = None;
+    });
+}
+
 /// Lets the surface's selection go, unless a document holds it, which says itself when it goes.
 fn let_go() {
     if !crate::conventions::selects_text() {

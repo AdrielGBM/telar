@@ -238,6 +238,7 @@ let spread = match in_bar.is_some() {
     false => Spread::Surface,
 };
 let config = Rc::new(Config {
+    opened_from: anchor,
     width: None,
     within: None,
     style: props.style,

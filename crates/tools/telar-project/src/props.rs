@@ -27,10 +27,12 @@ pub struct PropDeclaration {
     pub control: Option<Expr>,
     /// `#[props(excludes(a, b))]`: props that cannot be set together with this one.
     pub excludes: Vec<Ident>,
+    /// `#[props(fills(label))]`: the required prop that takes its value from this one where a call sets this one and not that.
+    pub fills: Option<Ident>,
 }
 
 impl PropDeclaration {
-    /// Reads a field, or an argument of a `#[component]`, and its `#[props(…)]`: `default`, `default = expr`, `into`, `some`, `retypes`, `doc = "…"`, `control = …` and `excludes(…)`, in any combination and across any number of attributes. No attribute at all means a required prop whose setter takes its type exactly.
+    /// Reads a field, or an argument of a `#[component]`, and its `#[props(…)]`: `default`, `default = expr`, `into`, `some`, `retypes`, `doc = "…"`, `control = …`, `excludes(…)` and `fills(…)`, in any combination and across any number of attributes. No attribute at all means a required prop whose setter takes its type exactly.
     pub fn read(name: &Ident, ty: &Type, attrs: &[Attribute]) -> Result<Self, syn::Error> {
         let key = name.unraw().to_string();
         if let Some(does) = crate::call_keys::kept_by_the_call(&key) {
@@ -51,6 +53,7 @@ impl PropDeclaration {
             doc: Doc::of(attrs),
             control: None,
             excludes: Vec::new(),
+            fills: None,
         };
         for attr in attrs.iter().filter(|attr| attr.path().is_ident("props")) {
             attr.parse_nested_meta(|meta| {
@@ -79,9 +82,13 @@ impl PropDeclaration {
                         prop.excludes.push(ident);
                         Ok(())
                     })?;
+                } else if meta.path.is_ident("fills") {
+                    let filled;
+                    syn::parenthesized!(filled in meta.input);
+                    prop.fills = Some(filled.parse::<Ident>()?);
                 } else {
                     return Err(meta.error(
-                        "the prop attributes are `default`, `into`, `some`, `retypes`, `doc`, `control` and `excludes`",
+                        "the prop attributes are `default`, `into`, `some`, `retypes`, `doc`, `control`, `excludes` and `fills`",
                     ));
                 }
                 Ok(())

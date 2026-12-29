@@ -1,6 +1,6 @@
 [logic]
 use crate::shared;
-use telar::{Axis, ControlSize, ItemCursor};
+use telar::{Axis, ControlSize, ItemCursor, NodeId};
 
 /// One tab stop for all its items: Tab enters and leaves, the arrows walk the items, Home and End jump to the first and last, Enter and Space press the current one, and Enter alone follows one that is a link.
 ///
@@ -18,8 +18,10 @@ pub struct Props {
 }
 
 let bar = ItemCursor::new(props.orientation);
+let node: RwSignal<Option<NodeId>> = signal(None);
+shared::acts_on_what_was_focused(node);
 
 [view]
-box role:toolbar walks:bar a11y_label:$props.label axis:(props.orientation) align:center
+box role:toolbar walks:bar track_node_id:node a11y_label:$props.label axis:(props.orientation) align:center
     row axis:(props.orientation) gap:(shared::gap_xs(ControlSize::Regular)) align:center
         children props.children member_of:bar

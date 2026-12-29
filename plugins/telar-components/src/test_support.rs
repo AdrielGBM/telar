@@ -772,3 +772,46 @@ pub(crate) fn activated_by_a_reader(node: &telar::AccessNode) -> telar::Event {
         action: telar::focus::AccessAction::Activate,
     }
 }
+
+/// The command of a test: what it is called, and the keys that run it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Does(pub(crate) &'static str, pub(crate) &'static str);
+
+impl telar::DeclaredCommand for Does {
+    fn name(&self) -> std::borrow::Cow<'static, str> {
+        self.0.into()
+    }
+
+    fn label(&self) -> String {
+        self.0.to_string()
+    }
+
+    fn keys(&self) -> Vec<telar::KeySequence> {
+        vec![telar::KeySequence::parse(self.1).expect("the keys of a test")]
+    }
+}
+
+/// What the commands of a test did, in the order they did.
+pub(crate) type Done = std::rc::Rc<std::cell::RefCell<Vec<String>>>;
+
+/// `held` in a box called `place` that binds `commands` within it, each telling `done` where it ran and what it is.
+pub(crate) fn doing(
+    place: &'static str,
+    commands: &'static [Does],
+    done: &Done,
+    held: Vec<Box<dyn telar::LayoutItem>>,
+) -> Box<dyn telar::LayoutItem> {
+    let done = std::rc::Rc::clone(done);
+    let held = telar::StyledContainer::new(
+        telar::LayoutStyle::new().flex_column(),
+        |_| telar::RectStyle::default(),
+        held,
+    )
+    .unwrap()
+    .commands(telar::commands_from(
+        telar::CommandScope::Within,
+        move || commands.to_vec(),
+        move |command: Does| done.borrow_mut().push(format!("{place}: {}", command.0)),
+    ));
+    telar::box_item(held)
+}

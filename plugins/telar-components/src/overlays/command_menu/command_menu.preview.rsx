@@ -1,7 +1,8 @@
 [logic]
+use crate::previews::sample::{Sample, sample_commands};
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role, keys};
+use telar::{ControlSize, Key, NamedKey, Role};
 
 /// What the command menus' rows run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -21,31 +22,32 @@ enum Command {
 A menu searched by typing, in a dialog near the top of the window, opened from the control in its trigger slot or from its control. Its rows are a menu's rows. The keyboard goes into its search field and stays there: typing narrows the rows to the ones that match, the arrows walk them, Enter closes the command menu and runs the row the cursor is on, and Escape or a press on the scrim closes it without running anything, giving the keyboard back to where it was. What was typed is cleared each time it opens.
 
 [preview "Default" args(open:signal(false), size:ControlSize::Regular, grid:signal(false)) tags:[stateful] matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-command_menu label:"Command menu" open:open size:size on_activate:(|_| {}) on_open:(|| {}) on_close:(|| {})
-    button slot:"trigger" label:"Command menu" size:size
-    group label:"Edit"
-        item key:Command::Duplicate label:"Duplicate" shortcut:keys!("Mod+D")
-            icon_content slot:"leading" icon:"lucide:copy"
-        item key:Command::Group label:"Group selection" shortcut:keys!("Mod+G")
-            icon_content slot:"leading" icon:"lucide:group"
-        item key:Command::Ungroup label:"Ungroup" shortcut:keys!("Mod+Shift+G")
-            icon_content slot:"leading" icon:"lucide:ungroup"
-    separator
-    group label:"View"
-        item key:Command::DarkMode label:"Toggle dark mode" keywords:(["theme", "appearance"])
-            icon_content slot:"leading" icon:"lucide:moon"
-        item key:Command::ZoomIn label:"Zoom in" shortcut:keys!("Mod+=")
-            icon_content slot:"leading" icon:"lucide:zoom-in"
-        item key:Command::ZoomOut label:"Zoom out" shortcut:keys!("Mod+-")
-            icon_content slot:"leading" icon:"lucide:zoom-out"
-        item key:Command::Grid label:"Show grid" selected:grid toggle:ItemToggle::Switch
-    separator
-    group label:"File"
-        item key:Command::Export label:"Export…" shortcut:keys!("Mod+Shift+E")
-            icon_content slot:"leading" icon:"lucide:download"
+row commands:(sample_commands())
+    command_menu label:"Command menu" open:open size:size on_activate:(|_| {}) on_open:(|| {}) on_close:(|| {})
+        button slot:"trigger" label:"Command menu" size:size
+        group label:"Edit"
+            item key:Command::Duplicate command:Sample::Duplicate
+                icon_content slot:"leading" icon:"lucide:copy"
+            item key:Command::Group command:Sample::Group
+                icon_content slot:"leading" icon:"lucide:group"
+            item key:Command::Ungroup command:Sample::Ungroup
+                icon_content slot:"leading" icon:"lucide:ungroup"
         separator
-        item key:Command::Print label:"Print…" disabled
-            icon_content slot:"leading" icon:"lucide:printer"
+        group label:"View"
+            item key:Command::DarkMode label:"Toggle dark mode" keywords:(["theme", "appearance"])
+                icon_content slot:"leading" icon:"lucide:moon"
+            item key:Command::ZoomIn command:Sample::ZoomIn
+                icon_content slot:"leading" icon:"lucide:zoom-in"
+            item key:Command::ZoomOut command:Sample::ZoomOut
+                icon_content slot:"leading" icon:"lucide:zoom-out"
+            item key:Command::Grid label:"Show grid" selected:grid toggle:ItemToggle::Switch
+        separator
+        group label:"File"
+            item key:Command::Export command:Sample::Export
+                icon_content slot:"leading" icon:"lucide:download"
+            separator
+            item key:Command::Print label:"Print…" disabled
+                icon_content slot:"leading" icon:"lucide:printer"
 
 [play]
 let opener = by_role(Role::Button).named("Command menu");
@@ -97,21 +99,22 @@ canvas.expect_action("on_close", 3)?;
 canvas.expect_action("on_activate", 1)?;
 
 [preview "Open" args(open:signal(true), grid:signal(true)) tags:[stateful] matrix:themes]
-command_menu label:"Commands" open:open
-    button slot:"trigger" label:"Search commands…"
-    group label:"Edit"
-        item label:"Duplicate" shortcut:keys!("Mod+D")
-            icon_content slot:"leading" icon:"lucide:copy"
-        item label:"Group selection" shortcut:keys!("Mod+G")
-            icon_content slot:"leading" icon:"lucide:group"
-    separator
-    group label:"View"
-        item label:"Zoom in" shortcut:keys!("Mod+=")
-            icon_content slot:"leading" icon:"lucide:zoom-in"
-        item label:"Show grid" selected:grid toggle:ItemToggle::Switch
-    separator
-    item label:"Delete" shortcut:keys!("Delete") tone:danger
-        icon_content slot:"leading" icon:"lucide:trash"
+row commands:(sample_commands())
+    command_menu label:"Commands" open:open
+        button slot:"trigger" label:"Search commands…"
+        group label:"Edit"
+            item command:Sample::Duplicate
+                icon_content slot:"leading" icon:"lucide:copy"
+            item command:Sample::Group
+                icon_content slot:"leading" icon:"lucide:group"
+        separator
+        group label:"View"
+            item command:Sample::ZoomIn
+                icon_content slot:"leading" icon:"lucide:zoom-in"
+            item label:"Show grid" selected:grid toggle:ItemToggle::Switch
+        separator
+        item command:Sample::Delete tone:danger
+            icon_content slot:"leading" icon:"lucide:trash"
 
 [play]
 let menu = by_role(Role::Dialog).named("Commands");
@@ -135,10 +138,11 @@ canvas.expect_value(by_role(Role::TextInput), "")?;
 canvas.expect_toggled(grid, false)?;
 
 [preview "No results" args(open:signal(true)) tags:[stateful]]
-command_menu label:"Commands" open:open on_activate:(|_| {})
-    button slot:"trigger" label:"Search commands…"
-    item key:Command::Duplicate label:"Duplicate" shortcut:keys!("Mod+D")
-    item key:Command::ZoomIn label:"Zoom in" shortcut:keys!("Mod+=")
+row commands:(sample_commands())
+    command_menu label:"Commands" open:open on_activate:(|_| {})
+        button slot:"trigger" label:"Search commands…"
+        item key:Command::Duplicate command:Sample::Duplicate
+        item key:Command::ZoomIn command:Sample::ZoomIn
 
 [play]
 let field = by_role(Role::TextInput);
@@ -182,14 +186,15 @@ canvas.expect_cursor(by_role(Role::MenuItem).named("Go to Frame 1"))?;
 canvas.expect_accessible()?;
 
 [preview "Narrow window" args(open:signal(true)) viewport:240x320 tags:[stateful]]
-command_menu label:"Commands" open:open
-    button slot:"trigger" label:"Search commands…"
-    item label:"Duplicate" shortcut:keys!("Mod+D")
-        icon_content slot:"leading" icon:"lucide:copy"
-    item label:"Group selection" shortcut:keys!("Mod+G")
-        icon_content slot:"leading" icon:"lucide:group"
-    item label:"Export…" shortcut:keys!("Mod+Shift+E")
-        icon_content slot:"leading" icon:"lucide:download"
+row commands:(sample_commands())
+    command_menu label:"Commands" open:open
+        button slot:"trigger" label:"Search commands…"
+        item command:Sample::Duplicate
+            icon_content slot:"leading" icon:"lucide:copy"
+        item command:Sample::Group
+            icon_content slot:"leading" icon:"lucide:group"
+        item command:Sample::Export
+            icon_content slot:"leading" icon:"lucide:download"
 
 [play]
 canvas.expect(by_role(Role::Dialog).named("Commands"))?;

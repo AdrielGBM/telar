@@ -4,7 +4,7 @@ use crate::overlays::tooltip::tooltip::side_beside_items;
 use crate::shared::{self, IconContent, IconContentProps, icon_content};
 use crate::{TabsAppearance, TabsTokens, TooltipProps, tooltip};
 use telar::focus::FocusId;
-use telar::{Axis, ControlSize, KeySequence, use_membership};
+use telar::{AnyCommand, Axis, ControlSize, use_membership};
 
 /// Which of its paints a tab is showing.
 #[derive(Clone, Copy)]
@@ -54,7 +54,7 @@ fn frame_widths(
 pub struct Props<T: Clone + PartialEq + 'static> {
     /// The value the tab stands for, which the bar holds while it is chosen.
     pub value: T,
-    /// What the tab is called: the words drawn on it, or with an `icon` the words its tooltip shows, and always its name to assistive technology and the name of its panel.
+    /// What the tab is called: the words drawn on it, or with an `icon` the words its tooltip shows, and always its name to assistive technology and the name of its panel. A tab with a `command` that writes none is called what the command is.
     #[props(into)]
     pub label: Reactive<String>,
     /// Drawn in place of the label, in a square tab: an icon, `set:name` (`icon:"lucide:layers"`), or one of the catalog's marks (`icon:Mark::Close`), as a [`button`](crate::button)'s icon is. A tooltip then shows the label, which stays its name.
@@ -66,9 +66,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// What stands after the label, in the tab's ink: a count of what the panel holds. Not part of the name a reader hears.
     #[props(default)]
     pub trailing: Children,
-    /// The key binding that chooses the tab from anywhere, written portably as [`KeySequence`] reads it (`"Alt+1"`), shown in a tooltip over the tab as the platform writes it and announced with it.
-    #[props(some, into, default)]
-    pub shortcut: Option<KeySequence>,
+    /// The command that chooses the tab from anywhere, which some box binds with `commands:`: it gives the tab its label where none is written, shows the keys that run it in a tooltip over the tab as the platform writes them and announces them, and disables the tab while it cannot run or nothing the tab reaches binds it. A press on the tab chooses it, as on any other, and leaves the command alone.
+    #[props(some, into, default, fills(label))]
+    pub command: Option<AnyCommand>,
     /// Whether it cannot be chosen now: it takes no press, the arrows pass over it, it is announced as disabled, and it draws muted.
     #[props(into, default)]
     pub disabled: Reactive<bool>,
@@ -91,9 +91,14 @@ let orientation = group
     .as_ref()
     .map_or(Axis::Horizontal, |group| group.orientation);
 let held = signal(None::<FocusId>);
+let command = props.command.clone();
+let disabled = {
+    let (own, stuck) = (props.disabled, shared::cannot_run(command.as_ref(), held));
+    Reactive::of(move || own.get() || stuck.get())
+};
 let roving = group
     .as_ref()
-    .map(|group| group.join(held, props.value.clone(), props.disabled));
+    .map(|group| group.join(held, props.value.clone(), disabled));
 let member = roving.as_ref().map(|(_, member)| *member);
 if let Some((group, tab)) = group.as_ref().zip(member)
     && props.children.is_handed()
@@ -122,24 +127,19 @@ let controlled = move || match is_chosen() {
         .and_then(|(group, tab)| group.panel_of(tab)),
     false => None,
 };
-let disabled = props.disabled;
 let unavailable = move || disabled.get();
 let icon = props.icon.clone();
 let square = icon.is_some();
 let hint = square.then(|| props.label);
-let chord = props
-    .shortcut
-    .as_ref()
-    .and_then(KeySequence::chord)
-    .cloned();
+let keys = command.as_ref().and_then(AnyCommand::shown_keys);
 let tokens = memo(TabsTokens::current);
 let face = memo(move || shared::face(size, square, tokens.get().pad_x(size)));
 let edges = memo(move || frame_widths(appearance, orientation, &tokens.get()));
 
 [view]
-tooltip text:hint shortcut:props.shortcut names_trigger size:size side:(side_beside_items(orientation))
+tooltip text:hint shortcut:keys names_trigger size:size side:(side_beside_items(orientation))
     row role:tab toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| press())
-            roving:roving track_focus_id:held keyboard_shortcut:(chord.clone()) controls:(controlled())
+            roving:roving track_focus_id:held command:(command.clone()) controls:(controlled())
             align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
             pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
             text_wrap:nowrap font_size:($face.font_scale)em

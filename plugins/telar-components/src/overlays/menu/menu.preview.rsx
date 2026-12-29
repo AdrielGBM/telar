@@ -1,8 +1,9 @@
 [logic]
 use crate::HoverTokens;
+use crate::previews::sample::{Sample, sample_commands};
 use crate::shared::{IconContentProps, icon_content};
 use telar::preview::by_role;
-use telar::{Align, Key, NamedKey, Role, Side, keys};
+use telar::{Align, Key, NamedKey, Role, Side};
 
 const THEMES: [&str; 3] = ["System", "Light", "Dark"];
 
@@ -44,12 +45,13 @@ enum Layer {
 A menu of rows dropped under the control in its `trigger` slot, a button, a tag or the rows of a list: a press, Enter, Space or the downward arrow opens it, committing a row runs it, tells `on_activate` its key and closes the menu, and the keyboard goes back to the control. Its rows are `item`s, `separator`s, `group`s and `submenu`s, declared rather than built: a row needs no key except under an `if` or a `match`, where its place can change and its `key:` names it, and a loop over any value can take a `key` naming the rows it writes. A key is what `on_activate` is told, a value of the type its closure takes, such as an enum of the menu's commands, so a misspelled command does not compile, and a menu without one keys no row. A row is left out by an `if` around it rather than hidden with `shown:`, and the menu builds only the rows it shows, so a loop in it is never `virtual`.
 
 [preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-menu on_activate:(|_| {}) size:regular
-    button slot:"trigger" label:"Menu" variant:ghost
-    item key:FileCommand::New label:"New file" shortcut:keys!("Mod+N")
-    item key:FileCommand::Open label:"Open…" shortcut:keys!("Mod+O")
-    separator
-    item key:FileCommand::Close label:"Close" disabled
+row commands:(sample_commands())
+    menu on_activate:(|_| {}) size:regular
+        button slot:"trigger" label:"Menu" variant:ghost
+        item key:FileCommand::New command:Sample::NewFile
+        item key:FileCommand::Open command:Sample::Open
+        separator
+        item key:FileCommand::Close label:"Close" disabled
 
 [play]
 let menu = by_role(Role::Button).named("Menu");
@@ -65,10 +67,11 @@ canvas.click(menu)?;
 canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
 
 [preview "Drawn as an icon" matrix:themes]
-menu
-    button slot:"trigger" label:"More actions" icon:"lucide:menu" variant:ghost
-    item label:"Duplicate" shortcut:keys!("Mod+D")
-    item label:"Group selection" shortcut:keys!("Mod+G")
+row commands:(sample_commands())
+    menu
+        button slot:"trigger" label:"More actions" icon:"lucide:menu" variant:ghost
+        item command:Sample::Duplicate
+        item command:Sample::Group
 
 [play]
 let more = by_role(Role::Button).named("More actions");
@@ -80,16 +83,17 @@ canvas.expect_focused(more)?;
 canvas.expect_accessible()?;
 
 [preview "Submenus" signals(chosen:0usize rulers:true) layout:padded tags:[stateful] matrix:themes]
-menu
-    button slot:"trigger" label:"View" variant:outline
-    submenu label:"Theme" detail:(THEMES[$chosen].to_string())
-        for at in 0..THEMES.len()
-            item label:(THEMES[at]) selected:(chosen.is(at)) toggle:ItemToggle::Radio
-    submenu label:"Zoom"
-        item label:"Zoom in" shortcut:keys!("Mod+=")
-        item label:"Zoom out" shortcut:keys!("Mod+-")
-    separator
-    item label:"Rulers" selected:rulers
+row commands:(sample_commands())
+    menu
+        button slot:"trigger" label:"View" variant:outline
+        submenu label:"Theme" detail:(THEMES[$chosen].to_string())
+            for at in 0..THEMES.len()
+                item label:(THEMES[at]) selected:(chosen.is(at)) toggle:ItemToggle::Radio
+        submenu label:"Zoom"
+            item command:Sample::ZoomIn
+            item command:Sample::ZoomOut
+        separator
+        item label:"Rulers" selected:rulers
 
 [play]
 let (onward, _) = canvas.line_arrows();
@@ -208,25 +212,26 @@ canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_toggled(motion, false)?;
 
 [preview "Icons, groups and a destructive row" layout:padded matrix:themes]
-menu
-    button slot:"trigger" label:"Layer" variant:outline
-    group label:"Layer"
-        item label:"Duplicate" shortcut:keys!("Mod+D")
-            icon_content slot:"leading" icon:"lucide:copy"
-        item label:"Add to favorites"
-            icon_content slot:"leading" icon:"lucide:star"
-        item label:"Rename"
-    separator
-    group label:"Arrange"
-        item label:"Move to folder…"
-            icon_content slot:"leading" icon:"lucide:folder"
-        submenu label:"Align"
-            icon_content slot:"leading" icon:"lucide:layout-grid"
-            item label:"Left"
-            item label:"Center"
-    separator
-    item label:"Delete" shortcut:keys!("Delete") tone:danger
-        icon_content slot:"leading" icon:"lucide:x"
+row commands:(sample_commands())
+    menu
+        button slot:"trigger" label:"Layer" variant:outline
+        group label:"Layer"
+            item command:Sample::Duplicate
+                icon_content slot:"leading" icon:"lucide:copy"
+            item label:"Add to favorites"
+                icon_content slot:"leading" icon:"lucide:star"
+            item label:"Rename"
+        separator
+        group label:"Arrange"
+            item label:"Move to folder…"
+                icon_content slot:"leading" icon:"lucide:folder"
+            submenu label:"Align"
+                icon_content slot:"leading" icon:"lucide:layout-grid"
+                item label:"Left"
+                item label:"Center"
+        separator
+        item command:Sample::Delete tone:danger
+            icon_content slot:"leading" icon:"lucide:x"
 
 [play]
 let layer = by_role(Role::Button).named("Layer");
@@ -239,22 +244,22 @@ canvas.expect_described(by_role(Role::MenuItem).containing("Delete"), None)?;
 canvas.expect_accessible()?;
 
 [preview "Lined up with the end of its button" layout:padded]
-row justify:end width:480
+row commands:(sample_commands()) justify:end width:480
     menu align:Align::End
         button slot:"trigger" label:"More actions" icon:"lucide:menu" variant:ghost
-        item label:"Duplicate" shortcut:keys!("Mod+D")
-        item label:"Group selection" shortcut:keys!("Mod+G")
+        item command:Sample::Duplicate
+        item command:Sample::Group
 
 [play]
 canvas.click(by_role(Role::Button).named("More actions"))?;
 canvas.expect(by_role(Role::MenuItem).containing("Duplicate"))?;
 
 [preview "Opened by its control" args(open:signal(false)) layout:padded tags:[stateful]]
-row gap:12 align:center
+row commands:(sample_commands()) gap:12 align:center
     menu open:open on_open:(|| {}) on_close:(|| {})
         button slot:"trigger" label:"File" variant:outline
-        item label:"New file" shortcut:keys!("Mod+N")
-        item label:"Open…" shortcut:keys!("Mod+O")
+        item command:Sample::NewFile
+        item command:Sample::Open
     button label:"Show the File menu" variant:ghost on_press:(move |_| open.set(true))
 
 [play]
@@ -276,10 +281,11 @@ canvas.click(file)?;
 canvas.expect_accessible()?;
 
 [preview "Its panel restyled" layout:padded matrix:themes]
-menu @sunken
-    button slot:"trigger" label:"Layer" variant:outline
-    item label:"Duplicate" shortcut:keys!("Mod+D")
-    item label:"Group selection" shortcut:keys!("Mod+G")
+row commands:(sample_commands())
+    menu @sunken
+        button slot:"trigger" label:"Layer" variant:outline
+        item command:Sample::Duplicate
+        item command:Sample::Group
 
 [play]
 canvas.click(by_role(Role::Button).named("Layer"))?;
@@ -368,11 +374,11 @@ canvas.expect_text("Drafts ›")?;
 canvas.expect_accessible()?;
 
 [preview "Near the top, clear of the system's bar" viewport:640x400 safe_area:40,0,0,0 layout:padded]
-col pad_top:134
+col commands:(sample_commands()) pad_top:134
     menu side:Side::Above
         button slot:"trigger" label:"File" variant:outline
-        item label:"New file" shortcut:keys!("Mod+N")
-        item label:"Open…" shortcut:keys!("Mod+O")
+        item command:Sample::NewFile
+        item command:Sample::Open
         separator
         item label:"Close"
 
@@ -382,13 +388,14 @@ canvas.expect(by_role(Role::MenuItem).containing("New file"))?;
 canvas.expect_accessible()?;
 
 [preview "On a narrow window" viewport:240x320 tags:[stateful]]
-menu
-    button slot:"trigger" label:"View" variant:outline
-    submenu label:"Size"
-        item label:"Larger" shortcut:keys!("Mod+=")
-        item label:"Smaller" shortcut:keys!("Mod+-")
-    separator
-    item label:"Rulers"
+row commands:(sample_commands())
+    menu
+        button slot:"trigger" label:"View" variant:outline
+        submenu label:"Size"
+            item label:"Larger" command:Sample::ZoomIn
+            item label:"Smaller" command:Sample::ZoomOut
+        separator
+        item label:"Rulers"
 
 [play]
 let view = by_role(Role::Button).named("View");

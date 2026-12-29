@@ -98,6 +98,7 @@ pub struct Props<K: RowKey = NoKey> {
 untrack(|| props.children.flatten(Mode::Activating))?;
 let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
+let stood: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
 let openings = Openings::new(move || open.get(), props.on_open, props.on_close);
 let dismiss = Handler::from(move || {
@@ -112,6 +113,7 @@ let searching = Searching::new(
     strings::SEARCH_COMMANDS,
 )?;
 let config = Rc::new(Config {
+    opened_from: stood,
     width: None,
     within: None,
     style: None,
@@ -137,7 +139,7 @@ let spec = {
 };
 
 [view]
-col
+col track_node_id:stood
     if props.trigger.is_handed()
         col track_node_id:anchor
             children props.trigger member_of:opener

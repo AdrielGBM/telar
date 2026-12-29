@@ -157,6 +157,7 @@ let asks_from_keyboard = commands(
 );
 let (width, within) = (props.panel_width, props.within);
 let config = Rc::new(Config {
+    opened_from: area,
     width,
     within: within,
     style: props.style,

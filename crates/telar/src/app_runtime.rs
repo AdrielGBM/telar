@@ -140,6 +140,11 @@ pub trait AppRuntime: 'static {
         ui_core::peek_surface_consumed_keys()
     }
 
+    /// Logs the commands on a control that nothing binds, now that a frame settled. See [`ui_core::report_unbound_commands`].
+    fn report_unbound_commands(&self) {
+        ui_core::report_unbound_commands();
+    }
+
     /// Reports the user's system preferences into the store [`use_system_preferences`](crate::use_system_preferences) reads, which the theme's `follow_system_scheme` and the motion engine follow from there.
     fn set_system_preferences(&self, preferences: &SystemPreferences) {
         preferences_core::set_system_preferences(preferences.clone());

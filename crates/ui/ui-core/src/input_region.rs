@@ -459,6 +459,11 @@ pub(crate) fn logical_parent(node: NodeId) -> Option<NodeId> {
     above(node, Reading::Now).map(Above::node)
 }
 
+/// [`logical_parent`], read reactively: the caller runs again when `node` is hung from another parent, taken down, linked, or has its link withdrawn.
+pub(crate) fn use_logical_parent(node: NodeId) -> Option<NodeId> {
+    above(node, Reading::Tracked).map(Above::node)
+}
+
 fn geometric_parent(node: NodeId) -> Option<NodeId> {
     match above(node, Reading::Now)? {
         Above::Linked(link) => (!link.hoisted).then_some(link.owner),

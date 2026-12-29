@@ -7,8 +7,11 @@ use telar::{
     signal,
 };
 
-use crate::test_support::{TokensTheme, drawn, painted_at, tabs_named, text_body};
+use crate::test_support::{
+    Does, Done, TokensTheme, doing, drawn, painted_at, tabs_named, text_body,
+};
 use crate::{TabProps, TabsAppearance, TabsProps, TabsTokens, tab, tabs};
+use telar::testing::{press, release, route};
 
 fn mounted(appearance: TabsAppearance) -> ComponentList {
     crate::test_support::fresh_layout_runtime();
@@ -492,4 +495,39 @@ fn a_bar_says_which_way_it_runs() {
         let list = node(&tree, Role::TabList, "Mode").expect("the bar");
         assert_eq!(list.orientation, said);
     }
+}
+
+/// A tab with a command is called what the command is and says its keys; a press on it chooses it without running the command, whose work is choosing it.
+#[test]
+fn a_tab_with_a_command_shows_its_keys_and_is_chosen_by_a_press() {
+    const LAYERS: Does = Does("Layers", "Alt+1");
+    const ASSETS: Does = Does("Assets", "Alt+2");
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let done = Done::default();
+    let value = signal("Layers");
+    let children = Children::new(|| {
+        [LAYERS, ASSETS]
+            .into_iter()
+            .map(|command| tab(TabProps::props().value(command.0).command(command).build()))
+            .collect()
+    });
+    let bar = tabs(
+        TabsProps::props()
+            .label("Panels")
+            .value(value)
+            .children(children)
+            .build(),
+    )
+    .unwrap();
+    let bar = doing("page", &[LAYERS, ASSETS], &done, vec![bar]);
+    telar::testing::lay_out_row(bar.layout_node(), 400.0, 200.0);
+    let mut tree = ComponentList::new(bar);
+    let assets = node(&tree, Role::Tab, "Assets").expect("the tab is called what its command is");
+    assert_eq!(assets.keyboard_shortcut.as_deref(), Some("Alt+2"));
+    let (x, y) = telar::testing::center(assets.rect);
+    for event in [press(x, y), release(x, y)] {
+        route(&mut tree, &event);
+    }
+    assert_eq!((value.get(), done.take().len()), ("Assets", 0));
 }
