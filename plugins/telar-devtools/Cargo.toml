@@ -25,7 +25,7 @@ include = [
 ]
 
 [dependencies]
-telar = { workspace = true, features = ["runtime"] }
+telar = { workspace = true, features = ["panels", "runtime"] }
 telar-components = { workspace = true }
 
 tracing = { workspace = true }

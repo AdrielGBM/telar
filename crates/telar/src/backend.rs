@@ -34,9 +34,16 @@ pub use ui_core::{
     set_safe_area_insets, set_surface_conventions, set_surface_maximized, set_surface_scale_factor,
     set_surface_size, set_surface_uri_schemes, surface_text_metrics,
 };
-pub use ui_tree::{BuildOutcome, DevAction, DevOverlay, OverlayResponse, SegmentNodeInfo};
+pub use ui_tree::{
+    BuildOutcome, DevAction, DevOverlay, OverlayResponse, PanelAnswer, PanelAsk, PanelBlock,
+    PanelCell, PanelControl, PanelCourse, PanelData, PanelDetail, PanelEntry, PanelFact,
+    PanelHistory, PanelInfo, PanelKey, PanelNode, PanelReport, PanelRow, PanelTable, PanelText,
+    PanelTone, SegmentNodeInfo,
+};
 
 pub use crate::app_runtime::{AppRuntime, LocalApp};
+#[cfg(feature = "panels")]
+pub use crate::panels::registry::{PanelActions, PanelRead, read_panels};
 pub use crate::runner::font_config::FontSetup;
 #[cfg(all(
     feature = "desktop-bare",

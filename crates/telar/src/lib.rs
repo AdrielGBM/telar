@@ -62,6 +62,8 @@ mod location;
 #[cfg(feature = "runtime")]
 mod location_locale;
 #[cfg(feature = "runtime")]
+pub mod panels;
+#[cfg(feature = "runtime")]
 #[doc(hidden)]
 pub mod probe;
 #[cfg(feature = "runtime")]

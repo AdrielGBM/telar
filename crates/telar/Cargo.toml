@@ -209,6 +209,10 @@ dev = [
 ## application inside it, and a terminal run has no such loop — it restarts the process instead.
 hot-reload = ["dev", "desktop-bare", "telar-macros/hot-reload"]
 
+## Keeping the panels a plugin or an application registers with `telar::panels`, for a tool to read. `telar-devtools`
+## names it in its dependency on `telar`, and nothing else does: without it a panel is never made.
+panels = ["runtime"]
+
 ## Emitting the `[preview]` blocks at all, and the entry point that runs them. Every preview tool turns it on.
 ##
 ## The one that matters, because without it a `[preview]` is not compiled into anything: the transpiler emits

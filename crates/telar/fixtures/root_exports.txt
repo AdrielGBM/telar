@@ -607,6 +607,7 @@ owner_scope
 owner_within
 page_anchor
 pages_of
+panels
 paths
 peek_app_attention
 peek_character_shortcuts

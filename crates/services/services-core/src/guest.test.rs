@@ -1214,6 +1214,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the keys this copy has already warned about",
     ),
     (
+        "crates/telar/src/panels/registry.rs",
+        "PANELS",
+        "the panels of this copy's own components, each holding their signals",
+    ),
+    (
         "crates/ui/theme-core/src/mode.rs",
         "mode",
         "the app's own surface-scoped theme mode",

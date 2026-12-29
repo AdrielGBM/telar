@@ -32,6 +32,7 @@ pub use clock::{
     event_time, nest_surface_clock, scripted_date, thread_clock_now, wall_now,
 };
 pub use effect::{effect, reads_state, untrack, without_state};
+pub use home::Home;
 pub use kept::{KEEP_GIVES, Kept};
 pub use leased::{Leased, WeakLeased};
 pub use leaving::{on_leaving, tell_leaving};
