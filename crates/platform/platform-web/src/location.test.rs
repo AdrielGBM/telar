@@ -6,6 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use platform_core::primary_scroll::DOCUMENT_SCROLL_ATTRIBUTE;
 use platform_core::{Event, Location, LocationFormat, LocationSource, PrimaryScroll};
 use telar_platform_web::WebLocation;
 use wasm_bindgen::JsCast;
@@ -423,6 +424,105 @@ async fn the_same_page_two_visits_apart_returns_to_where_each_was_left() {
     settle().await;
     assert_eq!(path_now(), "/telar-test/products?page=1");
     assert_eq!(scrolled(), 300.0);
+}
+
+fn entries_of_the_browser() -> u32 {
+    window().history().unwrap().length().unwrap()
+}
+
+#[wasm_bindgen_test]
+async fn a_visited_history_is_entered_page_by_page_and_gone_back_from_whole() {
+    let page = TallPage::new();
+    page.0.set_attribute(DOCUMENT_SCROLL_ATTRIBUTE, "").unwrap();
+    record_moves();
+    let mut source = open_settled().await;
+    let home = [at("/"), at("/news")];
+    let reading = [at("/reading"), at("/reading/7")];
+    source.replace(&home[..1]);
+    source.push(&home);
+    window().scroll_to_with_x_and_y(0.0, 300.0);
+
+    let before = entries_of_the_browser();
+    source.visit(2, &reading);
+    assert_eq!(entries_of_the_browser(), before + 2);
+    assert_eq!(path_now(), "/telar-test/reading/7");
+    window().scroll_to_with_x_and_y(0.0, 500.0);
+
+    source.visit(2, &home);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/news");
+    assert_eq!(scrolled(), 300.0, "where it was left");
+
+    source.back(2, &reading);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/reading/7");
+    assert_eq!(scrolled(), 500.0);
+    source.back(1, &reading[..1]);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/reading");
+    source.back(1, &home);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/news");
+    assert_eq!(scrolled(), 300.0);
+    source.back(1, &home[..1]);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/", "and on from there");
+    assert!(
+        MOVES.with(|moves| moves.take()).is_empty(),
+        "every step was the app's own"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn the_browser_s_back_from_a_visited_history_returns_to_the_one_before() {
+    record_moves();
+    let mut source = open_settled().await;
+    let home = [at("/"), at("/news")];
+    let reading = [at("/reading"), at("/reading/7")];
+    source.replace(&home[..1]);
+    source.push(&home);
+    source.visit(2, &reading);
+
+    let history = window().history().unwrap();
+    for expected in [&reading[..1], &home[..], &home[..1]] {
+        history.back().unwrap();
+        settle().await;
+        assert_eq!(MOVES.with(|moves| moves.take()), [expected.to_vec()]);
+    }
+    history.go_with_delta(3).unwrap();
+    settle().await;
+    assert_eq!(MOVES.with(|moves| moves.take()), [reading.to_vec()]);
+}
+
+#[wasm_bindgen_test]
+async fn a_page_the_app_scrolls_is_visited_where_the_app_has_it() {
+    let [first, second] = PAGES.with(Clone::clone);
+    let _claims = [&first, &second].map(|page| platform_core::claim_primary_scroll(page.clone()));
+    let mut source = open_settled().await;
+    let (home, reading) = ([at("/")], [at("/reading"), at("/reading/7")]);
+    source.replace(&home);
+    show_page_of(&home);
+    first.y.set(300.0);
+    second.y.set(700.0);
+    show_page_of(&reading);
+    source.visit(2, &reading);
+    settle().await;
+    assert_eq!((first.y.get(), second.y.get()), (300.0, 700.0));
+}
+
+#[wasm_bindgen_test]
+async fn a_history_changed_while_away_is_the_one_its_entry_shows_on_the_way_back() {
+    record_moves();
+    let mut source = open_settled().await;
+    source.replace(&[at("/")]);
+    source.visit(2, &[at("/reading"), at("/reading/7")]);
+    source.visit(1, &[at("/settings")]);
+    source.back(1, &[at("/reading")]);
+    settle().await;
+    assert_eq!(path_now(), "/telar-test/reading");
+    source.back(1, &[at("/")]);
+    settle().await;
+    assert!(MOVES.with(|moves| moves.take()).is_empty());
 }
 
 /// A page an app draws at its own offset, as on a canvas.

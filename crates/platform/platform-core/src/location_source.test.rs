@@ -71,7 +71,7 @@ impl LocationSource for Log {
 }
 
 #[test]
-fn a_push_of_several_entries_reaches_the_source_one_at_a_time() {
+fn several_entries_added_at_once_reach_the_source_one_at_a_time() {
     let mut log = Log::default();
     log.apply(&HistoryUpdate {
         step: HistoryStep::Push(2),
@@ -85,7 +85,22 @@ fn a_push_of_several_entries_reaches_the_source_one_at_a_time() {
         step: HistoryStep::Replace,
         history: vec![at("/"), at("/c")],
     });
-    assert_eq!(log.0, ["push 2", "push 3", "back 1 to 2", "replace 2"]);
+    log.apply(&HistoryUpdate {
+        step: HistoryStep::Visit(2),
+        history: vec![at("/b"), at("/b/1")],
+    });
+    assert_eq!(
+        log.0,
+        [
+            "push 2",
+            "push 3",
+            "back 1 to 2",
+            "replace 2",
+            "push 1",
+            "push 2"
+        ],
+        "and a visit, where the source tells it from a push no further"
+    );
 }
 
 #[test]

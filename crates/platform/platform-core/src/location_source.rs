@@ -11,8 +11,10 @@ pub enum HistoryStep {
     Push(usize),
     /// The top entry was rewritten in place.
     Replace,
-    /// This many entries were taken off the top.
+    /// This many entries were taken off the top. As many as there were, or more, is back to the history the last [visit](Self::Visit) was made from.
     Back(usize),
+    /// The app went to a history of its own that is no step from the one it was on, as a tab's is, and these many of its entries were added on top: going back there returns to the one before.
+    Visit(usize),
     /// The platform moved by itself and the app is still where it was, asking about work that would be lost: the platform goes back there.
     Stay,
 }
@@ -63,8 +65,15 @@ pub trait LocationSource {
     /// The top entry was rewritten in place; `history` ends with it.
     fn replace(&mut self, history: &[Location]);
 
-    /// `count` entries were taken off the top; `history` is what remains.
+    /// `count` entries were taken off the top; `history` is what remains, or, where that is all there were, the one the last [`visit`](Self::visit) was made from.
     fn back(&mut self, count: usize, history: &[Location]);
+
+    /// The app went to `history`, another than the one it was on, whose last `count` entries are added on top. Its pages are as they were left, so this scrolls none of them to its top, as a [`push`](Self::push) does.
+    fn visit(&mut self, count: usize, history: &[Location]) {
+        for added in added(count, history) {
+            self.push(added);
+        }
+    }
 
     /// The app did not follow the last move the platform made by itself, reported as [`Event::LocationChanged`](crate::Event::LocationChanged): it is still at `history`, and the platform goes back to showing that. Nothing to do for a platform that keeps no history of its own.
     fn stay(&mut self, _history: &[Location]) {}
@@ -77,16 +86,22 @@ pub trait LocationSource {
         let history = &update.history;
         match update.step {
             HistoryStep::Push(count) => {
-                let first = history.len() - count.min(history.len());
-                for end in first + 1..=history.len() {
-                    self.push(&history[..end]);
+                for added in added(count, history) {
+                    self.push(added);
                 }
             }
             HistoryStep::Replace => self.replace(history),
             HistoryStep::Back(count) => self.back(count, history),
+            HistoryStep::Visit(count) => self.visit(count, history),
             HistoryStep::Stay => self.stay(history),
         }
     }
+}
+
+/// The history as each of its last `count` entries is added to it.
+fn added(count: usize, history: &[Location]) -> impl Iterator<Item = &[Location]> {
+    let first = history.len() - count.min(history.len());
+    (first + 1..=history.len()).map(|end| &history[..end])
 }
 
 /// The location a process was started at, from a `--location <reference>` or `--location=<reference>` argument: the deep link of a desktop or terminal build.

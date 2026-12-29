@@ -416,6 +416,10 @@ fn every_window_command() -> Vec<WindowCommand> {
             step: HistoryStep::Stay,
             history: history(),
         }),
+        WindowCommand::Navigate(HistoryUpdate {
+            step: HistoryStep::Visit(2),
+            history: history(),
+        }),
     ];
     commands.extend([
         WindowCommand::StartDrag(outgoing_drag()),

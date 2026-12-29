@@ -1,16 +1,18 @@
 //! Tabs: one route stack per tab, and the host that shows whichever tab is active.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fmt::Debug;
 use std::rc::Rc;
 
 use telar::{
     Children, Component, Event, EventResult, Handler, HoldPlace, LayoutError, LayoutItem, Movable,
-    NodeId, OwnerId, Props, RenderNode, RwSignal, Template, box_item, dispose_owner, mark_dirty,
-    new_container, owner_scope, place_holds, remove_node, set_children, set_display, signal,
-    use_absolute_rect, with_owner,
+    NodeId, OwnerId, Props, RenderNode, RwSignal, Template, batch, box_item, dispose_owner,
+    mark_dirty, new_container, owner_scope, place_holds, remove_node, set_children, set_display,
+    signal, use_absolute_rect, with_owner,
 };
 
+use crate::Route;
+use crate::follow::{Stacks, follow};
 use crate::host::{NavHost, filled, filling};
 use crate::navigator::Navigator;
 use crate::page::{PageEntry, PageIdentity, PagePolicy};
@@ -130,7 +132,7 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> HoldPlace for TabPlace<T, R> {
     fn show(&self) -> bool {
         let is_away = self.stacks.peek_active() != self.tab;
         if is_away {
-            self.stacks.select(self.tab.clone());
+            self.stacks.switch_to(self.tab.clone());
         }
         is_away
     }
@@ -177,7 +179,9 @@ pub struct TabStacks<T: Clone + Eq + 'static, R: Clone + 'static> {
     active: RwSignal<T>,
     navs: Rc<Vec<(T, Navigator<R>)>>,
     /// Tabs visited before the active one, oldest first — `None` when tab history is off (the default). A signal rather than a plain cell so a Back control's enabled state tracks it without extra wiring.
-    history: Option<RwSignal<Vec<T>>>,
+    history: RwSignal<Option<Vec<T>>>,
+    /// Whether the active tab was gone back to, until what follows the address has told the platform.
+    went_back: Rc<Cell<bool>>,
 }
 
 impl<T: Clone + Eq + 'static, R: Clone + 'static> Clone for TabStacks<T, R> {
@@ -186,6 +190,7 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> Clone for TabStacks<T, R> {
             active: self.active,
             navs: self.navs.clone(),
             history: self.history,
+            went_back: self.went_back.clone(),
         }
     }
 }
@@ -222,45 +227,71 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
         Self {
             active,
             navs: Rc::new(navs),
-            history: None,
+            history: signal(None),
+            went_back: Rc::default(),
         }
     }
 
     /// Lets [`back`](Self::back) leave the active tab: once its stack is at its root, the next Back returns to the tab you were on before, and so on until there is nothing left to go back to.
     ///
     /// Off by default, which is iOS tab-bar semantics — tabs are parallel contexts and Back never crosses them. Turn it on for Android (where the platform back button is expected to walk back through tabs, and only then leave the app) and for any rail that reads as a table of contents rather than a tab bar, where "go back to what I was just reading" is what a user means by Back.
-    pub fn with_tab_history(mut self) -> Self {
-        self.history = Some(signal(Vec::new()));
+    ///
+    /// The back of a browser crosses tabs either way, since each one selected is an entry of its history (see [`follow_location`](Self::follow_location)).
+    pub fn with_tab_history(self) -> Self {
+        self.history.set(Some(Vec::new()));
         self
     }
 
     /// Records `leaving` as the tab to come back to. Consecutive duplicates are impossible (a switch is only recorded when the tab actually changes), and the history is capped so a long session cannot grow it without bound.
-    pub(crate) fn remember(&self, leaving: T) {
-        let Some(history) = &self.history else {
+    fn remember(&self, leaving: T) {
+        if self.history.peek_with(Option::is_none) {
             return;
-        };
-        history.update(|h| {
-            h.push(leaving);
-            if h.len() > TAB_HISTORY_LIMIT {
-                h.remove(0);
+        }
+        self.history.update(|history| {
+            let visited = history.get_or_insert_default();
+            visited.push(leaving);
+            if visited.len() > TAB_HISTORY_LIMIT {
+                visited.remove(0);
             }
         });
     }
 
+    /// Where the tab to go back to stands in the history, and which it is: the last that is not the one on screen, which an address may have come back to by itself.
+    fn previous(history: &Option<Vec<T>>, active: &T) -> Option<(usize, T)> {
+        let visited = history.as_ref()?;
+        let at = visited.iter().rposition(|tab| tab != active)?;
+        Some((at, visited[at].clone()))
+    }
+
     /// Returns to the previously visited tab, if tab history is on and holds one. The tab being left is *not* recorded, or Back would bounce between two tabs forever instead of walking out.
     fn pop_tab_history(&self) -> bool {
-        let Some(history) = &self.history else {
-            return false;
-        };
+        let active = self.active.peek();
         // Read under its own borrow: `update` re-enters the signal, and writing `active` below flushes effects.
-        let Some(previous) = history.peek_with(|h| h.last().cloned()) else {
+        let Some((at, previous)) = self.history.peek_with(|h| Self::previous(h, &active)) else {
             return false;
         };
-        history.update(|h| {
-            h.pop();
-        });
+        self.forget_from(at);
+        self.went_back.set(true);
         self.active.set(previous);
         true
+    }
+
+    fn forget_from(&self, at: usize) {
+        self.history.update(|history| {
+            if let Some(visited) = history {
+                visited.truncate(at);
+            }
+        });
+    }
+
+    /// Puts `tab` on screen as a visit to it, to come back from.
+    fn switch_to(&self, tab: T) {
+        let leaving = self.active.peek();
+        if leaving != tab {
+            self.went_back.set(false);
+            self.remember(leaving);
+            self.active.set(tab);
+        }
     }
 
     /// Reactive read of the active tab — what a rail item reads to highlight itself.
@@ -281,21 +312,6 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
     /// Every tab, in the order they were declared.
     pub fn tabs(&self) -> impl Iterator<Item = &T> {
         self.navs.iter().map(|(tab, _)| tab)
-    }
-
-    /// Selects `tab`, or — when it is already the active one — pops its stack back to its root.
-    ///
-    /// That second behavior is the platform convention (tapping the tab you are already on returns you to the top of it), and it is what makes a tab bar item never inert: pressing it from three screens deep inside that tab takes you home rather than doing nothing.
-    pub fn select(&self, tab: T) {
-        let leaving = self.active.peek();
-        if leaving == tab {
-            if let Some(nav) = self.navigator_for(&tab) {
-                nav.pop_to_root();
-            }
-            return;
-        }
-        self.remember(leaving);
-        self.active.set(tab);
     }
 
     /// The stack belonging to `tab`, or `None` when it names no declared tab.
@@ -325,10 +341,11 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
         if telar::dismiss_top(telar::CloseCause::Back) {
             return true;
         }
-        if self.navigator().pop() {
-            return true;
-        }
-        self.pop_tab_history()
+        self.step_back()
+    }
+
+    fn step_back(&self) -> bool {
+        self.navigator().pop() || self.pop_tab_history()
     }
 
     /// Reactive read of whether [`back`](Self::back) would move the user: a screen to pop in the active tab, or — with tab history on — a tab to return to. Does *not* count an open dialog; read `use_dismiss_depth` alongside this for a control that lights up for that too.
@@ -339,14 +356,158 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
         in_tab
             || self
                 .history
-                .as_ref()
-                .is_some_and(|h| h.with(|entries| !entries.is_empty()))
+                .with(|history| Self::previous(history, &active).is_some())
     }
 
     /// Reactive read of the active tab's stack depth (`1` at its root).
     pub fn depth(&self) -> usize {
         let active = self.active.get();
         self.navigator_for(&active).map_or(1, |nav| nav.depth())
+    }
+}
+
+impl<T: Clone + Eq + 'static, R: PageIdentity> TabStacks<T, R> {
+    /// Selects `tab`, or — when it is already the active one — goes to the root its navigator was made with.
+    ///
+    /// That second behavior is the platform convention (tapping the tab you are already on returns you to the top of it), and it is what makes a tab bar item never inert: pressing it from three screens deep inside that tab takes you home rather than doing nothing.
+    pub fn select(&self, tab: T) {
+        if self.active.peek() != tab {
+            self.switch_to(tab);
+        } else if let Some(nav) = self.navigator_for(&tab) {
+            nav.go_to_root();
+        }
+    }
+}
+
+impl<T: Clone + Eq + 'static, R: PageIdentity + Route> TabStacks<T, R> {
+    /// Makes the active tab's stack the app's address, as [`Navigator::follow_location`] does for an app with one, with `tab_of` saying which tab a page belongs to, or `None` for one any tab can open.
+    ///
+    /// ```ignore
+    /// let stacks = TabStacks::new(signal(Tab::Home), &Tab::ALL, |tab| Navigator::new(tab.root()))
+    ///     .follow_location(|page| page.tab());
+    /// ```
+    ///
+    /// The address the app is opened at, a link followed and a back or forward of the browser each go to the tab of the page they name, and to the active one for a page of none. That tab then holds the pages the address has of it, on top of its root, which is there to go back to however deep the address is. The other tabs stay as they were.
+    ///
+    /// Selecting a tab adds an entry for each page it is deep, so the browser's back returns to the tab left. Whether the app's own [`back`](Self::back) does is [`with_tab_history`](Self::with_tab_history)'s to say. A link to the root of a tab goes to the top of it, whatever it had open.
+    pub fn follow_location(self, tab_of: impl Fn(&R) -> Option<T> + 'static) -> Self {
+        follow(TabsByAddress {
+            stacks: self.clone(),
+            tab_of: Rc::new(tab_of),
+        });
+        self
+    }
+}
+
+/// The tabs of an app whose address says which of them is on screen.
+struct TabsByAddress<T: Clone + Eq + 'static, R: Clone + 'static> {
+    stacks: TabStacks<T, R>,
+    tab_of: Rc<dyn Fn(&R) -> Option<T>>,
+}
+
+impl<T: Clone + Eq + 'static, R: Clone + 'static> Clone for TabsByAddress<T, R> {
+    fn clone(&self) -> Self {
+        Self {
+            stacks: self.stacks.clone(),
+            tab_of: self.tab_of.clone(),
+        }
+    }
+}
+
+impl<T: Clone + Eq + 'static, R: PageIdentity + Route> TabsByAddress<T, R> {
+    /// The tab `route` belongs to, if it is one there is.
+    fn tab_of(&self, route: &R) -> Option<T> {
+        (self.tab_of)(route).filter(|tab| self.stacks.navigator_for(tab).is_some())
+    }
+
+    /// Opens `route` in its tab, by `open` unless it is the root of that tab, and puts the tab on screen.
+    fn open(&self, route: R, open: impl Fn(Navigator<R>, R)) {
+        let tab = self
+            .tab_of(&route)
+            .unwrap_or_else(|| self.stacks.peek_active());
+        let nav = self.navigator(&tab);
+        let address = route.to_location();
+        let is_root = address == nav.root().to_location();
+        batch(|| {
+            if !is_root {
+                open(nav, route);
+            } else if !nav.is_showing(&[address]) {
+                nav.reset(route);
+            }
+            self.stacks.switch_to(tab);
+        });
+    }
+}
+
+impl<T: Clone + Eq + 'static, R: PageIdentity + Route> Stacks for TabsByAddress<T, R> {
+    type Route = R;
+    type Key = T;
+
+    fn on_screen(&self) -> T {
+        self.stacks.active()
+    }
+
+    fn navigator(&self, tab: &T) -> Navigator<R> {
+        self.stacks
+            .navigator_for(tab)
+            .unwrap_or_else(|| self.stacks.navigator())
+    }
+
+    fn place(&self, mut routes: Vec<R>) -> (T, Vec<R>) {
+        let tab = routes
+            .iter()
+            .rev()
+            .find_map(|route| self.tab_of(route))
+            .unwrap_or_else(|| self.stacks.peek_active());
+        let is_elsewhere = |route: &R| self.tab_of(route).is_some_and(|other| other != tab);
+        let start = routes.iter().rposition(is_elsewhere).map_or(0, |at| at + 1);
+        let mut stack = routes.split_off(start);
+        let root = self.navigator(&tab).root();
+        if !stack[0].is_same_page(&root) {
+            stack.insert(0, root);
+        }
+        (tab, stack)
+    }
+
+    fn bring(&self, tab: &T) {
+        let stacks = &self.stacks;
+        let leaving = stacks.peek_active();
+        if leaving == *tab {
+            return;
+        }
+        stacks.went_back.set(false);
+        let previous = |history: &Option<Vec<T>>| TabStacks::<T, R>::previous(history, &leaving);
+        match stacks.history.peek_with(previous) {
+            Some((at, previous)) if previous == *tab => stacks.forget_from(at),
+            _ => stacks.remember(leaving),
+        }
+        stacks.active.set(tab.clone());
+    }
+
+    fn take_went_back(&self) -> bool {
+        self.stacks.went_back.take()
+    }
+
+    fn push(&self, route: R) {
+        self.open(route, |nav, route| nav.visit(route));
+    }
+
+    fn replace(&self, route: R) {
+        let is_here = self
+            .tab_of(&route)
+            .is_none_or(|tab| tab == self.stacks.peek_active());
+        self.open(route, |nav, route| match is_here {
+            true => nav.replace(route),
+            false => nav.visit(route),
+        });
+    }
+
+    fn back(&self) -> bool {
+        self.stacks.step_back()
+    }
+
+    fn can_back(&self) -> bool {
+        self.stacks.can_pop()
     }
 }
 
@@ -623,3 +784,7 @@ mod tests;
 #[cfg(test)]
 #[path = "tabs.frames.test.rs"]
 mod frames;
+
+#[cfg(test)]
+#[path = "tabs.location.test.rs"]
+mod location_tests;

@@ -57,7 +57,7 @@ It also declares the app's pages: the ones its route type lists in `Route::pages
 
 `nav_host` shows the top of a `Navigator` stack as a page, built once and swapped with an optional `NavTransition`;
 `tab_host` keeps one `TabStacks` stack per tab, and its `frame` template shows a tab's pages inside UI of the
-app's own that lives as long as the tab. See
+app's own that lives as long as the tab. `TabStacks::follow_location` makes the tab on screen the app's address. See
 [docs/navigation.md](https://github.com/AdrielGBM/telar/blob/main/docs/navigation.md).
 
 Keep it on the same version as `telar` — the same lockstep `telar` and `telar-macros` already have, and for

@@ -310,6 +310,7 @@ wire_enum!(HistoryStep {
     Replace = 1,
     Back(count) = 2,
     Stay = 3,
+    Visit(count) = 4,
 });
 wire_struct!(HistoryUpdate { step, history });
 wire_enum!(WindowCommand {

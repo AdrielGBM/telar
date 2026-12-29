@@ -4,10 +4,11 @@ use std::rc::{Rc, Weak};
 
 use serde::{Deserialize, Serialize};
 use telar::{
-    Adoption, HistoryFollower, Location, OwnerCell, OwnerId, ReadSignal, RwSignal, ask_to_leave,
-    effect, hot_signal, memo, signal, untrack,
+    Location, OwnerCell, OwnerId, ReadSignal, RwSignal, ask_to_leave, effect, hot_signal, memo,
+    signal, untrack,
 };
 
+use crate::follow::{Stacks, follow};
 use crate::guard::{Asked, Guard, Standing};
 use crate::{PageIdentity, Passage, Route};
 
@@ -22,6 +23,8 @@ pub(crate) trait Shows<R> {
 /// The stack is never empty: the root route stays at the bottom, so [`current`](Self::current) always yields a page and [`pop`](Self::pop) is a no-op at the root. Reads ([`current`](Self::current), [`depth`](Self::depth), [`can_pop`](Self::can_pop), [`with_stack`](Self::with_stack)) subscribe the caller, so a widget that renders `nav.current()` re-renders on every navigation. `Copy`, a handle to its reactive state, and shared between the shell that reads it and the controls that push/pop it, exactly like the app-state signals threaded through a GUI.
 pub struct Navigator<R: Clone + 'static> {
     stack: RwSignal<Vec<R>>,
+    /// The page it was made with, wherever an address or a reset has begun it since.
+    root: OwnerCell<R>,
     guard: RwSignal<Option<Guard<R>>>,
     hosts: OwnerCell<Vec<Weak<dyn Shows<R>>>>,
 }
@@ -38,12 +41,13 @@ impl<R: Clone + 'static> Copy for Navigator<R> {}
 impl<R: Clone + 'static> Navigator<R> {
     /// Creates a navigator whose stack holds a single `root` page.
     pub fn new(root: R) -> Self {
-        Self::over(signal(vec![root]))
+        Self::over(signal(vec![root.clone()]), root)
     }
 
-    fn over(stack: RwSignal<Vec<R>>) -> Self {
+    fn over(stack: RwSignal<Vec<R>>, root: R) -> Self {
         Self {
             stack,
+            root: OwnerCell::new(root),
             guard: signal(None),
             hosts: OwnerCell::new(Vec::new()),
         }
@@ -55,7 +59,11 @@ impl<R: Clone + 'static> Navigator<R> {
     }
 
     /// [`move_with`](Self::move_with) once the person has answered for the pages `answered`.
-    fn move_past(&self, answered: Vec<OwnerId>, change: impl Fn(&mut Vec<R>) + 'static) -> bool {
+    pub(crate) fn move_past(
+        &self,
+        answered: Vec<OwnerId>,
+        change: impl Fn(&mut Vec<R>) + 'static,
+    ) -> bool {
         let Some((next, leaving)) = self.moved(&change) else {
             return false;
         };
@@ -67,28 +75,19 @@ impl<R: Clone + 'static> Navigator<R> {
             .into_iter()
             .filter(|page| !answered.contains(page))
             .collect();
-        if !self.asks(answered, unasked, change) {
+        let nav = *self;
+        let answered = [answered, unasked.clone()].concat();
+        let is_asking = ask_to_leave(unasked, move || {
+            nav.move_past(answered, change);
+        });
+        if !is_asking {
             self.write(next);
         }
         true
     }
 
-    /// Asks about the pages `unasked`, which `change` takes away as those `answered`, and makes the change once the person has chosen to leave. `false` where nothing on them would be lost.
-    fn asks(
-        &self,
-        mut answered: Vec<OwnerId>,
-        unasked: Vec<OwnerId>,
-        change: impl Fn(&mut Vec<R>) + 'static,
-    ) -> bool {
-        answered.extend(&unasked);
-        let nav = *self;
-        ask_to_leave(unasked, move || {
-            nav.move_past(answered, change);
-        })
-    }
-
     /// The stack `change` makes of the one it is on, as the guard leaves it, and the owners of the pages that takes away, topmost first.
-    fn moved(&self, change: impl Fn(&mut Vec<R>)) -> Option<(Vec<R>, Vec<OwnerId>)> {
+    pub(crate) fn moved(&self, change: impl Fn(&mut Vec<R>)) -> Option<(Vec<R>, Vec<OwnerId>)> {
         let now = self.peek_stack(<[R]>::to_vec);
         let mut next = now.clone();
         change(&mut next);
@@ -117,7 +116,7 @@ impl<R: Clone + 'static> Navigator<R> {
         settled.map(|settled| self.write(settled)).is_some()
     }
 
-    fn write(&self, settled: Vec<R>) {
+    pub(crate) fn write(&self, settled: Vec<R>) {
         debug_assert!(!settled.is_empty(), "a navigator keeps at least one page");
         self.stack.set(settled);
     }
@@ -219,6 +218,20 @@ impl<R: Clone + 'static> Navigator<R> {
 }
 
 impl<R: PageIdentity> Navigator<R> {
+    /// The page it was made with.
+    pub(crate) fn root(&self) -> R {
+        self.root.with(R::clone)
+    }
+
+    /// Goes to its [root](Self::root), whatever parameters that has come to, or to a new entry of it where the stack begins at another page.
+    pub(crate) fn go_to_root(&self) {
+        let root = self.root();
+        match self.peek_stack(|stack| stack[0].is_same_page(&root)) {
+            true => self.pop_to_root(),
+            false => self.reset(root),
+        }
+    }
+
     /// Asks `guard` about every page before it is built: whether it opens, another stands in its place, or nothing can be said yet.
     ///
     /// ```ignore
@@ -272,9 +285,9 @@ impl<R: Clone + Serialize + Deserialize<'static> + 'static> Navigator<R> {
     pub fn kept(key: &str, root: R) -> Self {
         let stack = hot_signal(key, vec![root.clone()]);
         if stack.peek_with(Vec::is_empty) {
-            stack.set(vec![root]);
+            stack.set(vec![root.clone()]);
         }
-        Self::over(stack)
+        Self::over(stack, root)
     }
 }
 
@@ -290,6 +303,16 @@ impl<R: Route + 'static> Navigator<R> {
         if !is_shown {
             self.push(route);
         }
+    }
+
+    /// Whether its pages are the ones `history` writes.
+    pub(crate) fn is_showing(&self, history: &[Location]) -> bool {
+        self.peek_stack(|stack| {
+            stack
+                .iter()
+                .map(Route::to_location)
+                .eq(history.iter().cloned())
+        })
     }
 
     /// Reactive read of the current page's location — the address a platform's
@@ -314,101 +337,45 @@ impl<R: Route + 'static> Navigator<R> {
     ///
     /// One navigator follows the address at a time; a later call replaces an earlier one. The binding lasts as long as the reactive owner it was made under.
     pub fn follow_location(self) -> Self {
-        let follower = Rc::new(Follower { nav: self });
-        follower.adopt(&telar::pages_of(&telar::location_history()));
-        let id = telar::follow_location_history(follower);
-        let nav = self;
-        telar::effect(move || telar::report_location_history(nav.locations()));
-        telar::effect(move || {
-            let title = nav.current().title();
-            if telar::is_following_location_history(id) {
-                telar::set_page_title(title);
-            }
-        });
-        telar::on_cleanup(move || {
-            if telar::is_following_location_history(id) {
-                telar::set_page_title(None);
-            }
-            telar::unfollow_location_history(id);
-        });
+        follow(self);
         self
     }
 }
 
-struct Follower<R: Route + 'static> {
-    nav: Navigator<R>,
-}
+impl<R: Route + 'static> Stacks for Navigator<R> {
+    type Route = R;
+    type Key = ();
 
-impl<R: Route + 'static> Follower<R> {
-    /// Whether the stack is the one `history` writes.
-    fn is_at(&self, history: &[Location]) -> bool {
-        self.nav.peek_stack(|stack| {
-            stack
-                .iter()
-                .map(Route::to_location)
-                .eq(history.iter().cloned())
-        })
-    }
-}
+    fn on_screen(&self) {}
 
-/// The page to show at `location`: the one it names, or the route type's own for an address it knows no page for.
-fn route_at<R: Route>(location: &Location) -> Option<R> {
-    R::from_location(location).or_else(|| R::not_found(location.clone()))
-}
-
-impl<R: Route + 'static> HistoryFollower for Follower<R> {
-    fn adopt(&self, history: &[Location]) -> Adoption {
-        let routes: Vec<R> = history.iter().filter_map(route_at).collect();
-        let arrive = move |stack: &mut Vec<R>| {
-            if !routes.is_empty() {
-                stack.clone_from(&routes);
-            }
-        };
-        let (routes, leaving) = self
-            .nav
-            .moved(&arrive)
-            .unwrap_or_else(|| (self.nav.peek_stack(<[R]>::to_vec), Vec::new()));
-        let shown: Vec<Location> = routes.iter().map(Route::to_location).collect();
-        // An app that answers at once has left already, and is where the platform is.
-        if self.nav.asks(Vec::new(), leaving, arrive) && !self.is_at(&shown) {
-            return Adoption::Held;
-        }
-        // Before the stack moves, so the report its effect makes finds the platform already agreeing.
-        if shown != history {
-            telar::rewrite_location_history(shown.clone());
-        }
-        if !self.is_at(&shown) {
-            self.nav.write(routes);
-        }
-        Adoption::Shown
+    fn navigator(&self, (): &()) -> Navigator<R> {
+        *self
     }
 
-    fn push(&self, location: &Location) -> bool {
-        route_at(location)
-            .map(|route| self.nav.visit(route))
-            .is_some()
+    fn place(&self, routes: Vec<R>) -> ((), Vec<R>) {
+        ((), routes)
     }
 
-    fn replace(&self, location: &Location) -> bool {
-        route_at(location)
-            .map(|route| self.nav.replace(route))
-            .is_some()
+    fn bring(&self, (): &()) {}
+
+    fn take_went_back(&self) -> bool {
+        false
+    }
+
+    fn push(&self, route: R) {
+        self.visit(route);
+    }
+
+    fn replace(&self, route: R) {
+        Navigator::replace(self, route);
     }
 
     fn back(&self) -> bool {
-        self.nav.pop()
+        self.pop()
     }
 
     fn can_back(&self) -> bool {
-        self.nav.can_pop()
-    }
-
-    fn pages(&self) -> Vec<Location> {
-        R::pages().iter().map(Route::to_location).collect()
-    }
-
-    fn has_page(&self, location: &Location) -> bool {
-        R::from_location(location).is_some()
+        self.can_pop()
     }
 }
 

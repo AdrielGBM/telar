@@ -17,6 +17,9 @@ const STATE_KEY: &str = "telar";
 /// The least time between two history writes, pushes included. A browser refuses or delays a page writing faster — Safari throws past a hundred `pushState` and `replaceState` calls in ten seconds — and an app's address can change on every frame, as it does while a slider is dragged.
 const WRITE_INTERVAL_MS: f64 = 200.0;
 
+/// How many of the app's histories are remembered by where their page was left: the ones left last, more than a person comes back through.
+const REMEMBERED_SCROLLS: usize = 64;
+
 /// How long a step the app makes waits for the browser to arrive where it was last asked to go, which takes it a few milliseconds. A browser that refuses to go says nothing.
 const ARRIVAL_MS: f64 = 1000.0;
 
@@ -56,6 +59,8 @@ struct Shared {
     at: Cell<u32>,
     /// Where the app had the page of that entry scrolled to in the last frame drawn of it, or where it is on its way to; `None` where the window scrolls it.
     scroll: Cell<Option<(f64, f64)>>,
+    /// Where the page on top of each history was scrolled to as it was left, the last one last: what an entry visiting that history anew is written with.
+    left_scrolls: RefCell<Vec<(Vec<Location>, (f64, f64))>>,
     written: RefCell<Written>,
     going: Cell<Option<Going>>,
     /// The steps the app has made since it asked the browser to go somewhere, which would be written into an entry it is only passing.
@@ -105,6 +110,7 @@ impl WebLocation {
             shown: RefCell::new(Vec::new()),
             at: Cell::new(0),
             scroll: Cell::new(None),
+            left_scrolls: RefCell::default(),
             written: RefCell::default(),
             going: Cell::new(None),
             waiting: RefCell::default(),
@@ -205,7 +211,13 @@ impl LocationSource for WebLocation {
 
     fn back(&mut self, count: usize, history: &[Location]) {
         if !self.shared.waits(HistoryStep::Back(count), history) {
-            self.shared.back(history);
+            self.shared.back(count, history);
+        }
+    }
+
+    fn visit(&mut self, count: usize, history: &[Location]) {
+        if !self.shared.waits(HistoryStep::Visit(count), history) {
+            self.shared.visit(count, history);
         }
     }
 
@@ -245,7 +257,8 @@ impl Shared {
             let (step, history) = self.waiting.borrow_mut().remove(0);
             match step {
                 HistoryStep::Push(_) => self.push(&history),
-                HistoryStep::Back(_) => self.back(&history),
+                HistoryStep::Back(count) => self.back(count, &history),
+                HistoryStep::Visit(count) => self.visit(count, &history),
                 HistoryStep::Replace | HistoryStep::Stay => {
                     self.stand_at(&history);
                     self.write_replace(self.left_at());
@@ -266,6 +279,34 @@ impl Shared {
         } else {
             (0.0, 0.0)
         };
+        if self.enter(history, scroll) && top.fragment().is_none() && !keeps_scroll {
+            scroll_page_to(0.0, 0.0);
+        }
+    }
+
+    // Each page is written where it was left, for a reader who comes back to it. The app has it there still, unless the document is what scrolls, which it does for one page at a time.
+    fn visit(&self, count: usize, history: &[Location]) {
+        self.moves_on();
+        self.stamp_current();
+        let beneath = history.len() - count.min(history.len());
+        for depth in beneath + 1..=history.len() {
+            let visited = &history[..depth];
+            let scroll = self.left_scroll(visited);
+            if !self.enter(visited, scroll) {
+                return;
+            }
+            if depth == history.len() && document_scrolls_the_page() {
+                scroll_page_to(scroll.0, scroll.1);
+                self.restoring.scroll_to(scroll);
+            }
+        }
+    }
+
+    /// Opens an entry of the browser on top for `history`, or writes it over the one shown where the browser refuses, with its page scrolled to `scroll`. `false` where it refuses that too.
+    fn enter(&self, history: &[Location], scroll: (f64, f64)) -> bool {
+        let Some(top) = history.last() else {
+            return false;
+        };
         let href = self.href(top);
         let at = self.at.get();
         let (above, in_place) = (self.placed(history, at + 1), self.placed(history, at));
@@ -284,26 +325,24 @@ impl Shared {
         }) {
             in_place
         } else {
-            return;
+            return false;
         };
         self.stand_on(entries);
         self.scroll.set(page_scroll().and(Some(scroll)));
-        if top.fragment().is_none() && !keeps_scroll {
-            scroll_page_to(0.0, 0.0);
-        }
+        true
     }
 
     // The entries the app stepped back over are kept, so the browser's forward button can return to them. How far it is there is the browser's to count: it has entries the app replaced, and may have none for a page the app opened deep on.
-    fn back(&self, history: &[Location]) {
+    fn back(&self, count: usize, history: &[Location]) {
         self.moves_on();
         self.stamp_current();
-        let entries: Vec<Entry> = self
-            .history
-            .borrow()
-            .iter()
-            .take(history.len())
-            .cloned()
-            .collect();
+        let entries: Vec<Entry> = match count < self.history.borrow().len() {
+            true => {
+                let known = self.history.borrow();
+                known.iter().take(history.len()).cloned().collect()
+            }
+            false => self.visited_from(history),
+        };
         match entries.last().and_then(|entry| entry.index) {
             Some(index) => {
                 *self.history.borrow_mut() = entries;
@@ -314,6 +353,21 @@ impl Shared {
                 self.write_replace(scroll_position());
             }
         }
+    }
+
+    /// `history` as the entry before the first of the ones the app is on, which it made its last visit from. Where the pages beneath have theirs is for that entry to say.
+    fn visited_from(&self, history: &[Location]) -> Vec<Entry> {
+        let first = self.history.borrow().first().and_then(|entry| entry.index);
+        let before = first.and_then(|index| index.checked_sub(1));
+        let place_of = |depth: usize| before.filter(|_| depth + 1 == history.len());
+        history
+            .iter()
+            .enumerate()
+            .map(|(depth, location)| Entry {
+                location: location.clone(),
+                index: place_of(depth),
+            })
+            .collect()
     }
 
     /// Goes back to where the app was when the browser moved by itself, and answers whether it knows where that is.
@@ -437,6 +491,7 @@ impl Shared {
 
     /// Writes the history it stands for and the current scroll position into the entry the browser is showing, so leaving it — by a push, a traversal or a reload — can come back to both. A replace still waiting is written now, address and all.
     fn stamp_current(&self) {
+        self.remember_scroll();
         if self.written.borrow().waiting.is_some() {
             self.write_replace(self.left_at());
             return;
@@ -446,6 +501,23 @@ impl Shared {
             "replaceState refused to stamp the current entry",
             |history| history.replace_state(&state, ""),
         );
+    }
+
+    fn remember_scroll(&self) {
+        let shown = locations(&self.shown.borrow());
+        let mut left = self.left_scrolls.borrow_mut();
+        left.retain(|(history, _)| *history != shown);
+        if left.len() == REMEMBERED_SCROLLS {
+            left.remove(0);
+        }
+        left.push((shown, self.left_at()));
+    }
+
+    /// Where the page on top of `history` was scrolled to when it was last left, or its top for one that never was.
+    fn left_scroll(&self, history: &[Location]) -> (f64, f64) {
+        let left = self.left_scrolls.borrow();
+        let known = left.iter().find(|(shown, _)| shown == history);
+        known.map(|(_, scroll)| *scroll).unwrap_or_default()
     }
 
     /// Where the entry the browser is showing leaves its page: read where the document scrolls it, and as last drawn where the app does, since the app may already have the next page up.
@@ -535,6 +607,7 @@ impl Shared {
         }
         self.going.set(None);
         self.waiting.take();
+        self.remember_scroll();
         let known = self.history.borrow().clone();
         if self.left.borrow().is_none() || locations(&known) == platform_core::location_history() {
             *self.left.borrow_mut() = Some(Left {
@@ -583,7 +656,12 @@ impl Shared {
 
     /// The browser is at the entry the app asked it for.
     fn arrived(&self, stamped: &Stamped) {
-        let entries = self.history.borrow().clone();
+        let mut entries = self.history.borrow().clone();
+        for (entry, written) in entries.iter_mut().zip(&stamped.entries) {
+            if entry.index.is_none() && entry.location == written.location {
+                entry.index = written.index;
+            }
+        }
         // The page never left the screen, so it is not scrolled to where its entry was last written.
         let stayed = self.left.take().map(|left| left.scroll);
         if stayed.is_none() && !self.shows_page_of(&locations(&entries)) {

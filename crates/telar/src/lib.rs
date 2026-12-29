@@ -346,7 +346,8 @@ pub use platform_core::{
     HistoryStep, HistoryUpdate, Location, LocationFormat, LocationSource, follow_location_history,
     history_back, is_following_location_history, location_format, location_history,
     location_locale, location_locales, location_pages, pages_of, push_location, push_page_anchor,
-    replace_location, report_location_history, rewrite_location_history, unfollow_location_history,
+    replace_location, report_location_history, return_to_location_history,
+    rewrite_location_history, unfollow_location_history, visit_location_history,
 };
 #[cfg(feature = "runtime")]
 pub use platform_core::{

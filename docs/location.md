@@ -34,6 +34,9 @@ history are `telar`'s, and a route stack of an application's own follows the add
   work](navigation.md#leaving) keeps the person where they are while it asks, and the platform is sent back there. A
   browser has already moved by then, so its address bar shows the other entry for a moment.
 
+An app with a tab bar follows it by the stack of the tab on screen, and a tab selected is a visit to go back from: see
+[docs/navigation.md](navigation.md#tabs-and-the-address).
+
 A fragment names an anchor on a page, not a page (see [docs/links.md](links.md#anchors)). The navigator sees
 the pages a history shows, `pages_of(history)`: every entry without its fragment, and an entry naming an anchor on
 the page before it folded into that page. The history itself keeps those entries, so back from the next page
@@ -110,11 +113,12 @@ another rule implements the trait, `to_location` and `from_location`, which is a
 | `Location` | Segments, an optional locale, an optional fragment (an in-page anchor) and query-style params. Not a URL. |
 | `LocationFormat` | How a `Location` is written as text: `/base/es/a/b?k=v#frag`, percent-encoded, with an optional base path and trailing slash. `parse` also accepts relative references and absolute URIs, dropping their scheme and authority, and reads a first segment as the locale only for the locales `with_locales` names. `with_origin` says where the app is served, `https://example.com`, so `absolute` gives a location an address that works outside the app, as a link in what a person copies needs; the web platform says the page's own where none is given. |
 | `location_format()` | The format the running app's addresses use, for code that writes one without holding the source (a document renderer's `href`, a `--location` argument). The web platform installs its own; both read the locales the app declared. |
-| `LocationSource` | The platform side: `initial()`, `push`, `replace`, `back`, `stay`. Each call receives the whole history, root-first. |
+| `LocationSource` | The platform side: `initial()`, `push`, `replace`, `back`, `visit`, `stay`. Each call receives the whole history, root-first. |
 | `Event::LocationChanged { history }` | The platform moved on its own. The runner consumes it; the tree never sees it. |
 | `WindowCommand::Navigate(HistoryUpdate)` | A move the app made, queued from widget code and applied by the runner to the source. |
 | `EventHandler::on_back` | The user pressed back (Android back, a mouse's back button, a `BrowserBack` key). `false` hands the gesture back to the platform. |
 | `push_location`, `replace_location`, `history_back`, `location_history` | App-side entry points that go through the following navigator, or move the history directly when none follows it. |
+| `report_location_history`, `visit_location_history`, `return_to_location_history` | What a follower tells the platform: its pages moved, by the step between the two histories; it went to another stack of its own, whose pages are entries on top; it went back from one. |
 | `push_page_anchor`, `pages_of` | Add an entry naming an anchor on the current page and reveal it; the pages a history shows. |
 | `set_page_anchor_revealer` | What reveals an anchor the history arrives at; installed by the tree's anchor registry, which is handed the one the app opened at once it exists. |
 | `navigate_back()` | Back as the user means it: ask the top dialog or drawer to close, otherwise step the history back. |
@@ -214,5 +218,7 @@ may stay where it was, asking a person about unsaved work (see [docs/navigation.
 source is then told to `stay` with the history the app is still on, and a platform that keeps entries of its own goes
 back to the one it left. If the person chooses to go, that is a `back` or a `replace` like any the app makes. Call
 `EventHandler::on_back` for a back gesture, and do your platform's default when it returns `false`.
+A `visit` adds the pages of another stack on top of the one the app was on, each as it was left, and is a `push` for each
+of them unless the source says otherwise; a `back` over all of them returns to the history the visit was made from.
 `FixedLocation` and `ArgumentLocation` in `platform-core` are ready-made sources for a declared location and
 a command line.

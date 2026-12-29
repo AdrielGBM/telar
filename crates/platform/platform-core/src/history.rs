@@ -218,24 +218,68 @@ pub fn receive_location_history(history: Vec<Location>) {
 
 /// The follower's pages are now `pages`; the platform is told the step that gets its history there, if there is one. The anchor entries of the pages that stay are kept.
 pub fn report_location_history(pages: Vec<Location>) {
-    let (history, arrived) = with_hub(|hub| {
-        let mut history = hub.all_in_locale(history_showing(&hub.history, &pages));
-        let arrived = hub
-            .arriving
-            .take_if(|anchor| history.last().map(page_of) == Some(page_of(anchor)))
-            .map(|anchor| hub.in_locale(anchor));
-        history.extend(arrived.clone());
-        (history, arrived)
+    let history = with_hub(|hub| history_showing(&hub.history, &pages));
+    report_arriving(history, HistoryUpdate::between);
+}
+
+/// The follower went to `pages`, a stack of its own that is no step from the one it was on, as the one of another tab is. Each page is a new entry on top of what the platform shows, so going back there returns to the stack left: a [visit](HistoryStep::Visit). Pages that are the ones shown already add nothing.
+pub fn visit_location_history(pages: Vec<Location>) {
+    if pages_of(&location_history()) == pages {
+        return report_location_history(pages);
+    }
+    report_arriving(pages, |from, to| {
+        let step = match from.is_empty() {
+            true => HistoryStep::Replace,
+            false => HistoryStep::Visit(to.len()),
+        };
+        Some(HistoryUpdate {
+            step,
+            history: to.to_vec(),
+        })
     });
-    report_history(history);
+}
+
+/// The follower went back to `pages`, the stack it was on before its last [visit](visit_location_history), and the platform steps back over every entry of the one it leaves.
+pub fn return_to_location_history(pages: Vec<Location>) {
+    if pages_of(&location_history()) == pages {
+        return;
+    }
+    report_arriving(pages, |from, to| {
+        Some(HistoryUpdate {
+            step: HistoryStep::Back(from.len()),
+            history: to.to_vec(),
+        })
+    });
+}
+
+/// Moves to `history` in the locale the address carries, by the step `between` finds, adding the anchor that was waiting for the page it ends on.
+fn report_arriving(
+    mut history: Vec<Location>,
+    between: impl FnOnce(&[Location], &[Location]) -> Option<HistoryUpdate>,
+) {
+    let arrived = with_hub(|hub| {
+        let is_at = |anchor: &mut Location| history.last().map(page_of) == Some(page_of(anchor));
+        let arrived = hub.arriving.take_if(is_at);
+        history.extend(arrived.clone());
+        history = hub.all_in_locale(std::mem::take(&mut history));
+        arrived
+    });
+    report_step(history, between);
     if let Some(fragment) = arrived.as_ref().and_then(Location::fragment) {
         request_reveal(fragment.to_owned());
     }
 }
 
 fn report_history(history: Vec<Location>) {
+    report_step(history, HistoryUpdate::between);
+}
+
+fn report_step(
+    history: Vec<Location>,
+    between: impl FnOnce(&[Location], &[Location]) -> Option<HistoryUpdate>,
+) {
     let update = with_hub(|hub| {
-        let update = HistoryUpdate::between(&hub.history, &history)?;
+        let update = between(&hub.history, &history)?;
         hub.history = history;
         Some(update)
     });

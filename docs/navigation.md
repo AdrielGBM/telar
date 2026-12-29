@@ -304,6 +304,35 @@ tab bar drives (`select`, `back`, `push`, `navigator_for`); `tab_host` shows the
 built on its first visit and kept while another tab is on screen, collapsed out of the layout. `transition`
 animates a page arriving inside a tab, `tab_transition` a tab arriving.
 
+### Tabs and the address
+
+With one more line the active tab's stack is the app's address, as a `Navigator`'s is (see
+[docs/location.md](location.md)):
+
+```rust
+let stacks = TabStacks::new(signal(Tab::Today), &Tab::ALL, |tab| Navigator::new(tab.root()))
+    .follow_location(|page| page.tab());
+```
+
+The closure says which tab a page belongs to, `Some(tab)`, or `None` for one any tab can open, which stays in the
+tab on screen.
+
+- **An address opens a tab.** The one the app is launched at, a link and a browser's back or forward each go to the tab
+  of the page they name. The tab holds the pages the address has of it on top of its root, so there is somewhere to go
+  back to in an app opened deep. A page of that tab this takes away with [unsaved work](#leaving) on it is asked about
+  first. The other tabs stay as they were.
+- **Selecting a tab is a visit.** It adds an entry for each page the tab is deep, so a browser's back walks out of the
+  tab and into the one before it. Whether the app's own back does is `with_tab_history`'s to say: a tab bar keeps back
+  inside the tab, and Android expects it to cross.
+- **A link goes to its page's tab**, and one to the root of a tab to the top of it, whatever it had open. `push` on the
+  stacks opens a page in the active tab, wherever it belongs.
+- **Selecting the active tab goes to its root**, the page its navigator was made with.
+
+A tab bar that writes `active_signal()` itself, as `tabs value:(stacks.active_signal())` does, visits the tab the same
+way; only `select` returns to the root and keeps the tab history.
+
+Each tab's navigator still answers for itself: its guard, the work a page holds, the title of the page on screen.
+
 ## A frame around a tab's pages
 
 Some tabs show more than their page stack: an explorer beside a reader's pages, a toolbar over a list's. That UI

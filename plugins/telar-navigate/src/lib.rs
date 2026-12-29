@@ -30,6 +30,7 @@
 #![warn(rustdoc::broken_intra_doc_links)]
 #![warn(missing_docs)]
 
+mod follow;
 mod guard;
 mod host;
 mod navigator;

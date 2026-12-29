@@ -651,6 +651,7 @@ replace_location
 report_location_history
 reset_layout_runtime
 restore_command_keys
+return_to_location_history
 reveal_page_anchor
 rewrite_location_history
 rsx_modules
@@ -765,6 +766,7 @@ use_theme_tokens
 use_today
 user_preferences
 visible_rect
+visit_location_history
 wait
 wall_now
 window

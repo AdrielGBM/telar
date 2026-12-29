@@ -1,3 +1,5 @@
+use telar::HistoryFollower;
+
 use super::*;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, telar::Route)]
@@ -498,14 +500,14 @@ fn following_a_link_to_the_place_being_shown_adds_no_entry() {
 
 #[test]
 fn a_page_of_its_own_for_unknown_addresses_makes_none_of_them_a_page() {
-    let site = Follower {
-        nav: Navigator::new(Site::Home),
+    let site = crate::follow::Follower {
+        stacks: Navigator::new(Site::Home),
     };
     assert!(site.has_page(&Location::root()));
     assert!(!site.has_page(&Location::root().segment("nowhere")));
 
-    let app = Follower {
-        nav: Navigator::new(Route::Home),
+    let app = crate::follow::Follower {
+        stacks: Navigator::new(Route::Home),
     };
     assert!(
         app.has_page(&Location::root().segment("detail")),

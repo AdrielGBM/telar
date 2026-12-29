@@ -85,6 +85,51 @@ fn a_reported_history_reaches_the_platform_as_one_step() {
 }
 
 #[test]
+fn a_visit_adds_every_page_on_top_and_going_back_from_it_takes_them_all_off() {
+    receive_location_history(vec![at("/"), at("/a")]);
+    push_page_anchor("notes");
+    navigations();
+    visit_location_history(vec![at("/b"), at("/b/1")]);
+    assert_eq!(location_history(), [at("/b"), at("/b/1")]);
+    visit_location_history(vec![at("/b"), at("/b/1")]);
+    push_page_anchor("notes");
+    return_to_location_history(vec![at("/"), at("/a")]);
+    return_to_location_history(vec![at("/"), at("/a")]);
+    let steps: Vec<HistoryStep> = navigations().into_iter().map(|u| u.step).collect();
+    assert_eq!(
+        steps,
+        [
+            HistoryStep::Visit(2),
+            HistoryStep::Push(1),
+            HistoryStep::Back(3)
+        ]
+    );
+    assert_eq!(location_history(), [at("/"), at("/a")]);
+}
+
+#[test]
+fn a_visit_is_made_from_somewhere_or_names_the_first_address() {
+    visit_location_history(vec![at("/b"), at("/b/1")]);
+    assert_eq!(
+        navigations(),
+        [HistoryUpdate {
+            step: HistoryStep::Replace,
+            history: vec![at("/b"), at("/b/1")],
+        }]
+    );
+}
+
+#[test]
+fn a_visit_is_written_in_the_locale_the_address_carries() {
+    let _language = bind("es");
+    receive_location_history(vec![in_locales("/es/a")]);
+    visit_location_history(vec![at("/b")]);
+    assert_eq!(location_history(), [in_locales("/es/b")]);
+    return_to_location_history(vec![at("/a")]);
+    assert_eq!(location_history(), [in_locales("/es/a")]);
+}
+
+#[test]
 fn a_received_history_is_never_echoed_back() {
     receive_location_history(vec![at("/"), at("/a"), at("/b")]);
     report_location_history(vec![at("/"), at("/a"), at("/b")]);
