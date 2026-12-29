@@ -3,11 +3,12 @@ use crate::overlays::dialog::dialog::InitialFocus;
 use crate::overlays::popover::popover_body::{PopoverBodyProps, popover_body};
 use crate::shared;
 use crate::shared::openings::Openings;
-use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
+use crate::shared::sheet::{OnPanel, Scrim};
+use crate::shared::standing::{StandingProps, standing};
 use crate::shared::trigger::TriggerContext;
 use telar::{
-    Align, AlignItems, Anchored, Border, BorderRadius, CloseRequest, ControlSize, Modality,
-    Movable, NodeId, OverlayAnchor, OverlayOpen, PressAway, Role, Side,
+    Align, Anchored, CloseRequest, ControlSize, Modality, NodeId, OverlayAnchor, OverlayOpen,
+    Side,
 };
 
 /// A popover's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -93,10 +94,6 @@ let anchor = props
     .clone()
     .unwrap_or_else(|| OverlayAnchor::from(opened_from));
 let tokens = memo(PopoverTokens::current);
-let described = {
-    let description = props.description.clone();
-    move || description.get()
-};
 let openings = Openings::new(
     move || open.get(),
     props.on_open.clone(),
@@ -104,99 +101,23 @@ let openings = Openings::new(
 );
 let dismiss = openings.closer(open, props.on_closing.clone());
 let opener = TriggerContext::dialog(open, dismiss.clone());
-let panel = {
-    let (label, description, children, style, dismiss) = (
-        props.label.clone(),
-        props.description.clone(),
-        props.children.clone(),
-        props.style.clone(),
-        dismiss.clone(),
-    );
-    Children::one(move || {
-        openings.begin();
-        let body = popover_body(
-            PopoverBodyProps::props()
-                .label(label.clone())
-                .description(description.clone())
-                .pad(Reactive::of(move || tokens.get().pad(size)))
-                .size(size)
-                .children({
-                    let children = children.clone();
-                    Children::new(move || children.build_with(OnPanel))
-                })
-                .build(),
-        )?;
-        let dialog_box = move || {
-            LayoutStyle::column()
-                .pad_y(tokens.get().pad(size))
-                .shrink(1.0)
-                .min_height(0.0)
-        };
-        let (named, described) = (label.clone(), described.clone());
-        let dialog = Movable::new(move || {
-            let dialog =
-                StyledContainer::new(dialog_box(), |_| RectStyle::default(), vec![body])?
-                    .styled_by(dialog_box)
-                    .takes_focus(Role::Dialog)
-                    .described(described)
-                    .autofocus(move || panel_first)
-                    .a11y_label(move || named.get());
-            Ok(box_item(dialog))
-        })?;
-        let paint = {
-            let style = style.clone();
-            move |radius: BorderRadius, rect: Rect| {
-                let panel = RectStyle::default()
-                    .with_fill(shared::surface())
-                    .with_border(Border::uniform(shared::border(), shared::border_width()))
-                    .with_radius(radius);
-                amend_surface(panel, rect, &style)
-            }
-        };
-        let beside = {
-            let (paint, anchor) = (paint.clone(), anchor.clone());
-            move |outlet| {
-                let (paint, anchor) = (paint.clone(), anchor.clone());
-                let frame = LayoutStyle::column().align(AlignItems::STRETCH).bordered();
-                let panel = StyledContainer::new(
-                    frame,
-                    move |rect| paint(BorderRadius::all(tokens.get().radius()), rect),
-                    vec![outlet],
-                )?
-                .anchored(move || {
-                    Anchored::new(anchor.target(), side)
-                        .align(align)
-                        .gap(tokens.get().offset(size))
-                })?
-                .input_opaque()
-                .presence(shared::motion::emerging());
-                Ok(box_item(panel))
-            }
-        };
-        standing(
-            dialog,
-            Presentation::now,
-            beside,
-            Sheet {
-                size,
-                dismiss: dismiss.clone(),
-                press_away: PressAway::DismissesOnRelease,
-                scrim: match modality {
-                    Modality::Modal => Scrim::OnSheet,
-                    Modality::Modeless => Scrim::Never,
-                },
-                on_arrived: None,
-            },
-            move |rect| paint(BorderRadius::default(), rect),
-        )
-        .map(|standing| standing.item)
-    })
+let scrim = match modality {
+    Modality::Modal => Scrim::OnSheet,
+    Modality::Modeless => Scrim::Never,
 };
 
 [view]
 col
     col track_node_id:opened_from
         children props.trigger member_of:opener
-    if $open
-        overlay on_dismiss:(dismiss.clone()) modality:(modality) owned_by:opened_from
-            children panel
+    if openings.opened()
+        overlay on_dismiss:dismiss modality:(modality) owned_by:opened_from
+            standing size:size dismiss:dismiss scrim:scrim style:props.style
+                col role:dialog takes_focus autofocus:(panel_first) a11y_label:$props.label described:$props.description
+                        pad_y:($tokens.pad(size)) shrink:1 min_height:0
+                    popover_body label:$props.label description:$props.description pad:($tokens.pad(size)) size:size
+                        children props.children in:(OnPanel)
+                col slot:"floating" with:panel align:stretch fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width())
+                        radius:($tokens.radius()) surface:props.style input_opaque presence:(shared::motion::emerging())
+                        anchored:(Anchored::new(anchor.target(), side).align(align).gap($tokens.offset(size)))
+                    outlet panel shrink:1 min_width:0 min_height:0

@@ -532,18 +532,18 @@ pub(crate) struct Pinned {
 }
 
 impl Pinned {
-    /// A panel of `size` pinned to the edge on `side`, reaching `extent` in where it names one, resting at `snaps`, already [`checked`], which a swipe that throws it away puts away with `dismiss`.
+    /// A panel of `size` pinned to the edge on `side`, reaching `extent` in where it names one, resting at `snaps`, already [`checked`], which a swipe that throws it away puts away with `dismiss`; `panel` holds the panel's own box while it is built, whose node a stroke is asked about before the panel takes it.
     pub(crate) fn new(
         side: Side,
         size: ControlSize,
         extent: Option<f32>,
         snaps: Vec<DrawerSnap>,
         dismiss: Handler<fn(CloseRequest)>,
+        panel: RwSignal<Option<NodeId>>,
     ) -> Rc<Self> {
         let tokens = memo(DrawerTokens::current);
         let room = Room::new();
         let whole = signal(0.0_f32);
-        let panel: RwSignal<Option<NodeId>> = signal(None);
         let across = matches!(side, Side::Start | Side::End);
         let measured = move || room.measured(tokens.get().inset(size));
         let under = move || match tokens.get().inset(size) > 0.0 {
@@ -606,19 +606,9 @@ impl Pinned {
         self.room.backdrop()
     }
 
-    /// The panel's own box, whose node a stroke is asked about before the panel takes it.
-    pub(crate) fn panel(&self) -> RwSignal<Option<NodeId>> {
-        self.swipe.panel
-    }
-
     /// Kept at how tall the panel is laid out to hold all it holds: what a panel above or below that names no extent rests at.
     pub(crate) fn whole(&self) -> RwSignal<f32> {
         self.whole
-    }
-
-    /// The side of the window it is pinned to.
-    pub(crate) fn side(&self) -> Side {
-        self.side
     }
 
     /// The space between the panel and the window's edges its tokens ask for, read reactively.
@@ -685,31 +675,6 @@ impl Pinned {
             true => BorderRadius::all(radius),
             false => inner_corners(self.swipe.edge(), radius),
         }
-    }
-
-    /// The grab handle on the panel's open edge, `reach` saying what it is to the keyboard and a reader, named by `label` where it is heard.
-    pub(crate) fn handle(
-        self: &Rc<Self>,
-        reach: HandleReach,
-        label: Option<Reactive<String>>,
-    ) -> Children {
-        let pinned = Rc::clone(self);
-        Children::one(move || {
-            let clear = {
-                let pinned = Rc::clone(&pinned);
-                Reactive::of(move || pinned.clear())
-            };
-            drawer_handle(
-                DrawerHandleProps::props()
-                    .swipe(pinned.swipe())
-                    .side(pinned.side)
-                    .size(pinned.size)
-                    .clear(clear)
-                    .reach(reach)
-                    .maybe_label(label.clone())
-                    .build(),
-            )
-        })
     }
 }
 
@@ -836,11 +801,11 @@ let pinned = match side {
     Side::Start | Side::Above => JustifyContent::START,
     Side::End | Side::Below => JustifyContent::END,
 };
-let held = Pinned::new(side, size, props.extent, snaps, dismiss.clone());
+let panel: RwSignal<Option<NodeId>> = signal(None);
+let held = Pinned::new(side, size, props.extent, snaps, dismiss, panel);
 let swipe = held.swipe();
 swipe.bind(props.snapped.clone(), props.on_snapped_change.clone());
 let backdrop = held.backdrop();
-let panel = held.panel();
 let whole = held.whole();
 effect({
     let swipe = Rc::clone(&swipe);
@@ -854,10 +819,6 @@ effect({
     let swipe = Rc::clone(&swipe);
     move || swipe.follow()
 });
-let handle = match props.handle {
-    true => held.handle(HandleReach::Splitter, props.handle_label.clone()),
-    false => Children::default(),
-};
 
 [view]
 col
@@ -876,9 +837,10 @@ col
                         close_button:props.close_button initial_focus:props.initial_focus on_arrived:props.on_opened
                         pad:($tokens.pad(size)) clear:(held.clear()) corners:(held.corners())
                         on_close:close close_label:props.close_label style:props.style
-                        header:props.header children:props.children footer:props.footer
-                        handle:handle handle_last:(side == Side::Above) shift:(swipe.shift()) whole:whole
+                        header:props.header children:props.children footer:props.footer handle_last:(side == Side::Above) shift:(swipe.shift()) whole:whole
                         on_drag:(move |_x, _y| swipe.drag()) on_drag_end:(move |_x, _y| swipe.let_go())
                         on_drag_cancel:(move || swipe.give_up())
                         grow:1 shrink:1 min_width:0 min_height:0
                         presence:(shared::motion::crossing(side))
+                    drawer_handle slot:"handle" handed:(props.handle) swipe:(Rc::clone(&swipe)) side:side size:size clear:(held.clear())
+                            reach:HandleReach::Splitter label:props.handle_label

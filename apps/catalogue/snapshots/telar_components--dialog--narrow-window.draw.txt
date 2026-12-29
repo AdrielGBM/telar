@@ -28,27 +28,25 @@ element group
     element group
       element group
         element group
+          rect 16,105 208x110 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
           element group
-            rect 16,105 208x110 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
-            element group
-              element dialog
+            element dialog
+              element group
                 element group
                   element group
                     element group
                       element group
-                        element group
-                          matrix 1,0,0,1,32,121
-                            text 0,4 82.34x25.2 "Confirm" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                          end
+                        matrix 1,0,0,1,32,121
+                          text 0,4 82.34x25.2 "Confirm" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
                         end
+                      end
+                      element group
                         element group
-                          element group
-                            element button
-                              element drawing
-                                matrix 1,0,0,1,184,129
-                                  matrix 1,0,0,1,0,0
-                                    path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
-                                  end
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,184,129
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
                                 end
                               end
                             end
@@ -58,14 +56,14 @@ element group
                     end
                   end
                 end
-                element scrollarea
-                  clip 16,163 208x38
-                    matrix 1,0,0,1,16,163
+              end
+              element scrollarea
+                clip 16,163 208x38
+                  matrix 1,0,0,1,16,163
+                    element group
                       element group
-                        element group
-                          matrix 1,0,0,1,16,2
-                            text 0,0 176x33.6 "This dialog stays inside the canvas." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                          end
+                        matrix 1,0,0,1,16,2
+                          text 0,0 176x33.6 "This dialog stays inside the canvas." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                         end
                       end
                     end

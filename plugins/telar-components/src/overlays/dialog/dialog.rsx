@@ -1,15 +1,14 @@
 [logic]
-use std::rc::Rc;
-
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
 use crate::shared::openings::Openings;
 use crate::shared::scrim::{Clear, Room};
-use crate::shared::sheet::{Presentation, Scrim, Sheet, standing};
+use crate::shared::sheet::Scrim;
+use crate::shared::standing::{StandingProps, standing};
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, IconContent};
 use telar::{
-    AlignItems, Border, BorderRadius, CloseCause, CloseRequest, ControlSize, JustifyContent,
-    Movable, NodeId, OverlayOpen, PressAway, Rect, Role, Tone,
+    Border, BorderRadius, CloseCause, CloseRequest, ControlSize, NodeId, OverlayOpen,
+    PressAway, Rect, Role, Tone,
 };
 
 /// A dialog's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -185,119 +184,19 @@ let openings = Openings::new(
 );
 let dismiss = openings.closer(open, props.on_closing.clone());
 let opener = TriggerContext::dialog(open, dismiss.clone());
-let stands = move || match narrow {
-    true => Presentation::now(),
-    false => Presentation::Floating,
-};
-let card = DialogCardProps::props()
-    .title(props.title.clone())
-    .heading_level(props.heading_level)
-    .description(props.description.clone())
-    .kind(kind)
-    .size(size)
-    .close_button(props.close_button)
-    .initial_focus(props.initial_focus)
-    .pad(Reactive::of(move || tokens.get().pad(size)))
-    .corners(BorderRadius::default())
-    .on_close({
-        let dismiss = dismiss.clone();
-        move || dismiss.run(CloseRequest::new(CloseCause::CloseButton))
-    })
-    .maybe_close_label(props.close_label.clone())
-    .maybe_icon(props.icon.clone())
-    .tone(props.tone.clone())
-    .children(props.children.clone())
-    .footer(props.footer.clone())
-    .bare(true)
-    .build();
-let paint = {
-    let style = props.style.clone();
-    Rc::new(move |radius: BorderRadius, rect: Rect| {
-        let card = RectStyle::default()
-            .with_fill(shared::surface())
-            .with_border(Border::uniform(shared::border(), shared::border_width()))
-            .with_radius(radius);
-        amend_surface(card, rect, &style)
-    })
-};
-let panel = {
-    let (arrived, dismiss) = (
-        props.on_opened.clone().map(|told| openings.once(told)),
-        dismiss.clone(),
-    );
-    Children::one(move || {
-        let card = Movable::new({
-            let card = card.clone();
-            move || {
-                let card = dialog_card(card)?;
-                place_item(card.layout_node(), |style| {
-                    style.shrink(1.0).min_width(0.0).min_height(0.0)
-                })?;
-                Ok(card)
-            }
-        })?;
-        let room = Room::new();
-        let backdrop = room.backdrop();
-        let floating = {
-            let (paint, arrived) = (Rc::clone(&paint), arrived.clone());
-            move |outlet| {
-                let fits = move || room.inside(tokens.get().pad(size));
-                let frame_box = move || {
-                    LayoutStyle::column()
-                        .align(AlignItems::STRETCH)
-                        .min_width(tokens.get().min_width(size).min(fits().width))
-                        .max_width(tokens.get().max_width(size).min(fits().width))
-                        .max_height(fits().height)
-                };
-                let paint = Rc::clone(&paint);
-                // Not `bordered`: the card inside keeps the stroke's room on a surface of whole cells.
-                let frame = StyledContainer::new(
-                    frame_box(),
-                    move |rect| paint(BorderRadius::all(tokens.get().radius()), rect),
-                    vec![outlet],
-                )?
-                .styled_by(frame_box)
-                .input_opaque()
-                .presence(shared::motion::zooming())
-                .maybe_on_arrived(arrived.clone());
-                let centered_box = move || {
-                    let pad = Clear::kept(backdrop.get()).plus(tokens.get().pad(size));
-                    LayoutStyle::column()
-                        .grow(1.0)
-                        .min_height(0.0)
-                        .align(AlignItems::CENTER)
-                        .justify(JustifyContent::CENTER)
-                        .pad_top(pad.top)
-                        .pad_bottom(pad.bottom)
-                        .pad_start(pad.start)
-                        .pad_end(pad.end)
-                };
-                let centered = Container::new(centered_box(), vec![box_item(frame)])?
-                    .styled_by(centered_box);
-                let placed = Some(centered.layout_node());
-                backdrop.set(placed);
-                on_cleanup(move || {
-                    if backdrop.peek() == placed {
-                        backdrop.set(None);
-                    }
-                });
-                Ok(box_item(centered))
-            }
-        };
-        let sheet = Sheet {
-            size,
-            dismiss: dismiss.clone(),
-            press_away,
-            scrim: Scrim::Always,
-            on_arrived: arrived.clone(),
-        };
-        let paint = Rc::clone(&paint);
-        let standing = standing(card, stands, floating, sheet, move |rect| {
-            paint(BorderRadius::default(), rect)
-        })?;
-        Ok(standing.item)
-    })
-};
+let close = Handler::from(move || dismiss.run(CloseRequest::new(CloseCause::CloseButton)));
+let arrived = props.on_opened.map(|on_opened| openings.once(on_opened));
+let heading_level = props.heading_level;
+let room = Room::new();
+let backdrop = room.backdrop();
+let fits = move || room.inside(tokens.get().pad(size));
+let kept = move || Clear::kept(backdrop.get()).plus(tokens.get().pad(size));
+let style = props.style;
+// Not a `stroke`: the card inside keeps the stroke's room on a surface of whole cells.
+let edged = Handler::from(move |card: RectStyle, rect: Rect| {
+    let edge = Border::uniform(shared::border(), shared::border_width());
+    amend_surface(card.with_border(edge), rect, &style)
+});
 
 [view]
 col
@@ -305,5 +204,16 @@ col
         col track_node_id:anchor
             children props.trigger member_of:opener
     if openings.opened()
-        overlay on_dismiss:(dismiss.clone()) press_away:(press_away) owned_by:anchor
-            children panel
+        overlay on_dismiss:dismiss press_away:(press_away) owned_by:anchor
+            standing size:size follows_width:narrow dismiss:dismiss press_away:press_away scrim:Scrim::Always on_arrived:arrived style:props.style
+                dialog_card title:props.title heading_level:heading_level description:props.description kind:kind size:size
+                        close_button:props.close_button initial_focus:props.initial_focus pad:($tokens.pad(size)) corners:(BorderRadius::default())
+                        on_close:close close_label:props.close_label icon:props.icon tone:props.tone
+                        children:props.children footer:props.footer bare:true
+                        shrink:1 min_width:0 min_height:0
+                col slot:"floating" with:card grow:1 min_height:0 align:center justify:center track_node_id:backdrop
+                        pad_top:(kept().top) pad_bottom:(kept().bottom) pad_start:(kept().start) pad_end:(kept().end)
+                    col align:stretch min_width:($tokens.min_width(size).min(fits().width)) max_width:($tokens.max_width(size).min(fits().width))
+                            max_height:(fits().height) fill:(shared::surface()) radius:($tokens.radius()) surface:(Some(edged))
+                            presence:(shared::motion::zooming()) on_arrived:arrived input_opaque
+                        outlet card shrink:1 min_width:0 min_height:0

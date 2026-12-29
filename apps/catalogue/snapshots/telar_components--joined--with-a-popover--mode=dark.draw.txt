@@ -43,31 +43,29 @@ element group
     end
     element group
       element group
-        element group
-          matrix 1,0,0,1,435,324
-            rect 0,0 134x56 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
-            element group
-              element dialog
-                element scrollarea
-                  clip 0,10 134x36
-                    matrix 1,0,0,1,0,10
-                      element group
-                        element switch
+        matrix 1,0,0,1,435,324
+          rect 0,0 134x56 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=12
+          element group
+            element dialog
+              element scrollarea
+                clip 0,10 134x36
+                  matrix 1,0,0,1,0,10
+                    element group
+                      element switch
+                        element group
+                          element group
+                            element group
+                              rect 12,8 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
+                              element group
+                                rect 14,10 16x16 fill=#ebedf5ff radius=8
+                              end
+                            end
+                          end
                           element group
                             element group
                               element group
-                                rect 12,8 36x20 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=10
-                                element group
-                                  rect 14,10 16x16 fill=#ebedf5ff radius=8
-                                end
-                              end
-                            end
-                            element group
-                              element group
-                                element group
-                                  matrix 1,0,0,1,56,2
-                                    text 0,8 66.34x16.8 "Only mine" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                                  end
+                                matrix 1,0,0,1,56,2
+                                  text 0,8 66.34x16.8 "Only mine" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                 end
                               end
                             end

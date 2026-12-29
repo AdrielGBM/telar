@@ -52,36 +52,34 @@ element group
     end
     element group
       element group
-        element group
-          matrix 1,0,0,1,309,335
-            rect 0,0 182x114 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+        matrix 1,0,0,1,309,335
+          rect 0,0 182x114 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+          element group
             element group
               element group
+                rect 4,4 174x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                rect 6,6 170x28 border=1 border-color=#ffffffff radius=8
                 element group
-                  rect 4,4 174x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 6,6 170x28 border=1 border-color=#ffffffff radius=8
-                  element group
-                    element textbox
-                      matrix 1,0,0,1,16,4
-                        clip 0,0 150x32
-                          text 0,8 150x16.8 "zzz" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
-                          rect 23.19,8 1.5x16.8 fill=#171a2eff
-                        end
+                  element textbox
+                    matrix 1,0,0,1,16,4
+                      clip 0,0 150x32
+                        text 0,8 150x16.8 "zzz" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                        rect 23.19,8 1.5x16.8 fill=#171a2eff
                       end
                     end
                   end
                 end
-                element group
-                end
+              end
+              element group
+              end
+              element group
                 element group
                   element group
                     element group
-                      element group
-                        element status
-                          element group
-                            matrix 1,0,0,1,37,60
-                              text 0,0 108x33.6 "No fonts by that name" size=14 family=sans-serif weight=600 color=#171a2eff align=center lang=en
-                            end
+                      element status
+                        element group
+                          matrix 1,0,0,1,37,60
+                            text 0,0 108x33.6 "No fonts by that name" size=14 family=sans-serif weight=600 color=#171a2eff align=center lang=en
                           end
                         end
                       end

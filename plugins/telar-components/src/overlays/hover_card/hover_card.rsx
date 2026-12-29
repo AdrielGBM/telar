@@ -6,10 +6,11 @@ use crate::layout::control_part::control_part::PartMember;
 use crate::overlays::popover::popover_body::{PopoverBodyProps, popover_body};
 use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
-use crate::shared::sheet::{OnPanel, Presentation, Scrim, Sheet, standing};
+use crate::shared::sheet::{OnPanel, Presentation};
+use crate::shared::standing::{StandingProps, standing};
 use telar::{
-    Align, AlignItems, Anchored, Border, BorderRadius, CloseRequest, ControlSize, Movable,
-    NodeId, OverlayAnchor, OverlayOpen, PressAway, Rect, Role, Side, focus,
+    Align, Anchored, CloseRequest, ControlSize, NodeId, OverlayAnchor, OverlayOpen, Rect, Side,
+    focus,
 };
 
 /// How many ems wide a card may get before what it holds wraps, when its tokens say nothing: as wide as a short profile or the preview of a page reads at a glance.
@@ -143,96 +144,11 @@ let long_pressed = move || {
     dismissed.set(false);
     held.set(true);
 };
-
-let card = {
-    let (label, children, style, dismiss, pointer) = (
-        props.label.clone(),
-        props.children.clone(),
-        props.style.clone(),
-        dismiss.clone(),
-        pointer.clone(),
-    );
-    Children::one(move || {
-        let body_box = move || {
-            LayoutStyle::column()
-                .pad_y(tokens.get().pad(size))
-                .shrink(1.0)
-                .min_height(0.0)
-        };
-        let held = popover_body(
-            PopoverBodyProps::props()
-                .label(label.clone())
-                .pad(Reactive::of(move || tokens.get().pad(size)))
-                .size(size)
-                .children({
-                    let children = children.clone();
-                    Children::new(move || children.build_with(OnPanel))
-                })
-                .build(),
-        )?;
-        let (named, pointer) = (label.clone(), pointer.clone());
-        let body = Movable::new(move || {
-            let body = StyledContainer::new(body_box(), |_| RectStyle::default(), vec![held])?
-                .styled_by(body_box)
-                .role(Role::Dialog)
-                .a11y_label(move || named.get())
-                .on_hover(move |over| pointer.over_panel(over));
-            panel.set(Some(body.layout_node()));
-            Ok(box_item(body))
-        })?;
-        let paint = {
-            let style = style.clone();
-            move |radius: BorderRadius, rect: Rect| {
-                let card = RectStyle::default()
-                    .with_fill(shared::surface())
-                    .with_border(Border::uniform(shared::border(), shared::border_width()))
-                    .with_radius(radius);
-                amend_surface(card, rect, &style)
-            }
-        };
-        let beside = {
-            let (paint, anchor) = (paint.clone(), anchor.clone());
-            move |outlet| {
-                let (paint, anchor) = (paint.clone(), anchor.clone());
-                let frame = move || {
-                    LayoutStyle::column()
-                        .align(AlignItems::STRETCH)
-                        .max_width(tokens.get().max_width(size))
-                        .bordered()
-                };
-                let card = StyledContainer::new(
-                    frame(),
-                    move |rect| paint(BorderRadius::all(tokens.get().radius()), rect),
-                    vec![outlet],
-                )?
-                .styled_by(frame)
-                .anchored(move || {
-                    Anchored::new(anchor.target(), side)
-                        .align(align)
-                        .gap(tokens.get().offset(size))
-                })?
-                .input_opaque()
-                .presence(shared::motion::emerging());
-                Ok(box_item(card))
-            }
-        };
-        let standing = standing(
-            body,
-            Presentation::now,
-            beside,
-            Sheet {
-                size,
-                dismiss: dismiss.clone(),
-                press_away: PressAway::DismissesOnRelease,
-                scrim: Scrim::OnSheet,
-                on_arrived: None,
-            },
-            move |rect| paint(BorderRadius::default(), rect),
-        )?;
-        Ok(standing.item)
-    })
-};
-let (to_trigger, moved) = (pointer.clone(), Rc::clone(&pointer));
+let (to_trigger, moved, to_panel) = (
+    Rc::clone(&pointer),
+    Rc::clone(&pointer),
+    Rc::clone(&pointer),
+);
 
 [view]
 col align:stretch
@@ -241,5 +157,13 @@ col align:stretch
             on_long_press:long_pressed
         children props.trigger
     if $showing
-        overlay disclosed on_dismiss:(dismiss.clone()) press_away:dismisses_on_release owned_by:trigger
-            children card
+        overlay disclosed on_dismiss:dismiss press_away:dismisses_on_release owned_by:trigger
+            standing size:size dismiss:dismiss style:props.style
+                col role:dialog a11y_label:$props.label on_hover:(|over| to_panel.over_panel(over)) track_node_id:panel
+                        pad_y:($tokens.pad(size)) shrink:1 min_height:0
+                    popover_body label:$props.label pad:($tokens.pad(size)) size:size
+                        children props.children in:(OnPanel)
+                col slot:"floating" with:card align:stretch max_width:($tokens.max_width(size)) fill:(shared::surface()) stroke:(shared::border())
+                        stroke_width:(shared::border_width()) radius:($tokens.radius()) surface:props.style input_opaque presence:(shared::motion::emerging())
+                        anchored:(Anchored::new(anchor.target(), side).align(align).gap($tokens.offset(size)))
+                    outlet card shrink:1 min_width:0 min_height:0

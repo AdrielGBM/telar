@@ -5,7 +5,8 @@ use crate::overlays::menu::menu_list::{MenuListProps, menu_list};
 use crate::overlays::menu::menu_panel::Menu;
 use crate::shared::declared_rows::RowId;
 use crate::shared::floating_panel::{FloatingPanelProps, floating_panel};
-use crate::shared::popup::{OpenedPanelProps, PanelWidth, opened_panel};
+use crate::shared::opened_panel::{OpenedPanelProps, opened_panel};
+use crate::shared::popup::PanelWidth;
 use crate::shared::rows::RowKey;
 
 /// The panel a branch of a menu opens, beside the row it opens from, or on a sheet stacked over its menu's.

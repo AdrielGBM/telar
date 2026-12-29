@@ -4,7 +4,8 @@ use std::rc::Rc;
 use crate::overlays::menu::menu_list::{MenuListProps, menu_list};
 use crate::overlays::menu::menu_panel::{Config, Menu, Placed, Spec, Spread};
 use crate::overlays::menu::submenus::{SubmenusProps, submenus};
-use crate::shared::popup::{OpenedPanelProps, PanelWidth, opened_panel};
+use crate::shared::opened_panel::{OpenedPanelProps, opened_panel};
+use crate::shared::popup::PanelWidth;
 use crate::shared::rows::RowKey;
 use telar::NodeId;
 

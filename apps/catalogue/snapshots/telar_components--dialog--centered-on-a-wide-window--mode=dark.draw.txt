@@ -28,58 +28,56 @@ element group
     element group
       element group
         element group
+          rect 232,214 336x172 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
           element group
-            rect 232,214 336x172 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
-            element group
-              element dialog
+            element dialog
+              element group
                 element group
                   element group
                     element group
                       element group
-                        element group
-                          matrix 1,0,0,1,248,230
-                            text 0,4 67x25.2 "Export" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
-                          end
+                        matrix 1,0,0,1,248,230
+                          text 0,4 67x25.2 "Export" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
                         end
+                      end
+                      element group
                         element group
-                          element group
-                            element button
-                              element drawing
-                                matrix 1,0,0,1,528,238
-                                  matrix 1,0,0,1,0,0
-                                    path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
-                                  end
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,528,238
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
                                 end
                               end
                             end
                           end
                         end
                       end
-                      element group
-                        matrix 1,0,0,1,248,266
-                          text 0,0 304x16.8 "Frame 1 as a PNG, at twice its size." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                        end
+                    end
+                    element group
+                      matrix 1,0,0,1,248,266
+                        text 0,0 304x16.8 "Frame 1 as a PNG, at twice its size." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
                       end
                     end
                   end
                 end
-                element scrollarea
-                  clip 232,292 336x36
-                    matrix 1,0,0,1,232,292
-                      element group
-                        element checkbox
+              end
+              element scrollarea
+                clip 232,292 336x36
+                  matrix 1,0,0,1,232,292
+                    element group
+                      element checkbox
+                        element group
+                          element group
+                            element group
+                              rect 16,10 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                            end
+                          end
                           element group
                             element group
                               element group
-                                rect 16,10 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
-                              end
-                            end
-                            element group
-                              element group
-                                element group
-                                  matrix 1,0,0,1,40,2
-                                    text 0,8 163x16.8 "Transparent background" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                                  end
+                                matrix 1,0,0,1,40,2
+                                  text 0,8 163x16.8 "Transparent background" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                 end
                               end
                             end
@@ -89,21 +87,21 @@ element group
                     end
                   end
                 end
-                element group
-                  element button
-                    rect 407,338 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
-                    element group
-                      matrix 1,0,0,1,419,338
-                        text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
-                      end
+              end
+              element group
+                element button
+                  rect 407,338 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                  element group
+                    matrix 1,0,0,1,419,338
+                      text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
                     end
                   end
-                  element button
-                    rect 485,338 67x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
-                    element group
-                      matrix 1,0,0,1,497,338
-                        text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
-                      end
+                end
+                element button
+                  rect 485,338 67x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+                  element group
+                    matrix 1,0,0,1,497,338
+                      text 0,8 43.09x16.8 "Export" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
                     end
                   end
                 end

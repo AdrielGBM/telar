@@ -47,64 +47,62 @@ element group
       end
       element group
         element group
-          element group
-            matrix 1,0,0,1,360,320
-              rect 0,0 182x80 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+          matrix 1,0,0,1,360,320
+            rect 0,0 182x80 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+            element group
               element group
                 element group
-                  element group
-                    element menu
-                      clip 4,4 174x72
-                        matrix 1,0,0,1,4,4
+                  element menu
+                    clip 4,4 174x72
+                      matrix 1,0,0,1,4,4
+                        element group
                           element group
-                            element group
-                              element menuitemcheckbox
-                                element group
-                                  element drawing
-                                    matrix 1,0,0,1,8,10
-                                      matrix 1,0,0,1,0,0
-                                        path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
-                                      end
+                            element menuitemcheckbox
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,8,10
+                                    matrix 1,0,0,1,0,0
+                                      path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
                                     end
-                                  end
-                                end
-                                element group
-                                end
-                                element group
-                                  matrix 1,0,0,1,32,0
-                                    text 0,10 134x16.8 "Images" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                   end
                                 end
                               end
-                              element menuitemcheckbox
-                                element group
-                                  element drawing
-                                    matrix 1,0,0,1,8,46
-                                      matrix 1,0,0,1,0,0
-                                        path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
-                                      end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,32,0
+                                  text 0,10 134x16.8 "Images" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                            element menuitemcheckbox
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,8,46
+                                    matrix 1,0,0,1,0,0
+                                      path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
                                     end
                                   end
                                 end
-                                element group
-                                end
-                                element group
-                                  matrix 1,0,0,1,32,36
-                                    text 0,10 134x16.8 "Vectors" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                              end
+                              element group
+                              end
+                              element group
+                                matrix 1,0,0,1,32,36
+                                  text 0,10 134x16.8 "Vectors" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
                                 end
                               end
                             end
                           end
                         end
                       end
-                      rect 4,4 174x72 border=2 border-color=#171a2eff
-                      rect 6,6 170x68 border=1 border-color=#ffffffff
                     end
-                    element group
-                    end
-                    element group
-                    end
+                    rect 4,4 174x72 border=2 border-color=#171a2eff
+                    rect 6,6 170x68 border=1 border-color=#ffffffff
+                  end
+                  element group
+                  end
+                  element group
                   end
                 end
               end

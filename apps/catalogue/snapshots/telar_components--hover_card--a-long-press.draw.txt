@@ -27,36 +27,34 @@ element group
     end
     element group
       element group
-        element group
-          matrix 1,0,0,1,244,176
-            rect 0,0 233x56 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
-            element group
-              element dialog
-                element scrollarea
-                  clip 0,10 233x36
-                    matrix 1,0,0,1,0,10
+        matrix 1,0,0,1,244,176
+          rect 0,0 233x56 fill=#ffffffff border=1 border-color=#dbdeedff radius=12
+          element group
+            element dialog
+              element scrollarea
+                clip 0,10 233x36
+                  matrix 1,0,0,1,0,10
+                    element group
                       element group
-                        element group
-                          element drawing
-                            element group
-                              clip 12,2 32x32 radius=16
-                                rect 12,2 32x32 fill=#00806cff radius=16
-                                element group
-                                  element drawing
-                                    matrix 1,0,0,1,12,2
-                                      clip 0,0 32x32
-                                        image 0,0 32x32 source=64x64
-                                      end
+                        element drawing
+                          element group
+                            clip 12,2 32x32 radius=16
+                              rect 12,2 32x32 fill=#00806cff radius=16
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,12,2
+                                    clip 0,0 32x32
+                                      image 0,0 32x32 source=64x64
                                     end
                                   end
                                 end
                               end
                             end
                           end
-                          element group
-                            matrix 1,0,0,1,56,2
-                              text 0,8 165x16.8 "Product designer, Lisbon" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                            end
+                        end
+                        element group
+                          matrix 1,0,0,1,56,2
+                            text 0,8 165x16.8 "Product designer, Lisbon" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                           end
                         end
                       end
