@@ -442,7 +442,9 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             .map_err(|e| RendererError::Surface(e.to_string()))?;
 
         let surface_caps = surface.get_capabilities(&adapter);
-        let surface_format = preferred_format(&surface_caps);
+        let surface_format = preferred_format(&surface_caps).ok_or_else(|| {
+            RendererError::Surface("the GPU adapter cannot draw on this window".to_owned())
+        })?;
         // Adreno TBDR GPUs silently drop MSAA samples across render-pass boundaries, yielding zeros.
         let msaa_samples = if cfg!(target_os = "android") {
             1

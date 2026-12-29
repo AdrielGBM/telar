@@ -8,7 +8,9 @@ use wgpu::util::DeviceExt;
 use crate::primitives::layer::{LayerPipeline, LayerTextures};
 
 // Prefer Rgba8Unorm: shaders output sRGB-encoded values, so the GPU must not encode again on write. Bgra8Unorm is the fallback for drivers that do not expose it.
-pub(super) fn preferred_format(capabilities: &wgpu::SurfaceCapabilities) -> wgpu::TextureFormat {
+pub(super) fn preferred_format(
+    capabilities: &wgpu::SurfaceCapabilities,
+) -> Option<wgpu::TextureFormat> {
     capabilities
         .formats
         .iter()
@@ -19,8 +21,8 @@ pub(super) fn preferred_format(capabilities: &wgpu::SurfaceCapabilities) -> wgpu
                 .iter()
                 .find(|f| matches!(f, wgpu::TextureFormat::Bgra8Unorm))
         })
+        .or_else(|| capabilities.formats.first())
         .copied()
-        .unwrap_or(capabilities.formats[0])
 }
 
 /// Bind groups for a uniform written once per use, as a layer's viewport or a rounded clip is, so a use costs a buffer write rather than an allocation.
@@ -150,3 +152,7 @@ pub(super) fn uniform_bind_group<T: bytemuck::Pod>(
     });
     (buffer, bind_group)
 }
+
+#[cfg(test)]
+#[path = "pool.test.rs"]
+mod tests;
