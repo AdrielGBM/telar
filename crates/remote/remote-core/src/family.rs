@@ -1,5 +1,7 @@
 //! [`Family`]: every entry of one kind of resource, and what carries out the steps of each.
 
+mod following;
+
 use std::cell::{Cell, OnceCell, RefCell};
 use std::future::Future;
 use std::hash::Hash;
@@ -17,6 +19,9 @@ use reactive_core::{
     run_after, signal, spawn_future, untrack, with_owner,
 };
 use rustc_hash::FxHashMap;
+
+pub(crate) use following::Follow;
+use following::Following;
 
 use crate::life::{Event, Life, Next, Rules, Then};
 use crate::pages::{Extent, Wants};
@@ -119,6 +124,8 @@ struct Inner<K: 'static, T: 'static, E: 'static> {
     home: Home,
     name: &'static str,
     source: RefCell<Source<K, T, E>>,
+    /// What tells of a key by itself, `None` where nothing does.
+    follow: RefCell<Option<Follow<K, T, E>>>,
     rules: Rules,
     entries: RefCell<FxHashMap<K, Rc<Entry<K, T, E>>>>,
     /// How many times everything was let go of.
@@ -152,6 +159,7 @@ struct Entry<K: 'static, T: 'static, E: 'static> {
     /// When a request last landed or came to nothing, which is what the next poll counts from.
     settled_at: Cell<Option<Moment>>,
     observers: Cell<usize>,
+    following: Following<T>,
     /// Whether it is read through its state and not observed: see [`Family::read`].
     is_read: Cell<bool>,
     /// Whether anything ever followed its state.
@@ -206,6 +214,18 @@ impl<T: Clone> Edit<T> {
     }
 }
 
+impl<T> Edit<T> {
+    fn make_to(&self, data: &mut T) {
+        (self.make)(data);
+    }
+
+    fn made_to(&self, data: &T) -> T {
+        let mut copy = (self.copy)(data);
+        self.make_to(&mut copy);
+        copy
+    }
+}
+
 struct Drafted<T> {
     run: u64,
     is_accepted: bool,
@@ -247,7 +267,7 @@ where
     where
         F: Future<Output = Result<T, E>> + 'static,
     {
-        Self::asking(home, name, rules, Source::whole(source))
+        Self::asking(home, name, rules, Source::whole(source), None)
     }
 
     pub(crate) fn asking(
@@ -255,11 +275,13 @@ where
         name: &'static str,
         rules: Rules,
         source: Source<K, T, E>,
+        follow: Option<Follow<K, T, E>>,
     ) -> Self {
         let family = Rc::new(Inner {
             home,
             name,
             source: RefCell::new(source),
+            follow: RefCell::new(follow),
             rules,
             entries: RefCell::default(),
             clears: home.enter(|| signal(0)),
@@ -278,10 +300,22 @@ where
         Self(family)
     }
 
-    /// Asks through `source` from the next request on.
+    /// Asks through `source` from the next request on, and follows nothing: what spoke for a key by itself spoke of what the source before this one answers.
     pub(crate) fn ask_through(&self, source: Source<K, T, E>) {
         let before = self.0.source.replace(source);
         drop(before);
+        self.follow_through(None);
+    }
+
+    /// Follows every key through `follow` from now on, or none.
+    pub(crate) fn follow_through(&self, follow: Option<Follow<K, T, E>>) {
+        let before = self.0.follow.replace(follow);
+        drop(before);
+        for entry in self.0.all() {
+            if self.0.follow_anew(&entry) {
+                self.0.tell(&entry, Event::Invalidated);
+            }
+        }
     }
 
     /// Has the entry of `key` observed, and asked for if it is due, until what this answers is dropped.
@@ -293,7 +327,21 @@ where
         Observed {
             family: self.clone(),
             entry,
+            is_follower: false,
         }
+    }
+
+    /// [`observe`](Self::observe) that has the entry followed as well, from before it is asked for.
+    pub(crate) fn follow(&self, key: K, at: &'static Location<'static>) -> Observed<K, T, E> {
+        let entry = self.0.entry(key.clone(), at);
+        entry.following.one_more();
+        let is_new = self.0.follow(&entry);
+        let mut observed = self.observe(key, at);
+        observed.is_follower = true;
+        if is_new && !entry.life.get().is_asking() {
+            self.0.tell(&entry, Event::Invalidated);
+        }
+        observed
     }
 
     /// Where `key` stands, following it, and asked for the first time it is read: for a caller that is handed a key each time and keeps nothing between two reads.
@@ -373,6 +421,7 @@ where
 
     pub(crate) fn set(&self, key: K, data: T, at: &'static Location<'static>) {
         let entry = self.0.entry(key, at);
+        entry.following.forget_heard();
         self.0.hold(&entry, Rc::new(data));
         // Both count from what is written now.
         entry.forgetting.take();
@@ -471,6 +520,9 @@ where
     pub(crate) fn clear(&self) {
         batch(|| {
             self.0.clears.update(|clears| *clears += 1);
+            for entry in self.0.all() {
+                self.0.follow_anew(&entry);
+            }
             self.0.tell_each(|entry| Some(entry.empty()));
         });
     }
@@ -484,6 +536,7 @@ where
     pub(crate) fn clear_one(&self, key: &K) {
         if let Some(entry) = self.0.found(key) {
             self.0.look_at(&entry);
+            self.0.follow_anew(&entry);
             self.0.tell(&entry, entry.empty());
         }
     }
@@ -528,6 +581,7 @@ where
                 age_at_landing: Cell::default(),
                 settled_at: Cell::new(None),
                 observers: Cell::new(0),
+                following: Following::new(is_offline),
                 is_read: Cell::new(false),
                 was_followed: Cell::new(false),
                 was_glanced_at: Cell::new(false),
@@ -571,6 +625,12 @@ where
             return;
         }
         if now.is_offline != before.is_offline && self.rules.needs_network {
+            for entry in self.all() {
+                match now.is_offline {
+                    true => entry.following.go_offline(),
+                    false => self.follow_online(&entry),
+                }
+            }
             self.tell_each(|entry| {
                 Some(match now.is_offline {
                     true => Event::Disconnected,
@@ -761,7 +821,8 @@ where
     fn settle(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, outcome: Result<T, E>) {
         entry.request.take();
         match outcome {
-            Ok(data) => {
+            Ok(mut data) => {
+                entry.following.make_heard(&mut data);
                 let landed = (entry.landed_at.get(), entry.age_at_landing.get());
                 self.hold(entry, Rc::new(data));
                 if entry.is_extending.get() {
@@ -775,6 +836,9 @@ where
                 let next = life.step(Event::Failed(error.retry()), &self.rules);
                 entry.life.set(life);
                 if !life.is_asking() {
+                    if entry.drafts.borrow().is_empty() {
+                        entry.following.forget_heard();
+                    }
                     self.count_from_now(entry);
                     entry.error.replace(Some(error));
                 }
@@ -784,16 +848,11 @@ where
         }
     }
 
-    /// Puts `data` in the entry as of now, keeping what was there if it is equal.
+    /// Puts `data` in the entry as of now.
     fn hold(&self, entry: &Entry<K, T, E>, data: Rc<T>) {
-        let held = entry.data.borrow().clone();
-        if held.is_none_or(|held| held != data) {
-            let before = entry.data.replace(Some(data));
-            drop(before);
-        }
         // What the server says now holds what it accepted before.
         entry.drafts.borrow_mut().retain(|draft| !draft.is_accepted);
-        entry.make_drafts();
+        entry.put(data);
         entry.error.take();
         self.count_from_now(entry);
         entry.landed_at.set(entry.settled_at.get());
@@ -827,7 +886,10 @@ where
     /// One less observer. What becomes of the entry with none is decided once every write so far has reached its effects, so a view built again in the same turn neither gives up on the request nor sends another.
     fn let_go(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>) {
         entry.observers.set(entry.observers.get() - 1);
-        if entry.observers.get() > 0 || entry.is_leaving.replace(true) {
+        let is_followed_for_nobody =
+            |entry: &Entry<K, T, E>| !entry.following.is_wanted() && entry.following.is_under_way();
+        let is_over = entry.observers.get() == 0 || is_followed_for_nobody(entry);
+        if !is_over || entry.is_leaving.replace(true) {
             return;
         }
         let (family, entry) = (Rc::clone(self), Rc::clone(entry));
@@ -835,6 +897,9 @@ where
         enter_surface(self.home.surface, || {
             after_settle(move || {
                 entry.is_leaving.set(false);
+                if is_followed_for_nobody(&entry) {
+                    entry.following.stop();
+                }
                 if entry.observers.get() == 0 {
                     family.tell(&entry, Event::Released);
                 }
@@ -901,6 +966,19 @@ impl<K, T, E: Failure> Entry<K, T, E> {
             && self.observers.get() == 0
             && !self.was_glanced_at.get()
             && !self.state.has_subscribers()
+    }
+
+    /// Has `data` be what the server says, keeping what was there if it is equal.
+    fn put(&self, data: Rc<T>)
+    where
+        T: PartialEq,
+    {
+        let held = self.data.borrow().clone();
+        if held.is_none_or(|held| held != data) {
+            let before = self.data.replace(Some(data));
+            drop(before);
+        }
+        self.make_drafts();
     }
 
     /// Works out what to show, keeping what is shown if it comes to the same.
@@ -1050,6 +1128,7 @@ where
 {
     family: Family<K, T, E>,
     entry: Rc<Entry<K, T, E>>,
+    is_follower: bool,
 }
 
 impl<K, T, E> Observed<K, T, E>
@@ -1081,6 +1160,7 @@ where
     }
 
     pub(crate) fn refresh(&self) {
+        self.family.0.follow(&self.entry);
         self.family.0.tell(&self.entry, Event::Refreshed);
     }
 }
@@ -1104,6 +1184,9 @@ where
     E: Failure,
 {
     fn drop(&mut self) {
+        if self.is_follower {
+            self.entry.following.one_less();
+        }
         self.family.0.let_go(&self.entry);
     }
 }

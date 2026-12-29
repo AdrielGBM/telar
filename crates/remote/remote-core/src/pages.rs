@@ -7,7 +7,7 @@ use std::rc::Rc;
 use reactive_core::{RwSignal, signal};
 use serde::{Deserialize, Serialize};
 
-use crate::{Failure, Fetch, Policy};
+use crate::{Failure, Feed, Fetch, LocalFuture, Policy};
 
 /// A resource that is a list read a page at a time, such as an endless feed: declared as [`Fetch`] is, by the type of its key, and read with [`remote_pages`](crate::remote_pages).
 ///
@@ -60,6 +60,12 @@ pub trait FetchPages: Clone + Eq + Hash + 'static {
         at: Option<Self::Cursor>,
     ) -> impl Future<Output = Result<Page<Self::Item, Self::Cursor>, Self::Error>> + 'static;
 
+    /// Hears of it by itself: see [`Fetch::follow`].
+    fn follow(self, feed: Feed<Self>) -> Option<LocalFuture<Result<(), Self::Error>>> {
+        let _ = feed;
+        None
+    }
+
     /// When it is asked for again, retried and forgotten: [`Policy::new`] unless it says otherwise.
     fn policy() -> Policy<Self> {
         Policy::new()
@@ -72,6 +78,10 @@ impl<P: FetchPages> Fetch for P {
 
     async fn fetch(self) -> Result<Self::Data, P::Error> {
         self.fetch_page(None).await.map(Pages::from)
+    }
+
+    fn follow(self, feed: Feed<Self>) -> Option<LocalFuture<Result<(), P::Error>>> {
+        FetchPages::follow(self, feed)
     }
 
     fn policy() -> Policy<Self> {

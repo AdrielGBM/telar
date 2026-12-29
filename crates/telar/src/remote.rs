@@ -18,6 +18,6 @@ pub use remote_core::DiskCache;
 #[cfg(feature = "remote-storage")]
 pub use remote_core::MemoryCache;
 pub use remote_core::{
-    Activity, ByteStore, Changed, Drafts, Failure, Keep, Lane, LocalFuture, MutationPolicy, Page,
-    Pages, Policy, Retry, RunId, StoreKey,
+    Activity, ByteStore, Changed, Drafts, Failure, Feed, Keep, Lane, LocalFuture, MutationPolicy,
+    Page, Pages, Policy, Retry, RunId, StoreKey,
 };

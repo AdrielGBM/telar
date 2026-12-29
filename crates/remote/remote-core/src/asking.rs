@@ -124,6 +124,13 @@ impl Asking {
         rest
     }
 
+    /// Takes what is on its way to have worked, so the next failure is the first.
+    pub(crate) fn succeed(&mut self) {
+        if self.is_running() {
+            self.request = Request::Running { failures: 0 };
+        }
+    }
+
     pub(crate) fn end(&mut self) {
         self.request = Request::None;
     }

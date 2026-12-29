@@ -232,6 +232,40 @@ returns. A machine that cannot tell whether it has one is taken to have it.
 the future is dropped where it stands, which is what aborts a request, and what had already arrived is kept for
 `unused_for`. A view that is built again in the same turn keeps its request.
 
+## Data that arrives by itself
+
+A server that says what changes, over a socket or a stream of events, is heard by `follow`, beside `fetch`:
+
+```rust
+fn follow(self, feed: Feed<Self>) -> Option<LocalFuture<Result<(), ApiError>>> {
+    Some(Box::pin(async move {
+        let mut events = api::events(self.chat).await?;
+        loop {
+            match events.next().await? {
+                ChatEvent::New(message) => feed.edit(move |messages| {
+                    if messages.iter().all(|known| known.id != message.id) {
+                        messages.push(message.clone());
+                    }
+                }),
+                ChatEvent::ManyThings => feed.refresh(),
+            }
+        }
+    }))
+}
+```
+
+It runs while a component reads the key, once however many do, and is dropped with the last of them, which is what closes
+the connection. It starts before `fetch` does, and starting always asks for the data, fresh or not: nobody was listening
+until then.
+
+- **What is heard while the data is on its way is made again to what arrives**, which may hold it already or not. So an
+  edit comes to the same made once or twice: it looks for the row by its id before it puts one in.
+- **What is heard while a write shows its own** waits for what the server answers after it, so the row somebody just wrote
+  does not show twice.
+- **A connection that ends with an error is made again** by what the error says of trying again, for as long as something
+  reads the key, and the data is asked for whole then, for what was missed. One that ends with `Ok`, or with an error that
+  says `Retry::Never`, waits for a `refresh()`.
+
 ## Writing
 
 A write is a type as well: what it is given, how it is sent, and what it leaves out of date.
@@ -467,7 +501,8 @@ remote_cache().answer_with(|todos: Todos| async move {
 ```
 
 `answer_mutation_with(|rename: RenameTodo, run| async move { … })` does the same for a mutation's `send`, and
-`answer_pages_with(|messages: Messages, at| async move { … })` for one page of a list.
+`answer_pages_with(|messages: Messages, at| async move { … })` for one page of a list. A type
+that is answered for is no longer followed, unless `follow_with(|todos: Todos, feed| async move { … })` says what it hears.
 
 Each canvas of a preview and each application [a visitor](testing.md) opens has a cache of its own, so what one of them
 holds or answers never reaches another. A preview calls it in its `fixture`, and a test of a whole application inside

@@ -12,12 +12,12 @@ use reactive_core::{
 };
 use rustc_hash::FxHashMap;
 
-use crate::family::{Family, Home, Source};
+use crate::family::{Family, Follow, Home, Source};
 use crate::keep::{Shelf, Shelves};
 use crate::mutation::Sender;
 use crate::pages::gather;
 use crate::runs::Runs;
-use crate::{Fetch, FetchPages, Keep, LocalFuture, Mutate, Page, RunId};
+use crate::{Feed, Fetch, FetchPages, Keep, LocalFuture, Mutate, Page, RunId};
 
 type FamilyOf<K> = Family<K, <K as Fetch>::Data, <K as Fetch>::Error>;
 
@@ -190,8 +190,10 @@ impl RemoteCache {
             })),
             None => Source::whole(K::fetch),
         };
+        let follow: Follow<K, K::Data, K::Error> =
+            Rc::new(|key, channel| key.follow(Feed(channel)));
         let kind = Rc::new(Kind::<K> {
-            family: Family::asking(kinds.home, name, policy.rules, source),
+            family: Family::asking(kinds.home, name, policy.rules, source, Some(follow)),
             keep: policy.keep,
         });
         let family = kind.family.clone();
@@ -287,7 +289,7 @@ impl RemoteCache {
         });
     }
 
-    /// Has `answer` answer for a type in place of its [`Fetch::fetch`], in this cache alone and from the next request on. Everything around it is what ships, retries and ages included, so a test, a preview or an application shown with no server runs the same code.
+    /// Has `answer` answer for a type in place of its [`Fetch::fetch`], in this cache alone and from the next request on. Everything around it is what ships, retries and ages included, so a test, a preview or an application shown with no server runs the same code. Nothing is [followed](Fetch::follow) from then on but through [`follow_with`](Self::follow_with).
     ///
     /// ```
     /// # use std::convert::Infallible;
@@ -350,6 +352,33 @@ impl RemoteCache {
             Box::pin(gather(extent, at_most, fetch)) as LocalFuture<_>
         };
         self.family::<P>().ask_through(Source::Pages(Rc::new(ask)));
+    }
+
+    /// Has `follow` tell of a type by itself in place of its [`Fetch::follow`], in this cache alone. What is read already is followed from now on.
+    ///
+    /// ```
+    /// # use std::convert::Infallible;
+    /// # use telar_remote_core::{Feed, Fetch, remote_cache};
+    /// # #[derive(Clone, PartialEq, Eq, Hash)]
+    /// # struct Todos { page: u32 }
+    /// # impl Fetch for Todos {
+    /// #     type Data = Vec<String>;
+    /// #     type Error = Infallible;
+    /// #     async fn fetch(self) -> Result<Vec<String>, Infallible> { Ok(Vec::new()) }
+    /// # }
+    /// remote_cache().follow_with(|_: Todos, feed: Feed<Todos>| async move {
+    ///     feed.edit(|rows| rows.push("Written by somebody else".to_owned()));
+    ///     std::future::pending().await
+    /// });
+    /// ```
+    #[track_caller]
+    pub fn follow_with<K: Fetch, F>(self, follow: impl Fn(K, Feed<K>) -> F + 'static)
+    where
+        F: Future<Output = Result<(), K::Error>> + 'static,
+    {
+        let follow =
+            move |key, channel| Some(Box::pin(follow(key, Feed(channel))) as LocalFuture<_>);
+        self.family::<K>().follow_through(Some(Rc::new(follow)));
     }
 
     /// Has `answer` answer for a mutation in place of its [`Mutate::send`], as [`answer_with`](Self::answer_with) does for a resource. It is handed what was run and which run it is.

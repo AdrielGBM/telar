@@ -9,7 +9,7 @@ use std::time::Duration;
 use crate::asking::Tries;
 use crate::life::Rules;
 use crate::pages::Extent;
-use crate::{Failure, FetchPages, Keep};
+use crate::{Failure, Feed, FetchPages, Keep};
 
 /// A future of the UI thread, which need not be `Send`, boxed for a trait that is used through a `dyn`: `Box::pin(async move { … })` makes one.
 pub type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
@@ -60,6 +60,55 @@ pub trait Fetch: Clone + Eq + Hash + 'static {
 
     /// Asks for it. The future is polled on the UI thread, so nothing in it has to be `Send`, and it is dropped where it stands when nobody waits for it any more, which is what aborts a request. An `async fn` implements it.
     fn fetch(self) -> impl Future<Output = Result<Self::Data, Self::Error>> + 'static;
+
+    /// Hears of it by itself, for a server that says what changes: a future that holds a socket or a stream of events open and tells `feed` what comes through. `None`, unless it says otherwise, for what is only ever asked for.
+    ///
+    /// It runs while a component reads the resource, once however many do. It starts before the resource is asked for, so nothing that happens between the two is lost. One that ends with an error is started again after a while, as long as it takes, and the resource is asked for whole then, for what was missed; one that says [nothing would change](crate::Retry::Never) or that ends well is not, until somebody [refreshes](crate::Remote::refresh).
+    ///
+    /// ```
+    /// use telar_remote_core::{Feed, Fetch, LocalFuture};
+    /// # use std::convert::Infallible;
+    ///
+    /// #[derive(Clone, PartialEq)]
+    /// struct Message {
+    ///     id: u32,
+    ///     text: String,
+    /// }
+    ///
+    /// #[derive(Clone, PartialEq, Eq, Hash)]
+    /// struct Messages {
+    ///     chat: u32,
+    /// }
+    /// # struct Socket;
+    /// # impl Socket {
+    /// #     async fn open(_: String) -> Result<Self, Infallible> { Ok(Self) }
+    /// #     async fn next(&mut self) -> Result<Message, Infallible> { std::future::pending().await }
+    /// # }
+    ///
+    /// impl Fetch for Messages {
+    ///     type Data = Vec<Message>;
+    ///     type Error = Infallible;
+    ///     # async fn fetch(self) -> Result<Vec<Message>, Infallible> { Ok(Vec::new()) }
+    ///
+    ///     fn follow(self, feed: Feed<Self>) -> Option<LocalFuture<Result<(), Infallible>>> {
+    ///         Some(Box::pin(async move {
+    ///             let mut socket = Socket::open(format!("/chats/{}/events", self.chat)).await?;
+    ///             loop {
+    ///                 let new = socket.next().await?;
+    ///                 feed.edit(move |messages| {
+    ///                     if messages.iter().all(|message| message.id != new.id) {
+    ///                         messages.push(new.clone());
+    ///                     }
+    ///                 });
+    ///             }
+    ///         }))
+    ///     }
+    /// }
+    /// ```
+    fn follow(self, feed: Feed<Self>) -> Option<LocalFuture<Result<(), Self::Error>>> {
+        let _ = feed;
+        None
+    }
 
     /// When it is asked for again, retried and forgotten: [`Policy::new`] unless it says otherwise.
     fn policy() -> Policy<Self> {

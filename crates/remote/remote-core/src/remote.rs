@@ -98,7 +98,7 @@ pub(crate) fn read<K: Fetch>(
     let key = memo(key);
     let read = memo(move || {
         let key = key.get()?;
-        Some(family.observe(key, at))
+        Some(family.follow(key, at))
     });
     Remote {
         read,

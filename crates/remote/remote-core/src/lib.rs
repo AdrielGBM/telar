@@ -13,6 +13,7 @@ mod changed;
 mod drafts;
 mod failure;
 mod family;
+mod feed;
 mod fetch;
 mod keep;
 mod lane;
@@ -44,6 +45,7 @@ pub use cache::{
 pub use changed::Changed;
 pub use drafts::Drafts;
 pub use failure::{Failure, Retry};
+pub use feed::Feed;
 pub use fetch::{Fetch, LocalFuture, Policy};
 pub use keep::Keep;
 pub use lane::Lane;
