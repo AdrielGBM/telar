@@ -5,7 +5,8 @@ use crate::collections::table::content::TableContent;
 use crate::collections::table::pipeline::ordered;
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
-    ColumnWidths, Table, TableSort, TableTokens, columns_of, follow_a_removed_column, grid_keys,
+    ColumnWidths, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
+    grid_keys, least_width,
 };
 use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
 use crate::shared;
@@ -112,6 +113,7 @@ let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
 let table = Table {
     columns,
+    least_width: least_width(columns),
     rows,
     wraps,
     places,

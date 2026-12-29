@@ -11,7 +11,7 @@ use telar::{
     NamedKey, PressedBy, Reactive, ReadSignal, Rect, ScrollbarStyle, SortDirection, Sought, Tone,
     effect,
     focus::{self, SetPosition},
-    layout_signal, memo, untrack,
+    layout_grid, layout_signal, memo, untrack,
 };
 
 use crate::collections::table::content::{
@@ -95,22 +95,18 @@ pub(crate) struct CellBox {
 }
 
 impl CellBox {
-    /// A cell of `column` in a table of `size`: at the width it was `resized` to, never under its narrowest, else at its own.
+    /// A cell of `column` in a table of `size`, taking `width`.
     ///
     /// The rule between two columns is drawn half a handle's thickness inside the first, so a column's padding is measured from that rule rather than from where the boxes meet, and what it shows stands as far from the rule on either side, `before` and `after` it, where there is one.
     fn of<C: RowKey>(
         column: &ColumnDecl<C>,
-        resized: Option<f32>,
+        width: ColumnWidth,
         before: bool,
         after: bool,
         size: ControlSize,
     ) -> Self {
         let pad = TableTokens::current().pad_x(size);
         let rule_off = ResizableTokens::current().thickness() / 2.0;
-        let width = match resized {
-            Some(width) => ColumnWidth::Fixed(width.max(column.min_width)),
-            None => column.width,
-        };
         let (width, basis, grow, shrink, min_width) = match width {
             ColumnWidth::Fixed(width) => (Some(width), None, 0.0, 0.0, 0.0),
             ColumnWidth::Flex(share) => (None, Some(0.0), share, 1.0, column.min_width),
@@ -126,6 +122,29 @@ impl CellBox {
             min_width,
         }
     }
+
+    /// The least it is laid out at, on whole steps of the surface.
+    fn least_width(&self) -> f32 {
+        layout_grid().snap_size_x(self.width.unwrap_or(self.min_width))
+    }
+}
+
+/// The width `column` takes: the one it was resized to, never under its narrowest, else its own.
+fn width_of<C: RowKey>(column: &ColumnDecl<C>, resized: &ColumnWidths<C>) -> ColumnWidth {
+    match resized.get(&column.key) {
+        Some(width) => ColumnWidth::Fixed(width.max(column.min_width)),
+        None => column.width,
+    }
+}
+
+/// What the shares of the columns still flexing are counted in: the smallest of them, where it is under 1, so that any of them together make a whole and fill what the fixed columns leave.
+fn unit_of_shares(widths: impl Iterator<Item = ColumnWidth>) -> f32 {
+    widths
+        .filter_map(|width| match width {
+            ColumnWidth::Flex(share) if share > 0.0 => Some(share),
+            _ => None,
+        })
+        .fold(1.0, f32::min)
 }
 
 /// A column of a table as its header and its cells use it, the same one for as long as its markup declares one under its key whose cells are laid out alike, whatever else of it changes and wherever it moves.
@@ -187,9 +206,15 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
             let cell = memo(move || {
                 let now = declared.with(|columns| {
                     let at = columns.iter().position(|column| column.key == shown)?;
-                    let resized = widths.with(|widths| widths.get(&shown).copied());
+                    let width = widths.with(|resized| match width_of(&columns[at], resized) {
+                        ColumnWidth::Flex(share) => {
+                            let all = columns.iter().map(|column| width_of(column, resized));
+                            ColumnWidth::Flex(share / unit_of_shares(all))
+                        }
+                        fixed => fixed,
+                    });
                     let after = at + 1 < columns.len();
-                    Some(CellBox::of(&columns[at], resized, at > 0, after, size))
+                    Some(CellBox::of(&columns[at], width, at > 0, after, size))
                 });
                 last.set(now.or(last.get()));
                 last.get().expect("a column is laid out while it is shown")
@@ -203,6 +228,19 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
             }
         },
     )
+}
+
+/// The least the header and every row are laid out at, which holds all their cells and the lane of the scroll's bar: a narrower table scrolls sideways to show them, and they still end together.
+pub(crate) fn least_width<K: RowKey, C: RowKey>(columns: Columns<K, C>) -> Memo<f32> {
+    memo(move || {
+        let least = |column: &Leased<Column<K, C>>| column.cell.with(CellBox::least_width);
+        columns.with(|columns| columns.iter().map(least).sum::<f32>()) + bar_width()
+    })
+}
+
+/// How wide the lane is that the scroll draws its vertical bar in.
+fn bar_width() -> f32 {
+    ScrollbarStyle::default().width
 }
 
 /// Keeps the cursor of `grid` on a column while those of `columns` change under it: when the one it rests on goes, it moves to the next of those that followed it and are still shown, else to the nearest before it.
@@ -237,6 +275,8 @@ pub(crate) type Grid<K, C> = CollectionState<Rc<TableLine<K, C>>, GridCell<K, C>
 /// A table as its rows, its header and its keys use it.
 pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) columns: Columns<K, C>,
+    /// The least the header and every row are laid out at.
+    pub(crate) least_width: Memo<f32>,
     pub(crate) rows: Memo<Collection<Rc<TableLine<K, C>>>>,
     /// Whether a column's cells may run onto more lines than one, or one's have while the table stood: rows once measured stay so.
     pub(crate) wraps: Memo<bool>,
@@ -276,7 +316,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// The space a row's cells stop short of its edges by, clear of the lane the scroll draws its vertical bar in, on the right in either direction, so the bar never covers the last column or takes the press meant for its splitter, and the row's wash still runs under it.
     pub(crate) fn bar_lane(&self) -> BarLane {
-        let width = ScrollbarStyle::default().width;
+        let width = bar_width();
         match self.direction.get() {
             Direction::Ltr => BarLane {
                 start: 0.0,

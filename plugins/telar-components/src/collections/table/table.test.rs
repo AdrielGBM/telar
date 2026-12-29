@@ -2594,3 +2594,115 @@ fn a_table_shows_what_it_showed_while_its_rows_share_a_key() {
     table.settle();
     assert_eq!(table.names(Role::GridCell)[3..6], ["delta.md", "3", "Text"]);
 }
+
+/// A row wide enough for its cells is washed and pressed under all of them, and so is the header, once the columns take more than the view and it scrolls sideways.
+#[test]
+fn a_row_and_the_header_are_as_wide_as_their_columns() {
+    let columns = FILE_COLUMNS.map(|id| Col::new(id, id).fixed(300.0));
+    let mounted = Mounted::mount(content(columns.to_vec(), files), 300.0, true);
+    let nodes = mounted.read();
+    let rows = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, node)| node.role == Role::Row);
+    for (at, row) in rows {
+        let cells = nodes.iter().filter(|node| node.parent == Some(at));
+        let end = cells
+            .map(|cell| cell.rect.x + cell.rect.width)
+            .fold(0.0, f32::max);
+        assert!(end >= 900.0, "three columns of 300: {end}");
+        assert!(
+            row.rect.x + row.rect.width >= end,
+            "the row ends at {} and its last cell at {end}",
+            row.rect.x + row.rect.width
+        );
+    }
+}
+
+/// Cells keep standing under their headers as a column is resized, read either way.
+#[test]
+fn cells_line_up_with_their_headers_after_a_resize() {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        for width in [90.0, 137.0, 520.0] {
+            let widths = signal(ColumnWidths::new());
+            let mut table = {
+                let props = TableProps::props()
+                    .children(content(resizable_columns(), files))
+                    .widths(widths)
+                    .label("Files")
+                    .build();
+                Grid::mount_reading(direction, props)
+            };
+            widths.set(ColumnWidths::from([("size", width)]));
+            table.settle();
+            assert_eq!(table.width_of("Size"), width);
+            let first = &under_headers(&table.read(), Role::Cell)[0];
+            let expected = named_cells(&[("Name", "beta.txt"), ("Size", "12"), ("Kind", "Text")]);
+            assert_eq!(*first, expected, "{direction:?} at {width}");
+            let (name, size) = ("Name", "Size");
+            let [name, size] = [name, size].map(|name| table.find(Role::ColumnHeader, name).rect);
+            match direction {
+                Direction::Ltr => assert_eq!(name.x + name.width, size.x),
+                Direction::Rtl => assert_eq!(size.x + size.width, name.x),
+            }
+        }
+    }
+}
+
+/// Shares say how flexible columns divide what the fixed ones leave, never how much of it they take.
+#[test]
+fn flexible_columns_fill_what_the_fixed_ones_leave_however_small_their_shares() {
+    let columns = vec![
+        Col::new("name", "Name").flex(0.2),
+        Col::new("size", "Size").fixed(100.0),
+        Col::new("kind", "Kind").flex(0.4),
+    ];
+    let mounted = Mounted::mount(content(columns, files), 300.0, true);
+    let nodes = mounted.read();
+    let widths = nodes
+        .iter()
+        .filter(|node| node.role == Role::ColumnHeader)
+        .map(|node| node.rect.width);
+    let widths = Vec::from_iter(widths);
+    let room = 400.0 - ScrollbarStyle::default().width;
+    assert_eq!(widths[1], 100.0);
+    assert_eq!(widths.iter().sum::<f32>(), room);
+    assert!(widths[2] > widths[0] * 1.5, "{widths:?}");
+}
+
+/// In a terminal every edge between two columns stands on a whole cell, the same one in the header and in every row, whether the columns fit or scroll sideways.
+#[test]
+fn columns_stand_on_whole_cells_of_a_terminal_in_the_header_and_in_every_row() {
+    let window = telar::surface_conventions();
+    telar::backend::set_surface_conventions(telar::SurfaceConventions {
+        grid: telar::LayoutGrid::new(8.0, 16.0).expect("a positive, finite step"),
+        ..window
+    });
+    let edges = [101.0, 397.0].map(|fixed| {
+        let columns = vec![
+            Col::new("name", "Name"),
+            Col::new("size", "Size").fixed(fixed),
+            Col::new("kind", "Kind").flex(2.0),
+        ];
+        let nodes = Mounted::mount(content(columns, files), 304.0, true).read();
+        let edges = |row: usize| {
+            let cells = nodes.iter().filter(|node| node.parent == Some(row));
+            Vec::from_iter(cells.map(|cell| (cell.rect.x, cell.rect.x + cell.rect.width)))
+        };
+        let rows = nodes.iter().enumerate();
+        let rows = rows.filter(|(_, node)| node.role == Role::Row);
+        Vec::from_iter(rows.map(|(at, _)| edges(at)))
+    });
+    telar::backend::set_surface_conventions(window);
+    for rows in edges {
+        assert_eq!(rows.len(), 4, "a header and three rows");
+        for row in &rows {
+            assert_eq!(*row, rows[0], "a row's cells stand under their headers");
+            let whole = |at: f32| at % 8.0 == 0.0;
+            assert!(
+                row.iter().all(|&(start, end)| whole(start) && whole(end)),
+                "{row:?}"
+            );
+        }
+    }
+}

@@ -210,7 +210,7 @@ element group
                               end
                             end
                             element row
-                              rect 0,0 520x36 fill=#1c1f29ff border=0,0,1,0 border-color=#3d4252ff
+                              rect 0,0 736x36 fill=#1c1f29ff border=0,0,1,0 border-color=#3d4252ff
                               element columnheader
                                 element group
                                   clip 8,0 111x36
@@ -288,7 +288,7 @@ element group
                           end
                         end
                       end
-                      rect 16,330 371.43x6 fill=#5c6175ff radius=3
+                      rect 16,330 367.39x6 fill=#5c6175ff radius=3
                     end
                   end
                   element group
