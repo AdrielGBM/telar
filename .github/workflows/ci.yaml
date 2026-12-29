@@ -343,7 +343,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           cargo test -p telar-ui-core --features async-assets,dynamic-svg
-          cargo test -p telar-dynamic --features catalog,image-gif,svg
+          cargo test -p telar-dynamic --features catalog,dir,image-gif,svg
           cargo test -p telar-components --features pictures
 
   # Every preview of the three sample apps, built, played, audited and compared with its golden, drawn on the CPU rasterizer in each app's declared fonts so one runner decides.
