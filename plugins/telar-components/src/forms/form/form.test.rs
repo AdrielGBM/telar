@@ -188,3 +188,80 @@ fn an_error_handed_to_a_group_shows_unless_one_of_its_controls_changed() {
     play.click(submit()).unwrap();
     play.expect_invalid(person, false).unwrap();
 }
+
+/// A form holding `content` that counts in its preview's `sent` each time it is sent.
+fn counted(
+    ctx: &PreviewContext,
+    content: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let sent = ctx.signal("sent", 0u32);
+    sent_with(move || sent.update(|sent| *sent += 1), content)
+}
+
+fn sent(play: &Play) -> u32 {
+    play.ctx().signal("sent", 0u32).peek()
+}
+
+fn a_field_that_may_be_disabled(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let disabled = ctx.signal("disabled", true);
+    counted(ctx, move || {
+        field(
+            FieldProps::props()
+                .required(true)
+                .children(Children::one(move || {
+                    text_input(
+                        TextInputProps::props()
+                            .label("Name")
+                            .disabled(disabled)
+                            .build(),
+                    )
+                }))
+                .build(),
+        )
+    })
+}
+
+#[test]
+fn a_disabled_required_field_neither_shows_an_error_nor_holds_the_form_until_it_is_enabled() {
+    let mut play = played(a_field_that_may_be_disabled);
+    play.click(submit()).unwrap();
+    assert_eq!(sent(&play), 1);
+    play.expect_no_text(FILL_IN).unwrap();
+
+    play.ctx().signal("disabled", true).set(false);
+    play.click(submit()).unwrap();
+    assert_eq!(sent(&play), 1);
+    play.expect_described(name(), FILL_IN).unwrap();
+
+    play.ctx().signal("disabled", true).set(true);
+    play.expect_no_text(FILL_IN).unwrap();
+}
+
+fn a_disabled_group_refused(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let disabled = ctx.signal("disabled", true);
+    counted(ctx, move || {
+        field_group(
+            FieldGroupProps::props()
+                .label("Person")
+                .disabled(disabled)
+                .error(TAKEN)
+                .children(Children::one(|| {
+                    text_input(TextInputProps::props().label("Name").build())
+                }))
+                .build(),
+        )
+    })
+}
+
+#[test]
+fn a_disabled_group_s_own_error_neither_shows_nor_holds_the_form_until_it_is_enabled() {
+    let mut play = played(a_disabled_group_refused);
+    play.click(submit()).unwrap();
+    assert_eq!(sent(&play), 1);
+    play.expect_no_text(TAKEN).unwrap();
+
+    play.ctx().signal("disabled", true).set(false);
+    play.click(submit()).unwrap();
+    assert_eq!(sent(&play), 1);
+    play.expect_text(TAKEN).unwrap();
+}

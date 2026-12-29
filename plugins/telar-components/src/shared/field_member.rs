@@ -9,7 +9,7 @@ use crate::strings;
 
 /// What a control reads of the [`field`](crate::field) and the [`field_group`](crate::field_group) it stands in, found once with [`find`](Self::find) as it builds, and what it tells them: every control, first-party or a plugin's own, joins a field and a group through it alone.
 ///
-/// - **Disabled.** A member of a group is [`disabled`](Self::disabled) while the group is, in addition to while it is itself, and a group inside a member of a disabled group is disabled with it.
+/// - **Disabled.** A member of a group is [`disabled`](Self::disabled) while the group is, in addition to while it is itself, and a group inside a member of a disabled group is disabled with it. While the control is disabled its field shows no error and holds no form back.
 /// - **Invalid, required, described.** While the field shows any error the control is [`invalid`](Self::invalid): announced so, and drawn in the danger tone in whatever way fits it, never taking an `invalid` of its own. While the field is [`required`](Self::required) it is announced required, and its caption carries the [`caption_mark`](Self::caption_mark). Its [`description`](Self::description) is the field's description and then each error the field shows, said after its name, role and state; a control made of several says it is required first in that description instead, its [`group_description`](Self::group_description). What it draws in the danger tone follows [`shows_invalid`](Self::shows_invalid), which also holds while the control it is a part of is invalid.
 /// - **Checked.** A control says when it holds nothing with [`missing_when`](Self::missing_when), something begun and not finished with [`unfinished_when`](Self::unfinished_when), and what else its own limits refuse with [`rejects`](Self::rejects); the field turns each into the error it shows. It says what it holds with [`holds`](Self::holds), so an error that comes back once a [`form`](crate::form) was submitted shows while the control still holds what was sent.
 /// - **Laid out.** A control whose label sits beside it says where the label's words begin with [`label_starts_at`](Self::label_starts_at), one that takes a width of its own hands it over with [`prefers_width`](Self::prefers_width), and what it keeps under it goes to the end of the field's line with [`ends_line_with`](Self::ends_line_with). A caption beside the control says how far along the control stands with [`stands_after`](Self::stands_after), and lines up with every other caption of the group through [`lines_up_label`](Self::lines_up_label) and [`label_column`](Self::label_column).
@@ -46,10 +46,14 @@ impl FieldMember {
         self.field.is_some()
     }
 
-    /// Reads whether the control is disabled now: while `own` reads true, or while the group around it disables its members.
+    /// Reads whether the control is disabled now: while `own` reads true, or while the group around it disables its members. The field around the control is told, and finds nothing wrong while it is. A control reads it before it builds what it is made of, since the first in the field to do so answers for it.
     pub fn disabled(&self, own: Reactive<bool>) -> impl Fn() -> bool + Copy + 'static {
         let group = self.group;
-        move || own.get() || group.is_some_and(|group| group.disabled())
+        let disabled = move || own.get() || group.is_some_and(|group| group.disabled());
+        if let Some(field) = &self.field {
+            field.disabled_while(disabled);
+        }
+        disabled
     }
 
     /// Reads whether what the control holds is wrong now: while the field around it shows any error.

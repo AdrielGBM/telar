@@ -3,6 +3,7 @@
 use telar::{Children, Membership, NodeId, Reactive, RwSignal, on_cleanup, signal, use_membership};
 
 use crate::forms::form::context::{ErrorsShown, FormContext, HeldValues};
+use crate::shared::claims::Claims;
 use crate::strings;
 
 /// The membership a [`field`](crate::field) gives the control it wraps: what describes the control, whether it is invalid or required, and how the line under it is laid out.
@@ -11,6 +12,7 @@ use crate::strings;
 ///
 /// - **Described.** [`description`](crate::FieldMember::description) is what a reader hears after the control's name, role and state: the field's description, then each of its errors.
 /// - **Checked.** What is wrong with the control is what the control finds itself, then what the field's `error` says. A control says when it holds nothing with [`missing_when`](crate::FieldMember::missing_when), which is wrong while the field is required and stands in a [`form`](crate::form), when it holds something unfinished with [`unfinished_when`](crate::FieldMember::unfinished_when), wrong in a form too, and what else its own limits refuse with [`rejects`](crate::FieldMember::rejects), as a text input past its `max_length` does.
+/// - **Disabled.** While the control is [`disabled`](crate::FieldMember::disabled) nothing is wrong with it: the person cannot act on it, so its field shows no error and holds no [`form`](crate::form) back.
 /// - **Shown.** What is wrong shows at once, unless the field stands in a [`form`](crate::form): there it shows once the person has left the field or tried to submit the form, and until then the field shows nothing wrong, but for an error that arrives after the form was submitted while the control still [`holds`](crate::FieldMember::holds) what was sent.
 /// - **Invalid.** While the field shows any error, the control is [`invalid`](crate::FieldMember::invalid): announced so, and drawn in the danger tone where it draws a frame, as a checkbox's box is while off. Invalid always comes with the reasons the errors give.
 /// - **Required.** While the field is [`required`](crate::FieldMember::required), the control is announced required.
@@ -24,6 +26,7 @@ pub struct FieldContext {
     description: Reactive<Option<String>>,
     error: Reactive<Vec<String>>,
     required: Reactive<bool>,
+    disabled: Claims<Reactive<bool>>,
     missing: RwSignal<Option<(MissingValue, Reactive<bool>)>>,
     rejected: RwSignal<Option<Reactive<Option<String>>>>,
     unfinished: RwSignal<Option<Reactive<Option<String>>>>,
@@ -48,6 +51,7 @@ impl FieldContext {
             description,
             error,
             required,
+            disabled: Claims::new(),
             missing: signal(None),
             rejected: signal(None),
             unfinished: signal(None),
@@ -64,6 +68,17 @@ impl FieldContext {
             !wrong.errors().is_empty()
         }));
         field
+    }
+
+    /// Says when the control is disabled, read as it changes. Said by a control being built, and withdrawn when that control is cleaned up.
+    pub(crate) fn disabled_while(&self, disabled: impl Fn() -> bool + 'static) {
+        self.disabled.claim(Reactive::of(disabled));
+    }
+
+    /// Whether the control is disabled now. A control speaks before what it is made of, so the first to have spoken is the control itself, whatever a button inside it says of its own.
+    fn control_disabled(&self) -> bool {
+        self.disabled
+            .with(|said| said.first().is_some_and(|(_, disabled)| disabled.get()))
     }
 
     /// Says when the control holds nothing, read as it changes, and what holding nothing is for it: wrong while the field is required and stands in a [`form`](crate::form), which is what a required control is filled in for. Said by a control being built, and withdrawn when that control is cleaned up.
@@ -92,8 +107,11 @@ impl FieldContext {
         self.held
     }
 
-    /// Everything wrong with what the control holds now, shown or not: inside a form, that it holds nothing while required or holds something unfinished; anywhere, what its own limits refuse; then the field's `error`.
+    /// Everything wrong with what the control holds now, shown or not: inside a form, that it holds nothing while required or holds something unfinished; anywhere, what its own limits refuse; then the field's `error`. Nothing while the control is disabled.
     pub fn errors(&self) -> Vec<String> {
+        if self.control_disabled() {
+            return Vec::new();
+        }
         let missing = self.missing.get().and_then(|(kind, empty)| {
             (self.in_form && self.required.get() && empty.get())
                 .then(|| strings::text(kind.message()))

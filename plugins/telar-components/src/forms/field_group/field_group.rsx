@@ -66,9 +66,13 @@ let group = match props.label_column {
 let node: RwSignal<Option<NodeId>> = signal(None);
 let shown_errors = {
     let error = props.error;
-    let shown = ErrorsShown::follow(node, group.held(), move || !error.get().is_empty());
+    let errors = move || match group.disabled() {
+        true => Vec::new(),
+        false => error.get(),
+    };
+    let shown = ErrorsShown::follow(node, group.held(), move || !errors().is_empty());
     move || match shown.get() {
-        true => error.get(),
+        true => errors(),
         false => Vec::new(),
     }
 };
