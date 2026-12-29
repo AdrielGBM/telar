@@ -186,9 +186,8 @@ impl BoxText {
     /// The text at `node`, subscribing the caller to every declaration it reads and to a face landing.
     pub fn of(node: layout_core::NodeId) -> Self {
         let _ = use_text_metrics_generation();
-        let held = crate::inherit::use_inherited_text_style(node);
-        let around = crate::inherit::text_around(node);
-        Self::of_styles(&held, &around)
+        let (held, around) = crate::inherit::context_and_around(node);
+        Self::of_styles(&held.text, &around.text)
     }
 
     /// The text at the root of a surface, for a style built before its node exists.

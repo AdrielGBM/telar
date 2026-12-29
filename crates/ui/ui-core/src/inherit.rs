@@ -300,13 +300,43 @@ fn unbind_theme(node: NodeId, by: Option<OwnerId>) {
 
 /// The context in force at `node`: everything its ancestors declared, merged in tree order over the root row of the theme in force there. With no themed node above, the root row is the ambient theme's.
 pub fn context(node: NodeId) -> Rc<Inherited> {
-    let structure = with_cascade_ref(|c| c.structure);
+    in_force(node, || around(node))
+}
+
+/// The [`context`] in force at `node`, and the one it is placed in, without what it declares itself.
+pub(crate) fn context_and_around(node: NodeId) -> (Rc<Inherited>, Rc<Inherited>) {
+    let around = around(node);
+    (in_force(node, || Rc::clone(&around)), around)
+}
+
+/// The context at `node`: what it declares itself over the root of its own theme, or else over what is `around` it. What the call placing it authored is left out: it lands after the node's own style, in `authored_over`, not before it.
+fn in_force(node: NodeId, around: impl FnOnce() -> Rc<Inherited>) -> Rc<Inherited> {
+    let (structure, declared, theme) = with_cascade_ref(|c| {
+        (
+            c.structure,
+            c.declared.get(&node).copied(),
+            c.themed.get(&node).map(|boundary| boundary.theme),
+        )
+    });
     // A node that declares nothing has no signal to read, and it is exactly that node that may start.
     let _ = structure.get();
+    let base = match theme {
+        Some(theme) => root(Inherited::from_tokens(&*theme.tokens())),
+        None => around(),
+    };
+    match declared {
+        Some(declared) => Rc::new(base.with(&declared.get())),
+        None => base,
+    }
+}
 
+/// What the nodes above `node` say, merged in tree order over the root row of the nearest theme among them, or of the ambient one.
+fn around(node: NodeId) -> Rc<Inherited> {
+    let structure = with_cascade_ref(|c| c.structure);
+    let _ = structure.get();
     let mut chain: Vec<Declared> = Vec::new();
     let mut theme = None;
-    for current in lineage(node) {
+    for current in lineage(node).skip(1) {
         let (declared, authored, themed) = with_cascade_ref(|c| {
             (
                 c.declared.get(&current).copied(),
@@ -314,15 +344,8 @@ pub fn context(node: NodeId) -> Rc<Inherited> {
                 c.themed.get(&current).map(|boundary| boundary.theme),
             )
         });
-        // Ahead of the node's own declaration, so it is applied after it and wins. A node's own authoring is left out: it lands after the node's own style, in `authored_over`, not before it.
-        if current != node
-            && let Some(sig) = authored
-        {
-            chain.push(sig.get());
-        }
-        if let Some(sig) = declared {
-            chain.push(sig.get());
-        }
+        // Nearest first, and authored ahead of declared, so that each is applied after what it wins over.
+        chain.extend(authored.into_iter().chain(declared).map(|said| said.get()));
         if themed.is_some() {
             theme = themed;
             break;
@@ -335,7 +358,6 @@ pub fn context(node: NodeId) -> Rc<Inherited> {
     if chain.is_empty() {
         return root;
     }
-    // Nearest last, so it is applied last and wins.
     let mut resolved = (*root).clone();
     for declared in chain.into_iter().rev() {
         resolved = resolved.with(&declared);
@@ -399,17 +421,6 @@ pub fn use_inherited_text_style(node: NodeId) -> TextStyle {
     context(node)
         .text_style()
         .with_direction(use_direction_at(node))
-}
-
-/// The text style of the place `node` sits in: what it inherits from above, without what it declares itself.
-pub(crate) fn text_around(node: NodeId) -> TextStyle {
-    match lineage(node).nth(1) {
-        Some(parent) => use_inherited_text_style(parent),
-        None => {
-            let _ = with_cascade_ref(|c| c.structure).get();
-            Inherited::initial().text_style()
-        }
-    }
 }
 
 /// [`use_inherited_text_style`] for a leaf whose style is read before its node exists — a measured leaf builds its measure first — which resolves against the surface's root until it has one.

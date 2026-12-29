@@ -2,6 +2,7 @@ use super::*;
 use crate::OwnedBuild;
 use crate::context::reset_layout_runtime;
 use layout_core::LayoutStyle;
+use renderer_core::Color;
 
 fn tree() -> (NodeId, NodeId, NodeId, OwnedBuild) {
     reset_layout_runtime();
@@ -61,6 +62,18 @@ fn declarations_compose_down_the_tree() {
     let at_leaf = context(leaf);
     assert_eq!(at_leaf.text.font_weight, 700);
     assert_eq!(at_leaf.text.font_size, 22.0);
+}
+
+/// A box inside one its call gives a color sits in that color, as the text it holds is drawn in it, and one that declares a color of its own still reads the one around it.
+#[test]
+fn a_box_sits_in_the_ink_its_place_was_called_with() {
+    let (outer, inner, leaf, _built) = tree();
+    let (called, own) = (Color::rgb(0.8, 0.1, 0.1), Color::rgb(0.1, 0.8, 0.1));
+    author(outer, Declared::default().with_color(called));
+    assert_eq!(crate::BoxText::of(inner).ink, called);
+    declare(inner, Declared::default().with_color(own));
+    assert_eq!(crate::BoxText::of(inner).ink, called);
+    assert_eq!(context(leaf).text.color.solid_color(), own);
 }
 
 /// A remount builds a whole new tree, and the runtime hands out the same `NodeId`s again. A declaration that outlived its tree would land on whatever is built on that id next — text the wrong size under a node nobody declared for, which is not a failure anything reports.
