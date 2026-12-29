@@ -904,6 +904,7 @@ where
                         self.start_renderer(window, RendererChoice::Hardware);
                     }
                 }
+                window.request_redraw();
             }
         }
     }

@@ -2976,6 +2976,22 @@ impl platform_core::Window for OnScreen {
     }
 }
 
+/// An application drawing on a window on screen, with a renderer that records its frames.
+fn on_screen(app: impl App) -> AppHandler<OnScreen, ()> {
+    build_app_handler::<OnScreen, ()>(
+        Box::new(LocalApp(app)),
+        Arc::new(services_core::NoPaths),
+        crate::runner::font_config::FontSetup::default(),
+        RendererChoice::Software,
+        renderer_core::DebugSettings::default(),
+        "on-screen-test".to_string(),
+        SurfaceRenderer::installed(renderer_record::RecordingFactory::new(
+            renderer_record::Recording::new(),
+            Arc::new(renderer_text::ShaperMetrics),
+        )),
+    )
+}
+
 /// An app that writes what its tree reads as the tree goes away.
 struct WritesAsItGoes;
 
@@ -2993,18 +3009,7 @@ impl App for WritesAsItGoes {
 /// A window system answers no request for a window that has closed, and one of them ends the process over it.
 #[test]
 fn a_tree_that_writes_as_it_goes_asks_its_closed_window_for_no_frame() {
-    let mut handler = build_app_handler::<OnScreen, ()>(
-        Box::new(LocalApp(WritesAsItGoes)),
-        Arc::new(services_core::NoPaths),
-        crate::runner::font_config::FontSetup::default(),
-        RendererChoice::Software,
-        renderer_core::DebugSettings::default(),
-        "closed-window-test".to_string(),
-        SurfaceRenderer::installed(renderer_record::RecordingFactory::new(
-            renderer_record::Recording::new(),
-            Arc::new(renderer_text::ShaperMetrics),
-        )),
-    );
+    let mut handler = on_screen(WritesAsItGoes);
     let window = OnScreen::default();
     assert!(handler.on_resume(&window));
     let asked = window.redraws.get();
@@ -3012,6 +3017,26 @@ fn a_tree_that_writes_as_it_goes_asks_its_closed_window_for_no_frame() {
     drop(handler);
 
     assert_eq!(window.redraws.get(), asked);
+}
+
+/// The switch is made by the next frame, which an idle app would not draw until its keepalive.
+#[test]
+fn switching_the_renderer_asks_for_the_frame_that_switches_it() {
+    OwnProcess::new(
+        module_path!(),
+        "switching_the_renderer_asks_for_the_frame_that_switches_it",
+    )
+    .run(|| {
+        let mut handler = on_screen(WritesAsItGoes);
+        let window = OnScreen::default();
+        assert!(handler.on_resume(&window));
+        for stored in [RendererChoice::Hardware, RendererChoice::Software] {
+            crate::user_preferences::store_backend(stored);
+            let asked = window.redraws.get();
+            handler.apply_dev_action(DevAction::ToggleBackend, &window);
+            assert!(window.redraws.get() > asked, "away from {stored:?}");
+        }
+    });
 }
 
 /// An overlay that builds a surface of its own with a label on it as soon as it hears which renderer is up, as the dev overlay builds its stats corner.
