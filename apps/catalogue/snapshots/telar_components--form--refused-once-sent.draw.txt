@@ -20,7 +20,7 @@ element group
                 end
               end
               element group
-                rect 240,265 320x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                rect 240,265 320x32 fill=#f5f7fcff border=2 border-color=#cc3342ff radius=10
                 rect 242,267 316x28 border=1 border-color=#ffffffff radius=8
                 element group
                   element textbox

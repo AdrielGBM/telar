@@ -89,6 +89,12 @@ pub trait ThemeTokens: 'static {
     fn focus_ring(&self) -> Color {
         self.ink()
     }
+    /// Color of the ring's outer band on a control whose value is wrong, in place of [`focus_ring`](Self::focus_ring): the ring covers the control's own frame, so without it the frame would stop saying so just while the person puts it right.
+    ///
+    /// A theme whose ring is the same on every control answers its `focus_ring`.
+    fn focus_ring_invalid(&self) -> Color {
+        self.error()
+    }
     /// Color of the hairline the ring draws just inside its outer band, between the band and the box's fill.
     ///
     /// Two bands because no one color stands out from every fill and every surface: a band in [`ink`](Self::ink) fades into a dark fill, a hairline in [`surface`](Self::surface) does not, and on the surface around the control the band is what shows. A theme that moves either color keeps the pair apart.

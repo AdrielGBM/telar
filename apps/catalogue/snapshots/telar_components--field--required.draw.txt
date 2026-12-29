@@ -6,7 +6,7 @@ element group
       element group
         element group
           element checkbox
-            rect 299,276 202x32 border=2 border-color=#171a2eff
+            rect 299,276 202x32 border=2 border-color=#cc3342ff
             rect 301,278 198x28 border=1 border-color=#ffffffff
             element group
               element group

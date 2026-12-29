@@ -113,7 +113,7 @@ defaults to a primitive or a convention, so a theme that names none of them stil
 | `radius_item` | rows, options and items inside a surface; key caps and tags | `radius_sm` |
 | `border_width`, `border_width_strong` | a hairline; a frame that is the control's shape | `1`, `1.5` |
 | `control_border` | the boundary that tells a control from the page: a field's frame, an unchecked checkbox, an unselected radio, an off switch's track, a select's trigger, an unpressed toggle button or filter | the first step from `surface` toward `muted` that stands 3:1 from `surface` and from `surface_alt`, `highlight_low` and `highlight_med` over it, the grounds of a field in a hovered or selected row |
-| `focus_ring`, `focus_ring_inner`, `focus_ring_width`, `focus_ring_offset` | the keyboard's ring and a list's cursor: its outer band, the hairline inside it, the band's width (the hairline is half), how far inside the edge it stands | `ink`, `surface`, `2`, `0` |
+| `focus_ring`, `focus_ring_invalid`, `focus_ring_inner`, `focus_ring_width`, `focus_ring_offset` | the keyboard's ring and a list's cursor: its outer band, that band on a control whose value is wrong, the hairline inside it, the band's width (the hairline is half), how far inside the edge it stands | `ink`, `error`, `surface`, `2`, `0` |
 | `scrollbar_width`, `scrollbar_inset`, `scrollbar_radius` | the lane a scroll area's bar runs in, along the right edge or, right to left, the left; how much narrower the thumb is than its lane; the corner of its thumb | `8`, `2`, fully rounded (`(width - inset) / 2`) |
 | `scroll_fade` | how far in from its edge a scroll that fades its edges (`fade_edges`) fades its content where there is more past that edge | `spacing × 3` |
 | `highlight_low/med/high` | the wash of hover, of selected or held open, of pressed | neutral washes |
@@ -144,7 +144,8 @@ through its `style`, which shapes its corners and frame; it takes no color of it
 A pill (a radio, a toggle's track, a progress bar) is fully rounded at whatever size it is laid out, which no
 number can say, so it is not a role: a component rounds it with `metrics::pill(rect)`. The focus ring's offset
 is measured inward: `0` draws the ring on the box's edge in place of its border, more keeps the border and leaves
-a gap. The ring is two bands because no one color stands out from every fill and every surface: the band in
+a gap. On a control whose value is wrong the band is in `focus_ring_invalid`, since a ring on the edge covers the frame
+that says so; a theme that wants one ring everywhere answers its `focus_ring`. The ring is two bands because no one color stands out from every fill and every surface: the band in
 `focus_ring` fades into a dark fill, where the `focus_ring_inner` hairline between it and the
 fill shows, and on the surface around a control the band shows. A theme that moves either color keeps the two
 apart. A `[telar] library`'s `$theme` reads every role like any other token.
@@ -160,7 +161,7 @@ variant for it and every catalog component follows:
 | --- | --- |
 | `ink`, `muted`, `primary`, `success`, `warning`, `info`, `error` | the theme's color, or the first step from it toward black or white that stands 7:1 from `surface` and from `surface_alt` |
 | `on_primary`, `on_error`, `inverse_ink` | the same, 7:1 from the color they are drawn on |
-| `control_border`, `focus_ring` | 4.5:1 from what they sit on |
+| `control_border`, `focus_ring`, `focus_ring_invalid` | 4.5:1 from what they sit on |
 | `border` | 3:1 from the surfaces |
 | `surface`, `surface_alt`, `inverse_surface`, `focus_ring_inner` | opaque, a translucent one laid over `surface` |
 | `focus_ring_width` | half as wide again |

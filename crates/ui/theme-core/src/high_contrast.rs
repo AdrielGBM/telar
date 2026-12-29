@@ -110,6 +110,13 @@ impl ThemeTokens for HighContrast {
             HIGH_CONTRAST_BOUNDARY,
         )
     }
+    fn focus_ring_invalid(&self) -> Color {
+        strengthened(
+            self.0.focus_ring_invalid(),
+            &[self.surface()],
+            HIGH_CONTRAST_BOUNDARY,
+        )
+    }
     fn focus_ring_inner(&self) -> Color {
         self.0.focus_ring_inner().over(self.surface())
     }

@@ -37,6 +37,8 @@ pub enum ColorToken {
     ControlBorder,
     /// `focus_ring`, the keyboard focus ring.
     FocusRing,
+    /// `focus_ring_invalid`, that ring on a control whose value is wrong.
+    FocusRingInvalid,
     /// `surface`, the base background.
     Surface,
     /// `surface_alt`, the background of a raised or secondary region, laid over `surface`.
@@ -64,6 +66,7 @@ impl ColorToken {
             ColorToken::InverseSurface => "inverse_surface",
             ColorToken::ControlBorder => "control_border",
             ColorToken::FocusRing => "focus_ring",
+            ColorToken::FocusRingInvalid => "focus_ring_invalid",
             ColorToken::Surface => "surface",
             ColorToken::SurfaceAlt => "surface_alt",
             ColorToken::HighlightLow => "highlight_low",
@@ -87,6 +90,7 @@ impl ColorToken {
             ColorToken::InverseSurface => tokens.inverse_surface(),
             ColorToken::ControlBorder => tokens.control_border(),
             ColorToken::FocusRing => tokens.focus_ring(),
+            ColorToken::FocusRingInvalid => tokens.focus_ring_invalid(),
             ColorToken::Surface => tokens.surface(),
             ColorToken::SurfaceAlt => tokens.surface_alt(),
             ColorToken::HighlightLow => tokens.highlight_low(),
@@ -168,6 +172,7 @@ pub const CONTRAST_PAIRS: &[ContrastPair] = {
         pair(ControlBorder, HighlightLow, ControlBoundary),
         pair(ControlBorder, HighlightMed, ControlBoundary),
         pair(FocusRing, Surface, ControlBoundary),
+        pair(FocusRingInvalid, Surface, ControlBoundary),
     ]
 };
 

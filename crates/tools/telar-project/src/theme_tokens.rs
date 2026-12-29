@@ -25,7 +25,7 @@ pub const REQUIRED: &[&str] = &[
     "highlight_high",
 ];
 
-/// Tokens whose built-in follows from the required ones or is a convention every palette shares, so silence is the right answer rather than a contradiction: the radius and spacing steps and roles move with their base, the focus ring is the primary over a hairline of the surface, a control's boundary is the step toward `muted` that stands 3:1 from the surfaces, a hairline is one pixel and a scrim is half black, selected text is banded in a quarter of the ink, and a placeholder that is loading pulses in the surface_alt wash toward the strongest highlight, at a pace taken from the motion tokens.
+/// Tokens whose built-in follows from the required ones or is a convention every palette shares, so silence is the right answer rather than a contradiction: the radius and spacing steps and roles move with their base, the focus ring is the ink, or the error on a control whose value is wrong, over a hairline of the surface, a control's boundary is the step toward `muted` that stands 3:1 from the surfaces, a hairline is one pixel and a scrim is half black, selected text is banded in a quarter of the ink, and a placeholder that is loading pulses in the surface_alt wash toward the strongest highlight, at a pace taken from the motion tokens.
 pub const DERIVED: &[&str] = &[
     "control_border",
     "radius_sm",
@@ -38,6 +38,7 @@ pub const DERIVED: &[&str] = &[
     "border_width",
     "border_width_strong",
     "focus_ring",
+    "focus_ring_invalid",
     "focus_ring_inner",
     "focus_ring_width",
     "focus_ring_offset",

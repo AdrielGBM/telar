@@ -22,7 +22,7 @@ use crate::context::{layout_signal, new_container};
 use crate::cursor::{self, CursorClaim};
 use crate::drag::DragGesture;
 use crate::focus::{self, FocusId};
-use crate::focus_ring::{FocusRing, band_inside, focus_ring};
+use crate::focus_ring::{FocusRing, band_inside, ring_of};
 use crate::input_region::{self, Answering, InputHandle, InputMode, Placement};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
 use crate::pointer::{Pointing, dispatch_container_event, transform_pointer};
@@ -2453,20 +2453,20 @@ impl StyledContainer {
         let r = self.rect.get();
         let style = self.paint();
         let framed = self.frames_focus_of.as_ref().and_then(|inner| inner());
-        let shows_focus = [self.focusable.id, framed]
+        let focused = [self.focusable.id, framed]
             .into_iter()
             .flatten()
-            .any(|id| focus::is_focus_visible(id) || focus::shows_cursor(id));
+            .find(|id| focus::is_focus_visible(*id) || focus::shows_cursor(*id));
         let joins = crate::joined::joins_of(self.node);
         let base = joins.shape(match &self.loading {
             Some(loading) => loading.box_style(style(r), r, self.node),
             None => style(r),
         });
-        let (painted, inside) = match &self.state.focus {
-            Some(FocusPaint::Theme) if shows_focus && !self.is_ringed_by_frame() => {
-                wear_ring(r, base, focus_ring())
+        let (painted, inside) = match (&self.state.focus, focused) {
+            (Some(FocusPaint::Theme), Some(control)) if !self.is_ringed_by_frame() => {
+                wear_ring(r, base, ring_of(control))
             }
-            Some(FocusPaint::Drawn(ring)) if shows_focus => wear_drawn_ring(r, base, ring(r)),
+            (Some(FocusPaint::Drawn(ring)), Some(_)) => wear_drawn_ring(r, base, ring(r)),
             _ => match self.state.keyboard_cursor.as_ref().and_then(|ring| ring()) {
                 Some(ring) => wear_ring(r, base, ring),
                 None => (base, Vec::new()),

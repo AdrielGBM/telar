@@ -14,7 +14,7 @@ element group
           end
           element group
             element group
-              rect 250,295 301x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+              rect 250,295 301x32 fill=#f5f7fcff border=2 border-color=#cc3342ff radius=10
               rect 252,297 297x28 border=1 border-color=#ffffffff radius=8
               element group
                 element namedgroup

@@ -2237,6 +2237,12 @@ pub fn set_invalid(id: FocusId, read: impl Fn() -> bool + 'static) {
     set_help(id, |help| help.invalid = Some(read));
 }
 
+/// Whether what the control `id` holds fails its checks now, as it [declared](set_invalid). Reactive.
+pub(crate) fn is_invalid(id: FocusId) -> bool {
+    let read = with_focus_ref(|s| s.entry(id).and_then(|entry| entry.help.invalid.clone()));
+    read.is_some_and(|read| read())
+}
+
 /// Declares how to read whether the field `id` must be filled in now before what it belongs to can be submitted.
 pub fn set_required(id: FocusId, read: impl Fn() -> bool + 'static) {
     let read: Rc<dyn Fn() -> bool> = Rc::new(read);

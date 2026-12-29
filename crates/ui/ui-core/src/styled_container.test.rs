@@ -1,5 +1,6 @@
 use crate::OwnedBuild;
 use crate::context::reset_layout_runtime;
+use crate::focus_ring::focus_ring;
 use std::cell::{Cell, RefCell};
 use std::num::NonZeroU32;
 use std::rc::Rc;
@@ -2925,11 +2926,15 @@ struct Ring {
 }
 
 const RING: Color = Color::rgba(0.1, 0.8, 0.2, 1.0);
+const RING_INVALID: Color = Color::rgba(0.9, 0.1, 0.1, 1.0);
 const RING_INNER: Color = Color::rgba(0.95, 0.9, 0.1, 1.0);
 
 impl ThemeTokens for Ring {
     fn focus_ring(&self) -> Color {
         RING
+    }
+    fn focus_ring_invalid(&self) -> Color {
+        RING_INVALID
     }
     fn focus_ring_inner(&self) -> Color {
         RING_INNER
@@ -3037,6 +3042,34 @@ fn the_default_ring_is_the_theme_s_band_on_the_box_s_edge_over_a_hairline_inside
             width: 3.0,
         }
     );
+    focus::release(id);
+}
+
+/// The ring covers the frame that says a control is wrong, so it says so itself, on the control and on a frame drawing the ring of the control inside it.
+#[test]
+fn the_ring_of_a_control_whose_value_is_wrong_is_in_the_theme_s_color_for_it() {
+    set_theme(Ring {
+        width: 2.0,
+        offset: 0.0,
+    });
+    let wrong = signal(false);
+    let (control, _built) = laid_out_framed_box(|control| {
+        control
+            .stop(focus::Role::Button)
+            .invalid(move || wrong.get())
+    });
+    let id = control.focus_id().expect("a control is focusable");
+    focus::request(id);
+    let frame = StyledContainer::new(LayoutStyle::new(), |_r| RectStyle::default(), vec![])
+        .unwrap()
+        .frames_focus_of(move || Some(id));
+    let bands = || {
+        [control.view(), frame.view()].map(|view| rect_style(&view).and_then(|style| style.border))
+    };
+    let band = |color| Some(Border::uniform(color, 2.0).as_focus_ring());
+    assert_eq!(bands(), [band(RING); 2]);
+    wrong.set(true);
+    assert_eq!(bands(), [band(RING_INVALID); 2]);
     focus::release(id);
 }
 

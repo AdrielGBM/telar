@@ -21,7 +21,7 @@ use ui_tree::{Component, EventResult, RenderNode, Segment};
 use crate::context::layout_signal;
 use crate::drag::{Held, HeldStroke, hold_stroke};
 use crate::focus::{self, FocusId};
-use crate::focus_ring::{FocusRing, focus_ring};
+use crate::focus_ring::{FocusRing, ring_of};
 use crate::impl_leaf_widget;
 use crate::input_region::{Answering, InputHandle, Placement};
 use crate::kept::kept;
@@ -2441,9 +2441,9 @@ impl Component for LayoutScrollArea {
             .focus
             .filter(|id| focus::is_focus_visible(*id))
             .and_then(
-                |_| match self.host.as_ref().and_then(|host| host.ring.as_ref()) {
+                |id| match self.host.as_ref().and_then(|host| host.ring.as_ref()) {
                     Some(ring) => ring(),
-                    None => Some(focus_ring()),
+                    None => Some(ring_of(id)),
                 },
             );
         let ring_offset = use_theme_tokens().focus_ring_offset();

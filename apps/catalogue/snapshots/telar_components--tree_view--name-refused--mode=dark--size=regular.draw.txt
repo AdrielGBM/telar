@@ -50,7 +50,7 @@ element group
                             element group
                               element group
                                 element group
-                                  rect 28,38 220x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=6
+                                  rect 28,38 220x32 fill=#12141cff border=2 border-color=#f06b70ff radius=6
                                   rect 30,40 216x28 border=1 border-color=#1c1f29ff radius=4
                                   element textbox
                                     matrix 1,0,0,1,32,38

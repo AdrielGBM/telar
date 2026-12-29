@@ -5,6 +5,8 @@ use renderer_core::{Border, BorderRadius, Paint, RectStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::RenderNode;
 
+use crate::focus::{self, FocusId};
+
 /// The ring a control wears while the keyboard is on it, and the cursor a list, a tree or a toolbar draws on the item the arrows reached: an outer band and, just inside it, a hairline half as wide in a second color.
 ///
 /// Two colors because no one color stands out from everything a ring lands on. A band in the accent is invisible on a control filled with the accent, and a band in the surface color is invisible on the surface around it; with both, the hairline separates the band from the fill and the band separates the hairline from the surface, so one of the two always shows. An opaque fill near both, as a custom color can be, gets a black or white hairline instead of the theme's.
@@ -25,6 +27,15 @@ pub fn focus_ring() -> FocusRing {
         band: tokens.focus_ring(),
         hairline: tokens.focus_ring_inner(),
         width: tokens.focus_ring_width(),
+    }
+}
+
+/// The ring `control` wears while it shows focus: the theme's, its band in [`focus_ring_invalid`](theme_core::ThemeTokens::focus_ring_invalid) while what the control holds fails its checks. Reactive.
+pub(crate) fn ring_of(control: FocusId) -> FocusRing {
+    let ring = focus_ring();
+    match focus::is_invalid(control) {
+        true => ring.with_band(use_theme_tokens().focus_ring_invalid()),
+        false => ring,
     }
 }
 
