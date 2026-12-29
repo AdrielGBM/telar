@@ -1660,7 +1660,7 @@ pub fn consumes(id: FocusId, keys: ConsumedKeys) -> bool {
     consumed_keys(id).contains(keys)
 }
 
-/// The activation keys that press the control `id` for an owner holding the keyboard on its behalf: Enter presses every control, and Space only one that [keeps] it, so a link is followed on Enter alone.
+/// The activation keys that press the control `id` for an owner holding the keyboard on its behalf: Enter presses every control, and Space only one that [`consumes`] it, so a link is followed on Enter alone.
 pub fn keys_pressing(id: FocusId) -> ConsumedKeys {
     match consumes(id, ConsumedKeys::SPACE) {
         true => ConsumedKeys::ACTIVATION,
