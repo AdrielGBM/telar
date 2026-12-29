@@ -6,6 +6,7 @@
 mod component;
 mod dev;
 mod overlay_dispatch;
+mod panel;
 mod render_node;
 mod segment;
 mod tree;
@@ -17,6 +18,11 @@ pub use dev::{BuildOutcome, DevAction, DevOverlay, OverlayResponse};
 pub use overlay_dispatch::{
     OverlayContext, OverlaySink, dispatch_overlays, drawn_by_overlays, pass_press_on,
     register_overlay, unregister_overlay,
+};
+pub use panel::{
+    PanelAnswer, PanelAsk, PanelBlock, PanelCell, PanelControl, PanelCourse, PanelData,
+    PanelDetail, PanelEntry, PanelFact, PanelHistory, PanelInfo, PanelKey, PanelNode, PanelReport,
+    PanelRow, PanelTable, PanelText, PanelTone,
 };
 pub use render_node::{NodeVec, RenderNode};
 pub use segment::{Segment, SegmentNodeInfo, SegmentRoot};
