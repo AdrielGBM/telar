@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use telar::{
     Axis, Binding, BorderRadius, Color, ControlSize, Cursor, Direction, DragAxis, Handler, Key,
     NamedKey, NodeId, NumericValue, Rect, RwSignal, SizeDimension, Transaction, drag_start,
@@ -338,7 +336,7 @@ let orientation = props.orientation;
 let sized = props.sized;
 let collapsible = props.collapsible;
 let divider = props.divider;
-let (unit, transaction) = match (props.transaction, props.pane_size.clone()) {
+let (unit, transaction) = match (props.transaction, props.pane_size) {
     (Some(transaction), _) => (transaction.unit(), transaction.into_inner()),
     (None, Some(size)) => (size.unit(), Transaction::new(size.into_inner())),
     (None, None) => (Unit::Px, Transaction::new(signal(DEFAULT_SIZE))),
@@ -350,10 +348,7 @@ let sizing = Sizing {
     limits,
     collapsed_size: props.collapsed_size.max(0.0),
 };
-let collapsed: Binding<bool> = props
-    .collapsed
-    .clone()
-    .unwrap_or_else(|| signal(false).into());
+let collapsed: Binding<bool> = props.collapsed.unwrap_or_else(|| signal(false).into());
 let folding = Folding::new(collapsed, Reactive::constant(sizing.collapsed_size));
 let tokens = memo(SplitPaneTokens::current);
 let sized_rect = signal(Rect::default());
@@ -361,25 +356,13 @@ let rest_rect = signal(Rect::default());
 let dragging = signal(false);
 let handles = memo(ResizableTokens::current);
 
-let applied: Rc<dyn Fn() -> f32> = {
-    let collapsed = collapsed.clone();
-    Rc::new(move || match collapsed.get() {
-        true => sizing.collapsed_size,
-        false => main(orientation, sized_rect.get()),
-    })
+let applied = move || match collapsed.get() {
+    true => sizing.collapsed_size,
+    false => main(orientation, sized_rect.get()),
 };
-let total: Rc<dyn Fn() -> f32> = {
-    let applied = Rc::clone(&applied);
-    Rc::new(move || applied() + main(orientation, rest_rect.get()) + bar_thickness())
-};
-let range: Rc<dyn Fn() -> (f32, f32)> = {
-    let total = Rc::clone(&total);
-    Rc::new(move || limits.range(total(), bar_thickness()))
-};
-let bound_px = {
-    let total = Rc::clone(&total);
-    move || unit.px(transaction.target().peek(), total())
-};
+let total = move || applied() + main(orientation, rest_rect.get()) + bar_thickness();
+let range = move || limits.range(total(), bar_thickness());
+let bound_px = move || unit.px(transaction.target().peek(), total());
 let toward_end = sized.toward_end();
 let splitter: RwSignal<Option<NodeId>> = signal(None);
 let pointer = HoverIntent::new(
@@ -397,84 +380,63 @@ let sign = move || {
     };
     reading * toward_end
 };
-let toggle: Handler = {
-    let folding = folding.clone();
-    Handler::from(move || {
-        if collapsible {
-            folding.toggle();
-        }
-    })
+let toggle: Handler = Handler::from(move || {
+    if collapsible {
+        folding.toggle();
+    }
+});
+let move_to: Handler<fn(f32)> = Handler::from(move |raw: f32| {
+    let (lo, hi) = range();
+    let Some(next) = unit.of_px(raw.clamp(lo, hi), total()) else {
+        return;
+    };
+    folding.open();
+    write_through(transaction, next);
+});
+let drag_to = move |raw: f32| {
+    let (lo, _) = range();
+    if !(collapsible && folding.shuts(raw, lo)) {
+        move_to.run(raw);
+        return;
+    }
+    // Shut by a drag, the pane keeps the size it had before the stroke, which is what opening it again brings back.
+    if let Some(before) = transaction.before() {
+        write_through(transaction, before);
+    }
+    folding.shut();
 };
-let move_to: Handler<fn(f32)> = {
-    let (range, total, folding) = (Rc::clone(&range), Rc::clone(&total), folding.clone());
-    Handler::from(move |raw: f32| {
-        let (lo, hi) = range();
-        let Some(next) = unit.of_px(raw.clamp(lo, hi), total()) else {
-            return;
-        };
+let drag = move |x: f32, y: f32| {
+    if !dragging.peek() {
+        folding.took_hold();
+        dragging.set(true);
+    }
+    let local = along(orientation, x, y);
+    let grabbed =
+        drag_start().map_or(local, |start| along(orientation, start.at.0, start.at.1));
+    drag_to(applied() + (local - grabbed) * sign());
+};
+let let_go = move || {
+    dragging.set(false);
+    folding.let_go();
+};
+let cancel = move || {
+    dragging.set(false);
+    folding.cancelled();
+};
+let stepped = move |direction: Step| match (direction, folding.is_shut_now()) {
+    (Step::Increment, true) => {
         folding.open();
-        write_through(transaction, next);
-    })
-};
-let drag_to = {
-    let (range, folding) = (Rc::clone(&range), folding.clone());
-    move |raw: f32| {
-        let (lo, _) = range();
-        if !(collapsible && folding.shuts(raw, lo)) {
-            move_to.run(raw);
-            return;
-        }
-        // Shut by a drag, the pane keeps the size it had before the stroke, which is what opening it again brings back.
-        if let Some(before) = transaction.before() {
-            write_through(transaction, before);
-        }
-        folding.shut();
+        true
     }
-};
-let drag = {
-    let (applied, folding) = (Rc::clone(&applied), folding.clone());
-    move |x: f32, y: f32| {
-        if !dragging.peek() {
-            folding.took_hold();
-            dragging.set(true);
-        }
-        let local = along(orientation, x, y);
-        let grabbed =
-            drag_start().map_or(local, |start| along(orientation, start.at.0, start.at.1));
-        drag_to(applied() + (local - grabbed) * sign());
-    }
-};
-let let_go = {
-    let folding = folding.clone();
-    move || {
-        dragging.set(false);
-        folding.let_go();
-    }
-};
-let cancel = {
-    let folding = folding.clone();
-    move || {
-        dragging.set(false);
-        folding.cancelled();
-    }
-};
-let stepped = {
-    let (folding, bound_px) = (folding.clone(), bound_px.clone());
-    move |direction: Step| match (direction, folding.is_shut_now()) {
-        (Step::Increment, true) => {
-            folding.open();
-            true
-        }
-        (Step::Decrement, true) => false,
-        (direction, false) => {
-            let before = transaction.target().peek();
-            let grows = match direction {
-                Step::Increment => step,
-                Step::Decrement => -step,
-            };
-            move_to.run(bound_px() + grows);
-            transaction.target().peek() != before
-        }
+    (Step::Decrement, true) => false,
+    (direction, false) => {
+        let before = transaction.target().peek();
+        let grows = match direction {
+            Step::Increment => step,
+            Step::Decrement => -step,
+        };
+        move_to.run(bound_px() + grows);
+        transaction.target().peek() != before
     }
 };
 let keys = move |key: &Key| -> bool {
@@ -515,13 +477,13 @@ let reading = move || {
     )
     .ok()
 };
-let label = props.label.clone();
+let label = props.label;
 let name = move || match &label {
     Some(label) => label.get(),
     None => strings::text(strings::RESIZE),
 };
 let region_role = props.region.as_ref().map(|region| region.role.clone());
-let region_label = props.region.as_ref().map(|region| region.label.clone());
+let region_label = props.region.as_ref().map(|region| region.label);
 let region_name = move || region_label.as_ref().map(Reactive::get).unwrap_or_default();
 let (splitter_axis, held_to, resize_cursor) = match orientation {
     Axis::Horizontal => (Axis::Vertical, DragAxis::Horizontal, Cursor::ColResize),

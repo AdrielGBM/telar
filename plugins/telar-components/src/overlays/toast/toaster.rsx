@@ -130,7 +130,7 @@ let stack: RwSignal<Option<NodeId>> = signal(None);
 let pad = memo(move || Clear::kept(stack.get()).plus(shared::gap_xl(size)));
 let width = move || toast_width.unwrap_or_else(|| tokens.get().width(size));
 let name = {
-    let label = props.label.clone();
+    let label = props.label;
     move || {
         label
             .as_ref()

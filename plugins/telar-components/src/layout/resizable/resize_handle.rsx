@@ -182,9 +182,10 @@ impl<T: 'static> Clone for SizeEdit<T> {
     }
 }
 
+#[derive(Clone, Copy)]
 struct Target {
     size: Reactive<Size>,
-    resize: Rc<dyn Fn(Size)>,
+    resize: Handler<fn(Size)>,
     min: Size,
     max: Option<Reactive<Size>>,
     growth: ResizeGrowth,
@@ -206,7 +207,7 @@ impl Target {
 
     fn request(&self, raw: Size) {
         let bound = self.bound();
-        (self.resize)(Size::new(
+        self.resize.run(Size::new(
             raw.width.clamp(self.min.width, bound.width),
             raw.height.clamp(self.min.height, bound.height),
         ));
@@ -416,9 +417,9 @@ let SizeEdit { transaction, apply } = props.edits.clone();
 let folding = props
     .collapsed
     .map(|collapsed| Folding::new(collapsed, props.collapsed_size));
-let target = Rc::new(Target {
+let target = Target {
     size: {
-        let (size, folding) = (props.content_size.clone(), folding.clone());
+        let size = props.content_size;
         Reactive::of(move || {
             let size = size.get();
             match folding.as_ref().filter(|folding| folding.is_shut()) {
@@ -427,13 +428,15 @@ let target = Rc::new(Target {
             }
         })
     },
-    resize: Rc::new(move |size| edit_through(transaction, |value| apply(value, size))),
+    resize: Handler::from(move |size: Size| {
+        edit_through(transaction, |value| apply(value, size))
+    }),
     min: props.min,
-    max: props.max.clone(),
+    max: props.max,
     growth: props.growth,
-    scale: props.scale.clone(),
+    scale: props.scale,
     step,
-});
+};
 let tokens = memo(ResizableTokens::current);
 let thick = move || thickness.unwrap_or(tokens.get().thickness());
 let rule = move || tokens.get().rule_width().min(thick());
@@ -441,7 +444,7 @@ let rule_from = move || (thick() - rule()) / 2.0;
 let own = signal(Rect::default());
 let handle: RwSignal<Option<NodeId>> = signal(None);
 let direction = move || handle.get().map_or_else(use_direction, use_direction_at);
-let latch = Rc::new(Latch::default());
+let latch = Latch::new();
 let dragging = props.track_dragging.unwrap_or_else(|| signal(false));
 let cornered = signal(false);
 let pointer = HoverIntent::new(
@@ -463,56 +466,39 @@ effect(move || {
         both(true);
     }
 });
-let radius = props.radius.clone();
-let round = {
-    let radius = radius.clone();
-    move || radius.get()
-};
+let radius = props.radius;
+let round = move || radius.get();
 // Each rule runs along the straight of its own edge, short of the content's rounded corners, and the end one stops where the content does rather than running on over the corner it covers.
-let rule_short = {
-    let round = round.clone();
-    move || match corner {
-        Some(_) => thick() + round(),
-        None => round(),
-    }
+let rule_short = move || match corner {
+    Some(_) => thick() + round(),
+    None => round(),
 };
-let request = {
-    let (target, folding) = (Rc::clone(&target), folding.clone());
-    move |size: Size| {
+let request = move |size: Size| {
+    if let Some(folding) = &folding {
+        folding.open();
+    }
+    target.request(size);
+};
+let drag = move |x: f32, y: f32| {
+    let (grab, pointer) = latch.hold(own.peek(), (x, y), || {
+        dragging.set(true);
         if let Some(folding) = &folding {
-            folding.open();
+            folding.took_hold();
         }
-        target.request(size);
-    }
-};
-let drag = {
-    let (target, latch, folding, request) = (
-        Rc::clone(&target),
-        Rc::clone(&latch),
-        folding.clone(),
-        request.clone(),
-    );
-    move |x: f32, y: f32| {
-        let (grab, pointer) = latch.hold(own.peek(), (x, y), || {
-            dragging.set(true);
-            if let Some(folding) = &folding {
-                folding.took_hold();
+        target.size.get()
+    });
+    let reach = corner.map(|_| thick());
+    let (size, crossing) = target.dragged(edge, &grab, pointer, reach, direction());
+    both(crossing);
+    match &folding {
+        Some(folding) if folding.shuts(edge.along(size), edge.along(target.min)) => {
+            // Shut by a drag, the content keeps the size it had before the stroke, which is what opening it again brings back.
+            if let Some(before) = transaction.before() {
+                write_through(transaction, before);
             }
-            target.size.get()
-        });
-        let reach = corner.map(|_| thick());
-        let (size, crossing) = target.dragged(edge, &grab, pointer, reach, direction());
-        both(crossing);
-        match &folding {
-            Some(folding) if folding.shuts(edge.along(size), edge.along(target.min)) => {
-                // Shut by a drag, the content keeps the size it had before the stroke, which is what opening it again brings back.
-                if let Some(before) = transaction.before() {
-                    write_through(transaction, before);
-                }
-                folding.shut();
-            }
-            _ => request(size),
+            folding.shut();
         }
+        _ => request(size),
     }
 };
 let release = move || {
@@ -520,33 +506,22 @@ let release = move || {
     dragging.set(false);
     both(false);
 };
-let let_go = {
-    let (release, folding) = (release.clone(), folding.clone());
-    move || {
-        release();
-        if let Some(folding) = &folding {
-            folding.let_go();
-        }
+let let_go = move || {
+    release();
+    if let Some(folding) = &folding {
+        folding.let_go();
     }
 };
-let called_off = {
-    let folding = folding.clone();
-    move || {
-        release();
-        if let Some(folding) = &folding {
-            folding.cancelled();
-        }
+let called_off = move || {
+    release();
+    if let Some(folding) = &folding {
+        folding.cancelled();
     }
 };
-let toggle = folding
-    .clone()
-    .map(|folding| Handler::from(move |_: Press| folding.toggle()));
-let unfold = {
-    let folding = folding.clone();
-    move || {
-        let shut = folding.as_ref().filter(|folding| folding.is_shut_now());
-        shut.map(Folding::open).is_some()
-    }
+let toggle = folding.map(|folding| Handler::from(move |_: Press| folding.toggle()));
+let unfold = move || {
+    let shut = folding.as_ref().filter(|folding| folding.is_shut_now());
+    shut.map(Folding::open).is_some()
 };
 let pointed = move |x: f32, y: f32| {
     if corner.is_none() || dragging.peek() {
@@ -581,29 +556,23 @@ let cursor = move || match cornered.get() || both_lit() {
     true => corner_cursor(direction()),
     false => edge.cursor(),
 };
-let label = props.label.clone();
+let label = props.label;
 let name = move || match &label {
     Some(label) => label.get(),
     None => strings::text(edge.default_label()),
 };
-let reading = {
-    let target = Rc::clone(&target);
-    move || target.value(edge)
-};
-let stepped = {
-    let (target, folding, unfold) = (Rc::clone(&target), folding.clone(), unfold.clone());
-    move |direction: Step| {
-        if folding.as_ref().is_some_and(Folding::is_shut_now) {
-            return direction == Step::Increment && unfold();
-        }
-        let before = edge.along(target.size.get());
-        let steps = match direction {
-            Step::Increment => 1.0,
-            Step::Decrement => -1.0,
-        };
-        target.request(target.stepped(edge, steps));
-        edge.along(target.size.get()) != before
+let reading = move || target.value(edge);
+let stepped = move |direction: Step| {
+    if folding.as_ref().is_some_and(Folding::is_shut_now) {
+        return direction == Step::Increment && unfold();
     }
+    let before = edge.along(target.size.get());
+    let steps = match direction {
+        Step::Increment => 1.0,
+        Step::Decrement => -1.0,
+    };
+    target.request(target.stepped(edge, steps));
+    edge.along(target.size.get()) != before
 };
 let keys = move |key: &Key| -> bool {
     let held = telar::modifiers();
@@ -619,7 +588,7 @@ let keys = move |key: &Key| -> bool {
     }
     true
 };
-let style = props.style.clone();
+let style = props.style;
 
 [view]
 box role:splitter track_node_id:handle oriented:(edge.orientation()) a11y_label:(name()) valued:(reading()) on_step:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))

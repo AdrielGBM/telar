@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::overlays::drawer::drawer::{DrawerSnap, Pinned};
 use crate::overlays::drawer::drawer_handle::{DrawerHandleProps, HandleReach, drawer_handle};
 use crate::shared;
@@ -71,12 +69,9 @@ let pinned = Pinned::new(
 );
 let swipe = pinned.swipe();
 let (backdrop, whole) = (pinned.backdrop(), pinned.whole());
-effect({
-    let swipe = Rc::clone(&swipe);
-    move || {
-        if on_sheet() {
-            untrack(|| swipe.reset());
-        }
+effect(move || {
+    if on_sheet() {
+        untrack(|| swipe.reset());
     }
 });
 let laid = signal(Rect::default());
@@ -87,13 +82,10 @@ effect(move || {
     }
 });
 let style = props.style;
-let on_drawer_corners = {
-    let pinned = Rc::clone(&pinned);
-    Handler::from(move |sheet: RectStyle, rect: Rect| {
-        let corners = pinned.corners();
-        amend_surface(sheet.with_radius(corners), rect, &style).with_radius(corners)
-    })
-};
+let on_drawer_corners = Handler::from(move |sheet: RectStyle, rect: Rect| {
+    let corners = pinned.corners();
+    amend_surface(sheet.with_radius(corners), rect, &style).with_radius(corners)
+});
 
 [view]
 box absolute:fill input_transparent
@@ -115,5 +107,5 @@ col align:stretch min_width:0 min_height:0 max_height:(pinned.max_height()) marg
         translate_x:(swipe.shift().x) translate_y:(swipe.shift().y)
         drag_threshold:(telar::DRAG_THRESHOLD) on_drag:(|_x, _y| swipe.drag()) on_drag_end:(|_x, _y| swipe.let_go()) on_drag_cancel:(|| swipe.give_up())
         presence:(shared::motion::crossing(Side::Below)) on_arrived:props.on_arrived track_node_id:sheet track_rect:laid input_opaque
-    drawer_handle swipe:(Rc::clone(&swipe)) side:Side::Below size:(props.size) clear:(pinned.clear()) reach:HandleReach::Pointer
+    drawer_handle swipe:swipe side:Side::Below size:(props.size) clear:(pinned.clear()) reach:HandleReach::Pointer
     outlet panel shrink:1 min_width:0 min_height:0

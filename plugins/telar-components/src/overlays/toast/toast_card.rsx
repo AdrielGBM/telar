@@ -7,9 +7,7 @@ use crate::overlays::toast::toast_keyboard::ToastKeyboard;
 use crate::overlays::toast::toast_swipe::ToastSwipe;
 use crate::shared;
 use crate::strings;
-use std::cell::RefCell;
-use std::rc::Rc;
-use telar::{ControlSize, NodeId, OwnerId, Side, Tone};
+use telar::{ControlSize, NodeId, OwnerCell, OwnerId, Side, Tone};
 
 /// One notice of a [`toaster`](crate::toaster), which shows what the notice `id` of its `queue` says now and keeps its clock.
 ///
@@ -45,13 +43,13 @@ let side = props.side;
 let hold = props.hold;
 let toaster = props.toaster;
 // Kept once the notice is taken down, so the card still says it while it fades out.
-let last = Rc::new(RefCell::new(None::<Notice>));
+let last = OwnerCell::new(None::<Notice>);
 let notice = memo(move || match queue.notice(id) {
     Some(posted) => {
-        last.replace(Some(posted.clone()));
+        last.update(|last| *last = Some(posted.clone()));
         Some(posted)
     }
-    None => last.borrow().clone(),
+    None => last.get(),
 });
 let in_view = memo(move || queue.in_view(id, max_visible));
 let tone = memo(move || {
@@ -77,23 +75,14 @@ let dismiss = move || queue.close(id, ToastClosed::Dismissed);
 let acted = move || queue.close(id, ToastClosed::Acted);
 let card: RwSignal<Option<NodeId>> = signal(None);
 props.keyboard.stands_on(id, card);
-let swipe = Rc::new(ToastSwipe::new(card));
-let drag = {
-    let swipe = Rc::clone(&swipe);
-    move |_x, _y| swipe.drag()
-};
-let let_go = {
-    let swipe = Rc::clone(&swipe);
-    move |_x, _y| {
-        if swipe.let_go() {
-            queue.close(id, ToastClosed::Swiped);
-        }
+let swipe = ToastSwipe::new(card);
+let drag = move |_x, _y| swipe.drag();
+let let_go = move |_x, _y| {
+    if swipe.let_go() {
+        queue.close(id, ToastClosed::Swiped);
     }
 };
-let give_up = {
-    let swipe = Rc::clone(&swipe);
-    move || swipe.give_up()
-};
+let give_up = move || swipe.give_up();
 let revealed = signal(false);
 let dismiss_label = move || strings::text(strings::DISMISS);
 
@@ -101,7 +90,7 @@ let dismiss_label = move || strings::text(strings::DISMISS);
 col track_revealed:revealed shown:($in_view) presence:(shared::motion::posted(side))
     col track_node_id:card translate_x:(swipe.shift()) opacity:(swipe.opacity()) drag_threshold:(telar::DRAG_THRESHOLD)
             on_drag:(drag) on_drag_end:(let_go) on_drag_cancel:(give_up)
-        notice_frame tone:tone titled:titled size:size style:(props.style.clone()) on_close:dismiss
+        notice_frame tone:tone titled:titled size:size style:props.style on_close:dismiss
                 close_label:(dismiss_label()) close_shown:revealed
             match $notice as shown key shown.as_ref().map(Notice::revision)
                 Some(notice)

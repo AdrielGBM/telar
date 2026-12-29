@@ -1,9 +1,6 @@
 //! The arithmetic every resize drag in the catalog shares: the size a drag took hold of, how far the pointer has traveled since the press, and where the drag shuts what it resizes.
 
-use std::cell::Cell;
-use std::rc::Rc;
-
-use telar::{Binding, Point, Reactive, Rect, Size, drag_start, untrack};
+use telar::{Binding, OwnerCell, Point, Reactive, Rect, Size, drag_start, untrack};
 
 /// How far from a corner where two resizing edges meet a press still takes hold of both, along each edge, so a corner is easier to catch than the edges either side of it.
 pub(crate) const CORNER_REACH: f32 = 12.0;
@@ -24,10 +21,14 @@ impl Grab {
 }
 
 /// The grab a resize drag holds from its first report to its end. It is latched rather than measured on every move because the handle, and the size it was measured against, move under the gesture.
-#[derive(Default)]
-pub(crate) struct Latch(Cell<Option<Grab>>);
+#[derive(Clone, Copy)]
+pub(crate) struct Latch(OwnerCell<Option<Grab>>);
 
 impl Latch {
+    pub(crate) fn new() -> Self {
+        Self(OwnerCell::new(None))
+    }
+
     /// The grab of the drag reporting `local` inside a handle laid out at `rect`, and where the pointer is in the coordinates `rect` is in. The first report takes hold from `from()` and the press point, which a drag past its threshold reports apart from the pointer.
     pub(crate) fn hold(
         &self,
@@ -43,24 +44,24 @@ impl Latch {
                 origin: Point::new(rect.x + x, rect.y + y),
                 rect,
             };
-            self.0.set(Some(held));
+            self.0.update(|grab| *grab = Some(held));
             held
         });
         (grab, pointer)
     }
 
-    pub(crate) fn release(&self) -> Option<Grab> {
-        self.0.take()
+    pub(crate) fn release(&self) {
+        self.0.update(|grab| *grab = None);
     }
 }
 
 /// What shuts as the edge resizing it is taken past halfway from its least open size down to what stays of it shut, and opens again as the edge comes back: a pane of a split, or content whose [`resize_handle`](crate::resize_handle) folds it.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub(crate) struct Folding {
     collapsed: Binding<bool>,
     /// How much of it stays while it is shut.
     collapsed_size: Reactive<f32>,
-    before: Rc<Cell<Option<bool>>>,
+    before: OwnerCell<Option<bool>>,
 }
 
 impl Folding {
@@ -68,7 +69,7 @@ impl Folding {
         Self {
             collapsed,
             collapsed_size,
-            before: Rc::default(),
+            before: OwnerCell::new(None),
         }
     }
 
@@ -107,16 +108,18 @@ impl Folding {
 
     /// Remembers whether it was shut as a drag takes hold, for [`cancelled`](Self::cancelled).
     pub(crate) fn took_hold(&self) {
-        self.before.set(Some(self.collapsed.peek()));
+        let shut = self.collapsed.peek();
+        self.before.update(|before| *before = Some(shut));
     }
 
     pub(crate) fn let_go(&self) {
-        self.before.set(None);
+        self.before.update(|before| *before = None);
     }
 
     /// Puts it back as it was when the drag being called off took hold.
     pub(crate) fn cancelled(&self) {
-        if let Some(was) = self.before.take() {
+        if let Some(was) = self.before.get() {
+            self.let_go();
             self.collapsed.set_if_changed(was);
         }
     }

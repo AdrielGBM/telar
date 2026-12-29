@@ -1,6 +1,5 @@
 [logic]
 use std::cell::Cell;
-use std::rc::Rc;
 use std::time::Duration;
 
 use crate::layout::control_part::control_part::PartMember;
@@ -8,7 +7,7 @@ use crate::shared;
 use crate::shared::hover::{HoverGroup, HoverIntent, HoverNeighbors, HoverTokens};
 use telar::{
     Align, Anchored, Axis, CloseRequest, Color, ControlSize, DismissRegistration, KeySequence,
-    NodeId, Side, focus, on_cleanup, use_theme_tokens,
+    NodeId, OwnerCell, Side, focus, on_cleanup, use_theme_tokens,
 };
 
 /// Leading for a bubble's lines, which wrap at its maximum width: at the default the lines of a long hint sit almost on top of each other.
@@ -106,7 +105,7 @@ fn described_as(
     description: Reactive<Option<String>>,
     names_trigger: bool,
     disabled: Reactive<bool>,
-) -> impl Fn() -> Option<String> {
+) -> impl Fn() -> Option<String> + Copy {
     move || {
         if disabled.get() {
             return None;
@@ -134,7 +133,7 @@ let (side, align) = (props.side, props.align);
 let named = props.text.is_some() || props.shortcut.is_some();
 let speaks = named || shared::may_say(&props.description);
 let says_now = {
-    let (description, disabled) = (props.description.clone(), props.disabled.clone());
+    let (description, disabled) = (props.description, props.disabled);
     move || !disabled.get() && (named || description.get().is_some())
 };
 let tokens = memo(TooltipTokens::current);
@@ -148,28 +147,27 @@ let pointer = HoverIntent::new(
     move || bubble.peek(),
 );
 
-let said = Rc::new(described_as(
-    props.text.clone(),
-    props.description.clone(),
+let said = described_as(
+    props.text,
+    props.description,
     props.names_trigger,
-    props.disabled.clone(),
-));
+    props.disabled,
+);
 effect(move || {
     let Some(node) = trigger.get().filter(|_| speaks) else {
         return;
     };
     for control in focus::controls_within(node) {
-        let said = said.clone();
-        focus::set_description(control, focus::DescriptionPart::Wrapper, move || said());
+        focus::set_description(control, focus::DescriptionPart::Wrapper, said);
     }
 });
 
 let part = PartMember::find();
-let keyboard_on: Rc<dyn Fn() -> bool> = Rc::new(move || {
+let keyboard_on = move || {
     trigger
         .get()
         .is_some_and(|node| focus::shows_focus_within(node) || part.shows_cursor_within(node))
-});
+};
 // What the control opened stands where the hint would, and is what the person is looking at now.
 let popup_open = move || {
     trigger.get().is_some_and(|node| {
@@ -181,59 +179,49 @@ let popup_open = move || {
 };
 
 let dismissed = signal(false);
-let near = {
+let near = Reactive::of({
     let pointer = pointer.clone();
     move || pointer.near()
-};
-effect({
-    let (near, keyboard_on) = (near.clone(), keyboard_on.clone());
-    move || {
-        if !near() && !keyboard_on() && dismissed.peek() {
-            dismissed.set(false);
-        }
+});
+effect(move || {
+    if !near.get() && !keyboard_on() && dismissed.peek() {
+        dismissed.set(false);
     }
 });
 // Follows focus, and the cursor of what holds it, only while the pointer is near: every hint on a page following them woke them all at each Tab.
 let last_place = Cell::new(None);
-effect({
-    let keyboard_on = keyboard_on.clone();
-    move || {
-        if !near() {
-            last_place.set(None);
-            return;
-        }
-        let now = focus::current();
-        let place = now.map(|control| (control, focus::active_descendant_state(control)));
-        let Some(before) = last_place.replace(Some(place)) else {
-            return;
-        };
-        if place != before && now.is_some_and(focus::is_focus_visible) && !keyboard_on() {
-            dismissed.set(true);
-        }
+effect(move || {
+    if !near.get() {
+        last_place.set(None);
+        return;
+    }
+    let now = focus::current();
+    let place = now.map(|control| (control, focus::active_descendant_state(control)));
+    let Some(before) = last_place.replace(Some(place)) else {
+        return;
+    };
+    if place != before && now.is_some_and(focus::is_focus_visible) && !keyboard_on() {
+        dismissed.set(true);
     }
 });
 
 let showing = pointer.shown_when(move |rested| {
     speaks && says_now() && !dismissed.get() && !popup_open() && (rested || keyboard_on())
 });
-let dismissal: Rc<Cell<Option<DismissRegistration>>> = Rc::default();
-effect({
-    let dismissal = dismissal.clone();
-    move || match (showing.get(), trigger.peek()) {
-        (true, Some(node)) => {
-            dismissal.set(Some(DismissRegistration::hint_within(
-                node,
-                move |_: CloseRequest| dismissed.set(true),
-            )));
-        }
-        _ => {
-            if dismissal.take().is_some() {
-                bubble.set(None);
-            }
+let dismissal = OwnerCell::new(None::<DismissRegistration>);
+effect(move || match (showing.get(), trigger.peek()) {
+    (true, Some(node)) => {
+        let hint =
+            DismissRegistration::hint_within(node, move |_: CloseRequest| dismissed.set(true));
+        dismissal.update(|dismissal| *dismissal = Some(hint));
+    }
+    _ => {
+        if dismissal.with(Option::is_some) {
+            dismissal.update(|dismissal| *dismissal = None);
+            bubble.set(None);
         }
     }
 });
-on_cleanup(move || drop(dismissal.take()));
 let (to_trigger, moved, pressed, to_bubble) =
     (pointer.clone(), pointer.clone(), pointer.clone(), pointer);
 
@@ -250,10 +238,10 @@ else
                 col anchored:(Anchored::new(trigger, side).align(align).gap($tokens.offset(size)))
                         track_node_id:bubble on_hover:(move |over| to_bubble.over_panel(over))
                         max_width:($tokens.max_width(size)) pad_x:($tokens.pad_x(size)) pad_y:($tokens.pad_y(size)) text_wrap:wrap
-                        fill:$theme.inverse_surface radius:($tokens.radius()) surface:(props.style.clone())
+                        fill:$theme.inverse_surface radius:($tokens.radius()) surface:props.style
                         color:$theme.inverse_ink presence:(shared::motion::emerging())
                     row align:center justify:between gap:(shared::gap_lg(size)) align_self:stretch
-                        if let Some(name) = props.text.clone()
+                        if let Some(name) = props.text
                             text "{$name}" line_height:LEADING font_size:(size.text_scale() * BUBBLE_RATIO)em
                         if let Some(shortcut) = props.shortcut.clone()
                             kbd shortcut:shortcut size:size

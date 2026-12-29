@@ -101,16 +101,16 @@ let holds_nothing =
 let panel_first = holds_nothing || props.initial_focus == InitialFocus::Panel;
 let presence = props.presence;
 let painted = !props.bare;
-let style = props.style.clone().filter(|_| painted);
+let style = props.style.filter(|_| painted);
 let heading_level = props.heading_level;
 let tokens = memo(DialogTokens::current);
-let corners = props.corners.clone();
+let corners = props.corners;
 let room = {
-    let pad = props.pad.clone();
+    let pad = props.pad;
     memo(move || shared::line_room(pad.get()))
 };
 let close_label = {
-    let label = props.close_label.clone();
+    let label = props.close_label;
     move || {
         label
             .as_ref()
@@ -123,7 +123,7 @@ let head = signal(Rect::default());
 let held = signal(Rect::default());
 let foot = signal(Rect::default());
 if let Some(whole) = props.whole {
-    let (pad, clear) = (props.pad.clone(), props.clear.clone());
+    let (pad, clear) = (props.pad, props.clear);
     let has_head = props.header.is_handed();
     let (has_body, has_foot) = (props.children.is_handed(), props.footer.is_handed());
     effect(move || {
@@ -155,7 +155,6 @@ if let Some(whole) = props.whole {
 }
 let close_pressed = props
     .on_close
-    .clone()
     .map(|close| Handler::from(move |_: Press| close.run()));
 
 [view]
@@ -174,13 +173,13 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
     col gap:(shared::gap_sm(size)) pad_x:$props.pad track_rect:top
         row align:start gap:(shared::gap_lg(size))
             if let Some(icon) = props.icon.clone()
-                icon_tile icon:icon tone:(props.tone.clone()) size:size
+                icon_tile icon:icon tone:props.tone size:size
             col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
                 row align:center justify:between gap:(shared::gap_lg(size))
                     heading text:$props.title level:heading_level
                     if kind.shows_close() && props.close_button
                         button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
-                                on_press:(close_pressed.clone())
+                                on_press:close_pressed
                 if let Some(description) = $props.description
                     text "{$description}" color:(shared::muted()) a11y:hidden
     if props.header.is_handed()

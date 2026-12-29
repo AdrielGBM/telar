@@ -1,9 +1,7 @@
-use std::cell::RefCell;
-
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    GestureVelocity, NodeId, RwSignal, drag_start, layout_signal, pointer_position, untrack,
-    use_theme_tokens,
+    GestureVelocity, NodeId, OwnerCell, RwSignal, drag_start, layout_signal, pointer_position,
+    untrack, use_theme_tokens,
 };
 
 use crate::shared;
@@ -24,10 +22,11 @@ struct Stroke {
 }
 
 /// How a notice is swiped away, to either side: it follows the stroke across the surface, fading with the way it has gone, and goes on over that side or comes back as it is let go.
+#[derive(Clone, Copy)]
 pub(crate) struct ToastSwipe {
     card: RwSignal<Option<NodeId>>,
     off: Animated<f32>,
-    grip: RefCell<Grip>,
+    grip: OwnerCell<Grip>,
 }
 
 impl ToastSwipe {
@@ -35,7 +34,7 @@ impl ToastSwipe {
         Self {
             card,
             off: Animated::new(0.0, shared::motion::settling()),
-            grip: RefCell::new(Grip::Idle),
+            grip: OwnerCell::new(Grip::Idle),
         }
     }
 
@@ -66,31 +65,33 @@ impl ToastSwipe {
         };
         let across = now.0 - start.at_surface.0;
         let down = now.1 - start.at_surface.1;
-        let to = {
-            let mut grip = self.grip.borrow_mut();
+        let stood = untrack(|| self.off.get());
+        let mut to = None;
+        self.grip.update(|grip| {
             if matches!(*grip, Grip::Idle) {
                 *grip = match across.abs() > down.abs() {
                     true => Grip::Held(Stroke {
-                        from: untrack(|| self.off.get()) - across,
+                        from: stood - across,
                         last: across,
                         velocity: GestureVelocity::default(),
                     }),
                     false => Grip::Passed,
                 };
             }
-            let Grip::Held(stroke) = &mut *grip else {
-                return;
-            };
-            stroke.velocity.record(across - stroke.last);
-            stroke.last = across;
-            stroke.from + across
-        };
-        self.off.jump(to);
+            if let Grip::Held(stroke) = grip {
+                stroke.velocity.record(across - stroke.last);
+                stroke.last = across;
+                to = Some(stroke.from + across);
+            }
+        });
+        if let Some(to) = to {
+            self.off.jump(to);
+        }
     }
 
     /// Answers whether letting go of the stroke swiped the notice away, which goes on over that side; otherwise it comes back to its place.
     pub(crate) fn let_go(&self) -> bool {
-        let Grip::Held(mut stroke) = self.grip.replace(Grip::Idle) else {
+        let Grip::Held(mut stroke) = self.dropped() else {
             return false;
         };
         let speed = stroke.velocity.take();
@@ -107,9 +108,16 @@ impl ToastSwipe {
         })
     }
 
+    /// The stroke in progress, over now.
+    fn dropped(&self) -> Grip {
+        let mut held = Grip::Idle;
+        self.grip.update(|grip| std::mem::swap(grip, &mut held));
+        held
+    }
+
     /// Gives up the stroke that held the notice, which comes back to its place.
     pub(crate) fn give_up(&self) {
-        if let Grip::Held(_) = self.grip.replace(Grip::Idle) {
+        if let Grip::Held(_) = self.dropped() {
             self.settle(0.0);
         }
     }

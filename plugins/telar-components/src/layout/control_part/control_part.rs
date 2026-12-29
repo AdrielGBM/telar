@@ -1,11 +1,10 @@
 //! [`ControlPartContext`]: the membership a control gives the buttons it builds inside itself, which a reader reaches as parts of it rather than as Tab stops of their own; and [`PartMember`], how a control reads it, the cell of a grid's row it joins in a row's `action`, or the toolbar whose cursor walks it.
 
-use std::cell::Cell;
-use std::rc::Rc;
 use telar::focus::{FocusId, ReachedBy};
 
 use telar::{
-    Axis, ConsumedKeys, ItemCursor, Key, MemberId, Membership, NodeId, RwSignal, use_membership,
+    Axis, ConsumedKeys, ItemCursor, Key, MemberId, Membership, NodeId, OwnerCell, RwSignal,
+    use_membership,
 };
 
 use crate::shared::row_cells::ActionCellContext;
@@ -23,13 +22,13 @@ pub struct ControlPartContext;
 /// - **An item of a toolbar.** In a [`toolbar`](crate::toolbar), or among the items of a [`toggle_group`](crate::toggle_group), it is what the [`ItemCursor`] walks: the arrows reach it and Enter or Space press it while the toolbar keeps the keyboard, and it says when it is [pressed](Self::pressed), which brings the keyboard there. A hint around it shows while that cursor rests on it, as in a grid.
 ///
 /// Anywhere else it is a Tab stop of its own, and a hint around it shows for focus alone. A control that holds the keyboard to type or to walk keys of its own, a text field, a slider or a select, is [entered](Self::entered) in a toolbar, as an [`input_frame`](crate::input_frame) says for what is typed into it; in a row's `action` it is a cell the grid's cursor rests on and Enter hands the keyboard to, with nothing to say, its hint showing while the cursor rests on that cell.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub struct PartMember {
     reach: Reach,
-    item: Rc<Cell<Option<MemberId>>>,
+    item: OwnerCell<Option<MemberId>>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 enum Reach {
     Alone,
     Control,
@@ -49,7 +48,7 @@ impl PartMember {
         };
         Self {
             reach,
-            item: Rc::default(),
+            item: OwnerCell::new(None),
         }
     }
 
@@ -64,8 +63,8 @@ impl PartMember {
             Reach::Control => Some(ReachedBy::Control),
             Reach::Cell(row) => Some(row.claim(held)),
             Reach::Item(toolbar) => {
-                let (toolbar, item) = (toolbar.clone(), toolbar.claim(available, held));
-                self.item.set(Some(item));
+                let (toolbar, item) = (*toolbar, toolbar.claim(available, held));
+                self.item.update(|own| *own = Some(item));
                 Some(ReachedBy::from(move || toolbar.reach(item)))
             }
         }

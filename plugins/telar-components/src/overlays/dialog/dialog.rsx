@@ -177,13 +177,9 @@ let kind = props.kind;
 let press_away = kind.press_away(props.press_away);
 let narrow = kind.narrow_form(props.narrow_form) == DialogForm::Drawer;
 let tokens = memo(DialogTokens::current);
-let openings = Openings::new(
-    move || open.get(),
-    props.on_open.clone(),
-    props.on_close.clone(),
-);
-let dismiss = openings.closer(open, props.on_closing.clone());
-let opener = TriggerContext::dialog(open, dismiss.clone());
+let openings = Openings::new(move || open.get(), props.on_open, props.on_close);
+let dismiss = openings.closer(open, props.on_closing);
+let opener = TriggerContext::dialog(open, dismiss);
 let close = Handler::from(move || dismiss.run(CloseRequest::new(CloseCause::CloseButton)));
 let arrived = props.on_opened.map(|on_opened| openings.once(on_opened));
 let heading_level = props.heading_level;

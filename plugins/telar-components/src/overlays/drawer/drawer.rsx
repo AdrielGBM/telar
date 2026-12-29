@@ -1,7 +1,4 @@
 [logic]
-use std::cell::{Cell, RefCell};
-use std::rc::Rc;
-
 use crate::overlays::dialog::dialog::InitialFocus;
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
 use crate::overlays::drawer::drawer_handle::{DrawerHandleProps, HandleReach, drawer_handle};
@@ -12,10 +9,10 @@ use crate::shared::trigger::TriggerContext;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
     Axis, BorderRadius, CloseCause, CloseRequest, Color, ControlSize, GestureVelocity,
-    JustifyContent, Key, Landing, Modality, NamedKey, NodeId, NumericValue, OverlayOpen, Point,
-    PressAway, ScaffoldPlace, Side, Size, batch, drag_start, focus::Step, peek_direction,
-    pointer_position, scroll_takes_stroke, snap_landing, untrack, use_direction_at,
-    use_theme_tokens,
+    JustifyContent, Key, Landing, Modality, NamedKey, NodeId, NumericValue, OverlayOpen,
+    OwnerCell, Point, PressAway, ScaffoldPlace, Side, Size, batch, drag_start, focus::Step,
+    peek_direction, pointer_position, scroll_takes_stroke, snap_landing, untrack,
+    use_direction_at, use_theme_tokens,
 };
 
 /// A drawer's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -142,26 +139,27 @@ struct Stroke {
 /// How a drawer's panel moves toward the edge it is pinned to and back: where it rests, how far past that a swipe holds it, and where letting go settles it.
 ///
 /// Distances toward the edge are measured from where the place showing the most shows all of it. At rest the panel is laid out at its place; while a stroke holds it or it settles, it is laid out at the place showing the most and drawn toward its edge, and the layout follows it to its place in the frame it gets there.
+#[derive(Clone, Copy)]
 pub(crate) struct Swipe {
     side: Side,
-    snaps: Vec<DrawerSnap>,
+    snaps: OwnerCell<Vec<DrawerSnap>>,
     /// Which of `snaps` the panel rests at.
     rest: RwSignal<usize>,
     /// Whether the caller holds where it rests, so it opens there rather than at the first.
-    bound: Cell<bool>,
-    on_snapped_change: RefCell<Option<Handler<fn(usize)>>>,
+    bound: OwnerCell<bool>,
+    on_snapped_change: OwnerCell<Option<Handler<fn(usize)>>>,
     laid_at: RwSignal<DrawerSnap>,
     /// How far past the place it rests the panel stands, toward its edge: what a swipe moves, and a settle brings back to nothing.
     off: Animated<f32>,
     panel: RwSignal<Option<NodeId>>,
     /// The room the window leaves the panel, `None` until it has been laid out.
-    window: Rc<dyn Fn() -> Option<Size>>,
+    window: Reactive<Option<Size>>,
     /// How far the panel reaches on under the system's inset on its edge, past the room it has.
-    under: Rc<dyn Fn() -> f32>,
+    under: Reactive<f32>,
     /// How large the panel is laid out at a place, along the way it moves, what it reaches under its edge's inset included: `None` until that is known.
-    fit: Rc<dyn Fn(DrawerSnap) -> Option<f32>>,
+    fit: Handler<fn(DrawerSnap) -> Option<f32>>,
     dismiss: Handler<fn(CloseRequest)>,
-    grip: RefCell<Grip>,
+    grip: OwnerCell<Grip>,
 }
 
 impl Swipe {
@@ -172,6 +170,10 @@ impl Swipe {
             .get()
             .map_or_else(peek_direction, use_direction_at);
         self.side.edge(direction)
+    }
+
+    fn snap(&self, at: usize) -> DrawerSnap {
+        self.snaps.with(|snaps| snaps[at])
     }
 
     fn across(&self) -> bool {
@@ -196,18 +198,21 @@ impl Swipe {
     /// How large the panel is at the place showing the most.
     fn extent(&self) -> f32 {
         self.snaps
-            .iter()
-            .filter_map(|&snap| (self.fit)(snap))
+            .get()
+            .into_iter()
+            .filter_map(|snap| self.fit.run(snap))
             .fold(0.0, f32::max)
     }
 
     /// The place the panel rests at, read reactively.
     fn resting(&self) -> DrawerSnap {
-        self.snaps[self.rest.get()]
+        self.snap(self.rest.get())
     }
 
     fn pull_at(&self, snap: DrawerSnap) -> f32 {
-        (self.fit)(snap).map_or(0.0, |shown| self.extent() - shown)
+        self.fit
+            .run(snap)
+            .map_or(0.0, |shown| self.extent() - shown)
     }
 
     /// The places the panel rests at, from the one showing the most, with how far toward its edge each stands.
@@ -215,9 +220,10 @@ impl Swipe {
         let extent = self.extent();
         let mut rests: Vec<(usize, f32)> = self
             .snaps
-            .iter()
+            .get()
+            .into_iter()
             .enumerate()
-            .filter_map(|(at, &snap)| Some((at, extent - (self.fit)(snap)?)))
+            .filter_map(|(at, snap)| Some((at, extent - self.fit.run(snap)?)))
             .collect();
         rests.sort_by(|a, b| a.1.total_cmp(&b.1));
         rests.dedup_by(|later, kept| later.1 - kept.1 < SAME_PLACE);
@@ -250,16 +256,16 @@ impl Swipe {
     /// Lays the panel out at the place showing the most, where it can be moved to any other without uncovering what is past its edge.
     fn spread(&self) {
         if let Some(&(most, _)) = untrack(|| self.rests()).first() {
-            self.laid_at.set(self.snaps[most]);
+            self.laid_at.set(self.snap(most));
         }
     }
 
     /// Lays the panel out at the place it rests once it has got there and nothing holds it, so its footer and the end of its body are within reach.
     fn arrived(&self) {
-        if matches!(*self.grip.borrow(), Grip::Held(_)) {
+        if self.grip.with(|grip| matches!(grip, Grip::Held(_))) {
             return;
         }
-        let rest = self.snaps[self.rest.peek()];
+        let rest = self.snap(self.rest.peek());
         if self.laid_at.peek() != rest {
             self.laid_at.set(rest);
         }
@@ -277,12 +283,12 @@ impl Swipe {
 
     /// Puts the panel at the place it opens at, as it opens: the one the caller holds, or else the first of its places.
     pub(crate) fn reset(&self) {
-        self.grip.replace(Grip::Idle);
+        self.dropped();
         batch(|| {
             if !self.bound.get() {
                 self.rest.set(0);
             }
-            self.laid_at.set(self.snaps[self.rest.peek()]);
+            self.laid_at.set(self.snap(self.rest.peek()));
             self.off.jump(0.0);
         });
     }
@@ -310,26 +316,29 @@ impl Swipe {
         let (dx, dy) = (now.0 - start.at_surface.0, now.1 - start.at_surface.1);
         let (along, across) = (self.along(dx, dy), self.along(dy, dx));
         let toward = along * self.outward();
-        let (pull, took_hold) = {
-            let mut grip = self.grip.borrow_mut();
-            let took_hold = matches!(*grip, Grip::Idle);
-            if took_hold {
-                *grip = match self.takes(start.at_surface, along, across) {
-                    true => Grip::Held(Stroke {
-                        from: self.pull_now(),
-                        origin: toward,
-                        last: toward,
-                        velocity: GestureVelocity::default(),
-                    }),
-                    false => Grip::Passed,
-                };
-            }
-            let Grip::Held(stroke) = &mut *grip else {
-                return;
+        let took_hold = self.grip.with(|grip| matches!(grip, Grip::Idle));
+        if took_hold {
+            let grip = match self.takes(start.at_surface, along, across) {
+                true => Grip::Held(Stroke {
+                    from: self.pull_now(),
+                    origin: toward,
+                    last: toward,
+                    velocity: GestureVelocity::default(),
+                }),
+                false => Grip::Passed,
             };
-            stroke.velocity.record(toward - stroke.last);
-            stroke.last = toward;
-            (stroke.from + toward - stroke.origin, took_hold)
+            self.grip.update(|held| *held = grip);
+        }
+        let mut pull = None;
+        self.grip.update(|grip| {
+            if let Grip::Held(stroke) = grip {
+                stroke.velocity.record(toward - stroke.last);
+                stroke.last = toward;
+                pull = Some(stroke.from + toward - stroke.origin);
+            }
+        });
+        let Some(pull) = pull else {
+            return;
         };
         untrack(|| {
             batch(|| {
@@ -338,14 +347,21 @@ impl Swipe {
                 }
                 let pull = pull.clamp(0.0, self.extent());
                 self.off
-                    .jump(pull - self.pull_at(self.snaps[self.rest.peek()]));
+                    .jump(pull - self.pull_at(self.snap(self.rest.peek())));
             });
         });
     }
 
+    /// The stroke in progress, over now.
+    fn dropped(&self) -> Grip {
+        let mut held = Grip::Idle;
+        self.grip.update(|grip| std::mem::swap(grip, &mut held));
+        held
+    }
+
     /// Settles the panel where letting go of the stroke that held it lands it, or puts the drawer away, back where it rested when it is held open.
     pub(crate) fn let_go(&self) {
-        let Grip::Held(mut stroke) = self.grip.replace(Grip::Idle) else {
+        let Grip::Held(mut stroke) = self.dropped() else {
             return;
         };
         let speed = stroke.velocity.take();
@@ -368,14 +384,14 @@ impl Swipe {
 
     /// Gives up the stroke that held the panel, which settles back where it rested.
     pub(crate) fn give_up(&self) {
-        if let Grip::Held(_) = self.grip.replace(Grip::Idle) {
+        if let Grip::Held(_) = self.dropped() {
             untrack(|| self.settle(self.rest.peek(), self.pull_now(), false));
         }
     }
 
     /// Rests the panel at the place `at` of its snaps, moving it there from `from` px toward its edge over the theme's pace, or at once where motion plays instantly; `on_snapped_change` hears it where the `person` moved it to another place.
     fn settle(&self, at: usize, from: f32, person: bool) {
-        let snap = self.snaps[at];
+        let snap = self.snap(at);
         let moved = self.rest.peek() != at;
         batch(|| {
             self.rest.set(at);
@@ -394,7 +410,7 @@ impl Swipe {
         if self.off.is_settled() {
             self.arrived();
         }
-        let on_snapped_change = self.on_snapped_change.borrow().clone();
+        let on_snapped_change = self.on_snapped_change.get();
         if let (true, true, Some(on_snapped_change)) = (person, moved, on_snapped_change) {
             on_snapped_change.run(at);
         }
@@ -402,24 +418,23 @@ impl Swipe {
 
     /// Keeps the place the panel rests at in `at`, which it opens at and moves to as it is written, and tells `on_snapped_change` each time the person moves it to another.
     pub(crate) fn bind(
-        self: &Rc<Self>,
+        self,
         at: Option<Binding<usize>>,
         on_snapped_change: Option<Handler<fn(usize)>>,
     ) {
-        *self.on_snapped_change.borrow_mut() = on_snapped_change;
+        self.on_snapped_change
+            .update(|told| *told = on_snapped_change);
         let Some(at) = at else {
             return;
         };
-        self.bound.set(true);
-        let last = self.snaps.len() - 1;
+        self.bound.update(|bound| *bound = true);
+        let last = self.snaps.with(Vec::len) - 1;
         self.rest.set(at.peek().min(last));
-        let swipe = Rc::clone(self);
-        let asked = at.clone();
         effect(move || {
-            let to = asked.get().min(last);
+            let to = at.get().min(last);
             untrack(|| {
-                if to != swipe.rest.peek() {
-                    swipe.settle(to, swipe.pull_now(), false);
+                if to != self.rest.peek() {
+                    self.settle(to, self.pull_now(), false);
                 }
             });
         });
@@ -443,7 +458,7 @@ impl Swipe {
     fn step(&self, more: bool) -> bool {
         untrack(|| {
             let rests = self.rests();
-            let now = self.pull_at(self.snaps[self.rest.peek()]);
+            let now = self.pull_at(self.snap(self.rest.peek()));
             let Some(at) = rests
                 .iter()
                 .position(|rest| (rest.1 - now).abs() < SAME_PLACE)
@@ -499,12 +514,12 @@ impl Swipe {
 
     /// How much of the room the window leaves it the panel covers at the place it rests, out of 100, as a reader hears the handle: `None` before it is laid out.
     pub(crate) fn reading(&self) -> Option<NumericValue> {
-        let window = (self.window)()?;
+        let window = self.window.get()?;
         let window = self.along(window.width, window.height);
         if window <= 0.0 {
             return None;
         }
-        let shown = (self.fit)(self.resting())? - (self.under)();
+        let shown = self.fit.run(self.resting())? - self.under.get();
         let share = (shown / window * 100.0).round();
         NumericValue::new(0.0..=100.0, f64::from(share.clamp(0.0, 100.0))).ok()
     }
@@ -521,6 +536,7 @@ impl Swipe {
 /// What a panel pinned to an edge of the window is laid out, rounded and moved by: a drawer's, and the sheet a panel opened from a control stands on while the surface is narrow.
 ///
 /// It stands in the part of the window the system leaves to the app. Flush with its edge, its background reaches on under the system's bars and notch on every edge of the window it touches while what it holds keeps clear of them; floated off the edges by its tokens, it stands clear of them altogether.
+#[derive(Clone, Copy)]
 pub(crate) struct Pinned {
     side: Side,
     size: ControlSize,
@@ -528,7 +544,7 @@ pub(crate) struct Pinned {
     tokens: Memo<DrawerTokens>,
     room: Room,
     whole: RwSignal<f32>,
-    swipe: Rc<Swipe>,
+    swipe: Swipe,
 }
 
 impl Pinned {
@@ -540,7 +556,7 @@ impl Pinned {
         snaps: Vec<DrawerSnap>,
         dismiss: Handler<fn(CloseRequest)>,
         panel: RwSignal<Option<NodeId>>,
-    ) -> Rc<Self> {
+    ) -> Self {
         let tokens = memo(DrawerTokens::current);
         let room = Room::new();
         let whole = signal(0.0_f32);
@@ -566,22 +582,22 @@ impl Pinned {
             let peek = tokens.get().peek(size);
             Some(reach.min(room.map_or(f32::MAX, |room| (room - peek).max(0.0))) + under())
         };
-        let swipe = Rc::new(Swipe {
+        let swipe = Swipe {
             side,
             rest: signal(0),
-            bound: Cell::new(false),
-            on_snapped_change: RefCell::new(None),
+            bound: OwnerCell::new(false),
+            on_snapped_change: OwnerCell::new(None),
             laid_at: signal(snaps[0]),
-            snaps,
+            snaps: OwnerCell::new(snaps),
             off: Animated::new(0.0_f32, shared::motion::settling()),
             panel,
-            window: Rc::new(measured),
-            under: Rc::new(under),
-            fit: Rc::new(fit),
+            window: Reactive::of(measured),
+            under: Reactive::of(under),
+            fit: Handler::from(fit),
             dismiss,
-            grip: RefCell::new(Grip::Idle),
-        });
-        Rc::new(Self {
+            grip: OwnerCell::new(Grip::Idle),
+        };
+        Self {
             side,
             size,
             extent,
@@ -589,7 +605,7 @@ impl Pinned {
             room,
             whole,
             swipe,
-        })
+        }
     }
 
     fn across(&self) -> bool {
@@ -597,8 +613,8 @@ impl Pinned {
     }
 
     /// How the panel moves and rests.
-    pub(crate) fn swipe(&self) -> Rc<Swipe> {
-        Rc::clone(&self.swipe)
+    pub(crate) fn swipe(&self) -> Swipe {
+        self.swipe
     }
 
     /// The box covering the window behind the panel, whose node the room the panel has is read from.
@@ -645,7 +661,7 @@ impl Pinned {
     /// How wide the panel is laid out at the place it is laid out at, read reactively: `None` above or below, where it spans the edge.
     pub(crate) fn width(&self) -> Option<f32> {
         self.across()
-            .then(|| (self.swipe.fit)(self.swipe.laid_at()))
+            .then(|| self.swipe.fit.run(self.swipe.laid_at()))
             .flatten()
     }
 
@@ -656,7 +672,7 @@ impl Pinned {
         }
         match (self.swipe.laid_at(), self.extent) {
             (DrawerSnap::Content, None) => None,
-            (snap, _) => (self.swipe.fit)(snap),
+            (snap, _) => self.swipe.fit.run(snap),
         }
     }
 
@@ -664,7 +680,7 @@ impl Pinned {
     pub(crate) fn max_height(&self) -> Option<f32> {
         (!self.across()).then(|| {
             let room = self.room.inside(self.inset());
-            (room.height - self.tokens.get().peek(self.size)).max(0.0) + (self.swipe.under)()
+            (room.height - self.tokens.get().peek(self.size)).max(0.0) + self.swipe.under.get()
         })
     }
 
@@ -773,17 +789,10 @@ let heading_level = props.heading_level;
 let side = props.side;
 let snaps = checked(&props.snaps)?;
 let tokens = memo(DrawerTokens::current);
-let openings = Openings::new(
-    move || open.get(),
-    props.on_open.clone(),
-    props.on_close.clone(),
-);
-let dismiss = openings.closer(open, props.on_closing.clone());
-let opener = TriggerContext::dialog(open, dismiss.clone());
-let close = {
-    let dismiss = dismiss.clone();
-    Handler::from(move || dismiss.run(CloseRequest::new(CloseCause::CloseButton)))
-};
+let openings = Openings::new(move || open.get(), props.on_open, props.on_close);
+let dismiss = openings.closer(open, props.on_closing);
+let opener = TriggerContext::dialog(open, dismiss);
+let close = Handler::from(move || dismiss.run(CloseRequest::new(CloseCause::CloseButton)));
 let modality = props.modality;
 let press_away = match modality {
     Modality::Modal => props.press_away,
@@ -804,21 +813,15 @@ let pinned = match side {
 let panel: RwSignal<Option<NodeId>> = signal(None);
 let held = Pinned::new(side, size, props.extent, snaps, dismiss, panel);
 let swipe = held.swipe();
-swipe.bind(props.snapped.clone(), props.on_snapped_change.clone());
+swipe.bind(props.snapped, props.on_snapped_change);
 let backdrop = held.backdrop();
 let whole = held.whole();
-effect({
-    let swipe = Rc::clone(&swipe);
-    move || {
-        if open.get() {
-            untrack(|| swipe.reset());
-        }
+effect(move || {
+    if open.get() {
+        untrack(|| swipe.reset());
     }
 });
-effect({
-    let swipe = Rc::clone(&swipe);
-    move || swipe.follow()
-});
+effect(move || swipe.follow());
 
 [view]
 col
@@ -826,7 +829,7 @@ col
         col track_node_id:anchor
             children props.trigger member_of:opener
     if openings.opened()
-        overlay on_dismiss:(dismiss.clone()) modality:(modality) press_away:(press_away) owned_by:anchor
+        overlay on_dismiss:dismiss modality:(modality) press_away:(press_away) owned_by:anchor
                 axis:(flow) align:stretch justify:(pinned)
             col absolute:fill fill:(scrim()) opacity:(swipe.openness()) input_transparent track_node_id:backdrop presence:fade
             col track_node_id:panel input_opaque
@@ -842,5 +845,5 @@ col
                         on_drag_cancel:(move || swipe.give_up())
                         grow:1 shrink:1 min_width:0 min_height:0
                         presence:(shared::motion::crossing(side))
-                    drawer_handle slot:"handle" handed:(props.handle) swipe:(Rc::clone(&swipe)) side:side size:size clear:(held.clear())
+                    drawer_handle slot:"handle" handed:(props.handle) swipe:swipe side:side size:size clear:(held.clear())
                             reach:HandleReach::Splitter label:props.handle_label

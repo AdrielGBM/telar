@@ -1,6 +1,6 @@
 //! The notices an application posts with [`show_toast`] or [`Toasts::push`], and the queue a [`toaster`](crate::toaster) shows them from.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::future::Future;
 use std::panic::Location;
 use std::rc::Rc;
@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use telar::focus::{self, Role};
 use telar::{
-    AppAttention, Handler, KeptHandler, KeptTemplate, Memo, RwSignal, Timer, Tone, detached,
-    effect, on_cleanup, run_after, signal, spawn_future, use_app_attention,
+    AppAttention, Handler, KeptHandler, KeptTemplate, Memo, OwnerCell, RwSignal, Timer, Tone,
+    detached, effect, run_after, signal, spawn_future, use_app_attention,
 };
 
 use crate::shared::Intent;
@@ -437,35 +437,26 @@ pub(crate) fn keep_time(
     held: impl Fn() -> bool + 'static,
     dismiss: impl Fn() + Clone + 'static,
 ) {
-    let clock: Rc<RefCell<Option<Timer>>> = Rc::default();
-    let holding = Rc::new(Cell::new(false));
-    effect({
-        let (clock, holding) = (clock.clone(), holding.clone());
-        move || {
-            let lasts =
-                notice.with(|notice| notice.as_ref().and_then(|notice| notice.toast.lasts()));
-            let started = lasts.map(|lasts| {
-                let started = run_after(lasts, dismiss.clone());
-                if holding.get() {
-                    started.pause();
-                }
-                started
-            });
-            clock.replace(started);
-        }
-    });
-    effect({
-        let clock = clock.clone();
-        move || {
-            let now = held();
-            holding.set(now);
-            if let Some(clock) = clock.borrow().as_ref() {
-                match now {
-                    true => clock.pause(),
-                    false => clock.resume(),
-                }
+    let clock = OwnerCell::new(None::<Timer>);
+    let holding = OwnerCell::new(false);
+    effect(move || {
+        let lasts = notice.with(|notice| notice.as_ref().and_then(|notice| notice.toast.lasts()));
+        let started = lasts.map(|lasts| {
+            let started = run_after(lasts, dismiss.clone());
+            if holding.get() {
+                started.pause();
             }
-        }
+            started
+        });
+        clock.update(|clock| *clock = started);
     });
-    on_cleanup(move || drop(clock.take()));
+    effect(move || {
+        let now = held();
+        holding.update(|holding| *holding = now);
+        clock.with(|clock| match (clock, now) {
+            (Some(clock), true) => clock.pause(),
+            (Some(clock), false) => clock.resume(),
+            (None, _) => {}
+        });
+    });
 }

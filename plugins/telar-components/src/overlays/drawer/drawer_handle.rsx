@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::overlays::drawer::drawer::{DrawerTokens, Swipe};
 use crate::shared;
 use crate::shared::scrim::Clear;
@@ -19,7 +17,7 @@ pub(crate) enum HandleReach {
 /// The grab handle a [`drawer`](crate::drawer) or a sheet shows on its panel's open edge, over the panel's padding: a bar the panel is dragged by and, as its `reach` says, a splitter the keyboard stops at, whose arrows step between the drawer's snap points.
 pub(crate) struct Props {
     /// How the panel the handle belongs to moves and rests.
-    pub swipe: Rc<Swipe>,
+    pub swipe: Swipe,
     /// The edge the drawer is pinned to: the handle sits on the opposite one.
     pub side: Side,
     /// How far in from the panel's edges what it holds keeps past its padding, which the handle keeps to along the edge it stands on.
@@ -34,7 +32,7 @@ pub(crate) struct Props {
     pub label: Option<Reactive<String>>,
 }
 
-let swipe = Rc::clone(&props.swipe);
+let swipe = props.swipe;
 let side = props.side;
 let size = props.size;
 let across = matches!(side, Side::Start | Side::End);
@@ -50,7 +48,7 @@ let steps = move || {
     }
     .with(ConsumedKeys::EDGES)
 };
-let label = props.label.clone();
+let label = props.label;
 let name = move || match &label {
     Some(label) => label.get(),
     None => strings::text(strings::RESIZE),

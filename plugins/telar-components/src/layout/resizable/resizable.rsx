@@ -84,7 +84,6 @@ let transaction = props.transaction.unwrap_or_else(|| {
     Transaction::new(
         props
             .content_size
-            .clone()
             .unwrap_or_else(|| signal(DEFAULT_SIZE).into()),
     )
 });
@@ -103,7 +102,7 @@ let measured = move || {
     let rect = laid.get();
     Size::new(rect.width, rect.height)
 };
-let room = props.room.clone();
+let room = props.room;
 let allowed = move || -> Size {
     match &room {
         Some(room) => {
@@ -121,6 +120,6 @@ row shrink:0
         col clip width:($shown.width) height:($shown.height) shrink:0 track_rect:laid
             children props.children
         if edges.has_bottom()
-            resize_handle edge:(ResizeEdge::Bottom) content_size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) corner:corner radius:(props.radius.clone()) label:props.height_label style:props.style
+            resize_handle edge:(ResizeEdge::Bottom) content_size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed)) growth:(props.growth) step:(props.step) corner:corner radius:props.radius label:props.height_label style:props.style
     if edges.has_end()
-        resize_handle edge:(ResizeEdge::End) content_size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed.clone())) growth:(props.growth) step:(props.step) corner:corner radius:(props.radius.clone()) label:props.width_label style:props.style
+        resize_handle edge:(ResizeEdge::End) content_size:(Reactive::of(measured)) edits:(edits.clone()) min:(min) max:(Reactive::of(allowed)) growth:(props.growth) step:(props.step) corner:corner radius:props.radius label:props.width_label style:props.style
