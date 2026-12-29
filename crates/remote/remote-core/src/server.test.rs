@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use lifecycle_core::{AppAttention, Connection, set_app_attention, set_connection};
 use reactive_core::{
-    AnswerSender, OwnerId, advance_clock, answer, dispose_owner, drain_tasks, fire_timers,
-    owner_scope,
+    AnswerSender, OwnerGuard, OwnerId, advance_clock, answer, dispose_owner, drain_tasks,
+    fire_timers, owner_scope,
 };
 
 use crate::{Failure, Fetch, Policy, Retry, remote_cache};
@@ -98,9 +98,9 @@ pub(crate) fn aborted() -> Vec<String> {
 pub(crate) fn reply(path: &str, with: Reply) {
     let asked = with_server(|server| {
         let at = server.open.iter().position(|asked| asked.path == path);
-        server.open.remove(at.expect("a request is open"))
+        at.map(|at| server.open.remove(at))
     });
-    asked.reply.send(with);
+    asked.expect("a request is open").reply.send(with);
     turn();
 }
 
@@ -132,15 +132,12 @@ pub(crate) fn mount<T>(build: impl FnOnce() -> T) -> Mounted<T> {
 }
 
 /// An application with somebody at it and nothing held yet. What it did to the thread is undone as it drops, since in a browser every test shares one.
-pub(crate) struct Running(OwnerId);
+pub(crate) struct Running(Option<OwnerGuard>);
 
 pub(crate) fn run() -> Running {
-    let scope = owner_scope();
-    let owner = scope.id();
-    std::mem::forget(scope);
     asked();
     aborted();
-    Running(owner)
+    Running(Some(owner_scope()))
 }
 
 impl Drop for Running {
@@ -148,7 +145,10 @@ impl Drop for Running {
         if std::thread::panicking() {
             return;
         }
-        dispose_owner(self.0);
+        let scope = self.0.take().expect("a run ends once");
+        let owner = scope.id();
+        drop(scope);
+        dispose_owner(owner);
         set_app_attention(AppAttention::Focused);
         set_connection(Connection::Unknown);
         remote_cache().clear();
