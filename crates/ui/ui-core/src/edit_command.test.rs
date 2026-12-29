@@ -191,6 +191,6 @@ fn a_box_that_binds_an_edit_command_answers_it_while_the_keyboard_is_in_it() {
 #[test]
 fn an_edit_command_nothing_answers_is_not_said_to_be_bound_nowhere() {
     let _page = Page::over(Vec::new);
-    let said = warnings_while(crate::report_unbound_commands);
+    let said = warnings_while(crate::report_unusable_commands);
     assert_eq!(said, [] as [String; 0]);
 }

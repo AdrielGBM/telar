@@ -141,6 +141,19 @@ impl ConsumedKeys {
             & !(((1 << 26) - 1) << ('A' as u32 - FIRST_CHARACTER as u32)))
             << FIRST_CHARACTER_BIT,
     );
+    /// Every key a set can hold and every chord of them but Tab and Shift+Tab, which move the focus on: for a control that hears whatever is pressed, as one that records a shortcut does.
+    pub const ALL_BUT_TAB: Self = {
+        let every =
+            (1 << (FIRST_CHARACTER_BIT + LAST_CHARACTER as u32 - FIRST_CHARACTER as u32 + 1)) - 1;
+        let capitals =
+            ((1 << 26) - 1) << (FIRST_CHARACTER_BIT + 'A' as u32 - FIRST_CHARACTER as u32);
+        let keys = every & !capitals;
+        Self {
+            keys,
+            chords: [keys; CHORDS],
+        }
+        .without(Self::TAB.with(Self::TAB.chord(ChordModifiers::SHIFT)))
+    };
     /// Everything a host scrolls with.
     pub const SCROLLING: Self = Self::ARROWS
         .with(Self::PAGING)
@@ -164,7 +177,8 @@ impl ConsumedKeys {
         (Self::DELETE, "delete"),
     ];
 
-    const GROUPS: [(Self, &'static str); 9] = [
+    const GROUPS: [(Self, &'static str); 10] = [
+        (Self::ALL_BUT_TAB, "all_but_tab"),
         (Self::ARROWS, "arrows"),
         (Self::VERTICAL_ARROWS, "vertical_arrows"),
         (Self::HORIZONTAL_ARROWS, "horizontal_arrows"),
@@ -343,8 +357,11 @@ impl ConsumedKeys {
         }
     }
 
-    /// The set spelled as space-separated names, the form a target that has to write it down stores it in: a key by its name (`home`, `f5`, `k`, `digit1`, `slash`), a chord by the modifiers it holds and its key's name joined with `+` (`alt+home`, `ctrl+shift+end`, `ctrl+k`).
+    /// The set spelled as space-separated names, the form a target that has to write it down stores it in: a key by its name (`home`, `f5`, `k`, `digit1`, `slash`), a chord by the modifiers it holds and its key's name joined with `+` (`alt+home`, `ctrl+shift+end`, `ctrl+k`), and [`ALL_BUT_TAB`](Self::ALL_BUT_TAB) by `all_but_tab`.
     pub fn to_names(self) -> String {
+        if self == Self::ALL_BUT_TAB {
+            return "all_but_tab".to_string();
+        }
         let keys = Self::members()
             .filter(|(key, _)| self.contains(*key))
             .map(|(_, name)| name);
@@ -365,7 +382,7 @@ impl ConsumedKeys {
             .fold(Self::EMPTY, Self::with)
     }
 
-    /// The keys one name stands for: a single key as [`to_names`](Self::to_names) spells it, one of the groups an author reaches for (`arrows`, `vertical_arrows`, `horizontal_arrows`, `activation`, `paging`, `edges`, `scrolling`, `none`), or either as a chord, after the modifiers held with it (`alt+home`, `ctrl+alt+vertical_arrows`, `alt+digit1`).
+    /// The keys one name stands for: a single key as [`to_names`](Self::to_names) spells it, one of the groups an author reaches for (`arrows`, `vertical_arrows`, `horizontal_arrows`, `activation`, `paging`, `edges`, `scrolling`, `all_but_tab`, `none`), or either as a chord, after the modifiers held with it (`alt+home`, `ctrl+alt+vertical_arrows`, `alt+digit1`).
     pub fn named(word: &str) -> Option<Self> {
         let (held, name) = match word.rsplit_once('+') {
             Some((held, name)) => (Some(held), name),

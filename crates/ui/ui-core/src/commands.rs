@@ -19,7 +19,7 @@ use crate::focus::FocusId;
 use crate::roster::Roster;
 use crate::{
     AnyCommand, CommandSet, DeclaredCommand, EditCommand, KeptHandler, PressedBy, focus,
-    input_region, pending_keys, text_selection,
+    host_reserves, input_region, pending_keys, text_selection,
 };
 
 /// Where the focus has to be for the keys of a table of commands to run them.
@@ -201,10 +201,10 @@ struct Bindings {
     revision: RwSignal<u64>,
     /// The controls that run a command, each by the box it stands on, for a build with debug assertions to check that something binds it.
     controls: Roster<u64, (NodeId, AnyCommand)>,
-    /// The revision [`report_unbound_commands`] last looked at the controls of, `None` while one was added since.
+    /// The revision [`report_unusable_commands`] last looked at the controls of, `None` while one was added since.
     checked_at: Option<u64>,
-    /// The commands already said to be bound nowhere.
-    unbound: FxHashSet<String>,
+    /// The commands already said to be of no use as they stand.
+    unusable: FxHashSet<String>,
     /// The pairs of commands already said to share a key.
     reported: FxHashSet<[String; 2]>,
 }
@@ -217,7 +217,7 @@ impl Bindings {
             revision: signal(0),
             controls: Roster::default(),
             checked_at: None,
-            unbound: FxHashSet::default(),
+            unusable: FxHashSet::default(),
             reported: FxHashSet::default(),
         }
     }
@@ -462,7 +462,7 @@ pub fn run_command(command: &AnyCommand, from: Option<NodeId>, by: PressedBy) {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ControlId(u64);
 
-/// Notes that the control on `node` runs `command`, for [`report_unbound_commands`].
+/// Notes that the control on `node` runs `command`, for [`report_unusable_commands`].
 pub(crate) fn note_control(node: NodeId, command: AnyCommand) -> ControlId {
     with_bindings(|bindings| {
         bindings.next += 1;
@@ -479,32 +479,58 @@ pub(crate) fn release_control(id: ControlId) {
     drop(released);
 }
 
-/// Logs, once for each, the commands a control of the active surface runs that nothing binds, which leaves the control disabled, but for the [`EditCommand`]s, which a field binds while it has the keyboard: nothing in a build without debug assertions. The runner asks after every frame, once the boxes around a control are built, and it looks again only as a control or what is bound has changed since.
-pub fn report_unbound_commands() {
+/// Logs, once for each, the commands of the active surface that cannot be used as they stand: nothing in a build without debug assertions. A command on a control that nothing binds leaves the control disabled, but for the [`EditCommand`]s, which a field binds while it has the keyboard; a command whose every key what shows the surface [keeps for itself](host_reserves) runs from no key. The runner asks after every frame, once the boxes around a control are built, and it looks again only as a control or what is bound has changed since.
+pub fn report_unusable_commands() {
     if !cfg!(debug_assertions) {
         return;
     }
     let revision = with_bindings_ref(|bindings| bindings.revision).peek();
-    let controls: Vec<(NodeId, AnyCommand)> =
-        with_bindings(
-            |bindings| match bindings.checked_at.replace(revision) == Some(revision) {
-                true => Vec::new(),
-                false => bindings.controls.iter().cloned().collect(),
-            },
-        );
+    if with_bindings(|bindings| bindings.checked_at.replace(revision)) == Some(revision) {
+        return;
+    }
+    let (controls, tables): (Vec<(NodeId, AnyCommand)>, Vec<CommandTable>) =
+        with_bindings_ref(|bindings| {
+            let tables = bindings.boxes.iter().flat_map(|bound| bound.tables.iter());
+            (
+                bindings.controls.iter().cloned().collect(),
+                tables.cloned().collect(),
+            )
+        });
     for (node, command) in controls {
         let name = command.name().into_owned();
-        if EditCommand::named(&name).is_some() {
-            continue;
-        }
-        if untrack(|| use_command(&command, Some(node))).is_none()
-            && with_bindings(|bindings| bindings.unbound.insert(name.clone()))
+        if EditCommand::named(&name).is_none()
+            && untrack(|| use_command(&command, Some(node))).is_none()
+            && is_news(&name)
         {
             tracing::warn!(
                 "`{name}` is on a control and bound nowhere it reaches, so the control is disabled: bind it with `commands:` on a box around the control, or anywhere on the surface with `CommandScope::Surface`"
             );
         }
     }
+    for table in tables {
+        for command in untrack(|| (table.commands)()).iter() {
+            if !command.keys.is_empty()
+                && command.keys.iter().all(host_reserves)
+                && is_news(&command.name)
+            {
+                let keys: Vec<String> = command
+                    .keys
+                    .iter()
+                    .map(|keys| keys.text(keyboard_convention()))
+                    .collect();
+                tracing::warn!(
+                    "no key runs `{}` here: what shows the surface keeps {} for itself. Give it a key more",
+                    command.name,
+                    keys.join(" and ")
+                );
+            }
+        }
+    }
+}
+
+/// Whether nothing was said of the command called `name` yet.
+fn is_news(name: &str) -> bool {
+    with_bindings(|bindings| bindings.unusable.insert(name.to_owned()))
 }
 
 /// What a press does after the chords pressed before it.

@@ -1,13 +1,14 @@
 //! The [`SurfaceConventions`] a surface was put on, kept in that surface's own worlds.
 
-use platform_core::SurfaceConventions;
+use platform_core::{ConsumedKeys, KeySequence, SurfaceConventions, keyboard_convention};
 
-/// What a surface does by itself with the tree on it.
+/// What a surface does by itself with the tree on it, and the chords it never hands that tree.
 #[derive(Clone, Copy, Default)]
 struct OwnWork {
     reads_elements: bool,
     scrolls_content: bool,
     selects_text: bool,
+    reserved_keys: ConsumedKeys,
 }
 
 reactive_core::surface_local! {
@@ -23,6 +24,7 @@ pub fn set_surface_conventions(conventions: SurfaceConventions) {
         grid,
         keyboard,
         smooth_wheel,
+        reserved_keys,
         focus_boundary,
         reads_elements,
         scrolls_content,
@@ -37,6 +39,7 @@ pub fn set_surface_conventions(conventions: SurfaceConventions) {
             reads_elements,
             scrolls_content,
             selects_text,
+            reserved_keys,
         }
     });
 }
@@ -47,11 +50,13 @@ pub fn surface_conventions() -> SurfaceConventions {
         reads_elements,
         scrolls_content,
         selects_text,
+        reserved_keys,
     } = with_own_work_ref(|own| *own);
     SurfaceConventions {
         grid: layout_reactive::layout_grid(),
         keyboard: platform_core::keyboard_convention(),
         smooth_wheel: ui_tree::smooth_wheel(),
+        reserved_keys,
         focus_boundary: crate::focus::boundary(),
         reads_elements,
         scrolls_content,
@@ -72,6 +77,14 @@ pub(crate) fn scrolls_content() -> bool {
 /// [`SurfaceConventions::selects_text`] of the active surface.
 pub(crate) fn selects_text() -> bool {
     with_own_work_ref(|own| own.selects_text)
+}
+
+/// Whether what shows the active surface keeps a step of `keys` for itself ([`SurfaceConventions::reserved_keys`]), so that nothing in it can ever run on them: what a person who picks a shortcut has to be told.
+pub fn host_reserves(keys: &KeySequence) -> bool {
+    let convention = keyboard_convention();
+    let reserved = with_own_work_ref(|own| own.reserved_keys);
+    keys.steps()
+        .any(|step| reserved.intersects(step.consumed_keys(convention)))
 }
 
 /// The active surface shown as a document, for a test of what a tree tells one, until this is dropped.

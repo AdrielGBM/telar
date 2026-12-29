@@ -271,8 +271,10 @@ impl Platform for WebPlatform {
     type Window = WebWindow;
 
     fn surface_conventions(&self) -> platform_core::SurfaceConventions {
+        let keyboard = crate::keyboard::keyboard_convention();
         let conventions = platform_core::SurfaceConventions {
-            keyboard: crate::keyboard::keyboard_convention(),
+            keyboard,
+            reserved_keys: crate::reserved_keys::read(keyboard),
             focus_boundary: platform_core::FocusBoundary::Release,
             ..platform_core::SurfaceConventions::default()
         };

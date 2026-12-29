@@ -1,6 +1,9 @@
 use geometry_core::{LayoutGrid, Size};
 use layout_core::LayoutStyle;
-use platform_core::{Event, FocusBoundary, KeyboardConvention, ModifiersState, SurfaceConventions};
+use platform_core::{
+    ChordModifiers, ConsumedKeys, Event, FocusBoundary, KeyboardConvention, ModifiersState,
+    SurfaceConventions,
+};
 
 use super::*;
 use crate::{
@@ -62,6 +65,7 @@ fn a_surface_reads_back_the_conventions_it_was_put_on() {
         grid: cells(),
         keyboard: KeyboardConvention::Mac,
         smooth_wheel: false,
+        reserved_keys: ConsumedKeys::character('w').chord(ChordModifiers::CTRL),
         focus_boundary: FocusBoundary::Release,
         reads_elements: true,
         scrolls_content: false,

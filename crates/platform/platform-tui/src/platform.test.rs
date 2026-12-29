@@ -143,3 +143,26 @@ fn a_terminal_lays_out_on_its_cells() {
     assert!(!conventions.smooth_wheel);
     assert_eq!(conventions.keyboard, KeyboardConvention::Pc);
 }
+
+#[test]
+fn a_terminal_keeps_what_it_sends_as_another_key_unless_it_tells_every_key() {
+    let chord = |text: &str| {
+        platform_core::Chord::parse(text)
+            .expect("a chord")
+            .consumed_keys(KeyboardConvention::Pc)
+    };
+    let (plain, extended) = (reserved_keys(false), reserved_keys(true));
+    for same_as_another in ["Ctrl+I", "Ctrl+M", "Ctrl+[", "Ctrl+Shift+K"] {
+        assert!(plain.contains(chord(same_as_another)), "{same_as_another}");
+        assert!(
+            !extended.intersects(chord(same_as_another)),
+            "{same_as_another}"
+        );
+    }
+    for never_sent in ["Cmd+K", "Cmd+Shift+Left"] {
+        assert!(plain.contains(chord(never_sent)) && extended.contains(chord(never_sent)));
+    }
+    for sent in ["Ctrl+K", "Tab", "Enter", "Escape", "Alt+I", "F5"] {
+        assert!(!plain.intersects(chord(sent)), "{sent}");
+    }
+}

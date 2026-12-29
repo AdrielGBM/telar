@@ -534,6 +534,7 @@ fragment_positional
 gpu
 has_page_anchor
 history_back
+host_reserves
 hot
 hot_restore_json
 hot_signal

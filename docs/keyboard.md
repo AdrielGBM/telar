@@ -282,6 +282,13 @@ and with the devtools' chords (`Window::set_consumed_keys`); a platform that mus
 key is the host's keeps them on top of what the focused element keeps, and a canvas, which has no element per control, keeps what
 the focused control does from the report.
 
+Some chords no application is ever given. A browser keeps the ones that open, close or change a tab and those that quit it
+from a page in a tab (Ctrl+T, Ctrl+N, Ctrl+W, Ctrl+Tab, their twins with Shift; Command on a Mac), and hands them to an
+installed app in a window of its own. A terminal sends Ctrl+I, Ctrl+M and Ctrl+[ as Tab, Enter and Escape and Ctrl+Shift
+with a letter as Ctrl with it, unless it speaks the extended keyboard protocol, and never sends Command.
+`SurfaceConventions::reserved_keys` holds what the surface at hand keeps so, `telar::host_reserves(&keys)` asks it of a
+shortcut, and a build with debug assertions logs, once, a command whose every shortcut is one of them.
+
 Binding a chord takes it from the host for as long as its table is live, so bind only the chords the application means to
 take: the workshop's Alt+← and Alt+→ walk its previews instead of the browser's history, and a `context_menu` keeps
 Shift+F10 only while focus is inside its target. The context-menu key and Shift+F10

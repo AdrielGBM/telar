@@ -382,6 +382,7 @@ wire_struct!(SurfaceConventions {
     grid,
     keyboard,
     smooth_wheel,
+    reserved_keys,
     focus_boundary,
     reads_elements,
     scrolls_content,

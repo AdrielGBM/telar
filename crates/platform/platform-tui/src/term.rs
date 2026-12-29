@@ -1,6 +1,7 @@
 //! Putting the terminal into the state an application draws on, and — whatever happens — putting it back.
 
-use std::io::{self, Write};
+use std::io::{self, IsTerminal, Write};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossterm::event::{
@@ -48,6 +49,21 @@ pub trait Terminal {
     fn flush(&mut self) -> io::Result<()>;
 }
 
+/// Whether the terminal the process is on speaks the kitty keyboard protocol, asked of it once: the answer is a round trip through it, and it is wanted before the session begins and as it does.
+fn speaks_extended_keys() -> bool {
+    static ANSWERED: OnceLock<bool> = OnceLock::new();
+    *ANSWERED.get_or_init(|| {
+        io::stdin().is_terminal()
+            && io::stdout().is_terminal()
+            && crossterm::terminal::supports_keyboard_enhancement().unwrap_or(false)
+    })
+}
+
+/// Whether every key the person presses reaches the application as itself: under the kitty protocol, or on Windows, whose console reports keys rather than the characters they send.
+pub fn tells_every_key() -> bool {
+    cfg!(windows) || speaks_extended_keys()
+}
+
 pub struct CrosstermTerminal(io::Stdout);
 
 impl Terminal for CrosstermTerminal {
@@ -60,7 +76,7 @@ impl Terminal for CrosstermTerminal {
     }
 
     fn supports_keyboard_enhancement(&mut self) -> bool {
-        crossterm::terminal::supports_keyboard_enhancement().unwrap_or(false)
+        speaks_extended_keys()
     }
 
     fn reports_key_releases_natively(&self) -> bool {

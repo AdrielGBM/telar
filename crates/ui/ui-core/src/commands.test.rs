@@ -754,8 +754,8 @@ fn a_control_whose_command_nothing_binds_is_disabled_and_said_once() {
     .unwrap();
     let mut tree = window(root);
     let said = warnings_while(|| {
-        report_unbound_commands();
-        report_unbound_commands();
+        report_unusable_commands();
+        report_unusable_commands();
     });
     assert!(!heard(id).enabled);
     assert_eq!(said.len(), 1, "{said:?}");
@@ -856,4 +856,30 @@ fn a_control_in_a_modal_reaches_only_what_is_bound_inside_it() {
     assert!(!enabled_in(boxed(vec![copy]), id));
     let (copy, id) = copy_button();
     assert!(enabled_in(boxed(vec![copy]).commands(copies("dialog")), id));
+}
+
+#[test]
+fn a_command_whose_every_key_the_host_keeps_is_said_once() {
+    let ran = fresh();
+    crate::set_surface_conventions(platform_core::SurfaceConventions {
+        reserved_keys: keys_of("Ctrl+W") | keys_of("Ctrl+T"),
+        ..crate::surface_conventions()
+    });
+    let on = |name, keys| bound(CommandScope::Surface, name, keys, &ran);
+    let _table = boxed(vec![]).commands([
+        on("tab.close", "Ctrl+W"),
+        on("tab.reopen", "Ctrl+Shift+T"),
+        on("tab.pin", "Ctrl+K Ctrl+T"),
+        on("tab.find", "Ctrl+K"),
+    ]);
+    let said = warnings_while(|| {
+        report_unusable_commands();
+        report_unusable_commands();
+    });
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(
+        said[0].contains("tab.close") && said[0].contains("Ctrl+W"),
+        "{said:?}"
+    );
+    assert!(said[1].contains("tab.pin"), "{said:?}");
 }

@@ -1350,7 +1350,7 @@ where
         }
         self.report_ime_target(window);
         self.report_tab_leaves(window);
-        self.app.report_unbound_commands();
+        self.app.report_unusable_commands();
         self.report_consumed_keys(window);
     }
 

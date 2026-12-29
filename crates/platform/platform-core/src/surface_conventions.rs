@@ -2,7 +2,7 @@
 
 use geometry_core::LayoutGrid;
 
-use crate::{FocusBoundary, KeyboardConvention};
+use crate::{ConsumedKeys, FocusBoundary, KeyboardConvention};
 
 /// How the platform a surface is shown on works, as far as the tree on it has to know. Reported by the platform, handed to each surface it shows before the tree on it is built, and carried to a guest drawn inside one with the surface it is given.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -13,6 +13,8 @@ pub struct SurfaceConventions {
     pub keyboard: KeyboardConvention,
     /// Whether a wheel notch glides to where it scrolls to rather than landing in one frame: off where the smallest visible step is a whole cell, since easing across one would repaint the same rows several times.
     pub smooth_wheel: bool,
+    /// The chords what shows the surface keeps for itself whatever the tree answers: those a browser closes or changes a tab with, and those a terminal cannot tell from another key. A shortcut on one of them never runs.
+    pub reserved_keys: ConsumedKeys,
     /// What Tab past the last focusable, or Shift+Tab past the first, does on the surface.
     pub focus_boundary: FocusBoundary,
     /// Whether what shows the surface reads each box as an element and lays it out by what it declares, rather than drawing the boxes where the tree put them.
@@ -45,13 +47,14 @@ impl SurfaceConventions {
     }
 }
 
-/// A drawn window of the system this was compiled for: pixels, its keyboard, a gliding wheel and a focus order that loops.
+/// A drawn window of the system this was compiled for: pixels, its keyboard, a gliding wheel, no chord kept from the tree and a focus order that loops.
 impl Default for SurfaceConventions {
     fn default() -> Self {
         Self {
             grid: LayoutGrid::UNIT,
             keyboard: KeyboardConvention::native(),
             smooth_wheel: true,
+            reserved_keys: ConsumedKeys::EMPTY,
             focus_boundary: FocusBoundary::Wrap,
             reads_elements: false,
             scrolls_content: false,

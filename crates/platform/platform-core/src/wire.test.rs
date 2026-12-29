@@ -370,6 +370,7 @@ fn surface_conventions_round_trip() {
         grid: geometry_core::LayoutGrid::new(8.0, 16.0).expect("a positive, finite step"),
         keyboard: KeyboardConvention::Pc,
         smooth_wheel: false,
+        reserved_keys: crate::ConsumedKeys::TAB.chord(crate::ChordModifiers::CTRL),
         focus_boundary: crate::FocusBoundary::Release,
         reads_elements: true,
         scrolls_content: false,

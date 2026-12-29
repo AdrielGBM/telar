@@ -6,9 +6,9 @@ use std::time::Duration;
 
 use geometry_core::{CellSize, LayoutGrid};
 use platform_core::{
-    AppAttention, Connection, Event, EventHandler, Key, KeyPress, KeyboardConvention, LocalDay,
-    ModifiersState, Platform, PlatformError, PointerHover, SurfaceConventions, Termination, Window,
-    WindowConfig,
+    AppAttention, ChordModifiers, Connection, ConsumedKeys, Event, EventHandler, Key, KeyPress,
+    KeyboardConvention, LocalDay, ModifiersState, Platform, PlatformError, PointerHover,
+    SurfaceConventions, Termination, Window, WindowConfig,
 };
 
 use crate::input::InputReader;
@@ -102,6 +102,7 @@ impl Platform for TuiPlatform {
             grid: LayoutGrid::from(self.config.cell),
             keyboard: KeyboardConvention::Pc,
             smooth_wheel: false,
+            reserved_keys: reserved_keys(term::tells_every_key()),
             ..SurfaceConventions::default()
         }
     }
@@ -300,6 +301,23 @@ impl Reading {
         }
         self.last = Some(now);
     }
+}
+
+/// The chords a terminal never hands over: those with Command, which it or the system answers, and, unless it `tells_every_key`, the ones it sends as another key. Ctrl+I is then Tab, Ctrl+M Enter and Ctrl+[ Escape, and Ctrl+Shift with a letter is Ctrl with it.
+fn reserved_keys(tells_every_key: bool) -> ConsumedKeys {
+    let command = (ConsumedKeys::ALL_BUT_TAB | ConsumedKeys::TAB).chord(ChordModifiers::META);
+    if tells_every_key {
+        return command;
+    }
+    let same_as_another = ['i', 'm', '[']
+        .map(|key| ConsumedKeys::character(key).chord(ChordModifiers::CTRL))
+        .into_iter();
+    let same_as_unshifted = ('a'..='z').map(|letter| {
+        ConsumedKeys::character(letter).chord(ChordModifiers::CTRL | ChordModifiers::SHIFT)
+    });
+    same_as_another
+        .chain(same_as_unshifted)
+        .fold(command, ConsumedKeys::with)
 }
 
 #[cfg(test)]

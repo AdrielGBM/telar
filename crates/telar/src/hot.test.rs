@@ -410,6 +410,7 @@ fn the_window_s_conventions_cross_into_the_library_that_builds_its_tree() {
         grid: geometry_core::LayoutGrid::new(8.0, 16.0).expect("a positive, finite step"),
         keyboard: platform_core::KeyboardConvention::Mac,
         smooth_wheel: false,
+        reserved_keys: platform_core::ConsumedKeys::TAB.chord(platform_core::ChordModifiers::CTRL),
         focus_boundary: platform_core::FocusBoundary::Release,
         reads_elements: true,
         scrolls_content: true,
