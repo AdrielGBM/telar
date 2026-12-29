@@ -13,20 +13,41 @@ use reactive_core::{
 use rustc_hash::FxHashMap;
 
 use crate::family::{Family, Home};
+use crate::keep::{Shelf, Shelves};
 use crate::mutation::Sender;
 use crate::runs::Runs;
-use crate::{Fetch, Mutate, RunId};
+use crate::{Fetch, Keep, Mutate, RunId};
 
 type FamilyOf<K> = Family<K, <K as Fetch>::Data, <K as Fetch>::Error>;
 
 trait AnyFamily {
     fn clear(&self);
+    /// What it holds, by the name it is kept under, if it is.
+    fn write_down(&self) -> Option<(&'static str, Shelf)>;
+    /// Takes what was written down under its name, if anything was.
+    fn take_up(&self, shelves: &mut Shelves);
     fn as_any(&self) -> &dyn Any;
 }
 
 impl<K: Fetch> AnyFamily for Kind<K> {
     fn clear(&self) {
-        self.0.clear();
+        self.family.clear();
+    }
+
+    fn write_down(&self) -> Option<(&'static str, Shelf)> {
+        let keep = self.keep?;
+        Some((keep.name, keep.write_down(self.family.held())))
+    }
+
+    fn take_up(&self, shelves: &mut Shelves) {
+        let Some(keep) = self.keep else {
+            return;
+        };
+        if let Some(shelf) = shelves.remove(keep.name) {
+            for held in keep.read_back(shelf) {
+                self.family.take_up(held);
+            }
+        }
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -35,11 +56,18 @@ impl<K: Fetch> AnyFamily for Kind<K> {
 }
 
 /// The family of one [`Fetch`] type.
-struct Kind<K: Fetch>(FamilyOf<K>);
+struct Kind<K: Fetch> {
+    family: FamilyOf<K>,
+    keep: Option<Keep<K>>,
+}
 
 struct Kinds {
     home: Home,
     by_type: RefCell<FxHashMap<TypeId, Rc<dyn AnyFamily>>>,
+    /// The type kept under each name.
+    names: RefCell<FxHashMap<&'static str, &'static str>>,
+    /// What was written down by another program of the resources not used yet.
+    to_take_up: RefCell<Shelves>,
     /// The writes under way, made as the first is run.
     runs: OnceCell<Rc<Runs>>,
 }
@@ -81,6 +109,8 @@ impl RemoteCache {
         let kinds = Rc::new(Kinds {
             home,
             by_type: RefCell::default(),
+            names: RefCell::default(),
+            to_take_up: RefCell::default(),
             runs: OnceCell::new(),
         });
         Self(with_owner(Some(home.owner), || {
@@ -114,24 +144,51 @@ impl RemoteCache {
         Rc::clone(kinds.runs.get_or_init(|| Runs::new(self, kinds.home)))
     }
 
+    /// The entries of `K` if anything is known of one, here or in what another program wrote down.
     #[track_caller]
     pub(crate) fn found<K: Fetch>(self) -> Option<FamilyOf<K>> {
         let kinds = self.kinds();
-        let by_type = kinds.by_type.borrow();
-        let kind = by_type.get(&TypeId::of::<K>())?.as_any();
-        kind.downcast_ref::<Kind<K>>().map(|kind| kind.0.clone())
+        let made = kinds.by_type.borrow().get(&TypeId::of::<K>()).cloned();
+        match made {
+            Some(kind) => {
+                let kind = kind.as_any().downcast_ref::<Kind<K>>()?;
+                Some(kind.family.clone())
+            }
+            None => {
+                let waits = |keep: Keep<K>| kinds.to_take_up.borrow().contains_key(keep.name);
+                <K as Fetch>::policy()
+                    .keep
+                    .is_some_and(waits)
+                    .then(|| self.make_family())
+            }
+        }
     }
 
     /// The entries of `K`, made with its policy the first time they are asked for.
     #[track_caller]
     pub(crate) fn family<K: Fetch>(self) -> FamilyOf<K> {
-        if let Some(family) = self.found::<K>() {
-            return family;
-        }
+        self.found::<K>().unwrap_or_else(|| self.make_family())
+    }
+
+    #[track_caller]
+    fn make_family<K: Fetch>(self) -> FamilyOf<K> {
         let kinds = self.kinds();
-        let rules = K::policy().rules;
-        let family = Family::new(kinds.home, type_name::<K>(), rules, K::fetch);
-        let kind = Rc::new(Kind::<K>(family.clone()));
+        let (policy, name) = (K::policy(), type_name::<K>());
+        if let Some(keep) = policy.keep {
+            let other = kinds.names.borrow_mut().insert(keep.name, name);
+            if let Some(other) = other {
+                panic!(
+                    "`{}` names both {other} and {name}: a resource is kept under a name of its own",
+                    keep.name
+                );
+            }
+        }
+        let kind = Rc::new(Kind::<K> {
+            family: Family::new(kinds.home, name, policy.rules, K::fetch),
+            keep: policy.keep,
+        });
+        let family = kind.family.clone();
+        kind.take_up(&mut kinds.to_take_up.borrow_mut());
         kinds.by_type.borrow_mut().insert(TypeId::of::<K>(), kind);
         family
     }
@@ -211,6 +268,7 @@ impl RemoteCache {
     #[track_caller]
     pub fn clear(self) {
         let held = self.kinds();
+        held.to_take_up.take();
         let kinds: Vec<_> = held.by_type.borrow().values().cloned().collect();
         reactive_core::batch(|| {
             if let Some(runs) = held.runs.get() {
@@ -318,6 +376,31 @@ fn shared_cache() -> RemoteCache {
     });
     SHARED.set(Some(shared));
     shared
+}
+
+/// What the thread's cache holds that is kept, `None` for nothing at all.
+pub(crate) fn write_down() -> Option<Shelves> {
+    let shared = SHARED.get().filter(|shared| shared.is_open())?;
+    let kinds = shared.kinds();
+    // What nothing here has used yet is handed on as it came.
+    let mut shelves = kinds.to_take_up.borrow().clone();
+    let by_type = kinds.by_type.borrow();
+    shelves.extend(
+        by_type
+            .values()
+            .filter_map(|kind| kind.write_down())
+            .map(|(name, shelf)| (name.to_owned(), shelf)),
+    );
+    (!shelves.is_empty()).then_some(shelves)
+}
+
+pub(crate) fn take_up(mut shelves: Shelves) {
+    let kinds = shared_cache().kinds();
+    let used: Vec<_> = kinds.by_type.borrow().values().cloned().collect();
+    for kind in used {
+        kind.take_up(&mut shelves);
+    }
+    kinds.to_take_up.replace(shelves);
 }
 
 #[cfg(test)]

@@ -203,6 +203,38 @@ fn a_theme_extension_follows_the_restored_mode() {
     assert_eq!(theme_core::use_theme_extension::<ChipTokens>().0, 12.0);
 }
 
+#[derive(Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+struct Rooms;
+
+impl remote_core::Fetch for Rooms {
+    type Data = Vec<String>;
+    type Error = std::convert::Infallible;
+
+    async fn fetch(self) -> Result<Vec<String>, std::convert::Infallible> {
+        std::future::pending().await
+    }
+
+    fn policy() -> remote_core::Policy<Self> {
+        remote_core::Policy::new().keep(remote_core::Keep::named("rooms", 1))
+    }
+}
+
+#[test]
+fn remote_data_that_is_kept_crosses_a_reload_and_is_put_in_no_page() {
+    let rooms = || vec![String::from("Kitchen")];
+    let blob = std::thread::spawn(move || {
+        remote_core::remote_cache().set(Rooms, rooms());
+        assert!(!snapshot().contains_key(REMOTE_KEY));
+        hot_snapshot_json()
+    })
+    .join()
+    .expect("the outgoing library's thread ends");
+
+    hot_restore_json(&blob);
+    let held = remote_core::remote_cache().peek(&Rooms);
+    assert_eq!(held.as_deref(), Some(&rooms()));
+}
+
 #[cfg(any(feature = "dev", feature = "prerender"))]
 mod owned {
     use super::*;

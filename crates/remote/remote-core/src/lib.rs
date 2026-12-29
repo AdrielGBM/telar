@@ -14,6 +14,7 @@ mod drafts;
 mod failure;
 mod family;
 mod fetch;
+mod keep;
 mod lane;
 mod life;
 mod mutation;
@@ -30,6 +31,7 @@ mod test_server;
 pub mod engine {
     pub use crate::asking::Tries;
     pub use crate::family::{Family, Home};
+    pub use crate::keep::{take_up, write_down};
     pub use crate::life::Rules;
 }
 
@@ -41,6 +43,7 @@ pub use changed::Changed;
 pub use drafts::Drafts;
 pub use failure::{Failure, Retry};
 pub use fetch::{Fetch, LocalFuture, Policy};
+pub use keep::Keep;
 pub use lane::Lane;
 pub use mutation::{Mutate, Mutation, MutationPolicy, mutation};
 pub use remote::{Remote, remote, remote_when};

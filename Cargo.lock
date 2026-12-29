@@ -6862,6 +6862,8 @@ version = "0.2.7"
 dependencies = [
  "js-sys",
  "rustc-hash 2.1.5",
+ "serde",
+ "serde_json",
  "sha2",
  "telar-fs-atomic",
  "telar-lifecycle-core",

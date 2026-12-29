@@ -12,6 +12,8 @@ mod carried;
     all(feature = "web-dom", target_arch = "wasm32")
 ))]
 pub(crate) use carried::restore;
+#[cfg(feature = "prerender")]
+pub(crate) use carried::snapshot;
 #[cfg(any(feature = "dev", feature = "prerender"))]
 pub use carried::{hot_restore_json, hot_snapshot_json};
 

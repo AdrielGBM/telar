@@ -120,6 +120,8 @@ struct Entry<K: 'static, T: 'static, E: 'static> {
     /// Why the last request came to nothing, until one does not.
     error: RefCell<Option<E>>,
     landed_at: Cell<Option<Moment>>,
+    /// How old what landed was then: nothing, but for what another program had asked for.
+    age_at_landing: Cell<Duration>,
     /// When a request last landed or came to nothing, which is what the next poll counts from.
     settled_at: Cell<Option<Moment>>,
     observers: Cell<usize>,
@@ -139,6 +141,15 @@ struct Entry<K: 'static, T: 'static, E: 'static> {
     poll: RefCell<Option<Timer>>,
     forgetting: RefCell<Option<Timer>>,
     loads: RefCell<Vec<Load<T, E>>>,
+}
+
+/// What an entry holds, apart from who reads it, to be written down.
+pub(crate) struct Held<K, T> {
+    pub(crate) key: K,
+    pub(crate) data: Rc<T>,
+    pub(crate) age: Duration,
+    /// Whether it is to be asked for again whatever its age.
+    pub(crate) is_outdated: bool,
 }
 
 /// What a write does to the data of an entry before the server has answered it.
@@ -325,7 +336,7 @@ where
 
     pub(crate) fn set(&self, key: K, data: T, at: &'static Location<'static>) {
         let entry = self.0.entry(key, at);
-        self.0.hold(&entry, data);
+        self.0.hold(&entry, Rc::new(data));
         // Both count from what is written now.
         entry.forgetting.take();
         entry.poll.take();
@@ -390,6 +401,36 @@ where
         }
     }
 
+    /// Everything the server said that is still held.
+    pub(crate) fn held(&self) -> Vec<Held<K, T>> {
+        let held = self.0.all().into_iter().filter_map(|entry| {
+            Some(Held {
+                key: entry.key.clone(),
+                data: entry.data.borrow().clone()?,
+                age: self.0.age(&entry)?,
+                is_outdated: {
+                    let life = entry.life.get();
+                    life.is_due(false) || life.is_drafted()
+                },
+            })
+        });
+        held.collect()
+    }
+
+    /// Holds what another program did, unless something of the same key arrived here.
+    pub(crate) fn take_up(&self, held: Held<K, T>) {
+        let entry = self.0.entry(held.key, Location::caller());
+        if entry.data.borrow().is_some() {
+            return;
+        }
+        self.0.hold(&entry, held.data);
+        entry.age_at_landing.set(held.age);
+        self.0.tell(&entry, Event::Given);
+        if held.is_outdated || self.0.is_old(&entry) {
+            self.0.tell(&entry, Event::Invalidated);
+        }
+    }
+
     pub(crate) fn clear(&self) {
         self.0.tell_each(|entry| Some(entry.empty()));
     }
@@ -446,6 +487,7 @@ where
                 shown: RefCell::new(None),
                 error: RefCell::new(None),
                 landed_at: Cell::new(None),
+                age_at_landing: Cell::default(),
                 settled_at: Cell::new(None),
                 observers: Cell::new(0),
                 is_read: Cell::new(false),
@@ -469,10 +511,14 @@ where
         let Some(fresh_for) = self.rules.fresh_for else {
             return false;
         };
-        let age = self
-            .home
-            .enter(|| entry.landed_at.get().map(|at| at.elapsed()));
-        age.is_some_and(|age| age >= fresh_for)
+        self.age(entry).is_some_and(|age| age >= fresh_for)
+    }
+
+    /// How old the data is, `None` where there is none.
+    fn age(&self, entry: &Entry<K, T, E>) -> Option<Duration> {
+        let landed_at = entry.landed_at.get()?;
+        let since = self.home.enter(|| landed_at.elapsed());
+        Some(entry.age_at_landing.get().saturating_add(since))
     }
 
     fn is_due(&self, entry: &Entry<K, T, E>) -> bool {
@@ -648,7 +694,7 @@ where
         entry.request.take();
         match outcome {
             Ok(data) => {
-                self.hold(entry, data);
+                self.hold(entry, Rc::new(data));
                 self.tell(entry, Event::Landed);
             }
             Err(error) => {
@@ -666,10 +712,10 @@ where
     }
 
     /// Puts `data` in the entry as of now, keeping what was there if it is equal.
-    fn hold(&self, entry: &Entry<K, T, E>, data: T) {
+    fn hold(&self, entry: &Entry<K, T, E>, data: Rc<T>) {
         let held = entry.data.borrow().clone();
-        if held.is_none_or(|held| *held != data) {
-            let before = entry.data.replace(Some(Rc::new(data)));
+        if held.is_none_or(|held| held != data) {
+            let before = entry.data.replace(Some(data));
             drop(before);
         }
         // What the server says now holds what it accepted before.
@@ -678,6 +724,7 @@ where
         entry.error.take();
         self.count_from_now(entry);
         entry.landed_at.set(entry.settled_at.get());
+        entry.age_at_landing.take();
     }
 
     fn count_from_now(&self, entry: &Entry<K, T, E>) {

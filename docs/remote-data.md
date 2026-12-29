@@ -308,6 +308,30 @@ is what the application holds:
 | `load(key).await` | what is held if it is fresh, or what the request answers, for code that waits for it |
 | `clear()` | lets go of everything, the writes that have yet to end included, as when somebody signs out |
 
+## Keeping it across a hot reload
+
+Under `cargo telar dev` the application is built again and takes the place of the one before, and the data starts over
+with it: every reload asks for everything. A policy that says `keep` has it carried over instead, as old as it was, so
+it is shown at once and asked for only if it was due:
+
+```rust
+#[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+struct Todos {
+    page: u32,
+}
+
+impl Fetch for Todos {
+    // …
+    fn policy() -> Policy<Self> {
+        Policy::new().keep(Keep::named("todos", 1))
+    }
+}
+```
+
+The key and the data are written with `serde`, and one that cannot be does not compile. A resource that is not kept needs
+none of it. The number is a version: raise it when either is written as something else, and what the build before wrote
+is asked for again. Two types under one name stop the application as the second is first used.
+
 ## Pictures, icons and other files
 
 What arrives as bytes and is shown as something else, a photograph, an icon, a font, goes through an `AssetLoader`,

@@ -237,7 +237,7 @@ fn current_address() -> Option<String> {
 
 /// Every keyed signal the tree read, and the theme's choices, as the values they had when the page was written.
 fn keyed_signals() -> std::collections::BTreeMap<String, String> {
-    serde_json::from_str(&crate::hot_state::hot_snapshot_json()).unwrap_or_default()
+    crate::hot_state::snapshot().into_iter().collect()
 }
 
 #[cfg(test)]

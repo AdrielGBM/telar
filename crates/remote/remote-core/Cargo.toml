@@ -19,7 +19,6 @@ storage = [
     "dep:js-sys",
     "dep:renderer-cache",
     "dep:sha2",
-    "dep:tracing",
     "dep:wasm-bindgen",
     "dep:wasm-bindgen-futures",
     "dep:web-time",
@@ -31,7 +30,9 @@ reactive-core = { workspace = true }
 renderer-cache = { workspace = true, optional = true }
 
 rustc-hash = { workspace = true }
-tracing = { workspace = true, optional = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 fs-atomic = { workspace = true, optional = true }

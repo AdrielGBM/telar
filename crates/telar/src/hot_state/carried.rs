@@ -13,13 +13,32 @@ pub(super) const REDUCED_MOTION_OVERRIDE_KEY: &str = "@telar/motion.reduced";
 pub(super) const HIGH_CONTRAST_OVERRIDE_KEY: &str = "@telar/contrast.high";
 pub(super) const REGIONAL_OVERRIDE_KEY: &str = "@telar/i18n.regional";
 pub(super) const LOCALE_KEY: &str = "@telar/i18n.locale";
+/// What the thread's cache of remote data holds that is kept, in a form of its own.
+#[cfg(any(feature = "dev", feature = "prerender"))]
+pub(super) const REMOTE_KEY: &str = "@telar/remote";
 
 #[cfg(all(feature = "dev", feature = "panels"))]
 const PANELS_KEY: &str = "@telar/panels";
 
-/// Serializes every registered hot signal into a JSON map. Runs inside the outgoing dylib through its `snapshot` entry, while the old tree (and thus its signals) is still alive.
+/// `snapshot` as JSON, with what the developer panels hold and the remote data that is [kept](remote_core::Keep). Runs inside the outgoing dylib through its `snapshot` entry, while the old tree (and thus its signals) is still alive.
 #[cfg(any(feature = "dev", feature = "prerender"))]
 pub fn hot_snapshot_json() -> String {
+    let mut map = snapshot();
+    if let Some(held) = remote_core::engine::write_down() {
+        map.insert(REMOTE_KEY.to_string(), held);
+    }
+    #[cfg(all(feature = "dev", feature = "panels"))]
+    if let Some(carried) = crate::panels::registry::carried()
+        && let Some(carried) = super::encode(PANELS_KEY, &carried)
+    {
+        map.insert(PANELS_KEY.to_string(), carried);
+    }
+    serde_json::to_string(&map).unwrap_or_default()
+}
+
+/// Every registered hot signal and every choice about the application itself, by key.
+#[cfg(any(feature = "dev", feature = "prerender"))]
+pub(crate) fn snapshot() -> HashMap<String, String> {
     let mut map: HashMap<String, String> = REGISTRY.with(|r| {
         let registry = r.borrow();
         let mut map: HashMap<String, String> = registry
@@ -56,19 +75,16 @@ pub fn hot_snapshot_json() -> String {
     if let Some(locale) = i18n_core::peek_locale() {
         map.insert(LOCALE_KEY.to_string(), locale.to_string());
     }
-    #[cfg(all(feature = "dev", feature = "panels"))]
-    if let Some(carried) = crate::panels::registry::carried()
-        && let Some(carried) = super::encode(PANELS_KEY, &carried)
-    {
-        map.insert(PANELS_KEY.to_string(), carried);
-    }
-    serde_json::to_string(&map).unwrap_or_default()
+    map
 }
 
 /// Loads a snapshot produced by the previous dylib. Runs inside the incoming dylib through its `restore` entry, before the new tree mounts.
 #[cfg(any(feature = "dev", feature = "prerender"))]
 pub fn hot_restore_json(blob: &str) {
-    if let Ok(map) = serde_json::from_str::<HashMap<String, String>>(blob) {
+    if let Ok(mut map) = serde_json::from_str::<HashMap<String, String>>(blob) {
+        if let Some(held) = map.remove(REMOTE_KEY) {
+            remote_core::engine::take_up(&held);
+        }
         restore(map);
     }
 }

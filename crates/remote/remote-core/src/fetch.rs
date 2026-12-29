@@ -3,13 +3,12 @@
 use std::fmt;
 use std::future::Future;
 use std::hash::Hash;
-use std::marker::PhantomData;
 use std::pin::Pin;
 use std::time::Duration;
 
-use crate::Failure;
 use crate::asking::Tries;
 use crate::life::Rules;
+use crate::{Failure, Keep};
 
 /// A future of the UI thread, which need not be `Send`, boxed for a trait that is used through a `dyn`: `Box::pin(async move { … })` makes one.
 pub type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
@@ -66,48 +65,51 @@ pub trait Fetch: Clone + Eq + Hash + 'static {
 }
 
 /// When a resource is asked for again, how many times it is retried and how long it is kept unread.
-pub struct Policy<K> {
+pub struct Policy<K: Fetch> {
     pub(crate) rules: Rules,
-    _of: PhantomData<fn(K)>,
+    pub(crate) keep: Option<Keep<K>>,
 }
 
 // Hand-written, because `#[derive]` would bound these on `K`, which names whose policy it is.
-impl<K> fmt::Debug for Policy<K> {
+impl<K: Fetch> fmt::Debug for Policy<K> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple("Policy").field(&self.rules).finish()
+        f.debug_struct("Policy")
+            .field("rules", &self.rules)
+            .field("keep", &self.keep)
+            .finish()
     }
 }
 
-impl<K> Clone for Policy<K> {
+impl<K: Fetch> Clone for Policy<K> {
     fn clone(&self) -> Self {
         *self
     }
 }
 
-impl<K> Copy for Policy<K> {}
+impl<K: Fetch> Copy for Policy<K> {}
 
-impl<K> Default for Policy<K> {
+impl<K: Fetch> Default for Policy<K> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<K> Policy<K> {
+impl<K: Fetch> Policy<K> {
     /// Fresh for 30 seconds, retried three times, never asked for by the clock, forgotten five minutes after nobody reads it, and held back while there is no network.
     pub fn new() -> Self {
-        Self::ruled(Rules::default())
+        Self {
+            rules: Rules::default(),
+            keep: None,
+        }
     }
 
-    fn ruled(rules: Rules) -> Self {
-        Self {
-            rules,
-            _of: PhantomData,
-        }
+    fn ruled(self, rules: Rules) -> Self {
+        Self { rules, ..self }
     }
 
     /// How long what arrived is taken to be true. Past it, it is asked for again when it is next read, when somebody comes back to the application and when the network returns, and shown meanwhile. Zero asks each of those times.
     pub fn fresh_for(self, time: Duration) -> Self {
-        Self::ruled(Rules {
+        self.ruled(Rules {
             fresh_for: Some(time),
             ..self.rules
         })
@@ -115,7 +117,7 @@ impl<K> Policy<K> {
 
     /// For what does not age: it is asked for again only once it is [invalidated](crate::RemoteCache::invalidate).
     pub fn fresh_until_invalidated(self) -> Self {
-        Self::ruled(Rules {
+        self.ruled(Rules {
             fresh_for: None,
             ..self.rules
         })
@@ -123,7 +125,7 @@ impl<K> Policy<K> {
 
     /// Asks for it again each time `time` passes since it last arrived or failed, fresh or not, while something reads it and somebody can see the application.
     pub fn every(self, time: Duration) -> Self {
-        Self::ruled(Rules {
+        self.ruled(Rules {
             every: Some(time),
             ..self.rules
         })
@@ -131,7 +133,7 @@ impl<K> Policy<K> {
 
     /// How long it is kept once nothing reads it, to be shown at once if something does again.
     pub fn unused_for(self, time: Duration) -> Self {
-        Self::ruled(Rules {
+        self.ruled(Rules {
             unused_for: time,
             ..self.rules
         })
@@ -139,7 +141,7 @@ impl<K> Policy<K> {
 
     /// How many times in a row it is tried again by itself, for an error that [says so](Failure::retry), before it is taken to have failed. Zero never tries again.
     pub fn retries(self, times: u32) -> Self {
-        Self::ruled(Rules {
+        self.ruled(Rules {
             tries: Tries {
                 limit: Some(times),
                 ..self.rules.tries
@@ -150,9 +152,17 @@ impl<K> Policy<K> {
 
     /// For what answers with no network, such as a file or a server on the same machine: it is asked for offline as it is online.
     pub fn answers_offline(self) -> Self {
-        Self::ruled(Rules {
+        self.ruled(Rules {
             needs_network: false,
             ..self.rules
         })
+    }
+
+    /// Has what is held of it written down, so it is not asked for again as a build takes the place of another under `cargo telar dev`: see [`Keep`].
+    pub fn keep(self, keep: Keep<K>) -> Self {
+        Self {
+            keep: Some(keep),
+            ..self
+        }
     }
 }
