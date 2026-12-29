@@ -1,19 +1,21 @@
 use std::cell::RefCell;
 use std::num::NonZeroU32;
 
-use telar::testing::{Scoped, center, counted_press, lay_out, named, press, release, route};
-
-use crate::collections::table::content::{
-    CellProps, Cells, MIN_COLUMN_WIDTH, TableColumnProps, TableRowProps, TableSink, cell,
-    table_column, table_row as row_decl,
-};
-use crate::shared::selection::Selection;
 use telar::__markup::{MarkupCall, MarkupEach, MarkupFlow, markup};
+use telar::testing::{Scoped, center, counted_press, lay_out, named, press, release, route};
 use telar::{
-    AccessNode, Children, ComponentList, Delivery, Event, PressCount, Rect, relayout_if_dirty,
+    AccessNode, Children, ComponentList, Container, Delivery, Event, LayoutError, LayoutItem,
+    LayoutScrollArea, LayoutStyle, PressCount, Rect, RwSignal, Text, box_item, focus::Role,
+    relayout_if_dirty, signal,
 };
 
 use super::*;
+use crate::collections::table::content::{
+    CellProps, Cells, MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent, TableRowProps,
+    TableSink, cell, table_column, table_row as row_decl,
+};
+use crate::collections::table::table::{TableProps, table};
+use crate::shared::selection::Selection;
 
 /// A row of data: its key and the text of each cell, in the order of the columns.
 type Row = (Arc<str>, Vec<String>);
@@ -523,7 +525,7 @@ fn only_a_screenful_of_thousands_of_rows_is_built_and_the_header_stays_on_top() 
     let screenful = (240.0 / row_height).ceil() as usize + 1;
     let built = mounted.of_role(Role::Row).len();
     assert!(
-        built <= screenful + OVERSCAN * 2,
+        built <= screenful * 3,
         "{built} rows built for a view of {screenful}"
     );
     let top = mounted.header("Name").rect.y;

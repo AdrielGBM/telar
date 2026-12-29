@@ -375,12 +375,10 @@ element group
                             end
                           end
                           element group
-                            element group
-                              element drawing
-                                matrix 1,0,0,1,60,13
-                                  matrix 1,0,0,1,0,0
-                                    path M15,12 L10,7 L5,12 stroke=2 stroke-color=#171a2eff cap=round join=round
-                                  end
+                            element drawing
+                              matrix 1,0,0,1,60,13
+                                matrix 1,0,0,1,0,0
+                                  path M15,12 L10,7 L5,12 stroke=2 stroke-color=#171a2eff cap=round join=round
                                 end
                               end
                             end
@@ -404,8 +402,6 @@ element group
                             end
                           end
                           element group
-                          end
-                          element group
                             element splitter
                               element group
                                 rect 287,5 2x35 fill=#dbdeedff radius=1
@@ -420,8 +416,6 @@ element group
                                 text 0,13 32.31x18.9 "Size" size=15.75 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                               end
                             end
-                          end
-                          element group
                           end
                           element group
                             element splitter

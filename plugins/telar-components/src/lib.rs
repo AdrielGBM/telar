@@ -307,7 +307,8 @@ pub use collections::table::content::{
     CellProps, Cells, ColumnWidth, MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent,
     TableRowProps, cell, table_column, table_row,
 };
-pub use collections::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
+pub use collections::table::table::{TableProps, table};
+pub use collections::table::table_state::{ColumnWidths, TableSort, TableTokens};
 pub use collections::tree_view::tree::{
     BranchSelection, TreeChildren, TreeKey, TreeLoader, TreeNode, TreeViewTokens,
 };

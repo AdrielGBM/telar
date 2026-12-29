@@ -708,20 +708,6 @@ pub(crate) fn flip(selected: &Binding<bool>, on_toggle: Option<&Handler<fn(bool)
     }
 }
 
-/// What `build` makes while `show` reads true, and nothing at all while it reads false: a mark only some states draw, a button only a filled field needs. Laid out in a box of `style` that is empty and takes no room while there is nothing in it, so whatever spaces it from its neighbors belongs in what `build` makes.
-pub(crate) fn shown_while(
-    show: impl Fn() -> bool + 'static,
-    style: LayoutStyle,
-    build: impl Fn() -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let shown = telar::Region::when(
-        style.shrink(0.0),
-        move || show().then_some(()),
-        move |()| build(),
-    )?;
-    Ok(box_item(shown))
-}
-
 /// `sequence` the way the platform writes it, `⇧⌘Z` on a Mac and `Ctrl+Shift+Z` elsewhere, step after step (`Ctrl+K, then S`): what a hint shows and a reader hears.
 pub(crate) fn shown_chord(sequence: &KeySequence) -> String {
     let convention = telar::keyboard_convention();

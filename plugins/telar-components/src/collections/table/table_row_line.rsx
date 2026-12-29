@@ -1,0 +1,53 @@
+[logic]
+use std::rc::Rc;
+
+use crate::collections::table::content::TableLine;
+use crate::collections::table::table_cell::{TableCellProps, table_cell};
+use crate::collections::table::table_state::{Table, TableTokens};
+use crate::shared::collection::GridCell;
+use crate::shared::rows::{Line, RowKey};
+
+/// A row of a table, or of a grid, whose rows are chosen and washed under the pointer: a cell for each column, saying where it stands among the rows as they are ordered now.
+pub(crate) struct Props<K: RowKey> {
+    /// The table.
+    pub table: Table<K>,
+    /// The row as it was declared.
+    pub row: Rc<TableLine<K>>,
+}
+
+let (table, row) = (props.table, props.row);
+let id = row.id.clone();
+let place = table.place_of(id.clone());
+let height = (!table.places.is_measured()).then_some(table.row_height);
+let align = match height {
+    Some(_) => telar::AlignItems::CENTER,
+    None => telar::AlignItems::STRETCH,
+};
+let wash = {
+    let id = id.clone();
+    move |hovered: bool| table.wash(&id, hovered)
+};
+let selected = {
+    let id = id.clone();
+    move || table.grid().selection().is_selected(&id)
+};
+let reach = move || {
+    table.reach(&GridCell {
+        row: Line::Entry(id.clone()),
+        column: 0,
+    })
+};
+
+[view]
+if table.grid.is_some()
+    row role:row reached_by:reach positioned:$place toggled:(selected()) align:(align) shrink:0 height:(height)
+            pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
+            fill:(wash(false)) radius:(TableTokens::current().radius()) hover_style(fill:(wash(true)))
+        view cells
+else
+    row role:row positioned:$place align:(align) shrink:0 height:(height) pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
+        view cells
+
+[view "cells"]
+for column in 0..table.width()
+    table_cell table:table row:(Rc::clone(&row)) column:column

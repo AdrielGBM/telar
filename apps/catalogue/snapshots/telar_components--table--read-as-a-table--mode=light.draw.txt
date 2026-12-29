@@ -111,8 +111,6 @@ element group
                                 end
                               end
                             end
-                            element group
-                            end
                           end
                           element group
                             element group
@@ -130,8 +128,6 @@ element group
                                   text 0,0 53x16.8 "Storage" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                                 end
                               end
-                            end
-                            element group
                             end
                           end
                           element group
@@ -153,12 +149,10 @@ element group
                               end
                             end
                             element group
-                              element group
-                                element drawing
-                                  matrix 1,0,0,1,328,10
-                                    matrix 1,0,0,1,0,0
-                                      path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
-                                    end
+                              element drawing
+                                matrix 1,0,0,1,328,10
+                                  matrix 1,0,0,1,0,0
+                                    path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
                                   end
                                 end
                               end

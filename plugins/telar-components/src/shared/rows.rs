@@ -1,21 +1,19 @@
-//! What every list that builds only the rows on screen and walks them with a cursor shares: the controls of the rows that are built, for the cursor to point a reader at, its own row built wherever the view is, and where its rows stand, built or not, for scrolling one into view and paging, and what a list or a table shows while it has no rows.
+//! What every list that builds only the rows on screen and walks them with a cursor shares: the controls of the rows that are built, for the cursor to point a reader at, its own row built wherever the view is, and where its rows stand, built or not, for scrolling one into view and paging.
 
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::rc::Rc;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, OwnerCell, ReadSignal, RowAlign, RowGroup, RowItem,
-    RunMotion, RwSignal, ScrollViewport, Sought, VirtualList, VirtualRows, effect, focus::FocusId,
-    on_cleanup, signal,
+    OwnerCell, RowAlign, RunMotion, RwSignal, ScrollViewport, Sought, VirtualRows, effect,
+    focus::FocusId, on_cleanup, signal,
 };
 
 use crate::collections::rows_handle::RowsHandle;
 use crate::shared;
 use telar::ControlSize;
 
-pub(crate) use empty::with_empty_state;
-pub(crate) use paint::{RowState, cursor_ring, row_fill, row_wash};
+pub(crate) use paint::{RowState, cursor_ring, row_fill};
 
 /// How many rows past each edge of the view are built.
 const OVERSCAN: f32 = 4.0;
@@ -93,15 +91,6 @@ impl<K: Clone + Eq + Hash + 'static> BuiltRows<K> {
             });
         }
     }
-}
-
-/// How far past the edges of the view a list builds its rows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Overscan {
-    /// As far as this many rows of the list's row height take.
-    Rows(usize),
-    /// All of them, with the list off screen too: a table's, whose reader walks only the rows that exist.
-    All,
 }
 
 /// Where the rows of a list that builds only those on screen stand in its scroll, built or not: each at the list's row height, or, for rows that may differ, each at the height it was measured at once built and at the row height until then.
@@ -254,59 +243,6 @@ impl RowPlaces {
         OVERSCAN * self.row_height
     }
 
-    /// A row's box at the list's row height: exactly it for rows on one line, and at least it for rows that wrap, which grow to hold what runs onto more lines, kept off the row's top and bottom edges by the step between rows.
-    pub(crate) fn sized(&self, style: LayoutStyle) -> LayoutStyle {
-        match self.wraps {
-            false => style.height(self.row_height),
-            true => style
-                .min_height(self.row_height)
-                .pad_y(shared::gap_sm(self.size)),
-        }
-    }
-
-    /// The list of `source`'s items, building only those on screen and what `overscan` says beyond each edge, and the row `cursor` names wherever the view is, so the cursor always points a reader at a row that exists. Each run of rows `group` puts in one group is held in a box a reader hears as that group, however few of its rows are built.
-    pub(crate) fn list<Item, Key, S, K, G, B>(
-        &self,
-        overscan: Overscan,
-        source: S,
-        key: K,
-        group: G,
-        build: B,
-        cursor: impl Fn() -> Option<Key> + 'static,
-    ) -> Result<VirtualList, LayoutError>
-    where
-        Key: Hash + 'static,
-        Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
-        K: Fn(&Item) -> Key + 'static,
-        G: Fn(&Item) -> Option<RowGroup> + 'static,
-        B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
-    {
-        let rows = self.keyed();
-        let (source, key) = (Rc::new(source), Rc::new(key));
-        let beyond = match overscan {
-            Overscan::Rows(beyond) => {
-                rows.keep_built(move || cursor().into_iter().collect());
-                beyond as f32 * self.row_height
-            }
-            Overscan::All => {
-                let (source, key) = (Rc::clone(&source), Rc::clone(&key));
-                rows.keep_built(move || source().iter().map(|item| key(item)).collect());
-                0.0
-            }
-        };
-        VirtualList::grouped(
-            LayoutStyle::column(),
-            rows,
-            beyond,
-            move || source(),
-            move |item: &Item| key(item),
-            group,
-            self.runs,
-            move |_, item| build(item),
-        )
-    }
-
     /// Scrolls the least distance down or up that brings row `index` fully into view below the header, built or not.
     pub(crate) fn show(&self, index: usize) {
         self.rows().go_to_index(index, RowAlign::Nearest, 0.0);
@@ -407,7 +343,7 @@ impl RowPlaces {
 }
 
 mod paint {
-    use telar::{BorderRadius, Color, FocusRing, Reactive, RectStyle, ShapeStyle, Tone};
+    use telar::{Color, FocusRing, Reactive, Tone};
 
     use crate::collections::list::item::{tint, tinted};
     use crate::shared::{self, Wash};
@@ -417,15 +353,6 @@ mod paint {
     pub(crate) struct RowState {
         pub(crate) selected: bool,
         pub(crate) hovered: bool,
-    }
-
-    /// A row's paint, in a corner of `radius`: the selection's wash, else the pointer's, at the theme's strengths and in the list's `tone`, the theme's own washes for `ink`.
-    pub(crate) fn row_wash(radius: f32, tone: &Reactive<Tone>, state: RowState) -> RectStyle {
-        let style = RectStyle::default().with_radius(BorderRadius::all(radius));
-        match row_fill(tone, state) {
-            Some(fill) => style.with_fill(fill),
-            None => style,
-        }
     }
 
     /// What a row is washed with: the selection's wash, else the pointer's, at the theme's strengths and in the list's `tone`, the theme's own washes for `ink`; nothing on a row neither chosen nor under the pointer.
@@ -441,37 +368,6 @@ mod paint {
     pub(crate) fn cursor_ring(tone: &Reactive<Tone>) -> FocusRing {
         let ring = shared::focus_ring();
         ring.with_band(tint(tone).unwrap_or(ring.band))
-    }
-}
-
-mod empty {
-    use std::cell::Cell;
-
-    use telar::{Children, ControlSize, LayoutError, LayoutItem, Reactive};
-
-    use crate::EmptyContent;
-    use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
-
-    /// `scroll`, a list or a table of `size`, beside the empty state [`rows_or_empty`] shows while `no_rows` answers `true`.
-    pub(crate) fn with_empty_state(
-        size: ControlSize,
-        scroll: Box<dyn LayoutItem>,
-        no_rows: impl Fn() -> bool + 'static,
-        kept: f32,
-        empty: EmptyContent,
-    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let scroll = Cell::new(Some(scroll));
-        rows_or_empty(
-            RowsOrEmptyProps::props()
-                .size(size)
-                .nothing(Reactive::of(no_rows))
-                .kept(kept)
-                .empty(empty)
-                .children(Children::one(move || {
-                    Ok(scroll.take().expect("a list's scroll is placed once"))
-                }))
-                .build(),
-        )
     }
 }
 

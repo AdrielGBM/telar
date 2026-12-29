@@ -407,8 +407,6 @@ element group
                             end
                           end
                           element group
-                          end
-                          element group
                             element group
                               element group
                                 rect 202,4 2x28 fill=#dbdeedff radius=1
@@ -425,8 +423,6 @@ element group
                             end
                           end
                           element group
-                          end
-                          element group
                             element group
                               element group
                                 rect 311,4 2x28 fill=#dbdeedff radius=1
@@ -441,8 +437,6 @@ element group
                                 text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                               end
                             end
-                          end
-                          element group
                           end
                         end
                       end
