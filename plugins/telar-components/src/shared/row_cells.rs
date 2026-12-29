@@ -461,13 +461,7 @@ fn pressed_cell<E: Entry + 'static, H: CellRows<E>>(
     held: RwSignal<Option<FocusId>>,
     cell: StyledContainer,
 ) -> StyledContainer {
-    let built = rows.cells().built();
-    let tracked = stop.clone();
-    effect(move || {
-        if let Some(control) = held.get() {
-            built.track(tracked.clone(), control);
-        }
-    });
+    rows.cells().built().track(stop.clone(), held);
     cursor_drawn_by(rows, stop, held);
     cell.on_press(move |_| {
         if let Some(control) = held.peek() {
@@ -484,13 +478,11 @@ fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
     cell: StyledContainer,
 ) -> StyledContainer {
     let node = cell.layout_node();
-    let built = rows.cells().built();
-    let tracked = stop.clone();
+    rows.cells().built().track(stop.clone(), entry);
     effect(move || {
         let now = focus::entry_of(node);
         if let Some(control) = now {
             focus::use_node_of(control);
-            built.track(tracked.clone(), control);
         }
         if entry.peek() != now {
             entry.set(now);

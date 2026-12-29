@@ -3,15 +3,14 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use telar::{
-    AreaLayout, Axis, Binding, DragItem, DragSession, DropArea, DropAreaId, DropPlace, KeptHandler,
-    LayoutError, LayoutItem, Memo, NodeId, Reactive, ReadSignal, Rect, StyledContainer,
-    layout_signal,
+    AreaLayout, Axis, Binding, CarriedItem, DragItem, DragSession, DropArea, DropAreaId, DropPlace,
+    KeptHandler, Memo, NodeId, ReadSignal, Rect, RwSignal, layout_signal,
 };
 
-use super::tree_view::{Row, ShownRows, TreeNode};
-use crate::shared::drag_label::{DragLabelProps, drag_label};
+use super::tree::{Row, ShownRows, TreeNode};
 use crate::shared::rows::{RowKey, RowPlaces};
 
 /// Where in a tree a payload lands, named by the tree's own keys rather than by the rows it happens to show.
@@ -31,31 +30,36 @@ pub enum TreeTarget<K> {
 }
 
 /// What a tree hands its [`TreeDrag`] as it is built: the rows it shows, the branches it has open, and where the rows stand.
-pub(super) struct TreeRows<K: RowKey> {
-    pub(super) shown: Memo<ShownRows<K>>,
-    pub(super) expanded: Binding<HashSet<K>>,
-    pub(super) places: RowPlaces,
+pub(crate) struct TreeRows<K: RowKey> {
+    pub(crate) shown: Memo<ShownRows<K>>,
+    pub(crate) expanded: Binding<HashSet<K>>,
+    pub(crate) places: RowPlaces,
 }
 
 /// A tree's part in a drag, as the tree uses it once built, whatever the session carries.
-pub(super) trait Dragging<K> {
+pub(crate) trait Dragging<K> {
     /// Whether `node` is carried as anything, and so its row is an item of the session.
     fn carries(&self, node: &TreeNode<K>) -> bool;
-    /// `row`, the box of the row `shown` reads, made an item of the session.
-    fn item(self: Rc<Self>, row: StyledContainer, shown: ReadSignal<Rc<Row<K>>>)
-    -> StyledContainer;
+    /// What the row `shown` reads, whose box is `node`, is carried as.
+    fn item(
+        self: Rc<Self>,
+        node: RwSignal<Option<NodeId>>,
+        shown: ReadSignal<Rc<Row<K>>>,
+    ) -> CarriedItem;
     /// Registers `list`, the box the rows are laid out in, as an area of the session, until the tree goes.
     fn register(self: Rc<Self>, list: NodeId);
     /// Where among the rows shown the payload in hand would land, reactively.
     fn place(&self) -> Option<DropPlace<usize>>;
-    /// What a node of the tree in hand is called, drawn beside the pointer.
-    fn label(self: Rc<Self>) -> Result<Box<dyn LayoutItem>, LayoutError>;
+    /// What a node of the tree in hand is called, drawn beside the pointer, read reactively.
+    fn label(&self) -> Option<Arc<str>>;
+    /// Where the pointer carrying anything is, read reactively.
+    fn pointer(&self) -> Option<(f32, f32)>;
 }
 
 type Bind<K> = Rc<dyn Fn(TreeRows<K>, Label<K>) -> Rc<dyn Dragging<K>>>;
 type Label<K> = Rc<dyn Fn(&TreeNode<K>) -> String>;
 
-/// How a [`tree_view`](super::tree_view::tree_view)'s rows take part in a [`DragSession`]: carried between their siblings and into branches, and taking payloads any other widget of the session carries.
+/// How a [`tree_view`](crate::tree_view)'s rows take part in a [`DragSession`]: carried between their siblings and into branches, and taking payloads any other widget of the session carries.
 ///
 /// A row is carried as what `carries` makes of its node, and not at all where it makes nothing. Wherever a payload would land, the tree asks `accepts` with the [`TreeTarget`] it names, so what a node takes is the app's to say from its own types: a folder taking a text into it, a section of a text, a leaf of the tree, taking a sentence onto it. The tree itself refuses only a node of its own into itself or anything under it. A drop is told to `on_drop`, except a node put back in the gap it came out of. What is carried is called by the node's label, or by what [`label`](Self::label) says. Held over a shut branch, the pointer opens it.
 pub struct TreeDrag<K: RowKey> {
@@ -109,7 +113,7 @@ impl<K: RowKey> TreeDrag<K> {
         }
     }
 
-    pub(super) fn bind(&self, rows: TreeRows<K>) -> Rc<dyn Dragging<K>> {
+    pub(crate) fn bind(&self, rows: TreeRows<K>) -> Rc<dyn Dragging<K>> {
         (self.bind)(rows, Rc::clone(&self.label))
     }
 }
@@ -213,16 +217,15 @@ impl<K: RowKey, P: Clone + 'static> Dragging<K> for Bound<K, P> {
 
     fn item(
         self: Rc<Self>,
-        row: StyledContainer,
+        node: RwSignal<Option<NodeId>>,
         shown: ReadSignal<Rc<Row<K>>>,
-    ) -> StyledContainer {
-        let from = row.layout_node();
+    ) -> CarriedItem {
         let item = DragItem::new({
             let bound = Rc::clone(&self);
             move || {
                 let row = shown.peek();
                 let payload = (bound.rules.carries)(&row.node)?;
-                *bound.picked.borrow_mut() = Some((from, row.node.id.clone()));
+                *bound.picked.borrow_mut() = Some((node.peek()?, row.node.id.clone()));
                 Some(payload)
             }
         })
@@ -230,7 +233,7 @@ impl<K: RowKey, P: Clone + 'static> Dragging<K> for Bound<K, P> {
             let bound = Rc::clone(&self);
             move || shown.with(|row| (bound.label)(&row.node))
         });
-        self.session.item(row, item)
+        CarriedItem::new(self.session.clone(), item)
     }
 
     fn register(self: Rc<Self>, list: NodeId) {
@@ -265,18 +268,13 @@ impl<K: RowKey, P: Clone + 'static> Dragging<K> for Bound<K, P> {
         self.session.place_in(self.area.get()?)
     }
 
-    fn label(self: Rc<Self>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let named = Rc::clone(&self);
-        let label = move || {
-            named.carried()?;
-            named.session.label()
-        };
-        drag_label(
-            DragLabelProps::props()
-                .label(Reactive::of(label))
-                .pointer(Reactive::of(move || self.session.pointer()))
-                .build(),
-        )
+    fn label(&self) -> Option<Arc<str>> {
+        self.carried()?;
+        self.session.label()
+    }
+
+    fn pointer(&self) -> Option<(f32, f32)> {
+        self.session.pointer()
     }
 }
 

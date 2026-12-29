@@ -55,8 +55,8 @@ impl<T> Line<T> {
     }
 }
 
-/// The presented control of each row that is built, by the key the list names its rows by: what a cursor resting on a row names to a reader, and nothing for a row out of the built window, which the cursor's row never is, since [`RowPlaces::list`] keeps it built.
-pub(crate) struct BuiltRows<K: 'static>(RwSignal<HashMap<K, FocusId>>);
+/// What holds the presented control of each row that is built, by the key the list names its rows by: what a cursor resting on a row names to a reader, and nothing for a row out of the built window, which the cursor's row never is, since a list keeps it built.
+pub(crate) struct BuiltRows<K: 'static>(RwSignal<HashMap<K, RwSignal<Option<FocusId>>>>);
 
 impl<K: 'static> Clone for BuiltRows<K> {
     fn clone(&self) -> Self {
@@ -73,21 +73,21 @@ impl<K: Clone + Eq + Hash + 'static> BuiltRows<K> {
 
     /// The control of the row `key` names, while it is built, subscribing the caller to the rows coming and going.
     pub(crate) fn get(&self, key: &K) -> Option<FocusId> {
-        self.0.with(|built| built.get(key).copied())
+        self.0.with(|built| built.get(key).copied())?.get()
     }
 
-    /// Records `row` as the control of the row `key` names, until the row is dropped. Call it while the row is built, so the withdrawal belongs to it.
-    pub(crate) fn track(&self, key: K, row: FocusId) {
+    /// Records `control` as what holds the control of the row `key` names, until the row is dropped. Call it while the row is built, so the withdrawal belongs to it.
+    pub(crate) fn track(&self, key: K, control: RwSignal<Option<FocusId>>) {
         self.0.update(|built| {
-            built.insert(key.clone(), row);
+            built.insert(key.clone(), control);
         });
         let built = *self;
-        on_cleanup(move || built.dropped(&key, row));
+        on_cleanup(move || built.dropped(&key, control));
     }
 
     /// A row rebuilt under the same key registers before the old one drops, so only the control recorded now is withdrawn.
-    fn dropped(&self, key: &K, row: FocusId) {
-        if self.0.is_alive() && self.0.peek_with(|built| built.get(key) == Some(&row)) {
+    fn dropped(&self, key: &K, control: RwSignal<Option<FocusId>>) {
+        if self.0.is_alive() && self.0.peek_with(|built| built.get(key) == Some(&control)) {
             self.0.update(|built| {
                 built.remove(key);
             });
@@ -109,7 +109,8 @@ pub(crate) enum Overscan {
 /// Fixed rows are exact: every row stands where multiplying puts it, built or not, so a page or a reveal lands where it says and the scrollbar never moves under the reader, with nothing to watch or remember. Measured rows know a row's height only once it is built, so a page over rows not yet built is counted at the row height and the scrollbar moves as rows are measured, and each built row is watched; a tree or a table measures only when its rows can be taller than one line, and a list always does, since the rules between its rows are not a row tall.
 #[derive(Clone, Copy)]
 pub(crate) struct RowPlaces {
-    scroll: Scroll,
+    /// The scroll the rows stand in, written as it is built, before the rows in it are.
+    view: RwSignal<Option<ScrollViewport>>,
     /// The size of the list the rows are drawn at, which a wrapping row's padding follows.
     size: ControlSize,
     row_height: f32,
@@ -124,79 +125,49 @@ pub(crate) struct RowPlaces {
     runs: RunMotion,
 }
 
-/// The scroll the rows stand in.
-#[derive(Clone, Copy)]
-enum Scroll {
-    Built(OwnerCell<ScrollViewport>),
-    /// Written as the scroll is built, before the rows in it are.
-    Awaited(RwSignal<Option<ScrollViewport>>),
-}
-
 impl RowPlaces {
-    /// Rows of `viewport` in a list of `size`, every one `row_height` tall.
-    pub(crate) fn fixed(viewport: ScrollViewport, size: ControlSize, row_height: f32) -> Self {
-        Self::over(
-            Scroll::Built(OwnerCell::new(viewport)),
-            size,
-            row_height,
-            false,
-        )
-    }
-
-    fn over(scroll: Scroll, size: ControlSize, row_height: f32, measured: bool) -> Self {
+    /// Rows in a list of `size`, every one `row_height` tall, of the scroll `view` receives as it is built, before the rows in it are.
+    pub(crate) fn fixed(
+        view: RwSignal<Option<ScrollViewport>>,
+        size: ControlSize,
+        row_height: f32,
+    ) -> Self {
         Self {
-            scroll,
+            view,
             size,
             row_height,
             header: 0.0,
-            measured,
+            measured: false,
             rows: OwnerCell::new(None),
             wraps: false,
             runs: RunMotion::Instant,
         }
     }
 
-    /// Rows of `viewport` in a list of `size`, at least `row_height` tall, wrapping and measured when `varying`, else [`fixed`](Self::fixed).
+    /// Rows at least `row_height` tall, wrapping and [`measured`](Self::measured) when `varying`, else [`fixed`](Self::fixed).
     pub(crate) fn new(
-        viewport: ScrollViewport,
+        view: RwSignal<Option<ScrollViewport>>,
         size: ControlSize,
         row_height: f32,
         varying: bool,
     ) -> Self {
         match varying {
-            true => Self::measured(viewport, size, row_height, true),
-            false => Self::fixed(viewport, size, row_height),
+            true => Self::measured(view, size, row_height, true),
+            false => Self::fixed(view, size, row_height),
         }
     }
 
-    /// Rows of `viewport` in a list of `size`, each measured once built and standing at `row_height` until then, so rows of different kinds may differ: a row the cursor stops on is `row_height` tall, or at least that when it `wraps` onto more lines, and a rule is as tall as it draws.
+    /// Rows each measured once built and standing at `row_height` until then, so rows of different kinds may differ: a row the cursor stops on is `row_height` tall, or at least that when it `wraps` onto more lines, and a rule is as tall as it draws.
     pub(crate) fn measured(
-        viewport: ScrollViewport,
-        size: ControlSize,
-        row_height: f32,
-        wraps: bool,
-    ) -> Self {
-        Self {
-            wraps,
-            ..Self::over(
-                Scroll::Built(OwnerCell::new(viewport)),
-                size,
-                row_height,
-                true,
-            )
-        }
-    }
-
-    /// Rows as [`measured`](Self::measured) stands them, of the scroll `view` receives as it is built, for a state made before the view it is drawn in.
-    pub(crate) fn awaiting(
         view: RwSignal<Option<ScrollViewport>>,
         size: ControlSize,
         row_height: f32,
         wraps: bool,
     ) -> Self {
         Self {
+            measured: true,
             wraps,
-            ..Self::over(Scroll::Awaited(view), size, row_height, true)
+            ..Self::fixed(view, size, row_height)
         }
     }
 
@@ -218,20 +189,14 @@ impl RowPlaces {
     }
 
     pub(crate) fn viewport(&self) -> ScrollViewport {
-        match self.scroll {
-            Scroll::Built(viewport) => viewport.get(),
-            Scroll::Awaited(view) => view
-                .peek()
-                .expect("rows are asked where they stand once the scroll they are in is built"),
-        }
+        self.view
+            .peek()
+            .expect("rows are asked where they stand once the scroll they are in is built")
     }
 
     /// Whether the scroll the rows stand in is built, subscribing the caller to it.
     pub(crate) fn is_built(&self) -> bool {
-        match self.scroll {
-            Scroll::Built(_) => true,
-            Scroll::Awaited(view) => view.with(Option::is_some),
-        }
+        self.view.with(Option::is_some)
     }
 
     fn rows(&self) -> VirtualRows<()> {
@@ -277,6 +242,11 @@ impl RowPlaces {
             false => 0.0,
             true => shared::gap_sm(self.size),
         }
+    }
+
+    /// How the rows the list gains or loses next to each other come and go.
+    pub(crate) fn runs(&self) -> RunMotion {
+        self.runs
     }
 
     /// How far past the edges of the view rows are built, so a step of the wheel or of the cursor finds them there.
@@ -342,7 +312,7 @@ impl RowPlaces {
         self.rows().go_to_index(index, RowAlign::Nearest, 0.0);
     }
 
-    /// The rows, named by the keys [`list`](Self::list) lists them by: what brings one into view, or keeps one built.
+    /// The rows, named by the keys their loop lists them by: what brings one into view, or keeps one built.
     pub(crate) fn keyed<Key: Hash + 'static>(&self) -> VirtualRows<Key> {
         self.rows().rekeyed()
     }
@@ -406,7 +376,7 @@ impl RowPlaces {
         Some(Line::Entry(at.min(from - 1)))
     }
 
-    /// How tall a one-line row's content stands: the whole row for rows on one line, and for rows that wrap what [`sized`](Self::sized) leaves inside its padding.
+    /// How tall a one-line row's content stands: the whole row for rows on one line, and for rows that wrap what [`pad_y`](Self::pad_y) leaves of it.
     pub(crate) fn line_height(&self) -> f32 {
         match self.wraps {
             false => self.row_height,

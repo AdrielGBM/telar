@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::super::tree_view::shown_rows;
+use super::super::tree::shown_rows;
 use super::*;
 
 /// `inputs` holding `button` (holding `primary` and `ghost`) and `checkbox`, then `layout` holding `stack`, then `about`, with `inputs` and `button` open.

@@ -51,7 +51,7 @@ fn places() -> RowPlaces {
     LayoutScrollArea::new_with(LayoutStyle::new(), |viewport| {
         let size = ControlSize::default();
         made = Some(RowPlaces::fixed(
-            viewport,
+            signal(Some(viewport)),
             size,
             crate::shared::row_height(size),
         ));

@@ -15,8 +15,8 @@ element group
                         element group
                           element group
                             element group
-                              element treeitem
-                                element group
+                              element group
+                                element treeitem
                                   element group
                                     element drawing
                                       matrix 1,0,0,1,232,10
@@ -29,116 +29,120 @@ element group
                                     end
                                   end
                                   element group
-                                  end
-                                end
-                                element group
-                                  element group
                                     element group
                                       element group
                                         element group
                                           element group
-                                            element drawing
-                                              matrix 1,0,0,1,212,10
-                                                path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                              end
-                                            end
-                                          end
-                                          element group
                                             element group
-                                              clip 12,10 194x16
-                                                matrix 1,0,0,1,12,10
-                                                  text 0,0 194x16.8 "docs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                              element drawing
+                                                matrix 1,0,0,1,212,10
+                                                  path M13.33,13.33 C14.07,13.33 14.67,12.74 14.67,12 L14.67,5.33 C14.67,4.6 14.07,4 13.33,4 L8.07,4 C7.61,4 7.19,3.78 6.94,3.4 L6.4,2.6 C6.15,2.23 5.74,2 5.29,2 L2.67,2 C1.93,2 1.33,2.6 1.33,3.33 L1.33,12 C1.33,12.74 1.93,13.33 2.67,13.33 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
                                                 end
                                               end
                                             end
-                                          end
-                                        end
-                                      end
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element treeitem
-                                element group
-                                end
-                                element group
-                                  element group
-                                    element group
-                                      element group
-                                        element group
-                                          element group
-                                            element drawing
-                                              matrix 1,0,0,1,212,46
-                                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                              end
-                                            end
-                                          end
-                                          element group
                                             element group
-                                              clip 12,46 194x16
-                                                matrix 1,0,0,1,12,46
-                                                  text 0,0 194x16.8 "todo.txt" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                                end
-                                              end
-                                            end
-                                          end
-                                        end
-                                      end
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element treeitem
-                                element group
-                                end
-                                element group
-                                  element group
-                                    element group
-                                      element group
-                                        element group
-                                          element group
-                                            element drawing
-                                              matrix 1,0,0,1,212,82
-                                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                              end
-                                            end
-                                          end
-                                          element group
-                                            element group
-                                              rect 12,74 198x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=6
-                                              rect 14,76 194x28 border=1 border-color=#ffffffff radius=4
-                                              element textbox
-                                                matrix 1,0,0,1,16,74
-                                                  clip 0,0 190x32
-                                                    rect 114.93,8 50.2x16.8 fill=#171a2e40
-                                                    text 0,8 190x16.8 "readme.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl line-height=1.2 wrap=none
-                                                    rect 165.13,8 1.5x16.8 fill=#171a2eff
+                                              element group
+                                                element group
+                                                  clip 12,10 194x16
+                                                    matrix 1,0,0,1,12,10
+                                                      text 0,0 194x16.8 "docs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                                    end
                                                   end
                                                 end
                                               end
-                                              element status
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element treeitem
+                                  element group
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        element group
+                                          element group
+                                            element group
+                                              element drawing
+                                                matrix 1,0,0,1,212,46
+                                                  path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                                  path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                                end
+                                              end
+                                            end
+                                            element group
+                                              element group
+                                                element group
+                                                  clip 12,46 194x16
+                                                    matrix 1,0,0,1,12,46
+                                                      text 0,0 194x16.8 "todo.txt" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                                    end
+                                                  end
+                                                end
                                               end
                                             end
                                           end
                                         end
                                       end
+                                      element group
+                                      end
                                     end
                                   end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element treeitem
                                   element group
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        element group
+                                          element group
+                                            element group
+                                              element drawing
+                                                matrix 1,0,0,1,212,82
+                                                  path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                                  path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                                end
+                                              end
+                                            end
+                                            element group
+                                              element group
+                                                element group
+                                                  rect 12,74 198x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=6
+                                                  rect 14,76 194x28 border=1 border-color=#ffffffff radius=4
+                                                  element textbox
+                                                    matrix 1,0,0,1,16,74
+                                                      clip 0,0 190x32
+                                                        rect 114.93,8 50.2x16.8 fill=#171a2e40
+                                                        text 0,8 190x16.8 "readme.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl line-height=1.2 wrap=none
+                                                        rect 165.13,8 1.5x16.8 fill=#171a2eff
+                                                      end
+                                                    end
+                                                  end
+                                                  element status
+                                                  end
+                                                end
+                                              end
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                      end
+                                    end
                                   end
                                 end
                               end

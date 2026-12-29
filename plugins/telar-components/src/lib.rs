@@ -308,12 +308,13 @@ pub use collections::table::content::{
     TableRowProps, cell, table_column, table_row,
 };
 pub use collections::table::table::{ColumnWidths, TableProps, TableSort, TableTokens, table};
-pub use collections::tree_view::tree_drag::{TreeDrag, TreeTarget};
-pub use collections::tree_view::tree_names::{NamedNode, TreeLabelProps, TreeNames, tree_label};
-pub use collections::tree_view::tree_view::{
-    BranchSelection, TreeChildren, TreeKey, TreeLoader, TreeNode, TreeViewProps, TreeViewTokens,
-    tree_view,
+pub use collections::tree_view::tree::{
+    BranchSelection, TreeChildren, TreeKey, TreeLoader, TreeNode, TreeViewTokens,
 };
+pub use collections::tree_view::tree_drag::{TreeDrag, TreeTarget};
+pub use collections::tree_view::tree_label::{TreeLabelProps, tree_label};
+pub use collections::tree_view::tree_names::{NamedNode, TreeNames};
+pub use collections::tree_view::tree_view::{TreeViewProps, tree_view};
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
 pub use controls::code_input::code_input::{CodeInputProps, CodeInputTokens, code_input};

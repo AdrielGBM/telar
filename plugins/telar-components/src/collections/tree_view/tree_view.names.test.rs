@@ -1,6 +1,16 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
 use telar::testing::{center, finger_tap};
+use telar::{
+    LayoutError, LayoutItem, LayoutStyle, NamedKey, Reactive, RwSignal, Template, Text, box_item,
+    focus::{self, Role},
+    signal,
+};
 
 use super::*;
+use crate::collections::tree_view::tree_drag::TreeDrag;
 use crate::{GivenName, NamePart, NameSource, NamedNode, TreeLabelProps, TreeNames, tree_label};
 
 const REFUSAL: &str = "A name holds no slash";

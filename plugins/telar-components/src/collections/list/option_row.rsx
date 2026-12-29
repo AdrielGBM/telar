@@ -123,14 +123,7 @@ let held: RwSignal<Option<FocusId>> = signal(None);
 if let Host::List(opener, _) = options.host {
     opener.claim(held);
 }
-effect({
-    let stop = stop.clone();
-    move || {
-        if let Some(control) = held.get() {
-            options.state.built().track(stop.clone(), control);
-        }
-    }
-});
+options.state.built().track(stop.clone(), held);
 
 [view]
 if shape == Shape::Cells

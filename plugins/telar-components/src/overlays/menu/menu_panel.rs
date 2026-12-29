@@ -223,7 +223,7 @@ fn is_toggle(item: &ItemProps) -> bool {
 
 /// Rows standing in the scroll `view` receives, of a panel of `size`.
 fn places_in(view: RwSignal<Option<ScrollViewport>>, size: ControlSize) -> RowPlaces {
-    RowPlaces::awaiting(view, size, MenuTokens::current().row_height(size), false)
+    RowPlaces::measured(view, size, MenuTokens::current().row_height(size), false)
 }
 
 impl<K: RowKey> Menu<K> {

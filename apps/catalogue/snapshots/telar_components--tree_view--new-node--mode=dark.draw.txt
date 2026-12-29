@@ -22,8 +22,8 @@ element group
                       element group
                         element group
                           element group
-                            element treeitem
-                              element group
+                            element group
+                              element treeitem
                                 element group
                                   element drawing
                                     matrix 1,0,0,1,12,10
@@ -34,66 +34,42 @@ element group
                                   end
                                 end
                                 element group
-                                end
-                              end
-                              element group
-                                element group
                                   element group
-                                    clip 32,10 208x16
-                                      matrix 1,0,0,1,32,10
-                                        text 0,0 208x16.8 "docs" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                      end
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element treeitem
-                              element group
-                                rect 20,36 1x36 fill=#3d4252ff
-                              end
-                              element group
-                              end
-                              element group
-                                element group
-                                  element group
-                                    rect 44,38 196x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=6
-                                    rect 46,40 192x28 border=1 border-color=#1c1f29ff radius=4
-                                    element textbox
-                                      matrix 1,0,0,1,48,38
-                                        clip 0,0 188x32
-                                          rect 0,8 49.23x16.8 fill=#ebedf540
-                                          text 0,8 188x16.8 "untitled.md" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                                          rect 49.23,8 1.5x16.8 fill=#ebedf5ff
+                                    element group
+                                      clip 32,10 208x16
+                                        matrix 1,0,0,1,32,10
+                                          text 0,0 208x16.8 "docs" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
                                         end
                                       end
                                     end
-                                    element status
-                                    end
                                   end
                                 end
                               end
                             end
                           end
-                        end
-                        element group
                           element group
-                            element treeitem
-                              element group
-                                rect 20,72 1x36 fill=#3d4252ff
-                              end
-                              element group
-                              end
-                              element group
+                            element group
+                              element treeitem
+                                element group
+                                  rect 20,36 1x36 fill=#3d4252ff
+                                end
+                                element group
+                                end
                                 element group
                                   element group
-                                    clip 48,82 192x16
-                                      matrix 1,0,0,1,48,82
-                                        text 0,0 192x16.8 "guide.md" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    element group
+                                      rect 44,38 196x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=6
+                                      rect 46,40 192x28 border=1 border-color=#1c1f29ff radius=4
+                                      element textbox
+                                        matrix 1,0,0,1,48,38
+                                          clip 0,0 188x32
+                                            rect 0,8 49.23x16.8 fill=#ebedf540
+                                            text 0,8 188x16.8 "untitled.md" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                            rect 49.23,8 1.5x16.8 fill=#ebedf5ff
+                                          end
+                                        end
+                                      end
+                                      element status
                                       end
                                     end
                                   end
@@ -101,21 +77,21 @@ element group
                               end
                             end
                           end
-                        end
-                        element group
                           element group
-                            element treeitem
-                              element group
-                                rect 20,108 1x36 fill=#3d4252ff
-                              end
-                              element group
-                              end
-                              element group
+                            element group
+                              element treeitem
+                                element group
+                                  rect 20,72 1x36 fill=#3d4252ff
+                                end
+                                element group
+                                end
                                 element group
                                   element group
-                                    clip 48,118 192x16
-                                      matrix 1,0,0,1,48,118
-                                        text 0,0 192x16.8 "license.md" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    element group
+                                      clip 48,82 192x16
+                                        matrix 1,0,0,1,48,82
+                                          text 0,0 192x16.8 "guide.md" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                        end
                                       end
                                     end
                                   end
@@ -123,21 +99,21 @@ element group
                               end
                             end
                           end
-                        end
-                        element group
                           element group
-                            element treeitem
-                              element group
-                                rect 20,144 1x36 fill=#3d4252ff
-                              end
-                              element group
-                              end
-                              element group
+                            element group
+                              element treeitem
+                                element group
+                                  rect 20,108 1x36 fill=#3d4252ff
+                                end
+                                element group
+                                end
                                 element group
                                   element group
-                                    clip 48,154 192x16
-                                      matrix 1,0,0,1,48,154
-                                        text 0,0 192x16.8 "plan.md" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    element group
+                                      clip 48,118 192x16
+                                        matrix 1,0,0,1,48,118
+                                          text 0,0 192x16.8 "license.md" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                        end
                                       end
                                     end
                                   end
@@ -145,18 +121,21 @@ element group
                               end
                             end
                           end
-                        end
-                        element group
                           element group
-                            element treeitem
-                              element group
-                              end
-                              element group
+                            element group
+                              element treeitem
+                                element group
+                                  rect 20,144 1x36 fill=#3d4252ff
+                                end
+                                element group
+                                end
                                 element group
                                   element group
-                                    clip 32,190 208x16
-                                      matrix 1,0,0,1,32,190
-                                        text 0,0 208x16.8 "notes.txt" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    element group
+                                      clip 48,154 192x16
+                                        matrix 1,0,0,1,48,154
+                                          text 0,0 192x16.8 "plan.md" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                        end
                                       end
                                     end
                                   end
@@ -164,18 +143,37 @@ element group
                               end
                             end
                           end
-                        end
-                        element group
                           element group
-                            element treeitem
-                              element group
-                              end
-                              element group
+                            element group
+                              element treeitem
+                                element group
+                                end
                                 element group
                                   element group
-                                    clip 32,226 208x16
-                                      matrix 1,0,0,1,32,226
-                                        text 0,0 208x16.8 "readme.md" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    element group
+                                      clip 32,190 208x16
+                                        matrix 1,0,0,1,32,190
+                                          text 0,0 208x16.8 "notes.txt" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element treeitem
+                                element group
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      clip 32,226 208x16
+                                        matrix 1,0,0,1,32,226
+                                          text 0,0 208x16.8 "readme.md" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                        end
                                       end
                                     end
                                   end

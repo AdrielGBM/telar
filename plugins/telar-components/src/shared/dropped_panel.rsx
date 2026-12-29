@@ -53,7 +53,7 @@ let state = CollectionState::new(
     move || rows.get(),
     RowSelection::new(selection),
     |_| true,
-    RowPlaces::awaiting(view, size, row_height, false),
+    RowPlaces::measured(view, size, row_height, false),
     None,
 );
 let (query, over, empty, erased, gap) = match searched {

@@ -3,14 +3,9 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use telar::{
-    Clip, ClippedItem, ControlSize, Handler, LayoutError, LayoutItem, LayoutStyle, Membership,
-    Props, Reactive, ReadSignal, Region, RwSignal, Text, TextWrap, box_item, focus, signal,
-    use_membership,
-};
+use telar::{Children, Membership, RwSignal, signal};
 
-use super::tree_view::{Row, TreeNode};
-use crate::shared::name_field::{NameFieldProps, name_field};
+use super::tree::TreeNode;
 use crate::shared::naming::{GivenName, NamePart, Naming};
 use crate::shared::rows::RowKey;
 use crate::strings;
@@ -51,7 +46,7 @@ pub(super) struct Asked<K> {
 ///
 /// One name is edited at a time. Choosing nothing, it leaves the selection as it is.
 pub struct TreeNames<K: RowKey> {
-    pub(super) naming: Naming<NamedNode<K>, K>,
+    pub(crate) naming: Naming<NamedNode<K>, K>,
     pub(super) asked: RwSignal<Option<Rc<Asked<K>>>>,
 }
 
@@ -152,117 +147,13 @@ pub(super) struct Draft<K> {
 }
 
 /// What a row's name is called by, which a node not named yet has none of.
-pub(super) fn called(label: &str) -> String {
+pub(crate) fn called(label: &str) -> String {
     match label.trim().is_empty() {
         true => strings::text(strings::NAME),
         false => label.to_string(),
     }
 }
 
-/// The row whose label a [`tree_label`] draws.
-pub(super) trait LabelHost {
-    /// The label of the row, and the field in its place while the node's name is edited, which stands there from then on.
-    fn build(&self) -> Result<Box<dyn LayoutItem>, LayoutError>;
-}
-
 /// The membership the `row` of a tree is built with, for its [`tree_label`].
 #[derive(Clone, Membership)]
-pub(super) struct TreeLabelContext(pub(super) Rc<dyn LabelHost>);
-
-/// The label of the node a tree's `row` is drawn for: see [`tree_label`].
-#[derive(Props)]
-pub struct TreeLabelProps {}
-
-/// The label of the node that a [`tree_view`](crate::tree_view)'s `row` slot draws, on one line cut off where its room ends, or on more in a tree that wraps, and in its place the field the node's name is edited in with [`TreeNames`](crate::TreeNames). A `row` drawn without one gives the whole of what it draws up to that field. Refused outside a tree's `row`.
-pub fn tree_label(_: TreeLabelProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let host = use_membership::<TreeLabelContext>().ok_or_else(|| {
-        LayoutError::Engine(
-            "a `tree_label` draws the label of the node a `tree_view` draws a row of: write it in the tree's `row` slot".to_string(),
-        )
-    })?;
-    host.0.build()
-}
-
-/// What a row has for its label, or for the field in its place.
-pub(super) struct LabelRoom<K: RowKey> {
-    pub(super) names: Option<TreeNames<K>>,
-    pub(super) wrap: TextWrap,
-    pub(super) size: ControlSize,
-    /// The height of a line of the row.
-    pub(super) line: f32,
-    /// Hands the keyboard back to the tree.
-    pub(super) give_back: Handler,
-}
-
-impl<K: RowKey> Clone for LabelRoom<K> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<K: RowKey> Copy for LabelRoom<K> {}
-
-/// The label of the row `shown` reads, taking the room its row has, and the field in its place while its name is edited.
-pub(super) fn label_or_field<K: RowKey>(
-    room: LabelRoom<K>,
-    shown: ReadSignal<Rc<Row<K>>>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let wrap = room.wrap;
-    let label = move || {
-        let label = Text::declaring(
-            move || shown.with(|row| row.node.label.to_string()),
-            LayoutStyle::new().grow(1.0).shrink(1.0).min_width(0.0),
-            move |text| text.with_text_wrap(wrap),
-        )?;
-        Ok(box_item(ClippedItem::new(box_item(label), Clip::both())))
-    };
-    let Some(names) = room.names else {
-        return label();
-    };
-    let id = shown.peek_with(|row| row.node.id.clone());
-    let held = Region::swapping(
-        fills(),
-        move || names.is_editing(&id),
-        move |editing| match editing {
-            true => label_field(room, names, shown),
-            false => label(),
-        },
-    )?;
-    Ok(box_item(held))
-}
-
-/// The field the name of the row `shown` reads is edited in.
-pub(super) fn label_field<K: RowKey>(
-    room: LabelRoom<K>,
-    names: TreeNames<K>,
-    shown: ReadSignal<Rc<Row<K>>>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let naming = names.naming;
-    name_field(
-        NameFieldProps::props()
-            .text(naming.text())
-            .label(Reactive::of(move || {
-                shown.with(|row| called(&row.node.label))
-            }))
-            .selected(naming.selected())
-            .refusal(naming.refusal())
-            .size(room.size)
-            .line(room.line)
-            .on_enter(move || {
-                let field = focus::current();
-                if naming.enter() && focus::current() == field {
-                    room.give_back.run();
-                }
-            })
-            .on_cancel(move || {
-                naming.cancel();
-                room.give_back.run();
-            })
-            .on_leave(move || naming.leave())
-            .build(),
-    )
-}
-
-fn fills() -> LayoutStyle {
-    LayoutStyle::row().grow(1.0).shrink(1.0).min_width(0.0)
-}
+pub(crate) struct TreeLabelContext(pub(crate) Children);

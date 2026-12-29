@@ -257,7 +257,8 @@ fn built<K: RowKey>(
 
     let mut made: Option<Table<K>> = None;
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().grow(1.0), |viewport| {
-        let places = RowPlaces::new(viewport, size, row_height, wraps).under_header(row_height);
+        let places = RowPlaces::new(signal(Some(viewport)), size, row_height, wraps)
+            .under_header(row_height);
         let grid = setup.grid.as_ref().map(|walked| {
             CollectionState::new(
                 move || ordered.get(),
@@ -959,7 +960,7 @@ fn presented_cell<K: RowKey>(
         .on_press(press)
         .on_double_press(double_press);
     if let Some(focus_id) = cell.focus_id() {
-        table.grid().built().track(at, focus_id);
+        table.grid().built().track(at, signal(Some(focus_id)));
     }
     Ok(cell)
 }

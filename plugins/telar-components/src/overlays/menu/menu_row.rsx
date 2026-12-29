@@ -176,11 +176,7 @@ let reach = {
     move || menu.state.put_cursor(&id)
 };
 let held: RwSignal<Option<FocusId>> = signal(None);
-effect(move || {
-    if let Some(control) = held.get() {
-        menu.state.built().track(id.clone(), control);
-    }
-});
+menu.state.built().track(id.clone(), held);
 
 // Announced without becoming a Tab stop: the menu is driven by arrows, so a reader can describe the open panel while Tab keeps treating it as one control.
 

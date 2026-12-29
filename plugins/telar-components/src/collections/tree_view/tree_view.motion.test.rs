@@ -1,5 +1,7 @@
+use std::collections::HashSet;
+
 use telar::testing::{center, drawn_text, play_motion, settle_motion};
-use telar::{DrawCommand, Point, Transform, use_theme_tokens};
+use telar::{DrawCommand, NamedKey, Point, Rect, Transform, use_theme_tokens};
 
 use super::*;
 

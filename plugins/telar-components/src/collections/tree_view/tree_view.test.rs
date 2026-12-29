@@ -6,13 +6,16 @@ use telar::testing::{
     advance_time, counted_press, key_with, lay_out, moved, named, press, release, route,
 };
 use telar::{
-    AccessNode, ComponentList, Delivery, DragItem, DragSession, Event, ModifiersState, PressCount,
-    RowAlign, relayout_if_dirty,
+    AccessNode, ComponentList, Container, Delivery, DragItem, DragSession, Event, LayoutItem,
+    LayoutStyle, ModifiersState, PressCount, RowAlign, StyledContainer, Text, box_item,
+    focus::Role, relayout_if_dirty,
 };
 
 use super::super::tree_drag::{TreeDrag, TreeTarget};
-
 use super::*;
+use crate::collections::rows_handle::RowsHandle;
+use crate::collections::tree_view::tree_view::{TreeViewProps, TreeViewPropsBuilder, tree_view};
+use crate::shared::selection::Selection;
 
 fn row_height() -> f32 {
     TreeViewTokens::current().row_height(ControlSize::Regular)
