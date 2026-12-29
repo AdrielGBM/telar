@@ -6,7 +6,7 @@
 //!
 //! Nothing here is privileged. It implements [`telar::backend::DevOverlay`], which is the whole of what the runner asks of an overlay, and an overlay of your own goes in through the same door — see `telar::run_app_with_devtools`.
 //!
-//! Its text is in English under the `telar_devtools` namespace, which an application translates or overrides from its own catalog with `telar_devtools.<key>`.
+//! Its text is under the `telar_devtools` namespace, in English but for the state panel, which speaks Arabic and Spanish too; it is what an application translates or overrides from its own catalog with `telar_devtools.<key>`.
 #![warn(rustdoc::broken_intra_doc_links)]
 #![warn(missing_docs)]
 
@@ -24,7 +24,8 @@ pub use failure_panel::{FailurePanelProps, failure_panel};
 pub use inspect::{InspectSource, InspectedNode, Inspection};
 pub use panels::{
     AccessibilityPanelProps, InspectionMarksProps, InspectionTogglesProps, InspectorPanelProps,
-    accessibility_panel, inspection_marks, inspection_toggles, inspector_panel,
+    StatePanelProps, accessibility_panel, inspection_marks, inspection_toggles, inspector_panel,
+    state_panel,
 };
 pub use state::{CanvasPanels, PanelSource, Panels};
 pub use workbench::{

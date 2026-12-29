@@ -91,6 +91,7 @@ fn a_canvas_shows_the_panels_on_it_and_none_of_its_neighbors() {
     panels.refresh(&CanvasPanels::of(&first));
     assert_eq!(titles(panels), ["Sync", "Cache"]);
     assert_eq!(panels.title(), "Sync", "the first is shown");
+    assert_eq!(panels.shown(), Shown::Panel);
     assert_eq!(facts(panels).len(), 1, "and described at once");
 
     let other = mounted();
@@ -127,17 +128,23 @@ fn a_choice_stands_while_its_panel_is_gone_and_shows_it_again_when_it_is_back() 
     panels.refresh(&source);
     panels.choose(Some(key_of(panels, "Sync")));
     panels.refresh(&source);
-    panels.open_row.set(Some("7".into()));
+    panels.opened.set(Some(Opened::Row("7".into())));
 
     canvas.with_entered(|| telar::dispose_owner(first));
     panels.refresh(&source);
+    assert_eq!(panels.shown(), Shown::Gone);
     assert_eq!(panels.title(), "Sync", "it is still said which it was");
     assert_eq!(titles(panels), ["Router", "Sync"], "and still a choice");
 
     page();
     panels.refresh(&source);
+    assert_eq!(panels.shown(), Shown::Panel);
     assert_eq!(panels.title(), "Sync");
-    assert_eq!(panels.open_row.get(), Some("7".into()), "open where it was");
+    assert_eq!(
+        panels.opened.get(),
+        Some(Opened::Row("7".into())),
+        "open where it was"
+    );
 }
 
 /// A source that answers what it is told to, and counts how often it is read.
@@ -193,6 +200,17 @@ fn nothing_is_read_while_no_panel_shows_it() {
 }
 
 #[test]
+fn panels_that_cannot_be_read_are_told_from_there_being_none() {
+    let source = Rc::new(Given::default());
+    let panels = mounted();
+    panels.refresh(&source);
+    assert_eq!(panels.shown(), Shown::Unreadable);
+    source.answer.replace(Some(PanelAnswer::default()));
+    panels.refresh(&source);
+    assert_eq!(panels.shown(), Shown::NoPanels);
+}
+
+#[test]
 fn only_the_part_that_changed_reaches_whoever_draws_it() {
     let source = Rc::new(Given::default());
     let panels = mounted();
@@ -224,7 +242,7 @@ fn a_control_let_go_of_with_its_build_is_not_pressed_until_it_is_read_again() {
     panels.forget();
     panels.press(0);
     assert_eq!(panels.take_pressed(), None);
-    assert_eq!(panels.title(), "Sync", "what was read is still shown");
+    assert_eq!(panels.shown(), Shown::Panel, "what was read is still shown");
 
     panels.refresh(&source);
     panels.press(0);

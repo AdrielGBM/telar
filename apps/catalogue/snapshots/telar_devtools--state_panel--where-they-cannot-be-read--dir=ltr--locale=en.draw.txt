@@ -1,0 +1,28 @@
+frame 320x420 lang=en
+element group
+  rect 0,0 320x420 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,79,180
+                    text 0,0 162x14.7 "Panels cannot be read here" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center lang=en
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,21,196
+                  text 0,0 278.33x44.1 "The application runs under hot reload, where its panels do not reach the devtools yet. Run it with cargo telar dev --no-hot-reload to see them." size=12.25 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

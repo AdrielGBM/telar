@@ -12,7 +12,7 @@ use telar_components::{
 };
 use telar_devtools::{
     AccessibilityPanelProps, FailurePanelProps, InspectionMarksProps, InspectionTogglesProps,
-    InspectorPanelProps,
+    InspectorPanelProps, StatePanelProps,
 };
 use telar_icons::IconProps;
 use telar_markdown::MarkdownProps;
@@ -55,6 +55,7 @@ fn schemas() -> Vec<&'static PropsSchema> {
         InspectionMarksProps::schema(),
         InspectionTogglesProps::schema(),
         InspectorPanelProps::schema(),
+        StatePanelProps::schema(),
         IconProps::schema(),
         MarkdownProps::schema(),
         NavHostProps::<Place>::schema(),

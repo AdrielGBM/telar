@@ -11,7 +11,7 @@ use telar::backend::{
     PanelActions, PanelAnswer, PanelAsk, PanelBlock, PanelHistory, PanelInfo, PanelKey,
     SurfaceHandle, read_panels_in,
 };
-use telar::{RelayoutHook, RwSignal, SurfaceCanvas, effect, on_relayout, signal, untrack};
+use telar::{Binding, RelayoutHook, RwSignal, SurfaceCanvas, effect, on_relayout, signal, untrack};
 
 /// Somewhere panels are registered that can be read, and whose controls can be pressed.
 pub trait PanelSource {
@@ -91,6 +91,30 @@ enum Standing {
     Read,
 }
 
+/// What a person opened, to see whole.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Opened {
+    /// A row of a table, by its key.
+    Row(String),
+    /// Something that happened, by how many came before it.
+    Entry(usize),
+}
+
+/// Which of the things a state panel can show it shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Shown {
+    /// Nothing yet.
+    Nothing,
+    /// That panels cannot be read here.
+    Unreadable,
+    /// That nothing registers one.
+    NoPanels,
+    /// That the one chosen is not running now.
+    Gone,
+    /// The panel chosen.
+    Panel,
+}
+
 /// What the open row of the panel shown says, with the row it is of.
 #[derive(Clone, PartialEq)]
 pub(crate) struct RowDetail {
@@ -112,12 +136,19 @@ pub struct Panels {
     pub(crate) detail: RwSignal<Option<RowDetail>>,
     pub(crate) history: RwSignal<Kept<PanelHistory>>,
     pub(crate) elapsed: RwSignal<Duration>,
-    /// The key of the row open in the panel chosen.
-    pub(crate) open_row: RwSignal<Option<String>>,
+    pub(crate) opened: RwSignal<Option<Opened>>,
+    pub(crate) search: RwSignal<String>,
     pressed: RwSignal<Option<u32>>,
     /// How many state panels are mounted: panels are read only while one is.
     pub(crate) mounted: RwSignal<u32>,
+    pub(crate) details_shut: RwSignal<bool>,
+    pub(crate) details_height: RwSignal<f32>,
+    /// The details' width while they stand beside the rest, kept apart from their height below it so turning the panel keeps each.
+    pub(crate) details_width: RwSignal<f32>,
 }
+
+const DETAILS_HEIGHT: f32 = 240.0;
+const DETAILS_WIDTH: f32 = 320.0;
 
 impl Panels {
     /// A handle that has read nothing yet, with no panel chosen: the first one read is.
@@ -132,17 +163,24 @@ impl Panels {
             detail: signal(None),
             history: signal(Kept::new(PanelHistory::default())),
             elapsed: signal(Duration::ZERO),
-            open_row: signal(None),
+            opened: signal(None),
+            search: signal(String::new()),
             pressed: signal(None),
             mounted: signal(0),
+            details_shut: signal(true),
+            details_height: signal(DETAILS_HEIGHT),
+            details_width: signal(DETAILS_WIDTH),
         }
     }
 
-    /// What to read for the panel to show, following nothing: the panel chosen, open at the row chosen in it. `None` while no state panel is mounted, when there is no need to read anything.
+    /// What to read for the panel to show, following nothing: the panel chosen, open at the row chosen in it. `None` while no [`state_panel`](crate::state_panel) is mounted, when there is no need to read anything.
     pub fn ask(&self) -> Option<PanelAsk> {
         (self.mounted.peek() > 0).then(|| PanelAsk {
             shown: self.chosen.peek(),
-            open_row: self.open_row.peek(),
+            open_row: match self.opened.peek() {
+                Some(Opened::Row(key)) => Some(key),
+                _ => None,
+            },
         })
     }
 
@@ -188,7 +226,7 @@ impl Panels {
         pressed
     }
 
-    /// Runs in `source` the control pressed since the last refresh, and reads it again. Reads nothing while no state panel is mounted.
+    /// Runs in `source` the control pressed since the last refresh, and reads it again. Reads nothing while no [`state_panel`](crate::state_panel) is mounted.
     pub fn refresh(&self, source: &dyn PanelSource) {
         if let Some(action) = self.take_pressed() {
             source.press(action);
@@ -212,7 +250,7 @@ impl Panels {
         effect(move || {
             self.pressed.get();
             self.chosen.get();
-            self.open_row.get();
+            self.opened.get();
             self.mounted.get();
             if let Some(source) = asked.upgrade() {
                 untrack(|| self.refresh(&*source));
@@ -243,6 +281,25 @@ impl Panels {
         }
     }
 
+    /// Opens a row or something that happened in the panel chosen, or shuts what is open.
+    pub(crate) fn open(&self, opened: Option<Opened>) {
+        self.opening().set(opened);
+    }
+
+    /// What is open, as a table's own selection holds it.
+    pub(crate) fn opening(&self) -> Binding<Option<Opened>> {
+        let shut = self.details_shut;
+        Binding::from(self.opened).on_set(move |opened| {
+            shut.set_if_changed(opened.is_none());
+        })
+    }
+
+    /// The panel chosen, as a field that chooses it holds it.
+    pub(crate) fn choice(&self) -> Binding<Option<PanelKey>> {
+        let panels = *self;
+        Binding::from(self.chosen).on_set(move |_| panels.leave_the_last())
+    }
+
     /// The panels there are to choose from, the one chosen among them though it is not running.
     pub fn choices(&self) -> Vec<PanelInfo> {
         let mut choices = self.listed.get();
@@ -268,6 +325,20 @@ impl Panels {
         listed.unwrap_or_else(|| self.title.get())
     }
 
+    pub(crate) fn shown(&self) -> Shown {
+        let is_listed = |key| {
+            self.listed
+                .with(|listed| listed.iter().any(|panel| panel.key == key))
+        };
+        match (self.standing.get(), self.chosen.get()) {
+            (Standing::Unreadable, _) => Shown::Unreadable,
+            (_, Some(key)) if is_listed(key) => Shown::Panel,
+            (_, Some(_)) => Shown::Gone,
+            (Standing::Unread, None) => Shown::Nothing,
+            (Standing::Read, None) => Shown::NoPanels,
+        }
+    }
+
     fn settle_on_one_of(&self, panels: &[PanelInfo]) {
         let chosen = self.chosen.peek();
         let found = panels.iter().find(|panel| Some(panel.key) == chosen);
@@ -290,7 +361,9 @@ impl Panels {
         self.blocks.set(Vec::new());
         self.detail.set(None);
         self.history.set(Kept::new(PanelHistory::default()));
-        self.open_row.set(None);
+        self.opened.set(None);
+        self.details_shut.set(true);
+        self.search.set(String::new());
     }
 }
 

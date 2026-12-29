@@ -4,7 +4,7 @@ pub @mono
     font_size: crate::workbench::use_workbench_tokens().mono_size
 
 pub @muted
-    color: crate::workbench::use_workbench_tokens().text_muted
+    color: $theme.muted
 
 pub @card
     stroke: crate::workbench::use_workbench_tokens().border_subtle

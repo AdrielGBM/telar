@@ -1,0 +1,28 @@
+frame 320x420 lang=es
+element group
+  rect 0,0 320x420 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,55,173
+                    text 0,0 210.14x14.7 "Aquí no se pueden leer los paneles" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center lang=es
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,17,189
+                  text 0,0 286.13x58.8 "La aplicación se ejecuta con recarga en caliente, donde sus paneles todavía no llegan a las herramientas. Ejecútala con cargo telar dev --no-hot-reload para verlos." size=12.25 family=sans-serif weight=400 color=#616680ff align=center lang=es
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

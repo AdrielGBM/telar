@@ -1,0 +1,59 @@
+frame 320x420 dir=rtl lang=ar
+element group
+  rect 0,0 320x420 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 12,8 296x24 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+            element group
+              element group
+                element combobox
+                  element group
+                    clip 270,-1000000 29x2000000
+                      matrix 1,0,0,1,270,8
+                        text 0,5 29x14.7 "Sync" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                      end
+                    end
+                  end
+                end
+                element group
+                end
+              end
+              element group
+                element group
+                  element drawing
+                    matrix 1,0,0,1,18,14
+                      matrix 1,0,0,1,0,0
+                        path M3.5,4.5 L6.5,7.5 L9.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,80,215
+                    text 0,0 160.16x14.7 "Sync غير قيد التشغيل الآن" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center dir=rtl lang=ar
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,32,231
+                  text 0,0 256.28x14.7 "تعود إلى الظهور هنا حين يعود ما يسجلها." size=12.25 family=sans-serif weight=400 color=#616680ff align=center dir=rtl lang=ar
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

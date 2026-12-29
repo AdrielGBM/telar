@@ -1,0 +1,59 @@
+frame 320x420 lang=es
+element group
+  rect 0,0 320x420 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            rect 12,8 296x24 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+            element group
+              element group
+                element combobox
+                  element group
+                    clip 21,-1000000 29x2000000
+                      matrix 1,0,0,1,21,8
+                        text 0,5 29x14.7 "Sync" size=12.25 family=sans-serif weight=400 color=#171a2eff wrap=none lang=es
+                      end
+                    end
+                  end
+                end
+                element group
+                end
+              end
+              element group
+                element group
+                  element drawing
+                    matrix 1,0,0,1,290,14
+                      matrix 1,0,0,1,0,0
+                        path M3.5,4.5 L6.5,7.5 L9.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,71,207
+                    text 0,0 178.72x14.7 "Sync no está en marcha ahora" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center lang=es
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,14,223
+                  text 0,0 292x29.4 "Vuelve a mostrarse aquí en cuanto regrese lo que lo registra." size=12.25 family=sans-serif weight=400 color=#616680ff align=center lang=es
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

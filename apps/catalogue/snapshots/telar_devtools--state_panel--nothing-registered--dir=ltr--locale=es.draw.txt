@@ -1,0 +1,28 @@
+frame 320x420 lang=es
+element group
+  rect 0,0 320x420 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,114,187
+                    text 0,0 92x14.7 "No hay paneles" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center lang=es
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,30,203
+                  text 0,0 260x29.4 "Aquí aparece cada panel que un plugin o la aplicación registra con telar::panels::register." size=12.25 family=sans-serif weight=400 color=#616680ff align=center lang=es
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

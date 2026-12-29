@@ -65,7 +65,7 @@ impl View {
         self.blocks.push(PanelBlock::Data(data));
     }
 
-    /// Rows under `headers`, each written by `fill` with as many cells as there are headers. Of more than 2,000 rows the first are kept, and how many are left out is said.
+    /// Rows under `headers`, each written by `fill` with as many cells as there are headers, the first of them what the row is called. Of more than 2,000 rows the first are kept, and how many are left out is said.
     pub fn table<const COLUMNS: usize>(
         &mut self,
         headers: [&str; COLUMNS],

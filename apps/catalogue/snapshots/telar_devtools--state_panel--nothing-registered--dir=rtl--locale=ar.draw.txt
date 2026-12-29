@@ -1,0 +1,28 @@
+frame 320x420 dir=rtl lang=ar
+element group
+  rect 0,0 320x420 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,120,187
+                    text 0,0 80x14.7 "لا توجد لوحات" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center dir=rtl lang=ar
+                  end
+                end
+              end
+              element group
+                matrix 1,0,0,1,15,203
+                  text 0,0 290x29.4 "تظهر هنا اللوحة التي يسجلها ملحق أو التطبيق عبر telar::panels::register." size=12.25 family=sans-serif weight=400 color=#616680ff align=center dir=rtl lang=ar
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
