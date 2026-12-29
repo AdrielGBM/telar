@@ -175,6 +175,10 @@ impl ItemCursor {
     }
 
     fn move_cursor(&self, item: MemberId, request: fn(FocusId)) {
+        // An item hands the keyboard back as it goes, and the bar may have gone with it.
+        if !self.0.cursor.is_alive() {
+            return;
+        }
         self.0.cursor.set(Some(item));
         if self.0.focused.peek() {
             return;

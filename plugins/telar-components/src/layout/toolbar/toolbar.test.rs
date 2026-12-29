@@ -1336,3 +1336,51 @@ fn down_opens_the_menu_of_the_avatar_the_cursor_is_on() {
     keyed(&mut tree, NamedKey::ArrowDown);
     assert!(open.get());
 }
+
+/// A field typed into hands the keyboard back to its toolbar as it goes, which has nothing to take it once the toolbar goes with it.
+#[test]
+fn a_toolbar_taken_away_while_a_field_in_it_is_typed_into_leaves_the_keyboard_nowhere() {
+    crate::test_support::fresh_layout_runtime();
+    focus::clear();
+    let shown = signal(true);
+    let mut tree = telar::testing::mount(
+        move || {
+            let region = telar::fragment(
+                move || if shown.get() { vec![()] } else { Vec::new() },
+                |_| (),
+                |_| {
+                    let field = Children::one(|| {
+                        crate::text_input(
+                            crate::TextInputProps::props()
+                                .label("Find")
+                                .label_hidden(true)
+                                .build(),
+                        )
+                    });
+                    Ok(vec![toolbar(
+                        ToolbarProps::props().label("Tools").children(field).build(),
+                    )?])
+                },
+                0.0,
+            );
+            Container::from_slots(
+                LayoutStyle::column().width(400.0).height(100.0),
+                vec![region],
+            )
+            .unwrap()
+        },
+        400,
+        100,
+    );
+    settled(&tree);
+    focus::focus_next();
+    settled(&tree);
+    keyed(&mut tree, NamedKey::Enter);
+    route(
+        &mut tree,
+        &telar::testing::key_with(telar::Key::Char('a'), Default::default()),
+    );
+    shown.set(false);
+    settled(&tree);
+    assert_eq!(telar::untrack(focus::current), None);
+}
