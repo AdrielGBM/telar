@@ -33,18 +33,18 @@ element group
         element group
           element group
             element group
-              rect 622,4 28x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
+              rect 599,4 28x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
               element group
-                matrix 1,0,0,1,626,6
-                  text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                matrix 1,0,0,1,603,6
+                  text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=ar
                 end
               end
             end
             element group
-              rect 599,4 21x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
+              rect 629,4 21x18 fill=#ffffff14 border=1 border-color=#00000000 radius=6
               element group
-                matrix 1,0,0,1,605,6
-                  text 0,0 9x14.28 "D" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                matrix 1,0,0,1,635,6
+                  text 0,0 9x14.28 "D" size=11.9 family=sans-serif weight=400 color=#ffffffff wrap=none lang=ar
                 end
               end
             end

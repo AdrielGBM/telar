@@ -142,8 +142,10 @@ element group
                                   end
                                 end
                                 element group
-                                  matrix 1,0,0,1,186,0
-                                    text 0,10 38x15.12 "Ctrl+=" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                  element group
+                                    matrix 1,0,0,1,186,10
+                                      text 0,0 38x15.12 "Ctrl+=" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                    end
                                   end
                                 end
                               end
@@ -158,8 +160,10 @@ element group
                                   end
                                 end
                                 element group
-                                  matrix 1,0,0,1,189,36
-                                    text 0,10 35.45x15.12 "Ctrl+-" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                  element group
+                                    matrix 1,0,0,1,189,46
+                                      text 0,0 35.45x15.12 "Ctrl+-" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                    end
                                   end
                                 end
                               end

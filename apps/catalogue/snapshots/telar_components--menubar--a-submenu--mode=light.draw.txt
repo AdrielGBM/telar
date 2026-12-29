@@ -68,8 +68,10 @@ element group
                                   end
                                 end
                                 element group
-                                  matrix 1,0,0,1,127,0
-                                    text 0,10 39.16x15.12 "Ctrl+N" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                  element group
+                                    matrix 1,0,0,1,127,10
+                                      text 0,0 39.16x15.12 "Ctrl+N" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                    end
                                   end
                                 end
                               end
@@ -105,8 +107,10 @@ element group
                                   end
                                 end
                                 element group
-                                  matrix 1,0,0,1,125,72
-                                    text 0,10 41.44x15.12 "Ctrl+W" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                  element group
+                                    matrix 1,0,0,1,125,82
+                                      text 0,0 41.44x15.12 "Ctrl+W" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                    end
                                   end
                                 end
                               end

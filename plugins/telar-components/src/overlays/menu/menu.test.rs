@@ -1213,46 +1213,56 @@ fn a_menu_s_style_amends_its_panel() {
     assert!(panel.border.is_some(), "and keeps the theme's edge");
 }
 
+/// A menu open over rows whose commands have keys, one of them a sequence, under `convention`.
+fn open_over_commands(
+    convention: telar::KeyboardConvention,
+) -> telar::testing::Scoped<ComponentList> {
+    use telar::NamedKey;
+
+    crate::test_support::fresh_layout_runtime();
+    crate::test_support::keyboard(convention);
+    telar::focus::clear();
+    let mut tree = telar::testing::scoped(|| {
+        let item = menu(
+            MenuProps::props()
+                .trigger(crate::test_support::menu_trigger("Edit"))
+                .children(markup(|rows| {
+                    for command in [
+                        Does("Undo", "Mod+Z"),
+                        Does("Redo", "Mod+Shift+Z"),
+                        Does("Format", "Mod+K F"),
+                    ] {
+                        let row = ItemProps::props().command(command).build();
+                        MarkupCall::call(rows, row, item)?;
+                    }
+                    Ok(())
+                }))
+                .build(),
+        )
+        .unwrap();
+        telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
+        compute_layout(
+            item.layout_node(),
+            AvailableSpace::Definite(400.0),
+            AvailableSpace::Definite(400.0),
+        )
+        .unwrap();
+        ComponentList::new(item)
+    });
+    settle(&tree);
+    telar::focus::focus_next();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    settle(&tree);
+    tree
+}
+
 /// A row's shortcut is written once, portably, and shown the way the platform writes it: on a PC, `Mod` is Ctrl and the keys are words joined with `+`. A sequence is shown step after step, and a reader is told no keys for it, since the form a reader takes has none for a sequence.
 #[test]
 fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
-    use telar::{DrawCommand, KeyboardConvention, NamedKey};
+    use telar::{DrawCommand, KeyboardConvention};
 
     let open_with = |convention: KeyboardConvention| {
-        crate::test_support::fresh_layout_runtime();
-        crate::test_support::keyboard(convention);
-        telar::focus::clear();
-        let mut tree = telar::testing::scoped(|| {
-            let item = menu(
-                MenuProps::props()
-                    .trigger(crate::test_support::menu_trigger("Edit"))
-                    .children(markup(|rows| {
-                        for command in [
-                            Does("Undo", "Mod+Z"),
-                            Does("Redo", "Mod+Shift+Z"),
-                            Does("Format", "Mod+K F"),
-                        ] {
-                            let row = ItemProps::props().command(command).build();
-                            MarkupCall::call(rows, row, item)?;
-                        }
-                        Ok(())
-                    }))
-                    .build(),
-            )
-            .unwrap();
-            telar::backend::set_surface_size(telar::Size::new(800.0, 400.0));
-            compute_layout(
-                item.layout_node(),
-                AvailableSpace::Definite(400.0),
-                AvailableSpace::Definite(400.0),
-            )
-            .unwrap();
-            ComponentList::new(item)
-        });
-        settle(&tree);
-        telar::focus::focus_next();
-        route(&mut tree, &named(NamedKey::ArrowDown));
-        settle(&tree);
+        let tree = open_over_commands(convention);
         let drawn: Vec<String> = tree
             .commands()
             .iter()
@@ -1304,6 +1314,25 @@ fn a_row_s_shortcut_shows_as_the_platform_writes_it() {
         ],
         "a Mac names Command, not Control"
     );
+}
+
+/// The keys of a Mac open with symbols of no direction, which a right-to-left paragraph would move past the letter: `⌘Z` stays so in one.
+#[test]
+fn a_row_s_keys_read_left_to_right_on_a_right_to_left_page() {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_direction(telar::Direction::Rtl);
+    let tree = open_over_commands(telar::KeyboardConvention::Mac);
+    let read_in = |words: &str| {
+        tree.commands().iter().find_map(|c| match c {
+            telar::DrawCommand::Text { text, style, .. } if &**text == words => {
+                Some(style.direction)
+            }
+            _ => None,
+        })
+    };
+    assert_eq!(read_in("⌘Z"), Some(telar::Direction::Ltr));
+    assert_eq!(read_in("Undo"), Some(telar::Direction::Rtl));
+    telar::set_direction(telar::Direction::Ltr);
 }
 
 /// A row can come and go while its menu is open, declared under an `if` that reads what it acts on: gone, it takes no room and the keyboard passes over it; back, it is there without the menu opening again.

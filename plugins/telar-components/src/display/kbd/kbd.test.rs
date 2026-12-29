@@ -64,6 +64,33 @@ fn a_mac_draws_its_symbols_on_the_caps() {
     assert_eq!(texts_in(KeyboardConvention::Mac, "Alt+↑"), ["⌥", "↑"]);
 }
 
+/// Keys are written left to right on a right-to-left page too, the modifiers before the key and the first step before the next.
+#[test]
+fn the_keys_run_left_to_right_on_a_right_to_left_page() {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_direction(telar::Direction::Rtl);
+    let tree = telar::testing::scoped(|| {
+        let caps = kbd(KbdProps::props().shortcut(keys!("Ctrl+K H")).build()).unwrap();
+        telar::testing::lay_out(caps.layout_node(), 300.0, 100.0);
+        ComponentList::new(caps)
+    });
+    let from_the_left = |tree: &ComponentList| {
+        let mut caps: Vec<f32> = tree
+            .commands()
+            .iter()
+            .filter_map(|c| match c {
+                DrawCommand::Rect { rect, style } if style.fill.is_some() => Some(rect.x),
+                _ => None,
+            })
+            .collect();
+        let as_pressed = caps.clone();
+        caps.sort_by(f32::total_cmp);
+        caps == as_pressed && caps.len() == 3
+    };
+    assert!(from_the_left(&tree));
+    telar::set_direction(telar::Direction::Ltr);
+}
+
 #[test]
 fn a_chord_is_spoken_as_the_platform_writes_it() {
     crate::test_support::fresh_layout_runtime();

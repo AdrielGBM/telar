@@ -200,7 +200,8 @@ row role:(role) reached_by:reach toggled:toggle expanded:expanded has_popup:(bra
     if let Some(detail) = detail
         view quiet with:(detail)
     if let Some(keys) = keys
-        view quiet with:(keys)
+        row dir:ltr shrink:0
+            view quiet with:(keys)
     children trailing
     if let Some(on) = switched
         row a11y:hidden

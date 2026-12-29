@@ -75,8 +75,10 @@ element group
                                   end
                                 end
                                 element group
-                                  matrix 1,0,0,1,128,0
-                                    text 0,10 38x15.12 "Ctrl+R" size=12.6 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                                  element group
+                                    matrix 1,0,0,1,128,10
+                                      text 0,0 38x15.12 "Ctrl+R" size=12.6 family=sans-serif weight=400 color=#99a1b8ff wrap=none lang=en
+                                    end
                                   end
                                 end
                               end

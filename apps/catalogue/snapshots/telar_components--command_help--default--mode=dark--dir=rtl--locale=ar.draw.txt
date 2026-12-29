@@ -23,18 +23,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,52 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,52 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,54
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,54
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,52 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,52 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,54
-                              text 0,0 9x14.28 "N" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,276,54
+                              text 0,0 9x14.28 "N" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -52,18 +52,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,74 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,74 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,76
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,76
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,74 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,74 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,76
-                              text 0,0 9.11x14.28 "O" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,276,76
+                              text 0,0 9.11x14.28 "O" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -81,18 +81,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,96 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,96 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,98
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,98
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,96 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,96 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,247,98
-                              text 0,0 7.64x14.28 "S" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,277,98
+                              text 0,0 7.64x14.28 "S" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -110,26 +110,26 @@ element group
                     element group
                       element group
                         element group
-                          rect 298,118 28x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,118 28x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,302,120
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,120
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 263,118 33x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,118 34x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,120
-                              text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,274,120
+                              text 0,0 26x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,118 21x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 306,118 20x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,247,120
-                              text 0,0 7.16x14.28 "E" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,312,120
+                              text 0,0 8x14.28 "E" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -147,18 +147,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,141 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,141 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,143
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,143
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,141 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,141 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,244,143
-                              text 0,0 12x14.28 "W" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,275,143
+                              text 0,0 11.73x14.28 "W" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -185,18 +185,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,196 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,196 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,198
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,198
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,196 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,196 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,247,198
-                              text 0,0 7.48x14.28 "Z" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,277,198
+                              text 0,0 7.48x14.28 "Z" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -214,26 +214,26 @@ element group
                     element group
                       element group
                         element group
-                          rect 298,218 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,218 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,302,220
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,220
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 263,218 33x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,218 34x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,220
-                              text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,274,220
+                              text 0,0 26x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,218 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 306,218 20x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,247,220
-                              text 0,0 7.48x14.28 "Z" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,312,220
+                              text 0,0 8x14.28 "Z" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -251,18 +251,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,240 28x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,240 28x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,242
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,242
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,240 21x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,240 21x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,242
-                              text 0,0 8.13x14.28 "X" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,276,242
+                              text 0,0 9x14.28 "X" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -280,18 +280,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,263 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,263 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,265
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,265
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,263 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,263 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,265
-                              text 0,0 9x14.28 "C" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,276,265
+                              text 0,0 9x14.28 "C" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -309,18 +309,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,285 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,285 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,287
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,287
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,285 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,285 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,287
-                              text 0,0 8.22x14.28 "V" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,276,287
+                              text 0,0 9x14.28 "V" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -338,18 +338,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,307 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,307 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,309
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,309
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,307 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,307 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,309
-                              text 0,0 9x14.28 "D" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,276,309
+                              text 0,0 9x14.28 "D" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -370,7 +370,7 @@ element group
                           rect 240,329 44x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
                             matrix 1,0,0,1,244,331
-                              text 0,0 36.06x14.28 "Delete" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                              text 0,0 36.06x14.28 "Delete" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -397,18 +397,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,385 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,385 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,387
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,387
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,385 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,385 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,387
-                              text 0,0 9x14.28 "G" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,276,387
+                              text 0,0 9x14.28 "G" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -426,26 +426,26 @@ element group
                     element group
                       element group
                         element group
-                          rect 298,407 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,407 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,302,409
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,409
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 263,407 33x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,407 34x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,409
-                              text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,274,409
+                              text 0,0 26x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,407 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 306,407 20x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,409
-                              text 0,0 9x14.28 "G" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,311,409
+                              text 0,0 9x14.28 "G" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -466,7 +466,7 @@ element group
                           rect 240,429 22x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
                             matrix 1,0,0,1,244,431
-                              text 0,0 14.3x14.28 "F2" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                              text 0,0 14.3x14.28 "F2" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -484,18 +484,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,451 28x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,451 28x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,453
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,453
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,451 21x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,451 21x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,453
-                              text 0,0 8x14.28 "K" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,276,453
+                              text 0,0 8x14.28 "K" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -522,18 +522,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,506 28x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,506 28x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,508
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,508
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,506 21x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,506 21x19 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,508
-                              text 0,0 8x14.28 "=" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,277,508
+                              text 0,0 7.88x14.28 "=" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -551,18 +551,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,529 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,529 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,531
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,531
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,529 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,529 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,248,531
-                              text 0,0 5.48x14.28 "-" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,278,531
+                              text 0,0 5.48x14.28 "-" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
@@ -580,18 +580,18 @@ element group
                     element group
                       element group
                         element group
-                          rect 263,551 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 240,551 28x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,267,553
-                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,244,553
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end
                         element group
-                          rect 240,551 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
+                          rect 270,551 21x18 fill=#ebedf51a border=1 border-color=#00000000 radius=6
                           element group
-                            matrix 1,0,0,1,246,553
-                              text 0,0 8x14.28 "R" size=11.9 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            matrix 1,0,0,1,277,553
+                              text 0,0 7.67x14.28 "R" size=11.9 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=ar
                             end
                           end
                         end

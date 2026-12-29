@@ -36,7 +36,8 @@ keeps reading left to right inside a right-to-left page this way, while everythi
 direction. An `input` of an email address, a web address, a phone number or a number (`text_kind:`) reads left to
 right by itself, its placeholder in the direction of its own first letter as in a document's `dir="auto"` field (an
 Arabic hint from the right), and a `text_input` of one lays out the fixed text and buttons at its ends left to right
-with it, so `https://` stands at its left. The nearest one wins. Beneath the box:
+with it, so `https://` stands at its left. The keys of a shortcut, on a `kbd`'s caps and in a menu's row, run left to right
+on every page. The nearest one wins. Beneath the box:
 
 - a `row` runs from its start, and `start`/`end` padding, margins and insets name its left and right;
 - `stroke_width_start`, `radius_start` and `transform_origin:start` name the start side of the box they are drawn on;

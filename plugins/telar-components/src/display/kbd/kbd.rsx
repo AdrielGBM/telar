@@ -24,7 +24,7 @@ pub struct KbdTokens {
 /// Set at the edge of a framed box ([`FramedContext`]), as in a text input's `trailing`, its caps are rounded concentric with the frame.
 #[props(former(chord = shortcut))]
 pub struct Props {
-    /// The keys, written portably as [`KeySequence`] reads it: `"Mod+K"`, `"Alt+Shift+P"`, `"Ctrl++"`, or a sequence of them step after step, `"Mod+K S"`. Its caps are the keys the platform names, `⌘` `K` on a Mac and `Ctrl` `K` elsewhere; the steps of a sequence stand further apart than the keys of one, and it is heard as `Ctrl+K, then S`.
+    /// The keys, written portably as [`KeySequence`] reads it: `"Mod+K"`, `"Alt+Shift+P"`, `"Ctrl++"`, or a sequence of them step after step, `"Mod+K S"`. Its caps are the keys the platform names, `⌘` `K` on a Mac and `Ctrl` `K` elsewhere; the steps of a sequence stand further apart than the keys of one, and it is heard as `Ctrl+K, then S`. They run left to right on a right-to-left page too, `Ctrl` before `K`, as keys are written there.
     #[props(into)]
     pub shortcut: KeySequence,
     /// How large the caps are drawn: their padding, the gap between them and their text, as [`ControlSize`] works them out.
@@ -116,7 +116,7 @@ if let Some(frame) = &framed {
 [view]
 row role:keyboardinput a11y_label:(shown_chord(&shortcut)) track_rect:laid
     // The steps of a sequence stand as far apart as two controls do, well clear of the keys inside one.
-    row align:center gap:(shared::gap_md(size))
+    row dir:ltr align:center gap:(shared::gap_md(size))
         for (step, keys) in $steps key *step
             row align:center gap:(shared::gap_xs(size))
                 for (separator, key) in keys.get()
