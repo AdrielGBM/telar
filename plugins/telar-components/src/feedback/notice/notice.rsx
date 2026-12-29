@@ -83,14 +83,14 @@ pub struct Props {
 
 let size = props.size;
 let live = {
-    let (tone, announced) = (props.tone.clone(), props.announced);
+    let (tone, announced) = (props.tone, props.announced);
     move || announced.then(|| Intent::of(tone.get()).live_role())
 };
 let close_label = move || strings::text(strings::CLOSE);
 let closable = props.open.is_some() || props.on_close.is_some();
-let open = props.open.clone().unwrap_or_else(|| signal(true).into());
+let open = props.open.unwrap_or_else(|| signal(true).into());
 let close = {
-    let (open, on_close) = (open.clone(), props.on_close.clone());
+    let on_close = props.on_close;
     closable.then(|| {
         Handler::from(move || {
             open.set(false);
@@ -106,33 +106,30 @@ let most_lines = MostLines {
 };
 let hovered = signal(false);
 let held: RwSignal<Option<FocusId>> = signal(None);
-let press = props
-    .on_press
-    .clone()
-    .map(|run| NoticePress { focus: held, run });
+let press = props.on_press.map(|run| NoticePress { focus: held, run });
 let pressed = press.is_some();
 let painted: Option<Handler<fn(RectStyle, Rect) -> RectStyle>> = match pressed {
     true => {
-        let style = props.style.clone();
+        let style = props.style;
         Some(Handler::from(move |rest: RectStyle, rect: Rect| {
             amend_surface(washed(rest, hovered.get()), rect, &style)
         }))
     }
-    false => props.style.clone(),
+    false => props.style,
 };
 
 [view]
 if pressed
-    card_press focus:held hovered:hovered radius:(NoticeTokens::current().radius()) style:(props.style.clone()) shown:($open)
+    card_press focus:held hovered:hovered radius:(NoticeTokens::current().radius()) style:props.style shown:($open)
         view card
 else
     view card
 
 [view "card"]
-notice_frame tone:(props.tone.clone()) titled:($props.title.is_some()) size:size style:(painted.clone())
-        on_close:(close.clone()) close_label:(close_label()) shown:($open)
+notice_frame tone:props.tone titled:($props.title.is_some()) size:size style:painted
+        on_close:close close_label:(close_label()) shown:($open)
     match live() as shown key shown.clone()
         live
-            notice_content tone:(props.tone.clone()) icon:(props.icon.clone()) title:(props.title.clone())
-                    message:(props.message.clone()) most_lines:most_lines press:(press.clone())
-                    live:live action:(props.action.clone()) size:size
+            notice_content tone:props.tone icon:(props.icon.clone()) title:props.title
+                    message:props.message most_lines:most_lines press:(press.clone())
+                    live:live action:props.action size:size

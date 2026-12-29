@@ -28,11 +28,11 @@ pub struct Props {
 }
 
 let open = props.open.unwrap_or_else(|| signal(false).into());
-let open = match props.on_change.clone() {
+let open = match props.on_change {
     Some(on_change) => open.on_set(move |open| on_change.run(open)),
     None => open,
 };
-let opener = TriggerContext::disclosure(open.clone(), props.disabled.clone());
+let opener = TriggerContext::disclosure(open, props.disabled);
 let content = opener.controls();
 let content_node = signal(None::<NodeId>);
 let reach = move || {

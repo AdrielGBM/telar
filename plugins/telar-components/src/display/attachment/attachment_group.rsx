@@ -3,7 +3,7 @@ use crate::shared;
 use telar::{ControlSize, Membership};
 
 /// What an [`attachment`](crate::attachment) built in a list of them belongs to, of which it is an item: an [`attachment_group`](crate::attachment_group)'s row, which it keeps its width in, scrolled along rather than squeezed, or a [`file_input`](crate::file_input)'s list of the files picked, across which it stretches.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 pub(crate) struct AttachmentListContext {
     pub(crate) keeps_width: bool,
 }
@@ -24,16 +24,11 @@ pub struct Props {
 }
 
 let size = props.size;
-let items = {
-    let children = props.children.clone();
-    Children::new(move || {
-        children.build_with_membership(AttachmentListContext { keeps_width: true })
-    })
-};
+let grouped = AttachmentListContext { keeps_width: true };
 
 [view]
 col min_width:0
     scroll a11y_label:$props.label snap_x:start fade_edges drag_scrolls wheel_scrolls_sideways width:100% min_width:0
             margin_top:(-shared::LINE_ROOM) margin_bottom:(-shared::LINE_ROOM) pad_y:(shared::LINE_ROOM)
         row role:list a11y_label:$props.label gap:(shared::gap_sm(size)) align:start
-            children items
+            children props.children member_of:grouped

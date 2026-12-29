@@ -26,10 +26,7 @@ let roving = use_context::<SidebarWalk>().filter(|_| opens).map(|walk| {
     (walk.0, member)
 });
 let open_mark = opener.mark(props.open_mark, ControlSize::Small, MarkBeside::Control);
-let press = {
-    let opener = opener.clone();
-    move |_: Press| opener.press()
-};
+let press = move |_: Press| opener.press();
 
 [style]
 @face

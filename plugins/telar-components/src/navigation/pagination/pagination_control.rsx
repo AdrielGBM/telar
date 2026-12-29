@@ -45,7 +45,7 @@ pub(crate) struct Props {
 let size = props.size;
 let held = props.held;
 if let Some(stranded) = props.stranded {
-    let current = props.current.clone();
+    let current = props.current;
     effect(move || {
         if let Some(id) = held.get().filter(|_| current.get() && stranded.get()) {
             untrack(|| hand_keyboard_to(id));
@@ -54,10 +54,10 @@ if let Some(stranded) = props.stranded {
 }
 let part = PartMember::find();
 let reach = {
-    let disabled = props.disabled.clone();
+    let disabled = props.disabled;
     part.reached_by(held, move || !disabled.get())
 };
-let on_press = props.on_press.clone();
+let on_press = props.on_press;
 let press = move |pressed: Press| {
     part.pressed();
     if let Some(on_press) = &on_press {

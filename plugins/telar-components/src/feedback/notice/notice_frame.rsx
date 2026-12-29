@@ -50,7 +50,7 @@ pub(crate) struct Props {
 let size = props.size;
 let tokens = memo(NoticeTokens::current);
 let stripe = {
-    let tone = props.tone.clone();
+    let tone = props.tone;
     move || {
         let tone = tone.get();
         Intent::of(tone).stripe.then_some(tone)
@@ -64,6 +64,6 @@ row align:(lined_up($props.titled)) gap:(shared::gap_md(size)) pad:($tokens.pad(
     if let Some(tone) = stripe()
         box absolute inset_start:0 inset_top:0 inset_bottom:0 width:($tokens.stripe_width()) fill:(tone.color($text.ink)) a11y:hidden
     children props.children
-    if let Some(on_close) = props.on_close.clone()
+    if let Some(on_close) = props.on_close
         row shrink:0 opacity:(if $props.close_shown { 1.0 } else { 0.0 }) reachable_when_faded
             button icon:Mark::Close label:$props.close_label variant:ghost tone:ink size:(close_size(size)) on_press:(move |_| on_close.run())

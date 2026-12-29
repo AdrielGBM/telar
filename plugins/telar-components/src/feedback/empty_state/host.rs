@@ -11,7 +11,7 @@ use crate::feedback::empty_state::empty_state::{EmptyStateProps, empty_state};
 use telar::ControlSize;
 
 /// The membership a collection builds what stands in place of its rows with: an [`empty_state`](crate::empty_state) built inside it hands its title to the collection's status, which says it, and draws it for the eye alone.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 pub(crate) struct EmptyStateHost(RwSignal<Option<Reactive<String>>>);
 
 impl EmptyStateHost {

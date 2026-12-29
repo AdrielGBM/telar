@@ -28,7 +28,7 @@ pub(crate) fn washed(rest: RectStyle, lit: bool) -> RectStyle {
         return rest;
     }
     let wash = shared::hover_wash();
-    let fill = match rest.fill.clone() {
+    let fill = match rest.fill {
         Some(Paint::Solid(fill)) => Paint::Solid(wash.over(fill)),
         Some(gradient) => gradient,
         None => Paint::Solid(wash),
@@ -40,7 +40,7 @@ let focus = props.focus;
 let hovered = props.hovered;
 let laid = signal(Rect::default());
 let corner = {
-    let (radius, style) = (props.radius.clone(), props.style.clone());
+    let (radius, style) = (props.radius, props.style);
     move || shared::painted_corner(radius.get(), laid.get(), &style)
 };
 

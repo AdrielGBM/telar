@@ -3,7 +3,7 @@ use crate::BubbleTokens;
 use telar::{Members, Membership, NodeId};
 
 /// The membership a [`bubble_group`] builds its bubbles with: which of them stand before and after each, in the order they are drawn.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 pub(crate) struct BubbleGroupContext(Members<()>);
 
 impl BubbleGroupContext {
@@ -11,8 +11,8 @@ impl BubbleGroupContext {
     pub(crate) fn join(
         &self,
         node: RwSignal<Option<NodeId>>,
-    ) -> impl Fn() -> (bool, bool) + 'static {
-        let members = self.0.clone();
+    ) -> impl Fn() -> (bool, bool) + Copy + 'static + use<> {
+        let members = self.0;
         let me = members.claim_box(node, ());
         move || {
             let drawn = members.drawn();
@@ -35,14 +35,8 @@ pub struct Props {
 
 let tokens = memo(BubbleTokens::current);
 let node: RwSignal<Option<NodeId>> = signal(None);
-let bubbles = {
-    let (children, context) = (
-        props.children.clone(),
-        BubbleGroupContext(Members::new(move || node.get())),
-    );
-    Children::new(move || children.build_with_membership(context.clone()))
-};
+let context = BubbleGroupContext(Members::new(move || node.get()));
 
 [view]
 col track_node_id:node gap:($tokens.group_gap())
-    children bubbles
+    children props.children member_of:context

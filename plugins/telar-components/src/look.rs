@@ -7,7 +7,7 @@ use crate::shared::{self, Wash};
 /// A tone in a variant, as a component carrying it paints: its fill, its frame, the wash a part the pointer operates lays over it, and the ink of what sits on it. A view paints a box with one through `look:`.
 ///
 /// Every color is worked out from `around`, the ink of the place the component sits in, which [`Tone::Ink`] is.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub(crate) struct ToneLook {
     pub tone: Reactive<Tone>,
     pub variant: Variant,

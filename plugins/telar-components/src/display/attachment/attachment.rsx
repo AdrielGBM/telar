@@ -114,7 +114,7 @@ pub struct Props {
 }
 
 let file = props.file.clone();
-let name: Reactive<String> = match (props.label.clone(), &file) {
+let name: Reactive<String> = match (props.label, &file) {
     (Some(label), _) => label,
     (None, Some(file)) => Reactive::constant(file.name().to_string()),
     (None, None) => {
@@ -129,27 +129,18 @@ let kind_from = match &file {
     None => untrack(|| name.get()),
 };
 let size = props.size;
-let status = props.status.clone();
+let status = props.status;
 let worked: Reactive<WorkStatus> = match status.constant_value() {
     Some(status) => Reactive::constant(status.work()),
     None => Reactive::of(move || status.get().work()),
 };
 let bound = status.constant_value().is_none();
-let failed: Reactive<bool> = {
-    let status = status.clone();
-    Reactive::of(move || status.get() == AttachmentStatus::Failed)
-};
-let uploading: Reactive<bool> = {
-    let status = status.clone();
-    Reactive::of(move || status.get() == AttachmentStatus::Uploading)
-};
+let failed: Reactive<bool> = Reactive::of(move || status.get() == AttachmentStatus::Failed);
+let uploading: Reactive<bool> =
+    Reactive::of(move || status.get() == AttachmentStatus::Uploading);
 let size_words = file.as_ref().and_then(PickedFile::size).map(written_size);
 let described: Reactive<Option<String>> = {
-    let (status, error, description) = (
-        status.clone(),
-        props.error.clone(),
-        props.description.clone(),
-    );
+    let (error, description) = (props.error, props.description);
     Reactive::of(move || match status.get() {
         AttachmentStatus::Uploading => Some(strings::text(strings::UPLOADING)),
         AttachmentStatus::Processing => Some(strings::text(strings::PROCESSING)),
@@ -166,7 +157,7 @@ let described: Reactive<Option<String>> = {
     })
 };
 let tone: Reactive<Tone> = {
-    let (status, tone) = (status.clone(), props.tone.clone());
+    let tone = props.tone;
     Reactive::of(move || match status.get() {
         AttachmentStatus::Failed => Tone::Danger,
         _ => tone.get(),
@@ -177,7 +168,7 @@ let icon = props
     .clone()
     .unwrap_or_else(|| IconContent::Mark(kind_mark(&kind_from)));
 let (thumbnail, read_from): (Reactive<Option<ImageSource>>, Option<PickedFile>) =
-    match (props.thumbnail.clone(), &file) {
+    match (props.thumbnail, &file) {
         (Some(given), _) => (Reactive::of(move || Some(given.get())), None),
         (None, Some(file)) if props.icon.is_none() && holds_picture(file.name()) => {
             (Reactive::default_to(|| None), Some(file.clone()))
@@ -188,7 +179,7 @@ let across = props.orientation == Axis::Vertical;
 let listed = use_membership::<AttachmentListContext>();
 let keeps_width = listed.as_ref().is_some_and(|list| list.keeps_width);
 let pressed = TriggerMember::find().opens() || props.to.is_some() || props.on_press.is_some();
-let heard = name.clone();
+let heard = name;
 let acts = props.on_remove.is_some() || props.on_retry.is_some() || props.action.is_handed();
 let uploads = props.progress.is_some();
 let uploaded = props.progress.unwrap_or_default();
@@ -214,9 +205,9 @@ else
 [view "face"]
 card title:name title_kind:CardTitle::Plain description:described status:worked
         to:props.to on_press:props.on_press size:size variant:props.variant style:props.style grow:1 min_width:0
-    attachment_picture slot:"cover" handed:across thumbnail:(thumbnail.clone()) read_from:(read_from.clone()) icon:(icon.clone()) tone:(tone.clone()) size:size across:true
+    attachment_picture slot:"cover" handed:across thumbnail:thumbnail read_from:(read_from.clone()) icon:(icon.clone()) tone:tone size:size across:true
     attachment_picture slot:"media" handed:(!across) thumbnail:thumbnail read_from:read_from icon:icon tone:tone size:size
-    attachment_actions slot:"action" handed:acts name:(name.clone()) failed:failed disabled:props.disabled size:size
+    attachment_actions slot:"action" handed:acts name:name failed:failed disabled:props.disabled size:size
             on_retry:props.on_retry on_remove:props.on_remove
         children props.action
     attachment_progress handed:uploads name:name value:uploaded uploading:uploading

@@ -77,29 +77,19 @@ if props.pages.is_none() && props.parts == PaginationParts::Numbers {
 }
 let size = props.size;
 let around = props.around;
-let value = props.value.clone().unwrap_or_else(|| signal(1usize).into());
-let total = props.pages.clone();
-let has_more = props.has_more.clone();
-let current = {
-    let (value, total) = (value.clone(), total.clone());
-    move || match &total {
-        Some(pages) => value.get().min(pages.get()).max(1),
-        None => value.get().max(1),
-    }
+let value = props.value.unwrap_or_else(|| signal(1usize).into());
+let total = props.pages;
+let has_more = props.has_more;
+let current = move || match &total {
+    Some(pages) => value.get().min(pages.get()).max(1),
+    None => value.get().max(1),
 };
-let can_back = {
-    let current = current.clone();
-    move || current() > 1
-};
-let can_forward = {
-    let (current, total) = (current.clone(), total.clone());
-    move || match &total {
-        Some(pages) => current() < pages.get(),
-        None => has_more.get(),
-    }
+let can_back = move || current() > 1;
+let can_forward = move || match &total {
+    Some(pages) => current() < pages.get(),
+    None => has_more.get(),
 };
 let slots = {
-    let (current, total) = (current.clone(), total.clone());
     memo(move || {
         total.as_ref().map_or_else(Vec::new, |pages| {
             pages::slots(current(), pages.get(), around)
@@ -107,7 +97,7 @@ let slots = {
     })
 };
 let go: Handler<fn(usize, Press)> = {
-    let (value, on_change) = (value.clone(), props.on_change.clone());
+    let on_change = props.on_change;
     Handler::from(move |page: usize, press: Press| {
         if press.opens == Some(LinkOpening::Beside) || page == value.peek() {
             return;
@@ -118,53 +108,34 @@ let go: Handler<fn(usize, Press)> = {
         }
     })
 };
-let pressing = {
-    let go = go.clone();
-    move |page: usize| {
-        let go = go.clone();
-        Handler::from(move |press| go.run(page, press))
-    }
+let pressing = move |page: usize| Handler::from(move |press| go.run(page, press));
+let stepping = move |forward: bool| {
+    Handler::from(move |press| {
+        let page = untrack(&current);
+        let to = if forward {
+            page + 1
+        } else {
+            page.saturating_sub(1).max(1)
+        };
+        go.run(to, press)
+    })
 };
-let stepping = {
-    let (go, current) = (go.clone(), current.clone());
-    move |forward: bool| {
-        let (go, current) = (go.clone(), current.clone());
-        Handler::from(move |press| {
-            let page = untrack(&current);
-            let to = if forward {
-                page + 1
-            } else {
-                page.saturating_sub(1).max(1)
-            };
-            go.run(to, press)
+let to = props.to;
+let target = move |page: usize| to.as_ref().map(|to| to.run(page));
+let step_target = move |forward: bool| {
+    to.map(|to| {
+        LinkTarget::of(move || {
+            let page = current();
+            match forward {
+                true => can_forward().then(|| to.run(page + 1).read()).flatten(),
+                false => can_back().then(|| to.run(page - 1).read()).flatten(),
+            }
         })
-    }
-};
-let to = props.to.clone();
-let target = {
-    let to = to.clone();
-    move |page: usize| to.as_ref().map(|to| to.run(page))
-};
-let step_target = {
-    let (current, can_back, can_forward) =
-        (current.clone(), can_back.clone(), can_forward.clone());
-    move |forward: bool| {
-        to.clone().map(|to| {
-            let (current, can_back, can_forward) =
-                (current.clone(), can_back.clone(), can_forward.clone());
-            LinkTarget::of(move || {
-                let page = current();
-                match forward {
-                    true => can_forward().then(|| to.run(page + 1).read()).flatten(),
-                    false => can_back().then(|| to.run(page - 1).read()).flatten(),
-                }
-            })
-        })
-    }
+    })
 };
 let page_name = |page: usize| strings::text_with(strings::PAGE, &[("page", &page.to_string())]);
 let label = {
-    let label = props.label.clone();
+    let label = props.label;
     move || {
         label
             .as_ref()
@@ -172,7 +143,7 @@ let label = {
     }
 };
 let previous_name = {
-    let label = props.previous_label.clone();
+    let label = props.previous_label;
     move || {
         label.as_ref().map_or_else(
             || strings::text(strings::GO_TO_PREVIOUS_PAGE),
@@ -181,7 +152,7 @@ let previous_name = {
     }
 };
 let previous_words = {
-    let label = props.previous_label.clone();
+    let label = props.previous_label;
     move || {
         label
             .as_ref()
@@ -189,7 +160,7 @@ let previous_words = {
     }
 };
 let next_name = {
-    let label = props.next_label.clone();
+    let label = props.next_label;
     move || {
         label
             .as_ref()
@@ -197,7 +168,7 @@ let next_name = {
     }
 };
 let next_words = {
-    let label = props.next_label.clone();
+    let label = props.next_label;
     move || {
         label
             .as_ref()
@@ -211,7 +182,6 @@ let previous_held: RwSignal<Option<FocusId>> = signal(None);
 let next_held: RwSignal<Option<FocusId>> = signal(None);
 // An arrow that turns unavailable under the keyboard, on reaching the first or the last page, would leave it nowhere, so the page shown takes it, or the other arrow where no numbers are drawn.
 let stranded = {
-    let (can_back, can_forward) = (can_back.clone(), can_forward.clone());
     memo(move || {
         let now = focus::current();
         now.is_some()

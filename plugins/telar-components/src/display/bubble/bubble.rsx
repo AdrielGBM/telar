@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::display::bubble::bubble_group::BubbleGroupContext;
 use crate::look::ToneLook;
 use crate::shared::trigger::TriggerMember;
@@ -131,7 +129,7 @@ let unavailable = opener.disabled(Reactive::default());
 let answer = opener.on_key();
 let kept = opener.consumes();
 let press = {
-    let (opener, on_press) = (opener.clone(), props.on_press.clone());
+    let on_press = props.on_press;
     move |pressed: Press| {
         opener.press();
         if let Some(on_press) = &on_press {
@@ -150,17 +148,15 @@ let size = props.size;
 let align = props.align;
 let tokens = memo(BubbleTokens::current);
 let look = ToneLook {
-    tone: props.tone.clone(),
+    tone: props.tone,
     variant: props.variant,
     selected: None,
     held: Reactive::default(),
     interactive: pressable,
 };
 let me: RwSignal<Option<NodeId>> = signal(None);
-let touching: Rc<dyn Fn() -> (bool, bool)> = match use_membership::<BubbleGroupContext>() {
-    Some(group) => Rc::new(group.join(me)),
-    None => Rc::new(|| (false, false)),
-};
+let joined = use_membership::<BubbleGroupContext>().map(|group| group.join(me));
+let touching = move || joined.map_or((false, false), |touching| touching());
 let corners = move || {
     let tokens = tokens.get();
     let (full, joined) = (tokens.radius(), tokens.joined_radius());
@@ -208,7 +204,7 @@ let at_edge = move |on: ReactionsSide| match side == on {
 };
 let pictured = props.reactions_label.is_some();
 let heard = {
-    let (label, more) = (props.reactions_label.clone(), props.reactions_more.clone());
+    let (label, more) = (props.reactions_label, props.reactions_more);
     move || {
         let names = label.as_ref().map(|label| label.get()).unwrap_or_default();
         match more.get() {

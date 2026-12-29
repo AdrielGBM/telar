@@ -89,7 +89,7 @@ fn shown_steps(
 
 let size = props.size;
 let shortcut = props.shortcut.clone();
-let look = ToneLook::shown(props.tone.clone(), props.variant);
+let look = ToneLook::shown(props.tone, props.variant);
 let caps = props.caps;
 let steps = memo({
     let shortcut = shortcut.clone();

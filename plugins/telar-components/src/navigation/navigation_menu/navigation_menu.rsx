@@ -13,8 +13,8 @@ use crate::shared;
 use crate::shared::hover::HoverGroup;
 use telar::motion::Animated;
 use telar::{
-    Align, Axis, CloseRequest, ControlSize, MemberId, NodeId, Rect, RovingAxis, RovingGroup,
-    Side, focus,
+    Align, Axis, CloseRequest, ControlSize, MemberId, NodeId, OwnerCell, Rect, RovingAxis,
+    RovingGroup, Side, focus,
 };
 
 /// A navigation menu's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -124,10 +124,10 @@ if let Some(outer) = outer {
 let latched = signal(None::<MemberId>);
 let came_from = signal(0.0_f32);
 let frame_rect = signal(Rect::default());
-let resized_from: Rc<Cell<Option<Rect>>> = Rc::default();
+let resized_from = OwnerCell::new(None::<Rect>);
 let before = Cell::new(None::<MemberId>);
 effect({
-    let (menu, resized_from) = (menu.clone(), resized_from.clone());
+    let menu = menu.clone();
     move || {
         let now = open.get();
         untrack(|| {
@@ -137,11 +137,11 @@ effect({
                     came_from.set(
                         order.map_or(0.0, |(item, was)| if item > was { 1.0 } else { -1.0 }),
                     );
-                    resized_from.set(Some(frame_rect.peek()));
+                    resized_from.update(|from| *from = Some(frame_rect.peek()));
                 }
                 (None, Some(_)) => {
                     came_from.set(0.0);
-                    resized_from.set(None);
+                    resized_from.update(|from| *from = None);
                 }
                 _ => {}
             }
@@ -157,9 +157,10 @@ let scale_from = signal((1.0_f32, 1.0_f32));
 effect(move || {
     let now = frame_rect.get();
     untrack(|| {
-        let Some(was) = resized_from.take() else {
+        let Some(was) = resized_from.get() else {
             return;
         };
+        resized_from.update(|from| *from = None);
         if now.width <= 0.0 || now.height <= 0.0 || was.width <= 0.0 || was.height <= 0.0 {
             return;
         }
@@ -203,18 +204,13 @@ effect({
     }
 });
 
-let over_frame: Rc<Cell<Option<MemberId>>> = Rc::default();
+let over_frame = OwnerCell::new(None::<MemberId>);
 let frame_hovered = {
     let menu = menu.clone();
     move |over: bool| {
-        let item = match over {
-            true => {
-                let item = untrack(|| open.get());
-                over_frame.set(item);
-                item
-            }
-            false => over_frame.take(),
-        };
+        let entered = over.then(|| open.peek()).flatten();
+        let item = if over { entered } else { over_frame.get() };
+        over_frame.update(|item| *item = entered);
         if let Some(panel) = item
             .and_then(|item| menu.0.items.get(item))
             .and_then(|entry| entry.panel)
@@ -268,7 +264,7 @@ col role:navigation a11y_label:$props.label track_rect:bar_rect surface:props.st
             col anchored:(Anchored::new(list, side).align(align).gap($tokens.offset(size)))
                     track_node_id:frame track_rect:frame_rect on_hover:(frame_hovered.clone()) presence:(shared::motion::emerging())
                 box absolute:fill fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width())
-                        radius:($tokens.radius()) surface:(props.panel_style.clone())
+                        radius:($tokens.radius()) surface:props.panel_style
                         scale_x:(backdrop_scale().0) scale_y:(backdrop_scale().1) transform_origin:(start start) a11y:hidden
                 match $latched as shown key *shown
                     Some(item)

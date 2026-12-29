@@ -1,9 +1,8 @@
 [logic]
 use std::cell::Cell;
-use std::rc::Rc;
 
 use crate::navigation::tabs::tab_panel::{TabPanelProps, tab_panel};
-use crate::navigation::tabs::tab_strip::{TabStripProps, Walked, tab_strip};
+use crate::navigation::tabs::tab_strip::{TabStripProps, tab_strip};
 use crate::shared;
 use telar::focus::{self, FocusId};
 use telar::{
@@ -58,45 +57,24 @@ pub(crate) struct Joined<T> {
     disabled: Reactive<bool>,
 }
 
-/// What a [`tab`](crate::tab) shows while its value is chosen: what it holds and what it is called.
-pub(crate) struct PanelContent<T> {
+/// The panel a [`tab`](crate::tab) hands its [`tabs`] to build after the bar: what it holds and what it is called. The same panel as another of the same tab, which hands over one.
+#[derive(Clone)]
+pub(crate) struct Panel<T> {
     pub(crate) tab: MemberId,
     pub(crate) value: T,
     pub(crate) label: Reactive<String>,
     pub(crate) content: Children,
 }
 
-/// The panel a [`tab`](crate::tab) hands its [`tabs`] to build after the bar. Equal only to itself, since neither its name nor what it holds can be compared.
-pub(crate) struct Panel<T>(Rc<PanelContent<T>>);
-
-impl<T> Panel<T> {
-    pub(crate) fn new(content: PanelContent<T>) -> Self {
-        Self(Rc::new(content))
-    }
-}
-
-impl<T> std::ops::Deref for Panel<T> {
-    type Target = PanelContent<T>;
-
-    fn deref(&self) -> &PanelContent<T> {
-        &self.0
-    }
-}
-
-impl<T> Clone for Panel<T> {
-    fn clone(&self) -> Self {
-        Self(Rc::clone(&self.0))
-    }
-}
-
 impl<T> PartialEq for Panel<T> {
     fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.0, &other.0)
+        self.tab == other.tab
     }
 }
 
-/// What a [`tab`](crate::tab) learns from the [`tabs`] it is built in: how the bar is drawn, which value is chosen, where it stands among the others, and which panel it shows.
-pub(crate) struct Group<T: 'static> {
+/// The membership a [`tabs`] gives its tabs, found by the type of their value, so a tab whose value is not the bar's type is no tab of it: how the bar is drawn, which value is chosen, where each stands among the others, and which panel it shows.
+#[derive(Membership)]
+pub(crate) struct TabsContext<T: 'static> {
     value: Binding<Option<T>>,
     on_change: Option<Handler<fn(T)>>,
     pub(crate) size: ControlSize,
@@ -110,9 +88,21 @@ pub(crate) struct Group<T: 'static> {
     built: RwSignal<Vec<(MemberId, FocusId)>>,
 }
 
-impl<T: Clone + PartialEq + 'static> Group<T> {
+impl<T> Clone for TabsContext<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T> Copy for TabsContext<T> {}
+
+impl<T: Clone + PartialEq + 'static> TabsContext<T> {
     fn drawn(&self) -> Vec<Joined<T>> {
-        drawn(&self.tabs)
+        self.tabs
+            .drawn()
+            .into_iter()
+            .filter_map(|id| self.tabs.get(id))
+            .collect()
     }
 
     fn chosen_tab(&self) -> Option<Joined<T>> {
@@ -126,7 +116,7 @@ impl<T: Clone + PartialEq + 'static> Group<T> {
     /// Makes `value` the one chosen, telling `on_change` when it was not.
     fn pick(&self, value: T) {
         if self.value.set_if_changed(Some(value.clone()))
-            && let Some(on_change) = &self.on_change
+            && let Some(on_change) = self.on_change
         {
             on_change.run(value);
         }
@@ -142,7 +132,7 @@ impl<T: Clone + PartialEq + 'static> Group<T> {
     }
 
     /// Keeps a tab that can be used chosen, for a bar whose value is its own: where the one chosen goes or is disabled, the enabled one nearest to where it stood, the one after it before the one before.
-    fn keep_usable(self: Rc<Self>) {
+    fn keep_usable(self) {
         let stood = Cell::new(0);
         effect(move || {
             let drawn = self.drawn();
@@ -181,46 +171,24 @@ impl<T: Clone + PartialEq + 'static> Group<T> {
         }
         .map(|tab| tab.value.clone())
     }
-}
 
-impl<T: Clone + PartialEq + 'static> Walked for Group<T> {
-    fn chosen(&self) -> Option<NodeId> {
+    /// The box of the tab chosen now, read reactively; `None` while none is drawn.
+    fn chosen_box(&self) -> Option<NodeId> {
         self.chosen_tab()?.focus.get().and_then(focus::use_node_of)
     }
 
+    /// Whether a tab stands past the chosen one for the strip's arrows to choose, toward the end of the line or its start, read reactively.
     fn can_step(&self, toward_end: bool) -> bool {
         self.beside(toward_end).is_some()
     }
 
+    /// Chooses the tab past the chosen one, toward the end of the line or its start, if there is one.
     fn step(&self, toward_end: bool) {
         if let Some(next) = self.beside(toward_end) {
             self.pick(next);
         }
     }
-}
 
-fn drawn<T: Clone + 'static>(tabs: &RovingGroup<Joined<T>>) -> Vec<Joined<T>> {
-    tabs.drawn()
-        .into_iter()
-        .filter_map(|id| tabs.get(id))
-        .collect()
-}
-
-/// The membership a [`tabs`] gives its tabs, found by the type of their value, so a tab whose value is not the bar's type is no tab of it.
-#[derive(Membership)]
-pub(crate) struct TabsContext<T: 'static> {
-    pub(crate) group: Rc<Group<T>>,
-}
-
-impl<T> Clone for TabsContext<T> {
-    fn clone(&self) -> Self {
-        Self {
-            group: Rc::clone(&self.group),
-        }
-    }
-}
-
-impl<T: Clone + PartialEq + 'static> TabsContext<T> {
     /// Counts in the tab standing for `value` whose control writes its focus id into `focus`, until the tab is cleaned up, answering the group the arrows walk it in and the member it is there.
     pub(crate) fn join(
         &self,
@@ -228,56 +196,55 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
         value: T,
         disabled: Reactive<bool>,
     ) -> (RovingGroup<Joined<T>>, MemberId) {
-        if self.group.value.peek_with(Option::is_none) && !untrack(|| disabled.get()) {
-            self.group.value.set(Some(value.clone()));
+        if self.value.peek_with(Option::is_none) && !untrack(|| disabled.get()) {
+            self.value.set(Some(value.clone()));
         }
-        let (chosen_in, chosen) = (Rc::clone(&self.group), value.clone());
-        let (choosing_in, reached) = (Rc::clone(&self.group), value.clone());
+        let (tabs, chosen, reached) = (*self, value.clone(), value.clone());
         let tab = Joined {
             value,
             focus,
             disabled,
         };
-        let member = self.group.tabs.claim(
+        let member = self.tabs.claim(
             focus,
-            move || chosen_in.holds(&chosen),
+            move || tabs.holds(&chosen),
             move || {
-                if choosing_in.activation == TabsActivation::Automatic {
-                    choosing_in.pick(reached.clone());
+                if tabs.activation == TabsActivation::Automatic {
+                    tabs.pick(reached.clone());
                 }
             },
             tab.clone(),
         );
-        let joined = self.group.joined;
+        let joined = self.joined;
         joined.update(|joined| joined.push((member, tab)));
         on_cleanup(move || joined.update(|joined| joined.retain(|(of, _)| *of != member)));
-        (self.group.tabs.clone(), member)
+        (self.tabs, member)
     }
 
     /// Whether `value` is the one chosen now.
     pub(crate) fn chosen(&self, value: &T) -> bool {
-        self.group.holds(value)
+        self.holds(value)
     }
 
     /// Chooses `value`, telling what follows the bar's value even when it is the one chosen already, since a press on the tab shown asks to see it, and `on_change` only when it was not.
     pub(crate) fn choose(&self, value: T) {
-        if self.group.holds(&value) {
-            self.group.value.set(Some(value));
+        if self.holds(&value) {
+            self.value.set(Some(value));
         } else {
-            self.group.pick(value);
+            self.pick(value);
         }
     }
 
     /// Hands the bar `panel` to build after it, until the tab it belongs to is cleaned up.
     pub(crate) fn offer(&self, panel: Panel<T>) {
-        let (panels, tab) = (self.group.panels, panel.tab);
+        let (panels, tab) = (self.panels, panel.tab);
         panels.update(|panels| panels.push(panel));
         on_cleanup(move || panels.update(|panels| panels.retain(|panel| panel.tab != tab)));
     }
 
     /// Publishes the panel of the tab `tab`, whose box writes its focus id into `panel`, until the panel is cleaned up.
     pub(crate) fn shows(&self, tab: MemberId, panel: RwSignal<Option<FocusId>>) {
-        let built = self.group.built;
+        let built = self.built;
         effect(move || {
             let id = panel.get();
             built.update(|built| {
@@ -290,8 +257,7 @@ impl<T: Clone + PartialEq + 'static> TabsContext<T> {
 
     /// The panel of the tab `tab`, once it is built.
     pub(crate) fn panel_of(&self, tab: MemberId) -> Option<FocusId> {
-        self.group
-            .built
+        self.built
             .with(|built| built.iter().find(|(of, _)| *of == tab).map(|(_, id)| *id))
     }
 }
@@ -341,7 +307,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 let size = props.size;
 let appearance = props.appearance;
 let orientation = props.orientation;
-let value: Binding<Option<T>> = match props.value.clone() {
+let value: Binding<Option<T>> = match props.value {
     Some(value) => value.bind(
         |chosen| Some(chosen.clone()),
         |chosen, picked| {
@@ -360,9 +326,9 @@ let tabs = RovingGroup::new(
     },
     move || list.get(),
 );
-let group = Rc::new(Group {
+let in_bar = TabsContext {
     value,
-    on_change: props.on_change.clone(),
+    on_change: props.on_change,
     size,
     appearance,
     orientation,
@@ -371,13 +337,11 @@ let group = Rc::new(Group {
     joined: signal(Vec::new()),
     panels: signal(Vec::new()),
     built: signal(Vec::new()),
-});
+};
 if props.value.is_none() {
-    Rc::clone(&group).keep_usable();
+    in_bar.keep_usable();
 }
-let panels = group.panels;
-let walked: Rc<dyn Walked> = group.clone();
-let in_bar = TabsContext { group };
+let panels = in_bar.panels;
 let line = appearance == TabsAppearance::Line;
 let tokens = memo(TabsTokens::current);
 let track = move || match line {
@@ -405,7 +369,8 @@ if orientation == Axis::Horizontal
         row shrink:0 align:(if line { AlignItems::END } else { AlignItems::CENTER }) gap:(shared::gap_md(size))
                 stroke:(shared::border()) stroke_width_bottom:(rule()) surface:props.style
             row role:tablist a11y_label:$props.label track_node_id:list shrink:1 min_width:0 fill:(track()) radius:($tokens.radius() + inset()) pad:(inset())
-                tab_strip size:size fade_edges:props.fade_edges walked:(walked.clone())
+                tab_strip size:size fade_edges:props.fade_edges chosen:(in_bar.chosen_box()) can_step:(move |toward_end| in_bar.can_step(toward_end))
+                        on_step:(move |toward_end| in_bar.step(toward_end))
                     row gap:tab_gap
                         children props.children member_of:in_bar
             if ends
@@ -413,7 +378,7 @@ if orientation == Axis::Horizontal
                     children props.trailing
         col grow:1 min_height:0
             for panel in $panels key panel.tab
-                tab_panel panel:(panel.peek()) tabs:(in_bar.clone())
+                tab_panel panel:(panel.peek()) tabs:in_bar
 else
     row
         col shrink:0 gap:(shared::gap_md(size)) stroke:(shared::border()) stroke_width_end:(rule()) surface:props.style
@@ -424,4 +389,4 @@ else
                     children props.trailing
         col grow:1 min_width:0
             for panel in $panels key panel.tab
-                tab_panel panel:(panel.peek()) tabs:(in_bar.clone())
+                tab_panel panel:(panel.peek()) tabs:in_bar

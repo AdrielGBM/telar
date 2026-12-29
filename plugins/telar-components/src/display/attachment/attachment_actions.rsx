@@ -30,7 +30,7 @@ pub(crate) struct Props {
 
 let size = props.size;
 let named = |key: &'static str, name: &Reactive<String>| {
-    let name = name.clone();
+    let name = *name;
     move || strings::text_with(key, &[("name", &name.get())])
 };
 let retry_name = named(strings::RETRY_FILE, &props.name);
@@ -38,9 +38,9 @@ let remove_name = named(strings::REMOVE_FILE, &props.name);
 
 [view]
 row align:center gap:(shared::gap_xs(size))
-    if let Some(retry) = props.on_retry.clone()
+    if let Some(retry) = props.on_retry
         if $props.failed
             button icon:Mark::Retry label:(retry_name()) variant:ghost tone:ink size:size disabled:($props.disabled) on_press:(move |_: Press| retry.run())
     children props.children
-    if let Some(remove) = props.on_remove.clone()
+    if let Some(remove) = props.on_remove
         button icon:Mark::Close label:(remove_name()) variant:ghost tone:ink size:size disabled:($props.disabled) on_press:(move |_: Press| remove.run())

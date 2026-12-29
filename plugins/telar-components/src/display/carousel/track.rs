@@ -1,23 +1,22 @@
 //! [`carousel_track`]: what a [`carousel`](crate::carousel) shows its items on, a scroll they slide along or a cell they fade in and out of.
 
 use std::cell::Cell;
-use std::rc::Rc;
 
 use telar::motion::{Animated, plays_instantly};
 use telar::{
     AlignItems, Axis, Children, Container, DRAG_THRESHOLD, Direction, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, Props, Reactive, RectStyle, SizeDimension, Snap,
+    LayoutScrollArea, LayoutStyle, OwnerCell, Props, Reactive, RectStyle, SizeDimension, Snap,
     StyledContainer, TemplateTrack, box_item, effect, untrack, use_direction_at, use_theme_tokens,
 };
 
-use crate::display::carousel::context::{Carousel, CarouselContext};
+use crate::display::carousel::context::Carousel;
 use crate::shared::LINE_ROOM;
 
 /// What a [`carousel_track`] shows.
 #[derive(Props)]
 pub(crate) struct CarouselTrackProps {
     /// The carousel whose items it shows.
-    pub carousel: Rc<Carousel>,
+    pub carousel: Carousel,
     /// What the scroll the items slide along is called while it is a Tab stop of its own, as it is while nothing in view in it is one.
     #[props(into)]
     pub label: Reactive<String>,
@@ -35,15 +34,10 @@ pub(crate) fn carousel_track(
         label,
         children,
     } = props;
-    let items = children.build_with_membership(CarouselContext {
-        carousel: Rc::clone(&carousel),
-    })?;
-    let height = shown_height(&carousel);
-    let style = {
-        let carousel = Rc::clone(&carousel);
-        move || content(&carousel, height.as_ref().map(|height| height.get()))
-    };
-    let held = Container::new(untrack(&style), items)?.styled_by(style);
+    let items = children.build_with_membership(carousel)?;
+    let height = shown_height(carousel);
+    let style = move || content(&carousel, height.as_ref().map(|height| height.get()));
+    let held = Container::new(untrack(style), items)?.styled_by(style);
     carousel.content.set(Some(held.layout_node()));
     match carousel.arrangement.fade {
         true => fading(carousel, held),
@@ -53,7 +47,7 @@ pub(crate) fn carousel_track(
 
 /// The scroll a sliding carousel's items stand on.
 fn sliding(
-    carousel: Rc<Carousel>,
+    carousel: Carousel,
     held: Container,
     label: Reactive<String>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -79,10 +73,9 @@ fn sliding(
         true => snap.near().several(),
         false => snap,
     };
-    let stepped = Rc::clone(&carousel);
     let scroll = scroll
         .snap(snap)
-        .snap_every(move || stepped.step())
+        .snap_every(move || carousel.step())
         .snapped(carousel.slot)
         .drag_scrolls()
         .bars_hidden()
@@ -106,8 +99,8 @@ fn sliding(
 }
 
 /// The cell a fading carousel's items share, which a swipe across, as long as the theme's `motion_swipe_share` of it, moves on from: toward the end of the line to the next item, toward its start to the one before. One given up before it is let go moves on from nothing.
-fn fading(carousel: Rc<Carousel>, held: Container) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let pressed: Rc<Cell<Option<(f32, f32)>>> = Rc::default();
+fn fading(carousel: Carousel, held: Container) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let pressed = OwnerCell::new(None::<(f32, f32)>);
     let cell = StyledContainer::new(
         LayoutStyle::new()
             .flex_column()
@@ -129,17 +122,17 @@ fn fading(carousel: Rc<Carousel>, held: Container) -> Result<Box<dyn LayoutItem>
         };
         untrack(|| view.set_if_changed(along));
     });
-    let (start, given_up) = (Rc::clone(&pressed), Rc::clone(&pressed));
     let cell = cell
         .on_drag(move |x, y| {
-            if start.get().is_none() {
-                start.set(Some((x, y)));
+            if pressed.get().is_none() {
+                pressed.update(|at| *at = Some((x, y)));
             }
         })
         .on_drag_end(move |x, y| {
-            let Some((from_x, from_y)) = pressed.take() else {
+            let Some((from_x, from_y)) = pressed.get() else {
                 return;
             };
+            pressed.update(|at| *at = None);
             let toward_end = match axis {
                 Axis::Horizontal => match use_direction_at(node) {
                     Direction::Rtl => x - from_x,
@@ -151,18 +144,17 @@ fn fading(carousel: Rc<Carousel>, held: Container) -> Result<Box<dyn LayoutItem>
                 carousel.walk(if toward_end > 0.0 { 1 } else { -1 });
             }
         })
-        .on_drag_cancel(move || given_up.set(None));
+        .on_drag_cancel(move || pressed.update(|at| *at = None));
     Ok(box_item(cell))
 }
 
 /// The height the box holding the items is drawn at, following the item in view over the theme's `motion_long`, at once the first time and under reduced motion; `None` where the carousel is as tall as its tallest item.
-fn shown_height(carousel: &Rc<Carousel>) -> Option<Animated<f32>> {
+fn shown_height(carousel: Carousel) -> Option<Animated<f32>> {
     let arrangement = carousel.arrangement;
     if !arrangement.auto_height || arrangement.axis == Axis::Vertical {
         return None;
     }
     let height = Animated::new(0.0, crate::shared::motion::settling());
-    let carousel = Rc::clone(carousel);
     let first = Cell::new(true);
     effect(move || {
         let Some(to) = carousel.shown_height() else {

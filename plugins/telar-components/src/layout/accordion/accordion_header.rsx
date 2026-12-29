@@ -49,14 +49,11 @@ assert!(
 let held = props.held;
 opener.claim(held);
 let size = props.size;
-let open = {
-    let opener = opener.clone();
-    memo(move || opener.is_open())
-};
+let open = { memo(move || opener.is_open()) };
 let unavailable = opener.disabled(Reactive::default());
 let open_mark = opener.mark(props.open_mark, size, MarkBeside::Control);
 let press = {
-    let on_open = props.on_open.clone();
+    let on_open = props.on_open;
     move || {
         if !open.get()
             && let Some(on_open) = &on_open
@@ -72,7 +69,7 @@ let tokens = memo(AccordionTokens::current);
 [view]
 col role:(Role::Heading(props.heading_level)) stroke:(shared::border()) stroke_width_top:(if $props.ruled { $tokens.border_width() } else { 0.0 })
     row role:disclosure disabled:(unavailable()) a11y_label:$props.title described:($props.description)
-            on_press:(move |_| press()) on_hover:(move |inside| hovered.set(inside)) roving:(props.roving.clone()) track_focus_id:held
+            on_press:(move |_| press()) on_hover:(move |inside| hovered.set(inside)) roving:props.roving track_focus_id:held
             align:start gap:(shared::gap_md(size)) pad_y:($tokens.pad_y(size))
             font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink }) surface:props.style
         if props.leading.is_handed()

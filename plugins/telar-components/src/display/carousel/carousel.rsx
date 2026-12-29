@@ -1,5 +1,4 @@
 [logic]
-use std::rc::Rc;
 use std::time::Duration;
 
 use crate::display::carousel::context::{Arrangement, Carousel, Handlers};
@@ -113,7 +112,7 @@ pub struct Props {
 /// The words of a control: the caller's, or the locale's under `key`.
 fn words(own: &Option<Reactive<String>>, key: &'static str) -> Reactive<String> {
     match own {
-        Some(own) => own.clone(),
+        Some(own) => *own,
         None => Reactive::of(move || strings::text(key)),
     }
 }
@@ -146,7 +145,7 @@ if props.arrows == CarouselArrows::Hidden && !props.dots {
 }
 let size = props.size;
 let orientation = props.orientation;
-let value = props.value.clone().unwrap_or_else(|| signal(0).into());
+let value = props.value.unwrap_or_else(|| signal(0).into());
 let carousel = Carousel::new(
     Arrangement {
         per_view: props.per_view.max(1),
@@ -163,12 +162,11 @@ let carousel = Carousel::new(
     },
     value,
     Handlers {
-        on_change: props.on_change.clone(),
+        on_change: props.on_change,
         autoplay: props.autoplay,
     },
 );
 if let Some(out) = props.track_count {
-    let carousel = Rc::clone(&carousel);
     effect(move || out.set(carousel.count()));
 }
 let engaged = carousel.engaged;
@@ -176,23 +174,20 @@ let playing = carousel.playing;
 let plays = props.autoplay.is_some();
 let controls: RwSignal<Option<NodeId>> = signal(None);
 let edges: [RwSignal<Option<NodeId>>; 2] = [signal(None), signal(None)];
-let walk_keys = {
-    let carousel = Rc::clone(&carousel);
-    move |key: &Key| {
-        let Some(row) = std::iter::once(controls)
-            .chain(edges)
-            .filter_map(|held| held.peek())
-            .find(|row| holds_focus_within(*row))
-        else {
-            return false;
-        };
-        match walked_by(key, orientation, use_direction_at(row)) {
-            Some(by) => {
-                carousel.walk(by);
-                true
-            }
-            None => false,
+let walk_keys = move |key: &Key| {
+    let Some(row) = std::iter::once(controls)
+        .chain(edges)
+        .filter_map(|held| held.peek())
+        .find(|row| holds_focus_within(*row))
+    else {
+        return false;
+    };
+    match walked_by(key, orientation, use_direction_at(row)) {
+        Some(by) => {
+            carousel.walk(by);
+            true
         }
+        None => false,
     }
 };
 let previous = words(&props.previous_label, strings::PREVIOUS);
@@ -208,7 +203,7 @@ let toggle_face = IconContent::changing(move || match playing.get() {
     false => Mark::Play,
 });
 let toggle = move |_: Press| playing.update(|on| *on = !*on);
-let dot_label = props.dot_label.clone();
+let dot_label = props.dot_label;
 let dot_name = move |position: usize| match &dot_label {
     Some(own) => own.run(position + 1),
     None => strings::text_with(
@@ -220,62 +215,34 @@ let (back, forward) = match orientation {
     Axis::Horizontal => (Mark::ChevronBack, Mark::ChevronForward),
     Axis::Vertical => (Mark::ChevronUp, Mark::ChevronDown),
 };
-let go_back = {
-    let carousel = Rc::clone(&carousel);
-    move |_: Press| carousel.walk(-1)
-};
-let go_on = {
-    let carousel = Rc::clone(&carousel);
-    move |_: Press| carousel.walk(1)
-};
-let go_to = {
-    let carousel = Rc::clone(&carousel);
-    move |position: usize| carousel.show(position)
-};
-let at_start = {
-    let carousel = Rc::clone(&carousel);
-    move || !carousel.has_previous()
-};
-let at_end = {
-    let carousel = Rc::clone(&carousel);
-    move || !carousel.has_next()
-};
-let resting = {
-    let carousel = Rc::clone(&carousel);
-    move || carousel.position()
-};
-let positions = {
-    let carousel = Rc::clone(&carousel);
-    move || carousel.count()
-};
-let said = {
-    let carousel = Rc::clone(&carousel);
-    move || carousel.said()
-};
+let go_back = move |_: Press| carousel.walk(-1);
+let go_on = move |_: Press| carousel.walk(1);
+let go_to = move |position: usize| carousel.show(position);
+let at_start = move || !carousel.has_previous();
+let at_end = move || !carousel.has_next();
+let resting = move || carousel.position();
+let positions = move || carousel.count();
+let said = move || carousel.said();
 let dots: RwSignal<Option<NodeId>> = signal(None);
 // An arrow that turns unavailable under the keyboard hands it to the dot of where the carousel rests, or to the other arrow with no dots, so the arrow keys go on walking it.
-let hand_over = {
-    let resting = resting.clone();
-    move |from: RwSignal<Option<NodeId>>, to: RwSignal<Option<NodeId>>| {
-        if !from.get().is_some_and(holds_focus_within) {
-            return;
-        }
-        let dot = dots
-            .peek()
-            .and_then(|row| stops_in(row).get(resting()).copied());
-        let other = || stops_in(to.peek()?).first().copied();
-        if let Some(id) = dot.or_else(other) {
-            pass_to(id);
-        }
+let hand_over = move |from: RwSignal<Option<NodeId>>, to: RwSignal<Option<NodeId>>| {
+    if !from.get().is_some_and(holds_focus_within) {
+        return;
+    }
+    let dot = dots
+        .peek()
+        .and_then(|row| stops_in(row).get(resting()).copied());
+    let other = || stops_in(to.peek()?).first().copied();
+    if let Some(id) = dot.or_else(other) {
+        pass_to(id);
     }
 };
 for (is_gone, [from, to]) in [
-    (Rc::new(at_start.clone()) as Rc<dyn Fn() -> bool>, edges),
-    (Rc::new(at_end.clone()), [edges[1], edges[0]]),
+    (Reactive::of(at_start), edges),
+    (Reactive::of(at_end), [edges[1], edges[0]]),
 ] {
-    let hand_over = hand_over.clone();
     effect(move || {
-        if is_gone() {
+        if is_gone.get() {
             hand_over(from, to);
         }
     });
@@ -290,20 +257,20 @@ col role:section a11y_label:$props.label role_description:(strings::text(strings
         on_any_key:(move |key: &Key| walk_keys(key)) gap:(shared::gap_md(size)) width:100% min_width:0 grow:(if vertical { 1.0 } else { 0.0 })
     if arrows == CarouselArrows::Over
         col width:100% min_width:0 grow:(if vertical { 1.0 } else { 0.0 })
-            carousel_track carousel:(Rc::clone(&carousel)) label:$props.label
+            carousel_track carousel:carousel label:$props.label
                 children props.children
             if vertical
                 row track_node_id:before absolute inset_start:0 inset_end:0 inset_top:(shared::gap_sm(size)) justify:center
-                    button icon:back label:(previous.clone()) variant:solid tone:Tone::Neutral size:size disabled:(at_start()) on_press:(go_back.clone())
+                    button icon:back label:previous variant:solid tone:Tone::Neutral size:size disabled:(at_start()) on_press:(go_back)
                 row track_node_id:after absolute inset_start:0 inset_end:0 inset_bottom:(shared::gap_sm(size)) justify:center
-                    button icon:forward label:(next.clone()) variant:solid tone:Tone::Neutral size:size disabled:(at_end()) on_press:(go_on.clone())
+                    button icon:forward label:next variant:solid tone:Tone::Neutral size:size disabled:(at_end()) on_press:go_on
             else
                 row track_node_id:before absolute inset_top:0 inset_bottom:0 inset_start:(shared::gap_sm(size)) align:center
-                    button icon:back label:(previous.clone()) variant:solid tone:Tone::Neutral size:size disabled:(at_start()) on_press:(go_back.clone())
+                    button icon:back label:previous variant:solid tone:Tone::Neutral size:size disabled:(at_start()) on_press:(go_back)
                 row track_node_id:after absolute inset_top:0 inset_bottom:0 inset_end:(shared::gap_sm(size)) align:center
-                    button icon:forward label:(next.clone()) variant:solid tone:Tone::Neutral size:size disabled:(at_end()) on_press:(go_on.clone())
+                    button icon:forward label:next variant:solid tone:Tone::Neutral size:size disabled:(at_end()) on_press:go_on
     else
-        carousel_track carousel:(Rc::clone(&carousel)) label:$props.label
+        carousel_track carousel:carousel label:$props.label
             children props.children
     if controls_row
         row track_node_id:controls align:center justify:between gap:(shared::gap_sm(size)) wrap
@@ -321,8 +288,8 @@ col role:section a11y_label:$props.label role_description:(strings::text(strings
             if arrows == CarouselArrows::Beside
                 row align:center gap:(shared::gap_xs(size))
                     row track_node_id:before
-                        button icon:back label:(previous.clone()) variant:ghost tone:Tone::Ink size:size disabled:(at_start()) on_press:(go_back.clone())
+                        button icon:back label:previous variant:ghost tone:Tone::Ink size:size disabled:(at_start()) on_press:(go_back)
                     row track_node_id:after
-                        button icon:forward label:(next.clone()) variant:ghost tone:Tone::Ink size:size disabled:(at_end()) on_press:(go_on.clone())
+                        button icon:forward label:next variant:ghost tone:Tone::Ink size:size disabled:(at_end()) on_press:go_on
     // Always present and never seen, so a reader already follows it when the first move is announced.
     box role:status absolute announces:(said())

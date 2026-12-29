@@ -1,7 +1,5 @@
 //! [`carousel_item`]: one slide of a [`carousel`](crate::carousel).
 
-use std::rc::Rc;
-
 use telar::focus::Role;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
@@ -10,7 +8,7 @@ use telar::{
     use_membership,
 };
 
-use crate::display::carousel::context::{Carousel, CarouselContext};
+use crate::display::carousel::context::Carousel;
 use crate::strings;
 
 /// What a [`carousel_item`] holds.
@@ -31,8 +29,8 @@ pub struct CarouselItemProps {
 /// Built outside a [`carousel`](crate::carousel), it is a plain group of what it holds.
 pub fn carousel_item(props: CarouselItemProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let CarouselItemProps { label, children } = props;
-    let carousel = use_membership::<CarouselContext>().map(|joined| joined.carousel);
-    let held = children.without_membership::<CarouselContext>().build()?;
+    let carousel = use_membership::<Carousel>();
+    let held = children.without_membership::<Carousel>().build()?;
     let Some(carousel) = carousel else {
         let alone = StyledContainer::new(
             LayoutStyle::new().flex_column(),
@@ -47,47 +45,30 @@ pub fn carousel_item(props: CarouselItemProps) -> Result<Box<dyn LayoutItem>, La
     };
     let node: RwSignal<Option<NodeId>> = signal(None);
     let member = carousel.join(node);
-    let index = {
-        let carousel = Rc::clone(&carousel);
-        move || carousel.index_of(member)
+    let index = move || carousel.index_of(member);
+    let shown = move || index().is_some_and(|index| carousel.in_view().contains(&index));
+    let style = move || placed(&carousel, index());
+    let name = move || match (&label, index()) {
+        (Some(label), _) => label.get(),
+        (None, Some(index)) => strings::text_with(
+            strings::ONE_OF,
+            &[
+                ("position", &(index + 1).to_string()),
+                ("count", &carousel.items().to_string()),
+            ],
+        ),
+        (None, None) => String::new(),
     };
-    let shown = {
-        let (carousel, index) = (Rc::clone(&carousel), index.clone());
-        move || index().is_some_and(|index| carousel.in_view().contains(&index))
-    };
-    let style = {
-        let (carousel, index) = (Rc::clone(&carousel), index.clone());
-        move || placed(&carousel, index())
-    };
-    let name = {
-        let (carousel, index) = (Rc::clone(&carousel), index.clone());
-        move || match (&label, index()) {
-            (Some(label), _) => label.get(),
-            (None, Some(index)) => strings::text_with(
-                strings::ONE_OF,
-                &[
-                    ("position", &(index + 1).to_string()),
-                    ("count", &carousel.items().to_string()),
-                ],
-            ),
-            (None, None) => String::new(),
-        }
-    };
-    let item = StyledContainer::new(untrack(&style), |_| RectStyle::default(), held)?
+    let item = StyledContainer::new(untrack(style), |_| RectStyle::default(), held)?
         .styled_by(style)
         .role(Role::NamedGroup)
         .a11y_label(name)
         .role_description(|| strings::text(strings::SLIDE))
-        .inert({
-            let shown = shown.clone();
-            move || !shown()
-        });
+        .inert(move || !shown());
     let item = match carousel.arrangement.fade {
         true => {
-            let opacity = Animated::new(
-                f32::from(untrack(&shown)),
-                crate::shared::motion::settling(),
-            );
+            let opacity =
+                Animated::new(f32::from(untrack(shown)), crate::shared::motion::settling());
             effect(move || {
                 let to = f32::from(shown());
                 untrack(|| match plays_instantly() {

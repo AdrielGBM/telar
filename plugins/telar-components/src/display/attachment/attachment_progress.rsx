@@ -15,7 +15,7 @@ pub(crate) struct Props {
 }
 
 let named = {
-    let name = props.name.clone();
+    let name = props.name;
     move || strings::text_with(strings::UPLOADING_FILE, &[("name", &name.get())])
 };
 

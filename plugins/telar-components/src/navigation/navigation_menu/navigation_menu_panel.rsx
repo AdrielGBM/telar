@@ -73,7 +73,7 @@ effect({
         }
     }
 });
-let label = panel.label.clone();
+let label = panel.label;
 let held = {
     let context = NavigationPanelContext {
         panel: panel.clone(),
@@ -82,7 +82,7 @@ let held = {
         let panel = panel.clone();
         LinkWatch::new(move |_| panel.put_away())
     };
-    let content = panel.content.clone();
+    let content = panel.content;
     let content = Children::new(move || content.build_with(context.clone()));
     Children::new(move || content.build_with(watch))
 };

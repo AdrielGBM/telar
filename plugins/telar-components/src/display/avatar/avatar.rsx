@@ -151,27 +151,19 @@ let held: RwSignal<Option<FocusId>> = signal(None);
 opener.claim(held);
 let unavailable = opener.disabled(Reactive::default());
 let part = PartMember::find();
-let reach = part.reached_by(held, {
-    let unavailable = unavailable.clone();
-    move || opens && !unavailable()
-});
+let reach = part.reached_by(held, move || opens && !unavailable());
 let answer = opener.on_key();
 let kept = opener.consumes();
-if let Some(answer) = answer.clone() {
-    let kept = kept.clone();
+if let Some(answer) = answer {
     part.hears(answer, move || kept().unwrap_or_default());
 }
 let press = opens.then(|| {
-    let opener = opener.clone();
     Handler::from(move |_: Press| {
         part.pressed();
         opener.press();
     })
 });
-let lies_over = {
-    let group = group.clone();
-    move || group.as_ref().map_or(0.0, AvatarGroupContext::overlap)
-};
+let lies_over = move || group.as_ref().map_or(0.0, AvatarGroupContext::overlap);
 let tokens = memo(AvatarTokens::current);
 let laid = signal(Rect::default());
 let across = move || match laid.get().width {
@@ -186,7 +178,7 @@ let grown = move |length: f32| (length * side() / shared::control_height(size)).
 let icon_side = move || grown(shared::icon_size(size));
 let indicator_icon_side = move || grown(shared::icon_size(indicator_icon_size(size)));
 let corner = {
-    let style = props.style.clone();
+    let style = props.style;
     move || {
         shared::painted_corner(
             tokens.get().radius(),
@@ -196,39 +188,33 @@ let corner = {
         .min(side() / 2.0)
     }
 };
-let source = props.src.clone();
+let source = props.src;
 let waited = delayed(
     false,
     |loading| match loading {
         true => AvatarTokens::current().stand_in_delay(),
         false => Duration::ZERO,
     },
-    {
-        let source = source.clone();
-        move || {
-            let source = source.as_ref().map(Reactive::get);
-            matches!(source, Some(ImageSource::Loading))
-        }
+    move || {
+        let source = source.as_ref().map(Reactive::get);
+        matches!(source, Some(ImageSource::Loading))
     },
 );
-let face = memo({
-    let source = source.clone();
-    move || match source.as_ref().map(Reactive::get) {
-        Some(ImageSource::Ready(_)) => Face::Picture,
-        Some(ImageSource::Loading) if !waited.get() => Face::Waiting,
-        _ => Face::StandIn,
-    }
+let face = memo(move || match source.as_ref().map(Reactive::get) {
+    Some(ImageSource::Ready(_)) => Face::Picture,
+    Some(ImageSource::Loading) if !waited.get() => Face::Waiting,
+    _ => Face::StandIn,
 });
 let picture_now = move || source.as_ref().map(Reactive::get).unwrap_or_default();
 let initials = {
-    let (label, given) = (props.label.clone(), props.initials.clone());
+    let (label, given) = (props.label, props.initials);
     memo(move || match &given {
         Some(initials) => initials.get(),
         None => initials_of(&label.get()),
     })
 };
 let fill = {
-    let label = props.label.clone();
+    let label = props.label;
     ToneLook::shown(
         Reactive::of(move || match tokens.get().name_hues() {
             true => hue_of(&label.get()),
@@ -238,7 +224,7 @@ let fill = {
     )
 };
 let name = {
-    let (label, indicator) = (props.label.clone(), props.indicator.clone());
+    let (label, indicator) = (props.label, props.indicator);
     move || match &indicator {
         None => label.get(),
         Some(words) => strings::text_with(
@@ -247,7 +233,7 @@ let name = {
         ),
     }
 };
-let mark = ToneLook::shown(props.indicator_tone.clone(), Variant::Solid);
+let mark = ToneLook::shown(props.indicator_tone, Variant::Solid);
 let ring = move || tokens.get().ring();
 let mark_icon = props.indicator_icon.clone();
 let mark_across = {
@@ -257,14 +243,11 @@ let mark_across = {
         false => grown(shared::gap_md(size)) + ring() * 2.0,
     }
 };
-let mark_inset = {
-    let (corner, mark_across) = (corner.clone(), mark_across.clone());
-    move || indicator_inset(corner(), mark_across())
-};
+let mark_inset = move || indicator_inset(corner(), mark_across());
 
 [view]
 row role:(if opens { Role::Button } else { Role::Drawing }) a11y_label:(name())
-        track_focus_id:held reached_by:reach on_press:(press.clone()) on_key:answer consumes_keys:(kept()) disabled:(unavailable())
+        track_focus_id:held reached_by:reach on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
         track_rect:laid width:(shared::control_height(size)) aspect:1 shrink:0 margin_start:(-lies_over()) radius:(corner()) fill:transparent
     row align:center justify:center width:100% height:100% clip a11y:hidden
             fill:(fill.fill($text.ink)) color:(fill.ink($text.ink)) radius:(corner()) surface:props.style

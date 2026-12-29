@@ -36,7 +36,7 @@ pub(crate) struct Props {
 let size = props.size;
 let tile = memo(crate::TileTokens::current);
 let band = shared::control_height(size) * COVER_HEIGHTS;
-let look = ToneLook::shown(props.tone.clone(), Variant::Soft);
+let look = ToneLook::shown(props.tone, Variant::Soft);
 let band_icon = match size {
     ControlSize::Small => ControlSize::Regular,
     ControlSize::Regular | ControlSize::Large => ControlSize::Large,
@@ -55,7 +55,7 @@ if let Some(file) = &props.read_from {
     thumbnail::read_into(file, drawn, decoded);
 }
 let shown: Reactive<Option<ImageSource>> = {
-    let handed = props.thumbnail.clone();
+    let handed = props.thumbnail;
     Reactive::of(move || {
         handed
             .get()
@@ -73,4 +73,4 @@ if props.across
 else if let Some(src) = $shown
     image src:$src alt:"" fit:cover width:($tile.side(size)) height:($tile.side(size)) shrink:0 radius:(shared::radius_control())
 else
-    icon_tile icon:(props.icon.clone()) tone:(props.tone.clone()) size:size
+    icon_tile icon:(props.icon.clone()) tone:props.tone size:size

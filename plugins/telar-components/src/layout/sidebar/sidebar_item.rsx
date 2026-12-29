@@ -73,7 +73,7 @@ let context = SidebarContext::find();
 let icons = memo(move || context.is_some_and(|context| context.shows_icons()));
 let hint = context
     .filter(|context| context.fold.peek() == SidebarFold::Icon)
-    .map(|_| props.label.clone());
+    .map(|_| props.label);
 let around = TriggerMember::find();
 let branches = props.children.is_handed();
 let links = props.to.is_some();
@@ -111,7 +111,7 @@ let disclosure = branches.then(|| {
         toggle,
         walks,
         || ConsumedKeys::ACTIVATION | ConsumedKeys::ARROW_LEFT | ConsumedKeys::ARROW_RIGHT,
-        props.disabled.clone(),
+        props.disabled,
     )
 });
 let content_id = disclosure
@@ -130,7 +130,7 @@ effect(move || {
     }
 });
 
-reveal_as_current(props.current.clone(), row);
+reveal_as_current(props.current, row);
 let revealed = signal(false);
 let tail = signal(telar::Rect::default());
 let room = Reactive::of(move || tail.get().width);
@@ -144,14 +144,14 @@ let face = {
     Children::one(move || {
         sidebar_row(
             SidebarRowProps::props()
-                .label(props.label.clone())
+                .label(props.label)
                 .maybe_icon(props.icon.clone())
                 .maybe_to(props.to.clone())
-                .current(props.current.clone())
+                .current(props.current)
                 .maybe_on_press(props.on_press)
-                .disabled(props.disabled.clone())
+                .disabled(props.disabled)
                 .icons(Reactive::of(move || icons.get()))
-                .room(room.clone())
+                .room(room)
                 .maybe_on_key(
                     (branches && links)
                         .then(|| Handler::<fn(Key) -> bool>::from(move |key: Key| walks(&key))),
@@ -177,11 +177,11 @@ let mark = {
     open_mark_or(props.open_mark, open, true, chevron)
 };
 let toggles = {
-    let label = props.label.clone();
+    let label = props.label;
     Children::one(move || {
         button(
             ButtonProps::props()
-                .label(label.clone())
+                .label(label)
                 .icon(IconContent::drawn(mark))
                 .size(ControlSize::Small)
                 .variant(Variant::Ghost)
@@ -195,7 +195,7 @@ let toggles = {
 col min_width:0
     tooltip text:hint names_trigger side:Side::End disabled:(!$icons)
         box track_revealed:revealed axis:row min_width:0
-            if let Some(disclosure) = disclosure.clone().filter(|_| !links)
+            if let Some(disclosure) = disclosure.filter(|_| !links)
                 children face member_of:disclosure
             else
                 children face
@@ -206,7 +206,7 @@ col min_width:0
                     if acts
                         row shrink:0 opacity:(if $revealed { 1.0 } else { 0.0 }) reachable_when_faded
                             children action
-                    if let Some(disclosure) = disclosure.clone().filter(|_| links)
+                    if let Some(disclosure) = disclosure.filter(|_| links)
                         children toggles member_of:disclosure
     if branches
         col shown:$shown role:group a11y_label:$props.label reached_by:reach track_focus_id:content_id track_node_id:content_node

@@ -1011,10 +1011,7 @@ fn a_pill_tag_states_its_painted_corner_to_what_its_action_holds() {
             props.style = Some(rounded.into());
         }
         let (tree, _) = mounted(props);
-        let frame = seen
-            .borrow()
-            .clone()
-            .expect("the action is set into the tag's frame");
+        let frame = (*seen.borrow()).expect("the action is set into the tag's frame");
         let height = crate::metrics::control_height(ControlSize::Small);
         let expected = match pill {
             true => height / 2.0,

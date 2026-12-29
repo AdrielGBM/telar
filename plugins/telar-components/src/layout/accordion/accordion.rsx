@@ -1,20 +1,15 @@
 [logic]
-use std::rc::Rc;
-
 use telar::focus::FocusId;
 use telar::{Binding, ControlSize, MemberId, Membership, NodeId, RovingAxis, RovingGroup};
 
-/// What an [`accordion_item`](crate::accordion_item) learns from the [`accordion`] it is built in: how its header is drawn and heard, where it stands among the others, and which others close as it opens.
-pub(crate) struct Group {
+/// The membership an [`accordion`] gives its [`accordion_item`](crate::accordion_item)s: how their headers are drawn and heard, where each stands among the others, and which others close as it opens.
+#[derive(Clone, Copy, Membership)]
+pub(crate) struct AccordionContext {
     pub(crate) size: ControlSize,
     pub(crate) heading_level: HeadingLevel,
     multiple: bool,
     items: RovingGroup<Binding<bool>>,
 }
-
-/// The membership an [`accordion`] gives its items.
-#[derive(Clone, Membership)]
-pub(crate) struct AccordionContext(pub(crate) Rc<Group>);
 
 impl AccordionContext {
     /// Counts in the item whose header writes its focus id into `header` and whose body is open while `open` reads true, answering the group its header is walked in and the member it is there.
@@ -23,28 +18,27 @@ impl AccordionContext {
         header: RwSignal<Option<FocusId>>,
         open: Binding<bool>,
     ) -> (RovingGroup<Binding<bool>>, MemberId) {
-        let member = self.0.items.claim(header, || false, || {}, open);
-        (self.0.items.clone(), member)
+        let member = self.items.claim(header, || false, || {}, open);
+        (self.items, member)
     }
 
     /// Whether `item` is the first drawn, which no rule stands above.
     pub(crate) fn leads(&self, item: MemberId) -> bool {
-        self.0.items.drawn().first() == Some(&item)
+        self.items.drawn().first() == Some(&item)
     }
 
     /// Shuts every open item but `item`, unless several may be open: what a press opening `item` does first.
     pub(crate) fn opening(&self, item: MemberId) {
-        if self.0.multiple {
+        if self.multiple {
             return;
         }
         for other in self
-            .0
             .items
             .drawn()
             .into_iter()
             .filter(|other| *other != item)
         {
-            if let Some(shut) = self.0.items.get(other).filter(Binding::peek) {
+            if let Some(shut) = self.items.get(other).filter(Binding::peek) {
                 shut.set(false);
             }
         }
@@ -77,12 +71,12 @@ pub struct Props {
 }
 
 let node = signal(None::<NodeId>);
-let context = AccordionContext(Rc::new(Group {
+let context = AccordionContext {
     size: props.size,
     heading_level: props.heading_level,
     multiple: props.multiple,
     items: RovingGroup::each_a_stop(RovingAxis::Vertical, move || node.get()),
-}));
+};
 
 [view]
 col track_node_id:node surface:props.style

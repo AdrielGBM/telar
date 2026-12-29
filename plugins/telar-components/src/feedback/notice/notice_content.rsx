@@ -70,7 +70,7 @@ pub(crate) struct Props {
 let size = props.size;
 let side = move || crate::TileTokens::current().side(size);
 let picture = {
-    let (tone, icon) = (props.tone.clone(), props.icon.clone());
+    let (tone, icon) = (props.tone, props.icon.clone());
     move || {
         icon.clone()
             .or_else(|| Intent::of(tone.get()).mark.map(IconContent::from))
@@ -78,11 +78,7 @@ let picture = {
 };
 let most_lines = props.most_lines;
 let spoken = {
-    let (tone, title, message) = (
-        props.tone.clone(),
-        props.title.clone(),
-        props.message.clone(),
-    );
+    let (tone, title, message) = (props.tone, props.title, props.message);
     move || Intent::of(tone.get()).spoken(title.get().as_deref(), &message.get())
 };
 
@@ -92,12 +88,12 @@ row grow:1 shrink:1 min_width:0 align:(lined_up($props.title.is_some())) gap:(sh
         row shrink:0 width:(side()) height:(side()) align:center justify:center a11y:hidden
             spinner label:(strings::text(strings::LOADING)) label_hidden size:size
     else if let Some(icon) = picture()
-        icon_tile icon:icon tone:(props.tone.clone()) size:size
+        icon_tile icon:icon tone:props.tone size:size
     row wrap grow:1 shrink:1 min_width:0 align:(in_line($props.title.is_some())) gap_x:(shared::gap_md(size)) gap_y:(shared::gap_sm(size))
         if let Some(press) = props.press.clone()
             let focus = press.focus
             col role:(props.live.clone()) grow:1 shrink:1 min_width:0
-                col role:button a11y_label:(spoken()) track_focus_id:focus ringed_by_frame:true on_press:(press.run.clone())
+                col role:button a11y_label:(spoken()) track_focus_id:focus ringed_by_frame:true on_press:press.run
                         grow:1 justify:center gap:(shared::gap_xs(size))
                     view words
         else

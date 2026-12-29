@@ -1,7 +1,6 @@
 //! What a [`breadcrumb`](crate::breadcrumb) shares with its crumbs ([`BreadcrumbContext`]), and which of them it leaves out when they do not all fit ([`left_out`]).
 
 use std::ops::Range;
-use std::rc::Rc;
 
 use telar::{
     Children, ControlSize, Handler, LinkOpening, LinkTarget, MemberId, Members, Membership, Memo,
@@ -75,8 +74,9 @@ pub(crate) enum Standing {
     LeftOut,
 }
 
-/// What a breadcrumb keeps of its crumbs.
-pub(crate) struct Trail {
+/// The membership a [`breadcrumb`](crate::breadcrumb) builds its crumbs with: their order, how wide each stands, and which of them are left out.
+#[derive(Clone, Copy, Membership)]
+pub(crate) struct BreadcrumbContext {
     crumbs: Members<Crumb>,
     size: ControlSize,
     separator: Children,
@@ -85,10 +85,6 @@ pub(crate) struct Trail {
     left_out: Memo<Option<Range<usize>>>,
     whole: Memo<Option<f32>>,
 }
-
-/// The membership a [`breadcrumb`](crate::breadcrumb) builds its crumbs with: their order, how wide each stands, and which of them are left out.
-#[derive(Clone, Membership)]
-pub(crate) struct BreadcrumbContext(Rc<Trail>);
 
 impl BreadcrumbContext {
     /// The trail of a breadcrumb of `size` whose list is the box `list` reads and which is laid out at `laid`, drawing `separator` between its crumbs (the chevron while it is not handed) and at most `max_items` of them.
@@ -102,24 +98,21 @@ impl BreadcrumbContext {
         let crumbs: Members<Crumb> = Members::new(move || list.get());
         let gap_width: RwSignal<Option<f32>> = signal(None);
         let separator_width: RwSignal<Option<f32>> = signal(None);
-        let widths = {
-            let crumbs = crumbs.clone();
-            memo(move || {
-                let drawn = crumbs.drawn();
-                let last = drawn.len().saturating_sub(1);
-                drawn
-                    .into_iter()
-                    .enumerate()
-                    .map(|(at, crumb)| {
-                        let width = crumbs.get(crumb)?.width.get()?;
-                        match at == last {
-                            true => Some(width),
-                            false => Some(width + separator_width.get()?),
-                        }
-                    })
-                    .collect::<Option<Vec<f32>>>()
-            })
-        };
+        let widths = memo(move || {
+            let drawn = crumbs.drawn();
+            let last = drawn.len().saturating_sub(1);
+            drawn
+                .into_iter()
+                .enumerate()
+                .map(|(at, crumb)| {
+                    let width = crumbs.get(crumb)?.width.get()?;
+                    match at == last {
+                        true => Some(width),
+                        false => Some(width + separator_width.get()?),
+                    }
+                })
+                .collect::<Option<Vec<f32>>>()
+        });
         // Until it has been drawn once, the button standing for the crumbs left out is taken to be as wide as itself and a separator.
         let gap = move || {
             gap_width
@@ -136,7 +129,7 @@ impl BreadcrumbContext {
                 .get()
                 .map(|widths| widest(&widths, gap(), max_items).ceil())
         });
-        Self(Rc::new(Trail {
+        Self {
             crumbs,
             size,
             separator,
@@ -144,39 +137,39 @@ impl BreadcrumbContext {
             separator_width,
             left_out,
             whole,
-        }))
+        }
     }
 
     /// How large the crumbs are drawn.
     pub(crate) fn size(&self) -> ControlSize {
-        self.0.size
+        self.size
     }
 
     /// What stands between two crumbs, built in each: the caller's, or `None` for the chevron.
     pub(crate) fn separator(&self) -> Option<Children> {
-        self.0.separator.is_handed().then(|| self.0.separator)
+        self.separator.is_handed().then_some(self.separator)
     }
 
     /// How wide the breadcrumb would stand with every crumb it draws when nothing presses on it, `None` until each has been drawn: the width it asks for, so it is given more room again as room comes back.
     pub(crate) fn whole(&self) -> Option<f32> {
-        self.0.whole.get()
+        self.whole.get()
     }
 
     /// Makes the crumb whose outermost box is written into `node` one of the trail's, holding `crumb`.
     pub(crate) fn join(&self, node: RwSignal<Option<NodeId>>, crumb: Crumb) -> MemberId {
-        self.0.crumbs.claim_box(node, crumb)
+        self.crumbs.claim_box(node, crumb)
     }
 
     /// Where the crumb `me` stands now, read reactively; one not drawn yet stands as a level, so it is drawn and measured.
     pub(crate) fn standing(&self, me: MemberId) -> Standing {
-        let drawn = self.0.crumbs.drawn();
+        let drawn = self.crumbs.drawn();
         let Some(at) = drawn.iter().position(|crumb| *crumb == me) else {
             return Standing::Level;
         };
         if at + 1 == drawn.len() {
             return Standing::Current;
         }
-        match self.0.left_out.get() {
+        match self.left_out.get() {
             Some(range) if range.start == at => Standing::Gap,
             Some(range) if range.contains(&at) => Standing::LeftOut,
             _ => Standing::Level,
@@ -186,42 +179,40 @@ impl BreadcrumbContext {
     /// Records how wide the button standing for the crumbs left out is drawn, with its separator.
     pub(crate) fn gap_drawn(&self, width: f32) {
         if self
-            .0
             .gap_width
             .peek()
             .is_none_or(|was| (was - width).abs() > FIT_SLACK)
         {
-            self.0.gap_width.set(Some(width));
+            self.gap_width.set(Some(width));
         }
     }
 
     /// Records how wide the separator after a crumb is drawn, with the space before it.
     pub(crate) fn separator_drawn(&self, width: f32) {
         if self
-            .0
             .separator_width
             .peek()
             .is_none_or(|was| (was - width).abs() > FIT_SLACK)
         {
-            self.0.separator_width.set(Some(width));
+            self.separator_width.set(Some(width));
         }
     }
 
     /// The crumbs left out now, in order, each with its place among them all.
     pub(crate) fn left_out(&self) -> Vec<(usize, Crumb)> {
-        let Some(range) = self.0.left_out.get() else {
+        let Some(range) = self.left_out.get() else {
             return Vec::new();
         };
-        let drawn = self.0.crumbs.drawn();
+        let drawn = self.crumbs.drawn();
         range
-            .filter_map(|at| Some((at, self.0.crumbs.get(*drawn.get(at)?)?)))
+            .filter_map(|at| Some((at, self.crumbs.get(*drawn.get(at)?)?)))
             .collect()
     }
 
     /// Does what pressing the crumb at `at` does, chosen from the menu of those left out.
     pub(crate) fn choose(&self, at: usize) {
-        let drawn = untrack(|| self.0.crumbs.drawn());
-        if let Some(crumb) = drawn.get(at).and_then(|crumb| self.0.crumbs.get(*crumb)) {
+        let drawn = untrack(|| self.crumbs.drawn());
+        if let Some(crumb) = drawn.get(at).and_then(|crumb| self.crumbs.get(*crumb)) {
             crumb.choose();
         }
     }

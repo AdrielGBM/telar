@@ -21,12 +21,12 @@ pub(crate) struct Props<T: Clone + PartialEq + 'static> {
 }
 
 let offered = props.panel;
-let label = offered.label.clone();
-let content = offered.content.clone();
+let label = offered.label;
+let content = offered.content;
 let tabs = props.tabs;
-let size = tabs.group.size;
-let gap = panel_gap(tabs.group.orientation, size);
-let (pad_top, pad_start) = match tabs.group.orientation {
+let size = tabs.size;
+let gap = panel_gap(tabs.orientation, size);
+let (pad_top, pad_start) = match tabs.orientation {
     Axis::Horizontal => (gap, 0.0),
     Axis::Vertical => (0.0, gap),
 };

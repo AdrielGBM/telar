@@ -43,10 +43,10 @@ pub struct Props {
 
 let size = props.size;
 let share = {
-    let (value, min, max) = (props.value.clone(), props.min.clone(), props.max.clone());
+    let (value, min, max) = (props.value, props.min, props.max);
     memo(move || share_of(value.get(), min.get(), max.get()))
 };
-let format = props.format.clone();
+let format = props.format;
 
 let tokens = memo(ProgressTokens::current);
 
@@ -54,4 +54,4 @@ let tokens = memo(ProgressTokens::current);
 // Named by the label itself, the caption it draws hidden from a reader, so the name is heard once and a hidden caption still names it.
 col role:meter a11y_label:$props.label valued:(reading($share, $props.value, format.as_ref()))
         width:($tokens.width(size)) max_width:100% min_width:0
-    progress_bar label:(props.label.clone()) label_hidden:(props.label_hidden) share:(Some($share)) size:size tone:(props.tone.clone()) fill_style:props.fill_style style:props.style
+    progress_bar label:props.label label_hidden:(props.label_hidden) share:(Some($share)) size:size tone:props.tone fill_style:props.fill_style style:props.style

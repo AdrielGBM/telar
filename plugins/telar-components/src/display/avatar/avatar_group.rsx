@@ -1,22 +1,20 @@
 [logic]
-use std::rc::Rc;
-
 use crate::look::ToneLook;
 use crate::shared::{self, IconContent, IconContentProps, icon_content};
 use crate::{AvatarTokens, strings};
 use telar::{ControlSize, Look, Membership, Tone, Variant};
 
 /// The membership an [`avatar_group`] builds its avatars with: the size they are drawn at and how far each lies over the one before it.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 pub(crate) struct AvatarGroupContext {
     pub(crate) size: ControlSize,
-    overlap: Rc<dyn Fn() -> f32>,
+    overlap: Reactive<f32>,
 }
 
 impl AvatarGroupContext {
     /// How far an avatar of the group lies over the one before it, now.
     pub(crate) fn overlap(&self) -> f32 {
-        (self.overlap)()
+        self.overlap.get()
     }
 }
 
@@ -44,27 +42,18 @@ pub struct Props {
 let size = props.size;
 let tokens = memo(AvatarTokens::current);
 let overlap = move || tokens.get().overlap(size);
-let avatars = {
-    let (children, context) = (
-        props.children.clone(),
-        AvatarGroupContext {
-            size,
-            overlap: Rc::new(overlap),
-        },
-    );
-    Children::new(move || children.build_with_membership(context.clone()))
+let context = AvatarGroupContext {
+    size,
+    overlap: Reactive::of(overlap),
 };
 let side = move || shared::control_height(size);
-let more = props.more.clone();
-let counted = {
-    let more = more.clone();
-    move || strings::text_with(strings::MORE, &[("count", &more.get().to_string())])
-};
+let more = props.more;
+let counted = move || strings::text_with(strings::MORE, &[("count", &more.get().to_string())]);
 let wash = ToneLook::shown(Reactive::default_to(|| Tone::Neutral), Variant::Soft);
 
 [view]
 row role:group a11y_label:$props.label align:center pad_start:(overlap())
-    children avatars
+    children props.children member_of:context
     if $more > 0
         row a11y_label:(counted()) height:(side()) min_width:(side()) shrink:0 margin_start:(-overlap())
                 align:center justify:center pad_x:(shared::gap_xs(size)) radius:($tokens.radius())

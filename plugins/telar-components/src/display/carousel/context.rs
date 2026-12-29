@@ -1,12 +1,11 @@
-//! [`CarouselContext`]: the membership a [`carousel`](crate::carousel) gives the [`carousel_item`](crate::carousel_item)s it holds, and the state both read: how long each item is, where it stands along the track, which items are in view, and the position the carousel rests at.
+//! [`Carousel`]: the membership a [`carousel`](crate::carousel) gives the [`carousel_item`](crate::carousel_item)s it holds, and the state both read: how long each item is, where it stands along the track, which items are in view, and the position the carousel rests at.
 
 use std::cell::Cell;
-use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
     Align, Announcement, AtDisposal, Axis, Binding, Handler, MemberId, Members, Membership, Memo,
-    NodeId, Pace, RwSignal, batch, effect, layout_signal, memo, signal, untrack,
+    NodeId, OwnerCell, Pace, RwSignal, batch, effect, layout_signal, memo, signal, untrack,
     use_reduced_motion, use_surface_width, use_theme_tokens,
 };
 
@@ -145,19 +144,17 @@ impl Track {
     }
 }
 
-/// The membership a [`carousel`](crate::carousel) gives the [`carousel_item`](crate::carousel_item)s it holds, which each finds as it builds and joins.
-#[derive(Clone, Membership)]
-pub(crate) struct CarouselContext {
-    pub(crate) carousel: Rc<Carousel>,
-}
-
 /// What a carousel does once it has moved.
+#[derive(Clone, Copy)]
 pub(crate) struct Handlers {
     pub(crate) on_change: Option<Handler<fn(usize)>>,
     pub(crate) autoplay: Option<Duration>,
 }
 
 /// The state of one [`carousel`](crate::carousel): the items joined to it, the track they stand on, the position it rests at and whether it plays on its own.
+///
+/// The membership the carousel gives the [`carousel_item`](crate::carousel_item)s it holds, which each finds as it builds and joins.
+#[derive(Clone, Copy, Membership)]
 pub(crate) struct Carousel {
     pub(crate) arrangement: Arrangement,
     members: Members<RwSignal<Option<NodeId>>>,
@@ -170,7 +167,7 @@ pub(crate) struct Carousel {
     /// How many groups of items the track starts after the first, for a carousel that loops: the groups before it stand after the last.
     shift: RwSignal<usize>,
     /// A slot the track is about to report as it takes a new turn, which says nothing new of the position.
-    turning: Cell<Option<usize>>,
+    turning: OwnerCell<Option<usize>>,
     position: RwSignal<usize>,
     value: Binding<usize>,
     track: Memo<Track>,
@@ -179,97 +176,87 @@ pub(crate) struct Carousel {
     /// Whether someone is at it: the pointer over it, the keyboard in it, a finger on it.
     pub(crate) engaged: RwSignal<bool>,
     /// Whether the move under way is its own, which it does not announce.
-    by_itself: Cell<bool>,
+    by_itself: OwnerCell<bool>,
     said: RwSignal<Announcement>,
     handlers: Handlers,
 }
 
 impl Carousel {
     /// A carousel laid out as `arrangement` says, resting at the position `value` holds, answering its caller through `handlers`.
-    pub(crate) fn new(
-        arrangement: Arrangement,
-        value: Binding<usize>,
-        handlers: Handlers,
-    ) -> Rc<Self> {
+    pub(crate) fn new(arrangement: Arrangement, value: Binding<usize>, handlers: Handlers) -> Self {
         let content: RwSignal<Option<NodeId>> = signal(None);
         let members = Members::new(move || content.get());
         let view = signal(0.0);
         let shift = signal(0);
         let start = value.peek();
-        let track = {
-            let members = members.clone();
-            memo(move || {
-                let count = members.drawn().len();
-                let (per_view, step) = (per_view(&arrangement), step(&arrangement));
-                let turns = turns(&arrangement, count);
-                Track::lay_out(Laid {
-                    count,
-                    view: view.get(),
-                    per_view,
-                    step,
-                    gap: arrangement.gap,
-                    align: arrangement.align,
-                    padded: !arrangement.contain || turns,
-                    shift: if turns { shift.get() } else { 0 },
-                })
+        let track = memo(move || {
+            let count = members.drawn().len();
+            let (per_view, step) = (per_view(&arrangement), step(&arrangement));
+            let turns = turns(&arrangement, count);
+            Track::lay_out(Laid {
+                count,
+                view: view.get(),
+                per_view,
+                step,
+                gap: arrangement.gap,
+                align: arrangement.align,
+                padded: !arrangement.contain || turns,
+                shift: if turns { shift.get() } else { 0 },
             })
-        };
-        let carousel = Rc::new(Self {
+        });
+        let carousel = Self {
             arrangement,
             members,
             content,
             view,
             slot: signal(start),
             shift,
-            turning: Cell::new(None),
+            turning: OwnerCell::new(None),
             position: signal(start),
             value,
             track,
             playing: signal(handlers.autoplay.is_some()),
             engaged: signal(false),
-            by_itself: Cell::new(false),
+            by_itself: OwnerCell::new(false),
             said: signal(Announcement::default()),
             handlers,
-        });
+        };
         carousel.follow();
         carousel
     }
 
-    fn follow(self: &Rc<Self>) {
-        let this = Rc::clone(self);
+    fn follow(self) {
         effect(move || {
-            let groups = this.groups();
-            let turns = this.turns();
-            untrack(|| this.arrange(groups, turns));
+            let groups = self.groups();
+            let turns = self.turns();
+            untrack(|| self.arrange(groups, turns));
         });
-        let this = Rc::clone(self);
         effect(move || {
-            let slot = this.slot.get();
-            untrack(|| this.landed(slot));
+            let slot = self.slot.get();
+            untrack(|| self.landed(slot));
         });
-        let this = Rc::clone(self);
         let started = Cell::new(false);
         effect(move || {
-            let position = this.position.get();
+            let position = self.position.get();
             untrack(|| {
-                let by_itself = this.by_itself.replace(false);
-                if this.value.peek() != position {
-                    this.value.set(position);
-                    if let Some(on_change) = &this.handlers.on_change {
+                let by_itself = self.by_itself.get();
+                self.by_itself.update(|by_itself| *by_itself = false);
+                if self.value.peek() != position {
+                    self.value.set(position);
+                    if let Some(on_change) = self.handlers.on_change {
                         on_change.run(position);
                     }
                 }
                 if started.replace(true) && !by_itself {
-                    this.announce();
+                    self.announce();
                 }
             });
         });
-        let this = Rc::clone(self);
         effect(move || {
-            let asked = this.value.get();
+            let asked = self.value.get();
             untrack(|| {
-                if asked != this.position.peek() {
-                    this.show(asked);
+                if asked != self.position.peek() {
+                    self.show(asked);
                 }
             });
         });
@@ -280,14 +267,10 @@ impl Carousel {
             }
         });
         if let Some(delay) = self.handlers.autoplay {
-            let this = Rc::clone(self);
-            let moving_on = Pace::debounce(delay).run(AtDisposal::Cancel, {
-                let this = Rc::clone(self);
-                move |()| this.advance()
-            });
+            let moving_on = Pace::debounce(delay).run(AtDisposal::Cancel, move |()| self.advance());
             effect(move || {
-                let plays = this.playing.get() && !this.engaged.get() && this.count() > 1;
-                this.position.get();
+                let plays = self.playing.get() && !self.engaged.get() && self.count() > 1;
+                self.position.get();
                 match plays {
                     true => moving_on.call(()),
                     false => moving_on.cancel(),
@@ -308,17 +291,26 @@ impl Carousel {
                 let middle = self.middle(groups);
                 self.shift
                     .set_if_changed((position + groups - middle) % groups);
-                self.turning.set(Some(middle));
+                self.turn_to(Some(middle));
                 if !self.slot.set_if_changed(middle) {
-                    self.turning.set(None);
+                    self.turn_to(None);
                 }
             }
         });
     }
 
+    fn turn_to(&self, slot: Option<usize>) {
+        self.turning.update(|turning| *turning = slot);
+    }
+
     /// Takes the slot the scroll rests at, or is on its way to, as where the carousel is now, and turns a track that loops so that position stands in its middle again.
     fn landed(&self, slot: usize) {
-        if self.arrangement.fade || self.turning.take() == Some(slot) {
+        if self.arrangement.fade {
+            return;
+        }
+        let turned = self.turning.get() == Some(slot);
+        self.turn_to(None);
+        if turned {
             return;
         }
         let groups = self.groups();
@@ -333,7 +325,7 @@ impl Carousel {
                 let middle = self.middle(groups);
                 let shift = (position + groups - middle) % groups;
                 if self.shift.set_if_changed(shift) {
-                    self.turning.set(Some(middle));
+                    self.turn_to(Some(middle));
                 }
             }
         });
@@ -513,7 +505,7 @@ impl Carousel {
             0
         };
         if target != position {
-            self.by_itself.set(true);
+            self.by_itself.update(|by_itself| *by_itself = true);
             self.show(target);
         }
     }

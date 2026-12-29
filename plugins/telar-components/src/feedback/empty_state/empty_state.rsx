@@ -68,13 +68,13 @@ pub struct Props {
 
 let host = EmptyStateHost::find();
 if let Some(host) = &host {
-    host.says(props.title.clone());
+    host.says(props.title);
 }
 let region = (props.announced && host.is_none()).then_some(Role::Status);
 let said = host.is_some() || region.is_some();
 let heading_level = props.heading_level.filter(|_| !said);
 let named = {
-    let (title, region) = (props.title.clone(), region.is_some());
+    let (title, region) = (props.title, region.is_some());
     move || match region {
         true => title.get(),
         false => String::new(),
@@ -96,14 +96,14 @@ col align:center justify:center gap:(shared::gap_md(size)) pad:($tokens.pad(size
         fill:(fill()) stroke:(shared::border()) stroke_width:(if framed { shared::border_width() } else { 0.0 })
         surface:(props.style.clone()) font_size:(size.text_scale())em text_align:center
     if let Some(icon) = props.icon.clone()
-        icon_tile icon:icon tone:(props.tone.clone()) size:size
+        icon_tile icon:icon tone:props.tone size:size
     else if props.media.is_handed()
         row shrink:0 justify:center
             children media
     col align:center gap:(shared::gap_xs(size)) max_width:($tokens.measure(size)) min_width:0
         col align:center role:(region.clone()) a11y_label:(named())
             if let Some(level) = heading_level
-                heading text:(props.title.clone()) level:level
+                heading text:props.title level:level
             else if said
                 text "{$props.title}" text_wrap:wrap font_weight:$theme.font_weight_strong a11y:hidden
             else

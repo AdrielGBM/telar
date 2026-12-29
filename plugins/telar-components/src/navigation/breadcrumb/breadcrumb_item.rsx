@@ -51,19 +51,15 @@ let opens = opener.opens();
 let pressable = opens || props.to.is_some() || props.on_press.is_some();
 let unavailable = opener.disabled(Reactive::default());
 let part = PartMember::find();
-let reach = part.reached_by(held, {
-    let unavailable = unavailable.clone();
-    move || pressable && !unavailable()
-});
+let reach = part.reached_by(held, move || pressable && !unavailable());
 let answer = opener.on_key();
 let kept = opener.consumes();
-if let Some(answer) = answer.clone() {
-    let kept = kept.clone();
+if let Some(answer) = answer {
     part.hears(answer, move || kept().unwrap_or_default());
 }
 let open_mark = opener.mark(props.open_mark, size, MarkBeside::Control);
 let press = {
-    let (opener, on_press) = (opener.clone(), props.on_press.clone());
+    let on_press = props.on_press;
     move |pressed: Press| {
         part.pressed();
         opener.press();
@@ -76,28 +72,22 @@ let leaves = props.to.as_ref().is_some_and(LinkTarget::leaves);
 let separator = trail
     .separator()
     .map(|separator| TriggerMember::slot(&separator));
-let gap = {
-    let trail = trail.clone();
-    TriggerMember::slot(&Children::one(move || {
-        breadcrumb_gap(BreadcrumbGapProps::props().trail(trail.clone()).build())
-    }))
-};
+let gap = TriggerMember::slot(&Children::one(move || {
+    breadcrumb_gap(BreadcrumbGapProps::props().trail(trail).build())
+}));
 
 let node: RwSignal<Option<NodeId>> = signal(None);
 let width = signal(None::<f32>);
 let me = trail.join(
     node,
     Crumb {
-        label: props.label.clone(),
+        label: props.label,
         to: props.to.clone(),
-        on_press: props.on_press.clone(),
+        on_press: props.on_press,
         width,
     },
 );
-let standing = {
-    let trail = trail.clone();
-    memo(move || trail.standing(me))
-};
+let standing = { memo(move || trail.standing(me)) };
 let current = move || standing.get() == Standing::Current;
 let weight = move || current().then(shared::strong_weight);
 let item_rect = signal(Rect::default());
@@ -105,7 +95,7 @@ let face_rect = signal(Rect::default());
 let words_rect = signal(Rect::default());
 let gap_rect = signal(Rect::default());
 let natural = {
-    let label = props.label.clone();
+    let label = props.label;
     memo(move || {
         let at = node.get()?;
         Some(words_width(&label.get(), at, size, current()))
@@ -119,45 +109,39 @@ let cut = move || {
             .is_some_and(|natural| natural > drawn + FIT_SLACK)
 };
 let around_words = signal(None::<f32>);
-effect({
-    let trail = trail.clone();
-    move || {
-        let Some(natural) = natural.get() else {
-            return;
-        };
-        let (item, face, words) = (item_rect.get(), face_rect.get(), words_rect.get());
-        // A crumb cut short tells nothing of how wide it stands whole, so the room around its words is kept from when they last stood whole.
-        if face.width > 0.0 && words.width + FIT_SLACK >= natural {
-            let around = face.width - words.width;
-            if around_words
-                .peek()
-                .is_none_or(|was| (was - around).abs() > FIT_SLACK)
-            {
-                around_words.set(Some(around));
-            }
-            if untrack(|| standing.get()) == Standing::Level && item.width > face.width {
-                untrack(|| trail.separator_drawn(item.width - face.width));
-            }
-        }
-        let Some(around) = around_words.peek() else {
-            return;
-        };
-        let whole = around + natural;
-        if width
+effect(move || {
+    let Some(natural) = natural.get() else {
+        return;
+    };
+    let (item, face, words) = (item_rect.get(), face_rect.get(), words_rect.get());
+    // A crumb cut short tells nothing of how wide it stands whole, so the room around its words is kept from when they last stood whole.
+    if face.width > 0.0 && words.width + FIT_SLACK >= natural {
+        let around = face.width - words.width;
+        if around_words
             .peek()
-            .is_none_or(|was| (was - whole).abs() > FIT_SLACK)
+            .is_none_or(|was| (was - around).abs() > FIT_SLACK)
         {
-            width.set(Some(whole));
+            around_words.set(Some(around));
+        }
+        if untrack(|| standing.get()) == Standing::Level && item.width > face.width {
+            untrack(|| trail.separator_drawn(item.width - face.width));
         }
     }
+    let Some(around) = around_words.peek() else {
+        return;
+    };
+    let whole = around + natural;
+    if width
+        .peek()
+        .is_none_or(|was| (was - whole).abs() > FIT_SLACK)
+    {
+        width.set(Some(whole));
+    }
 });
-effect({
-    let trail = trail.clone();
-    move || {
-        let laid = gap_rect.get().width;
-        if laid > 0.0 {
-            untrack(|| trail.gap_drawn(laid));
-        }
+effect(move || {
+    let laid = gap_rect.get().width;
+    if laid > 0.0 {
+        untrack(|| trail.gap_drawn(laid));
     }
 });
 
@@ -208,14 +192,14 @@ row @face role:button to:props.to current:(current()) disabled:(unavailable())
 [view "words"]
 row track_rect:words_rect shrink:1 min_width:0
     if cut()
-        tooltip text:(props.label.clone()) names_trigger size:size shrink:1 min_width:0
+        tooltip text:props.label names_trigger size:size shrink:1 min_width:0
             text "{$props.label}" max_lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())
     else
         text "{$props.label}" max_lines:1 ellipsis text_wrap:nowrap shrink:1 min_width:0 font_weight:(weight())
 
 [view "separator"]
 row a11y:hidden align:center pad_end:(shared::gap_sm(size)) color:(shared::muted()) font_size:(size.text_scale())em
-    if let Some(separator) = separator.clone()
+    if let Some(separator) = separator
         children separator
     else
         mark name:Mark::ChevronForward size:size

@@ -40,13 +40,10 @@ if props.max_items.is_some_and(|most| most < 2) {
 let size = props.size;
 let list: RwSignal<Option<NodeId>> = signal(None);
 let laid = signal(Rect::default());
-let trail = BreadcrumbContext::new(list, laid, props.max_items, size, props.separator.clone());
-let whole = {
-    let trail = trail.clone();
-    move || trail.whole().map_or(SizeDimension::Auto, SizeDimension::Px)
-};
+let trail = BreadcrumbContext::new(list, laid, props.max_items, size, props.separator);
+let whole = move || trail.whole().map_or(SizeDimension::Auto, SizeDimension::Px);
 let label = {
-    let label = props.label.clone();
+    let label = props.label;
     move || {
         label
             .as_ref()

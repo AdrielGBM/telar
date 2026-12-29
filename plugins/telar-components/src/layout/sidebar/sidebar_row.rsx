@@ -45,7 +45,7 @@ let size = props.size;
 let opener = TriggerMember::find();
 let held: RwSignal<Option<FocusId>> = signal(None);
 opener.claim(held);
-let unavailable = opener.disabled(props.disabled.clone());
+let unavailable = opener.disabled(props.disabled);
 let roving = use_context::<SidebarWalk>().map(|walk| {
     let member = walk.0.claim(held, || false, || {}, ());
     (walk.0, member)
@@ -65,7 +65,7 @@ let kept = {
     move || kept().or(own_keys.map(|_| ConsumedKeys::ARROW_LEFT | ConsumedKeys::ARROW_RIGHT))
 };
 let press = {
-    let (opener, on_press) = (opener.clone(), props.on_press);
+    let on_press = props.on_press;
     move |pressed: Press| {
         opener.press();
         if let Some(on_press) = &on_press {
@@ -92,7 +92,7 @@ let pictured = icon.is_some();
 let node = props.node;
 // Read from the first letter or digit, so "(Drafts)" is "D".
 let initial = {
-    let label = props.label.clone();
+    let label = props.label;
     move || {
         let first = label.get().chars().find(|c| c.is_alphanumeric());
         first

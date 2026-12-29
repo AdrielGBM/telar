@@ -45,16 +45,13 @@ assert!(
 let held = props.held;
 opener.claim(held);
 let size = props.size;
-let open = {
-    let opener = opener.clone();
-    memo(move || opener.is_open())
-};
+let open = { memo(move || opener.is_open()) };
 let open_mark = opener.mark(props.open_mark, size, MarkBeside::Control);
 let unavailable = opener.disabled(Reactive::default());
 let answer = opener.on_key();
 let kept = opener.consumes();
 let press = move || opener.press();
-let roving = Some(props.roving.clone());
+let roving = Some(props.roving);
 let moved = props
     .on_pointer_move
     .map(|moved| move |_x: f32, _y: f32| moved.run());

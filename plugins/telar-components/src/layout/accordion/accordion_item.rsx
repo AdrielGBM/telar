@@ -54,27 +54,23 @@ pub struct Props {
 let group = use_membership::<AccordionContext>();
 let size = group
     .as_ref()
-    .map_or(ControlSize::default(), |group| group.0.size);
+    .map_or(ControlSize::default(), |group| group.size);
 let heading_level = group
     .as_ref()
-    .map_or(HeadingLevel::Three, |group| group.0.heading_level);
+    .map_or(HeadingLevel::Three, |group| group.heading_level);
 let open = props.open.unwrap_or_else(|| signal(false).into());
-let open = match props.on_change.clone() {
+let open = match props.on_change {
     Some(on_change) => open.on_set(move |open| on_change.run(open)),
     None => open,
 };
 let header = signal(None::<FocusId>);
-let roving = group.as_ref().map(|group| group.join(header, open.clone()));
+let roving = group.as_ref().map(|group| group.join(header, open));
 let member = roving.as_ref().map(|(_, member)| *member);
-let ruled = {
-    let group = group.clone();
-    Reactive::of(move || {
-        group
-            .as_ref()
-            .zip(member)
-            .is_some_and(|(group, member)| !group.leads(member))
-    })
-};
+let ruled = Reactive::of(move || {
+    group
+        .zip(member)
+        .is_some_and(|(group, member)| !group.leads(member))
+});
 let opening = group
     .zip(member)
     .map(|(group, member)| Handler::from(move || group.opening(member)));
@@ -83,6 +79,6 @@ let tokens = memo(AccordionTokens::current);
 [view]
 collapsible open:open disabled:props.disabled
     accordion_header slot:"trigger" title:props.title description:props.description heading_level:heading_level size:size
-            ruled:ruled held:header roving:roving on_open:opening leading:(props.leading.clone()) open_mark:props.open_mark style:props.style
+            ruled:ruled held:header roving:roving on_open:opening leading:props.leading open_mark:props.open_mark style:props.style
     col pad_bottom:($tokens.pad_y(size))
         children props.children

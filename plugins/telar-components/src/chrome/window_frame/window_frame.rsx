@@ -58,11 +58,10 @@ let card_size = move || {
 };
 let grip = props
     .surface_size
-    .clone()
     .map(|surface| SizeEdit::new(surface, |surface: &mut Size, size| *surface = size));
 let least = Size::new(MIN_FRAME_SIZE.0, MIN_FRAME_SIZE.1);
 let corner = ResizeCorner::new();
-let card = props.style.clone();
+let card = props.style;
 // What the card is rounded by is what its own paint says, so the handles follow a floating panel's corners.
 let rounded = move || {
     let painted = card.as_ref().map_or_else(RectStyle::default, |amend| {
@@ -89,8 +88,8 @@ col width:100% height:100% fill:(shared::surface()) surface:props.style track_re
             col grow:1 min_height:0 width:100% align:center justify:center pad:body_pad
                 children props.children
             if let Some(edits) = grip.clone()
-                resize_handle edge:(ResizeEdge::Bottom) content_size:(Reactive::of(card_size)) edits:edits min:(least) corner:corner radius:(Reactive::of(rounded.clone()))
+                resize_handle edge:(ResizeEdge::Bottom) content_size:(Reactive::of(card_size)) edits:edits min:(least) corner:corner radius:(Reactive::of(rounded))
         if let Some(edits) = grip.clone()
-            resize_handle edge:(ResizeEdge::End) content_size:(Reactive::of(card_size)) edits:edits min:(least) corner:corner radius:(Reactive::of(rounded.clone()))
+            resize_handle edge:(ResizeEdge::End) content_size:(Reactive::of(card_size)) edits:edits min:(least) corner:corner radius:(Reactive::of(rounded))
     if props.moves_window
         children edges

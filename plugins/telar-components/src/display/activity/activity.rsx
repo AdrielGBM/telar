@@ -3,7 +3,7 @@ use crate::shared;
 use telar::{ControlSize, Membership, Role, on_cleanup, use_membership};
 
 /// The membership an [`activity`] builds what it holds with, which each of its [`activity_item`](crate::activity_item)s joins: whether any of them has something before its label, so every one keeps that column and their labels line up, and, for an activity built inside one of its items, that it is nested.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 pub(crate) struct ActivityContext(RwSignal<usize>);
 
 impl ActivityContext {
@@ -51,11 +51,8 @@ let indent = move || match nested {
     false => 0.0,
 };
 let role = props.announced.then_some(Role::Log);
-let items = {
-    let (children, context) = (props.children.clone(), ActivityContext(signal(0)));
-    Children::new(move || children.build_with_membership(context.clone()))
-};
+let context = ActivityContext(signal(0));
 
 [view]
 col role:(role) gap:(shared::gap_xs(size)) pad_start:(indent()) surface:props.style
-    children items
+    children props.children member_of:context

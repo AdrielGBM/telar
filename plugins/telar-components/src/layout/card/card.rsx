@@ -126,7 +126,7 @@ if pressed && props.title.is_none() {
         "card: a card pressed as a whole is a control a reader hears by its title, so it needs a `title`".into(),
     ));
 }
-let unavailable = opener.disabled(props.disabled.clone());
+let unavailable = opener.disabled(props.disabled);
 let answer = opener.on_key();
 let kept = opener.consumes();
 let open_mark = {
@@ -142,11 +142,7 @@ let open_mark = {
     })
 };
 let press = {
-    let (opener, on_press, loading) = (
-        opener.clone(),
-        props.on_press.clone(),
-        props.loading.clone(),
-    );
+    let (on_press, loading) = (props.on_press, props.loading);
     move |pressed: Press| {
         if loading.get() {
             return;
@@ -169,12 +165,12 @@ let footer = TriggerMember::slot(&props.footer);
 let hovered = signal(false);
 let painted: Option<Handler<fn(RectStyle, Rect) -> RectStyle>> = match pressed {
     true => {
-        let (style, unavailable) = (props.style.clone(), unavailable.clone());
+        let style = props.style;
         Some(Handler::from(move |rest: RectStyle, rect: Rect| {
             amend_surface(washed(rest, hovered.get() && !unavailable()), rect, &style)
         }))
     }
-    false => props.style.clone(),
+    false => props.style,
 };
 let size = props.size;
 let variant = props.variant;
@@ -201,7 +197,7 @@ let title_scale = props
     .unwrap_or_else(|| shared::heading_scale(heading_level));
 let region = (props.title.is_some() && !pressed && outlined).then_some(Role::Section);
 let name = {
-    let (title, named) = (props.title.clone(), region.is_some());
+    let (title, named) = (props.title, region.is_some());
     move || match named {
         true => title.as_ref().map(|title| title.get()).unwrap_or_default(),
         false => String::new(),
@@ -214,11 +210,11 @@ let headed = props.title.is_some()
     || pictured;
 let bodied = headed || props.children.is_handed();
 let running = {
-    let status = props.status.clone();
+    let status = props.status;
     move || status.get().is_running()
 };
 let title_ink = {
-    let status = props.status.clone();
+    let status = props.status;
     move |around: Color| status.get().ink(around)
 };
 // A ghost card draws no corner, and its words start at its very edge, where a rounded clip would cut the first letter.
@@ -234,7 +230,7 @@ let inner = move || {
 
 [view]
 if pressed
-    card_press focus:held hovered:hovered disabled:(unavailable()) radius:($tokens.radius()) style:(props.style.clone())
+    card_press focus:held hovered:hovered disabled:(unavailable()) radius:($tokens.radius()) style:props.style
         view frame
 else
     view frame
@@ -255,7 +251,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                 row shrink:0 width:(crate::TileTokens::current().side(size)) height:(crate::TileTokens::current().side(size)) align:center justify:center
                                     spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
                             else
-                                icon_tile icon:icon tone:(props.tone.clone()) size:size
+                                icon_tile icon:icon tone:props.tone size:size
                         else if props.media.is_handed()
                             row shrink:0
                                 row opacity:(if $props.loading { 0.0 } else { 1.0 })
@@ -267,7 +263,7 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                             row shrink:0 height:(shared::control_height(size)) align:center
                                 spinner label:(strings::text(strings::LOADING)) label_hidden size:size a11y:hidden
                         col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size)) color:(title_ink($text.ink))
-                            if let Some(title) = props.title.clone()
+                            if let Some(title) = props.title
                                 if pressed
                                     row align:center gap:(shared::gap_sm(size)) role:button to:props.to track_focus_id:held ringed_by_frame:true
                                             a11y_label:(shared::link_name($title, leaves())) described:($props.description) busy:$props.loading

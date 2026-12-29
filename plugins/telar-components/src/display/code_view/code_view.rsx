@@ -264,12 +264,8 @@ fn frame(tone: Tone) -> Color {
 let size = props.size;
 let first_line = props.first_line.max(1);
 let lines = {
-    let (code, spans, notes, line_marks) = (
-        props.code.clone(),
-        props.spans.clone(),
-        props.notes.clone(),
-        props.line_marks.clone(),
-    );
+    let (code, spans, notes, line_marks) =
+        (props.code, props.spans, props.notes, props.line_marks);
     Lines::following(first_line, &props.language, move || Written {
         code: code.get(),
         spans: spans.get(),
@@ -280,7 +276,6 @@ let lines = {
 let count = lines.count();
 let styler: Handler<fn(TokenKind) -> Declared> = props
     .restyle_token
-    .clone()
     .unwrap_or_else(|| Handler::from(listing::theme_token_style));
 let signed = lines.signed();
 let block: RwSignal<Option<telar::NodeId>> = signal(None);
@@ -297,7 +292,7 @@ let said = signal(Announcement::default());
 let turn_back = Pace::debounce(Reactive::of(|| CopyTokens::current().feedback()))
     .run(AtDisposal::Cancel, move |()| copied.set(false));
 let copy = {
-    let (lines, on_copy) = (lines.clone(), props.on_copy.clone());
+    let (lines, on_copy) = (lines.clone(), props.on_copy);
     move |_: Press| {
         let text = lines.written();
         telar::copy_to_clipboard(text.clone());
@@ -328,7 +323,7 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
     if headed
         row align:center gap:(shared::gap_md(size)) pad_x:($look.pad(size)) pad_y:(shared::gap_sm(size))
             row grow:1 min_width:0 align:center gap:(shared::gap_sm(size)) color:(shared::muted())
-                if let Some(title) = props.title.clone()
+                if let Some(title) = props.title
                     text "{$title}" max_lines:1 ellipsis selectable:false
             row align:center gap:(shared::gap_xs(size))
                 children props.action

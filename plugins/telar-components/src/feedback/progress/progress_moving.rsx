@@ -28,7 +28,7 @@ pub(crate) struct Props {
     pub style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
 }
 
-let paint = ToneLook::shown(props.tone.clone(), Variant::Solid);
+let paint = ToneLook::shown(props.tone, Variant::Solid);
 let tokens = memo(ProgressTokens::current);
 let node = signal(None::<NodeId>);
 let laid = signal(Rect::default());

@@ -62,9 +62,9 @@ pub struct Props {
 
 let to = props.to.clone();
 let icon = props.icon.clone();
-let hint = icon.is_some().then(|| props.label.clone());
+let hint = icon.is_some().then(|| props.label);
 let look = ToneLook {
-    tone: props.tone.clone(),
+    tone: props.tone,
     variant: Variant::Ghost,
     selected: None,
     held: Reactive::default(),
@@ -78,7 +78,7 @@ let in_text = move || IconContentSize::InText(Reactive::of(move || around.get().
 let held: RwSignal<Option<FocusId>> = signal(None);
 let part = PartMember::find();
 let reach = part.reached_by(held, || true);
-let on_press = props.on_press.clone();
+let on_press = props.on_press;
 let press = move |press: Press| {
     part.pressed();
     if let Some(on_press) = &on_press {

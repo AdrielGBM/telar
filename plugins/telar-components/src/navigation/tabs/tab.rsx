@@ -1,7 +1,5 @@
 [logic]
-use std::rc::Rc;
-
-use crate::navigation::tabs::tabs::{Panel, PanelContent, TabsContext};
+use crate::navigation::tabs::tabs::{Panel, TabsContext};
 use crate::overlays::tooltip::tooltip::side_beside_items;
 use crate::shared::{self, IconContent, IconContentProps, icon_content};
 use crate::{TabsAppearance, TabsTokens, TooltipProps, tooltip};
@@ -85,60 +83,50 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 let group = use_membership::<TabsContext<T>>();
 let size = group
     .as_ref()
-    .map_or(ControlSize::default(), |group| group.group.size);
+    .map_or(ControlSize::default(), |group| group.size);
 let appearance = group
     .as_ref()
-    .map_or(TabsAppearance::default(), |group| group.group.appearance);
+    .map_or(TabsAppearance::default(), |group| group.appearance);
 let orientation = group
     .as_ref()
-    .map_or(Axis::Horizontal, |group| group.group.orientation);
+    .map_or(Axis::Horizontal, |group| group.orientation);
 let held = signal(None::<FocusId>);
 let roving = group
     .as_ref()
-    .map(|group| group.join(held, props.value.clone(), props.disabled.clone()));
+    .map(|group| group.join(held, props.value.clone(), props.disabled));
 let member = roving.as_ref().map(|(_, member)| *member);
 if let Some((group, tab)) = group.as_ref().zip(member)
     && props.children.is_handed()
 {
-    group.offer(Panel::new(PanelContent {
+    group.offer(Panel {
         tab,
         value: props.value.clone(),
-        label: props.label.clone(),
-        content: props.children.clone(),
-    }));
+        label: props.label,
+        content: props.children,
+    });
 }
-let chosen: Rc<dyn Fn() -> bool> = match &group {
-    Some(group) => {
-        let (group, value) = (group.clone(), props.value.clone());
-        Rc::new(move || group.chosen(&value))
-    }
-    None => Rc::new(|| false),
-};
+let value = props.value.clone();
+let chosen = memo(move || group.is_some_and(|group| group.chosen(&value)));
 let press = {
-    let (group, value) = (group.clone(), props.value.clone());
+    let value = props.value.clone();
     move || {
-        if let Some(group) = &group {
+        if let Some(group) = group {
             group.choose(value.clone());
         }
     }
 };
-let controlled = {
-    let (group, chosen) = (group.clone(), Rc::clone(&chosen));
-    move || match chosen() {
-        true => group
-            .as_ref()
-            .zip(member)
-            .and_then(|(group, tab)| group.panel_of(tab)),
-        false => None,
-    }
+let is_chosen = move || chosen.get();
+let controlled = move || match is_chosen() {
+    true => group
+        .zip(member)
+        .and_then(|(group, tab)| group.panel_of(tab)),
+    false => None,
 };
-let is_chosen = Rc::clone(&chosen);
-let is_chosen = move || is_chosen();
-let disabled = props.disabled.clone();
+let disabled = props.disabled;
 let unavailable = move || disabled.get();
 let icon = props.icon.clone();
 let square = icon.is_some();
-let hint = square.then(|| props.label.clone());
+let hint = square.then(|| props.label);
 let chord = props
     .shortcut
     .as_ref()
@@ -151,7 +139,7 @@ let edges = memo(move || frame_widths(appearance, orientation, &tokens.get()));
 [view]
 tooltip text:hint shortcut:props.shortcut names_trigger size:size side:(side_beside_items(orientation))
     row role:tab toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| press())
-            roving:(roving.clone()) track_focus_id:held keyboard_shortcut:(chord.clone()) controls:(controlled())
+            roving:roving track_focus_id:held keyboard_shortcut:(chord.clone()) controls:(controlled())
             align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
             pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
             text_wrap:nowrap font_size:($face.font_scale)em

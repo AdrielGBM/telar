@@ -11,11 +11,11 @@ pub(crate) struct Props {
 
 let size = props.trail.size();
 let choose = {
-    let trail = props.trail.clone();
+    let trail = props.trail;
     move |at: usize| trail.choose(at)
 };
 let left_out = {
-    let trail = props.trail.clone();
+    let trail = props.trail;
     move || trail.left_out()
 };
 
@@ -23,4 +23,4 @@ let left_out = {
 menu on_activate:choose size:size
     button slot:"trigger" icon:Mark::Ellipsis label:(strings::text(strings::SHOW_PATH)) variant:ghost tone:ink size:size
     for (at, crumb) in left_out()
-        item key:at label:(crumb.label.clone()) disabled:(!crumb.acts())
+        item key:at label:crumb.label disabled:(!crumb.acts())

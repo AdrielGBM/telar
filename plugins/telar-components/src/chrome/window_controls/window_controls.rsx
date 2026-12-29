@@ -39,4 +39,4 @@ row align:center role:group a11y_label:(strings::text(strings::WINDOW)) holds_st
         button variant:ghost tone:ink size:size icon:Mark::Minimize label:(strings::text(strings::MINIMIZE)) on_press:(|_| telar::window::minimize())
     if props.maximize_button
         button variant:ghost tone:ink size:size icon:maximize_mark.clone() label:(maximize_name()) on_press:(|_| telar::window::toggle_maximize())
-    button variant:ghost tone:ink size:size icon:Mark::Close label:(strings::text(strings::CLOSE)) on_press:({ let close = props.on_close.clone(); move |_| close.run() })
+    button variant:ghost tone:ink size:size icon:Mark::Close label:(strings::text(strings::CLOSE)) on_press:({ let close = props.on_close; move |_| close.run() })

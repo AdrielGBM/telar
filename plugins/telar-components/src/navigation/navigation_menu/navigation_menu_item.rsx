@@ -1,5 +1,5 @@
 [logic]
-use std::cell::{Cell, OnceCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::navigation::navigation_menu::context::{Entry, NavigationMenuContext, Panel};
@@ -10,7 +10,9 @@ use crate::shared::hover::{HoverIntent, HoverTokens};
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, Mark};
 use telar::focus::{self, FocusId};
-use telar::{Axis, ConsumedKeys, Key, MemberId, NamedKey, NodeId, Rect, use_direction_at};
+use telar::{
+    Axis, ConsumedKeys, Key, MemberId, NamedKey, NodeId, OwnerCell, Rect, use_direction_at,
+};
 
 /// One item of a [`navigation_menu`](crate::navigation_menu)'s bar: a link where it is given somewhere to go `to`, else an item that opens a panel of what it holds, its `children`.
 ///
@@ -55,9 +57,9 @@ let held: RwSignal<Option<FocusId>> = signal(None);
 let node: RwSignal<Option<NodeId>> = signal(None);
 let rect = signal(Rect::default());
 let to = props.to.clone();
-let disabled = props.disabled.clone();
-let me: Rc<Cell<Option<MemberId>>> = Rc::default();
-let made: Rc<OnceCell<Rc<Panel>>> = Rc::default();
+let disabled = props.disabled;
+let me = OwnerCell::new(None::<MemberId>);
+let made = OwnerCell::new(None::<Rc<Panel>>);
 let rtl = move || {
     node.peek()
         .is_some_and(|node| use_direction_at(node).is_rtl())
@@ -65,32 +67,28 @@ let rtl = move || {
 
 let opens = to.is_none().then(|| {
     let frame = menu.0.frame;
-    let open = props.open.clone().unwrap_or_else(|| signal(false).into());
+    let open = props.open.unwrap_or_else(|| signal(false).into());
     let dismissed = signal(false);
     let nested = signal(false);
-    let showing = Rc::new(Cell::new(false));
+    let showing = OwnerCell::new(false);
     let own_wait = menu.0.open_delay;
     let pointer = HoverIntent::new(
         menu.0.hover.clone(),
         move |tokens: &HoverTokens| own_wait.unwrap_or_else(|| tokens.panel_delay()),
         move || node.peek(),
-        {
-            let showing = showing.clone();
-            move || showing.get().then(|| frame.peek()).flatten()
-        },
+        move || showing.get().then(|| frame.peek()).flatten(),
     );
     pointer.lingers(HoverTokens::leave_delay);
     let shown = {
-        let (open, disabled) = (open.clone(), disabled.clone());
         pointer.shown_when(move |means| {
             !disabled.get() && ((means && !dismissed.get()) || open.get() || nested.get())
         })
     };
     effect({
-        let (menu, me, showing) = (menu.clone(), me.clone(), showing.clone());
+        let menu = menu.clone();
         move || {
             let now = shown.get();
-            showing.set(now);
+            showing.update(|showing| *showing = now);
             if let Some(me) = me.get().filter(|_| now) {
                 untrack(|| menu.opening(me));
             }
@@ -105,43 +103,36 @@ let opens = to.is_none().then(|| {
         }
     });
     let inside = Cell::new(false);
-    effect({
-        let open = open.clone();
-        move || {
-            let now = focus::current();
-            let showing = shown.get();
-            untrack(|| {
-                if !showing {
-                    inside.set(false);
-                    return;
-                }
-                let in_panel = frame.peek().is_some_and(|frame| {
-                    focus::holds_within(frame) || focus::opened_within(Some(frame))
-                });
-                if in_panel && !open.peek() {
-                    open.set(true);
-                }
-                if now.is_some() && (now == held.peek() || in_panel) {
-                    inside.set(true);
-                } else if inside.replace(false) && open.peek() {
-                    open.set(false);
-                }
+    effect(move || {
+        let now = focus::current();
+        let showing = shown.get();
+        untrack(|| {
+            if !showing {
+                inside.set(false);
+                return;
+            }
+            let in_panel = frame.peek().is_some_and(|frame| {
+                focus::holds_within(frame) || focus::opened_within(Some(frame))
             });
-        }
-    });
-    let press = {
-        let (open, made) = (open.clone(), made.clone());
-        move || match (open.peek(), made.get()) {
-            (true, Some(panel)) => panel.put_away(),
-            _ => {
-                dismissed.set(false);
+            if in_panel && !open.peek() {
                 open.set(true);
             }
+            if now.is_some() && (now == held.peek() || in_panel) {
+                inside.set(true);
+            } else if inside.replace(false) && open.peek() {
+                open.set(false);
+            }
+        });
+    });
+    let press = move || match (open.peek(), made.get()) {
+        (true, Some(panel)) => panel.put_away(),
+        _ => {
+            dismissed.set(false);
+            open.set(true);
         }
     };
     let keys = {
-        let (open, menu, me, disabled) =
-            (open.clone(), menu.clone(), me.clone(), disabled.clone());
+        let menu = menu.clone();
         move |key: &Key| {
             let toward_panel = match (orientation, key) {
                 (Axis::Horizontal, Key::Named(NamedKey::ArrowDown)) => true,
@@ -173,10 +164,10 @@ let opens = to.is_none().then(|| {
         press,
         keys,
         consumes,
-        disabled.clone(),
+        disabled,
     );
     let panel = Rc::new(Panel {
-        label: props.label.clone(),
+        label: props.label,
         shown,
         held: open,
         dismissed,
@@ -185,9 +176,9 @@ let opens = to.is_none().then(|| {
         control: held,
         node,
         controls: opener.controls(),
-        content: props.children.clone(),
+        content: props.children,
     });
-    let _ = made.set(panel.clone());
+    made.update(|made| *made = Some(panel.clone()));
     let hovered = {
         let pointer = pointer.clone();
         Handler::<fn(bool)>::from(move |over| {
@@ -210,24 +201,19 @@ let member = menu.0.items.claim(
         panel: opens.as_ref().map(|(_, _, panel)| panel.clone()),
     },
 );
-me.set(Some(member));
-let roving = (menu.0.items.clone(), member);
+me.update(|me| *me = Some(member));
+let roving = (menu.0.items, member);
 let trigger = opens.map(|(opener, (hovered, moved), _)| {
-    let (label, current, style, roving) = (
-        props.label.clone(),
-        props.current.clone(),
-        props.style.clone(),
-        roving.clone(),
-    );
+    let (label, current, style) = (props.label, props.current, props.style);
     let open_mark = props.open_mark;
     let trigger = Children::one(move || {
         navigation_menu_trigger(
             NavigationMenuTriggerProps::props()
-                .label(label.clone())
-                .current(current.clone())
+                .label(label)
+                .current(current)
                 .size(size)
                 .held(held)
-                .roving(roving.clone())
+                .roving(roving)
                 .node(node)
                 .rect(rect)
                 .maybe_on_hover(Some(hovered))
@@ -251,7 +237,7 @@ let roving = Some(roving);
 
 [view]
 box role:listitem
-    if let Some((opener, trigger)) = trigger.clone()
+    if let Some((opener, trigger)) = trigger
         children trigger member_of:opener
     else
         row role:link to:props.to current:$props.current disabled:($props.disabled) on_press:(move |_| follow())

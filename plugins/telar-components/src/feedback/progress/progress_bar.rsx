@@ -44,15 +44,15 @@ pub(crate) struct Props {
 }
 
 let size = props.size;
-let reached = ToneLook::shown(props.tone.clone(), Variant::Solid);
-let rail = ToneLook::shown(props.tone.clone(), Variant::Soft);
-let share = props.share.clone();
-let fill_style = props.fill_style.clone();
+let reached = ToneLook::shown(props.tone, Variant::Solid);
+let rail = ToneLook::shown(props.tone, Variant::Soft);
+let share = props.share;
+let fill_style = props.fill_style;
 
 let tokens = memo(ProgressTokens::current);
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 
 [view]
@@ -60,6 +60,6 @@ captioned size:size label:caption a11y:hidden
     row clip surface:props.style height:($tokens.height(size)) radius:($tokens.radius()) fill:(rail.fill($text.ink))
         if $share.is_some()
             box width:(SizeDimension::Percent($share.unwrap_or_default())) shrink:0
-                    radius:($tokens.radius()) fill:(reached.fill($text.ink)) surface:(fill_style.clone())
+                    radius:($tokens.radius()) fill:(reached.fill($text.ink)) surface:fill_style
         else
-            progress_moving tone:(props.tone.clone()) style:(fill_style.clone())
+            progress_moving tone:props.tone style:fill_style

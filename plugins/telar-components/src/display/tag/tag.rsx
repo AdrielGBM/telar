@@ -90,25 +90,22 @@ if opener.opens() && props.on_toggle.is_some() {
 ));
 }
 let filter = shared::toggle_state(&props.selected, &props.on_toggle);
-let toggle = filter.clone().filter(|_| !opener.opens());
+let toggle = filter.filter(|_| !opener.opens());
 let pressable = filter.is_some() || opener.opens();
 let held: RwSignal<Option<FocusId>> = signal(None);
-let unavailable = opener.disabled(props.disabled.clone());
+let unavailable = opener.disabled(props.disabled);
 let part = PartMember::find();
-let reach = part.reached_by(held, {
-    let unavailable = unavailable.clone();
-    move || pressable && !unavailable()
-});
+let reach = part.reached_by(held, move || pressable && !unavailable());
 let leading = TriggerMember::slot(&props.leading);
 let trailing = TriggerMember::slot(&props.trailing);
 let action = TriggerMember::slot(&props.action);
 opener.claim(held);
 let size = props.size;
-let on_toggle = props.on_toggle.clone();
+let on_toggle = props.on_toggle;
 let look = ToneLook {
-    tone: props.tone.clone(),
+    tone: props.tone,
     variant: props.variant,
-    selected: filter.clone(),
+    selected: filter,
     held: Reactive::default(),
     interactive: pressable,
 };
@@ -117,26 +114,23 @@ let framed = use_membership::<FramedContext>();
 if let Some(frame) = &framed {
     frame.stands(move || body_height(size, pressable));
 }
-let corner = {
-    let framed = framed.clone();
-    move || {
-        corner_in(
-            framed.as_ref(),
-            tokens.get().radius(),
-            body_height(size, pressable),
-        )
-    }
+let corner = move || {
+    corner_in(
+        framed.as_ref(),
+        tokens.get().radius(),
+        body_height(size, pressable),
+    )
 };
 let laid = signal(Rect::default());
 let own_frame = {
-    let (style, corner) = (props.style.clone(), corner.clone());
+    let style = props.style;
     FramedContext::new(
         move || shared::painted_corner(corner(), laid.get(), &style),
         move |height| (body_height(size, pressable).max(height) - height) / 2.0,
     )
 };
 let action_end = {
-    let frame = own_frame.clone();
+    let frame = own_frame;
     move || {
         frame
             .standing_height()
@@ -144,7 +138,6 @@ let action_end = {
     }
 };
 let press = pressable.then(|| {
-    let (part, toggle, opener) = (part.clone(), toggle.clone(), opener.clone());
     Handler::from(move |_: Press| {
         part.pressed();
         if let Some(selected) = &toggle {
@@ -157,30 +150,20 @@ let min_width = if pressable { shared::MIN_TARGET } else { 0.0 };
 let open_mark = opener.mark(props.open_mark, size, MarkBeside::Caption);
 let answer = opener.on_key();
 let kept = opener.consumes();
-if let Some(answer) = answer.clone() {
-    let kept = kept.clone();
+if let Some(answer) = answer {
     part.hears(answer, move || kept().unwrap_or_default());
 }
-let ink = {
-    let (look, unavailable) = (look.clone(), unavailable.clone());
-    move |around: Color| match unavailable() {
-        true => shared::muted(),
-        false => look.ink(around),
-    }
+let ink = move |around: Color| match unavailable() {
+    true => shared::muted(),
+    false => look.ink(around),
 };
-let fill = {
-    let (look, unavailable) = (look.clone(), unavailable.clone());
-    move |around: Color| match (unavailable(), look.disabled_fill()) {
-        (true, Some(muted)) => muted,
-        _ => look.fill(around),
-    }
+let fill = move |around: Color| match (unavailable(), look.disabled_fill()) {
+    (true, Some(muted)) => muted,
+    _ => look.fill(around),
 };
-let frame = {
-    let (look, unavailable) = (look.clone(), unavailable.clone());
-    move |around: Color| match (unavailable(), look.disabled_frame()) {
-        (true, Some(muted)) => muted,
-        _ => look.frame(around),
-    }
+let frame = move |around: Color| match (unavailable(), look.disabled_frame()) {
+    (true, Some(muted)) => muted,
+    _ => look.frame(around),
 };
 
 [style]
@@ -194,12 +177,12 @@ let frame = {
 row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_wrap:nowrap surface:props.style track_rect:laid
         fill:(fill($text.ink)) stroke:(frame($text.ink)) disabled:(unavailable())
         radius:(corner()) stroke_width:($tokens.border_width())
-    row @body role:(pressable.then_some(Role::Button)) toggled:toggle cursor:pointer on_press:(press.clone())
+    row @body role:(pressable.then_some(Role::Button)) toggled:toggle cursor:pointer on_press:press
             track_focus_id:held reached_by:reach on_key:answer consumes_keys:(kept())
             min_height:(body_height(size, pressable)) min_width:(min_width)
             radius:(corner()) fill:transparent
             hover_style(fill:(look.hovered($text.ink))) active_style(fill:(look.pressed($text.ink)))
-        if let Some(selected) = filter.clone()
+        if let Some(selected) = filter
             row shown:$selected
                 mark name:Mark::Check size:size beside:MarkBeside::Caption
         children leading

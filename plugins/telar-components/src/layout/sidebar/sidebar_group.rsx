@@ -76,11 +76,11 @@ let end = match (props.action.is_handed(), props.trailing.is_handed()) {
     (false, false) => 0.0,
 };
 let heading = {
-    let label = props.label.clone();
+    let label = props.label;
     Children::one(move || {
         sidebar_heading(
             SidebarHeadingProps::props()
-                .label(label.clone())
+                .label(label)
                 .size(size)
                 .open_mark(props.open_mark)
                 .build(),

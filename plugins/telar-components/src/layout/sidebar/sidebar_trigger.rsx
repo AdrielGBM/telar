@@ -46,7 +46,7 @@ effect(move || {
     let trigger = claimed.get();
     sidebar.trigger.set_if_changed(trigger);
 });
-let label = props.label.clone();
+let label = props.label;
 let name = Reactive::of(move || match &label {
     Some(label) => label.get(),
     None => strings::text(strings::TOGGLE_SIDEBAR),
@@ -58,7 +58,7 @@ let (icon, shortcut, size, variant) = (
     props.variant,
 );
 let face = Children::one(move || {
-    let (name, icon) = (name.clone(), icon.clone());
+    let icon = icon.clone();
     let shortcut = shortcut.clone();
     let drawn = Region::new(
         LayoutStyle::row(),
@@ -73,7 +73,7 @@ let face = Children::one(move || {
             };
             button(
                 ButtonProps::props()
-                    .label(name.clone())
+                    .label(name)
                     .icon(icon.clone().unwrap_or_else(|| own.into()))
                     .maybe_shortcut(shortcut)
                     .size(size)

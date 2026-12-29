@@ -63,13 +63,13 @@ let held: RwSignal<Option<FocusId>> = signal(None);
 opener.claim(held);
 let pressable = opener.opens() || props.to.is_some() || props.on_press.is_some();
 let unavailable = {
-    let unavailable = opener.disabled(props.disabled.clone());
+    let unavailable = opener.disabled(props.disabled);
     move || pressable && unavailable()
 };
 let answer = opener.on_key();
 let kept = opener.consumes();
 let press = {
-    let (opener, on_press) = (opener.clone(), props.on_press.clone());
+    let on_press = props.on_press;
     move |pressed: Press| {
         opener.press();
         if let Some(on_press) = &on_press {
@@ -91,7 +91,7 @@ if leads && let Some(activity) = &activity {
 }
 let led = move || leads || activity.as_ref().is_some_and(ActivityContext::led);
 let running = {
-    let status = props.status.clone();
+    let status = props.status;
     move || status.get().is_running()
 };
 let ran = signal(untrack(&running));
@@ -102,7 +102,6 @@ let may_run = props
     .is_none_or(|status| status.is_running());
 let around_control = (pressable && may_run).then_some(Role::Status);
 {
-    let running = running.clone();
     effect(move || {
         if running() && !ran.peek() {
             ran.set(true);
@@ -110,14 +109,14 @@ let around_control = (pressable && may_run).then_some(Role::Status);
     });
 }
 let ink = {
-    let (status, unavailable) = (props.status.clone(), unavailable.clone());
+    let status = props.status;
     move |around: Color| match (status.get(), discloses || unavailable()) {
         (WorkStatus::Done | WorkStatus::Running, true) => shared::muted(),
         (status, _) => status.ink(around),
     }
 };
 let icon = props.icon.clone();
-let hint = icon.is_some().then(|| props.label.clone());
+let hint = icon.is_some().then(|| props.label);
 let pictured = icon.is_some();
 let read_alone = move |live: bool| match (live, pictured) {
     (true, _) => Some(Role::Status),
@@ -125,7 +124,7 @@ let read_alone = move |live: bool| match (live, pictured) {
     (false, false) => None,
 };
 let described = {
-    let detail = props.detail.clone();
+    let detail = props.detail;
     move || detail.get()
 };
 

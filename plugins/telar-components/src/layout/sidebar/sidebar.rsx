@@ -259,9 +259,9 @@ effect(move || {
 
 let column = |gap: f32| LayoutStyle::column().gap(gap).min_width(0.0);
 let gap = shared::gap_md(size);
-let header = context.hold(props.header.clone(), column(gap))?;
-let content = context.hold(props.children.clone(), column(gap).grow(1.0))?;
-let footer = context.hold(props.footer.clone(), column(gap))?;
+let header = context.hold(props.header, column(gap))?;
+let content = context.hold(props.children, column(gap).grow(1.0))?;
+let footer = context.hold(props.footer, column(gap))?;
 let outlet = |held: Movable, handed: bool| match handed {
     true => Children::one(move || {
         let outlet = held.outlet(LayoutStyle::column().grow(1.0).min_width(0.0))?;
@@ -274,7 +274,7 @@ let header = outlet(header, has_header);
 let content = outlet(content, true);
 let footer = outlet(footer, has_footer);
 let page = {
-    let page = props.page.clone();
+    let page = props.page;
     Children::new(move || page.build_with(context))
 };
 
@@ -285,7 +285,7 @@ let folds = (fold != SidebarFold::None).then(|| {
         |open: &mut bool, folded| *open = !folded,
     )
 });
-let rail_label = props.rail_label.clone();
+let rail_label = props.rail_label;
 let panel_size = Reactive::of(move || Size::new(width.get(), 0.0));
 let least = Size::new(untrack(|| tokens.get().limits(size).0), 0.0);
 let most = Reactive::of(move || Size::new(tokens.get().limits(size).1, 0.0));
@@ -334,7 +334,7 @@ let framed = move |on: bool| match on {
 };
 let edge =
     move |on: Side| framed(floating || arrangement == SidebarArrangement::Flush && on != side);
-let page_label = props.page_label.clone();
+let page_label = props.page_label;
 let page_name = move || page_label.as_ref().map(Reactive::get).unwrap_or_default();
 let landmark = props.landmark.clone();
 let panel_id = context.panel;
