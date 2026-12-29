@@ -96,6 +96,8 @@ struct Inner<K: 'static, T: 'static, E: 'static> {
     source: RefCell<Source<K, T, E>>,
     rules: Rules,
     entries: RefCell<FxHashMap<K, Rc<Entry<K, T, E>>>>,
+    /// How many times everything was let go of.
+    clears: RwSignal<u64>,
     world: Cell<World>,
     /// What comes by from time to time for the entries nobody follows any more: see [`Family::read`].
     round: RefCell<Option<Timer>>,
@@ -223,6 +225,7 @@ where
             source: RefCell::new(boxed(source)),
             rules,
             entries: RefCell::default(),
+            clears: home.enter(|| signal(0)),
             world: Cell::new(home.enter(World::peek)),
             round: RefCell::new(None),
         });
@@ -432,7 +435,15 @@ where
     }
 
     pub(crate) fn clear(&self) {
-        self.0.tell_each(|entry| Some(entry.empty()));
+        batch(|| {
+            self.0.clears.update(|clears| *clears += 1);
+            self.0.tell_each(|entry| Some(entry.empty()));
+        });
+    }
+
+    /// How many times everything was let go of, for who holds data of its own accord.
+    pub(crate) fn clears(&self) -> RwSignal<u64> {
+        self.0.clears
     }
 
     /// Lets go of what is held of `key`, which is asked for again if something reads it.

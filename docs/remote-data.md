@@ -139,6 +139,23 @@ if let RemoteState::Ready(names) = $projects
     text "{$names.len()} projects"
 ```
 
+### Moving between keys
+
+A key that changes, a table moving to its next page, reads `Loading` until the new one arrives. `keep_previous` shows
+what was there meanwhile, and `is_previous()` says that it is what is shown:
+
+```rust
+let page = signal(1);
+let todos = remote(move || Todos { page: page.get() }).keep_previous();
+let faded = move || todos.is_previous();
+```
+
+It is off unless asked for: where the key says whose data it is, one person would be shown under another's name. What a
+`clear()` let go of is not shown again.
+
+A part of the data is a `memo` over it, `memo(move || todos.data().map(|todos| todos.len()))`, which wakes nothing while
+it stays the same.
+
 ## When it is asked for again
 
 What arrived is believed for as long as the policy says, 30 seconds by default. Past that it is still shown, and asked

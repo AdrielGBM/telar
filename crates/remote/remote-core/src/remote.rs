@@ -1,9 +1,10 @@
 //! [`remote`]: reading a resource from a component.
 
+use std::cell::{Cell, RefCell};
 use std::panic::Location;
 use std::rc::Rc;
 
-use reactive_core::{Memo, memo};
+use reactive_core::{Memo, RwSignal, memo};
 
 use crate::family::Observed;
 use crate::{Activity, Fetch, RemoteState, remote_cache};
@@ -11,7 +12,13 @@ use crate::{Activity, Fetch, RemoteState, remote_cache};
 type Read<K> = Observed<K, <K as Fetch>::Data, <K as Fetch>::Error>;
 
 /// A resource read by the component that made this, which is what keeps it asked for: it is given up on as the component goes, unless something else reads it.
-pub struct Remote<K: Fetch>(Memo<Option<Read<K>>>);
+pub struct Remote<K: Fetch> {
+    read: Memo<Option<Read<K>>>,
+    /// How many times what is held of its kind was let go of.
+    clears: RwSignal<u64>,
+    /// The data of the key before while the one read now loads, for a handle that shows it.
+    previous: Option<Memo<Option<Rc<K::Data>>>>,
+}
 
 // Hand-written, because `#[derive]` would demand them of `K`, which names what is read and never what the handle stores.
 impl<K: Fetch> Clone for Remote<K> {
@@ -25,7 +32,7 @@ impl<K: Fetch> Copy for Remote<K> {}
 /// Two handles are equal when one was copied from the other, whatever they read.
 impl<K: Fetch> PartialEq for Remote<K> {
     fn eq(&self, other: &Self) -> bool {
-        self.0 == other.0
+        self.read == other.read && self.previous == other.previous
     }
 }
 
@@ -86,30 +93,100 @@ fn read<K: Fetch>(
     at: &'static Location<'static>,
 ) -> Remote<K> {
     let family = remote_cache().family::<K>();
+    let clears = family.clears();
     let key = memo(key);
-    Remote(memo(move || {
+    let read = memo(move || {
         let key = key.get()?;
         Some(family.observe(key, at))
-    }))
+    });
+    Remote {
+        read,
+        clears,
+        previous: None,
+    }
+}
+
+/// What there is to show of what `read` observes, following it.
+#[track_caller]
+fn state_of<K: Fetch>(read: &Option<Read<K>>) -> RemoteState<Rc<K::Data>, K::Error> {
+    match read {
+        Some(read) => read.state().get(),
+        None => RemoteState::Idle,
+    }
 }
 
 impl<K: Fetch> Remote<K> {
+    /// Shows the data of the key it read last while the next one loads, for a table that changes page or a list that is filtered. [`is_previous`](Self::is_previous) says when that is what is shown.
+    ///
+    /// Leave it out where the key says whose data it is: a person would be shown under the name of another. Nothing is shown of a key from before the cache was [cleared](crate::RemoteCache::clear), nor from before there was nothing to ask for.
+    ///
+    /// ```
+    /// # use std::convert::Infallible;
+    /// # use telar_remote_core::{Fetch, remote};
+    /// # #[derive(Clone, PartialEq, Eq, Hash)]
+    /// # struct Todos { page: u32 }
+    /// # impl Fetch for Todos {
+    /// #     type Data = Vec<String>;
+    /// #     type Error = Infallible;
+    /// #     async fn fetch(self) -> Result<Vec<String>, Infallible> { Ok(Vec::new()) }
+    /// # }
+    /// let page = reactive_core::signal(1);
+    /// let todos = remote(move || Todos { page: page.get() }).keep_previous();
+    /// ```
+    #[track_caller]
+    pub fn keep_previous(self) -> Self {
+        let (read, clears) = (self.read, self.clears);
+        let last = RefCell::new(None);
+        let clears_seen = Cell::new(clears.peek());
+        let previous = memo(move || {
+            if clears_seen.replace(clears.get()) != clears.peek() {
+                last.take();
+            }
+            match read.with(state_of) {
+                RemoteState::Ready(data) => {
+                    last.replace(Some(data));
+                    None
+                }
+                RemoteState::Loading => last.borrow().clone(),
+                RemoteState::Failed(_) => None,
+                RemoteState::Idle => {
+                    last.take();
+                    None
+                }
+            }
+        });
+        Self {
+            previous: Some(previous),
+            ..self
+        }
+    }
+
+    /// Whether what is shown is of the key before while the one read now loads, following it. Only for one told to [`keep_previous`](Self::keep_previous).
+    #[track_caller]
+    pub fn is_previous(&self) -> bool {
+        self.previous
+            .is_some_and(|previous| previous.with(Option::is_some))
+    }
+
     /// What there is to show, following it. A refresh does not wake whoever reads this until it brings something different.
     #[track_caller]
     pub fn get(&self) -> RemoteState<Rc<K::Data>, K::Error> {
-        self.0.with(|read| match read {
-            Some(read) => read.state().get(),
-            None => RemoteState::Idle,
-        })
+        match self.previous.and_then(|previous| previous.get()) {
+            Some(data) => RemoteState::Ready(data),
+            None => self.read.with(state_of),
+        }
     }
 
     /// [`get`](Self::get) without following it, for an event handler.
     #[track_caller]
     pub fn peek(&self) -> RemoteState<Rc<K::Data>, K::Error> {
-        self.0.peek_with(|read| match read {
-            Some(read) => read.state().peek(),
-            None => RemoteState::Idle,
-        })
+        match self.previous.and_then(|previous| previous.peek()) {
+            Some(data) => RemoteState::Ready(data),
+            None => self.read.peek_with(|read| match read {
+                Some(read) => read.state().peek(),
+                None => RemoteState::Idle,
+            }),
+        }
     }
 
     /// The data alone, `None` until it arrives. Follows it as [`get`](Self::get) does.
@@ -121,7 +198,7 @@ impl<K: Fetch> Remote<K> {
     /// Whether it is being asked for, following it.
     #[track_caller]
     pub fn activity(&self) -> Activity {
-        self.0.with(|read| match read {
+        self.read.with(|read| match read {
             Some(read) => read.activity().get(),
             None => Activity::Idle,
         })
@@ -130,14 +207,14 @@ impl<K: Fetch> Remote<K> {
     /// Why the last refresh failed, while the data from before it is still shown; `None` once one succeeds. With nothing to show, the error is in [`RemoteState::Failed`] instead. Follows it.
     #[track_caller]
     pub fn refresh_error(&self) -> Option<K::Error> {
-        self.0
+        self.read
             .with(|read| read.as_ref().and_then(|read| read.refresh_error().get()))
     }
 
     /// Asks for it now, fresh or not, without waiting for a retry that is due later. Joins a request already on its way.
     #[track_caller]
     pub fn refresh(&self) {
-        self.0.peek_with(|read| {
+        self.read.peek_with(|read| {
             if let Some(read) = read {
                 read.refresh();
             }

@@ -189,3 +189,61 @@ fn a_component_that_comes_back_shows_what_is_held_and_asks_if_it_aged() {
     turn();
     assert_eq!(asked(), ["todos/1"]);
 }
+
+#[test]
+fn the_page_before_is_shown_while_the_next_one_loads() {
+    let _run = run();
+    let page = signal(1);
+    let todos = remote(move || Todos(page.get())).keep_previous();
+    assert!(todos.get().is_loading(), "there is none before the first");
+    turn();
+    reply("todos/1", Ok(vec!["Milk"]));
+    assert!(!todos.is_previous());
+
+    page.set(2);
+    assert_eq!(rows(todos), Some(vec!["Milk"]));
+    assert!(todos.peek().is_ready());
+    assert!(todos.is_previous());
+    assert_eq!(todos.activity(), Activity::Fetching);
+    page.set(3);
+    assert_eq!(rows(todos), Some(vec!["Milk"]), "two pages on as well");
+
+    turn();
+    reply("todos/3", Ok(vec!["Bread"]));
+    assert_eq!(rows(todos), Some(vec!["Bread"]));
+    assert!(!todos.is_previous());
+}
+
+#[test]
+fn a_page_that_cannot_be_had_shows_why_and_not_the_one_before() {
+    let _run = run();
+    let page = signal(1);
+    let todos = remote(move || Todos(page.get())).keep_previous();
+    turn();
+    reply("todos/1", Ok(vec!["Milk"]));
+    page.set(2);
+    turn();
+    reply("todos/2", Err(ApiError::Missing));
+    assert_eq!(todos.get().as_failed(), Some(&ApiError::Missing));
+    assert!(!todos.is_previous());
+}
+
+#[test]
+fn nothing_is_shown_from_before_the_cache_was_cleared_or_there_was_nothing_to_ask() {
+    let _run = run();
+    let page = signal(Some(1));
+    let todos = remote_when(move || page.get().map(Todos)).keep_previous();
+    turn();
+    reply("todos/1", Ok(vec!["Milk"]));
+    page.set(Some(2));
+    assert_eq!(rows(todos), Some(vec!["Milk"]));
+    crate::remote_cache().clear();
+    assert!(todos.get().is_loading(), "somebody else may be signed in");
+
+    turn();
+    reply("todos/2", Ok(vec!["Bread"]));
+    page.set(None);
+    assert!(matches!(todos.get(), RemoteState::Idle));
+    page.set(Some(3));
+    assert!(todos.get().is_loading());
+}
