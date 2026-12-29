@@ -20,6 +20,8 @@ enum Happens {
     Invalidated,
     Given,
     Cleared,
+    Drafted,
+    Undrafted,
     /// The request answers, if one is open.
     Answers(Answer),
     /// Every wait there is passes.
@@ -46,6 +48,8 @@ fn happenings() -> impl Strategy<Value = Happens> {
         1 => Just(Happens::Invalidated),
         1 => Just(Happens::Given),
         1 => Just(Happens::Cleared),
+        2 => Just(Happens::Drafted),
+        3 => Just(Happens::Undrafted),
         2 => Just(Happens::Answers(Answer::Data)),
         4 => prop_oneof![
             Just(Retry::Never),
@@ -80,6 +84,7 @@ struct Around {
     is_resting: bool,
     has_data: bool,
     is_forgotten: bool,
+    is_drafted: bool,
     /// Whether the last request came to nothing, and nothing asked again since.
     has_failed: bool,
     /// Whether that would come to the same if it were asked for again, and it is taken for an answer.
@@ -98,6 +103,7 @@ impl Around {
             is_resting: false,
             has_data: false,
             is_forgotten: false,
+            is_drafted: false,
             has_failed: false,
             is_refused: false,
         }
@@ -119,6 +125,7 @@ impl Around {
             Some(Then::Start) => {
                 assert!(!self.is_requesting, "{event:?} opened a second request");
                 assert!(!self.is_offline, "{event:?} asked with no network");
+                assert!(!self.is_drafted, "{event:?} asked for what is edited");
                 assert!(self.is_observed, "{event:?} asked for nobody");
                 self.is_requesting = true;
                 self.is_resting = false;
@@ -129,6 +136,7 @@ impl Around {
             }
             Some(Then::Forget) => {
                 assert!(!self.is_observed, "{event:?} forgot what is read");
+                assert!(!self.is_drafted, "{event:?} forgot what is edited");
                 self.is_forgotten = true;
             }
             None => {}
@@ -155,7 +163,8 @@ impl Around {
             assert_eq!(activity, Activity::Idle, "{}", at());
         }
         let waits_for_clock = self.life.polls(&self.rules);
-        let may_wait = self.is_observed && !self.is_hidden && activity == Activity::Idle;
+        let is_waited_for = self.is_observed && !self.is_hidden && !self.is_drafted;
+        let may_wait = is_waited_for && activity == Activity::Idle;
         assert_eq!(waits_for_clock, may_wait, "{}", at());
     }
 
@@ -165,7 +174,8 @@ impl Around {
                 self.is_observed = true;
                 self.tell(Event::Observed { is_old });
                 if is_old || !(self.has_data || self.is_refused) {
-                    assert!(self.life.is_asking(), "what is due is asked for");
+                    let is_asking = self.life.is_asking();
+                    assert_ne!(is_asking, self.is_drafted, "what is due is asked for");
                 }
             }
             Happens::Read => {
@@ -201,12 +211,13 @@ impl Around {
             }
             Happens::Refreshed if self.is_observed => {
                 self.tell(Event::Refreshed);
-                assert!(self.life.is_asking());
+                assert_ne!(self.life.is_asking(), self.is_drafted);
             }
             Happens::Refreshed => {}
             Happens::Invalidated => {
                 self.tell(Event::Invalidated);
-                assert_eq!(self.life.is_asking(), self.is_observed);
+                let is_asked_for = self.is_observed && !self.is_drafted;
+                assert_eq!(self.life.is_asking(), is_asked_for);
                 assert!(self.life.is_due(false));
             }
             Happens::Given => {
@@ -214,7 +225,21 @@ impl Around {
                 self.tell(Event::Given);
                 assert!(!self.life.is_asking() && !self.life.is_due(false));
             }
+            Happens::Drafted if self.has_data => {
+                self.is_drafted = true;
+                self.tell(Event::Drafted);
+                assert!(!self.life.is_asking());
+            }
+            Happens::Drafted => {}
+            Happens::Undrafted if self.is_drafted => {
+                self.is_drafted = false;
+                let was_due = self.life.is_due(false);
+                self.tell(Event::Undrafted);
+                assert_eq!(self.life.is_asking(), was_due && self.is_observed);
+            }
+            Happens::Undrafted => {}
             Happens::Cleared => {
+                self.is_drafted = false;
                 self.has_data = false;
                 self.tell(Event::Cleared);
             }
@@ -282,6 +307,7 @@ fn one_that_is_read_lands_once_there_is_a_network_and_a_server_that_answers() {
                 return;
             }
         }
+        around.happen(Happens::Undrafted);
         around.happen(Happens::Network(true));
         around.happen(Happens::Observed { is_old: true });
         around.happen(Happens::TimePasses);

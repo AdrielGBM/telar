@@ -11,9 +11,10 @@ use rustc_hash::FxHashMap;
 
 use crate::asking::Asking;
 use crate::changed::Changed;
+use crate::drafts::Draft;
 use crate::family::Home;
 use crate::mutation::{Handle, Mutate, MutationPolicy, sender_of};
-use crate::{Activity, Failure, Lane, RemoteCache, RunId};
+use crate::{Activity, Drafts, Failure, Lane, RemoteCache, RunId};
 
 pub(crate) struct Runs {
     cache: RemoteCache,
@@ -47,6 +48,7 @@ pub(crate) struct Run<M: Mutate> {
     runs: Weak<Runs>,
     handle: Weak<Handle<M>>,
     asked_at: &'static Location<'static>,
+    drafts: Vec<Box<dyn Draft>>,
     asking: Cell<Asking>,
     has_begun: Cell<bool>,
     is_over: Cell<bool>,
@@ -93,6 +95,7 @@ impl Runs {
         let policy = M::policy();
         let at = self.count.get() + 1;
         self.count.set(at);
+        let drafts = self.drafted(&input, at);
         let run = Rc::new(Run {
             at,
             id: RunId::random(),
@@ -105,6 +108,7 @@ impl Runs {
             runs: Rc::downgrade(self),
             handle: Weak::clone(&handle),
             asked_at,
+            drafts,
             has_begun: Cell::new(false),
             is_over: Cell::new(false),
             request: Cell::new(None),
@@ -119,6 +123,36 @@ impl Runs {
                 handle.began(run);
             }
         });
+    }
+
+    /// Shows what `input` drafts. An edit that panics is raised with nothing of it left, and the write is not sent.
+    fn drafted<M: Mutate>(&self, input: &M, at: u64) -> Vec<Box<dyn Draft>> {
+        let mut drafts = Drafts { made: Vec::new() };
+        input.draft(&mut drafts);
+        let made = drafts.made;
+        let shown = catch_unwind(AssertUnwindSafe(|| {
+            batch(|| made.iter().for_each(|draft| draft.make(self.cache, at)));
+        }));
+        if let Err(panicked) = shown {
+            batch(|| {
+                self.settle_drafts(&made, at, false);
+                self.resume_drafted(&made);
+            });
+            resume_unwind(panicked);
+        }
+        made
+    }
+
+    fn settle_drafts(&self, drafts: &[Box<dyn Draft>], at: u64, is_accepted: bool) {
+        for draft in drafts {
+            draft.settle(self.cache, at, is_accepted);
+        }
+    }
+
+    fn resume_drafted(&self, drafts: &[Box<dyn Draft>]) {
+        for draft in drafts {
+            draft.resume(self.cache);
+        }
     }
 
     /// Ends every run with no answer, as when somebody signs out.
@@ -233,13 +267,15 @@ impl<M: Mutate> Run<M> {
         self.end(&runs, Some(outcome.map(Rc::new)));
     }
 
-    /// Ends the run, telling what it changed before anybody hears of it. With no answer nobody knows whether it was applied, and nothing is said of it.
+    /// Ends the run, telling what it changed before anybody hears of it. With no answer nobody knows whether it was applied: what it drafted is asked for again, and nothing else is said of it.
     fn end(self: &Rc<Self>, runs: &Rc<Runs>, outcome: Option<Result<Rc<M::Output>, M::Error>>) {
         // The surface the cache was of may be going, with everything in it.
         if self.is_over.replace(true) || !runs.home.is_alive() {
             return;
         }
         let changed = batch(|| {
+            // Before what the write says of the data, which may put the server's own in place of it.
+            runs.settle_drafts(&self.drafts, self.at, matches!(outcome, Some(Ok(_))));
             let changed = outcome.as_ref().map(|outcome| {
                 let mut changed = Changed {
                     cache: runs.cache,
@@ -250,6 +286,7 @@ impl<M: Mutate> Run<M> {
                     self.input.changes(outcome, &mut changed);
                 }))
             });
+            runs.resume_drafted(&self.drafts);
             self.step(Asking::end);
             runs.end(&**self);
             if let Some(handle) = self.handle.upgrade() {

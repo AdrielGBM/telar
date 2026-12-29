@@ -65,6 +65,10 @@ pub(crate) enum Event {
     /// Data was written into the entry.
     Given,
     Cleared,
+    /// What it shows was edited by a write the server has yet to answer.
+    Drafted,
+    /// The last of those writes was answered.
+    Undrafted,
 }
 
 /// What a step asks for: the request, or the rest before its next try, given up, and then what follows.
@@ -104,6 +108,8 @@ pub(crate) struct Life {
     /// Whether the last request came to nothing, and nothing asked again since.
     has_failed: bool,
     is_hidden: bool,
+    /// Whether it is not to be asked for yet: an answer that already holds a write under way would have it shown twice.
+    is_drafted: bool,
     asking: Asking,
 }
 
@@ -192,15 +198,30 @@ impl Life {
                     then: (!self.holds_something(rules)).then_some(Then::Forget),
                 }
             }
-            Event::Unused if !self.is_observed => Next::with(Then::Forget),
+            Event::Unused if self.is_unused() => Next::with(Then::Forget),
             Event::Unused => Next::NOTHING,
             Event::Cleared => {
+                self.is_drafted = false;
                 self.has_data = false;
                 self.has_failed = false;
                 match self.is_observed {
                     true => self.start(),
                     false => Next::with(Then::Forget),
                 }
+            }
+            Event::Drafted => {
+                self.is_drafted = true;
+                self.is_outdated |= self.is_asking();
+                let gives_up = self.asking.is_under_way();
+                self.asking.end();
+                Next {
+                    gives_up,
+                    then: None,
+                }
+            }
+            Event::Undrafted => {
+                self.is_drafted = false;
+                self.ask_if_due(false)
             }
         }
     }
@@ -224,7 +245,7 @@ impl Life {
 
     /// Whether a read is what it waits for to be asked for.
     pub(crate) fn asks_when_read(&self) -> bool {
-        !self.is_asking() && !self.has_failed && self.is_due(false)
+        !self.is_asking() && !self.is_drafted && !self.has_failed && self.is_due(false)
     }
 
     fn ask_if_due(&mut self, is_old: bool) -> Next {
@@ -234,9 +255,13 @@ impl Life {
         }
     }
 
-    /// Asks anew, giving up on what was being asked.
+    /// Asks anew, giving up on what was being asked, or once nothing edits it if something does.
     fn start(&mut self) -> Next {
         self.has_failed = false;
+        if self.is_drafted {
+            self.is_outdated = true;
+            return Next::NOTHING;
+        }
         Next {
             gives_up: self.asking.is_under_way(),
             then: self.asking.start().then_some(Then::Start),
@@ -271,11 +296,21 @@ impl Life {
 
     /// Whether it waits to be asked for again by the clock.
     pub(crate) fn polls(&self, rules: &Rules) -> bool {
-        rules.every.is_some() && self.is_observed && !self.is_hidden && !self.is_asking()
+        let is_waited_for = self.is_observed && !self.is_hidden && !self.is_drafted;
+        rules.every.is_some() && is_waited_for && !self.is_asking()
     }
 
     pub(crate) fn is_unused(&self) -> bool {
-        !self.is_observed
+        !self.is_observed && !self.is_drafted
+    }
+
+    pub(crate) fn is_drafted(&self) -> bool {
+        self.is_drafted
+    }
+
+    /// Whether what whoever waits for it is to be told is not known yet.
+    pub(crate) fn is_unsettled(&self) -> bool {
+        self.is_asking() || (self.is_drafted && self.is_due(false))
     }
 
     pub(crate) fn activity(&self) -> Activity {

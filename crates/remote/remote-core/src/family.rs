@@ -111,7 +111,12 @@ struct Entry<K: 'static, T: 'static, E: 'static> {
     activity: RwSignal<Activity>,
     refresh_error: RwSignal<Option<E>>,
     life: Cell<Life>,
+    /// What the server last said.
     data: RefCell<Option<Rc<T>>>,
+    /// What is made to it before it is shown, in the order the writes were run.
+    drafts: RefCell<Vec<Drafted<T>>>,
+    /// The one with the other made to it.
+    shown: RefCell<Option<Rc<T>>>,
     /// Why the last request came to nothing, until one does not.
     error: RefCell<Option<E>>,
     landed_at: Cell<Option<Moment>>,
@@ -134,6 +139,36 @@ struct Entry<K: 'static, T: 'static, E: 'static> {
     poll: RefCell<Option<Timer>>,
     forgetting: RefCell<Option<Timer>>,
     loads: RefCell<Vec<Load<T, E>>>,
+}
+
+/// What a write does to the data of an entry before the server has answered it.
+pub(crate) struct Edit<T> {
+    make: Rc<dyn Fn(&mut T)>,
+    copy: fn(&T) -> T,
+}
+
+impl<T> Clone for Edit<T> {
+    fn clone(&self) -> Self {
+        Self {
+            make: Rc::clone(&self.make),
+            copy: self.copy,
+        }
+    }
+}
+
+impl<T: Clone> Edit<T> {
+    pub(crate) fn new(make: impl Fn(&mut T) + 'static) -> Self {
+        Self {
+            make: Rc::new(make),
+            copy: T::clone,
+        }
+    }
+}
+
+struct Drafted<T> {
+    run: u64,
+    is_accepted: bool,
+    edit: Edit<T>,
 }
 
 /// Code waiting for what the request answers. The outcome is put beside the sender and not through it, since it need not be `Send`.
@@ -270,7 +305,7 @@ where
             settled,
         };
         let outcome = Rc::clone(&load.outcome);
-        let fresh = observed.entry.data.borrow().clone();
+        let fresh = observed.entry.shown.borrow().clone();
         match fresh.filter(|_| !self.0.is_due(&observed.entry)) {
             Some(data) => load.settle(Ok(data)),
             None => observed.entry.loads.borrow_mut().push(load),
@@ -285,7 +320,7 @@ where
 
     pub(crate) fn peek(&self, key: &K) -> Option<Rc<T>> {
         let entry = self.0.found(key)?;
-        entry.data.borrow().clone()
+        entry.shown.borrow().clone()
     }
 
     pub(crate) fn set(&self, key: K, data: T, at: &'static Location<'static>) {
@@ -310,6 +345,49 @@ where
             let is_chosen = chosen(&entry.key);
             is_chosen.then_some(Event::Invalidated)
         });
+    }
+
+    /// Shows what is held of the keys `chosen` picks with `edit` made to it, until [`settle_draft`](Self::settle_draft) says how `run` ended. They are not asked for meanwhile.
+    pub(crate) fn draft(&self, chosen: impl Fn(&K) -> bool, run: u64, edit: &Edit<T>) {
+        for entry in self.0.all() {
+            if !chosen(&entry.key) || entry.data.borrow().is_none() {
+                continue;
+            }
+            entry.drafts.borrow_mut().push(Drafted {
+                run,
+                is_accepted: false,
+                edit: edit.clone(),
+            });
+            entry.make_drafts();
+            self.0.tell(&entry, Event::Drafted);
+        }
+    }
+
+    /// Takes away what `run` edited if it was refused, and otherwise leaves it until what the server holds arrives. Either way the keys it chose are out of date.
+    pub(crate) fn settle_draft(&self, chosen: impl Fn(&K) -> bool, run: u64, is_accepted: bool) {
+        for entry in self.0.all() {
+            let is_drafted = entry.drafts.borrow().iter().any(|draft| draft.run == run);
+            if is_drafted {
+                entry.drafts.borrow_mut().retain_mut(|draft| {
+                    draft.is_accepted |= draft.run == run;
+                    is_accepted || draft.run != run
+                });
+                entry.make_drafts();
+            }
+            if is_drafted || chosen(&entry.key) {
+                self.0.tell(&entry, Event::Invalidated);
+            }
+        }
+    }
+
+    /// Asks for what was edited and no write under way edits any more.
+    pub(crate) fn resume(&self) {
+        for entry in self.0.all() {
+            let is_edited = entry.drafts.borrow().iter().any(|draft| !draft.is_accepted);
+            if entry.life.get().is_drafted() && !is_edited {
+                self.0.tell(&entry, Event::Undrafted);
+            }
+        }
     }
 
     pub(crate) fn clear(&self) {
@@ -342,6 +420,10 @@ where
         self.entries.borrow().get(key).cloned()
     }
 
+    fn all(&self) -> Vec<Rc<Entry<K, T, E>>> {
+        self.entries.borrow().values().cloned().collect()
+    }
+
     /// The entry of `key`, made with nothing in it the first time.
     fn entry(&self, key: K, asked_at: &'static Location<'static>) -> Rc<Entry<K, T, E>> {
         if let Some(entry) = self.found(&key) {
@@ -360,6 +442,8 @@ where
                 refresh_error: signal(None),
                 life: Cell::new(Life::new(is_offline, world.is_hidden)),
                 data: RefCell::new(None),
+                drafts: RefCell::default(),
+                shown: RefCell::new(None),
                 error: RefCell::new(None),
                 landed_at: Cell::new(None),
                 settled_at: Cell::new(None),
@@ -428,7 +512,7 @@ where
 
     /// Tells every entry what `event` answers for it, over a copy of the list, since a step may add an entry or take one out.
     fn tell_each(self: &Rc<Self>, event: impl Fn(&Entry<K, T, E>) -> Option<Event>) {
-        let entries: Vec<_> = self.entries.borrow().values().cloned().collect();
+        let entries = self.all();
         batch(|| {
             for entry in entries {
                 self.look_at(&entry);
@@ -588,6 +672,9 @@ where
             let before = entry.data.replace(Some(Rc::new(data)));
             drop(before);
         }
+        // What the server says now holds what it accepted before.
+        entry.drafts.borrow_mut().retain(|draft| !draft.is_accepted);
+        entry.make_drafts();
         entry.error.take();
         self.count_from_now(entry);
         entry.landed_at.set(entry.settled_at.get());
@@ -670,9 +757,39 @@ impl<K, T, E: Failure> Entry<K, T, E> {
             && !self.state.has_subscribers()
     }
 
+    /// Works out what to show, keeping what is shown if it comes to the same.
+    fn make_drafts(&self)
+    where
+        T: PartialEq,
+    {
+        let data = self.data.borrow().clone();
+        let edits: Vec<_> = {
+            let drafts = self.drafts.borrow();
+            drafts.iter().map(|draft| draft.edit.clone()).collect()
+        };
+        let shown = match (data, edits.first()) {
+            (Some(data), Some(first)) => {
+                let mut copy = (first.copy)(&data);
+                for edit in &edits {
+                    (edit.make)(&mut copy);
+                }
+                Some(Rc::new(copy))
+            }
+            (data, _) => data,
+        };
+        let is_same = match (&*self.shown.borrow(), &shown) {
+            (Some(before), Some(now)) => Rc::ptr_eq(before, now) || before == now,
+            (before, now) => before.is_none() && now.is_none(),
+        };
+        if !is_same {
+            let before = self.shown.replace(shown);
+            drop(before);
+        }
+    }
+
     /// Takes out all there is to show. Answers what to tell the entry of then.
     fn empty(&self) -> Event {
-        let held = self.data.take();
+        let held = (self.data.take(), self.shown.take(), self.drafts.take());
         self.error.take();
         self.landed_at.set(None);
         self.settled_at.set(None);
@@ -689,7 +806,7 @@ impl<K, T, E: Failure> Entry<K, T, E> {
 
     /// Puts where the entry stands in the signals that are read, each only if it changed.
     fn show(&self, life: Life) {
-        let data = self.data.borrow().clone();
+        let data = self.shown.borrow().clone();
         let error = self.error.borrow().clone();
         self.refresh_error
             .set_if_changed(error.clone().filter(|_| data.is_some()));
@@ -699,14 +816,14 @@ impl<K, T, E: Failure> Entry<K, T, E> {
             (None, Some(error)) if !life.is_asking() => RemoteState::Failed(error),
             (None, _) => RemoteState::Loading,
         });
-        if life.is_asking() {
+        if life.is_unsettled() {
             return;
         }
         let loads = self.loads.take();
         if loads.is_empty() {
             return;
         }
-        let outcome = match (self.error.borrow().clone(), self.data.borrow().clone()) {
+        let outcome = match (self.error.borrow().clone(), self.shown.borrow().clone()) {
             (Some(error), _) => Some(Err(error)),
             (None, data) => data.map(Ok),
         };

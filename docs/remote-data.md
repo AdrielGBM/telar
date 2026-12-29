@@ -267,6 +267,33 @@ what a server recognizes a repeat by. With no network a write waits, and goes as
 are of; the others do not wait for each other. A lane is made of a value, and an id of a type of its own keeps it apart
 from every other number.
 
+### Showing it before it lands
+
+`draft` edits what is held, so that a write is seen at once:
+
+```rust
+fn draft(&self, drafts: &mut Drafts) {
+    let RenameTodo { id, title } = self.clone();
+    drafts.edit_where(|_: &Todos| true, move |todos| {
+        if let Some(todo) = todos.iter_mut().find(|todo| todo.id == id) {
+            todo.title.clone_from(&title);
+        }
+    });
+}
+```
+
+`edit(key, …)` edits one key and `edit_where` those it picks. What they are of has to be `Clone`; nothing else does.
+
+Nothing is put back from a copy. The cache keeps what the server last said and, over it, the edits of the writes that
+have yet to end, and shows the first with the rest made to it. A write that is refused takes away its own edit and
+leaves the others, however they overlap; one that is accepted leaves it there until what the server holds arrives, so
+nothing flickers. That is why an edit is a closure that runs many times: it finds its row by an id, never by its place,
+and says what to do rather than what to end up with. A row the server has yet to name carries an id the application
+makes.
+
+What is edited is not asked for until the last write that edits it has ended, and is then asked for once, whether or
+not `changes` names it. What had not arrived is not edited.
+
 ## Saying what changed
 
 What changed for another reason, a message from the server or somebody signing out, is said to `remote_cache()`, which

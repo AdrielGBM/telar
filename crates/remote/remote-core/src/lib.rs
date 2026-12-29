@@ -10,6 +10,7 @@
 mod asking;
 mod cache;
 mod changed;
+mod drafts;
 mod failure;
 mod family;
 mod fetch;
@@ -37,6 +38,7 @@ pub use cache::{
     surface_cache,
 };
 pub use changed::Changed;
+pub use drafts::Drafts;
 pub use failure::{Failure, Retry};
 pub use fetch::{Fetch, LocalFuture, Policy};
 pub use lane::Lane;

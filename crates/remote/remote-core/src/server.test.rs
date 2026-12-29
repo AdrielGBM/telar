@@ -99,6 +99,12 @@ pub(crate) fn aborted() -> Vec<String> {
     with_server(|server| std::mem::take(&mut server.aborted))
 }
 
+/// Whether there is a request open for `path`.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn is_open(path: &str) -> bool {
+    with_server(|server| server.open.iter().any(|asked| asked.path == path))
+}
+
 /// Answers the request open for `path`, which arrives by the next turn.
 pub(crate) fn reply(path: &str, with: Reply) {
     let asked = with_server(|server| {

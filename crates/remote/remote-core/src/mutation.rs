@@ -16,7 +16,7 @@ use reactive_core::{
 use crate::asking::Tries;
 use crate::changed::Changed;
 use crate::runs::Run;
-use crate::{Activity, Failure, Lane, RemoteCache, RunId, remote_cache};
+use crate::{Activity, Drafts, Failure, Lane, RemoteCache, RunId, remote_cache};
 
 /// A write to a server, declared by the type of what it is given: how it is sent, and what it leaves out of date.
 ///
@@ -68,6 +68,11 @@ pub trait Mutate: Clone + 'static {
 
     /// Says what of the data held is no longer true. Called once the server has answered, and once it is known that it will not, since a write whose answer was lost may have been applied. An empty body says that nothing is.
     fn changes(&self, outcome: Result<&Self::Output, &Self::Error>, changed: &mut Changed);
+
+    /// Shows it before it is sent, if it is to be seen at once: see [`Drafts`]. By default nothing is shown until the server has answered.
+    fn draft(&self, drafts: &mut Drafts) {
+        let _ = drafts;
+    }
 
     /// What it waits behind: runs with an equal lane go one at a time, in order. By default it waits behind nothing.
     fn lane(&self) -> Option<Lane> {
