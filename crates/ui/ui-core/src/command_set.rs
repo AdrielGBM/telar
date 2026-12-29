@@ -102,6 +102,11 @@ impl<C: DeclaredCommand> Described for C {
 }
 
 impl AnyCommand {
+    /// The commands of the set `C`, in its order: what a command menu or a list of shortcuts is written from, joined to another set's or thinned as any list is.
+    pub fn all_of<C: CommandSet>() -> Vec<Self> {
+        C::all().into_iter().map(Self::from).collect()
+    }
+
     /// What names it. See [`DeclaredCommand::name`].
     pub fn name(&self) -> Cow<'static, str> {
         self.0.name()

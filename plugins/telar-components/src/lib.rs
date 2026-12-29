@@ -74,8 +74,14 @@ mod color_input_test;
 #[path = "controls/combobox/combobox.test.rs"]
 mod combobox_test;
 #[cfg(test)]
+#[path = "display/command_help/command_help.test.rs"]
+mod command_help_test;
+#[cfg(test)]
 #[path = "overlays/command_menu/command_menu.test.rs"]
 mod command_menu_test;
+#[cfg(test)]
+#[path = "overlays/command_menu/command_rows.test.rs"]
+mod command_rows_test;
 #[cfg(test)]
 #[path = "consistency.test.rs"]
 mod consistency_test;
@@ -359,6 +365,7 @@ pub use display::code_view::language::{
     CodeLanguage, Grammar, Grammars, Highlighter, Reading, Tokens,
 };
 pub use display::code_view::listing::{CodeNote, CodeSpan, LineMark, TokenKind};
+pub use display::command_help::command_help::{CommandHelpProps, command_help};
 pub use display::kbd::kbd::{KbdCaps, KbdProps, KbdTokens, kbd};
 pub use display::line_gutter::line_gutter::{LineGutterProps, line_gutter};
 pub use display::tag::tag::{TagProps, TagTokens, tag};
@@ -421,6 +428,7 @@ pub use navigation::pagination::pagination::{PaginationParts, PaginationProps, p
 pub use navigation::tabs::tab::{TabProps, tab};
 pub use navigation::tabs::tabs::{TabsActivation, TabsAppearance, TabsProps, TabsTokens, tabs};
 pub use overlays::command_menu::command_menu::{CommandMenuProps, CommandMenuTokens, command_menu};
+pub use overlays::command_menu::command_rows::command_rows;
 pub use overlays::dialog::dialog::{
     DialogForm, DialogKind, DialogProps, DialogTokens, InitialFocus, dialog,
 };

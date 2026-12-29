@@ -7,6 +7,7 @@ telar::rsx_modules!();
 pub(crate) mod activation;
 pub(crate) mod claims;
 pub(crate) mod collection;
+pub(crate) mod command_groups;
 pub(crate) mod copy;
 pub(crate) mod declared_rows;
 pub(crate) mod declaring;

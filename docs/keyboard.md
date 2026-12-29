@@ -552,6 +552,23 @@ bound inside that modal, as its keys do. A command nothing binds where the contr
 with debug assertions logs it once: bind the commands of an application at its root. A `menubar` binds nothing: the commands its
 menus name are bound on a box as any other, so their keys run them with every menu shut.
 
+### Listing commands
+
+A command menu and a page of shortcuts are written from the declarations, so neither repeats a label or a key:
+
+```text
+command_menu label:"Commands" open:(COMMANDS) children:(command_rows(AnyCommand::all_of::<Edit>()))
+
+dialog open:(SHORTCUTS) title:"Keyboard shortcuts"
+    command_help commands:(AnyCommand::all_of::<Edit>())
+```
+
+`command_rows` makes a row for each command under its group's heading, disabled while the command cannot run from where
+the keyboard was, and `command_help` lists the commands that some key runs with their shortcuts. Both take a list of
+`AnyCommand`, which `AnyCommand::all_of` makes from a set and the lists of several sets are joined into; a command that
+opens the menu itself is left out of the list as from any other. Among rows of the application's own, the rows of
+`command_rows` are one more part of what is collected into `Rows`.
+
 ### The commands of an Edit menu
 
 `EditCommand` is a set the framework answers: `Undo`, `Redo`, `Cut`, `Copy`, `Paste` and `SelectAll`, labeled in the

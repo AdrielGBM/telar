@@ -87,43 +87,43 @@ pub(crate) fn expect_names(canvas: &mut Play, query: &Query, names: &[&str]) -> 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, telar::Commands)]
 #[commands(name = "sample")]
 pub(crate) enum Sample {
-    #[command(label = "New file", keys("Mod+N"))]
+    #[command(label = "New file", group = "File", keys("Mod+N"))]
     NewFile,
-    #[command(label = "Open…", keys("Mod+O"))]
+    #[command(label = "Open…", group = "File", keys("Mod+O"))]
     Open,
-    #[command(label = "Save", keys("Mod+S"))]
+    #[command(label = "Save", group = "File", keys("Mod+S"))]
     Save,
-    #[command(label = "Export…", keys("Mod+Shift+E"))]
+    #[command(label = "Export…", group = "File", keys("Mod+Shift+E"))]
     Export,
-    #[command(label = "Close", keys("Mod+W"))]
+    #[command(label = "Close", group = "File", keys("Mod+W"))]
     Close,
-    #[command(label = "Undo", keys("Mod+Z"), repeats)]
+    #[command(label = "Undo", group = "Edit", keys("Mod+Z"), repeats)]
     Undo,
-    #[command(label = "Redo", keys("Mod+Shift+Z"), repeats)]
+    #[command(label = "Redo", group = "Edit", keys("Mod+Shift+Z"), repeats)]
     Redo,
-    #[command(label = "Cut", keys("Mod+X"))]
+    #[command(label = "Cut", group = "Edit", keys("Mod+X"))]
     Cut,
-    #[command(label = "Copy", keys("Mod+C"))]
+    #[command(label = "Copy", group = "Edit", keys("Mod+C"))]
     Copy,
-    #[command(label = "Paste", keys("Mod+V"))]
+    #[command(label = "Paste", group = "Edit", keys("Mod+V"))]
     Paste,
-    #[command(label = "Duplicate", keys("Mod+D"))]
+    #[command(label = "Duplicate", group = "Edit", keys("Mod+D"))]
     Duplicate,
-    #[command(label = "Delete", keys("Delete"))]
+    #[command(label = "Delete", group = "Edit", keys("Delete"))]
     Delete,
-    #[command(label = "Group selection", keys("Mod+G"))]
+    #[command(label = "Group selection", group = "Layer", keys("Mod+G"))]
     Group,
-    #[command(label = "Ungroup", keys("Mod+Shift+G"))]
+    #[command(label = "Ungroup", group = "Layer", keys("Mod+Shift+G"))]
     Ungroup,
-    #[command(label = "Rename layer", keys("F2"))]
+    #[command(label = "Rename layer", group = "Layer", keys("F2"))]
     Rename,
-    #[command(label = "Search layers", keys("Mod+K"))]
+    #[command(label = "Search layers", group = "Layer", keys("Mod+K"))]
     Search,
-    #[command(label = "Zoom in", keys("Mod+="), repeats)]
+    #[command(label = "Zoom in", group = "View", keys("Mod+="), repeats)]
     ZoomIn,
-    #[command(label = "Zoom out", keys("Mod+-"), repeats)]
+    #[command(label = "Zoom out", group = "View", keys("Mod+-"), repeats)]
     ZoomOut,
-    #[command(label = "Rulers", keys("Mod+R"))]
+    #[command(label = "Rulers", group = "View", keys("Mod+R"))]
     Rulers,
 }
 
