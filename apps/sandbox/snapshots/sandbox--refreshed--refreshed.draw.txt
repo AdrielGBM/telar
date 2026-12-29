@@ -1,0 +1,53 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,16,16
+              text 0,0 289x19.2 "The server was asked 2 times" size=16 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,47
+              text 0,0 289x15.6 "Up to date" size=13 family=sans-serif weight=400 color=#686d82ff lang=en
+            end
+          end
+          element group
+            element button
+              rect 16,75 93x44 fill=#324dbaff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,37,75
+                  text 0,14 51.03x16.8 "Refresh" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+            element switch
+              element group
+                element group
+                  element group
+                    rect 125,85 39x23 fill=#80808c33 border=1.5 border-color=#84889aff radius=11.5
+                    element group
+                      rect 129,89 16x16 fill=#14161fff radius=8
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      matrix 1,0,0,1,178,75
+                        text 0,14 127x16.8 "The server is down" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

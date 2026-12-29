@@ -51,19 +51,21 @@ pub enum Area {
     Motion,
     Reactivity,
     Input,
+    RemoteData,
     Platform,
     Location,
     Accessibility,
 }
 
 impl Area {
-    pub const ALL: [Area; 9] = [
+    pub const ALL: [Area; 10] = [
         Area::Layout,
         Area::Text,
         Area::Paint,
         Area::Motion,
         Area::Reactivity,
         Area::Input,
+        Area::RemoteData,
         Area::Platform,
         Area::Location,
         Area::Accessibility,
@@ -77,6 +79,7 @@ impl Area {
             Area::Motion => t!("area.motion"),
             Area::Reactivity => t!("area.reactivity"),
             Area::Input => t!("area.input"),
+            Area::RemoteData => t!("area.remote_data"),
             Area::Platform => t!("area.platform"),
             Area::Location => t!("area.location"),
             Area::Accessibility => t!("area.accessibility"),
@@ -136,6 +139,7 @@ impl Area {
                 Section::Keyboard,
                 Section::TextEntry,
             ],
+            Area::RemoteData => &[Section::Reading, Section::Writing],
             Area::Platform => &[
                 Section::SystemPreferences,
                 Section::SurfaceTitle,
@@ -233,6 +237,10 @@ pub enum Section {
     Keyboard,
     #[route("/input/text_entry", title = t!("section.text_entry"))]
     TextEntry,
+    #[route("/remote_data/reading", title = t!("section.reading"))]
+    Reading,
+    #[route("/remote_data/writing", title = t!("section.writing"))]
+    Writing,
     #[route("/platform/system_preferences", title = t!("section.system_preferences"))]
     SystemPreferences,
     #[route("/platform/surface_title", title = t!("section.surface_title"))]
@@ -278,7 +286,8 @@ impl Section {
 
     pub fn page(self) -> &'static Page {
         use crate::features::{
-            accessibility, input, layout, location, motion, paint, platform, reactivity, text,
+            accessibility, input, layout, location, motion, paint, platform, reactivity,
+            remote_data, text,
         };
         match self {
             Section::Flex => &layout::pages::FLEX,
@@ -319,6 +328,8 @@ impl Section {
             Section::PointerEvents => &input::pages::POINTER_EVENTS,
             Section::Keyboard => &input::pages::KEYBOARD,
             Section::TextEntry => &input::pages::TEXT_ENTRY,
+            Section::Reading => &remote_data::pages::READING,
+            Section::Writing => &remote_data::pages::WRITING,
             Section::SystemPreferences => &platform::pages::SYSTEM_PREFERENCES,
             Section::SurfaceTitle => &platform::pages::SURFACE_TITLE,
             Section::BackgroundWork => &platform::pages::BACKGROUND_WORK,

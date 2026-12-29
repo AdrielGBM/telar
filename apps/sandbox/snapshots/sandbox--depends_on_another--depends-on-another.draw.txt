@@ -1,0 +1,40 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 16,16 68x44 fill=#324dbaff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,37,16
+                  text 0,14 26x16.8 "Ana" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 94,16 81x44 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,115,16
+                  text 0,14 39.38x16.8 "Bruno" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,72
+              text 0,0 159.17x16.8 "21 May" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,101
+              text 0,0 159.17x16.8 "18 September" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+        end
+      end
+    end
+  end
+end

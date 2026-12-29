@@ -1,0 +1,50 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,16,16
+              text 0,0 232.22x16.8 "Antofagasta" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,45
+              text 0,0 232.22x16.8 "Buenos Aires" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,74
+              text 0,0 232.22x16.8 "Cusco" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+          element group
+            element button
+              rect 16,102 99x44 fill=#686d821f radius=4
+              element group
+                matrix 1,0,0,1,37,102
+                  text 0,14 57.2x16.8 "Previous" size=14 family=sans-serif weight=400 color=#686d82ff wrap=none lang=en
+                end
+              end
+            end
+            element group
+              matrix 1,0,0,1,125,102
+                text 0,14 40.11x15.6 "Page 1" size=13 family=sans-serif weight=400 color=#686d82ff lang=en
+              end
+            end
+            element button
+              rect 175,102 73x44 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,196,102
+                  text 0,14 31x16.8 "Next" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,56 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element button
+              rect 16,16 116x44 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,37,16
+                  text 0,14 74x16.8 "Write a line" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+            element button
+              rect 142,16 131x44 fill=#3b5bdbff border=1.5 border-color=#00000000 radius=4
+              element group
+                matrix 1,0,0,1,163,16
+                  text 0,14 89.48x16.8 "Write another" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                end
+              end
+            end
+          end
+          element group
+            matrix 1,0,0,1,16,72
+              text 0,0 257.16x15.6 "Everything is saved" size=13 family=sans-serif weight=400 color=#686d82ff lang=en
+            end
+          end
+          element switch
+            element group
+              element group
+                element group
+                  rect 16,110 39x23 fill=#80808c33 border=1.5 border-color=#84889aff radius=11.5
+                  element group
+                    rect 20,114 16x16 fill=#14161fff radius=8
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    matrix 1,0,0,1,69,100
+                      text 0,14 77x16.8 "No network" size=14 family=sans-serif weight=400 color=#14161fff lang=en
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
