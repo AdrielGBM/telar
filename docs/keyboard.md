@@ -122,7 +122,8 @@ theme's ring, and is pressed by the Space and Enter it keeps as by a tap (see
 Tab order. A box with `on_press` and no role still answers only the pointer: a scrim or a drag surface takes
 presses without being a place the keyboard should stop.
 
-A box declares its keys with `consumes_keys:`, in place of what its role keeps. It takes key names separated
+A box declares its keys with `consumes_keys:`, in place of what its role keeps. Beside a role that only
+describes it, `role:listitem`, naming keys makes the box a Tab stop. It takes key names separated
 by commas or spaces (`up`, `down`, `left`, `right`, `space`, `enter`, `tab`, `backspace`, `delete`, `escape`,
 `pageup`, `pagedown`, `home`, `end`, a letter such as `k`, a digit as `digit1`, a function key as `f1` to `f12`, and punctuation by
 its word: `exclamation`, `quote`, `hash`, `dollar`, `percent`, `ampersand`, `apostrophe`, `paren_left`,

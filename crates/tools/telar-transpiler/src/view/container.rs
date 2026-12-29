@@ -92,11 +92,11 @@ const ONLY_WITH_FOCUS: &[(&str, &str)] = &[
     ),
     (
         "on_key",
-        "hears keys only while the box holds focus, and nothing lets this one hold it: write `on_any_key:` to hear every key, or give the box a role a person operates, `to:`, `on_focus:`, `focus_style`, or `takes_focus` beside a role that only describes it",
+        "hears keys only while the box holds focus, and nothing lets this one hold it: write `on_any_key:` to hear every key, or give the box a role a person operates, `to:`, `on_focus:`, `focus_style`, or `consumes_keys:` or `takes_focus` beside a role that only describes it",
     ),
     (
         "consumes_keys",
-        "names the keys the box keeps while it holds focus, and nothing lets this one hold it: name those of an `on_any_key:` table in `shortcut_keys:`, or give the box a role a person operates, `to:`, `on_focus:`, `focus_style`, or `takes_focus` beside a role that only describes it",
+        "names the keys the box keeps while it holds focus, and nothing lets this one hold it: name those of an `on_any_key:` table in `shortcut_keys:`, or give the box a `role:`, `to:`, `on_focus:` or `focus_style`",
     ),
 ];
 
@@ -172,6 +172,7 @@ fn role_contradictions(
     let operated = computed
         || role.as_ref().is_some_and(|role| role.is_control())
         || role.is_some() && ["walks", "reached_by"].into_iter().any(has)
+        || role.is_some() && keeps_keys(el)
         || has("active_descendant") && role.as_ref().is_some_and(|role| !role.is_annotatable());
     let mut errors = Vec::new();
     if computed {
@@ -295,6 +296,12 @@ fn role_contradictions(
         }
     }
     errors
+}
+
+/// Whether a box with a role names keys it keeps, which makes it a stop of the keyboard whatever its role says of itself: a list item stepped among its siblings. One that `takes_focus` keeps them without being one.
+fn keeps_keys(el: &Element) -> bool {
+    let has = |key: &str| el.attributes.iter().any(|a| a.key == key);
+    has("consumes_keys") && !has("takes_focus")
 }
 
 /// `.walks(…)` for a box that walks an `ItemCursor` over its items, the cursor handed by value.
@@ -569,7 +576,7 @@ impl ViewGen<'_> {
         let keeps_keyboard = has("active_descendant") || !walks.is_empty();
         let operated = role
             .as_ref()
-            .is_some_and(|(_, role)| role.is_control() || keeps_keyboard);
+            .is_some_and(|(_, role)| role.is_control() || keeps_keyboard || keeps_keys(el));
         let focus_flag = self.flag(el, "takes_focus");
         let takes_focus = focus_flag.is_written();
         // The one chain either way, since `takes_focus` says the role as `role` does and only adds that the box may hold the keyboard.

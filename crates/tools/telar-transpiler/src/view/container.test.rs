@@ -101,6 +101,20 @@ fn declaring_keys_makes_a_plain_col_a_styled_container() {
 }
 
 #[test]
+fn a_box_that_keeps_keys_is_a_stop_whatever_its_role() {
+    let item = transpiled("row role:listitem consumes_keys:arrows on_key:step\n    text \"x\"\n");
+    assert!(item.contains(".stop(::telar::Role::ListItem)"), "{item}");
+    assert!(!item.contains("compile_error!"), "{item}");
+
+    let held = transpiled("col role:dialog takes_focus consumes_keys:escape\n    text \"x\"\n");
+    assert!(
+        held.contains(".takes_focus(::telar::Role::Dialog)"),
+        "{held}"
+    );
+    assert!(!held.contains(".stop("), "{held}");
+}
+
+#[test]
 fn a_destination_makes_a_row_a_link_box() {
     let code = transpiled("row to:Page::Project(\"telar\".into())\n    text \"Telar\"\n");
     assert!(code.contains("StyledContainer::new("), "{code}");
