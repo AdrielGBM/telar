@@ -20,6 +20,21 @@ fn words(screen: Screen) -> (&'static str, &'static str) {
     }
 }
 
+/// The part of the mail app a screen sits in: a thread's own bar stands over the message and its reply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Part {
+    Thread,
+}
+
+impl Screen {
+    fn parts(self) -> Vec<Part> {
+        match self {
+            Screen::Inbox => vec![],
+            Screen::Message | Screen::Reply => vec![Part::Thread],
+        }
+    }
+}
+
 /// A stack kept on `screen`: pushed to it when it is not on the stack, popped back to it when it is.
 fn following(screen: RwSignal<Screen>) -> Navigator<Screen> {
     let nav = Navigator::new(Screen::Inbox);
@@ -64,6 +79,43 @@ canvas
 canvas.settle()?;
 canvas.expect_text("Friday works for me.")?;
 canvas.expect_no_text("Three unread messages.")?;
+
+[preview "Sections" signals(screen:Screen::Message) args(nav:following(screen)) tags:[stateful] matrix:themes]
+nav_host navigator:nav sections:Screen::parts
+    col slot:"page" with:page gap:8 pad:16
+        text "{words(page.route()).0}" font_size:1.4em
+        text "{words(page.route()).1}"
+    row slot:"section" with:(part, pages) grow:1
+        if part == Part::Thread
+            col gap:8 pad:16 width:160 shrink:0
+                text "Thread"
+                text "Two messages"
+        children pages
+
+[play]
+canvas.expect_text("Two messages")?;
+canvas.expect_text("Lunch on Friday?")?;
+canvas
+    .ctx()
+    .signal("screen", Screen::Message)
+    .set(Screen::Reply);
+canvas.settle()?;
+canvas.expect_text("Two messages")?;
+canvas.expect_text("Friday works for me.")?;
+canvas
+    .ctx()
+    .signal("screen", Screen::Message)
+    .set(Screen::Inbox);
+canvas.settle()?;
+canvas.expect_text("Three unread messages.")?;
+canvas.expect_no_text("Two messages")?;
+canvas
+    .ctx()
+    .signal("screen", Screen::Message)
+    .set(Screen::Message);
+canvas.settle()?;
+canvas.expect_text("Two messages")?;
+canvas.expect_text("Lunch on Friday?")?;
 
 [preview "Waiting" signals(is_ready:false) args(nav:guarded(is_ready)) tags:[stateful] matrix:themes]
 nav_host navigator:nav

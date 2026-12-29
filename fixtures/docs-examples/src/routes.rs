@@ -81,3 +81,26 @@ pub enum Tab {
     Today,
     Reading,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum App {
+    Home,
+    Profile,
+    Security,
+}
+
+impl PageIdentity for App {}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Section {
+    Settings,
+}
+
+impl App {
+    pub fn sections(self) -> Vec<Section> {
+        match self {
+            App::Home => vec![],
+            App::Profile | App::Security => vec![Section::Settings],
+        }
+    }
+}

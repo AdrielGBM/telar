@@ -9,7 +9,7 @@ mod theme;
 
 pub use lines::{Carried, Line, SectionId, SegmentId, long_text};
 pub use look::{ChipLook, ChipTokens, use_chip_tokens};
-pub use routes::{Account, Filters, Next, Page, Screen, Session, Shop, Tab};
+pub use routes::{Account, App, Filters, Next, Page, Screen, Section, Session, Shop, Tab};
 pub use theme::{Act, AppTheme};
 pub use ui::{
     chart::{ChartProps, chart},
@@ -20,5 +20,6 @@ pub use ui::{
     screen_for::{ScreenForProps, screen_for},
     section_heading::{SectionHeadingProps, section_heading},
     sentence_row::{SentenceRowProps, sentence_row},
+    settings_menu::{SettingsMenuProps, settings_menu},
     text_title::{TextTitleProps, text_title},
 };

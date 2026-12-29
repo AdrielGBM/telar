@@ -364,6 +364,58 @@ tab_host stacks:stacks policy:PagePolicy::Transient
 - **Every target.** The frame is ordinary UI in the tab's place, so it lays out, draws, takes events and is read
   by a reader the same way on every target.
 
+## Sections
+
+Some areas of one stack show more than their page: a settings screen has a menu beside each of its pages. `sections`
+says which ones the page of a route sits in, and the `section` slot what each shows around its pages:
+
+```rust
+impl App {
+    pub fn sections(self) -> Vec<Section> {
+        match self {
+            App::Home => vec![],
+            App::Profile | App::Security => vec![Section::Settings],
+        }
+    }
+}
+```
+
+<!-- rsx
+[logic]
+use crate::{App, Section};
+
+let nav = Navigator::new(App::Home);
+-->
+```rsx
+nav_host navigator:nav sections:App::sections
+    col slot:"page" with:page
+        match page.route()
+            App::Home
+                text "Home"
+            App::Profile
+                text "Your profile"
+            App::Security
+                text "Passwords and devices"
+    row slot:"section" with:(section, pages) grow:1 min_height:0
+        if section == Section::Settings
+            settings_menu
+        col grow:1 min_height:0
+            children pages
+```
+
+- **Built once, while there is something in it.** A section is built on the first visit to one of its pages and lives
+  while the stack, or a page kept, has one. Moving between them changes only what is inside, so the menu keeps its scroll
+  and what was typed in it; once the last one goes it is released, and the next visit builds it anew.
+- **Any depth.** The list goes from the outermost section in: each one holds the next, and the last holds the page.
+  What a section provides is there for what is inside it.
+- **What enters is the outermost thing that changed.** `transition` plays on a section with its page as it arrives,
+  and on the page alone inside one that was there. `on_navigate` runs for either.
+- **The page says, not its parameters.** Two routes that show one page are in the same sections.
+- **Work held in one** ([`hold_leave`](#leaving)) is asked about as its last page leaves the stack.
+- **A page that waits** on the [guard](#guards) shows `waiting` and no section, which may be as private as the page.
+
+`tab_host` takes both too: each tab has sections of its own, inside its `frame`.
+
 ## Asking before an overlay closes
 
 A `dialog`, a `drawer` or a `popover` closes as the person asks it to. One that holds something closing would throw

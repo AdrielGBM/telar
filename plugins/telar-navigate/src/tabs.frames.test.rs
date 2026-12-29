@@ -36,7 +36,7 @@ fn mount_tabs(transition: NavTransition) -> (Scoped<ComponentList>, TabStacks<u8
     let host_stacks = stacks.clone();
     let tree = mount(
         move || {
-            let host = TabHost::new(
+            let host: TabHost<_, _> = TabHost::new(
                 host_stacks,
                 |tab: &u8, _: PageEntry<Numbered>| page(tab),
                 TabSettings::default(),

@@ -476,8 +476,8 @@ pub trait HandlerSignature {
     type Callback: ?Sized;
 }
 
-impl<A> HandlerSignature for fn(A) {
-    type Callback = dyn Fn(A);
+impl<A, R> HandlerSignature for fn(A) -> R {
+    type Callback = dyn Fn(A) -> R;
 }
 
 /// Stands in for the runtime's: a shared callback.
@@ -489,7 +489,7 @@ impl<S: HandlerSignature> Clone for Handler<S> {
     }
 }
 
-impl<A, F: Fn(A) + 'static> From<F> for Handler<fn(A)> {
+impl<A, R, F: Fn(A) -> R + 'static> From<F> for Handler<fn(A) -> R> {
     fn from(callback: F) -> Self {
         Self(std::rc::Rc::new(callback))
     }
@@ -593,6 +593,50 @@ fn a_held_handler_retypes_a_parameter_too() {
         .label("Unset")
         .build();
     assert!(unset.on_pick.is_none());
+}
+
+impl<A, R, F: Fn(A) -> R + 'static> IntoHandler<fn(A) -> R> for F {
+    fn into_handler(self) -> Option<Handler<fn(A) -> R>> {
+        Some(Handler::from(self))
+    }
+}
+
+#[derive(Props)]
+pub struct ShelfProps<B: Clone, K: Clone + 'static = Silent> {
+    #[props(some, default, retypes)]
+    pub groups: Option<Handler<fn(B) -> Vec<K>>>,
+    #[props(default)]
+    pub titles: Vec<K>,
+    pub book: B,
+}
+
+fn shelved_by_nothing(props: ShelfProps<u8>) -> ShelfProps<u8> {
+    props
+}
+
+fn digits(book: u8) -> Vec<char> {
+    book.to_string().chars().collect()
+}
+
+/// A callback that answers a parameter retypes it by what it answers, written as a closure or named, whatever else it is handed.
+#[test]
+fn a_callback_that_answers_a_parameter_sets_its_type() {
+    let plain = shelved_by_nothing(ShelfProps::props().book(1).build());
+    assert!(plain.groups.is_none());
+
+    let written = ShelfProps::props()
+        .groups(|book: u8| vec![book > 1])
+        .titles(vec![true])
+        .book(2)
+        .build();
+    assert_eq!((written.groups.expect("set").0)(written.book), [true]);
+
+    let named = ShelfProps::props()
+        .__forward_groups(digits)
+        .titles(vec!['a'])
+        .book(12)
+        .build();
+    assert_eq!((named.groups.expect("set").0)(named.book), ['1', '2']);
 }
 
 #[derive(Props)]

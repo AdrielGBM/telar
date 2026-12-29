@@ -618,7 +618,7 @@ fn pages_a_frame_places_again_move_there_without_being_rebuilt() {
 fn tall_pages_leave_the_host_the_height_it_is_given() {
     reset_layout_runtime();
     let stacks = TabStacks::new(signal(0u8), &[0, 1], |tab| Navigator::new(Numbered(*tab)));
-    let host = TabHost::new(
+    let host: TabHost<_, _> = TabHost::new(
         stacks,
         |_tab: &u8, _page: PageEntry<Numbered>| {
             let (node, _rect) = new_leaf(

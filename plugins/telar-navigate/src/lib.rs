@@ -30,6 +30,7 @@
 #![warn(rustdoc::broken_intra_doc_links)]
 #![warn(missing_docs)]
 
+mod around;
 mod follow;
 mod guard;
 mod host;
@@ -39,6 +40,7 @@ mod params;
 mod tabs;
 mod transition;
 
+pub use around::Unsectioned;
 pub use guard::Passage;
 pub use host::{NavHostProps, nav_host};
 pub use navigator::Navigator;

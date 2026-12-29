@@ -603,7 +603,7 @@ fn is_number(ty: &Type) -> bool {
     }
 }
 
-/// A type parameter with a default, `K = Unkeyed`: the builder starts at the default, and setting a prop marked `retypes` whose type names it, `key: K` or `on_activate: Option<Handler<fn(K)>>`, changes it to the type of the value set. Every other prop naming it follows it, at the type it stands at when that prop is set.
+/// A type parameter with a default, `K = Unkeyed`: the builder starts at the default, and setting a prop marked `retypes` whose type names it, `key: K`, `on_activate: Option<Handler<fn(K)>>` or `groups: Option<Handler<fn(Book) -> Vec<K>>>`, changes it to the type of the value set. Every other prop naming it follows it, at the type it stands at when that prop is set.
 struct Retyped {
     param: Ident,
     bounds: syn::punctuated::Punctuated<syn::TypeParamBound, syn::Token![+]>,

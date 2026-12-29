@@ -308,7 +308,7 @@ fn mount_drafts(stacks: &TabStacks<Section, Page>) -> (Scoped<ComponentList>, Qu
     let (stacks, questions) = (stacks.clone(), asked.clone());
     let tree = mount(
         move || {
-            let host = TabHost::new(
+            let host: TabHost<_, _> = TabHost::new(
                 stacks,
                 move |section: &Section, page: PageEntry<Page>| {
                     if page.route() != section.root() {
