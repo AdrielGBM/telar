@@ -5,14 +5,14 @@ use telar::focus::FocusId;
 use telar::testing::{Scoped, key_with, named, play_motion, press, release, route, settle_motion};
 use telar::{
     AccessId, AccessNode, Children, ComponentList, Event, Key, ModifiersState, NamedKey, PressAway,
-    Rect, Role, RwSignal, Value, relayout_if_dirty, signal, use_theme_tokens,
+    Rect, Role, RwSignal, SurfaceConventions, Value, relayout_if_dirty, signal, use_theme_tokens,
 };
 
 use crate::drawer_swipe_test::{Hand, Pace, hold, let_go, swipe};
 use crate::test_support::scrim_opacity;
 use crate::{
-    ButtonProps, CheckboxProps, DialogForm, DialogKind, DialogProps, TextInputProps, button,
-    checkbox, dialog, text_input,
+    ButtonProps, CheckboxProps, DialogForm, DialogKind, DialogProps, DrawerProps, TextInputProps,
+    button, checkbox, dialog, drawer, text_input,
 };
 
 /// A phone held upright: narrower than the theme's breakpoint.
@@ -286,6 +286,50 @@ fn a_reader_hears_the_same_dialog_as_a_drawer_as_centered() {
         1,
         "one dialog, said once"
     );
+}
+
+/// How far in from the edge of a `NARROW` window a title stands: a dialog's on its sheet, and a drawer's below.
+fn title_inset_from_a_sheet_and_a_drawer() -> (f32, f32) {
+    let title = Role::Heading(telar::HeadingLevel::Two);
+    let sheet = Mounted::opened(export(true), NARROW);
+    let on_sheet = sheet.node(title.clone(), "Export").expect("a title").rect.x;
+    drop(sheet);
+
+    crate::test_support::fresh_layout_runtime();
+    let drawer = telar::testing::mount(
+        || {
+            let props = DrawerProps::props()
+                .open(signal(true))
+                .side(telar::Side::Below)
+                .title("Export");
+            drawer(props.build()).expect("the drawer builds")
+        },
+        NARROW.0,
+        NARROW.1,
+    );
+    settle_motion();
+    relayout_if_dirty();
+    let on_drawer = telar::inspect::snapshot(&drawer.commands())
+        .into_iter()
+        .find(|node| node.role == title && node.name == "Export")
+        .expect("a title");
+    (on_sheet, on_drawer.rect.x)
+}
+
+/// A frame takes a cell of its box in a terminal, and the sheet's is the only one drawn, so what the dialog holds gives up one cell to it, as it does to a drawer's.
+#[test]
+fn a_dialog_on_its_sheet_gives_its_frame_the_room_a_drawer_does() {
+    let (on_sheet, on_drawer) = title_inset_from_a_sheet_and_a_drawer();
+    assert_eq!(on_sheet, on_drawer, "in a window, where a frame takes none");
+
+    let window = telar::surface_conventions();
+    telar::backend::set_surface_conventions(SurfaceConventions {
+        grid: telar::LayoutGrid::new(8.0, 16.0).expect("a positive, finite step"),
+        ..window
+    });
+    let (on_sheet, on_drawer) = title_inset_from_a_sheet_and_a_drawer();
+    telar::backend::set_surface_conventions(window);
+    assert_eq!(on_sheet, on_drawer, "in a terminal");
 }
 
 /// One control as a reader knows it: by its identity, role and name, whether it holds the keyboard, and what it holds.

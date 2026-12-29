@@ -89,7 +89,7 @@ pub(crate) struct Props {
     /// How the card arrives as its dialog opens and leaves as it closes. `None` (the default) plays nothing of its own, for a card shown on a frame that arrives and leaves for it.
     #[props(some, default)]
     pub presence: Option<Transition>,
-    /// Draw no surface of its own, neither fill nor edge nor `style`, for a card shown on a frame that paints it: a dialog's, floating or on its sheet.
+    /// Draw no surface of its own, neither fill nor edge nor `style`, nor keep the room an edge takes on a surface of whole cells, for a card shown on a frame that paints it: a dialog's, floating or on its sheet.
     #[props(default)]
     pub bare: bool,
 }
@@ -100,8 +100,7 @@ let holds_nothing =
     !props.header.is_handed() && !props.children.is_handed() && !props.footer.is_handed();
 let panel_first = holds_nothing || props.initial_focus == InitialFocus::Panel;
 let presence = props.presence;
-let painted = !props.bare;
-let style = props.style.filter(|_| painted);
+let style = props.style;
 let heading_level = props.heading_level;
 let tokens = memo(DialogTokens::current);
 let title_scale = move || {
@@ -163,40 +162,48 @@ let close_pressed = props
     .map(|close| Handler::from(move |_: Press| close.run()));
 
 [view]
-col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
-        pad_start:($props.clear.start) pad_end:($props.clear.end)
-        fill:(painted.then(shared::surface)) stroke:(painted.then(shared::border))
-        stroke_width:(shared::border_width()) radius_top_left:(corners.get().top_left)
-        radius_top_right:(corners.get().top_right) radius_bottom_right:(corners.get().bottom_right)
-        radius_bottom_left:(corners.get().bottom_left)
-        surface:(style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description)
-        translate_x:($props.shift.x) translate_y:($props.shift.y)
-        drag_threshold:(telar::DRAG_THRESHOLD) on_drag:props.on_drag on_drag_end:props.on_drag_end on_drag_cancel:props.on_drag_cancel
-        presence:(presence) on_arrived:props.on_arrived autofocus:(panel_first) track_rect:card
-    if props.handle.is_handed() && !props.handle_last
-        children props.handle
-    col gap:(shared::gap_sm(size)) pad_x:$props.pad track_rect:top
-        row align:start gap:(shared::gap_lg(size))
-            if let Some(icon) = props.icon.clone()
-                icon_tile icon:icon tone:props.tone size:size
-            col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
-                row align:center justify:between gap:(shared::gap_lg(size))
-                    text "{$props.title}" role:(Role::Heading(heading_level)) font_size:(title_scale())em font_weight:$theme.font_weight_strong
-                    if kind.shows_close() && props.close_button
-                        button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
-                                on_press:close_pressed
-                if let Some(description) = $props.description
-                    text "{$description}" color:(shared::muted()) a11y:hidden
-    if props.header.is_handed()
-        col pad_x:$props.pad autofocus:fallback track_rect:head
-            children props.header
-    if props.children.is_handed()
-        // As wide as the card, so its bar stands in the padding rather than over the ends of the rows.
-        scroll shrink:1 pad_x:$props.pad pad_y:$room margin_top:(-$room) margin_bottom:(-$room) a11y_label:$props.title
-            col gap:(shared::gap_lg(size)) autofocus:fallback track_rect:held
-                children props.children
-    if props.footer.is_handed()
-        row justify:end wrap gap:(shared::gap_md(size)) pad_x:$props.pad autofocus:fallback track_rect:foot
-            children props.footer
-    if props.handle.is_handed() && props.handle_last
-        children props.handle
+if props.bare
+    col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
+            pad_start:($props.clear.start) pad_end:($props.clear.end)
+            role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description) autofocus:(panel_first) track_rect:card
+        view held
+else
+    col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
+            pad_start:($props.clear.start) pad_end:($props.clear.end)
+            fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width()) radius_top_left:(corners.get().top_left)
+            radius_top_right:(corners.get().top_right) radius_bottom_right:(corners.get().bottom_right)
+            radius_bottom_left:(corners.get().bottom_left)
+            surface:(style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description)
+            translate_x:($props.shift.x) translate_y:($props.shift.y)
+            drag_threshold:(telar::DRAG_THRESHOLD) on_drag:props.on_drag on_drag_end:props.on_drag_end on_drag_cancel:props.on_drag_cancel
+            presence:(presence) on_arrived:props.on_arrived autofocus:(panel_first) track_rect:card
+        view held
+
+[view "held"]
+if props.handle.is_handed() && !props.handle_last
+    children props.handle
+col gap:(shared::gap_sm(size)) pad_x:$props.pad track_rect:top
+    row align:start gap:(shared::gap_lg(size))
+        if let Some(icon) = props.icon.clone()
+            icon_tile icon:icon tone:props.tone size:size
+        col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
+            row align:center justify:between gap:(shared::gap_lg(size))
+                text "{$props.title}" role:(Role::Heading(heading_level)) font_size:(title_scale())em font_weight:$theme.font_weight_strong
+                if kind.shows_close() && props.close_button
+                    button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
+                            on_press:close_pressed
+            if let Some(description) = $props.description
+                text "{$description}" color:(shared::muted()) a11y:hidden
+if props.header.is_handed()
+    col pad_x:$props.pad autofocus:fallback track_rect:head
+        children props.header
+if props.children.is_handed()
+    // As wide as the card, so its bar stands in the padding rather than over the ends of the rows.
+    scroll shrink:1 pad_x:$props.pad pad_y:$room margin_top:(-$room) margin_bottom:(-$room) a11y_label:$props.title
+        col gap:(shared::gap_lg(size)) autofocus:fallback track_rect:held
+            children props.children
+if props.footer.is_handed()
+    row justify:end wrap gap:(shared::gap_md(size)) pad_x:$props.pad autofocus:fallback track_rect:foot
+        children props.footer
+if props.handle.is_handed() && props.handle_last
+    children props.handle

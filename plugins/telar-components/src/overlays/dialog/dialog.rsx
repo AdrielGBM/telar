@@ -7,8 +7,8 @@ use crate::shared::standing::{StandingProps, standing};
 use crate::shared::trigger::TriggerContext;
 use crate::shared::{self, IconContent};
 use telar::{
-    Border, BorderRadius, CloseCause, CloseRequest, ControlSize, NodeId, OverlayOpen,
-    PressAway, Rect, Role, Tone,
+    BorderRadius, CloseCause, CloseRequest, ControlSize, NodeId, OverlayOpen, PressAway, Rect,
+    Role, Tone,
 };
 
 /// A dialog's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -189,12 +189,6 @@ let room = Room::new();
 let backdrop = room.backdrop();
 let fits = move || room.inside(tokens.get().pad(size));
 let kept = move || Clear::kept(backdrop.get()).plus(tokens.get().pad(size));
-let style = props.style;
-// Not a `stroke`: the card inside keeps the stroke's room on a surface of whole cells.
-let edged = Handler::from(move |card: RectStyle, rect: Rect| {
-    let edge = Border::uniform(shared::border(), shared::border_width());
-    amend_surface(card.with_border(edge), rect, &style)
-});
 
 [view]
 col
@@ -212,6 +206,7 @@ col
                 col slot:"floating" with:card grow:1 min_height:0 align:center justify:center track_node_id:backdrop
                         pad_top:(kept().top) pad_bottom:(kept().bottom) pad_start:(kept().start) pad_end:(kept().end)
                     col align:stretch min_width:($tokens.min_width(size).min(fits().width)) max_width:($tokens.max_width(size).min(fits().width))
-                            max_height:(fits().height) fill:(shared::surface()) radius:($tokens.radius()) surface:(Some(edged))
+                            max_height:(fits().height) fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width())
+                            radius:($tokens.radius()) surface:props.style
                             presence:(shared::motion::zooming()) on_arrived:arrived input_opaque
                         outlet card shrink:1 min_width:0 min_height:0
