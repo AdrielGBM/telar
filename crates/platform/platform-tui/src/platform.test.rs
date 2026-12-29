@@ -145,6 +145,21 @@ fn a_terminal_lays_out_on_its_cells() {
 }
 
 #[test]
+fn ctrl_c_is_kept_from_an_application_it_asks_to_close() {
+    let ctrl_c = platform_core::Chord::parse("Ctrl+C")
+        .expect("a chord")
+        .consumed_keys(KeyboardConvention::Pc);
+    for quit_on_ctrl_c in [true, false] {
+        let platform = TuiPlatform::new(TuiPlatformConfig {
+            quit_on_ctrl_c,
+            ..TuiPlatformConfig::default()
+        });
+        let reserved = platform.surface_conventions().reserved_keys;
+        assert_eq!(reserved.contains(ctrl_c), quit_on_ctrl_c);
+    }
+}
+
+#[test]
 fn a_terminal_keeps_what_it_sends_as_another_key_unless_it_tells_every_key() {
     let chord = |text: &str| {
         platform_core::Chord::parse(text)

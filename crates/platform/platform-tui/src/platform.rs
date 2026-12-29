@@ -98,11 +98,15 @@ impl Platform for TuiPlatform {
 
     /// Cells, of the size the terminal was configured with, and no wheel easing, since a cell is the smallest step it can show. A terminal keeps Command for itself on a Mac, so what reaches the app is Ctrl wherever it runs.
     fn surface_conventions(&self) -> SurfaceConventions {
+        let quits = match self.config.quit_on_ctrl_c {
+            true => ConsumedKeys::character('c').chord(ChordModifiers::CTRL),
+            false => ConsumedKeys::EMPTY,
+        };
         SurfaceConventions {
             grid: LayoutGrid::from(self.config.cell),
             keyboard: KeyboardConvention::Pc,
             smooth_wheel: false,
-            reserved_keys: reserved_keys(term::tells_every_key()),
+            reserved_keys: reserved_keys(term::tells_every_key()) | quits,
             ..SurfaceConventions::default()
         }
     }
