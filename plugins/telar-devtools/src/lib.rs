@@ -17,6 +17,7 @@ mod inspect;
 mod meter;
 mod overlay;
 mod panels;
+mod state;
 mod strings;
 mod workbench;
 pub use failure_panel::{FailurePanelProps, failure_panel};
@@ -25,6 +26,7 @@ pub use panels::{
     AccessibilityPanelProps, InspectionMarksProps, InspectionTogglesProps, InspectorPanelProps,
     accessibility_panel, inspection_marks, inspection_toggles, inspector_panel,
 };
+pub use state::{CanvasPanels, PanelSource, Panels};
 pub use workbench::{
     WORKBENCH_GRID, WORKBENCH_RADIUS, WORKBENCH_SIDEBAR_WIDTH, WORKBENCH_TEXT_SIZE, WorkbenchTheme,
     WorkbenchTokens, use_workbench_tokens, workbench_card, workbench_fill, workbench_mono,

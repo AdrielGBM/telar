@@ -23,6 +23,8 @@ pub use platform_core::{
 };
 pub use preferences_core::set_system_preferences;
 pub use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
+#[cfg(feature = "runtime")]
+pub use reactive_core::SurfaceHandle;
 pub use reactive_core::{drain_tasks, fire_timers, next_timer_due, set_task_waker};
 pub use renderer_core::{
     FontConfig, RenderBackend, RendererBuild, RendererFactory, TextMetrics, for_each_with_matrix,
@@ -43,7 +45,7 @@ pub use ui_tree::{
 
 pub use crate::app_runtime::{AppRuntime, LocalApp};
 #[cfg(feature = "panels")]
-pub use crate::panels::registry::{PanelActions, PanelRead, read_panels};
+pub use crate::panels::registry::{PanelActions, PanelRead, read_panels, read_panels_in};
 pub use crate::runner::font_config::FontSetup;
 #[cfg(all(
     feature = "desktop-bare",

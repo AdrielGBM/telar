@@ -1,5 +1,6 @@
 //! [`Home`]: where a callback kept for later was handed over, and so where it runs.
 
+use crate::clock::is_within;
 use crate::runtime::{
     OwnerId, SurfaceHandle, enter_surface, home_in_force, is_surface_disposed, under_owner,
 };
@@ -22,5 +23,10 @@ impl Home {
     pub fn run<R>(self, f: impl FnOnce() -> R) -> R {
         let surface = self.surface.filter(|_| !is_surface_disposed(self.surface));
         enter_surface(surface, || under_owner(self.owner, f))
+    }
+
+    /// Whether the surface is `outer` or one inside it, at any depth.
+    pub fn is_within(self, outer: SurfaceHandle) -> bool {
+        is_within(self.surface, outer)
     }
 }

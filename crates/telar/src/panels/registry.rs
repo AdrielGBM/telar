@@ -7,7 +7,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use reactive_core::{
-    Home, OwnerId, batch, dispose_owner, on_cleanup, owner_scope, thread_clock_now, untrack,
+    Home, OwnerId, SurfaceHandle, batch, dispose_owner, on_cleanup, owner_scope, thread_clock_now,
+    untrack,
 };
 use ui_tree::{
     PanelAnswer, PanelAsk, PanelCourse, PanelEntry, PanelHistory, PanelInfo, PanelKey, PanelReport,
@@ -268,6 +269,17 @@ impl Drop for PanelActions {
 /// Reads every panel registered on this thread, whichever surface it is on, and describes the one `ask` names. Subscribes to nothing, and runs nothing of the panels but their titles and the description asked for.
 pub fn read_panels(ask: &PanelAsk) -> PanelRead {
     let registered = PANELS.with(|panels| panels.borrow().panels.clone());
+    read(ask, registered)
+}
+
+/// [`read_panels`] of only the panels registered on `surface` and on the surfaces inside it.
+pub fn read_panels_in(surface: SurfaceHandle, ask: &PanelAsk) -> PanelRead {
+    let mut registered = PANELS.with(|panels| panels.borrow().panels.clone());
+    registered.retain(|panel| panel.home.is_within(surface));
+    read(ask, registered)
+}
+
+fn read(ask: &PanelAsk, registered: Vec<Registered>) -> PanelRead {
     let panels = registered.iter().map(info_of).collect();
     let shown = ask
         .shown

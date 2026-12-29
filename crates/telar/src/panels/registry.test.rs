@@ -211,6 +211,44 @@ fn a_panel_goes_with_its_surface_and_one_detached_stays() {
 }
 
 #[test]
+fn the_panels_of_a_surface_are_its_own_and_those_of_the_surfaces_inside_it() {
+    let canvas = |title: &'static str| {
+        SurfaceCanvas::new(Size::new(100.0, 100.0), move || {
+            say(title, |_| {});
+            Ok(crate::box_item(content()?))
+        })
+        .expect("a canvas")
+    };
+    let outer = canvas("outer");
+    let inner = outer.with_entered(|| canvas("inner"));
+    let beside = canvas("beside");
+    say("run", |_| {});
+    let listed_in = |canvas: &SurfaceCanvas| -> Vec<String> {
+        read_panels_in(canvas.surface().handle(), &PanelAsk::default())
+            .answer
+            .panels
+            .into_iter()
+            .map(|panel| panel.title)
+            .collect()
+    };
+    assert_eq!(listed_in(&outer), ["outer", "inner"]);
+    assert_eq!(listed_in(&inner), ["inner"]);
+    assert_eq!(listed_in(&beside), ["beside"]);
+
+    let beside = read_panels_in(
+        outer.surface().handle(),
+        &PanelAsk {
+            shown: Some(key_of("beside")),
+            open_row: None,
+        },
+    );
+    assert!(
+        beside.answer.shown.is_none(),
+        "nor is a neighbor's described"
+    );
+}
+
+#[test]
 fn a_panel_is_read_and_acted_on_in_its_own_surface() {
     let canvas = SurfaceCanvas::new_in(Size::new(320.0, 100.0), &SurfaceEnv::default(), || {
         let pressed = signal(0.0);
