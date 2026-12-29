@@ -344,6 +344,17 @@ impl crate::app_runtime::AppRuntime for HotApp {
         })
     }
 
+    // The panels are in the dylib's own registry, which no entry reads: the host's would answer for another application.
+    fn read_panels(
+        &self,
+        _ask: &ui_tree::PanelAsk,
+        _read_here: &mut dyn FnMut(&ui_tree::PanelAsk) -> ui_tree::PanelAnswer,
+    ) -> Option<ui_tree::PanelAnswer> {
+        None
+    }
+
+    fn press_panel(&self, _action: u32, _press_here: &mut dyn FnMut(u32)) {}
+
     // A title bar's `on_press` pushes into the dylib's platform-core copy, so the host drains it across this boundary.
     fn drain_window_commands(&self) -> Vec<platform_core::WindowCommand> {
         self.library()

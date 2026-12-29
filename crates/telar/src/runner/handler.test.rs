@@ -33,6 +33,15 @@ fn leaf() -> layout_core::NodeId {
         .0
 }
 
+/// The number a frame composed now goes out under.
+fn next_generation(handler: &mut AppHandler<HeadlessWindow, ()>) -> u64 {
+    let pass = FramePass {
+        size: (120, 80),
+        has_content: true,
+    };
+    handler.build_frame(&pass).generation
+}
+
 fn handler() -> AppHandler<HeadlessWindow, ()> {
     build_app_handler::<HeadlessWindow, ()>(
         Box::new(LocalApp(Unchanging)),
@@ -121,16 +130,16 @@ fn new_commands_never_go_out_under_the_previous_generation() {
     );
     handler.tree = Some(handler.app.mount());
 
-    let first = handler.frame_generation();
+    let first = next_generation(&mut handler);
     assert_eq!(
-        handler.frame_generation(),
+        next_generation(&mut handler),
         first,
         "a frame nothing changed for must keep the number, or the renderer redraws for nothing"
     );
 
     tint.set(0.5);
     assert_ne!(
-        handler.frame_generation(),
+        next_generation(&mut handler),
         first,
         "the changed frame reused the previous number, so the renderer re-presents the old one"
     );
@@ -145,11 +154,11 @@ fn a_remounted_tree_never_reuses_a_generation_the_renderer_has_drawn() {
     let window = HeadlessWindow::new(120, 80);
 
     handler.tree = Some(handler.app.mount());
-    let first = handler.frame_generation();
+    let first = next_generation(&mut handler);
 
     handler.remount(&window);
     let composed = handler.tree.as_ref().map(|t| t.generation()).unwrap_or(0);
-    let second = handler.frame_generation();
+    let second = next_generation(&mut handler);
 
     assert!(
         second > first,
@@ -164,7 +173,7 @@ fn a_remounted_tree_never_reuses_a_generation_the_renderer_has_drawn() {
 
     // A tree that is not rebuilt keeps its generation, which is what lets the renderer skip idle frames.
     assert_eq!(
-        handler.frame_generation(),
+        next_generation(&mut handler),
         second,
         "an unchanged tree must keep reporting the same generation, or every idle frame re-renders"
     );
@@ -179,25 +188,25 @@ fn a_continuous_region_moves_the_generation_though_its_commands_never_change() {
     let window = HeadlessWindow::new(120, 80);
     handler.tree = Some(handler.app.mount());
 
-    let at_rest = handler.frame_generation();
+    let at_rest = next_generation(&mut handler);
     assert_eq!(
-        handler.frame_generation(),
+        next_generation(&mut handler),
         at_rest,
         "this app's commands are fixed, so without a region nothing should move"
     );
 
     let region = motion_core::Continuous::new();
-    let first = handler.frame_generation();
-    let second = handler.frame_generation();
+    let first = next_generation(&mut handler);
+    let second = next_generation(&mut handler);
     assert!(
         first > at_rest && second > first,
         "the generation stalled at {at_rest}/{first}/{second}, so the renderer would blit a stale frame"
     );
 
     drop(region);
-    let after = handler.frame_generation();
+    let after = next_generation(&mut handler);
     assert_eq!(
-        handler.frame_generation(),
+        next_generation(&mut handler),
         after,
         "with the region gone the surface must go back to skipping idle frames"
     );
@@ -206,7 +215,7 @@ fn a_continuous_region_moves_the_generation_though_its_commands_never_change() {
 
 /// A continuous region has to survive **three** gates, and the third is the one that bites hardest.
 ///
-/// `about_to_wait` must keep scheduling frames, `frame_generation` must keep moving so the renderer cannot re-present what it retained — and this one: a frame whose tree is clean falls through to the keepalive branch, which runs at **1 fps**. A region that cleared the first two and not this one is composed once a second while the application refills it at sixty, which reads as a renderer that is merely slow.
+/// `about_to_wait` must keep scheduling frames, the generation must keep moving so the renderer cannot re-present what it retained — and this one: a frame whose tree is clean falls through to the keepalive branch, which runs at **1 fps**. A region that cleared the first two and not this one is composed once a second while the application refills it at sixty, which reads as a renderer that is merely slow.
 #[test]
 fn a_clean_tree_with_a_continuous_region_is_still_worth_a_frame() {
     let mut handler = handler();
@@ -1645,6 +1654,262 @@ fn an_overlay_that_changed_is_drawn_at_once_under_a_new_generation() {
         handler.generation.last > drawn,
         "under a generation the renderer has not drawn"
     );
+}
+
+/// An overlay that shows one panel, and runs the control of the number pressed.
+#[derive(Default)]
+struct Showing {
+    ask: Option<ui_tree::PanelAsk>,
+    press: Option<u32>,
+    answer: Option<ui_tree::PanelAnswer>,
+    /// The answer each frame was drawn with.
+    drawn: Vec<Option<ui_tree::PanelAnswer>>,
+    dirty: bool,
+}
+
+impl DevOverlay for Showing {
+    fn on_frame<'a>(
+        &mut self,
+        base: &'a [renderer_core::DrawCommand],
+        _window_w: f32,
+        _window_h: f32,
+        _tree_dirty: bool,
+    ) -> std::borrow::Cow<'a, [renderer_core::DrawCommand]> {
+        self.drawn.push(self.answer.clone());
+        self.dirty = false;
+        std::borrow::Cow::Borrowed(base)
+    }
+
+    fn on_event(&mut self, event: &Event) -> ui_tree::OverlayResponse {
+        ui_tree::OverlayResponse {
+            consumed: true,
+            action: self
+                .press
+                .filter(|_| matches!(event, Event::PointerPressed { .. }))
+                .map(DevAction::RunPanelControl),
+        }
+    }
+
+    fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+
+    fn panel_ask(&self) -> Option<ui_tree::PanelAsk> {
+        self.ask.clone()
+    }
+
+    fn on_panels(&mut self, answer: ui_tree::PanelAnswer) {
+        self.dirty |= self.answer.as_ref() != Some(&answer);
+        self.answer = Some(answer);
+    }
+
+    fn forget_frames(&mut self) {
+        self.answer = None;
+    }
+}
+
+/// An app whose runtime answers how many times its panels have been read, as how long it has kept them.
+struct Read {
+    app: LocalApp<Unchanging>,
+    reads: Rc<Cell<u32>>,
+}
+
+impl AppRuntime for Read {
+    fn mount(&mut self) -> Box<dyn crate::tree::UiTree> {
+        self.app.mount()
+    }
+
+    fn clear_color(&self) -> Option<renderer_core::Color> {
+        self.app.clear_color()
+    }
+
+    fn window_config(&self) -> Option<platform_core::WindowConfig> {
+        self.app.window_config()
+    }
+
+    fn on_frame(&mut self, ctx: &mut platform_core::AppContext) {
+        self.app.on_frame(ctx)
+    }
+
+    fn read_panels(
+        &self,
+        _ask: &ui_tree::PanelAsk,
+        _read_here: &mut dyn FnMut(&ui_tree::PanelAsk) -> ui_tree::PanelAnswer,
+    ) -> Option<ui_tree::PanelAnswer> {
+        self.reads.set(self.reads.get() + 1);
+        Some(read_as(self.reads.get()))
+    }
+}
+
+fn read_as(reads: u32) -> ui_tree::PanelAnswer {
+    ui_tree::PanelAnswer {
+        elapsed: std::time::Duration::from_secs(reads.into()),
+        ..Default::default()
+    }
+}
+
+/// A handler whose first frame is drawn, showing `app`'s panels as `ask` says.
+fn showing(
+    app: Box<dyn AppRuntime>,
+    ask: Option<ui_tree::PanelAsk>,
+    window: &HeadlessWindow,
+) -> AppHandler<HeadlessWindow, Showing> {
+    let mut handler = overlaid::<Showing>(app);
+    handler.dev.ask = ask;
+    handler.new_events();
+    assert!(handler.on_resume(window));
+    run_a_pass(&mut handler, window);
+    handler
+}
+
+#[test]
+fn no_panel_is_read_unless_the_overlay_asks() {
+    let window = HeadlessWindow::new(120, 80);
+    let reads = Rc::new(Cell::new(0));
+    let app = || {
+        Box::new(Read {
+            app: LocalApp(Unchanging),
+            reads: Rc::clone(&reads),
+        })
+    };
+    let handler = showing(app(), None, &window);
+    assert_eq!(handler.dev.drawn, [None], "a frame was composed");
+    assert_eq!(reads.get(), 0);
+    drop(handler);
+
+    let handler = showing(app(), Some(ui_tree::PanelAsk::default()), &window);
+    assert_eq!(
+        handler.dev.drawn,
+        [Some(read_as(1))],
+        "in the frame it asked in"
+    );
+}
+
+/// A renderer re-presents a frame whose generation it already drew, and an overlay changes with what it is handed for the very frame it draws.
+#[test]
+fn an_overlay_changed_by_what_it_is_handed_is_drawn_under_a_new_generation() {
+    let window = HeadlessWindow::new(120, 80);
+    let app = Box::new(Read {
+        app: LocalApp(Unchanging),
+        reads: Rc::default(),
+    });
+    let mut handler = showing(app, Some(ui_tree::PanelAsk::default()), &window);
+    let drawn = handler.generation.last;
+
+    handler.pacer.presentation_owed = true;
+    run_a_pass(&mut handler, &window);
+    assert_eq!(handler.dev.drawn.last(), Some(&Some(read_as(2))));
+    assert!(handler.generation.last > drawn);
+}
+
+/// An app with a panel that says how often its button was pressed, which nothing on its screen does.
+#[cfg(feature = "panels")]
+struct Pressed;
+
+#[cfg(feature = "panels")]
+struct PressedPanel(reactive_core::RwSignal<u32>);
+
+#[cfg(feature = "panels")]
+impl crate::panels::Panel for PressedPanel {
+    fn title(&self) -> String {
+        "Pressed".into()
+    }
+
+    fn describe(&self, view: &mut crate::panels::View) {
+        let pressed = self.0;
+        view.fact("Pressed", pressed.get());
+        view.button("Press", move || pressed.set(pressed.get() + 1));
+    }
+}
+
+#[cfg(feature = "panels")]
+impl App for Pressed {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        let root = Unchanging.root();
+        let pressed = reactive_core::signal(0);
+        crate::panels::register(|| PressedPanel(pressed));
+        root
+    }
+}
+
+/// A handler showing the panel of [`Pressed`], and the number of its button.
+#[cfg(feature = "panels")]
+fn showing_pressed(window: &HeadlessWindow) -> AppHandler<HeadlessWindow, Showing> {
+    let ask = Some(ui_tree::PanelAsk::default());
+    let mut handler = showing(Box::new(LocalApp(Pressed)), ask, window);
+    let listed = handler.dev.answer.take().expect("the panels").panels;
+    handler.dev.ask = Some(ui_tree::PanelAsk {
+        shown: Some(listed[0].key),
+        open_row: None,
+    });
+    handler.pacer.presentation_owed = true;
+    run_a_pass(&mut handler, window);
+    handler.dev.press = Some(button_of(&handler));
+    handler
+}
+
+#[cfg(feature = "panels")]
+fn button_of(handler: &AppHandler<HeadlessWindow, Showing>) -> u32 {
+    let shown = handler.dev.answer.as_ref().and_then(|a| a.shown.as_ref());
+    let controls = shown.expect("the panel").blocks.iter().find_map(|block| {
+        let ui_tree::PanelBlock::Controls(controls) = block else {
+            return None;
+        };
+        Some(controls)
+    });
+    match controls.expect("its controls").as_slice() {
+        [ui_tree::PanelControl::Button { action, .. }] => *action,
+        controls => panic!("not one button: {controls:?}"),
+    }
+}
+
+/// How often the button was pressed, as the last frame shows it.
+#[cfg(feature = "panels")]
+fn pressed_in(handler: &AppHandler<HeadlessWindow, Showing>) -> f64 {
+    let drawn = handler.dev.drawn.last().and_then(Option::as_ref);
+    let shown = drawn.and_then(|answer| answer.shown.as_ref());
+    match shown.map(|report| report.blocks.as_slice()) {
+        Some([ui_tree::PanelBlock::Facts(facts), ..]) => match facts[0].value {
+            ui_tree::PanelCell::Number(pressed) => pressed,
+            ref value => panic!("not a number: {value:?}"),
+        },
+        blocks => panic!("no panel is drawn: {blocks:?}"),
+    }
+}
+
+/// What a control changes may be nowhere on the app's own screen, which is why there is a panel of it.
+#[cfg(feature = "panels")]
+#[test]
+fn a_control_of_a_panel_runs_once_and_the_next_frame_shows_it() {
+    let window = HeadlessWindow::new(120, 80);
+    let mut handler = showing_pressed(&window);
+    run_a_pass(&mut handler, &window);
+    let settled = handler.dev.drawn.len();
+    assert_eq!(pressed_in(&handler), 0.0);
+
+    handler.on_event(press_at(10.0, 10.0), window.now(), &window);
+    run_a_pass(&mut handler, &window);
+    assert_eq!(handler.dev.drawn.len(), settled + 1);
+    assert_eq!(pressed_in(&handler), 1.0);
+
+    run_a_pass(&mut handler, &window);
+    assert_eq!(handler.dev.drawn.len(), settled + 1, "and no other is due");
+}
+
+/// The number names another control in the build swapped in, or none.
+#[cfg(all(feature = "dev", feature = "panels", not(target_arch = "wasm32")))]
+#[test]
+fn a_control_read_before_a_reload_does_nothing_until_the_panel_is_read_again() {
+    let window = HeadlessWindow::new(120, 80);
+    let mut handler = showing_pressed(&window);
+    handler.swap_app(Box::new(LocalApp(Pressed)), &window);
+    handler.on_event(press_at(10.0, 10.0), window.now(), &window);
+    run_a_pass(&mut handler, &window);
+    assert_eq!(pressed_in(&handler), 0.0);
+
+    handler.on_event(press_at(10.0, 10.0), window.now(), &window);
+    run_a_pass(&mut handler, &window);
+    assert_eq!(pressed_in(&handler), 1.0);
 }
 
 /// Counts the accessibility snapshots the runner asks the app's runtime for.

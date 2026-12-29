@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-use crate::SegmentNodeInfo;
+use crate::{PanelAnswer, PanelAsk, SegmentNodeInfo};
 use geometry_core::{Insets, Rect};
 use platform_core::build_report::BuildReport;
 use platform_core::guest::GuestStop;
@@ -18,6 +18,8 @@ pub enum DevAction {
     Redraw,
     /// Switch to the other renderer backend.
     ToggleBackend,
+    /// Do what the control of this number does, of the panel last handed to [`on_panels`](DevOverlay::on_panels), and present a frame with the panels read again.
+    RunPanelControl(u32),
 }
 
 /// An overlay's answer to one event: whether it kept the event from the tree, and what the runner should do about it.
@@ -133,6 +135,16 @@ pub trait DevOverlay: Default + 'static {
     /// The mounted component tree as the inspector sees it, once per frame for which [`wants_tree`](Self::wants_tree) said yes. Takes the walked slice rather than a trait that walks on demand: the two questions the trait offered were asked one after the other, and each walked the whole tree.
     fn on_tree(&mut self, _nodes: &[SegmentNodeInfo]) {}
 
+    /// What the overlay wants to know of the panels a plugin or the app registered, before each frame, for [`on_panels`](Self::on_panels) to be handed; `None` while it shows none, which reads nothing.
+    fn panel_ask(&self) -> Option<PanelAsk> {
+        None
+    }
+
+    /// The panels as they stand in this frame, before the overlay draws it, when [`panel_ask`](Self::panel_ask) asked for them and the app's runtime can be read.
+    fn on_panels(&mut self, answer: PanelAnswer) {
+        let _ = answer;
+    }
+
     /// Whether the runner should read what the app draws over its own page after each frame and hand it to [`on_overlaid_boxes`](Self::on_overlaid_boxes).
     fn wants_overlaid_boxes(&self) -> bool {
         false
@@ -143,7 +155,7 @@ pub trait DevOverlay: Default + 'static {
         let _ = boxes;
     }
 
-    /// Drops whatever the overlay kept of the frames and trees it was handed, before the runner unloads the hot-reloaded library that built them: a node's `name`, like a command's empty `Arc`, can point into that library's image.
+    /// Drops whatever the overlay kept of the frames and trees it was handed, before the runner unloads the hot-reloaded library that built them: a node's `name`, like a command's empty `Arc`, can point into that library's image. A panel it was handed goes too, as the numbers of its controls name nothing in the next library; which panel and row it asks for may stay.
     fn forget_frames(&mut self) {}
 }
 

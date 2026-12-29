@@ -10,6 +10,7 @@ use platform_core::{
     AppContext, Event, RedrawWaker, SystemPreferences, WindowCommand, WindowConfig,
 };
 use renderer_core::Color;
+use ui_tree::{PanelAnswer, PanelAsk};
 use web_time::{Instant, SystemTime};
 
 use crate::app::App;
@@ -108,6 +109,22 @@ pub trait AppRuntime: 'static {
         audit_here: AuditFn,
     ) -> Option<platform_core::AccessAudit> {
         Some(audit_here(frame, self.clear_color()))
+    }
+
+    /// The panels registered in the runtime this application's tree lives in, with the one `ask` names described. `None` where they cannot be read.
+    ///
+    /// `read_here` is that reading for a tree in this process, handed in by the caller, which keeps what the controls in the answer do.
+    fn read_panels(
+        &self,
+        ask: &PanelAsk,
+        read_here: &mut dyn FnMut(&PanelAsk) -> PanelAnswer,
+    ) -> Option<PanelAnswer> {
+        Some(read_here(ask))
+    }
+
+    /// Does what the control numbered `action` does in the last answer of [`read_panels`](Self::read_panels), by `press_here` for a tree in this process.
+    fn press_panel(&self, action: u32, press_here: &mut dyn FnMut(u32)) {
+        press_here(action);
     }
 
     /// Drains the window-management commands a UI closure queued during dispatch — a title bar's drag, a close button — so the runner can apply them to the OS window.

@@ -28,6 +28,8 @@ pub(super) struct FramePacer {
     pub(super) frame_owed: bool,
     /// A renderer started with nothing of this tree retained, so the next frame goes out whether or not the tree changed. Cleared once a renderer takes one, not when one is composed: frames composed while a renderer is still being built reach nobody.
     pub(super) presentation_owed: bool,
+    /// A control of a panel ran, so the overlay showing it is due a frame with the panel read again, though the app may have drawn nothing new.
+    pub(super) panels_owed: bool,
     /// When a frame drawn on this thread that did not reach the screen, or not whole, is composed and drawn again. A render thread keeps its own.
     pub(super) retry: Retry,
 }
@@ -44,6 +46,7 @@ impl FramePacer {
             last_submit: None,
             frame_owed: false,
             presentation_owed: false,
+            panels_owed: false,
             retry: Retry::default(),
         }
     }

@@ -14,6 +14,7 @@ use ui_tree::{DevAction, DevOverlay};
 
 use crate::app_runtime::AppRuntime;
 use crate::config;
+use crate::panels::registry::{self, PanelActions};
 use crate::user_preferences;
 
 use super::COMMAND_BUF_POOL_CAP;
@@ -60,6 +61,8 @@ where
     // Reused across frames, so command scaling allocates neither a fresh Vec nor redundant style Arcs.
     pub(super) scale_scratch: renderer_core::ScaleScratch,
     pub(super) dev: D,
+    // What the controls of the panel the overlay shows do, for one in this process; a library keeps its own.
+    pub(super) panel_actions: PanelActions,
     pub(super) fonts: super::font_config::FontSetup,
     pub(super) _window: std::marker::PhantomData<W>,
     // Refilled by the send path with buffers the render thread hands back, instead of allocating each frame.
@@ -167,6 +170,7 @@ where
         redraw_waker: None,
         scale_scratch: renderer_core::ScaleScratch::new(),
         dev: D::default(),
+        panel_actions: PanelActions::default(),
         env: AppEnv {
             app_name,
             paths,
@@ -216,14 +220,12 @@ where
 
 /// One frame's pass through `on_redraw`, opened once the frame is known to be due.
 ///
-/// Its fields carry the pass's ordering argument. [`generation`](Self::generation) in particular is stamped after the reactive flush that settles this frame's commands, so a phase holding a `FramePass` cannot read a number describing the frame before it.
+/// Opened after the reactive flush that settles this frame's commands, so a phase holding a `FramePass` composes no frame of the one before it.
 struct FramePass {
     /// The window's physical size this frame is composed for.
     size: (u32, u32),
     /// Whether the frame carries new content, or is the keepalive blit that only re-presents.
     has_content: bool,
-    /// Identifies the command list this frame ships, for a renderer whose contract is that equal generations mean identical commands.
-    generation: u64,
 }
 
 /// What draining the window-command queue did.
@@ -773,6 +775,7 @@ where
             renderer.forget_frames();
         }
         self.renderer_host.forget_frames();
+        self.panel_actions = PanelActions::default();
         self.dev.forget_frames();
     }
 
@@ -906,6 +909,14 @@ where
                 }
                 window.request_redraw();
             }
+            DevAction::RunPanelControl(action) => {
+                self.app.press_panel(action, &mut |action| {
+                    self.panel_actions.run(action);
+                });
+                self.loop_batch.flush();
+                self.pacer.panels_owed = true;
+                window.request_redraw();
+            }
         }
     }
 
@@ -950,7 +961,7 @@ where
             || self.tree.as_ref().map(|t| t.is_dirty()).unwrap_or(false)
             || self.app.motion_has_continuous();
         // Not content of the app's own: the overlay's change is due now, but the app drew nothing new, which is what an FPS readout counts.
-        let fresh = has_content || self.dev.is_dirty();
+        let fresh = has_content || self.dev.is_dirty() || self.pacer.panels_owed;
         let needs_keepalive = self.keepalive_due(now);
         if !fresh && !needs_keepalive {
             return None;
@@ -960,24 +971,6 @@ where
             return None;
         }
         Some(has_content)
-    }
-
-    /// The generation this frame's commands go out under: the tree's own, offset past every tree this surface has had before it. See [`FrameGeneration`] for why the offset has to exist.
-    ///
-    /// **Compose first.** The tree's counter is bumped by `commands()`, so a generation read before this frame is composed carries the *previous* frame's number while the commands beside it carry this frame's content — and a renderer whose whole contract is "equal generations mean identical commands" then re-presents the frame before this one. On a screen with an animation it hides, because the continuous counter moves anyway; on a still screen it costs the change until something else redraws.
-    fn frame_generation(&mut self) -> u64 {
-        let composed = self
-            .tree
-            .as_ref()
-            .map(|t| {
-                drop(t.frame());
-                t.generation()
-            })
-            .unwrap_or(0);
-        self.generation.next(
-            composed,
-            self.app.motion_has_continuous() || self.dev.is_dirty(),
-        )
     }
 
     /// Whether the app asked for a transparent surface (`WindowConfig::is_transparent`). Read at each renderer creation so hardware picks a premultiplied-alpha composite mode and software presents an alpha-preserving buffer.
@@ -1069,10 +1062,11 @@ where
 
     /// Opens this frame's pass, or `None` when nothing is due — no new content, and no keepalive owed.
     ///
-    /// The reactive flush lands here rather than in [`build_frame`](Self::build_frame) so `clear_color` and the draw commands come from one pass: without it a redraw firing before `about_to_wait` reads the new color against commands from the previous `view()`. [`FramePass::generation`] is stamped after that flush, since the number has to describe the commands this frame ships and the effects deciding them have only just run.
+    /// The reactive flush lands here rather than in [`build_frame`](Self::build_frame) so `clear_color` and the draw commands come from one pass: without it a redraw firing before `about_to_wait` reads the new color against commands from the previous `view()`.
     fn open_frame_pass(&mut self, now: web_time::Instant, window: &W) -> Option<FramePass> {
         let has_content = self.frame_is_due(now)?;
         self.pacer.last_submit = Some(now);
+        self.pacer.panels_owed = false;
         let size = (window.width(), window.height());
         tracing::debug!(
             "on_redraw: window {}x{} scale={} has_content={}",
@@ -1082,14 +1076,12 @@ where
             has_content
         );
         self.loop_batch.flush();
-        Some(FramePass {
-            size,
-            has_content,
-            generation: self.frame_generation(),
-        })
+        Some(FramePass { size, has_content })
     }
 
     /// Composes the tree's commands, hands them past the dev overlay, and packs the result into the message a renderer takes.
+    ///
+    /// The frame's generation is the tree's own, offset past every tree this surface has had before it, and is read last of all: composing is what moves the tree's counter, and what the overlay is handed is what changes the overlay. Read before either, it is the *previous* frame's number beside this frame's commands, and a renderer whose whole contract is "equal generations mean identical commands" re-presents the frame before this one. On a screen with an animation it hides, because the continuous counter moves anyway; on a still screen it costs the change until something else redraws.
     fn build_frame(&mut self, pass: &FramePass) -> FrameMsg {
         renderer_core::perf::tick();
         // Reclaim buffers the render thread finished with, capped so the free-list stays tiny.
@@ -1122,6 +1114,19 @@ where
             self.dev.on_access(&audit.nodes);
             self.dev.on_violations(&audit.violations);
         }
+        if let Some(ask) = self.dev.panel_ask()
+            && let Some(answer) = self.app.read_panels(&ask, &mut |ask| {
+                let read = registry::read_panels(ask);
+                self.panel_actions = read.actions;
+                read.answer
+            })
+        {
+            self.dev.on_panels(answer);
+        }
+        let generation = self.generation.next(
+            self.tree.as_ref().map_or(0, |tree| tree.generation()),
+            self.app.motion_has_continuous() || self.dev.is_dirty(),
+        );
         let (width, height) = pass.size;
         let logical_w = width as f32 / self.scale_factor;
         let logical_h = height as f32 / self.scale_factor;
@@ -1150,7 +1155,7 @@ where
             width,
             height,
             scale_factor: self.scale_factor,
-            generation: pass.generation,
+            generation,
             commands,
             clear,
             owed: self.pacer.presentation_owed,

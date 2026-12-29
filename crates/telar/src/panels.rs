@@ -67,7 +67,7 @@ mod log;
 pub(crate) mod registry;
 #[cfg(not(feature = "panels"))]
 #[path = "panels/absent.rs"]
-mod registry;
+pub(crate) mod registry;
 mod value;
 mod view;
 
