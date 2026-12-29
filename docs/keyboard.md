@@ -262,7 +262,18 @@ A key held down runs its command once, however often the keyboard repeats it, un
 [`repeats`](#declaring-commands), as zooming in or walking a list does; the repeats of any other are kept from the host all the same. A
 focused control hears every one.
 
-A sequence of several chords can be declared and is shown, but no table runs one yet: only a shortcut of one chord does.
+A shortcut can be a sequence of chords, `Mod+K S`: Mod+K, then S. Its first chord is found as any shortcut is, and the next
+key belongs to the sequence before any control hears it, a text field with the caret among them. It runs the command, goes a
+step further, or, going on from nothing, ends the sequence and does nothing else. Escape, a press of the pointer and the
+focus or the window's keyboard moving away end it too; the repeats of a key held down and a modifier or a lock key alone do
+not count. While one is being pressed, what is kept from the host is what goes on from it and what types or edits text, so a
+key that misses scrolls no page. A second without the next key ends it: `set_sequence_timeout` gives the surface another
+time, or `None` for a person who needs longer than any an application could guess. `use_pending_keys()` is what was pressed
+of it so far, for an application to show.
+
+A chord that begins a sequence of the same set is an error as it is compiled. Bound by two sets in one place, it runs at
+once and the sequence can never be pressed, which a build with debug assertions logs, once; nearer the focus, either hides
+the other.
 
 The keys of the live tables are kept from the host, with nothing more to declare. So are those of a command that cannot run
 now: Save with nothing to save does nothing, rather than opening the browser's dialog. `telar::peek_command_keys()` is

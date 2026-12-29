@@ -13,7 +13,9 @@ mod command_support;
 mod warnings_support;
 
 pub(crate) use clipboard_support::{install_thread_clipboard, take_content, take_copied};
-pub(crate) use command_support::{Named, Ran, bound};
+pub(crate) use command_support::{
+    Named, Ran, bound, boxed, button, ctrl, fresh, keys_of, letter, named, send, taken, window,
+};
 pub(crate) use warnings_support::warnings_while;
 
 /// What a disposal is meant to free, counted, so a test can compare before and after.

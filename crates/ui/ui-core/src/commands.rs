@@ -9,8 +9,8 @@ use std::rc::Rc;
 
 use layout_core::NodeId;
 use platform_core::{
-    Chord, ConsumedKeys, KeyPress, KeySequence, KeyboardConvention, SurfaceConsumedKeys,
-    keyboard_convention,
+    Chord, ConsumedKeys, KeyPress, KeyReading, KeySequence, KeyboardConvention,
+    SurfaceConsumedKeys, keyboard_convention,
 };
 use reactive_core::{RwSignal, signal, untrack};
 use rustc_hash::FxHashSet;
@@ -19,7 +19,7 @@ use crate::focus::FocusId;
 use crate::roster::Roster;
 use crate::{
     AnyCommand, CommandSet, DeclaredCommand, EditCommand, KeptHandler, PressedBy, focus,
-    input_region, text_selection,
+    input_region, pending_keys, text_selection,
 };
 
 /// Where the focus has to be for the keys of a table of commands to run them.
@@ -93,7 +93,7 @@ impl<C: DeclaredCommand> CommandBinding<C> {
 #[derive(Clone)]
 struct BoundCommand {
     name: Cow<'static, str>,
-    chords: Vec<Chord>,
+    keys: Vec<KeySequence>,
     repeats: bool,
     is_enabled: Rc<dyn Fn() -> bool>,
     run: Rc<dyn Fn()>,
@@ -116,13 +116,7 @@ impl<C: DeclaredCommand> From<CommandBinding<C>> for CommandTable {
         } = binding;
         let bound = move |command: C| BoundCommand {
             name: command.name(),
-            chords: command
-                .keys()
-                .iter()
-                .chain(&command.unlisted_keys())
-                .filter_map(KeySequence::chord)
-                .cloned()
-                .collect(),
+            keys: [command.keys(), command.unlisted_keys()].concat(),
             repeats: command.repeats(),
             is_enabled: match enabled.clone() {
                 Some(enabled) => {
@@ -152,7 +146,7 @@ impl CommandTable {
     pub(crate) fn for_controls_alone(self) -> Self {
         let Self { scope, commands } = self;
         let keyless = |bound: &BoundCommand| BoundCommand {
-            chords: Vec::new(),
+            keys: Vec::new(),
             ..bound.clone()
         };
         Self {
@@ -513,60 +507,177 @@ pub fn report_unbound_commands() {
     }
 }
 
-/// Runs the first live command `press` names, and says whether one did or keeps the press all the same. Every command is tried on one reading of the press before any is on the next, so a key that prints what a farther command names never runs a nearer one it only stands for.
+/// What a press does after the chords pressed before it.
+enum Answer {
+    Runs(BoundCommand),
+    /// The press is one more step of a sequence, read so.
+    GoesOn {
+        reading: KeyReading,
+        so_far: KeySequence,
+    },
+}
+
+/// The step of `keys` that comes after what `pressed` reads, `None` where they do not begin so or end there.
+fn next_step<'a>(
+    keys: &'a KeySequence,
+    pressed: &[KeyReading],
+    convention: KeyboardConvention,
+) -> Option<&'a Chord> {
+    let mut steps = keys.steps();
+    pressed
+        .iter()
+        .all(|reading| {
+            steps
+                .next()
+                .is_some_and(|step| step.names(reading, convention))
+        })
+        .then(|| steps.next())?
+}
+
+/// What `press` does once `pressed` was: the first live command it completes the keys of in the nearest place anything goes on from it, or a step more where it only leads to one. Every command is tried on one reading of the press before any is on the next, so a key that prints what a farther command names never runs a nearer one it only stands for.
+fn answer(press: &KeyPress, pressed: &[KeyReading]) -> Option<Answer> {
+    struct Candidate<'a> {
+        place: usize,
+        command: &'a BoundCommand,
+        keys: &'a KeySequence,
+        chord: &'a Chord,
+    }
+    let convention = keyboard_convention();
+    let places: Vec<Vec<Rc<[BoundCommand]>>> = live_in_order()
+        .into_iter()
+        .map(|place| place.iter().map(|table| (table.commands)()).collect())
+        .collect();
+    let candidates: Vec<Candidate> = places
+        .iter()
+        .enumerate()
+        .flat_map(|(place, tables)| tables.iter().map(move |commands| (place, commands)))
+        .flat_map(|(place, commands)| commands.iter().map(move |command| (place, command)))
+        .flat_map(|(place, command)| command.keys.iter().map(move |keys| (place, command, keys)))
+        .filter_map(|(place, command, keys)| {
+            let chord = next_step(keys, pressed, convention)?;
+            Some(Candidate {
+                place,
+                command,
+                keys,
+                chord,
+            })
+        })
+        .collect();
+    let (reading, first) = press.readings(convention).find_map(|reading| {
+        let named = |candidate: &&Candidate| candidate.chord.names(&reading, convention);
+        let first = candidates.iter().find(named)?;
+        Some((reading, first))
+    })?;
+    let steps = pressed.len() + 1;
+    let completed = candidates.iter().find(|candidate| {
+        candidate.place == first.place
+            && candidate.chord.names(&reading, convention)
+            && candidate.keys.steps().count() == steps
+    });
+    let Some(Candidate { command, keys, .. }) = completed else {
+        let mut so_far = first.keys.steps().take(steps).cloned();
+        return Some(Answer::GoesOn {
+            reading,
+            so_far: so_far
+                .next()
+                .map(|start| so_far.fold(KeySequence::from(start), KeySequence::then))?,
+        });
+    };
+    if cfg!(debug_assertions) {
+        let same_place = places[first.place]
+            .iter()
+            .flat_map(|commands| commands.iter());
+        report_conflicts(command, keys, same_place, convention);
+    }
+    Some(Answer::Runs(BoundCommand::clone(command)))
+}
+
+/// Runs `command` for `press`, unless it cannot run now or the press is a repeat it does not answer.
+fn run_for(press: &KeyPress, command: &BoundCommand) {
+    if (!press.is_repeat || command.repeats) && (command.is_enabled)() {
+        (command.run)();
+    }
+}
+
+/// Runs the live command `press` names or begins a sequence with it, and says whether it did or keeps the press all the same.
 ///
 /// A key held down runs only a command that [repeats](DeclaredCommand::repeats), and any other keeps its repeats all the same. None hears what a focused text entry takes as text, so a shortcut on `3` does not run while somebody types `3` into a field.
 pub(crate) fn answers(press: &KeyPress) -> bool {
     if focus::text_entry_takes_key(&press.key, press.modifiers) {
         return false;
     }
-    let convention = keyboard_convention();
-    let steps: Vec<Vec<Rc<[BoundCommand]>>> = live_in_order()
-        .into_iter()
-        .map(|step| step.iter().map(|table| (table.commands)()).collect())
-        .collect();
-    let bindings = steps.iter().enumerate().flat_map(|(step, tables)| {
-        tables
-            .iter()
-            .flat_map(|commands| commands.iter())
-            .flat_map(move |command| {
-                let chords = command.chords.iter().cloned();
-                chords.map(move |chord| (chord.clone(), (step, chord, command)))
-            })
-    });
-    let Some((step, chord, command)) = press.first_match(bindings, convention) else {
-        return false;
-    };
-    if cfg!(debug_assertions) {
-        let same_step = steps[step].iter().flat_map(|commands| commands.iter());
-        report_conflicts(command, &chord, same_step, convention);
-    }
-    if (!press.is_repeat || command.repeats) && (command.is_enabled)() {
-        (command.run)();
+    match answer(press, &[]) {
+        Some(Answer::Runs(command)) => run_for(press, &command),
+        Some(Answer::GoesOn { .. }) if press.is_repeat => {}
+        Some(Answer::GoesOn { reading, so_far }) => {
+            pending_keys::take(&press.key, Vec::new());
+            pending_keys::wait_after(vec![reading], so_far);
+        }
+        None => return false,
     }
     true
 }
 
-/// Logs, once for each pair, the commands of `step` other than `ran` that `chord` would run too.
+/// Hands `press` to the sequence the active surface is in the middle of, ahead of everything else that would hear it, and says whether there was one: it runs a command, leads a step further or, going on from nothing, ends the sequence. The repeats of a key a sequence took are its own too, until the key comes up.
+pub(crate) fn continues(press: &KeyPress) -> bool {
+    if focus::is_modifier_or_lock(&press.key) {
+        return false;
+    }
+    if press.is_repeat {
+        let Some(pressed) = pending_keys::taken_after(&press.key) else {
+            return false;
+        };
+        if !pressed.is_empty()
+            && let Some(Answer::Runs(command)) = answer(press, &pressed)
+        {
+            run_for(press, &command);
+        }
+        return true;
+    }
+    let Some(mut pressed) = pending_keys::pressed() else {
+        return false;
+    };
+    pending_keys::end();
+    pending_keys::take(&press.key, pressed.clone());
+    match answer(press, &pressed) {
+        Some(Answer::Runs(command)) => run_for(press, &command),
+        Some(Answer::GoesOn { reading, so_far }) => {
+            pressed.push(reading);
+            pending_keys::wait_after(pressed, so_far);
+        }
+        None => {}
+    }
+    true
+}
+
+/// Logs, once for each pair, the commands bound in the place of `ran` that share `keys` with it, which ran it: on the same keys, or on ones that go on from them and so can never be pressed.
 fn report_conflicts<'a>(
     ran: &BoundCommand,
-    chord: &Chord,
-    step: impl Iterator<Item = &'a BoundCommand>,
+    keys: &KeySequence,
+    place: impl Iterator<Item = &'a BoundCommand>,
     convention: KeyboardConvention,
 ) {
-    let pressed = |chord: &Chord| (chord.key().clone(), chord.modifiers(convention));
-    for other in step {
-        let shares = other.name != ran.name
-            && other
-                .chords
-                .iter()
-                .any(|own| pressed(own) == pressed(chord));
+    for other in place.filter(|other| other.name != ran.name) {
+        let Some(shared) = other.keys.iter().find(|own| keys.begins(own, convention)) else {
+            continue;
+        };
         let pair = [ran.name.to_string(), other.name.to_string()];
-        if shares && with_bindings(|bindings| bindings.reported.insert(pair)) {
+        if !with_bindings(|bindings| bindings.reported.insert(pair)) {
+            continue;
+        }
+        if shared.begins(keys, convention) {
             tracing::warn!(
                 "`{}` runs two commands bound in the same place: `{}`, which ran, and `{}`. Give one of them other keys, or bind it to a box nearer the focus or within one",
-                chord.text(convention),
+                keys.text(convention),
                 ran.name,
+                other.name
+            );
+        } else {
+            tracing::warn!(
+                "`{}` runs `{}` and begins `{}`, the keys of `{}` bound in the same place, which can never be pressed: give one of them other keys",
+                keys.text(convention),
+                ran.name,
+                shared.text(convention),
                 other.name
             );
         }
@@ -574,6 +685,8 @@ fn report_conflicts<'a>(
 }
 
 /// The keys and chords that run a command of the active surface now, wherever the keyboard is: those of every live table, a command that cannot run now among them, with those of the surface a focused frame holds the keyboard for, less what a focused text entry takes as text, which no command hears.
+///
+/// In the middle of a sequence they are the chords that go on from it, with every key that types or edits text: the sequence takes the next key whatever it is, so one that goes on from nothing scrolls no page and is typed nowhere.
 pub fn peek_command_keys() -> ConsumedKeys {
     untrack(|| {
         let convention = keyboard_convention();
@@ -586,17 +699,24 @@ pub fn peek_command_keys() -> ConsumedKeys {
             .map(|(_, tables)| tables)
             .chain(elsewhere.into_iter().map(|(_, tables)| tables))
             .flatten();
+        let pressed = pending_keys::pressed();
+        let so_far = pressed.as_deref().unwrap_or_default();
         let mut keys = focus::command_keys_inside();
         for table in tables {
             for command in (table.commands)().iter() {
-                for chord in &command.chords {
+                let next = command
+                    .keys
+                    .iter()
+                    .filter_map(|keys| next_step(keys, so_far, convention));
+                for chord in next {
                     keys = keys | chord.consumed_keys(convention);
                 }
             }
         }
-        match focus::text_entry_focused() {
-            true => keys.without(focus::text_edits(convention)),
-            false => keys,
+        match (pressed, focus::text_entry_focused()) {
+            (Some(_), _) => keys | focus::text_edits(convention),
+            (None, true) => keys.without(focus::text_edits(convention)),
+            (None, false) => keys,
         }
     })
 }
@@ -609,6 +729,9 @@ pub fn peek_surface_consumed_keys() -> SurfaceConsumedKeys {
     }
 }
 
+#[cfg(test)]
+#[path = "commands.sequence.test.rs"]
+mod sequence_tests;
 #[cfg(test)]
 #[path = "commands.test.rs"]
 mod tests;

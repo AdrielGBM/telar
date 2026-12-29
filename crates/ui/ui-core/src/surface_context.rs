@@ -36,6 +36,7 @@ use crate::input_region::InputRegionContext;
 use crate::joined::JoinedBoxesContext;
 use crate::loading::LoadingClockContext;
 use crate::named_overlay::NamedOverlaysContext;
+use crate::pending_keys::PendingKeysContext;
 use crate::presence::ExitsContext;
 use crate::scroll_viewports::ViewportsContext;
 use crate::selection_handles::SelectionHandlesContext;
@@ -91,6 +92,7 @@ surface_worlds! {
     named_overlays: NamedOverlaysContext,
     focus: FocusContext,
     command_bindings: CommandBindingsContext,
+    pending_keys: PendingKeysContext,
     input_region: InputRegionContext,
     joined: JoinedBoxesContext,
     exits: ExitsContext,

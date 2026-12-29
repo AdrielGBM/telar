@@ -343,9 +343,8 @@ where
         }
     }
 
-    /// Tells the window which keys the app keeps from its host now that a frame settled, when that changed: what its focused control keeps, and what its shortcut tables and the dev overlay answer wherever focus is. A platform that decides about a key before the app hears it keeps these from its host too.
+    /// Tells the window which keys the app keeps from its host now, when that changed: what its focused control keeps, and what its shortcut tables and the dev overlay answer wherever focus is. A platform that decides about a key before the app hears it keeps these from its host too.
     fn report_consumed_keys(&mut self, window: &W) {
-        self.app.report_unbound_commands();
         let app = self.app.consumed_keys();
         let kept = platform_core::SurfaceConsumedKeys {
             commands: app.commands | self.dev.command_keys(),
@@ -1320,6 +1319,12 @@ where
             // Immediately, so `on_redraw` in the same cycle finds the tree dirty rather than deferring a cycle.
             self.loop_batch.flush();
             window.request_redraw();
+        } else if matches!(
+            event,
+            Event::PointerPressed { .. } | Event::FocusChanged { .. }
+        ) {
+            // Either ends a sequence of chords without anything to draw, and the host has the keys it kept back at once.
+            self.report_consumed_keys(window);
         }
     }
 
@@ -1345,6 +1350,7 @@ where
         }
         self.report_ime_target(window);
         self.report_tab_leaves(window);
+        self.app.report_unbound_commands();
         self.report_consumed_keys(window);
     }
 

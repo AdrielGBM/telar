@@ -814,6 +814,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface shortcut tables, which a host reads through the surface report",
     ),
     (
+        "crates/ui/ui-core/src/pending_keys.rs",
+        "PENDING_KEYS",
+        "the sequence of chords each of the app's own surfaces is in the middle of, which a host hears of through the surface report",
+    ),
+    (
         "crates/ui/ui-core/src/focus.rs",
         "EDITS",
         "worked out once from the editing rule, and the same in every copy of the runtime",

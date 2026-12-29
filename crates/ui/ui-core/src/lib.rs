@@ -77,6 +77,7 @@ pub mod overlay;
 mod page_anchor;
 mod painting;
 mod path;
+mod pending_keys;
 mod pointer;
 mod pointer_trace;
 mod presence;
@@ -245,6 +246,7 @@ pub use overlay::{
 };
 pub use page_anchor::PageAnchor;
 pub use path::Path;
+pub use pending_keys::{set_sequence_timeout, use_pending_keys, use_sequence_timeout};
 pub use pointer::{
     PointerButtons, covered, observe_pointer, peek_pointer_hover, pointer_buttons,
     pointer_occluded, pointer_position, reset_pointer, set_pointer_hover, transform_pointer,
@@ -322,6 +324,12 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
         Event::PointerPressed { .. } => focus::pointer_took_over(),
         Event::KeyPressed(KeyPress { key, .. }) => focus::keyboard_took_over(key),
         _ => {}
+    }
+    pending_keys::follow(event);
+    if let Event::KeyPressed(press) = event
+        && commands::continues(press)
+    {
+        return EventResult::Handled;
     }
     drag::follow_held(event);
     let canceled_drag = match event {

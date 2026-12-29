@@ -443,10 +443,11 @@ pub use ui_core::{
     new_leaf, on_relayout, open_overlay, overlay_signal, peek_command_keys, peek_direction,
     peek_dismiss_depth, peek_hidden, peek_key_press, peek_pointer_hover, place_item,
     pointer_buttons, pointer_position, provide_theme, relayout_if_dirty, remove_node, run_command,
-    set_children, set_direction, set_display, single_line_box, snap_landing, step_factor,
-    style_follows, transform_pointer, undeclare, use_absolute_rect, use_command, use_context,
-    use_direction, use_direction_at, use_dismiss_depth, use_hidden, use_inherited_text_style,
-    use_inside, use_membership, use_pointer_hover, use_text_selected, visible_rect,
+    set_children, set_direction, set_display, set_sequence_timeout, single_line_box, snap_landing,
+    step_factor, style_follows, transform_pointer, undeclare, use_absolute_rect, use_command,
+    use_context, use_direction, use_direction_at, use_dismiss_depth, use_hidden,
+    use_inherited_text_style, use_inside, use_membership, use_pending_keys, use_pointer_hover,
+    use_sequence_timeout, use_text_selected, visible_rect,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{

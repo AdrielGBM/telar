@@ -12,89 +12,16 @@ use renderer_core::{Color, RectStyle, TextStyle};
 
 use super::*;
 use crate::child_host::{Outgoing, fragment_branches};
-use crate::context::{reset_layout_runtime, set_display};
+use crate::context::set_display;
 use crate::focus::{FocusId, FocusKind, Keyboard, Role};
-use crate::test_support::{Named, Ran, bound, warnings_while};
+use crate::test_support::{
+    Named, Ran, bound, boxed, button, ctrl, fresh, keys_of, letter, named, send, taken,
+    warnings_while, window,
+};
 use crate::{
     ComponentList, EventResult, Input, LayoutItem, LayoutScrollArea, Lines, Modality, Overlay,
-    PressAway, StyledContainer, SurfaceCanvas, WindowRoot, box_item, set_surface_size,
+    PressAway, StyledContainer, SurfaceCanvas, box_item,
 };
-
-const SIDE: f32 = 200.0;
-
-fn boxed(children: Vec<Box<dyn LayoutItem>>) -> StyledContainer {
-    StyledContainer::new(
-        LayoutStyle::new().flex_column(),
-        |_| RectStyle::default(),
-        children,
-    )
-    .unwrap()
-}
-
-/// A button, and the id it holds focus by.
-fn button() -> (Box<dyn LayoutItem>, FocusId) {
-    let button = StyledContainer::new(
-        LayoutStyle::new().width(40.0).height(20.0),
-        |_| RectStyle::default(),
-        vec![],
-    )
-    .unwrap()
-    .stop(Role::Button);
-    let id = button.focus_id().expect("a button holds focus");
-    (box_item(button), id)
-}
-
-fn fresh() -> Ran {
-    reset_layout_runtime();
-    focus::clear();
-    Ran::default()
-}
-
-/// `content` as the whole of a window, laid out.
-fn window(content: StyledContainer) -> ComponentList {
-    set_surface_size(Size::new(SIDE, SIDE));
-    let mut tree = ComponentList::new(WindowRoot::new(box_item(content)));
-    tree.on_event(&Event::WindowResized {
-        width: SIDE as u32,
-        height: SIDE as u32,
-    });
-    crate::relayout_if_dirty();
-    tree
-}
-
-/// Offers `press` to the window as its runner does, the layers over the page first.
-fn send(tree: &mut ComponentList, press: KeyPress) -> EventResult {
-    let event = Event::KeyPressed(press);
-    match crate::dispatch_overlays(&event) {
-        EventResult::Ignored => tree.on_event(&event),
-        handled => handled,
-    }
-}
-
-fn letter(c: char) -> KeyPress {
-    KeyPress::typed(Key::Char(c))
-}
-
-fn ctrl(c: char) -> KeyPress {
-    letter(c).with_modifiers(ModifiersState {
-        is_ctrl: true,
-        ..ModifiersState::default()
-    })
-}
-
-fn named(key: NamedKey) -> KeyPress {
-    KeyPress::typed(Key::Named(key))
-}
-
-fn taken(ran: &Ran) -> Vec<&'static str> {
-    std::mem::take(&mut ran.borrow_mut())
-}
-
-fn keys_of(text: &str) -> ConsumedKeys {
-    text.parse::<Chord>()
-        .expect("a chord")
-        .consumed_keys(KeyboardConvention::Pc)
-}
 
 /// Every command `press` would run, the one it runs first: each is taken away once it ran, until none answers.
 fn asked_in_turn(
@@ -405,7 +332,7 @@ fn each_window_answers_with_its_own_commands() {
     let ran = fresh();
     let canvas = |name| {
         let ran = Rc::clone(&ran);
-        SurfaceCanvas::new(Size::new(SIDE, SIDE), move || {
+        SurfaceCanvas::new(Size::new(200.0, 200.0), move || {
             Ok(box_item(boxed(vec![]).commands(bound(
                 CommandScope::Surface,
                 name,

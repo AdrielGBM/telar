@@ -499,14 +499,22 @@ impl SurfaceCanvas {
         self.with_entered(|| crate::focus::current().is_some())
     }
 
-    /// [`focus::text_entry_focused`](crate::focus::text_entry_focused) inside, which the tree around asks while its stop for the canvas holds focus.
+    /// [`focus::text_entry_focused`](crate::focus::text_entry_focused) inside, which the tree around asks while its stop for the canvas holds focus. A sequence of chords being pressed inside takes the next key as a text entry would, so it counts as one.
     pub fn text_entry_focused(&self) -> bool {
-        self.with_entered(crate::focus::text_entry_focused)
+        self.with_entered(|| {
+            crate::pending_keys::is_pending() || crate::focus::text_entry_focused()
+        })
     }
 
-    /// [`focus::focused_consumed_keys`](crate::focus::focused_consumed_keys) inside, which the tree around asks while its stop for the canvas holds focus.
+    /// [`focus::focused_consumed_keys`](crate::focus::focused_consumed_keys) inside, which the tree around asks while its stop for the canvas holds focus, with what a text entry keeps while a sequence of chords is being pressed inside.
     pub fn consumed_keys(&self) -> ConsumedKeys {
-        self.with_entered(crate::focus::focused_consumed_keys)
+        self.with_entered(|| {
+            let focused = crate::focus::focused_consumed_keys();
+            match crate::pending_keys::is_pending() {
+                true => focused | crate::focus::text_edits(platform_core::keyboard_convention()),
+                false => focused,
+            }
+        })
     }
 
     /// [`command_keys`](crate::peek_command_keys) inside, which the tree around counts while its stop for the canvas holds focus.

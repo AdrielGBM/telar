@@ -461,6 +461,7 @@ fn set_focused(new: Option<FocusId>) {
     if old == new {
         return;
     }
+    crate::pending_keys::end();
     let (left, reached) = with_focus_ref(|s| {
         let of = |id: Option<FocusId>| id.and_then(|id| s.holding.get(&id).map(|(_, held)| *held));
         (of(old), of(new))
@@ -692,7 +693,7 @@ pub(crate) fn keyboard_took_over(key: &Key) {
     }
 }
 
-fn is_modifier_or_lock(key: &Key) -> bool {
+pub(crate) fn is_modifier_or_lock(key: &Key) -> bool {
     matches!(key, Key::Named(NamedKey::CapsLock))
 }
 

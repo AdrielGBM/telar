@@ -3055,3 +3055,85 @@ fn a_headless_run_starts_at_the_date_an_undriven_clock_stands_at() {
         reactive_core::scripted_date() + std::time::Duration::from_secs(1)
     );
 }
+
+#[derive(Clone, PartialEq)]
+struct SaveAll;
+
+impl ui_core::DeclaredCommand for SaveAll {
+    fn name(&self) -> std::borrow::Cow<'static, str> {
+        "test.save_all".into()
+    }
+
+    fn label(&self) -> String {
+        "Save all".to_string()
+    }
+
+    fn keys(&self) -> Vec<platform_core::KeySequence> {
+        vec!["Ctrl+K S".parse().expect("a sequence")]
+    }
+}
+
+/// A window whose one command runs on `Ctrl+K S`.
+struct Sequenced;
+
+impl App for Sequenced {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        ui_core::reset_layout_runtime();
+        let saves = ui_core::commands_from(
+            ui_core::CommandScope::Surface,
+            || vec![SaveAll],
+            |_: SaveAll| {},
+        );
+        let page = ui_core::StyledContainer::new(
+            layout_core::LayoutStyle::new().width(120.0).height(80.0),
+            |_| renderer_core::RectStyle::default(),
+            vec![],
+        )
+        .expect("a page builds")
+        .commands(saves);
+        Box::new(page)
+    }
+}
+
+#[test]
+fn a_host_keeps_no_key_of_a_sequence_a_press_of_the_pointer_ended() {
+    use platform_core::{
+        ChordModifiers, ConsumedKeys, KeyPress, ModifiersState, PointerButton, PointerSource,
+    };
+
+    let mut handler = build_app_handler::<HeadlessWindow, ()>(
+        Box::new(LocalApp(Sequenced)),
+        Arc::new(services_core::NoPaths),
+        crate::runner::font_config::FontSetup::default(),
+        RendererChoice::Software,
+        renderer_core::DebugSettings::default(),
+        "sequence-test".to_string(),
+        SurfaceRenderer::builtin(),
+    );
+    let window = HeadlessWindow::new(120, 80);
+    handler.new_events();
+    assert!(handler.on_resume(&window));
+    run_a_pass(&mut handler, &window);
+    let first = ConsumedKeys::character('k').chord(ChordModifiers::CTRL);
+    assert_eq!(handler.consumed_keys.commands, first);
+
+    let ctrl = ModifiersState {
+        is_ctrl: true,
+        ..ModifiersState::default()
+    };
+    let start = KeyPress::typed(platform_core::Key::Char('k')).with_modifiers(ctrl);
+    handler.on_event(Event::KeyPressed(start), window.now(), &window);
+    run_a_pass(&mut handler, &window);
+    let next = ConsumedKeys::character('s') | ConsumedKeys::SPACE;
+    assert!(handler.consumed_keys.commands.contains(next));
+
+    let press = Event::PointerPressed {
+        x: 100.0,
+        y: 60.0,
+        button: PointerButton::Primary,
+        source: PointerSource::Mouse,
+        count: None,
+    };
+    handler.on_event(press, window.now(), &window);
+    assert_eq!(handler.consumed_keys.commands, first);
+}
