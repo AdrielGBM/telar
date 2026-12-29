@@ -1,0 +1,150 @@
+//! [`Fetch`]: a type of key that says what it fetches, and its [`Policy`].
+
+use std::fmt;
+use std::future::Future;
+use std::hash::Hash;
+use std::marker::PhantomData;
+use std::time::Duration;
+
+use crate::Failure;
+use crate::life::Rules;
+
+/// A resource, declared by the type of its key: what it fetches, how, and when it is asked for again.
+///
+/// [`fetch`](Self::fetch) is handed the key and nothing else, so whatever the request depends on has to be in it, and two places that read equal keys share one request and one copy of the data.
+///
+/// ```
+/// use std::time::Duration;
+/// use telar_remote_core::{Failure, Fetch, Policy, Retry};
+///
+/// #[derive(Clone, Debug, PartialEq)]
+/// struct Unreachable;
+///
+/// impl Failure for Unreachable {
+///     fn retry(&self) -> Retry {
+///         Retry::Backoff
+///     }
+/// }
+///
+/// #[derive(Clone, PartialEq, Eq, Hash)]
+/// struct Todos {
+///     page: u32,
+/// }
+///
+/// impl Fetch for Todos {
+///     type Data = Vec<String>;
+///     type Error = Unreachable;
+///
+///     async fn fetch(self) -> Result<Vec<String>, Unreachable> {
+///         Ok(vec![format!("The first of page {}", self.page)])
+///     }
+///
+///     fn policy() -> Policy<Self> {
+///         Policy::new().fresh_for(Duration::from_secs(60))
+///     }
+/// }
+/// ```
+pub trait Fetch: Clone + Eq + Hash + 'static {
+    /// What arrives. Compared with what was there, so that nothing is woken by a refresh that changed nothing.
+    type Data: PartialEq + 'static;
+
+    /// Why it may not.
+    type Error: Failure;
+
+    /// Asks for it. The future is polled on the UI thread, so nothing in it has to be `Send`, and it is dropped where it stands when nobody waits for it any more, which is what aborts a request. An `async fn` implements it.
+    fn fetch(self) -> impl Future<Output = Result<Self::Data, Self::Error>> + 'static;
+
+    /// When it is asked for again, retried and forgotten: [`Policy::new`] unless it says otherwise.
+    fn policy() -> Policy<Self> {
+        Policy::new()
+    }
+}
+
+/// When a resource is asked for again, how many times it is retried and how long it is kept unread.
+pub struct Policy<K> {
+    pub(crate) rules: Rules,
+    _of: PhantomData<fn(K)>,
+}
+
+// Hand-written, because `#[derive]` would bound these on `K`, which names whose policy it is.
+impl<K> fmt::Debug for Policy<K> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("Policy").field(&self.rules).finish()
+    }
+}
+
+impl<K> Clone for Policy<K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K> Copy for Policy<K> {}
+
+impl<K> Default for Policy<K> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<K> Policy<K> {
+    /// Fresh for 30 seconds, retried three times, never asked for by the clock, forgotten five minutes after nobody reads it, and held back while there is no network.
+    pub fn new() -> Self {
+        Self::ruled(Rules::default())
+    }
+
+    fn ruled(rules: Rules) -> Self {
+        Self {
+            rules,
+            _of: PhantomData,
+        }
+    }
+
+    /// How long what arrived is taken to be true. Past it, it is asked for again when it is next read, when somebody comes back to the application and when the network returns, and shown meanwhile. Zero asks each of those times.
+    pub fn fresh_for(self, time: Duration) -> Self {
+        Self::ruled(Rules {
+            fresh_for: Some(time),
+            ..self.rules
+        })
+    }
+
+    /// For what does not age: it is asked for again only once it is [invalidated](crate::RemoteCache::invalidate).
+    pub fn fresh_until_invalidated(self) -> Self {
+        Self::ruled(Rules {
+            fresh_for: None,
+            ..self.rules
+        })
+    }
+
+    /// Asks for it again each time `time` passes since it last arrived or failed, fresh or not, while something reads it and somebody can see the application.
+    pub fn every(self, time: Duration) -> Self {
+        Self::ruled(Rules {
+            every: Some(time),
+            ..self.rules
+        })
+    }
+
+    /// How long it is kept once nothing reads it, to be shown at once if something does again.
+    pub fn unused_for(self, time: Duration) -> Self {
+        Self::ruled(Rules {
+            unused_for: time,
+            ..self.rules
+        })
+    }
+
+    /// How many times in a row it is tried again by itself, for an error that [says so](Failure::retry), before it is taken to have failed. Zero never tries again.
+    pub fn retries(self, times: u32) -> Self {
+        Self::ruled(Rules {
+            retries: times,
+            ..self.rules
+        })
+    }
+
+    /// For what answers with no network, such as a file or a server on the same machine: it is asked for offline as it is online.
+    pub fn answers_offline(self) -> Self {
+        Self::ruled(Rules {
+            needs_network: false,
+            ..self.rules
+        })
+    }
+}

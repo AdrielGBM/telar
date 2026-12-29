@@ -27,6 +27,7 @@ members = [
     "crates/preview/preview-harness",
     "crates/reactive/reactive-core",
     "crates/reactive/reactive-local",
+    "crates/remote/remote-core",
     "crates/renderer/renderer-assets",
     "crates/renderer/renderer-cache",
     "crates/renderer/renderer-core",
@@ -87,6 +88,7 @@ default-members = [
     "crates/renderer/renderer-hardware",
     "crates/renderer/renderer-text",
     "crates/reactive/reactive-core",
+    "crates/remote/remote-core",
     "crates/services/lifecycle-core",
     "crates/services/services-core",
     "crates/geometry/geometry-core",
@@ -166,6 +168,7 @@ preferences-core = { package = "telar-preferences-core", path = "crates/preferen
 preview-harness = { package = "telar-preview-harness", path = "crates/preview/preview-harness", version = "0.2.7" }
 reactive-core = { package = "telar-reactive-core", path = "crates/reactive/reactive-core", version = "0.2.7" }
 reactive-local = { package = "telar-reactive-local", path = "crates/reactive/reactive-local", version = "0.2.7" }
+remote-core = { package = "telar-remote-core", path = "crates/remote/remote-core", version = "0.2.7" }
 renderer-assets = { package = "telar-renderer-assets", path = "crates/renderer/renderer-assets", version = "0.2.7" }
 renderer-cache = { package = "telar-renderer-cache", path = "crates/renderer/renderer-cache", version = "0.2.7" }
 renderer-core = { package = "telar-renderer-core", path = "crates/renderer/renderer-core", version = "0.2.7" }

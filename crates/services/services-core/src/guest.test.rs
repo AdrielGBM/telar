@@ -1159,6 +1159,16 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the binding this copy's own setup makes, replaced when the setup re-runs",
     ),
     (
+        "crates/remote/remote-core/src/cache.rs",
+        "SHARED",
+        "the remote data of this copy's own application, which only its own code can name the types of",
+    ),
+    (
+        "crates/remote/remote-core/src/cache.rs",
+        "OWN",
+        "the remote data a preview or a test gives one of the app's own surfaces in place of the application's",
+    ),
+    (
         "crates/telar/src/raster.rs",
         "RASTERIZER",
         "an off-screen software renderer cached per thread of this copy, which draws on no surface of the host's and is freed through thread exit",

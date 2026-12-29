@@ -1,0 +1,23 @@
+[package]
+name = "telar-remote-core"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "The cache of what a Telar application reads over a network: one request per resource, asked again as it ages, retried and given up."
+keywords = ["telar", "network", "cache", "fetch", "reactive"]
+categories = ["gui", "caching"]
+readme = "README.md"
+license = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+lifecycle-core = { workspace = true }
+reactive-core = { workspace = true }
+
+rustc-hash = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+test-generated = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }

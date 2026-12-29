@@ -1,0 +1,280 @@
+//! [`RemoteCache`]: every resource a thread holds, or one surface apart from the rest, and which of them is read.
+
+use std::any::{Any, TypeId, type_name};
+use std::cell::{Cell, RefCell};
+use std::future::Future;
+use std::panic::Location;
+use std::rc::Rc;
+
+use reactive_core::{
+    Kept, current_surface, detached, enter_surface, in_surface_world, owner_scope, root_scope,
+    with_owner,
+};
+use rustc_hash::FxHashMap;
+
+use crate::Fetch;
+use crate::family::{Family, Home};
+
+type FamilyOf<K> = Family<K, <K as Fetch>::Data, <K as Fetch>::Error>;
+
+trait AnyFamily {
+    fn clear(&self);
+    fn as_any(&self) -> &dyn Any;
+}
+
+impl<K: Fetch> AnyFamily for Kind<K> {
+    fn clear(&self) {
+        self.0.clear();
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+/// The family of one [`Fetch`] type.
+struct Kind<K: Fetch>(FamilyOf<K>);
+
+struct Kinds {
+    home: Home,
+    by_type: RefCell<FxHashMap<TypeId, Rc<dyn AnyFamily>>>,
+}
+
+/// What the application holds of its remote data: one entry for each key asked for, shared by every window, so two that read the same share one request.
+///
+/// A `Copy` handle, which [`remote_cache`] answers. Reading a resource in a view takes none of this: that is [`remote`](crate::remote()). The cache is for what is said from outside one: that something changed on the server, that a page is about to be opened, that somebody signed out, or what to answer in a test.
+///
+/// ```
+/// use telar_remote_core::{Fetch, remote_cache};
+/// # use std::convert::Infallible;
+/// #
+/// #[derive(Clone, PartialEq, Eq, Hash)]
+/// struct Todos {
+///     page: u32,
+/// }
+/// #
+/// # impl Fetch for Todos {
+/// #     type Data = Vec<String>;
+/// #     type Error = Infallible;
+/// #
+/// #     async fn fetch(self) -> Result<Vec<String>, Infallible> {
+/// #         Ok(Vec::new())
+/// #     }
+/// # }
+///
+/// let cache = remote_cache();
+/// cache.prefetch(Todos { page: 2 });
+/// cache.set(Todos { page: 1 }, vec!["Milk".to_owned()]);
+/// cache.invalidate(&Todos { page: 1 });
+/// cache.invalidate_where(|todos: &Todos| todos.page > 3);
+/// cache.invalidate_all::<Todos>();
+/// ```
+#[derive(Clone, Copy)]
+pub struct RemoteCache(Kept<Kinds>);
+
+impl RemoteCache {
+    fn make(home: Home) -> Self {
+        let kinds = Rc::new(Kinds {
+            home,
+            by_type: RefCell::default(),
+        });
+        Self(with_owner(Some(home.owner), || {
+            Kept::shared(kinds, |held| {
+                held.downcast().expect("a cache holds its kinds")
+            })
+        }))
+    }
+
+    fn is_open(self) -> bool {
+        self.0.get().is_some()
+    }
+
+    #[track_caller]
+    fn kinds(self) -> Rc<Kinds> {
+        self.0.open(
+            format_args!("remote cache"),
+            "used",
+            "nothing of it, and call `remote_cache()` where it is needed",
+        )
+    }
+
+    #[track_caller]
+    fn found<K: Fetch>(self) -> Option<FamilyOf<K>> {
+        let kinds = self.kinds();
+        let by_type = kinds.by_type.borrow();
+        let kind = by_type.get(&TypeId::of::<K>())?.as_any();
+        kind.downcast_ref::<Kind<K>>().map(|kind| kind.0.clone())
+    }
+
+    /// The entries of `K`, made with its policy the first time they are asked for.
+    #[track_caller]
+    pub(crate) fn family<K: Fetch>(self) -> FamilyOf<K> {
+        if let Some(family) = self.found::<K>() {
+            return family;
+        }
+        let kinds = self.kinds();
+        let rules = K::policy().rules;
+        let family = Family::new(kinds.home, type_name::<K>(), rules, K::fetch);
+        let kind = Rc::new(Kind::<K>(family.clone()));
+        kinds.by_type.borrow_mut().insert(TypeId::of::<K>(), kind);
+        family
+    }
+
+    /// Says that what is held of `key` may no longer be true. It is asked for again at once if something reads it, in place of a request already on its way, and otherwise the next time something does.
+    #[track_caller]
+    pub fn invalidate<K: Fetch>(self, key: &K) {
+        if let Some(family) = self.found::<K>() {
+            family.invalidate(key);
+        }
+    }
+
+    /// [Invalidates](Self::invalidate) every key of a type.
+    #[track_caller]
+    pub fn invalidate_all<K: Fetch>(self) {
+        self.invalidate_where(|_: &K| true);
+    }
+
+    /// [Invalidates](Self::invalidate) the keys of a type that `chosen` picks.
+    #[track_caller]
+    pub fn invalidate_where<K: Fetch>(self, chosen: impl Fn(&K) -> bool) {
+        if let Some(family) = self.found::<K>() {
+            family.invalidate_where(chosen);
+        }
+    }
+
+    /// Puts `data` in place of what is held of `key`, as fresh as if it had just arrived. A request on its way is given up on: it was asked before this was known.
+    #[track_caller]
+    pub fn set<K: Fetch>(self, key: K, data: K::Data) {
+        self.family::<K>().set(key, data, Location::caller());
+    }
+
+    /// What is held of `key`, however old, asking for nothing and following nothing.
+    #[track_caller]
+    pub fn peek<K: Fetch>(self, key: &K) -> Option<Rc<K::Data>> {
+        self.found::<K>()?.peek(key)
+    }
+
+    /// Asks for `key` ahead of whatever will read it, unless what is held of it is fresh. The request is carried through though nobody reads it, and joined by whoever asks meanwhile.
+    #[track_caller]
+    pub fn prefetch<K: Fetch>(self, key: K) {
+        self.family::<K>().prefetch(key, Location::caller());
+    }
+
+    /// What is held of `key` if it is fresh, or what a request answers, for code that waits for it. It is asked for at the call, retried as its policy says, and given up on when the future is dropped and nothing else reads it.
+    ///
+    /// ```
+    /// # use std::convert::Infallible;
+    /// # use telar_remote_core::{Fetch, remote_cache};
+    /// # #[derive(Clone, PartialEq, Eq, Hash)]
+    /// # struct EmailTaken { email: String }
+    /// # impl Fetch for EmailTaken {
+    /// #     type Data = bool;
+    /// #     type Error = Infallible;
+    /// #     async fn fetch(self) -> Result<bool, Infallible> { Ok(false) }
+    /// # }
+    /// async fn check(email: String) -> &'static str {
+    ///     match remote_cache().load(EmailTaken { email }).await {
+    ///         Ok(taken) if *taken => "Somebody has that address",
+    ///         _ => "",
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// The future does, when the one that fetches does.
+    #[track_caller]
+    pub fn load<K: Fetch>(
+        self,
+        key: K,
+    ) -> impl Future<Output = Result<Rc<K::Data>, K::Error>> + use<K> {
+        self.family::<K>().load(key, Location::caller())
+    }
+
+    /// Lets go of everything held, as when somebody signs out. What something still reads goes back to loading and is asked for again.
+    #[track_caller]
+    pub fn clear(self) {
+        let kinds = self.kinds();
+        let kinds: Vec<_> = kinds.by_type.borrow().values().cloned().collect();
+        reactive_core::batch(|| {
+            for kind in kinds {
+                kind.clear();
+            }
+        });
+    }
+
+    /// Has `answer` answer for a type in place of its [`Fetch::fetch`], in this cache alone and from the next request on. Everything around it is what ships, retries and ages included, so a test, a preview or an application shown with no server runs the same code.
+    ///
+    /// ```
+    /// # use std::convert::Infallible;
+    /// # use telar_remote_core::{Fetch, remote_cache};
+    /// # #[derive(Clone, PartialEq, Eq, Hash)]
+    /// # struct Todos { page: u32 }
+    /// # impl Fetch for Todos {
+    /// #     type Data = Vec<String>;
+    /// #     type Error = Infallible;
+    /// #     async fn fetch(self) -> Result<Vec<String>, Infallible> { Ok(Vec::new()) }
+    /// # }
+    /// remote_cache().answer_with(|todos: Todos| async move {
+    ///     Ok(vec![format!("The first of page {}", todos.page)])
+    /// });
+    /// ```
+    #[track_caller]
+    pub fn answer_with<K: Fetch, F>(self, answer: impl Fn(K) -> F + 'static)
+    where
+        F: Future<Output = Result<K::Data, K::Error>> + 'static,
+    {
+        self.family::<K>().ask_through(answer);
+    }
+}
+
+reactive_core::dropless_thread_local! {
+    static SHARED: Cell<Option<RemoteCache>> = const { Cell::new(None) };
+}
+
+reactive_core::surface_local! {
+    /// The active surface's own cache, in place of the thread's while it has one.
+    slot OWN: Option<RemoteCache> = None;
+    access with_own, with_own_ref;
+    context RemoteCacheContext;
+}
+
+/// The cache in force: the thread's, shared by every window, or the active surface's own where it was given one, as every preview and every test of an application is.
+pub fn remote_cache() -> RemoteCache {
+    surface_cache().unwrap_or_else(shared_cache)
+}
+
+/// The cache of the active surface alone, if it has one.
+pub fn surface_cache() -> Option<RemoteCache> {
+    with_own_ref(|own| *own).filter(|own| own.is_open())
+}
+
+/// Has the active surface read `cache` in place of the thread's: that of the surface it is shown in, whose clock it follows as well.
+pub fn share_surface_cache(cache: RemoteCache) {
+    with_own(|own| *own = Some(cache));
+}
+
+/// Gives the active surface a cache of its own, which goes with it, so what it shows shares neither data nor requests with anything else on the thread, and follows the surface's own clock, connection and held work.
+pub fn open_surface_cache() {
+    let surface = current_surface();
+    let owner = in_surface_world(|| owner_scope().id());
+    share_surface_cache(RemoteCache::make(Home { surface, owner }));
+}
+
+fn shared_cache() -> RemoteCache {
+    if let Some(shared) = SHARED.get().filter(|shared| shared.is_open()) {
+        return shared;
+    }
+    // In the ambient world, which no window that closes ends.
+    let owner = enter_surface(None, || detached(|| root_scope().id()));
+    let shared = RemoteCache::make(Home {
+        surface: None,
+        owner,
+    });
+    SHARED.set(Some(shared));
+    shared
+}
+
+#[cfg(test)]
+#[path = "cache.test.rs"]
+mod tests;

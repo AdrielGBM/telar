@@ -6856,6 +6856,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "telar-remote-core"
+version = "0.2.7"
+dependencies = [
+ "rustc-hash 2.1.5",
+ "telar-lifecycle-core",
+ "telar-reactive-core",
+ "telar-test-generated",
+ "wasm-bindgen-test",
+]
+
+[[package]]
 name = "telar-renderer-assets"
 version = "0.2.7"
 dependencies = [

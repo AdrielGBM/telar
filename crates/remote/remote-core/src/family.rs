@@ -1,0 +1,705 @@
+//! [`Family`]: every entry of one kind of resource, and what carries out the steps of each.
+
+use std::cell::{Cell, RefCell};
+use std::future::Future;
+use std::hash::Hash;
+use std::panic::Location;
+use std::pin::Pin;
+use std::rc::{Rc, Weak};
+use std::time::Duration;
+
+use lifecycle_core::{
+    AppAttention, peek_app_attention, peek_app_returns, peek_connection, use_app_attention,
+    use_app_returns, use_connection,
+};
+use reactive_core::{
+    AnswerSender, Moment, OwnerId, RwSignal, SurfaceHandle, Task, Timer, accepts_tasks,
+    after_settle, answer, batch, dispose_owner, effect, enter_surface, owner_is_alive, owner_scope,
+    run_after, signal, spawn_future, untrack, with_owner,
+};
+use rustc_hash::FxHashMap;
+
+use crate::life::{Event, Life, Next, Rules, Then};
+use crate::{Activity, Failure, RemoteState};
+
+pub(crate) type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
+
+/// What asks for a key.
+type Source<K, T, E> = Rc<dyn Fn(K) -> LocalFuture<Result<T, E>>>;
+
+/// Where a cache does its work: the surface whose clock and held work it follows, `None` for the ambient world, which no closing window ends, and the owner everything it makes goes with.
+#[derive(Clone, Copy)]
+pub(crate) struct Home {
+    pub(crate) surface: Option<SurfaceHandle>,
+    pub(crate) owner: OwnerId,
+}
+
+impl Home {
+    pub(crate) fn enter<R>(self, f: impl FnOnce() -> R) -> R {
+        enter_surface(self.surface, || with_owner(Some(self.owner), || untrack(f)))
+    }
+
+    fn is_alive(self) -> bool {
+        owner_is_alive(self.owner)
+    }
+}
+
+/// What the system says of the application, as far as it has something asked for again.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct World {
+    returns: u64,
+    is_hidden: bool,
+    is_offline: bool,
+}
+
+impl World {
+    fn peek() -> Self {
+        Self {
+            returns: peek_app_returns(),
+            is_hidden: peek_app_attention() == AppAttention::Hidden,
+            is_offline: !peek_connection().may_answer(),
+        }
+    }
+
+    fn follow() -> Self {
+        Self {
+            returns: use_app_returns(),
+            is_hidden: use_app_attention() == AppAttention::Hidden,
+            is_offline: !use_connection().may_answer(),
+        }
+    }
+}
+
+/// Every entry of one kind of resource: how a key is fetched, when it is asked for again, and what is held of each.
+pub(crate) struct Family<K: 'static, T: 'static, E: 'static>(Rc<Inner<K, T, E>>);
+
+struct Inner<K: 'static, T: 'static, E: 'static> {
+    home: Home,
+    name: &'static str,
+    source: RefCell<Source<K, T, E>>,
+    rules: Rules,
+    entries: RefCell<FxHashMap<K, Rc<Entry<K, T, E>>>>,
+    world: Cell<World>,
+}
+
+struct Entry<K: 'static, T: 'static, E: 'static> {
+    key: K,
+    /// What its signals and its request belong to, disposed as the entry is forgotten.
+    owner: OwnerId,
+    /// Who asked first, which is what its requests say started them.
+    asked_at: &'static Location<'static>,
+    state: RwSignal<RemoteState<Rc<T>, E>>,
+    activity: RwSignal<Activity>,
+    refresh_error: RwSignal<Option<E>>,
+    life: Cell<Life>,
+    data: RefCell<Option<Rc<T>>>,
+    /// Why the last request came to nothing, until one does not.
+    error: RefCell<Option<E>>,
+    landed_at: Cell<Option<Moment>>,
+    /// When a request last landed or came to nothing, which is what the next poll counts from.
+    settled_at: Cell<Option<Moment>>,
+    observers: Cell<usize>,
+    /// Whether what becomes of it once nobody observes it is waiting to be decided.
+    is_leaving: Cell<bool>,
+    is_prefetched: Cell<bool>,
+    request: Cell<Option<Task>>,
+    /// Which request is the one under way, so the end of one before it says nothing.
+    turn: Cell<u64>,
+    rest: RefCell<Option<Timer>>,
+    poll: RefCell<Option<Timer>>,
+    forgetting: RefCell<Option<Timer>>,
+    loads: RefCell<Vec<Load<T, E>>>,
+}
+
+/// Code waiting for what the request answers. The outcome is put beside the sender and not through it, since it need not be `Send`.
+struct Load<T, E> {
+    outcome: Rc<RefCell<Option<Result<Rc<T>, E>>>>,
+    settled: AnswerSender<()>,
+}
+
+impl<T, E> Load<T, E> {
+    fn settle(self, outcome: Result<Rc<T>, E>) {
+        self.outcome.replace(Some(outcome));
+        self.settled.send(());
+    }
+}
+
+impl<K, T, E> Clone for Family<K, T, E> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<K, T, E> Family<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    pub(crate) fn new<F>(
+        home: Home,
+        name: &'static str,
+        rules: Rules,
+        source: impl Fn(K) -> F + 'static,
+    ) -> Self
+    where
+        F: Future<Output = Result<T, E>> + 'static,
+    {
+        let family = Rc::new(Inner {
+            home,
+            name,
+            source: RefCell::new(boxed(source)),
+            rules,
+            entries: RefCell::default(),
+            world: Cell::new(home.enter(World::peek)),
+        });
+        let followed = Rc::downgrade(&family);
+        home.enter(|| {
+            effect(move || {
+                let now = World::follow();
+                if let Some(family) = followed.upgrade() {
+                    untrack(|| family.hear(now));
+                }
+            });
+        });
+        Self(family)
+    }
+
+    /// Asks through `source` from the next request on.
+    pub(crate) fn ask_through<F>(&self, source: impl Fn(K) -> F + 'static)
+    where
+        F: Future<Output = Result<T, E>> + 'static,
+    {
+        let before = self.0.source.replace(boxed(source));
+        drop(before);
+    }
+
+    /// Has the entry of `key` observed, and asked for if it is due, until what this answers is dropped.
+    pub(crate) fn observe(&self, key: K, at: &'static Location<'static>) -> Observed<K, T, E> {
+        let entry = self.0.entry(key, at);
+        entry.observers.set(entry.observers.get() + 1);
+        let is_old = self.0.is_old(&entry);
+        self.0.tell(&entry, Event::Observed { is_old });
+        Observed {
+            family: self.clone(),
+            entry,
+        }
+    }
+
+    /// Asks for `key` if it is due, and stays with it until it lands or comes to nothing.
+    pub(crate) fn prefetch(&self, key: K, at: &'static Location<'static>) {
+        let entry = self.0.entry(key, at);
+        if !self.0.is_due(&entry) || entry.is_prefetched.replace(true) {
+            return;
+        }
+        entry.observers.set(entry.observers.get() + 1);
+        let is_old = self.0.is_old(&entry);
+        self.0.tell(&entry, Event::Observed { is_old });
+    }
+
+    /// What is held of `key` if it is fresh, or what the request answers. The request starts here, not as the future is first polled.
+    pub(crate) fn load(
+        &self,
+        key: K,
+        at: &'static Location<'static>,
+    ) -> impl Future<Output = Result<Rc<T>, E>> + use<K, T, E> {
+        let observed = self.observe(key, at);
+        let (settled, waiting) = answer();
+        let load = Load {
+            outcome: Rc::default(),
+            settled,
+        };
+        let outcome = Rc::clone(&load.outcome);
+        let fresh = observed.entry.data.borrow().clone();
+        match fresh.filter(|_| !self.0.is_due(&observed.entry)) {
+            Some(data) => load.settle(Ok(data)),
+            None => observed.entry.loads.borrow_mut().push(load),
+        }
+        async move {
+            let _observed = observed;
+            let _ = waiting.await;
+            let outcome = outcome.take();
+            outcome.expect("the request a load waits for ended without an answer")
+        }
+    }
+
+    pub(crate) fn peek(&self, key: &K) -> Option<Rc<T>> {
+        let entry = self.0.found(key)?;
+        entry.data.borrow().clone()
+    }
+
+    pub(crate) fn set(&self, key: K, data: T, at: &'static Location<'static>) {
+        let entry = self.0.entry(key, at);
+        self.0.hold(&entry, data);
+        // Both count from what is written now.
+        entry.forgetting.take();
+        entry.poll.take();
+        self.0.tell(&entry, Event::Given);
+    }
+
+    pub(crate) fn invalidate(&self, key: &K) {
+        if let Some(entry) = self.0.found(key) {
+            self.0.tell(&entry, Event::Invalidated);
+        }
+    }
+
+    pub(crate) fn invalidate_where(&self, chosen: impl Fn(&K) -> bool) {
+        self.0.tell_each(|entry| {
+            let is_chosen = chosen(&entry.key);
+            is_chosen.then_some(Event::Invalidated)
+        });
+    }
+
+    pub(crate) fn clear(&self) {
+        self.0.tell_each(|entry| {
+            let held = entry.data.take();
+            entry.error.take();
+            entry.landed_at.set(None);
+            entry.settled_at.set(None);
+            drop(held);
+            Some(Event::Cleared)
+        });
+    }
+}
+
+fn boxed<K, T, E, F>(source: impl Fn(K) -> F + 'static) -> Source<K, T, E>
+where
+    F: Future<Output = Result<T, E>> + 'static,
+{
+    Rc::new(move |key| Box::pin(source(key)))
+}
+
+impl<K, T, E> Inner<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    fn found(&self, key: &K) -> Option<Rc<Entry<K, T, E>>> {
+        self.entries.borrow().get(key).cloned()
+    }
+
+    /// The entry of `key`, made with nothing in it the first time.
+    fn entry(&self, key: K, asked_at: &'static Location<'static>) -> Rc<Entry<K, T, E>> {
+        if let Some(entry) = self.found(&key) {
+            return entry;
+        }
+        let world = self.world.get();
+        let is_offline = self.rules.needs_network && world.is_offline;
+        let entry = self.home.enter(|| {
+            let scope = owner_scope();
+            Rc::new(Entry {
+                key: key.clone(),
+                owner: scope.id(),
+                asked_at,
+                state: signal(RemoteState::Loading),
+                activity: signal(Activity::Idle),
+                refresh_error: signal(None),
+                life: Cell::new(Life::new(is_offline, world.is_hidden)),
+                data: RefCell::new(None),
+                error: RefCell::new(None),
+                landed_at: Cell::new(None),
+                settled_at: Cell::new(None),
+                observers: Cell::new(0),
+                is_leaving: Cell::new(false),
+                is_prefetched: Cell::new(false),
+                request: Cell::new(None),
+                turn: Cell::new(0),
+                rest: RefCell::new(None),
+                poll: RefCell::new(None),
+                forgetting: RefCell::new(None),
+                loads: RefCell::default(),
+            })
+        });
+        self.entries.borrow_mut().insert(key, Rc::clone(&entry));
+        entry
+    }
+
+    fn is_old(&self, entry: &Entry<K, T, E>) -> bool {
+        let Some(fresh_for) = self.rules.fresh_for else {
+            return false;
+        };
+        let age = self
+            .home
+            .enter(|| entry.landed_at.get().map(|at| at.elapsed()));
+        age.is_some_and(|age| age >= fresh_for)
+    }
+
+    fn is_due(&self, entry: &Entry<K, T, E>) -> bool {
+        entry.life.get().is_due(self.is_old(entry))
+    }
+
+    fn hear(self: &Rc<Self>, now: World) {
+        let before = self.world.replace(now);
+        if now == before {
+            return;
+        }
+        if now.is_offline != before.is_offline && self.rules.needs_network {
+            self.tell_each(|entry| {
+                Some(match now.is_offline {
+                    true => Event::Disconnected,
+                    false => Event::Connected {
+                        is_old: self.is_old(entry),
+                    },
+                })
+            });
+        }
+        if now.is_hidden != before.is_hidden {
+            let event = match now.is_hidden {
+                true => Event::Hidden,
+                false => Event::Shown,
+            };
+            self.tell_each(|_| Some(event));
+        }
+        if now.returns != before.returns {
+            self.tell_each(|entry| {
+                Some(Event::Returned {
+                    is_old: self.is_old(entry),
+                })
+            });
+        }
+    }
+
+    /// Tells every entry what `event` answers for it, over a copy of the list, since a step may add an entry or take one out.
+    fn tell_each(self: &Rc<Self>, event: impl Fn(&Entry<K, T, E>) -> Option<Event>) {
+        let entries: Vec<_> = self.entries.borrow().values().cloned().collect();
+        batch(|| {
+            for entry in entries {
+                if let Some(event) = event(&entry) {
+                    self.tell(&entry, event);
+                }
+            }
+        });
+    }
+
+    fn tell(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, event: Event) {
+        // An observer may let go of its entry once the surface the cache was of is gone, with everything in it.
+        if !self.home.is_alive() || !owner_is_alive(entry.owner) {
+            return;
+        }
+        let mut life = entry.life.get();
+        let next = life.step(event, &self.rules);
+        entry.life.set(life);
+        self.home
+            .enter(|| batch(|| self.carry_out(entry, life, next)));
+    }
+
+    fn carry_out(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, life: Life, next: Next) {
+        let given_up = next.gives_up.then(|| entry.end_request()).flatten();
+        match next.then {
+            Some(Then::Start) => self.start(entry),
+            Some(Then::Rest(time)) => {
+                let over = self.on_entry(entry, Event::RestOver);
+                entry.rest.replace(Some(run_after(time, over)));
+            }
+            Some(Then::Forget) => self.forget(entry),
+            None => {}
+        }
+        if next.then != Some(Then::Forget) {
+            self.set_timers(entry, life);
+            entry.show(life);
+        }
+        if !life.is_asking() && entry.is_prefetched.take() {
+            self.let_go(entry);
+        }
+        // Last, since what the future held may ask the cache for something as it is dropped.
+        if let Some(request) = given_up {
+            request.cancel();
+        }
+    }
+
+    /// Tells `entry` of `event` later, if both are still there.
+    fn on_entry(
+        self: &Rc<Self>,
+        entry: &Rc<Entry<K, T, E>>,
+        event: Event,
+    ) -> impl FnOnce() + use<K, T, E> {
+        let (family, entry) = (Rc::downgrade(self), Rc::downgrade(entry));
+        move || {
+            if let (Some(family), Some(entry)) = (family.upgrade(), entry.upgrade()) {
+                family.tell(&entry, event);
+            }
+        }
+    }
+
+    fn start(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>) {
+        entry.rest.take();
+        entry.turn.set(entry.turn.get() + 1);
+        let request = Request {
+            family: Rc::downgrade(self),
+            entry: Rc::downgrade(entry),
+            turn: entry.turn.get(),
+        };
+        let (family, key) = (Rc::clone(self), entry.key.clone());
+        // The source is read as the future is first polled, so one installed in the turn that asked is the one that answers.
+        let asked = async move {
+            let source = Rc::clone(&family.source.borrow());
+            source(key).await
+        };
+        let task = with_owner(Some(entry.owner), || {
+            spawn_future(asked, move |outcome| request.answer(outcome))
+        });
+        entry
+            .request
+            .set(Some(task.named(self.name).with_origin(entry.asked_at)));
+    }
+
+    fn settle(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, outcome: Result<T, E>) {
+        entry.request.take();
+        match outcome {
+            Ok(data) => {
+                self.hold(entry, data);
+                self.tell(entry, Event::Landed);
+            }
+            Err(error) => {
+                let mut life = entry.life.get();
+                let next = life.step(Event::Failed(error.retry()), &self.rules);
+                entry.life.set(life);
+                if !life.is_asking() {
+                    self.count_from_now(entry);
+                    entry.error.replace(Some(error));
+                }
+                self.home
+                    .enter(|| batch(|| self.carry_out(entry, life, next)));
+            }
+        }
+    }
+
+    /// Puts `data` in the entry as of now, keeping what was there if it is equal.
+    fn hold(&self, entry: &Entry<K, T, E>, data: T) {
+        let held = entry.data.borrow().clone();
+        if held.is_none_or(|held| *held != data) {
+            let before = entry.data.replace(Some(Rc::new(data)));
+            drop(before);
+        }
+        entry.error.take();
+        self.count_from_now(entry);
+        entry.landed_at.set(entry.settled_at.get());
+    }
+
+    fn count_from_now(&self, entry: &Entry<K, T, E>) {
+        entry.settled_at.set(Some(self.home.enter(Moment::now)));
+    }
+
+    /// Starts and stops what the clock does to the entry by where it stands.
+    fn set_timers(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, life: Life) {
+        if let Some(rest) = &*entry.rest.borrow() {
+            match life.rest_is_paused() {
+                true => rest.pause(),
+                false => rest.resume(),
+            }
+        }
+        let every = self.rules.every.filter(|_| life.polls(&self.rules));
+        set_timer(&entry.poll, every, |every| {
+            let passed = entry.settled_at.get().map(|at| at.elapsed());
+            let left = every.saturating_sub(passed.unwrap_or_default());
+            run_after(left, self.on_entry(entry, Event::PollDue))
+        });
+        let unused_for = life.is_unused().then_some(self.rules.unused_for);
+        set_timer(&entry.forgetting, unused_for, |time| {
+            run_after(time, self.on_entry(entry, Event::Unused))
+        });
+    }
+
+    /// One less observer. What becomes of the entry with none is decided once every write so far has reached its effects, so a view built again in the same turn neither gives up on the request nor sends another.
+    fn let_go(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>) {
+        entry.observers.set(entry.observers.get() - 1);
+        if entry.observers.get() > 0 || entry.is_leaving.replace(true) {
+            return;
+        }
+        let (family, entry) = (Rc::clone(self), Rc::clone(entry));
+        // Queued in the cache's own surface: the one the observer was in may be going, and what waits in it with it.
+        enter_surface(self.home.surface, || {
+            after_settle(move || {
+                entry.is_leaving.set(false);
+                if entry.observers.get() == 0 {
+                    family.tell(&entry, Event::Released);
+                }
+            });
+        });
+    }
+
+    fn forget(&self, entry: &Rc<Entry<K, T, E>>) {
+        let forgotten = self.entries.borrow_mut().remove(&entry.key);
+        entry.rest.take();
+        entry.poll.take();
+        entry.forgetting.take();
+        dispose_owner(entry.owner);
+        drop(forgotten);
+    }
+}
+
+/// Starts the timer in `slot` if `time` says how long and there is none, or stops the one there is.
+fn set_timer(
+    slot: &RefCell<Option<Timer>>,
+    time: Option<Duration>,
+    start: impl FnOnce(Duration) -> Timer,
+) {
+    let waits = slot.borrow().as_ref().is_some_and(Timer::is_pending);
+    let timer = match time {
+        Some(_) if waits => return,
+        Some(time) => Some(start(time)),
+        None => None,
+    };
+    let before = slot.replace(timer);
+    drop(before);
+}
+
+impl<K, T, E: Failure> Entry<K, T, E> {
+    /// Takes out the request under way, or ends the rest before the next one.
+    fn end_request(&self) -> Option<Task> {
+        self.rest.take();
+        self.turn.set(self.turn.get() + 1);
+        self.request.take()
+    }
+
+    /// Puts where the entry stands in the signals that are read, each only if it changed.
+    fn show(&self, life: Life) {
+        let data = self.data.borrow().clone();
+        let error = self.error.borrow().clone();
+        self.refresh_error
+            .set_if_changed(error.clone().filter(|_| data.is_some()));
+        self.activity.set_if_changed(life.activity());
+        self.state.set_if_changed(match (data, error) {
+            (Some(data), _) => RemoteState::Ready(data),
+            (None, Some(error)) if !life.is_asking() => RemoteState::Failed(error),
+            (None, _) => RemoteState::Loading,
+        });
+        if life.is_asking() {
+            return;
+        }
+        let loads = self.loads.take();
+        if loads.is_empty() {
+            return;
+        }
+        let outcome = match (self.error.borrow().clone(), self.data.borrow().clone()) {
+            (Some(error), _) => Some(Err(error)),
+            (None, data) => data.map(Ok),
+        };
+        for (load, outcome) in loads.into_iter().zip(std::iter::repeat(outcome)) {
+            if let Some(outcome) = outcome {
+                load.settle(outcome);
+            }
+        }
+    }
+}
+
+/// An entry and the family it is of.
+type Asked<K, T, E> = (Rc<Inner<K, T, E>>, Rc<Entry<K, T, E>>);
+
+/// One request, held by what hears its answer: it is dropped however the request ends, and says so when that was without an answer.
+struct Request<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    family: Weak<Inner<K, T, E>>,
+    entry: Weak<Entry<K, T, E>>,
+    turn: u64,
+}
+
+impl<K, T, E> Request<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    /// The entry it is still the request of, once.
+    fn take_entry(&self) -> Option<Asked<K, T, E>> {
+        let (family, entry) = (self.family.upgrade()?, self.entry.upgrade()?);
+        if entry.turn.get() != self.turn {
+            return None;
+        }
+        entry.turn.set(self.turn + 1);
+        Some((family, entry))
+    }
+
+    fn answer(self, outcome: Result<T, E>) {
+        if let Some((family, entry)) = self.take_entry() {
+            family.settle(&entry, outcome);
+        }
+    }
+}
+
+impl<K, T, E> Drop for Request<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    fn drop(&mut self) {
+        // Everything is being ended, and the cache with the rest.
+        if !accepts_tasks() {
+            return;
+        }
+        if let Some((family, entry)) = self.take_entry() {
+            entry.request.take();
+            family.count_from_now(&entry);
+            let unanswered = entry.loads.take();
+            drop(unanswered);
+            family.tell(&entry, Event::Broke);
+        }
+    }
+}
+
+/// An entry somebody reads, observed until this is dropped.
+pub(crate) struct Observed<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    family: Family<K, T, E>,
+    entry: Rc<Entry<K, T, E>>,
+}
+
+impl<K, T, E> Observed<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    pub(crate) fn state(&self) -> RwSignal<RemoteState<Rc<T>, E>> {
+        self.entry.state
+    }
+
+    pub(crate) fn activity(&self) -> RwSignal<Activity> {
+        self.entry.activity
+    }
+
+    pub(crate) fn refresh_error(&self) -> RwSignal<Option<E>> {
+        self.entry.refresh_error
+    }
+
+    pub(crate) fn refresh(&self) {
+        self.family.0.tell(&self.entry, Event::Refreshed);
+    }
+}
+
+/// Two are equal when they observe one entry.
+impl<K, T, E> PartialEq for Observed<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.entry, &other.entry)
+    }
+}
+
+impl<K, T, E> Drop for Observed<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    fn drop(&mut self) {
+        self.family.0.let_go(&self.entry);
+    }
+}
+
+#[cfg(test)]
+#[path = "family.test.rs"]
+mod tests;
