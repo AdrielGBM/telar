@@ -1,7 +1,4 @@
 [logic]
-use std::cell::Cell;
-use std::rc::Rc;
-
 use crate::shared;
 use crate::shared::dropdown::{Dropped, Dropping, Landing, panel_width};
 use crate::shared::dropped_panel::{DroppedPanelProps, dropped_panel};
@@ -10,7 +7,7 @@ use crate::shared::opened_panel::{OpenedPanelProps, opened_panel};
 use crate::shared::popup::{PanelPaint, PanelWidth};
 use crate::shared::rows::RowKey;
 use telar::focus::{self, FocusId};
-use telar::{Anchored, CloseRequest, NodeId, RwSignal, layout_signal, untrack};
+use telar::{Anchored, CloseRequest, NodeId, OwnerCell, RwSignal, layout_signal, untrack};
 
 /// The list box a control drops under its frame while `dropped` is open: at least as wide as `dropping` says and as wide as the frame, which a form row may widen (`width:100%`, `grow:1`).
 ///
@@ -21,7 +18,7 @@ pub(crate) struct Props<T: RowKey> {
     /// Whether it is open, and what of it the control reads while it is.
     pub dropped: Dropped<T>,
     /// Where the cursor lands as it opens.
-    pub landing: Rc<Cell<Landing>>,
+    pub landing: OwnerCell<Landing>,
     /// Whether nothing else answers while it is open.
     #[props(default)]
     pub modal: bool,
@@ -44,9 +41,7 @@ let painted: RwSignal<Option<NodeId>> = signal(None);
 let gap = memo(move || offset(size));
 let under = move || {
     let frame = frame.peek().expect("a list opens once its frame is built");
-    let anchored: Rc<dyn Fn() -> Anchored> =
-        Rc::new(move || Anchored::below(frame).gap(gap.get()));
-    anchored
+    Reactive::of(move || Anchored::below(frame).gap(gap.get()))
 };
 let as_wide = move || {
     let frame = frame.peek().expect("a list opens once its frame is built");
@@ -77,10 +72,10 @@ col
         if props.modal
             overlay on_dismiss:(move |_: CloseRequest| shut.run()) press_away:dismisses_on_press owned_by:(owner())
                 opened_panel size:size anchored:(under()) wide:(as_wide()) paint:(paint.clone()) dismiss:shut track_painted:painted
-                    dropped_panel dropping:(dropping.clone()) dropped:(props.dropped) landing:(Rc::clone(&props.landing)) control:control
+                    dropped_panel dropping:(dropping.clone()) dropped:(props.dropped) landing:(props.landing) control:control
                             paint:(paint.clone()) painted:painted
         else
             overlay click_through
                 floating_panel anchored:(under()) wide:(as_wide()) paint:(paint.clone()) track_painted:painted
-                    dropped_panel dropping:(dropping.clone()) dropped:(props.dropped) landing:(Rc::clone(&props.landing)) control:control
+                    dropped_panel dropping:(dropping.clone()) dropped:(props.dropped) landing:(props.landing) control:control
                             paint:(paint.clone()) painted:painted

@@ -52,9 +52,8 @@ let member = props.in_month.then(|| {
         date,
     )
 });
-let roving = member.map(|member| (props.roving.clone(), member));
+let roving = member.map(|member| (props.roving, member));
 let chosen = {
-    let range = range.clone();
     memo(move || match &range {
         Some(range) => range
             .get()
@@ -71,7 +70,7 @@ let between = move || {
 };
 let is_today = move || today() == Some(date);
 let unavailable = {
-    let (out_of_reach, disabled) = (props.out_of_reach, props.disabled.clone());
+    let (out_of_reach, disabled) = (props.out_of_reach, props.disabled);
     move || disabled.get() || out_of_reach.is_some_and(|rule| rule.run(date))
 };
 let press = {
@@ -88,13 +87,10 @@ let fill = move || match (chosen.get(), between()) {
     (false, true) => Some(shared::hover_wash()),
     (false, false) => None,
 };
-let ink = {
-    let unavailable = unavailable.clone();
-    move || match (chosen.get(), unavailable()) {
-        (true, _) => shared::ink_on(accent()),
-        (false, true) => shared::muted(),
-        (false, false) => shared::ink(),
-    }
+let ink = move || match (chosen.get(), unavailable()) {
+    (true, _) => shared::ink_on(accent()),
+    (false, true) => shared::muted(),
+    (false, false) => shared::ink(),
 };
 let edge = move || is_today().then(accent);
 let in_month = props.in_month;
@@ -102,7 +98,7 @@ let in_month = props.in_month;
 [view]
 if in_month
     box role:gridcell a11y_label:(calendar().full_date(date)) toggled:(chosen.get()) disabled:(unavailable())
-            roving:(roving.clone()) track_focus_id:held on_press:(move |_| press())
+            roving:roving track_focus_id:held on_press:(move |_| press())
             min_width:(shared::control_height(size)) height:(shared::control_height(size)) align:center justify:center
             radius:(shared::radius_control()) fill:(fill()) stroke:(edge()) stroke_width:1
             hover_style:(shared::hover_wash())

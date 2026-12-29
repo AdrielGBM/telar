@@ -32,7 +32,7 @@ let root = menu.root();
 let (size, painted, panels) = (root.size, root.painted, props.track_panels);
 menu.keep_keyboard(move || Some(vec![panels.get()?]));
 let (anchored, wide) = (props.anchored, props.wide);
-let (paint, close) = (props.config.paint(), props.config.close.clone());
+let (paint, close) = (props.config.paint(), props.config.close);
 
 [view]
 box absolute:fill input_transparent:(props.spread == Spread::Panels) track_node_id:panels

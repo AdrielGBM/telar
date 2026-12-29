@@ -1,19 +1,16 @@
 //! [`Openings`]: what an overlay tells its caller as it opens and closes.
 
 use std::cell::Cell;
-use std::rc::Rc;
 
-use telar::{CloseRequest, Handler, RwSignal, effect, untrack};
+use telar::{CloseRequest, Handler, OwnerCell, Reactive, RwSignal, effect, untrack};
 
 /// What an overlay tells its caller of each time it is open: `on_open` as an opening builds what it shows, and `on_close` once that opening ends, however it ends, so the two always come in pairs.
-#[derive(Clone)]
-pub(crate) struct Openings(Rc<Told>);
-
-struct Told {
-    open: Rc<dyn Fn() -> bool>,
-    began: Cell<bool>,
+#[derive(Clone, Copy)]
+pub(crate) struct Openings {
+    open: Reactive<bool>,
+    began: OwnerCell<bool>,
     /// How many openings there have been.
-    count: Cell<u64>,
+    count: OwnerCell<u64>,
     on_open: Option<Handler>,
     on_close: Option<Handler>,
 }
@@ -25,18 +22,16 @@ impl Openings {
         on_open: Option<Handler>,
         on_close: Option<Handler>,
     ) -> Self {
-        let open: Rc<dyn Fn() -> bool> = Rc::new(open);
-        let openings = Self(Rc::new(Told {
-            open: Rc::clone(&open),
-            began: Cell::new(false),
-            count: Cell::new(0),
+        let openings = Self {
+            open: Reactive::of(open),
+            began: OwnerCell::new(false),
+            count: OwnerCell::new(0),
             on_open,
             on_close,
-        }));
-        let watched = openings.clone();
+        };
         effect(move || {
-            if !open() {
-                watched.end();
+            if !openings.open.get() {
+                openings.end();
             }
         });
         openings
@@ -48,12 +43,12 @@ impl Openings {
         open: RwSignal<bool>,
         on_closing: Option<Handler<fn(CloseRequest)>>,
     ) -> Handler<fn(CloseRequest)> {
-        let openings = self.clone();
+        let openings = *self;
         Handler::from(move |request: CloseRequest| {
             if !open.peek() {
                 return;
             }
-            if let Some(on_closing) = &on_closing {
+            if let Some(on_closing) = on_closing {
                 untrack(|| on_closing.run(request.clone()));
             }
             if !request.is_held() {
@@ -65,7 +60,7 @@ impl Openings {
 
     /// Reads whether the overlay is open and [begins](Self::begin) the opening as it reads true: the condition an overlay builds what it shows under, so `on_open` runs before that is built.
     pub(crate) fn opened(&self) -> bool {
-        let open = (self.0.open)();
+        let open = self.open.get();
         if open {
             self.begin();
         }
@@ -74,20 +69,21 @@ impl Openings {
 
     /// Says the overlay is building what it shows, running `on_open` unless this opening ran it already.
     pub(crate) fn begin(&self) {
-        if self.0.began.replace(true) {
+        if self.began.get() {
             return;
         }
-        self.0.count.set(self.0.count.get() + 1);
-        if let Some(on_open) = &self.0.on_open {
+        self.began.update(|began| *began = true);
+        self.count.update(|count| *count += 1);
+        if let Some(on_open) = self.on_open {
             untrack(|| on_open.run());
         }
     }
 
     /// `run` at most once an opening, for what each form of an overlay runs as it arrives while the overlay may move between them.
     pub(crate) fn once(&self, run: Handler) -> Handler {
-        let (openings, ran) = (self.clone(), Cell::new(0));
+        let (openings, ran) = (*self, Cell::new(0));
         Handler::from(move || {
-            let opening = openings.0.count.get();
+            let opening = openings.count.get();
             if ran.replace(opening) != opening {
                 run.run();
             }
@@ -96,9 +92,9 @@ impl Openings {
 
     /// Says the opening is over, running `on_close` unless it ran already: called at once by the overlay as it closes itself, so `on_close` runs before whatever the close goes on to do.
     pub(crate) fn end(&self) {
-        if self.0.began.replace(false)
-            && let Some(on_close) = &self.0.on_close
-        {
+        let began = self.began.get();
+        self.began.update(|began| *began = false);
+        if began && let Some(on_close) = self.on_close {
             untrack(|| on_close.run());
         }
     }

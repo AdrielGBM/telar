@@ -1093,9 +1093,9 @@ fn insertion_line<P: Clone + 'static>(
     zone: usize,
     gap: f32,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let rule: Rc<dyn Fn() -> Option<Rect>> = {
+    let rule: Reactive<Option<Rect>> = {
         let group = Rc::clone(group);
-        Rc::new(move || {
+        Reactive::of(move || {
             if group.lifted().is_some() {
                 return None;
             }
@@ -1107,33 +1107,29 @@ fn insertion_line<P: Clone + 'static>(
             }
         })
     };
-    let line_box = {
-        let rule = Rc::clone(&rule);
-        move || {
-            let (width, height) = rule().map_or((0.0, 0.0), |rule| (rule.width, rule.height));
-            LayoutStyle::new()
-                .absolute()
-                .inset_top(0.0)
-                .inset_start(0.0)
-                .width(width)
-                .height(height)
-        }
+    let line_box = move || {
+        let (width, height) = rule
+            .get()
+            .map_or((0.0, 0.0), |rule| (rule.width, rule.height));
+        LayoutStyle::new()
+            .absolute()
+            .inset_top(0.0)
+            .inset_start(0.0)
+            .width(width)
+            .height(height)
     };
     let line = StyledContainer::new(
         line_box(),
-        {
-            let rule = Rc::clone(&rule);
-            move |_| match rule() {
-                Some(_) => RectStyle::default().with_fill(shared::accent()),
-                None => RectStyle::default(),
-            }
+        move |_| match rule.get() {
+            Some(_) => RectStyle::default().with_fill(shared::accent()),
+            None => RectStyle::default(),
         },
         vec![],
     )?
     .styled_by(line_box)
     .input_transparent()
     .transform(move |rect| {
-        let rule = rule()?;
+        let rule = rule.get()?;
         Some(Transform::translate(rule.x - rect.x, rule.y - rect.y))
     });
     Ok(box_item(line))

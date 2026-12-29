@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::controls::date_picker::date_picker_day::{DatePickerDayProps, date_picker_day};
 use crate::controls::date_picker::date_picker_period::{
     DatePickerPeriodProps, date_picker_period,
@@ -86,26 +84,22 @@ let size = props.size;
 let algorithm = props.calendar;
 let calendar = move || Calendar::current(algorithm);
 let member = FieldMember::find();
-let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
+let disabled = member.disabled(props.disabled);
 let invalid = member.invalid();
 let described = member.group_description();
 let value = props.value.unwrap_or_else(|| signal(None).into());
 let range = props.range;
 {
-    let (held_range, held) = (range.clone(), value.clone());
+    let (held_range, held) = (range, value);
     member.holds(move || (held_range.as_ref().map(Binding::get), held.get()));
-    let (range, value) = (range.clone(), value.clone());
     member.missing_when(MissingValue::Date, move || match &range {
         Some(range) => range.with(Option::is_none),
         None => value.with(Option::is_none),
     });
 }
-let picked = {
-    let (range, value) = (range.clone(), value.clone());
-    move || match &range {
-        Some(range) => range.get().map(|range| range.start()),
-        None => value.get(),
-    }
+let picked = move || match &range {
+    Some(range) => range.get().map(|range| range.start()),
+    None => value.get(),
 };
 let today = crate::controls::date_picker::days::today;
 let months = props.months.max(1);
@@ -114,15 +108,12 @@ let shown = signal(untrack(|| Shown::from(&calendar(), start)));
 let active = signal(start);
 let anchor = signal(None::<Date<Iso>>);
 let (min, max) = (props.min, props.max);
-let blocked = props.unavailable.clone();
-let out_of_reach: Handler<fn(Date<Iso>) -> bool> = {
-    let blocked = blocked.clone();
-    Handler::from(move |date: Date<Iso>| {
-        min.is_some_and(|min| date < min)
-            || max.is_some_and(|max| date > max)
-            || blocked.as_ref().is_some_and(|blocked| blocked.run(date))
-    })
-};
+let blocked = props.unavailable;
+let out_of_reach: Handler<fn(Date<Iso>) -> bool> = Handler::from(move |date: Date<Iso>| {
+    min.is_some_and(|min| date < min)
+        || max.is_some_and(|max| date > max)
+        || blocked.as_ref().is_some_and(|blocked| blocked.run(date))
+});
 let within = move |date: Date<Iso>| match (min, max) {
     (Some(min), _) if date < min => min,
     (_, Some(max)) if date > max => max,
@@ -185,14 +176,7 @@ let period_roving = RovingGroup::grid(
     move || period_grid.get(),
 );
 let pick: Handler<fn(Date<Iso>)> = {
-    let (out_of_reach, disabled, on_change, on_range_change, range, value) = (
-        out_of_reach,
-        Rc::clone(&disabled),
-        props.on_change.clone(),
-        props.on_range_change.clone(),
-        range.clone(),
-        value.clone(),
-    );
+    let (on_change, on_range_change) = (props.on_change, props.on_range_change);
     Handler::from(move |date: Date<Iso>| {
         if disabled() || out_of_reach.run(date) {
             return;
@@ -220,14 +204,11 @@ let pick: Handler<fn(Date<Iso>)> = {
         }
     })
 };
-let presets = props.presets.clone();
-let chosen_by = {
-    let (range, value) = (range.clone(), value.clone());
-    move |picks: Picks| -> Binding<bool> {
-        match &range {
-            Some(range) => range.clone().is(Some(picks.as_range())),
-            None => value.clone().is(Some(picks.as_range().start())),
-        }
+let presets = props.presets;
+let chosen_by = move |picks: Picks| -> Binding<bool> {
+    match &range {
+        Some(range) => range.is(Some(picks.as_range())),
+        None => value.is(Some(picks.as_range().start())),
     }
 };
 let within_reach = move |picks: Picks| {
@@ -235,14 +216,7 @@ let within_reach = move |picks: Picks| {
     !out_of_reach.run(picked.start()) && !out_of_reach.run(picked.end())
 };
 let apply: Handler<fn(Picks)> = {
-    let (within_reach, disabled, on_change, on_range_change, range, value) = (
-        within_reach.clone(),
-        Rc::clone(&disabled),
-        props.on_change.clone(),
-        props.on_range_change.clone(),
-        range.clone(),
-        value.clone(),
-    );
+    let (on_change, on_range_change) = (props.on_change, props.on_range_change);
     Handler::from(move |picks: Picks| {
         if disabled() || !within_reach(picks) {
             return;
@@ -266,42 +240,36 @@ let apply: Handler<fn(Picks)> = {
         }
     })
 };
-let pick_period: Handler<fn(Date<Iso>)> = {
-    let (disabled, roving, period_roving) =
-        (Rc::clone(&disabled), roving.clone(), period_roving.clone());
-    Handler::from(move |period: Date<Iso>| {
-        let View::Periods(periods) = view.peek() else {
-            return;
-        };
-        if disabled() || period_out_of_reach(periods, period) {
-            return;
-        }
-        let calendar = calendar();
-        match periods {
-            Periods::Years => {
-                if let Some(month) =
-                    calendar.in_year(shown.peek().first(), calendar.year(period))
-                {
-                    let month = Periods::Months.start(&calendar, month);
-                    cursor.set(month);
-                    view.set(View::Periods(Periods::Months));
-                    period_roving.reach(month);
-                }
-            }
-            Periods::Months => {
-                let day = calendar
-                    .in_year(active.peek(), calendar.year(period))
-                    .and_then(|day| calendar.in_month(day, calendar.month_of_year(period)));
-                if let Some(day) = day.map(within) {
-                    active.set(day);
-                    shown.set(Shown::from(&calendar, day));
-                    view.set(View::Days);
-                    roving.reach(day);
-                }
+let pick_period: Handler<fn(Date<Iso>)> = Handler::from(move |period: Date<Iso>| {
+    let View::Periods(periods) = view.peek() else {
+        return;
+    };
+    if disabled() || period_out_of_reach(periods, period) {
+        return;
+    }
+    let calendar = calendar();
+    match periods {
+        Periods::Years => {
+            if let Some(month) = calendar.in_year(shown.peek().first(), calendar.year(period)) {
+                let month = Periods::Months.start(&calendar, month);
+                cursor.set(month);
+                view.set(View::Periods(Periods::Months));
+                period_roving.reach(month);
             }
         }
-    })
-};
+        Periods::Months => {
+            let day = calendar
+                .in_year(active.peek(), calendar.year(period))
+                .and_then(|day| calendar.in_month(day, calendar.month_of_year(period)));
+            if let Some(day) = day.map(within) {
+                active.set(day);
+                shown.set(Shown::from(&calendar, day));
+                view.set(View::Days);
+                roving.reach(day);
+            }
+        }
+    }
+});
 let turn = move |by: i32| {
     let calendar = calendar();
     match view.peek() {
@@ -370,7 +338,7 @@ let week_numbers = props.week_numbers;
 let columns: u16 = if week_numbers { 8 } else { 7 };
 let grid_width = shared::control_height(size) * f32::from(columns)
     + shared::gap_xs(size) * f32::from(columns - 1);
-let day_disabled = Rc::clone(&disabled);
+let day_disabled = disabled;
 let unavailable = move || day_disabled();
 
 let widest_month = grid_width * GROWTH;
@@ -418,7 +386,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                                 text "{calendar().number(i64::from(calendar().week_of_year(week[0].0)))}" height:(shared::control_height(size))
                                                         text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
                                             for (date, in_month) in week
-                                                date_picker_day date:date in_month:in_month roving:(roving.clone()) active:active picked:value range:range
+                                                date_picker_day date:date in_month:in_month roving:roving active:active picked:value range:range
                                                         algorithm:algorithm pick:(pick) out_of_reach:(out_of_reach) disabled:(unavailable()) size:size
                                     for _ in 0..month.spare_weeks(&calendar()) * usize::from(columns)
                                         box height:(shared::control_height(size))
@@ -428,6 +396,6 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                         for line in $rows key iso_key(line[0])
                             box role:row contents
                                 for period in $line key iso_key(*period)
-                                    date_picker_period period:(period.peek()) periods:periods roving:(period_roving.clone()) cursor:cursor showing:(shown_day())
+                                    date_picker_period period:(period.peek()) periods:periods roving:(period_roving) cursor:cursor showing:(shown_day())
                                             algorithm:algorithm pick:(pick_period) out_of_reach:(move |period| period_out_of_reach(periods, period))
                                             disabled:(unavailable()) size:size

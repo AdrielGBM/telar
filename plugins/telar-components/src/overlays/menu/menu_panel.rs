@@ -37,7 +37,7 @@ use crate::shared::{self, Wash};
 const OVERSCAN: usize = 4;
 
 /// Where a panel is set, read as it is laid out and drawn.
-pub(crate) type Placed = Rc<dyn Fn() -> Anchored>;
+pub(crate) type Placed = Reactive<Anchored>;
 
 /// The keys a menu answers, with whether it took each.
 pub(crate) type Keys = Rc<dyn Fn(&Key) -> bool>;
@@ -257,7 +257,7 @@ impl<K: RowKey> Menu<K> {
             entries,
             RowSelection::new(Selection::own()),
             |_| true,
-            places.clone(),
+            places,
             None,
         );
         let state = match &search {
@@ -723,7 +723,7 @@ impl<K: RowKey> Menu<K> {
         let body = body.and_then(|node| Some((node, layout_signal(node)?)));
         let config = self.config.clone();
         let padding = memo(move || MenuTokens::current().pad(size));
-        Rc::new(move || {
+        Reactive::of(move || {
             let padding = padding.get();
             if let Some(view) = &view {
                 view.offset().1.get();

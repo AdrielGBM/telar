@@ -12,10 +12,10 @@ use std::sync::Arc;
 use telar::{
     Accessible, AlignItems, Border, BorderRadius, BoxText, ChildSlot, Children, ConsumedKeys,
     Container, Declared, Direction, DropPlace, FocusRing, Handler, JustifyContent, Key,
-    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, Press, PressedBy,
-    Props, Reactive, ReadSignal, Rect, RectStyle, Region, RowAlign, RwSignal, ShapeStyle, Sought,
-    StyledContainer, Template, Text, TextLength, TextWrap, Toggled, Tone, Transform, batch,
-    box_item, detached, effect,
+    LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, NamedKey, OwnerCell, Press,
+    PressedBy, Props, Reactive, ReadSignal, Rect, RectStyle, Region, RowAlign, RwSignal,
+    ShapeStyle, Sought, StyledContainer, Template, Text, TextLength, TextWrap, Toggled, Tone,
+    Transform, batch, box_item, detached, effect,
     focus::{self, ReachedBy, Role, SetPosition},
     fragment_positional, layout_signal, memo, on_cleanup, owner_in_force, owner_is_alive, signal,
     spawn_future, untrack, use_direction_at, with_owner,
@@ -444,31 +444,29 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
     });
     let row_height = TreeViewTokens::current().row_height(size);
     let loading = signal(HashSet::new());
-    let reach = Rc::new(Reach {
+    let reach = Reach {
         nodes,
         shown,
         expanded,
         loading,
         names,
-    });
+    };
 
     let menu = telar::use_membership::<ContextMenuContext>();
-    let mut made: Option<Rc<Tree<K>>> = None;
+    let mut made: Option<Tree<K>> = None;
     let scroll = LayoutScrollArea::new_with(fill(), |viewport| {
         let places = RowPlaces::new(viewport, size, row_height, wrap).unfolding();
-        let leads = Rc::clone(&reach);
-        places.led_by(handle, move |id| leads.sought(id));
+        places.led_by(handle, move |id| reach.sought(id));
         let drag = drag.map(|drag| {
-            drag.bind(TreeRows {
+            OwnerCell::new(drag.bind(TreeRows {
                 shown,
                 expanded,
-                places: places.clone(),
-            })
+                places,
+            }))
         });
         let grid = action.is_handed();
         let columns = ActionColumns::new(move |row: &Rc<Row<K>>| grid && !row.is_new);
-        let held = Rc::clone(&columns);
-        let tree = Rc::new(Tree {
+        let tree = Tree {
             shown,
             state: CollectionState::new(
                 move || shown.get(),
@@ -479,12 +477,12 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
                 places,
                 on_activate,
             )
-            .holding(move |row, part| held.holds(row, part)),
+            .holding(move |row, part| columns.holds(row, part)),
             columns,
             expanded,
             checks,
             loading,
-            load,
+            load: load.map(OwnerCell::new),
             on_context,
             menu,
             on_key,
@@ -494,49 +492,36 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             template: row,
             action,
             open_mark,
-        });
-        if let Some(menu) = &tree.menu {
-            let answering = Rc::downgrade(&tree);
-            menu.answers_keyboard(move || answering.upgrade()?.keyboard_place());
+        };
+        if let Some(menu) = tree.menu {
+            menu.answers_keyboard(move || tree.keyboard_place());
         }
         if tree.load.is_some() {
-            let loading = Rc::downgrade(&tree);
-            effect(move || {
-                if let Some(tree) = loading.upgrade() {
-                    tree.load_opened();
-                }
-            });
+            effect(move || tree.load_opened());
         }
         if let Some(names) = names {
-            follow_names(&tree, names, &reach);
+            follow_names(tree, names, reach);
         }
-        made = Some(tree.clone());
-        let source = {
-            let tree = tree.clone();
-            move || tree.shown.with(|rows| rows.to_vec())
+        made = Some(tree);
+        let source = move || tree.shown.with(|rows| rows.to_vec());
+        let cursor = move || {
+            let rows = tree.state.entries();
+            Some(rows[tree.state.at(&rows)?].node.id.clone())
         };
-        let builds = tree.clone();
-        let cursor = {
-            let tree = tree.clone();
-            move || {
-                let rows = tree.state.entries();
-                Some(rows[tree.state.at(&rows)?].node.id.clone())
-            }
-        };
-        let rows = tree.state.places().clone().list(
+        let rows = tree.state.places().list(
             Overscan::Rows(OVERSCAN),
             source,
             |row: &Rc<Row<K>>| row.node.id.clone(),
             |_| None,
-            move |row| build_row(&builds, row),
+            move |row| build_row(tree, row),
             cursor,
         )?;
         let list = rows.layout_node();
         let mut content = vec![box_item(rows)];
-        if let Some(drag) = &tree.drag {
-            Rc::clone(drag).register(list);
-            content.push(drop_line(&tree, list)?);
-            content.push(Rc::clone(drag).label()?);
+        if let Some(drag) = tree.drag {
+            drag.get().register(list);
+            content.push(drop_line(tree, list)?);
+            content.push(drag.get().label()?);
         }
         let inset = Container::new(inset_box(size), content)?.styled_by(move || inset_box(size));
         Ok(box_item(inset))
@@ -545,13 +530,6 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
 
     let multiple = tree.state.selection().is_multiple();
     let grid = tree.is_grid();
-    let (seeding, keys, cursor, ringed, kept) = (
-        tree.clone(),
-        tree.clone(),
-        tree.clone(),
-        tree.clone(),
-        tree.clone(),
-    );
     let host = scroll.layout_node();
     let scroll = scroll
         .stop(match grid {
@@ -559,17 +537,17 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
             false => Role::Tree,
         })
         .consumes_keys(move || {
-            tree_keys(multiple, grid) | kept.columns.kept(&kept.state) | consumes_keys
+            tree_keys(multiple, grid) | tree.columns.kept(tree.state) | consumes_keys
         })
         .reserve_bar()
-        .focus_ring(move || ringed.state.own_ring())
+        .focus_ring(move || tree.state.own_ring())
         .on_focus(move |now| {
             if now {
-                seeding.state.seed_cursor();
+                tree.state.seed_cursor();
             }
         })
-        .active_descendant(move || cursor.state.cursor_control())
-        .on_key(move |key: &Key| keys.on_key(key, use_direction_at(host)));
+        .active_descendant(move || tree.state.cursor_control())
+        .on_key(move |key: &Key| tree.on_key(key, use_direction_at(host)));
     let scroll = match tree.state.selection().is_multiple() {
         true => scroll.multiselectable(),
         false => scroll,
@@ -614,6 +592,14 @@ struct Reach<K: RowKey> {
     names: Option<TreeNames<K>>,
 }
 
+impl<K: RowKey> Clone for Reach<K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K: RowKey> Copy for Reach<K> {}
+
 impl<K: RowKey> Reach<K> {
     /// The node `id`, one not made yet included: its row, or the branches to open for it to have one.
     fn sought(&self, id: &K) -> Sought<K> {
@@ -643,13 +629,12 @@ impl<K: RowKey> Reach<K> {
 }
 
 /// Opens the field `names` is asked for once its node has a row, brought into view and kept built until the field closes, and lets go of it where the row does not come or goes; then puts the cursor on what the name given is of, wherever the application put it.
-fn follow_names<K: RowKey>(tree: &Rc<Tree<K>>, names: TreeNames<K>, reach: &Rc<Reach<K>>) {
+fn follow_names<K: RowKey>(tree: Tree<K>, names: TreeNames<K>, reach: Reach<K>) {
     let rows = tree.state.places().keyed::<K>();
     rows.keep_built(move || Vec::from_iter(names.at_hand()));
     let go_to = {
-        let (rows, reach) = (rows.clone(), Rc::clone(reach));
+        let rows = rows.clone();
         move |id: K| {
-            let reach = Rc::clone(&reach);
             untrack(|| rows.go_to_sought(move || reach.sought(&id), RowAlign::Nearest, 0.0))
         }
     };
@@ -665,26 +650,23 @@ fn follow_names<K: RowKey>(tree: &Rc<Tree<K>>, names: TreeNames<K>, reach: &Rc<R
         }
     });
     let shown = tree.shown;
-    let opened_from = Rc::new(RefCell::new(None));
-    effect({
-        let (tree, opened_from) = (Rc::downgrade(tree), Rc::clone(&opened_from));
-        move || {
-            let (Some(asked), Some(tree)) = (names.asked.get(), tree.upgrade()) else {
-                return;
-            };
-            let id = asked.of.id();
-            let label = shown.with(|rows| Some(rows[rows.position(id)?].node.label.clone()));
-            match label {
-                Some(label) => {
-                    if matches!(asked.of, NamedNode::Existing(_)) {
-                        tree.put_cursor(id);
-                    }
-                    names.open(&asked, &label);
-                    opened_from.replace(tree.state.cursor());
+    let opened_from = OwnerCell::new(None);
+    effect(move || {
+        let Some(asked) = names.asked.get() else {
+            return;
+        };
+        let id = asked.of.id();
+        let label = shown.with(|rows| Some(rows[rows.position(id)?].node.label.clone()));
+        match label {
+            Some(label) => {
+                if matches!(asked.of, NamedNode::Existing(_)) {
+                    tree.put_cursor(id);
                 }
-                None if !rows.is_going() => names.let_go(),
-                None => {}
+                names.open(&asked, &label);
+                opened_from.update(|from| *from = tree.state.cursor());
             }
+            None if !rows.is_going() => names.let_go(),
+            None => {}
         }
     });
     effect(move || {
@@ -696,33 +678,28 @@ fn follow_names<K: RowKey>(tree: &Rc<Tree<K>>, names: TreeNames<K>, reach: &Rc<R
         }
     });
     let named: RwSignal<Option<(K, Option<RowCell<K>>)>> = signal(None);
-    effect({
-        let tree = Rc::downgrade(tree);
-        move || {
-            let Some(tree) = tree.upgrade() else {
-                return;
-            };
-            if let Some(id) = names.naming.take_named() {
-                named.set(Some((id, opened_from.take())));
-            }
-            let Some((id, stood)) = named.get() else {
-                return;
-            };
-            let entries = tree.state.entries();
-            let stands = stood
-                .as_ref()
-                .is_some_and(|at| entries.position(&at.row).is_some());
-            let moved = stands && tree.state.cursor() != stood;
-            if entries.position(&id).is_some() && !moved {
-                tree.put_cursor(&id);
-                if tree.state.holds_focus() {
-                    go_to(id);
-                }
-            } else if !moved {
-                return;
-            }
-            named.set(None);
+    effect(move || {
+        if let Some(id) = names.naming.take_named() {
+            named.set(Some((id, opened_from.get())));
+            opened_from.update(|from| *from = None);
         }
+        let Some((id, stood)) = named.get() else {
+            return;
+        };
+        let entries = tree.state.entries();
+        let stands = stood
+            .as_ref()
+            .is_some_and(|at| entries.position(&at.row).is_some());
+        let moved = stands && tree.state.cursor() != stood;
+        if entries.position(&id).is_some() && !moved {
+            tree.put_cursor(&id);
+            if tree.state.holds_focus() {
+                go_to(id);
+            }
+        } else if !moved {
+            return;
+        }
+        named.set(None);
     });
     on_cleanup(move || {
         if names.asked.is_alive() {
@@ -904,6 +881,14 @@ struct Checks<K: 'static> {
     states: Memo<CheckStates<K>>,
 }
 
+impl<K> Clone for Checks<K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K> Copy for Checks<K> {}
+
 impl<K: RowKey> Entry for Row<K> {
     type Key = K;
     type Bound = K;
@@ -946,27 +931,35 @@ struct Tree<K: RowKey> {
     checks: Option<Checks<K>>,
     /// The branches whose children are being fetched.
     loading: RwSignal<HashSet<K>>,
-    load: Option<TreeLoader<K>>,
+    load: Option<OwnerCell<TreeLoader<K>>>,
     on_context: Option<Handler<fn(TreeNode<K>)>>,
     /// The context menu whose target the tree is in, which its rows open.
     menu: Option<ContextMenuContext>,
     on_key: Option<Handler<fn(TreeKey<K>) -> bool>>,
     select_branches: BranchSelection,
     names: Option<TreeNames<K>>,
-    drag: Option<Rc<dyn Dragging<K>>>,
+    drag: Option<OwnerCell<Rc<dyn Dragging<K>>>>,
     template: Template<TreeNode<K>>,
     action: Template<TreeNode<K>>,
     open_mark: Template<Reactive<bool>>,
-    columns: Rc<ActionColumns<Rc<Row<K>>>>,
+    columns: ActionColumns<Rc<Row<K>>>,
 }
 
+impl<K: RowKey> Clone for Tree<K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K: RowKey> Copy for Tree<K> {}
+
 impl<K: RowKey> CellRows<Rc<Row<K>>> for Tree<K> {
-    fn cells(&self) -> &CollectionState<Rc<Row<K>>, RowCell<K>> {
-        &self.state
+    fn cells(&self) -> CollectionState<Rc<Row<K>>, RowCell<K>> {
+        self.state
     }
 
-    fn actions(&self) -> &ActionColumns<Rc<Row<K>>> {
-        &self.columns
+    fn actions(&self) -> ActionColumns<Rc<Row<K>>> {
+        self.columns
     }
 }
 
@@ -987,19 +980,14 @@ impl<K: RowKey> Tree<K> {
     }
 
     /// What each row has for its label.
-    fn label_room(self: &Rc<Self>) -> LabelRoom<K> {
-        let places = self.state.places();
-        let tree = Rc::downgrade(self);
+    fn label_room(&self) -> LabelRoom<K> {
+        let (state, places) = (self.state, self.state.places());
         LabelRoom {
             names: self.names,
             wrap: places.text_wrap(),
             size: places.size(),
             line: places.line_height(),
-            give_back: Rc::new(move || {
-                if let Some(tree) = tree.upgrade() {
-                    tree.state.take_focus();
-                }
-            }),
+            give_back: Handler::from(move || state.take_focus()),
         }
     }
 
@@ -1012,14 +1000,13 @@ impl<K: RowKey> Tree<K> {
     }
 
     fn check_of(&self, id: &K) -> Option<Toggled> {
-        let checks = self.checks.as_ref()?;
+        let checks = self.checks?;
         Some(checks.states.with(|states| states.get(id)))
     }
 
     /// Whether a payload let go now would land onto the row `id`.
     fn takes_drop_onto(&self, id: &K) -> bool {
-        let Some(DropPlace::Inside(index)) = self.drag.as_ref().and_then(|drag| drag.place())
-        else {
+        let Some(DropPlace::Inside(index)) = self.drag.and_then(|drag| drag.get().place()) else {
             return false;
         };
         self.shown
@@ -1095,7 +1082,7 @@ impl<K: RowKey> Tree<K> {
 
     /// Starts loading every branch showing open whose children are not loaded and not already on their way, as an effect over the rows shown and the open set.
     fn load_opened(&self) {
-        let Some(load) = &self.load else {
+        let Some(load) = self.load.map(|load| load.get()) else {
             return;
         };
         let rows = self.state.entries();
@@ -1116,7 +1103,7 @@ impl<K: RowKey> Tree<K> {
             });
             let view = owner_in_force();
             let (loading, expanded) = (self.loading, self.expanded);
-            let checked = self.checks.as_ref().map(|checks| checks.set);
+            let checked = self.checks.map(|checks| checks.set);
             let id = node.id.clone();
             (load.0)(
                 &node,
@@ -1129,7 +1116,7 @@ impl<K: RowKey> Tree<K> {
                     });
                     match children {
                         Some(children) => {
-                            if let Some(checked) = &checked
+                            if let Some(checked) = checked
                                 && checked.peek_with(|set| set.contains(&id))
                             {
                                 let mut ids = Vec::new();
@@ -1150,7 +1137,7 @@ impl<K: RowKey> Tree<K> {
 
     /// Checks or unchecks the row at `index` and everything under it, a mixed one becoming checked, and then each branch above it as what it holds now reads. A disabled row is left as it is.
     fn toggle_check(&self, rows: &[Rc<Row<K>>], index: usize) {
-        let Some(checks) = &self.checks else {
+        let Some(checks) = self.checks else {
             return;
         };
         let row = &rows[index];
@@ -1193,11 +1180,11 @@ impl<K: RowKey> Tree<K> {
     }
 
     fn ask_context(&self, row: &Row<K>, place: MenuPlace) {
-        let Some(menu) = &self.menu else {
+        let Some(menu) = self.menu else {
             return;
         };
         self.put_cursor(&row.node.id);
-        if let Some(on_context) = &self.on_context {
+        if let Some(on_context) = self.on_context {
             on_context.run(row.node.clone());
         }
         menu.ask(place);
@@ -1211,7 +1198,7 @@ impl<K: RowKey> Tree<K> {
         self.state.move_to(&rows, i);
         let under = self.row_rect(&row.node.id).or_else(focused_rect)?;
         self.put_cursor(&row.node.id);
-        if let Some(on_context) = &self.on_context {
+        if let Some(on_context) = self.on_context {
             on_context.run(row.node.clone());
         }
         Some(MenuPlace::FromKeyboard(under))
@@ -1226,7 +1213,7 @@ impl<K: RowKey> Tree<K> {
     fn on_key(&self, key: &Key, direction: Direction) -> bool {
         let rows = self.state.entries();
         let at = self.state.at(&rows);
-        if let Some(on_key) = &self.on_key
+        if let Some(on_key) = self.on_key
             && on_key.run(TreeKey {
                 key: key.clone(),
                 node: at.map(|i| rows[i].node.clone()),
@@ -1349,9 +1336,7 @@ impl<K: RowKey> Tree<K> {
             .cursor()
             .map_or(RowPart::Content, |stop| stop.part);
         if matches!(part, RowPart::Action(_))
-            && self
-                .columns
-                .act(&self.state, key, self.state.is_searching())
+            && self.columns.act(self.state, key, self.state.is_searching())
         {
             return true;
         }
@@ -1380,7 +1365,7 @@ impl<K: RowKey> Tree<K> {
                     .walk_line(rows, Line::Entry(to), part, at, ranging);
             }
         };
-        let columns = &self.columns;
+        let columns = self.columns;
         let here = at.or_else(|| rows.first());
         let edge = |last: bool| {
             here.and_then(|i| Some((i, columns.edge(&rows[i], last)?)))
@@ -1399,10 +1384,10 @@ impl<K: RowKey> Tree<K> {
                 walk(columns.vertical(rows, at, part, false, Ends::Stop));
             }
             Key::Named(NamedKey::PageDown) => {
-                walk(columns.paged(&self.state, rows, at, part, true));
+                walk(columns.paged(self.state, rows, at, part, true));
             }
             Key::Named(NamedKey::PageUp) => {
-                walk(columns.paged(&self.state, rows, at, part, false));
+                walk(columns.paged(self.state, rows, at, part, false));
             }
             Key::Named(NamedKey::Home) if corner => walk(columns.corner(rows, false)),
             Key::Named(NamedKey::End) if corner => walk(columns.corner(rows, true)),
@@ -1517,32 +1502,29 @@ impl<K: RowKey> BuiltRow<K> {
 
 /// The row `shown` reads, built again only as it moves to another level, becomes a branch or stops being one, or comes to be carried.
 fn build_row<K: RowKey>(
-    tree: &Rc<Tree<K>>,
+    tree: Tree<K>,
     shown: ReadSignal<Rc<Row<K>>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let id = shown.peek_with(|row| row.node.id.clone());
-    let shape = {
-        let drag = tree.drag.clone();
-        move || {
-            shown.with(|row| RowShape {
-                level: row.position.level,
-                branch: row.node.is_branch(),
-                carried: !row.is_new && drag.as_ref().is_some_and(|drag| drag.carries(&row.node)),
-                is_new: row.is_new,
-            })
-        }
+    let carries = move |node: &TreeNode<K>| tree.drag.is_some_and(|drag| drag.get().carries(node));
+    let shape = move || {
+        shown.with(|row| RowShape {
+            level: row.position.level,
+            branch: row.node.is_branch(),
+            carried: !row.is_new && carries(&row.node),
+            is_new: row.is_new,
+        })
     };
-    let tree = tree.clone();
     let held = Region::swapping(LayoutStyle::column().shrink(0.0), shape, move |shape| {
         let id = id.clone();
-        formed_row(&tree, &BuiltRow { id, shape, shown })
+        formed_row(tree, &BuiltRow { id, shape, shown })
     })?;
     Ok(box_item(held))
 }
 
 /// A row of the tree: a tree's item, or, in a tree grid, a row of its node's cell and its action's.
 fn formed_row<K: RowKey>(
-    tree: &Rc<Tree<K>>,
+    tree: Tree<K>,
     row: &BuiltRow<K>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let built = match tree.is_grid() {
@@ -1551,13 +1533,10 @@ fn formed_row<K: RowKey>(
     };
     let built = match row.shape.branch {
         true => {
-            let (open, loading) = (
-                (tree.clone(), row.id.clone()),
-                (tree.clone(), row.id.clone()),
-            );
+            let (open, loading) = (row.id.clone(), row.id.clone());
             built
-                .expanded(move || open.0.is_open(&open.1))
-                .busy(move || loading.0.is_loading(&loading.1))
+                .expanded(move || tree.is_open(&open))
+                .busy(move || tree.is_loading(&loading))
         }
         false => built,
     };
@@ -1570,24 +1549,21 @@ fn formed_row<K: RowKey>(
         .toggled(selected(tree, &row.id))
         .positioned_by(row.reads(|row| row.position))
         .maybe_on_context_menu(tree.menu.is_some().then(|| {
-            let (tree, shown) = (tree.clone(), row.shown);
+            let shown = row.shown;
             Handler::from(move |x: f32, y: f32| {
                 tree.state.take_focus();
                 tree.ask_context(&shown.peek(), MenuPlace::At((x, y)));
             })
         }));
-    let built = match &tree.drag {
-        Some(drag) if row.shape.carried => Rc::clone(drag).item(built, row.shown),
+    let built = match tree.drag {
+        Some(drag) if row.shape.carried => drag.get().item(built, row.shown),
         _ => built,
     };
     Ok(box_item(built))
 }
 
 /// The item of a tree: named by its node's label and described by its detail, checked while the tree has checkboxes, and chosen by a press.
-fn tree_item<K: RowKey>(
-    tree: &Rc<Tree<K>>,
-    row: &BuiltRow<K>,
-) -> Result<StyledContainer, LayoutError> {
+fn tree_item<K: RowKey>(tree: Tree<K>, row: &BuiltRow<K>) -> Result<StyledContainer, LayoutError> {
     let id = row.id.clone();
     let stop = RowCell::content(id.clone());
     let level = row.shape.level;
@@ -1611,7 +1587,7 @@ fn tree_item<K: RowKey>(
     .on_double_press(double_press(tree, &stop));
     let built = match &tree.checks {
         Some(_) => {
-            let (tree, id) = (tree.clone(), id.clone());
+            let id = id.clone();
             built.checked(move || tree.check_of(&id).unwrap_or(Toggled::Off))
         }
         None => built,
@@ -1623,10 +1599,7 @@ fn tree_item<K: RowKey>(
 }
 
 /// The row of a tree grid, named by its node's label: the cell of its node, which the cursor chooses the row from, indented to its level and holding its chevron, checkbox and what the row draws, described by the node's detail, then the cell of the control the tree's action builds of the node.
-fn cell_row<K: RowKey>(
-    tree: &Rc<Tree<K>>,
-    row: &BuiltRow<K>,
-) -> Result<StyledContainer, LayoutError> {
+fn cell_row<K: RowKey>(tree: Tree<K>, row: &BuiltRow<K>) -> Result<StyledContainer, LayoutError> {
     let id = row.id.clone();
     let stop = RowCell::content(id.clone());
     let size = tree.state.places().size();
@@ -1662,7 +1635,7 @@ fn cell_row<K: RowKey>(
     if !row.shape.is_new {
         cells.push(action(tree, row)?);
     }
-    let places = tree.state.places().clone();
+    let places = tree.state.places();
     let row_box = move || places.sized(LayoutStyle::row().align(AlignItems::STRETCH).shrink(0.0));
     Ok(
         StyledContainer::new(row_box(), paint(tree, &id, || false), cells)?
@@ -1674,10 +1647,7 @@ fn cell_row<K: RowKey>(
 }
 
 /// The cells of the controls the tree's action builds of the row's node.
-fn action<K: RowKey>(
-    tree: &Rc<Tree<K>>,
-    row: &BuiltRow<K>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn action<K: RowKey>(tree: Tree<K>, row: &BuiltRow<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = tree.state.places().size();
     let shape = move || {
         LayoutStyle::row()
@@ -1687,13 +1657,12 @@ fn action<K: RowKey>(
             .pad_start(shared::gap_sm(size))
             .pad_end(TreeViewTokens::current().pad_x(size))
     };
-    let tree = tree.clone();
     let held = Region::swapping(
         LayoutStyle::row().align(AlignItems::STRETCH).shrink(0.0),
         row.reads(|row| Handed(row.node.clone())),
         move |Handed(node)| {
             let id = node.id.clone();
-            action_cells(&tree, &id, shape, |part| {
+            action_cells(tree, &id, shape, |part| {
                 tree.action.build_with_membership(node, part)
             })
         },
@@ -1702,46 +1671,43 @@ fn action<K: RowKey>(
 }
 
 fn paint<K: RowKey>(
-    tree: &Rc<Tree<K>>,
+    tree: Tree<K>,
     id: &K,
     hovered: impl Fn() -> bool + 'static,
 ) -> impl Fn(Rect) -> RectStyle + 'static {
-    let (tree, id) = (tree.clone(), id.clone());
-    move |_| row_paint(&tree, &id, hovered())
+    let id = id.clone();
+    move |_| row_paint(tree, &id, hovered())
 }
 
-fn selected<K: RowKey>(tree: &Rc<Tree<K>>, id: &K) -> impl Fn() -> bool + 'static {
-    let (tree, id) = (tree.clone(), id.clone());
+fn selected<K: RowKey>(tree: Tree<K>, id: &K) -> impl Fn() -> bool + 'static {
+    let id = id.clone();
     move || tree.state.selection().is_selected(&id)
 }
 
-fn press<K: RowKey>(tree: &Rc<Tree<K>>, id: &K) -> impl Fn(Press) + 'static {
-    let (tree, id) = (tree.clone(), id.clone());
+fn press<K: RowKey>(tree: Tree<K>, id: &K) -> impl Fn(Press) + 'static {
+    let id = id.clone();
     move |press: Press| tree.press(&id, press.by)
 }
 
-fn double_press<K: RowKey>(tree: &Rc<Tree<K>>, stop: &RowCell<K>) -> impl Fn() + 'static {
-    let (tree, stop) = (tree.clone(), stop.clone());
+fn double_press<K: RowKey>(tree: Tree<K>, stop: &RowCell<K>) -> impl Fn() + 'static {
+    let stop = stop.clone();
     move || tree.state.double_press(&stop)
 }
 
-fn reach<K: RowKey>(tree: &Rc<Tree<K>>, stop: &RowCell<K>) -> impl Fn() + 'static {
-    let (tree, stop) = (tree.clone(), stop.clone());
+fn reach<K: RowKey>(tree: Tree<K>, stop: &RowCell<K>) -> impl Fn() + 'static {
+    let stop = stop.clone();
     move || tree.state.reach(&stop)
 }
 
 /// The keyboard's ring on the cell `stop` while the cursor rests there.
-fn ring<K: RowKey>(
-    tree: &Rc<Tree<K>>,
-    stop: &RowCell<K>,
-) -> impl Fn() -> Option<FocusRing> + 'static {
-    let (tree, stop) = (tree.clone(), stop.clone());
+fn ring<K: RowKey>(tree: Tree<K>, stop: &RowCell<K>) -> impl Fn() -> Option<FocusRing> + 'static {
+    let stop = stop.clone();
     move || tree.state.shows_cursor(&stop).then(shared::focus_ring)
 }
 
 /// What a row draws after its chevron and checkbox, in the tree's text size and, for a disabled node, in muted ink: what the tree's template builds of its node, or the node's label and its detail. A reader hears the row by its node's label and detail, so none of it is heard but while the node's name is edited there.
 fn content<K: RowKey>(
-    tree: &Rc<Tree<K>>,
+    tree: Tree<K>,
     row: &BuiltRow<K>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = tree.state.places().size();
@@ -1759,7 +1725,7 @@ fn content<K: RowKey>(
             }
         })
         .a11y_hidden_while({
-            let (tree, id) = (tree.clone(), row.id.clone());
+            let id = row.id.clone();
             move || !tree.is_naming(&id)
         });
     Ok(box_item(content))
@@ -1776,7 +1742,7 @@ fn content_box(size: ControlSize) -> LayoutStyle {
 
 /// Where the label of a row the tree's template draws stands.
 struct TemplateLabel<K: RowKey> {
-    tree: Rc<Tree<K>>,
+    tree: Tree<K>,
     shown: ReadSignal<Rc<Row<K>>>,
     drawn: RwSignal<bool>,
 }
@@ -1789,18 +1755,15 @@ impl<K: RowKey> LabelHost for TemplateLabel<K> {
 }
 
 /// What the tree's template builds of the row's node, built again as the node says something else, but not under the name being edited in it, and the field a name is edited in instead of all of it where the template draws no [`tree_label`](crate::tree_label).
-fn templated<K: RowKey>(
-    tree: &Rc<Tree<K>>,
-    row: &BuiltRow<K>,
-) -> Result<Vec<ChildSlot>, LayoutError> {
+fn templated<K: RowKey>(tree: Tree<K>, row: &BuiltRow<K>) -> Result<Vec<ChildSlot>, LayoutError> {
     let size = tree.state.places().size();
     let host = Rc::new(TemplateLabel {
-        tree: tree.clone(),
+        tree,
         shown: row.shown,
         drawn: signal(false),
     });
     let naming = {
-        let (tree, id) = (tree.clone(), row.id.clone());
+        let id = row.id.clone();
         move || tree.is_naming(&id)
     };
     let label_drawn = host.drawn;
@@ -1821,14 +1784,11 @@ fn templated<K: RowKey>(
         }
     };
     let room = || LayoutStyle::row().grow(1.0).shrink(1.0).min_width(0.0);
-    let drawn = {
-        let tree = tree.clone();
-        Region::swapping(room(), node, move |Handed(node)| {
-            let label = TreeLabelContext(host.clone());
-            let drawn = tree.template.build_with_membership(node, label)?;
-            Ok(box_item(Container::new(content_box(size), drawn)?))
-        })?
-    };
+    let drawn = Region::swapping(room(), node, move |Handed(node)| {
+        let label = TreeLabelContext(host.clone());
+        let drawn = tree.template.build_with_membership(node, label)?;
+        Ok(box_item(Container::new(content_box(size), drawn)?))
+    })?;
     let Some(names) = tree.names else {
         return Ok(vec![ChildSlot::stat(box_item(drawn))]);
     };
@@ -1842,7 +1802,7 @@ fn templated<K: RowKey>(
         Region::when(
             room(),
             move || gives_way().then_some(()),
-            move |()| label_field(&label_room, names, shown),
+            move |()| label_field(label_room, names, shown),
         )?
     };
     let place = move || room().shown(gives_way());
@@ -1855,7 +1815,7 @@ fn templated<K: RowKey>(
 
 /// The label of the row's node, taking the room the row has and broken as the tree says, or the field its name is edited in, and its detail after it, quiet, while it has one.
 fn label_and_detail<K: RowKey>(
-    tree: &Rc<Tree<K>>,
+    tree: Tree<K>,
     row: &BuiltRow<K>,
 ) -> Result<Vec<ChildSlot>, LayoutError> {
     let label = label_or_field(tree.label_room(), row.shown)?;
@@ -1884,7 +1844,7 @@ fn label_and_detail<K: RowKey>(
 
 /// The faint line under each open branch above the row, at that branch's chevron's column, running the row's whole height, so the rows a branch holds read as one run under it.
 fn guides<K: RowKey>(
-    tree: &Tree<K>,
+    tree: Tree<K>,
     level: NonZeroU32,
 ) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
     let size = tree.state.places().size();
@@ -1916,24 +1876,21 @@ fn guides<K: RowKey>(
 }
 
 /// The open-or-shut chevron, the spinner standing in for it while the branch's children load, both in the faded ink of the text around them, or the empty column a leaf keeps so its label lines up with its siblings'. Pressing the chevron toggles the branch and moves the cursor to its row, without selecting it, and a reader hears the row's state rather than the mark.
-fn caret<K: RowKey>(
-    tree: &Rc<Tree<K>>,
-    row: &BuiltRow<K>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn caret<K: RowKey>(tree: Tree<K>, row: &BuiltRow<K>) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = tree.state.places().size();
     let column = caret_column(size, tree.state.places().line_height());
     if !row.shape.branch {
         return Ok(box_item(Container::new(column, vec![])?));
     }
     let point = {
-        let (tree, id) = (tree.clone(), row.id.clone());
+        let id = row.id.clone();
         move || match tree.is_open(&id) {
             true => shared::Mark::ChevronDown,
             false => shared::Mark::ChevronForward,
         }
     };
     let loading = {
-        let (tree, id) = (tree.clone(), row.id.clone());
+        let id = row.id.clone();
         move || tree.is_loading(&id)
     };
     let centered = || {
@@ -1947,7 +1904,7 @@ fn caret<K: RowKey>(
         })
     });
     let open = {
-        let (tree, id) = (tree.clone(), row.id.clone());
+        let id = row.id.clone();
         Reactive::of(move || tree.is_open(&id))
     };
     let mark = open_mark_or(tree.open_mark, open, true, own);
@@ -1983,7 +1940,7 @@ fn caret<K: RowKey>(
         Ok(box_item(faded))
     })?;
     let toggle = {
-        let (tree, id) = (tree.clone(), row.id.clone());
+        let id = row.id.clone();
         move |_: Press| {
             tree.toggle_id(&id);
             tree.state.take_focus();
@@ -1998,12 +1955,12 @@ fn caret<K: RowKey>(
 
 /// The row's checkbox, drawn as a [`checkbox`](crate::checkbox)'s box in the state the row's node reads. Pressing it checks or unchecks the node without selecting the row. In a tree a reader hears the row's check rather than the box; in a tree grid, whose rows ARIA gives no check, the box is a checkbox named by the node's label, a part of the grid reached from its node's cell, where Space checks it.
 fn check_box<K: RowKey>(
-    tree: &Rc<Tree<K>>,
+    tree: Tree<K>,
     row: &BuiltRow<K>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = tree.state.places().size();
     let state = {
-        let (tree, id) = (tree.clone(), row.id.clone());
+        let id = row.id.clone();
         move || tree.check_of(&id).unwrap_or(Toggled::Off)
     };
     let drawn = checkbox_box(
@@ -2013,7 +1970,7 @@ fn check_box<K: RowKey>(
             .build(),
     )?;
     let toggle = {
-        let (tree, id) = (tree.clone(), row.id.clone());
+        let id = row.id.clone();
         move |_: Press| {
             tree.toggle_check_id(&id);
             tree.state.take_focus();
@@ -2051,7 +2008,7 @@ fn indent_of(level: NonZeroU32, size: ControlSize) -> f32 {
     tokens.pad_x(size) + (level.get() - 1) as f32 * tokens.indent(size)
 }
 
-fn row_box(level: NonZeroU32, places: &RowPlaces) -> LayoutStyle {
+fn row_box(level: NonZeroU32, places: RowPlaces) -> LayoutStyle {
     let size = places.size();
     places.sized(
         LayoutStyle::row()
@@ -2064,7 +2021,7 @@ fn row_box(level: NonZeroU32, places: &RowPlaces) -> LayoutStyle {
 }
 
 /// The selection and the pointer wash the row, at the theme's strengths; a row a payload would be dropped onto is held and ringed instead.
-fn row_paint<K: RowKey>(tree: &Tree<K>, id: &K, hovered: bool) -> RectStyle {
+fn row_paint<K: RowKey>(tree: Tree<K>, id: &K, hovered: bool) -> RectStyle {
     let radius = TreeViewTokens::current().radius();
     if tree.takes_drop_onto(id) {
         return RectStyle::default()
@@ -2087,68 +2044,54 @@ fn row_paint<K: RowKey>(tree: &Tree<K>, id: &K, hovered: bool) -> RectStyle {
 
 /// The rule drawn at the gap a payload would land in, set in to the level of the nodes it lands among, over the rows laid out in `list`.
 fn drop_line<K: RowKey>(
-    tree: &Rc<Tree<K>>,
+    tree: Tree<K>,
     list: telar::NodeId,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let laid = layout_signal(list).ok_or_else(|| {
         LayoutError::Engine("tree view: its rows' layout node is not in the live tree".into())
     })?;
-    let gap: Rc<dyn Fn() -> Option<usize>> = {
-        let tree = Rc::clone(tree);
-        Rc::new(
-            move || match tree.drag.as_ref().and_then(|drag| drag.place())? {
-                DropPlace::Between(index) => Some(index),
-                DropPlace::Inside(_) => None,
-            },
-        )
+    let gap = move || match tree.drag?.get().place()? {
+        DropPlace::Between(index) => Some(index),
+        DropPlace::Inside(_) => None,
     };
-    let line_box = {
-        let (tree, gap) = (Rc::clone(tree), Rc::clone(&gap));
-        move || {
-            let size = tree.state.places().size();
-            let level = gap()
-                .and_then(|index| {
-                    tree.shown
-                        .with(|rows| rows.get(index).map(|row| row.position.level))
-                })
-                .unwrap_or(NonZeroU32::MIN);
-            let inset = TreeViewTokens::current().inset(size);
-            LayoutStyle::new()
-                .absolute()
-                .inset_top(0.0)
-                .inset_start(inset + indent_of(level, size))
-                .inset_end(inset)
-                .height(shared::focus_ring_width())
-        }
+    let line_box = move || {
+        let size = tree.state.places().size();
+        let level = gap()
+            .and_then(|index| {
+                tree.shown
+                    .with(|rows| rows.get(index).map(|row| row.position.level))
+            })
+            .unwrap_or(NonZeroU32::MIN);
+        let inset = TreeViewTokens::current().inset(size);
+        LayoutStyle::new()
+            .absolute()
+            .inset_top(0.0)
+            .inset_start(inset + indent_of(level, size))
+            .inset_end(inset)
+            .height(shared::focus_ring_width())
     };
     let line = StyledContainer::new(
         line_box(),
-        {
-            let gap = Rc::clone(&gap);
-            move |_| match gap() {
-                Some(_) => RectStyle::default().with_fill(shared::accent()),
-                None => RectStyle::default(),
-            }
+        move |_| match gap() {
+            Some(_) => RectStyle::default().with_fill(shared::accent()),
+            None => RectStyle::default(),
         },
         vec![],
     )?
     .styled_by(line_box)
     .input_transparent()
-    .transform({
-        let tree = Rc::clone(tree);
-        move |rect| {
-            let index = gap()?;
-            let count = tree.shown.with(|rows| rows.len());
-            let top = match index.checked_sub(1) {
-                Some(before) if index >= count => {
-                    let (top, height) = tree.state.places().span(before);
-                    top + height
-                }
-                _ => tree.state.places().span(index).0,
-            };
-            let along = laid.get().y + top - shared::focus_ring_width() / 2.0;
-            Some(Transform::translate(0.0, along - rect.y))
-        }
+    .transform(move |rect| {
+        let index = gap()?;
+        let count = tree.shown.with(|rows| rows.len());
+        let top = match index.checked_sub(1) {
+            Some(before) if index >= count => {
+                let (top, height) = tree.state.places().span(before);
+                top + height
+            }
+            _ => tree.state.places().span(index).0,
+        };
+        let along = laid.get().y + top - shared::focus_ring_width() / 2.0;
+        Some(Transform::translate(0.0, along - rect.y))
     });
     Ok(box_item(line))
 }

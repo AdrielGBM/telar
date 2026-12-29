@@ -20,7 +20,7 @@ use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{
     Align, Anchored, CloseRequest, ConsumedKeys, ControlSize, Handler, Key, NamedKey, NodeId,
-    OverlayOpen, Side, effect, focus, layout_signal, memo, untrack, use_membership,
+    OverlayOpen, OwnerCell, Side, effect, focus, layout_signal, memo, untrack, use_membership,
 };
 
 /// A menu's own tokens — the geometry of its panels, whether a `menu` dropped them or a `context_menu` opened them, and of the rows a `command_menu` holds — which an application's theme supplies through a `#[theme(extension)]` field. The control a `menu` drops from, a [`button`](crate::button) or a [`tag`](crate::tag), is drawn with its own.
@@ -117,15 +117,14 @@ untrack(|| props.children.flatten(Mode::Activating))?;
 let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let size = props.size;
 let (side, align) = (props.side, props.align);
-let tone = props.tone.clone();
+let tone = props.tone;
 // Opening with the down arrow lands on the first row, as a native menu button does; opening with a press highlights nothing.
-let seed: Rc<Cell<bool>> = Rc::default();
+let seed = OwnerCell::new(false);
 let bar = use_membership::<MenubarContext>();
 let opener = {
-    let seed = Rc::clone(&seed);
     let keys = move |key: &Key| match key {
         Key::Named(NamedKey::ArrowDown) if !open.peek() && telar::modifiers().is_plain() => {
-            seed.set(true);
+            seed.update(|seed| *seed = true);
             open.set(true);
             true
         }
@@ -144,7 +143,7 @@ let panels: RwSignal<Option<NodeId>> = signal(None);
 let in_bar = bar.map(|bar| {
     let me = bar.join(Rc::new(BarMenu {
         open,
-        seed: Rc::clone(&seed),
+        seed,
         trigger: opener.claimed(),
     }));
     let pointer = HoverIntent::new(
@@ -198,9 +197,9 @@ let trigger = match &in_bar {
             bar.cursor(),
             props.trigger.without_membership::<MenubarContext>(),
         );
-        Children::new(move || trigger.build_with_membership(cursor.clone()))
+        Children::new(move || trigger.build_with_membership(cursor))
     }
-    None => props.trigger.clone(),
+    None => props.trigger,
 };
 let across = in_bar.as_ref().map(|(bar, me, _)| {
     let (bar, me) = (bar.clone(), *me);
@@ -209,28 +208,18 @@ let across = in_bar.as_ref().map(|(bar, me, _)| {
 let search = Searching::when(
     props.search,
     "menu",
-    props.search_placeholder.clone(),
+    props.search_placeholder,
     props.empty.clone(),
 )?;
-let openings = Openings::new(
-    move || open.get(),
-    props.on_open.clone(),
-    props.on_close.clone(),
-);
-let close = {
-    let openings = openings.clone();
-    Handler::from(move || {
-        open.set(false);
-        openings.end();
-    })
-};
-let on_dismiss = {
-    let close = close.clone();
-    Handler::from(move |_: CloseRequest| close.run())
-};
+let openings = Openings::new(move || open.get(), props.on_open, props.on_close);
+let close = Handler::from(move || {
+    open.set(false);
+    openings.end();
+});
+let on_dismiss = Handler::from(move |_: CloseRequest| close.run());
 // A bar's menu leaves Tab free to walk out of it, so it shuts as the keyboard leaves it for anywhere but the bar; focus resting nowhere, as it does for a moment while a submenu shuts, is not leaving.
 if let Some((bar, _, _)) = &in_bar {
-    let (bar, close) = (bar.clone(), close.clone());
+    let bar = bar.clone();
     let held = Cell::new(false);
     effect(move || {
         let Some(panels) = panels.get() else {
@@ -259,15 +248,19 @@ let config = Rc::new(Config {
     stands: Stands::OverPage,
 });
 let spec = {
-    let (rows, on_activate) = (props.children.clone(), props.on_activate.clone());
-    move || Spec {
-        rows: rows.clone(),
-        size,
-        on_activate: on_activate.clone(),
-        seed: seed.take(),
-        search: search.clone(),
-        list: open_list,
-        body,
+    let (rows, on_activate) = (props.children.clone(), props.on_activate);
+    move || {
+        let seeded = seed.get();
+        seed.update(|seed| *seed = false);
+        Spec {
+            rows: rows.clone(),
+            size,
+            on_activate: on_activate,
+            seed: seeded,
+            search: search.clone(),
+            list: open_list,
+            body,
+        }
     }
 };
 let opened_from = move || {
@@ -278,7 +271,7 @@ let opened_from = move || {
 let beside = move || -> Placed {
     let trigger = opened_from();
     let offset = memo(move || MenuTokens::current().offset(size));
-    Rc::new(move || Anchored::new(trigger, side).align(align).gap(offset.get()))
+    Reactive::of(move || Anchored::new(trigger, side).align(align).gap(offset.get()))
 };
 let as_wide = move || {
     let trigger = opened_from();
@@ -295,10 +288,10 @@ col
         children trigger member_of:opener
     if openings.opened()
         if in_bar.is_some()
-            overlay disclosed on_dismiss:(on_dismiss.clone()) owned_by:anchor
+            overlay disclosed on_dismiss:on_dismiss owned_by:anchor
                 view panels
         else
-            overlay on_dismiss:(on_dismiss.clone()) press_away:dismisses_on_press owned_by:anchor
+            overlay on_dismiss:on_dismiss press_away:dismisses_on_press owned_by:anchor
                 view panels
 
 [view "panels"]

@@ -23,7 +23,7 @@ pub(crate) struct Props {
 
 let size = props.size;
 let room = {
-    let pad = props.pad.clone();
+    let pad = props.pad;
     memo(move || shared::line_room(pad.get()))
 };
 

@@ -3,8 +3,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 use telar::{
-    ChordModifiers, ConsumedKeys, ControlSize, Key, NamedKey, NodeId, Reactive, ReadSignal, Rect,
-    RwSignal, Tone, effect,
+    ChordModifiers, ConsumedKeys, ControlSize, Key, NamedKey, NodeId, OwnerCell, Reactive,
+    ReadSignal, Rect, RwSignal, Tone, effect,
     focus::{self, FocusId},
     signal, untrack,
 };
@@ -46,7 +46,7 @@ pub(crate) struct Dropping<T: RowKey> {
     /// The size of the control: the panel's padding and offset, and the rows'.
     pub size: ControlSize,
     /// The choices, as the control's markup declares them now.
-    pub rows: Rc<dyn Fn() -> RowCollection<T>>,
+    pub rows: Reactive<RowCollection<T>>,
     /// What the rows are tinted with, as a [`select`](crate::select)'s `tone` says.
     pub tone: Reactive<Tone>,
     /// The choices held, which picking a row writes.
@@ -80,7 +80,7 @@ pub(crate) enum SearchedBy {
 /// The state of a list dropped under a control, which the control's handlers read: whether it is open, the list open now, rebuilt on every open, and the list's own control while it is open, which the control names as the one it controls.
 pub(crate) struct Dropped<T: RowKey> {
     pub open: RwSignal<bool>,
-    pub shown: RwSignal<Option<Rc<Options<T>>>>,
+    pub shown: RwSignal<Option<Options<T>>>,
     pub list: RwSignal<Option<FocusId>>,
     /// Which way Tab moves the keyboard on once the list is shut.
     pub tabbed: RwSignal<Option<Tabbed>>,
@@ -178,7 +178,7 @@ fn trigger_keys(open: bool) -> ConsumedKeys {
 }
 
 /// Moves the cursor of the open list `options` as `key` asks, and answers whether it did: the vertical arrows step, going round at either end, Home and End go to the ends, all of them pressed plain, and, in a list with no search field, a character typed finds a row by how its label starts, a space only inside a query under way.
-pub(crate) fn steer<T: RowKey>(options: &Options<T>, key: &Key) -> bool {
+pub(crate) fn steer<T: RowKey>(options: Options<T>, key: &Key) -> bool {
     if super::walk_chord(key, telar::modifiers()) {
         return false;
     }
@@ -207,7 +207,7 @@ pub(crate) fn steer<T: RowKey>(options: &Options<T>, key: &Key) -> bool {
 }
 
 /// Puts the cursor of the list `options` just opened where `landing` says.
-pub(crate) fn land<T: RowKey>(options: &Options<T>, landing: Landing) {
+pub(crate) fn land<T: RowKey>(options: Options<T>, landing: Landing) {
     let rows = options.shown();
     let chosen = options
         .state
@@ -245,11 +245,10 @@ pub(crate) enum Erased {
 }
 
 /// Puts the cursor on the first row the query finds each time it changes after the list opens, so a list narrowed by typing always leads with its first match, and where `erased` says once nothing is typed.
-pub(crate) fn follow_query<T: RowKey>(options: &Rc<Options<T>>, erased: Erased) {
+pub(crate) fn follow_query<T: RowKey>(options: Options<T>, erased: Erased) {
     let Some(query) = options.state.query() else {
         return;
     };
-    let options = options.clone();
     let opened = Cell::new(true);
     effect(move || {
         let typed = query.with(|query| !query.is_empty());
@@ -270,23 +269,30 @@ pub(crate) fn follow_query<T: RowKey>(options: &Rc<Options<T>>, erased: Erased) 
 }
 
 /// What the trigger of a select does with a press and a key, over the list `dropped` it opens.
-#[derive(Clone)]
 pub(crate) struct Opener<T: RowKey> {
     dropped: Dropped<T>,
     /// Where the cursor lands as the list opens.
-    pub landing: Rc<Cell<Landing>>,
+    pub landing: OwnerCell<Landing>,
 }
+
+impl<T: RowKey> Clone for Opener<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T: RowKey> Copy for Opener<T> {}
 
 impl<T: RowKey> Opener<T> {
     pub(crate) fn new(dropped: Dropped<T>) -> Self {
         Self {
             dropped,
-            landing: Rc::new(Cell::new(Landing::Chosen)),
+            landing: OwnerCell::new(Landing::Chosen),
         }
     }
 
     fn open_at(&self, at: Landing) {
-        self.landing.set(at);
+        self.landing.update(|landing| *landing = at);
         self.dropped.open.set(true);
     }
 
@@ -356,7 +362,7 @@ impl<T: RowKey> Opener<T> {
             Key::Named(NamedKey::ArrowUp) if mods == shared::ALT => {
                 self.press_cursor(ConsumedKeys::ENTER)
             }
-            key if steer(&options, key) => {}
+            key if steer(options, key) => {}
             Key::Named(NamedKey::Tab) => {
                 self.dropped.tab_on();
                 self.press_cursor(ConsumedKeys::ENTER);

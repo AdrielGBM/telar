@@ -99,25 +99,15 @@ untrack(|| props.children.flatten(Mode::Activating))?;
 let open = props.open.map_or_else(|| signal(false), OverlayOpen::state);
 let anchor: RwSignal<Option<NodeId>> = signal(None);
 let size = props.size;
-let openings = Openings::new(
-    move || open.get(),
-    props.on_open.clone(),
-    props.on_close.clone(),
-);
-let dismiss = {
-    let openings = openings.clone();
-    Handler::from(move || {
-        open.set(false);
-        openings.end();
-    })
-};
-let on_dismiss = {
-    let dismiss = dismiss.clone();
-    Handler::from(move |_: CloseRequest| dismiss.run())
-};
-let opener = TriggerContext::dialog(open, on_dismiss.clone());
+let openings = Openings::new(move || open.get(), props.on_open, props.on_close);
+let dismiss = Handler::from(move || {
+    open.set(false);
+    openings.end();
+});
+let on_dismiss = Handler::from(move |_: CloseRequest| dismiss.run());
+let opener = TriggerContext::dialog(open, on_dismiss);
 let searching = Searching::new(
-    props.placeholder.clone(),
+    props.placeholder,
     props.empty.clone(),
     strings::SEARCH_COMMANDS,
 )?;
@@ -134,11 +124,11 @@ let config = Rc::new(Config {
     },
 });
 let spec = {
-    let (rows, on_activate) = (props.children.clone(), props.on_activate.clone());
+    let (rows, on_activate) = (props.children.clone(), props.on_activate);
     move || Spec {
         rows: rows.clone(),
         size,
-        on_activate: on_activate.clone(),
+        on_activate: on_activate,
         seed: false,
         search: Some(searching.clone()),
         list: signal(None),
@@ -152,5 +142,5 @@ col
         col track_node_id:anchor
             children props.trigger member_of:opener
     if openings.opened()
-        overlay on_dismiss:(on_dismiss.clone()) owned_by:anchor
-            command_card spec:(spec()) config:(Rc::clone(&config)) label:(props.label.clone()) panel_width:props.panel_width style:props.style
+        overlay on_dismiss:(on_dismiss) owned_by:anchor
+            command_card spec:(spec()) config:(Rc::clone(&config)) label:props.label panel_width:props.panel_width style:props.style

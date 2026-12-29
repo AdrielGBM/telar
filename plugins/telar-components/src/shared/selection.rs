@@ -155,6 +155,14 @@ pub(crate) struct RowSelection<K: Binds<B>, B: RowKey = K> {
     named: PhantomData<K>,
 }
 
+impl<K: Binds<B>, B: RowKey> Clone for RowSelection<K, B> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K: Binds<B>, B: RowKey> Copy for RowSelection<K, B> {}
+
 impl<K: Binds<B>, B: RowKey> RowSelection<K, B> {
     /// The selection `bound` names. The anchor is kept in the `active` signal bound beside many rows, where there is one.
     pub(crate) fn new(bound: Selection<B>) -> Self {

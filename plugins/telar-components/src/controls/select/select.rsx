@@ -134,61 +134,48 @@ let value = props.value.unwrap_or_else(|| signal(None).into());
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 let declared = props.children.declared(Mode::Picking);
 untrack(|| declared.get())?;
-let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
+let rows: Reactive<RowCollection<T>> = Reactive::of(move || {
     declared
         .get()
         .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
 });
 let member = FieldMember::find();
 {
-    let (held, chosen) = (value.clone(), value.clone());
+    let (held, chosen) = (value, value);
     member.holds(move || held.get());
     member.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
 }
 
-let held = {
-    let (rows, value) = (Rc::clone(&rows), value.clone());
-    move || {
-        value.with(|value| {
-            let id = RowId::Keyed(value.clone()?);
-            rows()
-                .iter()
-                .find(|row| row.id == id)
-                .map(|row| row.text.clone())
-        })
-    }
+let held = move || {
+    value.with(|value| {
+        let id = RowId::Keyed(value.clone()?);
+        rows.get()
+            .iter()
+            .find(|row| row.id == id)
+            .map(|row| row.text.clone())
+    })
 };
 
 let placeholder =
     placeholder.unwrap_or_else(|| Reactive::of(|| strings::text(strings::SELECT)));
-let shown = {
-    let held = held.clone();
-    move || held().unwrap_or_else(|| placeholder.get())
-};
-let unavailable = member.disabled(disabled.clone());
+let shown = move || held().unwrap_or_else(|| placeholder.get());
+let unavailable = member.disabled(disabled);
 let invalid = member.invalid();
 let described = member.description();
 let required = member.required();
-let name = {
-    let label = label.clone();
-    move || label.get()
-};
-let is_held = held.clone();
+let name = move || label.get();
+let is_held = held;
 let said = move || held().map(|label| telar::Value::Text(label.into()));
 
 let dropped = Dropped::shut();
 let opener = Opener::new(dropped);
-let landing = Rc::clone(&opener.landing);
 let picked = Handler::from(move |key: T| {
     if let Some(on_change) = &on_change {
         on_change.run(key);
     }
     dropped.open.set(false);
 });
-let keys = {
-    let opener = opener.clone();
-    move |key: &Key| opener.on_key(key)
-};
+let keys = move |key: &Key| opener.on_key(key);
 let dropping = Dropping {
     size,
     rows,
@@ -204,7 +191,7 @@ let dropping = Dropping {
     searched: match search {
         Some(searching) => SearchedBy::Field {
             searching,
-            keys: Rc::new(keys.clone()),
+            keys: Rc::new(keys),
         },
         None => SearchedBy::Nothing,
     },
@@ -222,7 +209,7 @@ member.prefers_width(move || SelectTokens::current_width(size));
 let has_caption = !label_hidden;
 let caption = match label_hidden {
     true => Reactive::default(),
-    false => label.clone(),
+    false => label,
 };
 let preferred = || Reactive::of(move || SelectTokens::current_width(size));
 let caption_width = (!member.in_field() && has_caption).then(preferred);
@@ -242,7 +229,7 @@ captioned size:size label:caption placement:label_placement note:label_note trac
                     color:(if is_held().is_some() { $text.ink } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) })
                 // The choice is one line, cut at the frame's edge rather than broken to make room.
                 text "{shown()}" min_width:0 clip:(Clip::x()) text_wrap:nowrap font_size:(size.text_scale())em
-            dropped_list dropping:dropping dropped:dropped landing:landing modal:true control:focus frame:frame
+            dropped_list dropping:dropping dropped:dropped landing:(opener.landing) modal:true control:focus frame:frame
         children trailing slot:"trailing"
         row slot:"trailing" color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
             mark name:Mark::ChevronDown size:size

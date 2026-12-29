@@ -1,10 +1,11 @@
 //! What a [`menubar`](crate::menubar) shares with the menus of its bar ([`MenubarContext`]).
 
-use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::focus::{self, FocusId};
-use telar::{Axis, ItemCursor, MemberId, Members, Membership, NodeId, RwSignal, untrack};
+use telar::{
+    Axis, ItemCursor, MemberId, Members, Membership, NodeId, OwnerCell, RwSignal, untrack,
+};
 
 use crate::shared::hover::HoverGroup;
 
@@ -13,7 +14,7 @@ pub(crate) struct BarMenu {
     /// Whether the menu shows.
     pub(crate) open: RwSignal<bool>,
     /// Whether the menu opens with the cursor on its first row, as one opened from the keyboard does: taken as it opens.
-    pub(crate) seed: Rc<Cell<bool>>,
+    pub(crate) seed: OwnerCell<bool>,
     /// The control in the menu's trigger once it is built, which is the bar's item.
     pub(crate) trigger: RwSignal<Option<FocusId>>,
 }
@@ -44,7 +45,7 @@ impl MenubarContext {
 
     /// The cursor the bar walks over its menus' triggers.
     pub(crate) fn cursor(&self) -> ItemCursor {
-        self.0.cursor.clone()
+        self.0.cursor
     }
 
     /// The triggers' hovers, the neighbors of something already open: the pointer means each the moment it reaches it, unless it is on its way into the menu another opened.
@@ -102,7 +103,7 @@ impl MenubarContext {
                 false => self.0.cursor.select(item),
             }
         }
-        entry.seed.set(from_keyboard);
+        entry.seed.update(|seed| *seed = from_keyboard);
         entry.open.set(true);
     }
 

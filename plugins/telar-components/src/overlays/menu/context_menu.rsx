@@ -11,7 +11,7 @@ use crate::shared::popup::PanelWidth;
 use crate::shared::rows::RowKey;
 use telar::{
     Align, Anchored, ChordModifiers, CloseRequest, ConsumedKeys, ControlSize, Handler, Key,
-    Membership, NamedKey, NodeId, Rect, Side, focus, layout_signal, memo, untrack,
+    Membership, NamedKey, NodeId, OwnerCell, Rect, Side, focus, layout_signal, memo, untrack,
 };
 
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with the pointer, a secondary press or a long press by a finger or a pen, where it was pressed and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
@@ -24,13 +24,13 @@ pub enum MenuPlace {
 }
 
 /// Where a member says a menu asked for from the keyboard opens, and what it is about, `None` to leave it to the menu.
-type KeyboardPlace = Rc<dyn Fn() -> Option<MenuPlace>>;
+type KeyboardPlace = Handler<fn() -> Option<MenuPlace>>;
 
 /// The membership a [`context_menu`] gives what its `target` slot holds, which finds it with [`use_membership`](telar::use_membership): a widget that knows better than the menu where it was asked for, as a tree knows the row under the pointer or the one its cursor is on, opens it with [`ask`](Self::ask), closes it with [`close`](Self::close) and says where the context-menu key opens it with [`answers_keyboard`](Self::answers_keyboard). Anything else in the target opens it with a secondary press or a long press, where it was pressed, or the context-menu key, under the control the keyboard is on.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 pub struct ContextMenuContext {
     asked: RwSignal<Option<MenuPlace>>,
-    keyboard: Rc<std::cell::RefCell<Option<KeyboardPlace>>>,
+    keyboard: OwnerCell<Option<KeyboardPlace>>,
     close: Handler,
 }
 
@@ -47,16 +47,13 @@ impl ContextMenuContext {
 
     /// Says where the menu opens when the context-menu key asks for it while the keyboard is in the target: `place` moves the widget's cursor onto what the menu is about and answers where, or `None` to leave it under the control the keyboard is on. Said by a widget being built, and withdrawn when it is cleaned up.
     pub fn answers_keyboard(&self, place: impl Fn() -> Option<MenuPlace> + 'static) {
-        self.keyboard.replace(Some(Rc::new(place)));
-        let keyboard = Rc::clone(&self.keyboard);
-        telar::on_cleanup(move || {
-            keyboard.take();
-        });
+        let keyboard = self.keyboard;
+        keyboard.update(|held| *held = Some(Handler::from(place)));
+        telar::on_cleanup(move || keyboard.update(|held| *held = None));
     }
 
     fn keyboard_place(&self) -> Option<MenuPlace> {
-        let place = self.keyboard.borrow().clone();
-        place.and_then(|place| place())
+        self.keyboard.get()?.run()
     }
 }
 
@@ -123,24 +120,18 @@ let size = props.size;
 let (side, align) = (props.side, props.align);
 let openings = Openings::new(
     move || asked.with(Option::is_some),
-    props.on_open.clone(),
-    props.on_close.clone(),
+    props.on_open,
+    props.on_close,
 );
-let close = {
-    let openings = openings.clone();
-    Handler::from(move || {
-        asked.set(None);
-        openings.end();
-    })
-};
-let on_dismiss = {
-    let close = close.clone();
-    Handler::from(move |_: CloseRequest| close.run())
-};
+let close = Handler::from(move || {
+    asked.set(None);
+    openings.end();
+});
+let on_dismiss = Handler::from(move |_: CloseRequest| close.run());
 let context = ContextMenuContext {
     asked,
-    keyboard: Rc::default(),
-    close: close.clone(),
+    keyboard: OwnerCell::new(None),
+    close,
 };
 let asks_at = move |x: f32, y: f32| asked.set(Some(MenuPlace::At((x, y))));
 let keyboard_keys =
@@ -148,26 +139,23 @@ let keyboard_keys =
         true => ConsumedKeys::function_key(10).chord(ChordModifiers::SHIFT),
         false => ConsumedKeys::EMPTY,
     };
-let asks_from_keyboard = {
-    let context = context.clone();
-    move |key: &Key| {
-        let inside = area.peek().is_some_and(focus::holds_within);
-        let wanted = inside && is_context_menu_key(key) && asked.peek().is_none();
-        if wanted {
-            let place = context
-                .keyboard_place()
-                .or_else(|| focused_rect().map(MenuPlace::FromKeyboard));
-            if let Some(place) = place {
-                asked.set(Some(place));
-            }
+let asks_from_keyboard = move |key: &Key| {
+    let inside = area.peek().is_some_and(focus::holds_within);
+    let wanted = inside && is_context_menu_key(key) && asked.peek().is_none();
+    if wanted {
+        let place = context
+            .keyboard_place()
+            .or_else(|| focused_rect().map(MenuPlace::FromKeyboard));
+        if let Some(place) = place {
+            asked.set(Some(place));
         }
-        wanted
     }
+    wanted
 };
 let (width, within) = (props.panel_width, props.within);
 let config = Rc::new(Config {
     width,
-    within: within.clone(),
+    within: within,
     style: props.style,
     tone: Reactive::default_to(|| Tone::Ink),
     close,
@@ -181,11 +169,11 @@ let opened_at = move || {
         .expect("a context menu opens where it is asked for")
 };
 let spec = {
-    let (rows, on_activate) = (props.children.clone(), props.on_activate.clone());
+    let (rows, on_activate) = (props.children.clone(), props.on_activate);
     move || Spec {
         rows: rows.clone(),
         size,
-        on_activate: on_activate.clone(),
+        on_activate: on_activate,
         seed: matches!(opened_at(), MenuPlace::FromKeyboard(_)),
         search: None,
         list: signal(None),
@@ -193,9 +181,9 @@ let spec = {
     }
 };
 let beside = move || -> Placed {
-    let (place, within) = (opened_at(), within.clone());
+    let place = opened_at();
     let offset = memo(move || MenuTokens::current().offset(size));
-    Rc::new(move || {
+    Reactive::of(move || {
         let placed = match place {
             MenuPlace::At(point) => {
                 Anchored::new(Rect::new(point.0, point.1, 0.0, 0.0), side).align(align)

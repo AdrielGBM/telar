@@ -8,9 +8,9 @@ use std::rc::Rc;
 use telar::{
     Accessible, AlignItems, Clip, ClippedItem, Color, ConsumedKeys, Container, ControlSize,
     Declared, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, LayoutError, LayoutItem,
-    LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, Press, Props, Reactive, ReadSignal,
-    Rect, RectStyle, Region, RowGroup, RwSignal, Sought, Span, StyledContainer, Template, Text,
-    Tone, VirtualList, box_item,
+    LayoutScrollArea, LayoutStyle, LinkTarget, Memo, NamedKey, OwnerCell, Press, Props, Reactive,
+    ReadSignal, Rect, RectStyle, Region, RowGroup, RwSignal, Sought, Span, StyledContainer,
+    Template, Text, Tone, VirtualList, box_item,
     focus::{self, AccessAction, ReachedBy, Role, SetPosition},
     memo, signal, untrack, use_direction_at,
 };
@@ -201,7 +201,7 @@ fn built<K: RowKey>(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = setup.size;
     let row_height = ListTokens::current().row_height(size);
-    let mut made: Option<Rc<Options<K>>> = None;
+    let mut made: Option<Options<K>> = None;
     let scroll = LayoutScrollArea::new_with(LayoutStyle::new().grow(1.0), |viewport| {
         let state = CollectionState::new(
             rows,
@@ -212,28 +212,20 @@ fn built<K: RowKey>(
         );
         let options = Options::new(
             state,
-            Host::List(setup.opener.clone(), setup.open_mark),
+            Host::List(setup.opener, setup.open_mark),
             Reactive::default_to(|| Tone::Ink),
             shape,
         );
-        made = Some(options.clone());
-        let shown = options.clone();
+        made = Some(options);
         options
             .state
             .places()
-            .led_by(setup.handle, move |key| shown.sought(key));
+            .led_by(setup.handle, move |key| options.sought(key));
         Ok(box_item(options.rows()?))
     })?;
     let list = made.expect("a scroll area builds its content before it returns");
 
     let multiple = list.state.selection().is_multiple();
-    let (seeding, keys, cursor, ringed, kept) = (
-        list.clone(),
-        list.clone(),
-        list.clone(),
-        list.clone(),
-        list.clone(),
-    );
     let host = scroll.layout_node();
     let scroll = scroll
         .stop(match shape {
@@ -242,15 +234,15 @@ fn built<K: RowKey>(
             Shape::Cells => Role::Grid,
         })
         .reserve_bar()
-        .consumes_keys(move || list_keys(multiple, shape) | kept.columns.kept(&kept.state))
-        .focus_ring(move || ringed.state.own_ring())
+        .consumes_keys(move || list_keys(multiple, shape) | list.columns.kept(list.state))
+        .focus_ring(move || list.state.own_ring())
         .on_focus(move |now| {
             if now {
-                seeding.state.seed_cursor();
+                list.state.seed_cursor();
             }
         })
-        .active_descendant(move || cursor.state.cursor_control())
-        .on_key(move |key: &Key| keys.on_key(key, use_direction_at(host)));
+        .active_descendant(move || list.state.cursor_control())
+        .on_key(move |key: &Key| list.on_key(key, use_direction_at(host)));
     let scroll = match list.state.selection().is_multiple() {
         true => scroll.multiselectable(),
         false => scroll,
@@ -276,8 +268,15 @@ pub(crate) enum Host<K: 'static> {
     Dropped(Picking<K>),
 }
 
+impl<K: 'static> Clone for Host<K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K: 'static> Copy for Host<K> {}
+
 /// What picking an option of a list dropped from a control does.
-#[derive(Clone)]
 pub(crate) struct Picking<K: 'static> {
     /// Runs with the key of the option picked, once it is chosen.
     pub(crate) picked: Handler<fn(K)>,
@@ -287,11 +286,19 @@ pub(crate) struct Picking<K: 'static> {
     pub(crate) create: Option<Handler<fn(String)>>,
 }
 
+impl<K: 'static> Clone for Picking<K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K: 'static> Copy for Picking<K> {}
+
 /// What [`option_rows`] draws.
 #[derive(Props)]
 pub(crate) struct OptionRowsProps<K: RowKey> {
     /// The rows, over the state that walks them.
-    pub options: Rc<Options<K>>,
+    pub options: Options<K>,
     /// Runs once the rows are there to go to, before any is laid out.
     #[props(some, default)]
     pub on_built: Option<Handler>,
@@ -319,17 +326,25 @@ pub(crate) struct Options<K: RowKey> {
     /// What the rows' washes are tinted with where a row's own tone is `ink`: `ink` too for the theme's.
     tone: Reactive<Tone>,
     shape: Shape,
-    columns: Rc<ActionColumns<Rc<Row<K>>>>,
+    columns: ActionColumns<Rc<Row<K>>>,
     trail: PointerTrail,
 }
 
+impl<K: RowKey> Clone for Options<K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K: RowKey> Copy for Options<K> {}
+
 impl<K: RowKey> CellRows<Rc<Row<K>>> for Options<K> {
-    fn cells(&self) -> &CollectionState<Rc<Row<K>>, RowCell<RowId<K>>> {
-        &self.state
+    fn cells(&self) -> CollectionState<Rc<Row<K>>, RowCell<RowId<K>>> {
+        self.state
     }
 
-    fn actions(&self) -> &ActionColumns<Rc<Row<K>>> {
-        &self.columns
+    fn actions(&self) -> ActionColumns<Rc<Row<K>>> {
+        self.columns
     }
 }
 
@@ -340,7 +355,7 @@ impl<K: RowKey> Options<K> {
         host: Host<K>,
         tone: Reactive<Tone>,
         shape: Shape,
-    ) -> Rc<Self> {
+    ) -> Self {
         let creates = matches!(
             &host,
             Host::Dropped(Picking {
@@ -366,11 +381,8 @@ impl<K: RowKey> Options<K> {
             })
         });
         let columns = ActionColumns::new(|row: &Rc<Row<K>>| acts(row));
-        let state = {
-            let columns = Rc::clone(&columns);
-            state.holding(move |row, part| columns.holds(row, part))
-        };
-        Rc::new(Self {
+        let state = state.holding(move |row, part| columns.holds(row, part));
+        Self {
             state,
             shown,
             led,
@@ -379,7 +391,7 @@ impl<K: RowKey> Options<K> {
             shape,
             columns,
             trail: PointerTrail::from_here(),
-        })
+        }
     }
 
     /// The rows shown now, subscribing the caller to them.
@@ -399,22 +411,16 @@ impl<K: RowKey> Options<K> {
     }
 
     /// The rows shown, windowed in the view the state's rows stand in: only those on screen built, and the cursor's wherever the view is.
-    pub(crate) fn rows(self: &Rc<Self>) -> Result<VirtualList, LayoutError> {
-        let source = {
-            let options = self.clone();
-            move || options.shown().shown_for(options.state.query_text())
+    pub(crate) fn rows(&self) -> Result<VirtualList, LayoutError> {
+        let options = *self;
+        let source = move || options.shown().shown_for(options.state.query_text());
+        let cursor = move || {
+            let rows = options.shown();
+            let row = &rows[options.state.at(&rows)?];
+            Some(row.built_under(options.state.query_text()))
         };
-        let cursor = {
-            let options = self.clone();
-            move || {
-                let rows = options.shown();
-                let row = &rows[options.state.at(&rows)?];
-                Some(row.built_under(options.state.query_text()))
-            }
-        };
-        let options = self.clone();
         let shape = self.shape;
-        self.state.places().clone().list(
+        self.state.places().list(
             Overscan::Rows(OVERSCAN),
             source,
             ShownRow::key,
@@ -510,7 +516,7 @@ impl<K: RowKey> Options<K> {
         };
         if let Some(i) = at
             && self.state.choose(rows, i, gesture)
-            && let Host::List(opener, _) = &self.host
+            && let Host::List(opener, _) = self.host
             && !opener.disabled(Reactive::default())()
         {
             opener.press();
@@ -533,13 +539,11 @@ impl<K: RowKey> Options<K> {
         let corner = !modifiers.is_alt && (modifiers.is_ctrl || modifiers.is_meta);
         let plain = modifiers.is_plain();
         if matches!(part, RowPart::Action(_))
-            && self
-                .columns
-                .act(&self.state, key, self.state.is_searching())
+            && self.columns.act(self.state, key, self.state.is_searching())
         {
             return true;
         }
-        let columns = &self.columns;
+        let columns = self.columns;
         let edge = |last: bool| {
             at.and_then(|i| Some((i, columns.edge(&rows[i], last)?)))
                 .or_else(|| columns.corner(&rows, last))
@@ -570,10 +574,10 @@ impl<K: RowKey> Options<K> {
             Key::Named(NamedKey::Home) if plain => edge(false),
             Key::Named(NamedKey::End) if plain => edge(true),
             Key::Named(NamedKey::PageDown) if plain => {
-                columns.paged(&self.state, &rows, at, part, true)
+                columns.paged(self.state, &rows, at, part, true)
             }
             Key::Named(NamedKey::PageUp) if plain => {
-                columns.paged(&self.state, &rows, at, part, false)
+                columns.paged(self.state, &rows, at, part, false)
             }
             Key::Char(c) if !c.is_control() && !modifiers.is_ctrl && !modifiers.is_meta => {
                 self.state.seek(*c, &rows, at);
@@ -607,7 +611,7 @@ impl<K: RowKey> Options<K> {
 
     /// Picks the option `id` of a list dropped from a control, as its [`Picking`] says: what a press on it does there, and Enter, Space and Tab in a select, which press it through its control.
     fn pick(&self, id: &RowId<K>) {
-        let Host::Dropped(picking) = &self.host else {
+        let Host::Dropped(picking) = self.host else {
             return;
         };
         let rows = self.shown();
@@ -617,7 +621,7 @@ impl<K: RowKey> Options<K> {
         if !self.state.choose(&rows, index, picking.gesture) {
             return;
         }
-        match (id, &picking.create, self.state.query()) {
+        match (id, picking.create, self.state.query()) {
             (RowId::Keyed(key), _, _) => picking.picked.run(key.clone()),
             (RowId::Query, Some(create), Some(query)) => {
                 create.run(query.peek().trim().to_string());
@@ -628,7 +632,7 @@ impl<K: RowKey> Options<K> {
 
     /// The row `shown` reads: an option, or a button in a `trigger` slot, for an item; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows and never heard.
     fn build_row(
-        self: &Rc<Self>,
+        &self,
         shown: ReadSignal<ShownRow<K>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let row = shown.peek().row;
@@ -639,7 +643,7 @@ impl<K: RowKey> Options<K> {
             },
             RowKind::Heading => {
                 let size = self.state.places().size();
-                let options = self.clone();
+                let options = *self;
                 list_heading(heading_of(shown, size, move || options.lead(size)))
             }
             RowKind::Rule => {
@@ -651,7 +655,7 @@ impl<K: RowKey> Options<K> {
 
     /// Reads whether a row that is `own` disabled is unavailable: while it says so, or while the component whose `trigger` slot the list stands in makes its trigger so.
     fn disabled(&self, own: Reactive<bool>) -> Reactive<bool> {
-        match &self.host {
+        match self.host {
             Host::List(opener, _) => Reactive::of(opener.disabled(own)),
             Host::Dropped(_) => own,
         }
@@ -685,14 +689,14 @@ impl<K: RowKey> Options<K> {
 
     /// How the row `id` is washed in `tint`: while it is chosen, and, unless it is `disabled`, while the pointer is over it, or, in a list dropped from a control, while the cursor is on it, which goes where the pointer does ([`follows_pointer`](Self::follows_pointer)), so one row is marked.
     fn wash(
-        self: &Rc<Self>,
+        &self,
         id: &RowId<K>,
         tint: &Reactive<Tone>,
         disabled: &Reactive<bool>,
         hovered: bool,
     ) -> impl Fn(Rect) -> RectStyle + 'static {
         let dropped = matches!(self.host, Host::Dropped(_));
-        let (options, id, tint, disabled) = (self.clone(), id.clone(), *tint, *disabled);
+        let (options, id, tint, disabled) = (*self, id.clone(), *tint, *disabled);
         move |_| {
             let marked = match dropped {
                 true => options.state.is_cursor(&RowCell::content(id.clone())),
@@ -710,17 +714,13 @@ impl<K: RowKey> Options<K> {
     }
 
     /// `row` taking the cursor to `stop` as the mouse moves over it, in a list dropped from a control; one the list scrolls under a still mouse leaves the cursor where it was.
-    fn follows_pointer(
-        self: &Rc<Self>,
-        stop: &RowCell<RowId<K>>,
-        row: StyledContainer,
-    ) -> StyledContainer {
+    fn follows_pointer(&self, stop: &RowCell<RowId<K>>, row: StyledContainer) -> StyledContainer {
         if matches!(self.host, Host::List(..)) {
             return row;
         }
-        let over = Rc::new(Cell::new(false));
+        let over = OwnerCell::new(false);
         let take = {
-            let (options, stop) = (self.clone(), stop.clone());
+            let (options, stop) = (*self, stop.clone());
             move || {
                 if options.trail.moved() {
                     focus::pointer_took_over();
@@ -729,9 +729,9 @@ impl<K: RowKey> Options<K> {
             }
         };
         row.on_hover({
-            let (over, take) = (over.clone(), take.clone());
+            let take = take.clone();
             move |now| {
-                over.set(now);
+                over.update(|over| *over = now);
                 if now {
                     take();
                 }
@@ -744,15 +744,15 @@ impl<K: RowKey> Options<K> {
         })
     }
 
-    fn selected(self: &Rc<Self>, id: &RowId<K>) -> impl Fn() -> bool + Clone + 'static {
-        let (options, id) = (self.clone(), id.clone());
+    fn selected(&self, id: &RowId<K>) -> impl Fn() -> bool + Clone + 'static {
+        let (options, id) = (*self, id.clone());
         move || options.state.selection().is_selected(&id)
     }
 
     /// What a press on the row `id` does: in a list, chooses it as the modifiers held ask, its content's cell taking the cursor, and opens or shuts what the component whose `trigger` slot the list stands in shows; in a list dropped from a control, picks it.
-    fn press(self: &Rc<Self>, id: &RowId<K>) -> impl Fn(Press) + 'static {
-        let (options, id) = (self.clone(), id.clone());
-        move |press| match &options.host {
+    fn press(&self, id: &RowId<K>) -> impl Fn(Press) + 'static {
+        let (options, id) = (*self, id.clone());
+        move |press| match options.host {
             Host::List(opener, _) => {
                 let stop = RowCell::content(id.clone());
                 options.state.put_cursor(&stop);
@@ -767,19 +767,19 @@ impl<K: RowKey> Options<K> {
         }
     }
 
-    fn double_press(self: &Rc<Self>, stop: &RowCell<RowId<K>>) -> impl Fn() + 'static {
-        let (options, stop) = (self.clone(), stop.clone());
+    fn double_press(&self, stop: &RowCell<RowId<K>>) -> impl Fn() + 'static {
+        let (options, stop) = (*self, stop.clone());
         move || options.state.double_press(&stop)
     }
 
-    fn reach(self: &Rc<Self>, stop: &RowCell<RowId<K>>) -> impl Fn() + 'static {
-        let (options, stop) = (self.clone(), stop.clone());
+    fn reach(&self, stop: &RowCell<RowId<K>>) -> impl Fn() + 'static {
+        let (options, stop) = (*self, stop.clone());
         move || options.state.reach(&stop)
     }
 
     /// The keyboard's ring on the cell `stop` while the cursor rests there, tinted with the list's tone.
-    fn ring(self: &Rc<Self>, stop: &RowCell<RowId<K>>) -> impl Fn() -> Option<FocusRing> + 'static {
-        let (options, stop) = (self.clone(), stop.clone());
+    fn ring(&self, stop: &RowCell<RowId<K>>) -> impl Fn() -> Option<FocusRing> + 'static {
+        let (options, stop) = (*self, stop.clone());
         move || {
             options
                 .state
@@ -793,14 +793,14 @@ impl<K: RowKey> Options<K> {
         if let Some(focus_id) = built.focus_id() {
             self.state.built().track(stop, focus_id);
         }
-        if let Host::List(opener, _) = &self.host {
+        if let Host::List(opener, _) = self.host {
             opener.claim(signal(built.focus_id()));
         }
     }
 
     /// The option of a list box, or the button of a list in a `trigger` slot: named by its item's label and described by its detail, chosen by a press, an option placed among the rows of its group and said chosen, a button said the current one of its set.
     fn option(
-        self: &Rc<Self>,
+        &self,
         row: &Row<K>,
         shown: ReadSignal<ShownRow<K>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -810,7 +810,7 @@ impl<K: RowKey> Options<K> {
         let tint = row_tone(item.tone, self.tone);
         let (label, detail, disabled) = (item.label, item.detail, item.disabled);
         let drawn = vec![self.content(&id, item, false)?];
-        let places = self.state.places().clone();
+        let places = self.state.places();
         let row_box = move || {
             let size = places.size();
             places.sized(
@@ -848,7 +848,7 @@ impl<K: RowKey> Options<K> {
 
     /// The row of a grid: the cell of its content, which the cursor chooses the row from, named by its item's label, described by its detail, disabled with the item and holding the link of an item with a `to`, then, where the item has one, a cell for each control of its action, which a disabled item leaves as they are. The row itself is named by the label too, says whether it is chosen and where it stands among the grid's rows, and is washed as an option is.
     fn cell_row(
-        self: &Rc<Self>,
+        &self,
         row: &Row<K>,
         shown: ReadSignal<ShownRow<K>>,
     ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -913,11 +913,11 @@ impl<K: RowKey> Options<K> {
                     .pad_start(shared::gap_md(size))
                     .pad_end(ListTokens::current().pad_x(size))
             };
-            cells.push(action_cells(self, &id, action_box, |part| {
+            cells.push(action_cells(*self, &id, action_box, |part| {
                 TriggerMember::slot(&action).build_with_membership(part)
             })?);
         }
-        let places = self.state.places().clone();
+        let places = self.state.places();
         let row_box =
             move || places.sized(LayoutStyle::row().align(AlignItems::STRETCH).shrink(0.0));
         let built =
@@ -933,7 +933,7 @@ impl<K: RowKey> Options<K> {
 
     /// The link the content's cell of a row with `to` holds in a grid, around what the cell draws: named by `label` and by the word for a link that `leaves` the application, the current one of its set while its row is chosen, and a part of the grid rather than a Tab stop of its own, which a press chooses the row through before following it.
     fn link(
-        self: &Rc<Self>,
+        &self,
         id: &RowId<K>,
         to: LinkTarget,
         leaves: bool,
@@ -961,7 +961,7 @@ impl<K: RowKey> Options<K> {
 
     /// What an option draws of its `item`, at the list's size, in the color its `tone` names where that is not `ink`: its leading column, its label taking the room the row has and broken as the list wraps, muted while it is disabled, the characters a search matched drawn strong in the list's tone or the theme's accent, its detail after it, quiet, its trailing, the mark that says it drops something in a list set in a menu's trigger, and the arrow of a link that `leaves` the application. A reader hears the option by its label and detail, so none of it is heard.
     fn content(
-        self: &Rc<Self>,
+        &self,
         id: &RowId<K>,
         item: ItemProps,
         leaves: bool,
@@ -998,7 +998,7 @@ impl<K: RowKey> Options<K> {
         };
         let text = match self.state.query() {
             Some(_) => {
-                let (options, id) = (self.clone(), id.clone());
+                let (options, id) = (*self, id.clone());
                 let tone = self.tone;
                 Text::spanned_declaring(
                     move || label.get(),
@@ -1024,8 +1024,8 @@ impl<K: RowKey> Options<K> {
             )?);
         }
         drawn.extend(TriggerMember::slot(&trailing).build()?);
-        if let Host::List(opener, open_mark) = &self.host {
-            let mark = opener.mark(*open_mark, size, shared::MarkBeside::Control);
+        if let Host::List(opener, open_mark) = self.host {
+            let mark = opener.mark(open_mark, size, shared::MarkBeside::Control);
             drawn.extend(mark.build()?);
         }
         if leaves {

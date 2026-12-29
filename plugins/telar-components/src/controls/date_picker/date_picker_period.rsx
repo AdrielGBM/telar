@@ -47,11 +47,11 @@ let member = props.roving.claim(
     move || cursor.set(period),
     period,
 );
-let roving = Some((props.roving.clone(), member));
-let showing = props.showing.clone();
+let roving = Some((props.roving, member));
+let showing = props.showing;
 let current = move || periods.holds(&calendar(), period, showing.get());
 let unavailable = {
-    let (out_of_reach, disabled) = (props.out_of_reach, props.disabled.clone());
+    let (out_of_reach, disabled) = (props.out_of_reach, props.disabled);
     move || disabled.get() || out_of_reach.is_some_and(|rule| rule.run(period))
 };
 let press = {
@@ -63,18 +63,15 @@ let press = {
     }
 };
 let accent = move || Tone::default().color(telar::use_theme_tokens().ink());
-let ink = {
-    let (unavailable, current) = (unavailable.clone(), current.clone());
-    move || match (current(), unavailable()) {
-        (true, _) => shared::ink_on(accent()),
-        (false, true) => shared::muted(),
-        (false, false) => shared::ink(),
-    }
+let ink = move || match (current(), unavailable()) {
+    (true, _) => shared::ink_on(accent()),
+    (false, true) => shared::muted(),
+    (false, false) => shared::ink(),
 };
 
 [view]
 box role:gridcell a11y_label:(periods.name(&calendar(), period)) toggled:(current()) disabled:(unavailable())
-        roving:(roving.clone()) track_focus_id:held on_press:(move |_| press())
+        roving:roving track_focus_id:held on_press:(move |_| press())
         height:(shared::control_height(size)) align:center justify:center
         radius:(shared::radius_control()) fill:(current().then(accent))
         hover_style:(shared::hover_wash())

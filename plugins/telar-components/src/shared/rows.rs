@@ -1,14 +1,13 @@
 //! What every list that builds only the rows on screen and walks them with a cursor shares: the controls of the rows that are built, for the cursor to point a reader at, its own row built wherever the view is, and where its rows stand, built or not, for scrolling one into view and paging, and what a list or a table shows while it has no rows.
 
-use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::rc::Rc;
 
 use telar::{
-    LayoutError, LayoutItem, LayoutStyle, ReadSignal, RowAlign, RowGroup, RowItem, RunMotion,
-    RwSignal, ScrollViewport, Sought, VirtualList, VirtualRows, effect, focus::FocusId, on_cleanup,
-    signal,
+    LayoutError, LayoutItem, LayoutStyle, OwnerCell, ReadSignal, RowAlign, RowGroup, RowItem,
+    RunMotion, RwSignal, ScrollViewport, Sought, VirtualList, VirtualRows, effect, focus::FocusId,
+    on_cleanup, signal,
 };
 
 use crate::collections::rows_handle::RowsHandle;
@@ -105,7 +104,7 @@ pub(crate) enum Overscan {
 /// Where the rows of a list that builds only those on screen stand in its scroll, built or not: each at the list's row height, or, for rows that may differ, each at the height it was measured at once built and at the row height until then.
 ///
 /// Fixed rows are exact: every row stands where multiplying puts it, built or not, so a page or a reveal lands where it says and the scrollbar never moves under the reader, with nothing to watch or remember. Measured rows know a row's height only once it is built, so a page over rows not yet built is counted at the row height and the scrollbar moves as rows are measured, and each built row is watched; a tree or a table measures only when its rows can be taller than one line, and a list always does, since the rules between its rows are not a row tall.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub(crate) struct RowPlaces {
     scroll: Scroll,
     /// The size of the list the rows are drawn at, which a wrapping row's padding follows.
@@ -115,7 +114,7 @@ pub(crate) struct RowPlaces {
     /// Whether each row stands at the height it was measured at rather than at the row height.
     measured: bool,
     /// Made as they are first asked for, once the scroll is built.
-    rows: Rc<OnceCell<VirtualRows<()>>>,
+    rows: OwnerCell<Option<VirtualRows<()>>>,
     /// Whether a row may run onto more lines than one, growing to hold them.
     wraps: bool,
     /// How the rows the list gains or loses next to each other come and go.
@@ -123,9 +122,9 @@ pub(crate) struct RowPlaces {
 }
 
 /// The scroll the rows stand in.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 enum Scroll {
-    Built(ScrollViewport),
+    Built(OwnerCell<ScrollViewport>),
     /// Written as the scroll is built, before the rows in it are.
     Awaited(RwSignal<Option<ScrollViewport>>),
 }
@@ -133,7 +132,12 @@ enum Scroll {
 impl RowPlaces {
     /// Rows of `viewport` in a list of `size`, every one `row_height` tall.
     pub(crate) fn fixed(viewport: ScrollViewport, size: ControlSize, row_height: f32) -> Self {
-        Self::over(Scroll::Built(viewport), size, row_height, false)
+        Self::over(
+            Scroll::Built(OwnerCell::new(viewport)),
+            size,
+            row_height,
+            false,
+        )
     }
 
     fn over(scroll: Scroll, size: ControlSize, row_height: f32, measured: bool) -> Self {
@@ -143,7 +147,7 @@ impl RowPlaces {
             row_height,
             header: 0.0,
             measured,
-            rows: Rc::default(),
+            rows: OwnerCell::new(None),
             wraps: false,
             runs: RunMotion::Instant,
         }
@@ -171,7 +175,12 @@ impl RowPlaces {
     ) -> Self {
         Self {
             wraps,
-            ..Self::over(Scroll::Built(viewport), size, row_height, true)
+            ..Self::over(
+                Scroll::Built(OwnerCell::new(viewport)),
+                size,
+                row_height,
+                true,
+            )
         }
     }
 
@@ -191,7 +200,7 @@ impl RowPlaces {
     /// Rows under a header `height` px tall held at the top of the view: a table's column headings.
     pub(crate) fn under_header(self, height: f32) -> Self {
         Self {
-            rows: Rc::default(),
+            rows: OwnerCell::new(None),
             header: height,
             ..self
         }
@@ -206,26 +215,29 @@ impl RowPlaces {
     }
 
     pub(crate) fn viewport(&self) -> ScrollViewport {
-        match &self.scroll {
-            Scroll::Built(viewport) => viewport.clone(),
+        match self.scroll {
+            Scroll::Built(viewport) => viewport.get(),
             Scroll::Awaited(view) => view
                 .peek()
                 .expect("rows are asked where they stand once the scroll they are in is built"),
         }
     }
 
-    fn rows(&self) -> &VirtualRows<()> {
-        self.rows.get_or_init(|| {
-            let viewport = self.viewport();
-            let rows = match self.measured {
-                true => VirtualRows::measured(viewport, self.row_height),
-                false => VirtualRows::fixed(viewport, self.row_height),
-            };
-            match self.header > 0.0 {
-                true => rows.under_header(self.header),
-                false => rows,
-            }
-        })
+    fn rows(&self) -> VirtualRows<()> {
+        if let Some(rows) = self.rows.get() {
+            return rows;
+        }
+        let viewport = self.viewport();
+        let rows = match self.measured {
+            true => VirtualRows::measured(viewport, self.row_height),
+            false => VirtualRows::fixed(viewport, self.row_height),
+        };
+        let rows = match self.header > 0.0 {
+            true => rows.under_header(self.header),
+            false => rows,
+        };
+        self.rows.update(|held| *held = Some(rows.clone()));
+        rows
     }
 
     /// The size of the list the rows are drawn at.

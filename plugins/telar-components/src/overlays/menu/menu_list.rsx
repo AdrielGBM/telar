@@ -57,9 +57,9 @@ let keys = menu.keys();
 let holds_keyboard = {
     let (menu, level) = (Rc::clone(&menu), panel.level);
     MenuFocus {
-        pointed: Rc::new(move || pointed.get()),
+        pointed,
         keys: Rc::clone(&keys),
-        stop: Rc::new(move || menu.state.open_path().len() == level),
+        stop: Reactive::of(move || menu.state.open_path().len() == level),
     }
 };
 let lead = {

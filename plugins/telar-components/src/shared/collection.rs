@@ -1,13 +1,13 @@
 //! What a list, a long list, a tree or a table walked by a cursor keeps of its rows by key rather than in the rows it builds: the flat, ordered [`Collection`] of its entries, and over it the [`CollectionState`] of the stop the keyboard is on, the rows chosen and acted on and the letters typed, so building only the rows on screen never decides where the cursor can go.
 
 use std::borrow::Cow;
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::ops::Deref;
 use std::rc::Rc;
 
 use telar::{
-    ConsumedKeys, FocusRing, Handler, Memo, PressedBy, RwSignal, effect,
+    ConsumedKeys, FocusRing, Handler, Memo, OwnerCell, PressedBy, Reactive, RwSignal, effect,
     focus::{self, FocusId},
     memo, signal,
 };
@@ -458,17 +458,19 @@ impl KeyboardOn {
 }
 
 /// Where across an entry the cursor rests when it is sent somewhere across it, as [`CollectionState::holding`] says: where it was sent until it is said.
-type Holds<E, C> = OnceCell<
-    Box<
-        dyn Fn(
-            &E,
-            <C as Stop<<E as Entry>::Key>>::Across,
-        ) -> <C as Stop<<E as Entry>::Key>>::Across,
+type Holds<E, C> = OwnerCell<
+    Option<
+        Rc<
+            dyn Fn(
+                &E,
+                <C as Stop<<E as Entry>::Key>>::Across,
+            ) -> <C as Stop<<E as Entry>::Key>>::Across,
+        >,
     >,
 >;
 
 /// The stop on `entry` nearest `across` that the entry holds, as `holds` says, so the cursor never rests on a cell a row does not build.
-fn stop_on<E: Entry, C: Stop<E::Key>>(holds: &Holds<E, C>, entry: &E, across: C::Across) -> C {
+fn stop_on<E: Entry, C: Stop<E::Key>>(holds: Holds<E, C>, entry: &E, across: C::Across) -> C {
     let held = holds.get().map_or(across, |holds| holds(entry, across));
     C::on(entry.key(), held)
 }
@@ -478,21 +480,29 @@ fn stop_on<E: Entry, C: Stop<E::Key>>(holds: &Holds<E, C>, entry: &E, across: C:
 /// The cursor rests on a [`Stop`]: an entry's key, the default, a [`RowCell`] for a list or a tree, or a [`GridCell`] for a table. It is deliberately not the selection: walking the rows chooses nothing.
 ///
 /// A host of rows also keeps here the path of branches open, for a menu whose rows open rows of their own, and, for one searched by typing, its query and what the query finds.
-pub(crate) struct CollectionState<E: Entry, C: Stop<E::Key> = <E as Entry>::Key> {
-    entries: Rc<dyn Fn() -> Collection<E>>,
+pub(crate) struct CollectionState<E: Entry + 'static, C: Stop<E::Key> = <E as Entry>::Key> {
+    entries: Reactive<Collection<E>>,
     cursor: RwSignal<Option<C>>,
     selection: RowSelection<E::Key, E::Bound>,
-    choosable: Box<dyn Fn(&E) -> bool>,
+    choosable: OwnerCell<Rc<dyn Fn(&E) -> bool>>,
     activation: Activation<E::Bound>,
-    search: RefCell<TypeAhead>,
+    search: OwnerCell<TypeAhead>,
     places: RowPlaces,
     built: BuiltRows<C>,
-    holds: Rc<Holds<E, C>>,
-    keyboard: Cell<Option<KeyboardOn>>,
+    holds: Holds<E, C>,
+    keyboard: OwnerCell<Option<KeyboardOn>>,
     open: RwSignal<Vec<E::Key>>,
     query: Option<RwSignal<String>>,
     found: Option<Memo<Vec<Found>>>,
 }
+
+impl<E: Entry + 'static, C: Stop<E::Key>> Clone for CollectionState<E, C> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<E: Entry + 'static, C: Stop<E::Key>> Copy for CollectionState<E, C> {}
 
 impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     /// The state over what `entries` reads, its rows standing where `places` says, with `selection` naming among them only the entries not disabled that `choosable` admits, and `on_activate` told of an entry acted on. It chooses the rows it commits, has no branch open and is searched by nothing typed.
@@ -503,21 +513,21 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         places: RowPlaces,
         on_activate: Option<Handler<fn(E::Bound)>>,
     ) -> Self {
-        let entries: Rc<dyn Fn() -> Collection<E>> = Rc::new(entries);
+        let entries = Reactive::of(entries);
         let cursor = signal(None);
-        let holds = Rc::new(OnceCell::new());
-        follow_a_removed_cursor(Rc::clone(&entries), cursor, Rc::clone(&holds));
+        let holds = OwnerCell::new(None);
+        follow_a_removed_cursor(entries, cursor, holds);
         Self {
             entries,
             cursor,
             selection,
-            choosable: Box::new(choosable),
+            choosable: OwnerCell::new(Rc::new(choosable)),
             activation: Activation::new(on_activate),
-            search: RefCell::default(),
+            search: OwnerCell::new(TypeAhead::default()),
             places,
             built: BuiltRows::new(),
             holds,
-            keyboard: Cell::new(None),
+            keyboard: OwnerCell::new(None),
             open: signal(Vec::new()),
             query: None,
             found: None,
@@ -526,29 +536,27 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// The same state with its cursor resting only on the cells of an entry that `holds` gives it: sent across an entry, it rests where `holds` says the entry has the cell nearest the one it was sent to.
     pub(crate) fn holding(self, holds: impl Fn(&E, C::Across) -> C::Across + 'static) -> Self {
-        if self.holds.set(Box::new(holds)).is_err() {
-            unreachable!("a state is told once which cells its entries hold");
-        }
+        self.holds.update(|held| *held = Some(Rc::new(holds)));
         self
     }
 
     fn stop_on(&self, entry: &E, across: C::Across) -> C {
-        stop_on(&self.holds, entry, across)
+        stop_on(self.holds, entry, across)
     }
 
     /// The entries now, subscribing the caller to them.
     pub(crate) fn entries(&self) -> Collection<E> {
-        (self.entries)()
+        self.entries.get()
     }
 
     /// The rows chosen, by key.
-    pub(crate) fn selection(&self) -> &RowSelection<E::Key, E::Bound> {
-        &self.selection
+    pub(crate) fn selection(&self) -> RowSelection<E::Key, E::Bound> {
+        self.selection
     }
 
     /// Where the rows stand in the scroll, built or not.
-    pub(crate) fn places(&self) -> &RowPlaces {
-        &self.places
+    pub(crate) fn places(&self) -> RowPlaces {
+        self.places
     }
 
     /// The controls of the stops built, which each stop records itself in while it is built.
@@ -573,7 +581,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// Records the control that holds the keyboard for the whole component, once it is built.
     pub(crate) fn set_keyboard(&self, keyboard: Option<KeyboardOn>) {
-        self.keyboard.set(keyboard);
+        self.keyboard.update(|held| *held = keyboard);
     }
 
     /// Moves the keyboard to the component, as a press on one of its rows does, showing its ring as the input pressing the row says: none after a tap, and still after Enter.
@@ -596,7 +604,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     }
 
     fn choosable(&self, entries: &Collection<E>) -> Vec<E::Key> {
-        entries.choosable(&self.choosable)
+        entries.choosable(&*self.choosable.get())
     }
 
     fn first_selected(&self, entries: &Collection<E>) -> Option<usize> {
@@ -747,6 +755,9 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// Puts the cursor on `stop` and the keyboard on the component, as a reader moving to that stop asks and as leaving a cell entered to work a control inside it does; nothing once the component is gone.
     pub(crate) fn reach(&self, stop: &C) {
+        if !self.cursor.is_alive() {
+            return;
+        }
         let keyboard = self.keyboard.get();
         if keyboard.is_some_and(|keyboard| !focus::is_registered(keyboard.control())) {
             return;
@@ -867,7 +878,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
     /// Whether a query is still being typed, which is what makes a space a character rather than a key.
     pub(crate) fn is_searching(&self) -> bool {
-        self.search.borrow().is_searching()
+        self.search.with(TypeAhead::is_searching)
     }
 
     /// Adds `c` to the query and walks the cursor from `at` to the next entry it may stop on whose text starts with the query, going round past the last, as [`TypeAhead::extend`] says.
@@ -884,8 +895,9 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         entries: &Collection<E>,
         at: Option<usize>,
     ) -> Option<usize> {
-        let needle = self.search.borrow_mut().extend(c);
-        needle.find(at, entries.len(), |i| {
+        let mut needle = None;
+        self.search.update(|search| needle = Some(search.extend(c)));
+        needle?.find(at, entries.len(), |i| {
             entries[i].is_stop().then(|| entries[i].text().to_string())
         })
     }
@@ -898,8 +910,8 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         query: RwSignal<String>,
         find: impl Fn(&Collection<E>, &str) -> Vec<Found> + 'static,
     ) -> Self {
-        let entries = Rc::clone(&self.entries);
-        let found = memo(move || query.with(|query| find(&entries(), query)));
+        let entries = self.entries;
+        let found = memo(move || query.with(|query| find(&entries.get(), query)));
         Self {
             query: Some(query),
             found: Some(found),
@@ -929,9 +941,9 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         unsearched: impl Fn(&Collection<E>) -> Collection<E> + 'static,
         searched: impl Fn(&Collection<E>, &[Found]) -> Collection<E> + 'static,
     ) -> Memo<Collection<E>> {
-        let (entries, query, found) = (Rc::clone(&self.entries), self.query, self.found);
+        let (entries, query, found) = (self.entries, self.query, self.found);
         memo(move || {
-            let all = entries();
+            let all = entries.get();
             match (query, found) {
                 (Some(query), Some(found)) if !query.with(String::is_empty) => {
                     found.with(|found| searched(&all, found))
@@ -995,13 +1007,13 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
 
 /// Keeps the cursor on a row while the entries change under it: when the entry it rests on is no longer listed, it moves to the one that took its place ([`Collection::successor`]), where it was across if that entry holds such a cell, so Enter still acts and a reader is still pointed at a row.
 fn follow_a_removed_cursor<E: Entry + 'static, C: Stop<E::Key>>(
-    entries: Rc<dyn Fn() -> Collection<E>>,
+    entries: Reactive<Collection<E>>,
     cursor: RwSignal<Option<C>>,
-    holds: Rc<Holds<E, C>>,
+    holds: Holds<E, C>,
 ) {
     let previous: RefCell<Option<Collection<E>>> = RefCell::new(None);
     effect(move || {
-        let now = entries();
+        let now = entries.get();
         let Some(before) = previous.replace(Some(now.clone())) else {
             return;
         };
@@ -1015,7 +1027,7 @@ fn follow_a_removed_cursor<E: Entry + 'static, C: Stop<E::Key>>(
             return;
         }
         if let Some(at) = before.successor(&now, gone) {
-            cursor.set(Some(stop_on(&holds, &now[at], stop.across())));
+            cursor.set(Some(stop_on(holds, &now[at], stop.across())));
         }
     });
 }

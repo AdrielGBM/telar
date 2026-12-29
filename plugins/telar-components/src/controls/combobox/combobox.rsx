@@ -1,7 +1,8 @@
 [logic]
-use std::cell::{Cell, RefCell};
-use std::rc::Rc;
-use telar::{ConsumedKeys, FocusId, Key, ModifiersState, NamedKey, NodeId, Variant, untrack};
+use std::cell::Cell;
+use telar::{
+    ConsumedKeys, FocusId, Key, ModifiersState, NamedKey, NodeId, OwnerCell, Variant, untrack,
+};
 
 use crate::EmptyContent;
 use crate::collections::list::list_box::Picking;
@@ -121,7 +122,7 @@ pub struct Props<T: RowKey> {
 /// The choices held among `rows`, by value and label, in the order the rows are declared.
 fn chosen_of<T: RowKey>(
     rows: &RowCollection<T>,
-    held: &RowSelection<RowId<T>, T>,
+    held: RowSelection<RowId<T>, T>,
 ) -> Vec<(T, String)> {
     rows.iter()
         .filter(|row| held.is_selected(&row.id))
@@ -169,76 +170,64 @@ let line_height = match several {
 };
 let declared = props.children.declared(Mode::Picking);
 untrack(|| declared.get())?;
-let rows: Rc<dyn Fn() -> RowCollection<T>> = Rc::new(move || {
+let rows: Reactive<RowCollection<T>> = Reactive::of(move || {
     declared
         .get()
         .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
 });
 let member = FieldMember::find();
 {
-    let selection = selection.clone();
     member.holds(move || selection.chosen());
 }
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 
 let chosen = {
-    let (rows, held) = (Rc::clone(&rows), RowSelection::new(selection.clone()));
-    memo(move || chosen_of(&rows(), &held))
+    let held = RowSelection::new(selection);
+    memo(move || chosen_of(&rows.get(), held))
 };
 member.missing_when(MissingValue::Choice, move || chosen.with(Vec::is_empty));
 let text = signal(String::new());
 let query = signal(String::new());
 // What the combobox itself last put in the field, so a change to anything else is typing.
-let written = Rc::new(RefCell::new(String::new()));
-let fill = {
-    let written = Rc::clone(&written);
-    Rc::new(move |shown: String| {
-        written.replace(shown.clone());
-        query.set_if_changed(String::new());
-        text.set_if_changed(shown);
-    })
+let written = OwnerCell::new(String::new());
+let fill = move |shown: String| {
+    written.update(|written| written.clone_from(&shown));
+    query.set_if_changed(String::new());
+    text.set_if_changed(shown);
 };
-let restore = {
-    let fill = Rc::clone(&fill);
-    Rc::new(move || {
-        let resting = match several {
-            true => String::new(),
-            false => {
-                untrack(|| chosen.with(|chosen| chosen.first().map(|(_, label)| label.clone())))
-                    .unwrap_or_default()
-            }
-        };
-        fill(resting);
-    })
+let restore = move || {
+    let resting = match several {
+        true => String::new(),
+        false => {
+            untrack(|| chosen.with(|chosen| chosen.first().map(|(_, label)| label.clone())))
+                .unwrap_or_default()
+        }
+    };
+    fill(resting);
 };
 if !several {
-    let restore = Rc::clone(&restore);
     effect(move || {
         chosen.with(|_| ());
         untrack(|| restore());
     });
 }
 
-let unavailable = member.disabled(disabled.clone());
+let unavailable = member.disabled(disabled);
 let dropped = Dropped::<T>::shut();
-let landing = Rc::new(Cell::new(Landing::Chosen));
+let landing = OwnerCell::new(Landing::Chosen);
 let line: RwSignal<Option<FocusId>> = signal(None);
 let focused = move || line.get().is_some_and(telar::focus::is_focused);
-let open_at = {
-    let (landing, unavailable) = (Rc::clone(&landing), unavailable.clone());
-    Rc::new(move |at: Landing| {
-        if !unavailable() {
-            landing.set(at);
-            dropped.open.set(true);
-        }
-    })
+let open_at = move |at: Landing| {
+    if !unavailable() {
+        landing.update(|landing| *landing = at);
+        dropped.open.set(true);
+    }
 };
 {
-    let (written, open_at) = (Rc::clone(&written), Rc::clone(&open_at));
     effect(move || {
         let now = text.get();
         untrack(|| {
-            let typed = *written.borrow() != now;
+            let typed = written.with(|written| *written != now);
             query.set_if_changed(if typed { now } else { String::new() });
             if typed && !dropped.open.peek() && focused() {
                 open_at(Landing::First);
@@ -256,7 +245,7 @@ if let Some(on_query) = props.on_query {
     });
 }
 {
-    let (restore, was, selection) = (Rc::clone(&restore), Cell::new(false), selection.clone());
+    let was = Cell::new(false);
     effect(move || {
         let now = focused();
         if was.replace(now) && !now {
@@ -271,16 +260,13 @@ if let Some(on_query) = props.on_query {
     });
 }
 
-let after_pick: Handler = {
-    let (fill, restore) = (Rc::clone(&fill), Rc::clone(&restore));
-    Handler::from(move || match several {
-        true => fill(String::new()),
-        false => {
-            dropped.open.set(false);
-            restore();
-        }
-    })
-};
+let after_pick: Handler = Handler::from(move || match several {
+    true => fill(String::new()),
+    false => {
+        dropped.open.set(false);
+        restore();
+    }
+});
 let picked = Handler::from(move |_: T| after_pick.run());
 let create = props.on_create.map(|on_create| {
     Handler::from(move |typed: String| {
@@ -289,7 +275,6 @@ let create = props.on_create.map(|on_create| {
     })
 });
 let clear = props.on_clear.map(|on_clear| {
-    let (fill, selection) = (Rc::clone(&fill), selection.clone());
     Handler::from(move || {
         emptied(&selection);
         fill(String::new());
@@ -299,25 +284,16 @@ let clear = props.on_clear.map(|on_clear| {
         }
     })
 });
-let remove: Handler<fn(T)> = {
-    let selection = selection.clone();
-    Handler::from(move |value: T| {
-        if let Selection::Many { rows, .. } = &selection {
-            rows.update(|rows| rows.retain(|row| *row != value));
-        }
-    })
-};
+let remove: Handler<fn(T)> = Handler::from(move |value: T| {
+    if let Selection::Many { rows, .. } = &selection {
+        rows.update(|rows| rows.retain(|row| *row != value));
+    }
+});
 
 let on_key = {
-    let (written, open_at, restore, remove) = (
-        Rc::clone(&written),
-        Rc::clone(&open_at),
-        Rc::clone(&restore),
-        remove,
-    );
     move |key: &Key, modifiers: ModifiersState| -> bool {
         let options = dropped.shown.peek().filter(|_| dropped.open.peek());
-        let typed = || *written.borrow() != text.peek();
+        let typed = || written.with(|written| *written != text.peek());
         match (key, options) {
             (Key::Named(NamedKey::Backspace), _) if several && text.with(String::is_empty) => {
                 match untrack(|| chosen.get()).last() {
@@ -358,7 +334,7 @@ let on_key = {
                 true
             }
             (Key::Named(NamedKey::ArrowDown | NamedKey::ArrowUp), Some(options)) => {
-                dropdown::steer(&options, key)
+                dropdown::steer(options, key)
             }
             (Key::Named(NamedKey::Enter), Some(options)) => {
                 match options.state.cursor_control() {
@@ -382,18 +358,12 @@ let on_key = {
 let invalid = member.invalid();
 let described = member.description();
 let required = member.required();
-let name = {
-    let label = label.clone();
-    move || label.get()
-};
-let opener = {
-    let open_at = Rc::clone(&open_at);
-    Handler::from(move || {
-        if !dropped.open.peek() {
-            open_at(Landing::Chosen);
-        }
-    })
-};
+let name = move || label.get();
+let opener = Handler::from(move || {
+    if !dropped.open.peek() {
+        open_at(Landing::Chosen);
+    }
+});
 let pointed = move || {
     let options = dropped.shown;
     dropped
@@ -428,7 +398,7 @@ member.prefers_width(move || ComboboxTokens::current_width(size));
 let has_caption = !label_hidden;
 let caption = match label_hidden {
     true => Reactive::default(),
-    false => label.clone(),
+    false => label,
 };
 let preferred = || Reactive::of(move || ComboboxTokens::current_width(size));
 let caption_width = (!member.in_field() && has_caption).then(preferred);

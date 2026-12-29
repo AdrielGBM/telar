@@ -11,11 +11,11 @@ use telar::{ControlSize, Key, NodeId, RwSignal, ScrollViewport, layout_signal, u
 #[derive(Clone)]
 pub(crate) struct MenuFocus {
     /// The row its cursor is on, which it points a reader at.
-    pub(crate) pointed: Rc<dyn Fn() -> Option<FocusId>>,
+    pub(crate) pointed: Reactive<Option<FocusId>>,
     /// Answers a key, and says whether it did.
     pub(crate) keys: Rc<dyn Fn(&Key) -> bool>,
     /// Whether it is a Tab stop, read reactively: of a menu and the submenus open from it only the panel holding the keyboard is one.
-    pub(crate) stop: Rc<dyn Fn() -> bool>,
+    pub(crate) stop: Reactive<bool>,
 }
 
 /// The list in a panel, scrolling inside it as one control whose rows are not Tab stops, a strip over either end while there is more of it that way.
@@ -82,8 +82,8 @@ col shrink:1 min_height:0 max_height:max_height shown:$props.listed
     if let Some(MenuFocus { pointed, keys, stop }) = props.menu.clone()
         // On top of its role's keys, a menu's list keeps Left and Right, which open a submenu and go back from one, Escape, which closes one or the menu, and the characters it finds a row by.
         // The cursor's row wears the ring while there is one, so the menu wears it only while its cursor rests on no row.
-        scroll role:menu shrink:1 reserve_bar stop_while:(stop()) consumes_keys:(left right escape tab characters) on_key:(move |key: &Key| keys(key))
-                focus_ring:(pointed().is_none().then(shared::focus_ring)) active_descendant:(pointed())
+        scroll role:menu shrink:1 reserve_bar stop_while:$stop consumes_keys:(left right escape tab characters) on_key:(move |key: &Key| keys(key))
+                focus_ring:($pointed.is_none().then(shared::focus_ring)) active_descendant:$pointed
                 track_viewport:view track_focus_id:list
             children props.children
     else

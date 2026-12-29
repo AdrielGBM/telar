@@ -7,23 +7,26 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use telar::{
-    Memo, NodeId, Rect, RwSignal, Timer, delayed, effect, focus, kept, memo, on_cleanup,
+    Memo, NodeId, OwnerCell, Rect, RwSignal, Timer, delayed, effect, focus, kept, memo, on_cleanup,
     pointer_position, run_after, signal, untrack, visible_rect,
 };
 
 /// Where the pointer last stood over the rows of a component whose cursor follows it, which tells a pointer that moved from rows that scrolled under a still one.
-pub(crate) struct PointerTrail(Cell<Option<(f32, f32)>>);
+#[derive(Clone, Copy)]
+pub(crate) struct PointerTrail(OwnerCell<Option<(f32, f32)>>);
 
 impl PointerTrail {
     /// A trail that starts where the pointer is, so rows shown under it are not pointed at until it moves.
     pub(crate) fn from_here() -> Self {
-        Self(Cell::new(pointer_position()))
+        Self(OwnerCell::new(pointer_position()))
     }
 
     /// Whether the pointer stands elsewhere than when last asked.
     pub(crate) fn moved(&self) -> bool {
         let at = pointer_position();
-        self.0.replace(at) != at
+        let was = self.0.get();
+        self.0.update(|trail| *trail = at);
+        was != at
     }
 }
 

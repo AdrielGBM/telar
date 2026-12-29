@@ -94,13 +94,9 @@ let anchor = props
     .clone()
     .unwrap_or_else(|| OverlayAnchor::from(opened_from));
 let tokens = memo(PopoverTokens::current);
-let openings = Openings::new(
-    move || open.get(),
-    props.on_open.clone(),
-    props.on_close.clone(),
-);
-let dismiss = openings.closer(open, props.on_closing.clone());
-let opener = TriggerContext::dialog(open, dismiss.clone());
+let openings = Openings::new(move || open.get(), props.on_open, props.on_close);
+let dismiss = openings.closer(open, props.on_closing);
+let opener = TriggerContext::dialog(open, dismiss);
 let scrim = match modality {
     Modality::Modal => Scrim::OnSheet,
     Modality::Modeless => Scrim::Never,

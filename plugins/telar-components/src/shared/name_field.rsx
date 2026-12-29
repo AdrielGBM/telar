@@ -1,11 +1,9 @@
 [logic]
-use std::cell::Cell;
-use std::ops::Range;
-use std::rc::Rc;
-
 use crate::TextInputTokens;
 use crate::overlays::menu::context_menu::is_context_menu_key;
 use crate::shared;
+use std::cell::Cell;
+use std::ops::Range;
 use telar::focus::{self, AccessAction, TextSelection};
 use telar::{
     Align, Anchored, Announcement, Binding, ControlSize, Handler, Key, Lines, ModifiersState,
@@ -63,7 +61,7 @@ effect(move || {
         });
     }
 });
-let held = Rc::new(Cell::new(false));
+let held = Cell::new(false);
 let on_leave = props.on_leave;
 effect(move || {
     let holds = line.get().is_some_and(focus::is_focused);

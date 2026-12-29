@@ -4,8 +4,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use telar::{
-    Clip, ClippedItem, ControlSize, LayoutError, LayoutItem, LayoutStyle, Membership, Props,
-    Reactive, ReadSignal, Region, RwSignal, Text, TextWrap, box_item, focus, signal,
+    Clip, ClippedItem, ControlSize, Handler, LayoutError, LayoutItem, LayoutStyle, Membership,
+    Props, Reactive, ReadSignal, Region, RwSignal, Text, TextWrap, box_item, focus, signal,
     use_membership,
 };
 
@@ -191,8 +191,16 @@ pub(super) struct LabelRoom<K: RowKey> {
     /// The height of a line of the row.
     pub(super) line: f32,
     /// Hands the keyboard back to the tree.
-    pub(super) give_back: Rc<dyn Fn()>,
+    pub(super) give_back: Handler,
 }
+
+impl<K: RowKey> Clone for LabelRoom<K> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<K: RowKey> Copy for LabelRoom<K> {}
 
 /// The label of the row `shown` reads, taking the room its row has, and the field in its place while its name is edited.
 pub(super) fn label_or_field<K: RowKey>(
@@ -216,7 +224,7 @@ pub(super) fn label_or_field<K: RowKey>(
         fills(),
         move || names.is_editing(&id),
         move |editing| match editing {
-            true => label_field(&room, names, shown),
+            true => label_field(room, names, shown),
             false => label(),
         },
     )?;
@@ -225,12 +233,11 @@ pub(super) fn label_or_field<K: RowKey>(
 
 /// The field the name of the row `shown` reads is edited in.
 pub(super) fn label_field<K: RowKey>(
-    room: &LabelRoom<K>,
+    room: LabelRoom<K>,
     names: TreeNames<K>,
     shown: ReadSignal<Rc<Row<K>>>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let naming = names.naming;
-    let (entered, canceled) = (Rc::clone(&room.give_back), Rc::clone(&room.give_back));
     name_field(
         NameFieldProps::props()
             .text(naming.text())
@@ -244,12 +251,12 @@ pub(super) fn label_field<K: RowKey>(
             .on_enter(move || {
                 let field = focus::current();
                 if naming.enter() && focus::current() == field {
-                    entered();
+                    room.give_back.run();
                 }
             })
             .on_cancel(move || {
                 naming.cancel();
-                canceled();
+                room.give_back.run();
             })
             .on_leave(move || naming.leave())
             .build(),

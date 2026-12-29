@@ -1547,7 +1547,7 @@ struct Asking {
 
 impl Asking {
     fn menu(&self) -> ContextMenuContext {
-        self.menu.borrow().clone().expect("the target is built")
+        (*self.menu.borrow()).expect("the target is built")
     }
 
     fn ask(&self, place: MenuPlace, labels: Labels) {

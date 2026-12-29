@@ -31,5 +31,5 @@ let taken_out = move || {
 };
 
 [view]
-tag label:(props.label.clone()) size:props.size
+tag label:props.label size:props.size
     part_button slot:"action" label:(strings::text_with(strings::REMOVE, &[("label", &props.label.get())])) icon:Mark::Close on_press:taken_out
