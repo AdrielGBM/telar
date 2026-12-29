@@ -1,10 +1,13 @@
 [logic]
 use crate::feedback::notice::notice_content::{NoticeContentProps, notice_content};
-use crate::feedback::notice::notice_frame::{NoticeFrameProps, notice_frame};
-use crate::overlays::toast::toast::{Hold, Notice, ToastClosed, ToastId, Toasts, keep_time};
+use crate::feedback::notice::notice_frame::{NoticeFrameProps, notice_frame, stacks};
+use crate::overlays::toast::toast::{
+    Hold, Notice, ToastClosed, ToastEnd, ToastId, Toasts, keep_time,
+};
 use crate::overlays::toast::toast_action::action_of;
 use crate::overlays::toast::toast_keyboard::ToastKeyboard;
 use crate::overlays::toast::toast_swipe::ToastSwipe;
+use crate::overlays::toast::toaster::ToastTokens;
 use crate::shared;
 use crate::strings;
 use telar::{ControlSize, NodeId, OwnerCell, OwnerId, Side, Tone};
@@ -59,11 +62,12 @@ let tone = memo(move || {
             .map_or(Tone::Neutral, |shown| shown.toast.drawn_tone())
     })
 });
-let titled = memo(move || {
+let stacked = memo(move || {
     notice.with(|shown| {
-        shown
-            .as_ref()
-            .is_some_and(|shown| shown.toast.title.is_some())
+        shown.as_ref().is_some_and(|shown| {
+            let acts = matches!(shown.toast.end, ToastEnd::Action(_));
+            stacks(shown.toast.title.is_some(), acts)
+        })
     })
 });
 keep_time(
@@ -84,14 +88,15 @@ let let_go = move |_x, _y| {
 };
 let give_up = move || swipe.give_up();
 let revealed = signal(false);
+let always = memo(|| ToastTokens::current().close_always_shown());
 let dismiss_label = move || strings::text(strings::DISMISS);
 
 [view]
 col track_revealed:revealed shown:($in_view) presence:(shared::motion::posted(side))
     col track_node_id:card translate_x:(swipe.shift()) opacity:(swipe.opacity()) drag_threshold:(telar::DRAG_THRESHOLD)
             on_drag:(drag) on_drag_end:(let_go) on_drag_cancel:(give_up)
-        notice_frame tone:tone titled:titled size:size style:props.style on_close:dismiss
-                close_label:(dismiss_label()) close_shown:revealed
+        notice_frame tone:tone stacked:stacked size:size style:props.style on_close:dismiss
+                close_label:(dismiss_label()) close_shown:($revealed || $always)
             match $notice as shown key shown.as_ref().map(Notice::revision)
                 Some(notice)
                     let notice = notice.peek()

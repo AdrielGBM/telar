@@ -1,11 +1,16 @@
 [logic]
-use crate::NoticeTokens;
+use crate::feedback::notice::notice::{ActionPlacement, NoticeTokens};
 use crate::shared::{self, Intent, Mark};
 use telar::{AlignItems, ControlSize, Tone};
 
-/// How a notice lines up what it holds: from their top when it has a title over its message, and centered on one line with its icon and its buttons when it says its message alone.
-pub(crate) fn lined_up(titled: bool) -> AlignItems {
-    match titled {
+/// Whether what a notice holds is more than a line of words with what stands beside it: a title over its message, or an action under it. Reactive.
+pub(crate) fn stacks(titled: bool, acts: bool) -> bool {
+    titled || (acts && NoticeTokens::current().action_placement() == ActionPlacement::Under)
+}
+
+/// How a notice lines up what it holds: from their top where it [`stacks`] one thing over another, and centered on one line with its icon and its buttons where it says its message alone.
+pub(crate) fn lined_up(stacked: bool) -> AlignItems {
+    match stacked {
         true => AlignItems::START,
         false => AlignItems::CENTER,
     }
@@ -24,9 +29,9 @@ pub(crate) struct Props {
     /// The tone the notice is drawn in, which decides whether the stripe runs along its start edge.
     #[props(into)]
     pub tone: Reactive<Tone>,
-    /// Whether a title stands over its message, which lines what it holds up from their top.
+    /// Whether the notice [`stacks`] one thing over another, which lines what it holds up from their top.
     #[props(into)]
-    pub titled: Reactive<bool>,
+    pub stacked: Reactive<bool>,
     /// How large it is drawn: its padding, its text and its Close, as [`ControlSize`] works them out.
     #[props(default)]
     pub size: ControlSize,
@@ -58,7 +63,7 @@ let stripe = {
 };
 
 [view]
-row align:(lined_up($props.titled)) gap:(shared::gap_md(size)) pad:($tokens.pad(size))
+row align:(lined_up($props.stacked)) gap:(shared::gap_md(size)) pad:($tokens.pad(size))
         fill:(shared::surface()) stroke:(shared::border()) stroke_width:(shared::border_width())
         radius:($tokens.radius()) surface:props.style font_size:(size.text_scale())em clip:(stripe().is_some())
     if let Some(tone) = stripe()

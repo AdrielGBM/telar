@@ -972,7 +972,10 @@ fn a_style_amendment_restyles_every_notice() {
 
 #[test]
 fn the_width_tokens_scale_with_the_text_of_the_size() {
-    let tokens = ToastTokens { width: Some(300.0) };
+    let tokens = ToastTokens {
+        width: Some(300.0),
+        ..ToastTokens::default()
+    };
     for size in [ControlSize::Small, ControlSize::Regular, ControlSize::Large] {
         assert_eq!(
             tokens.width(size),
@@ -1230,4 +1233,17 @@ fn an_application_nobody_can_see_holds_every_clock() {
     mounted.after(Duration::from_secs(2));
     assert!(!mounted.shows("Read me"));
     telar::backend::set_app_attention(telar::AppAttention::Focused);
+}
+
+#[test]
+fn a_theme_keeps_the_dismiss_button_of_every_notice_in_view() {
+    telar::set_theme(crate::test_support::TokensTheme {
+        role: 0.0,
+        tokens: Some(ToastTokens {
+            close_always_shown: Some(true),
+            ..ToastTokens::default()
+        }),
+    });
+    let mounted = one_notice_on(PointerHover::Available);
+    assert_eq!(mounted.opacity_of("Dismiss"), Some(1.0));
 }

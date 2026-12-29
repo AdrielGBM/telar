@@ -525,3 +525,96 @@ fn an_announced_notice_with_a_press_says_its_words_once_as_the_button_in_its_reg
         "{said:?}"
     );
 }
+
+fn shaped(tokens: crate::NoticeTokens, title: Option<&str>) -> Mounted {
+    telar::set_theme(crate::test_support::TokensTheme {
+        role: 0.0,
+        tokens: Some(tokens),
+    });
+    Mounted::new(|| {
+        NoticeProps::props()
+            .message("The PNG could not be written.")
+            .title(title.map(str::to_string))
+            .tone(Tone::Danger)
+            .action(retry())
+            .build()
+    })
+}
+
+fn rect_of(mounted: &Mounted, name: &str) -> telar::Rect {
+    mounted
+        .nodes()
+        .into_iter()
+        .find(|node| node.name.contains(name))
+        .unwrap()
+        .rect
+}
+
+#[test]
+fn the_action_of_a_notice_stands_beside_its_words_or_under_them_as_the_theme_says() {
+    for title in [None, Some("Export failed")] {
+        for (placement, under) in [
+            (None, false),
+            (Some(crate::ActionPlacement::Beside), false),
+            (Some(crate::ActionPlacement::Under), true),
+        ] {
+            let tokens = crate::NoticeTokens {
+                action_placement: placement,
+                ..crate::NoticeTokens::default()
+            };
+            let mounted = shaped(tokens, title);
+            let (words, action) = (rect_of(&mounted, "Error:"), rect_of(&mounted, "Retry"));
+            assert_eq!(
+                action.y >= words.y + words.height,
+                under,
+                "{title:?} {placement:?}"
+            );
+            assert_eq!(action.x == words.x, under, "{title:?} {placement:?}");
+        }
+    }
+}
+
+#[test]
+fn a_notice_draws_its_icon_with_no_tile_where_the_theme_leaves_it_out() {
+    let fills = |tile_hidden| {
+        let tokens = crate::NoticeTokens {
+            tile_hidden,
+            ..crate::NoticeTokens::default()
+        };
+        let mounted = shaped(tokens, None);
+        assert!(
+            !crate::test_support::icon_inks(&mounted.tree.commands()).is_empty(),
+            "the icon is drawn either way"
+        );
+        mounted.fills().len()
+    };
+    assert_eq!(fills(Some(true)) + 1, fills(None));
+}
+
+#[test]
+fn the_title_of_a_notice_is_as_large_as_the_theme_says() {
+    let size_of = |title_scale| {
+        let tokens = crate::NoticeTokens {
+            title_scale,
+            ..crate::NoticeTokens::default()
+        };
+        let mounted = shaped(tokens, Some("Export failed"));
+        ["Export failed", "The PNG could not be written."].map(|words| {
+            mounted
+                .tree
+                .commands()
+                .iter()
+                .find_map(|command| match command {
+                    DrawCommand::Text { text, style, .. } if text.as_ref() == words => {
+                        Some(style.font_size)
+                    }
+                    _ => None,
+                })
+                .unwrap()
+        })
+    };
+    let [title, message] = size_of(None);
+    assert_eq!(title, message);
+    let [title, message] = size_of(Some(1.5));
+    assert_eq!(title, message * 1.5);
+}

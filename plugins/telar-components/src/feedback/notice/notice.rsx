@@ -2,13 +2,23 @@
 use crate::feedback::notice::notice_content::{
     MostLines, NoticeContentProps, NoticePress, notice_content,
 };
-use crate::feedback::notice::notice_frame::{NoticeFrameProps, notice_frame};
+use crate::feedback::notice::notice_frame::{NoticeFrameProps, notice_frame, stacks};
 use crate::layout::card::card_press::{CardPressProps, card_press, washed};
 use crate::shared::{self, IconContent, Intent};
 use crate::strings;
 use std::num::NonZeroU16;
 use telar::focus::FocusId;
 use telar::{Binding, ControlSize, Handler, Rect, RectStyle, Tone, amend_surface};
+
+/// Where the control in a notice's `action` stands.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, telar::PreviewArg)]
+pub enum ActionPlacement {
+    /// Beside what the notice says, at the end of the line, moving under it once there is no room for it there.
+    #[default]
+    Beside,
+    /// Under what the notice says, on a line of its own, however much room there is.
+    Under,
+}
 
 /// A notice's own tokens, shared by every [`notice`] and every notice of a [`toaster`](crate::toaster), which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -24,6 +34,15 @@ pub struct NoticeTokens {
     /// Width of the stripe along the start edge of a notice in the accent or a color of the caller's. `None` is twice the theme's `border_width_strong`.
     #[token(or = default_stripe_width)]
     pub stripe_width: Option<f32>,
+    /// How large the title is drawn, times the text of the notice. `None` is as large as that text.
+    #[token(or = || 1.0)]
+    pub title_scale: Option<f32>,
+    /// Draws the notice's icon alone, in the ink of its tone and level with the first line it says, with no tile under it. `None` keeps the tile ([`TileTokens`](crate::TileTokens)).
+    #[token(or = || false)]
+    pub tile_hidden: Option<bool>,
+    /// Where the control in the notice's `action` stands. `None` is [`ActionPlacement::Beside`].
+    #[token(or = ActionPlacement::default)]
+    pub action_placement: Option<ActionPlacement>,
 }
 
 fn default_stripe_width() -> f32 {
@@ -100,6 +119,7 @@ let close = {
         })
     })
 };
+let acts = props.action.is_handed();
 let most_lines = MostLines {
     title: props.title_max_lines,
     message: props.message_max_lines,
@@ -126,7 +146,7 @@ else
     view card
 
 [view "card"]
-notice_frame tone:props.tone titled:($props.title.is_some()) size:size style:painted
+notice_frame tone:props.tone stacked:(stacks($props.title.is_some(), acts)) size:size style:painted
         on_close:close close_label:(close_label()) shown:($open)
     match live() as shown key shown.clone()
         live

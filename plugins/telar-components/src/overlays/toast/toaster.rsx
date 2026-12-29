@@ -14,6 +14,9 @@ use telar::{AlignItems, ConsumedKeys, ControlSize, JustifyContent, Key, NodeId, 
 pub struct ToastTokens {
     /// A notice's width when the toaster names no `toast_width`, at the regular size, scaled with the toaster's text. `None` is 26 ems of the document's text.
     pub width: Option<f32>,
+    /// Keeps the Close of every notice in view. `None` shows it while the pointer or the keyboard is on its notice, or a finger has touched it; a reader and Tab reach it either way.
+    #[token(or = || false)]
+    pub close_always_shown: Option<bool>,
 }
 
 impl ToastTokens {

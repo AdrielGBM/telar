@@ -324,7 +324,7 @@ box radius:$tokens.radius() { … }
 | `MarkdownTokens` | of `telar_markdown`: `gap` (between two blocks) → `gap_lg`; `title_gap` (above a title, past that) → `gap_md`; `item_gap` (between the items of a tight list) → `gap_xs`; `quote_pad` (between a quote's bar and its words) → `gap_lg`; `quote_bar` → twice `border_width_strong` |
 | `MenuTokens` | a `menu`'s and a `context_menu`'s panels alike, and the rows of the `command_menu`: `radius` → `radius_surface`; `row_height` → `ListTokens::row_height`; `pad` → `panel_pad`; `width` (the least; a panel widens to its widest row) → `measure(13)`; `offset` → `popup_offset` |
 | `NavigationMenuTokens` | `radius` (the panel) → `radius_surface`; `pad` (inside the panel) → `gap_lg`; `offset` (between the bar and the panel) → `popup_offset`; `line_width` (the line under the item whose panel shows) → `border_width_strong`; `slide` (how far what the panel holds travels in as the panel moves to another item) → `gap_xl` |
-| `NoticeTokens` | every `notice` and every notice of a `toaster`: `radius` → `radius_surface`; `pad` → `gap_lg`; `stripe_width` (along the start edge of one in the accent or a color of the caller's) → twice `border_width_strong` |
+| `NoticeTokens` | every `notice` and every notice of a `toaster`: `radius` → `radius_surface`; `pad` → `gap_lg`; `stripe_width` (along the start edge of one in the accent or a color of the caller's) → twice `border_width_strong`; `title_scale` (its title, times its text) → `1`; `tile_hidden` (its icon alone, with no `TileTokens` tile under it) → `false`; `action_placement` (`ActionPlacement::Under` keeps its action under what it says) → `Beside`, at the end of the line while there is room |
 | `NumberInputTokens` | `width` (where what holds it leaves the room) → `measure(12)`; its frame is a `text_input`'s |
 | `PopoverTokens` | `radius` → `radius_surface`; `pad` → `gap_lg`; `offset` (from its trigger) → `popup_offset` |
 | `ProgressTokens` | every `progress` and `meter`: `radius` → a pill; `width` (where what holds it leaves the room) → `measure(16)`; `height` → `gap_md` |
@@ -338,7 +338,7 @@ box radius:$tokens.radius() { … }
 | `TagTokens` | `radius` → `radius_item` (a pill is `radius:full` in a class); `pad_x` → `gap_md`; `border_width` (an outline's frame, and an unselected filter's) → `border_width` |
 | `TextInputTokens` | a `text_input`'s frame, of one line or several, and every `input_frame`'s, a `number_input`'s and a `select`'s included: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(21.5)` |
 | `TileTokens` | the tile an icon stands on before a title, one for every component that draws one (`card`, `control_card`, `dialog` and `drawer`, `empty_state`, `notice` and each toast): `side` → `control_height` |
-| `ToastTokens` | `width` → `measure(26)`; each notice is drawn from `NoticeTokens` |
+| `ToastTokens` | `width` → `measure(26)`; `close_always_shown` (rather than while the pointer or the keyboard is on the notice) → `false`; each notice is drawn from `NoticeTokens` |
 | `SwitchTokens` | `knob` → `icon_size`; `inset` → `gap_xs`; `radius` → a pill. A menu row's switch draws the same track as tall as `icon_size`, its knob what the inset leaves |
 | `TooltipTokens` | `radius` → `radius_surface`; `pad_x` → `gap_md`; `pad_y` → `gap_sm`; `max_width` → `measure(17)` |
 | `TreeViewTokens` | `row_height` → `row_height`; `indent` → `gap_xl`; `radius` → `radius_item`; `pad_x` → `gap_md`; `inset` → `panel_pad` |

@@ -1,8 +1,33 @@
 [logic]
 use crate::shared::Intent;
-use crate::{metrics, strings};
+use crate::{ActionPlacement, NoticeTokens, metrics, strings};
 use telar::preview::{by_role, by_text};
-use telar::{Color, ControlSize, Key, NamedKey, Role, Tone};
+use telar::{Color, ControlSize, Key, NamedKey, Role, ThemeExtensions, ThemeTokens, Tone};
+
+/// The built-in theme, its notices given a shape of the application's own.
+#[derive(Clone)]
+struct Shaped(NoticeTokens);
+
+impl ThemeTokens for Shaped {
+    fn register_extensions(&self, extensions: &mut ThemeExtensions) {
+        extensions.insert(self.0.clone());
+    }
+}
+
+fn action_under() -> Shaped {
+    Shaped(NoticeTokens {
+        action_placement: Some(ActionPlacement::Under),
+        ..NoticeTokens::default()
+    })
+}
+
+fn no_tile_and_a_larger_title() -> Shaped {
+    Shaped(NoticeTokens {
+        tile_hidden: Some(true),
+        title_scale: Some(1.125),
+        ..NoticeTokens::default()
+    })
+}
 
 /// The purple a team's comments are marked in, a color no tone names.
 const COMMENTS: Color = Color::rgb(0.49, 0.23, 0.93);
@@ -182,4 +207,19 @@ col gap:(metrics::gap_md(ControlSize::Regular)) width:420
 canvas.expect(by_text(
     "Notes from the review of the summer fair poster, second round. The headline reads well now. The date is hard to find on a phone, so move it above the map, and the sponsors' logos still sit too close to the edge of the page to be printed without a margin.",
 ))?;
+canvas.expect_accessible()?;
+
+[preview "Shaped by the theme" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
+col gap:(metrics::gap_md(ControlSize::Regular)) width:420
+    for theme in [action_under(), no_tile_and_a_larger_title()]
+        col theme:theme gap:(metrics::gap_md(ControlSize::Regular))
+            notice tone:warning message:"2 fonts are missing."
+                button slot:"action" label:"Replace" variant:outline size:small
+            notice tone:danger title:"Export failed" message:"The PNG could not be written to “Exports”."
+                button slot:"action" label:"Retry" variant:outline size:small
+
+[play]
+canvas.expect(by_role(Role::Button).named("Replace").nth(1))?;
+canvas.expect(by_role(Role::Button).named("Retry").nth(1))?;
+canvas.expect_absent(by_role(Role::Drawing))?;
 canvas.expect_accessible()?;
