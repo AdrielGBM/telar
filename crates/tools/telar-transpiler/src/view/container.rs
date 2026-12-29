@@ -343,7 +343,7 @@ fn roving_call(el: &Element) -> String {
         .unwrap_or_default()
 }
 
-/// The `.maybe_drag_item(…)` call `drag_item:` makes, decided when the box is built: an expression yielding the session that carries the item and the item, or an `Option` of both.
+/// The `.maybe_drag_item(…)` call `drag_item:` makes, decided when the box is built: an expression yielding the session that carries the item and the item, the two as one `CarriedItem`, or an `Option` of either.
 fn drag_item_call(el: &Element, errors: &mut Vec<String>) -> String {
     const KEY: &str = "drag_item";
     let Some(attr) = el.attributes.iter().find(|a| a.key == KEY) else {
@@ -351,7 +351,7 @@ fn drag_item_call(el: &Element, errors: &mut Vec<String>) -> String {
     };
     if attr.value.is_flag() {
         errors.push(format!(
-            "`{KEY}:` needs the session that carries the item and the item: an expression yielding a `(DragSession<P>, DragItem<P>)` or an `Option` of one"
+            "`{KEY}:` needs the session that carries the item and the item: an expression yielding a `(DragSession<P>, DragItem<P>)`, a `CarriedItem` or an `Option` of one"
         ));
         return String::new();
     }

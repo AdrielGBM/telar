@@ -59,6 +59,7 @@ CalendarAlgorithm
 Canceled
 Canvas
 Caret
+CarriedItem
 CellSize
 Characters
 ChildSlot
@@ -188,6 +189,7 @@ InlineItem
 Input
 Insets
 IntoAnchorTarget
+IntoCarriedItem
 IntoChecked
 IntoClip
 IntoDestination

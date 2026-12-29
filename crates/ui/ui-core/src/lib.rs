@@ -170,7 +170,10 @@ pub use dismiss::{
 pub use disposal::OwnedBuild;
 pub use drag::{DragAxis, DragStart, drag_start, drag_travel};
 pub use drag_drop::DropTarget;
-pub use drag_session::{AreaLayout, DragItem, DragSession, DropArea, DropAreaId, DropPlace};
+pub use drag_session::{
+    AreaLayout, CarriedItem, DragItem, DragSession, DropArea, DropAreaId, DropPlace,
+    IntoCarriedItem,
+};
 pub use error_boundary::{BuildFailure, ErrorBoundary};
 pub use fixed_layer::FixedLayer;
 pub use fling::GestureVelocity;

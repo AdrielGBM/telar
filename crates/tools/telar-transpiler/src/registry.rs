@@ -900,7 +900,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
         "Keeps the point a drag reports inside these bounds, in the box's own coordinates, read at each report: an expression yielding a `Rect`, so a hand that overshoots a slider goes on setting its end.",
     ),
     AttrSpec::free("drag_item").doc(
-        "Makes the box an item the pointer picks a payload up from, which the session carries over the areas it may be dropped on: an expression yielding `(session, DragItem::new(…))`, or an `Option` of both, `None` being a box that is not carried. The session sets the box's drag and its threshold, so neither is written beside it.",
+        "Makes the box an item the pointer picks a payload up from, which the session carries over the areas it may be dropped on: an expression yielding `(session, DragItem::new(…))`, or a `CarriedItem` where what is carried cannot be named, or an `Option` of either, `None` being a box that is not carried. The session sets the box's drag and its threshold, so neither is written beside it.",
     ).built_with(NAME_THE_HANDLE),
     AttrSpec::free("drag_transaction").doc(
         "Runs each drag as this `Transaction`: begun as the drag starts, previewed into by `on_drag:`, committed on release after `on_drag_end:`, and reverted by Escape, another button mid-stroke or the window losing focus, which then runs `on_drag_cancel:`. In a transaction already open elsewhere, a canceled drag puts back only what it changed.",

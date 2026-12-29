@@ -2196,13 +2196,10 @@ impl StyledContainer {
         }
     }
 
-    /// Makes this box an item `session` carries, as [`DragSession::item`](crate::DragSession::item) does, where the caller hands one: what markup's `drag_item:` hands it, the session beside the item, or an `Option` of both.
-    pub fn maybe_drag_item<P: Clone + 'static>(
-        self,
-        carried: impl Into<Option<(crate::DragSession<P>, crate::DragItem<P>)>>,
-    ) -> Self {
-        match carried.into() {
-            Some((session, item)) => session.item(self, item),
+    /// Makes this box an item `session` carries, as [`DragSession::item`](crate::DragSession::item) does, where the caller hands one: what markup's `drag_item:` hands it.
+    pub fn maybe_drag_item(self, carried: impl crate::IntoCarriedItem) -> Self {
+        match carried.into_carried_item() {
+            Some(carried) => carried.make(self),
             None => self,
         }
     }

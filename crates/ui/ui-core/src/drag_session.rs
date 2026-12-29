@@ -73,6 +73,44 @@ pub struct AreaLayout {
     pub items: Vec<Rect>,
 }
 
+/// A [`DragItem`] and the session that carries it, whatever its payload is: what a box is made an item with where what it carries cannot be named, as a component's that is generic over neither.
+pub struct CarriedItem(Box<dyn FnOnce(StyledContainer) -> StyledContainer>);
+
+impl CarriedItem {
+    /// `item` as `session` carries it.
+    pub fn new<P: Clone + 'static>(session: DragSession<P>, item: DragItem<P>) -> Self {
+        Self(Box::new(move |container| session.item(container, item)))
+    }
+
+    pub(crate) fn make(self, container: StyledContainer) -> StyledContainer {
+        (self.0)(container)
+    }
+}
+
+/// What markup hands `drag_item:`: the session beside its item, both as one [`CarriedItem`], or an `Option` of either, `None` being a box that is not carried.
+pub trait IntoCarriedItem {
+    /// The item, `None` for a box that is not carried.
+    fn into_carried_item(self) -> Option<CarriedItem>;
+}
+
+impl IntoCarriedItem for CarriedItem {
+    fn into_carried_item(self) -> Option<CarriedItem> {
+        Some(self)
+    }
+}
+
+impl<P: Clone + 'static> IntoCarriedItem for (DragSession<P>, DragItem<P>) {
+    fn into_carried_item(self) -> Option<CarriedItem> {
+        Some(CarriedItem::new(self.0, self.1))
+    }
+}
+
+impl<T: IntoCarriedItem> IntoCarriedItem for Option<T> {
+    fn into_carried_item(self) -> Option<CarriedItem> {
+        self.and_then(IntoCarriedItem::into_carried_item)
+    }
+}
+
 /// A box the pointer can pick a payload up from: see [`DragSession::item`].
 pub struct DragItem<P: 'static> {
     payload: Rc<dyn Fn() -> Option<P>>,
