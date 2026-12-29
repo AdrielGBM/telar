@@ -54,9 +54,20 @@ let (across, justify) = match column.align {
     Align::Center => (TextAlign::Center, JustifyContent::CENTER),
     Align::End => (TextAlign::End, JustifyContent::END),
 };
+let role = match column.heads_rows {
+    true => Role::RowHeader,
+    false => Role::Cell,
+};
 
 [view]
-if table.grid.is_some()
+if table.grid.is_some() && column.heads_rows
+    row role:rowheader reached_by:reach a11y_label:(name()) keyboard_cursor:(ring()) track_focus_id:held on_press:press on_double_press:double_press
+            radius:(TableTokens::current().radius())
+            align:center justify:(justify) height:(places.height()) min_height:(places.min_height()) pad_y:(places.pad_y())
+            pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
+            width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
+        view shown
+else if table.grid.is_some()
     row role:gridcell reached_by:reach a11y_label:(name()) keyboard_cursor:(ring()) track_focus_id:held on_press:press on_double_press:double_press
             radius:(TableTokens::current().radius())
             align:center justify:(justify) height:(places.height()) min_height:(places.min_height()) pad_y:(places.pad_y())
@@ -64,7 +75,7 @@ if table.grid.is_some()
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
         view shown
 else
-    row role:(Role::Cell) a11y_label:(name())
+    row role:(role) a11y_label:(name())
             align:center justify:(justify) height:(places.height()) min_height:(places.min_height()) pad_y:(places.pad_y())
             pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)

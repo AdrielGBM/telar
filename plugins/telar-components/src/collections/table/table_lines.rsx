@@ -16,7 +16,13 @@ pub(crate) struct Props<K: RowKey, C: RowKey> {
 }
 
 let (table, label) = (props.table, props.label);
-let (columns, wraps) = (table.columns, table.wraps);
+let columns = table.columns;
+let drawn = memo(move || {
+    (
+        table.wraps.get(),
+        table.heading.with(|columns| !columns.is_empty()),
+    )
+});
 // Painted over the cells rather than given room of its own, so the header stands as tall as a row on a surface of whole cells.
 let ruled = Handler::from(|style: RectStyle, _: Rect| {
     style.with_border(Border::per_side(
@@ -34,6 +40,6 @@ col role:(label.map(|_| Role::Table)) a11y_label:(label.map(|label| label.get())
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end) fill:(shared::surface()) surface:(Some(ruled))
         for column in $columns key column.identity()
             column_header table:table column:(column.peek())
-    match $wraps as wraps key *wraps
+    match $drawn as drawn key *drawn
         _
             table_rows table:table

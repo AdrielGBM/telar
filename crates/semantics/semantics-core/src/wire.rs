@@ -216,6 +216,7 @@ wire_enum!(Role {
     RowGroup = 59,
     MenuBar = 60,
     Meter = 61,
+    RowHeader = 62,
 });
 wire_enum!(HeadingLevel {
     One = 1,

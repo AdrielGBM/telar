@@ -152,19 +152,23 @@ pub(crate) struct Column<K: 'static, C: RowKey> {
     pub(crate) key: C,
     pub(crate) align: Align,
     pub(crate) wraps: bool,
+    /// Whether its cells name their rows.
+    pub(crate) heads_rows: bool,
     listed: ReadSignal<Rc<ListedColumn<K, C>>>,
     /// How its cells are laid out now, and as they last were once it is no longer shown.
     pub(crate) cell: Memo<CellBox>,
 }
 
 impl<K: 'static, C: RowKey> Column<K, C> {
-    /// What it is told from the others by, of which only the key changes from one column shown to another: a cell whose alignment or wrapping changes is another cell.
-    fn identity_of(column: &ColumnDecl<C>) -> (C, u8, bool) {
-        (column.key.clone(), column.align as u8, column.wrap)
+    /// What it is told from the others by, of which only the key changes from one column shown to another: a cell whose alignment, wrapping or role changes is another cell.
+    fn identity_of(column: &ColumnDecl<C>) -> (C, u8, bool, bool) {
+        let key = column.key.clone();
+        (key, column.align as u8, column.wrap, column.heads_rows)
     }
 
-    pub(crate) fn identity(&self) -> (C, u8, bool) {
-        (self.key.clone(), self.align as u8, self.wraps)
+    pub(crate) fn identity(&self) -> (C, u8, bool, bool) {
+        let key = self.key.clone();
+        (key, self.align as u8, self.wraps, self.heads_rows)
     }
 
     pub(crate) fn label(&self) -> String {
@@ -199,8 +203,10 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
         move || declared.get(),
         |column| Column::<K, C>::identity_of(column),
         move |listed| {
-            let (key, align, wraps) =
-                listed.with(|column| (column.key.clone(), column.align, column.wrap));
+            let (key, align, wraps, heads_rows) = listed.with(|column| {
+                let key = column.key.clone();
+                (key, column.align, column.wrap, column.heads_rows)
+            });
             let shown = key.clone();
             let last = Cell::new(None);
             let cell = memo(move || {
@@ -223,11 +229,22 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
                 key,
                 align,
                 wraps,
+                heads_rows,
                 listed,
                 cell,
             }
         },
     )
+}
+
+/// The columns whose cells name their rows, by key and in order.
+pub(crate) fn heading_of<K: RowKey, C: RowKey>(columns: Columns<K, C>) -> Memo<Vec<C>> {
+    memo(move || {
+        columns.with(|columns| {
+            let heading = columns.iter().filter(|column| column.heads_rows);
+            heading.map(|column| column.key.clone()).collect()
+        })
+    })
 }
 
 /// The least the header and every row are laid out at, which holds all their cells and the lane of the scroll's bar: a narrower table scrolls sideways to show them, and they still end together.
@@ -275,6 +292,8 @@ pub(crate) type Grid<K, C> = CollectionState<Rc<TableLine<K, C>>, GridCell<K, C>
 /// A table as its rows, its header and its keys use it.
 pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) columns: Columns<K, C>,
+    /// The columns whose cells name their rows, by key and in order.
+    pub(crate) heading: Memo<Vec<C>>,
     /// The least the header and every row are laid out at.
     pub(crate) least_width: Memo<f32>,
     pub(crate) rows: Memo<Collection<Rc<TableLine<K, C>>>>,

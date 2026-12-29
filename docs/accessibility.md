@@ -1034,10 +1034,14 @@ read as the words it shows, and every row built, since those commands reach only
 through a table tells the application nothing. A sortable column's header there holds a button named by the column, a Tab stop of
 its own, and the header says which way the rows are sorted (`aria-sort`, `sorted:` in a view) though it is no control.
 
+In either one, the column whose cells say what each row is about takes `heads_rows`: its cells are `rowheader`s, which
+a reader going down another column reads before each value, and the row is named by them. A table with no such column
+names no row, and a reader hears each value under its column alone.
+
 | Target | A table read rather than walked |
 | --- | --- |
-| Browser, document (`web-dom`) | `role="table"` holding `row`s of `columnheader`s and `cell`s, with `aria-rowcount` and each row's `aria-rowindex`. |
-| Desktop | AccessKit `Table`, its rows and `Cell`s, with the row and column counts and indexes a grid has. |
+| Browser, document (`web-dom`) | `role="table"` holding `row`s of `columnheader`s, `rowheader`s and `cell`s, with `aria-rowcount` and each row's `aria-rowindex`. |
+| Desktop | AccessKit `Table`, its rows, `RowHeader`s and `Cell`s, with the row and column counts and indexes a grid has. |
 | Terminal | `Plans, table`, then each row's cells by their words. |
 
 ## Rows that hold an action or a link
@@ -1341,7 +1345,7 @@ named, a box that says where it sits, or a box given no name whose role is a str
 none, it is left out. A box whose role an application said with `role:` on a call (`a11y_role`) is such a node for any role a call may say but `group` — a `listitem`, an unnamed `section` or `form` included — since a role said on purpose is never scaffolding; one a widget gave its own wrapper is a node only as above. The boxes between them, plain groups and scroll areas, are not nodes. AccessKit gets each landmark as its own role (`search` as `Search`), `status` and `log` as polite live regions and `alert` as an assertive one. A box named as a group
 reads as a label beside what it groups rather than around it. A heading given no name is a node too, as the
 document's `<h2>` is: a heading of its level named by what it holds, in draw order, as a browser names the element
-a document makes of it, and so is a table's `cell`, `gridcell` or `columnheader` that is no control, as a `<td>` is. Its words count as they are; a control counts by its own name, its words or the name it was
+a document makes of it, and so is a table's `cell`, `gridcell`, `columnheader` or `rowheader` that is no control, as a `<td>` is. Its words count as they are; a control counts by its own name, its words or the name it was
 given, except a field, a select or a range, which counts by its value, as a document reads a control inside a name;
 and a heading inside it counts by that heading's name. A box named inside it counts by its name in place of
 everything inside that box, a progress bar by its reading instead. A box with no role of its own that draws words of its own is read as its name in place of those

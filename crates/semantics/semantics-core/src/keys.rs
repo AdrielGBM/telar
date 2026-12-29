@@ -455,7 +455,7 @@ impl Role {
             Self::TreeGrid | Self::TreeRow => {
                 K::ARROWS | K::EDGES | K::PAGING | K::ENTER | K::SPACE
             }
-            Self::Grid | Self::Row | Self::GridCell | Self::ColumnHeader => {
+            Self::Grid | Self::Row | Self::GridCell | Self::ColumnHeader | Self::RowHeader => {
                 K::ARROWS | K::EDGES | K::PAGING | K::ENTER | K::SPACE
             }
             Self::SpinButton => K::ARROWS | K::ENTER,

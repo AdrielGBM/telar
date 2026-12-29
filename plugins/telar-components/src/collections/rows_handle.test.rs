@@ -22,7 +22,7 @@ struct Case {
     build: fn(RowsHandle<usize>, telar::RwSignal<Option<usize>>) -> Built,
 }
 
-const CASES: [Case; 4] = [
+const CASES: [Case; 5] = [
     Case {
         what: "a list",
         row: Role::Option,
@@ -55,7 +55,21 @@ const CASES: [Case; 4] = [
         build: |rows, chosen| {
             table(
                 TableProps::props()
-                    .children(columned())
+                    .children(columned(false))
+                    .selection(Selection::from(chosen))
+                    .handle(rows)
+                    .label("Rows")
+                    .build(),
+            )
+        },
+    },
+    Case {
+        what: "a grid whose cells wrap",
+        row: Role::GridCell,
+        build: |rows, chosen| {
+            table(
+                TableProps::props()
+                    .children(columned(true))
                     .selection(Selection::from(chosen))
                     .handle(rows)
                     .label("Rows")
@@ -69,7 +83,7 @@ const CASES: [Case; 4] = [
         build: |rows, _| {
             table(
                 TableProps::props()
-                    .children(columned())
+                    .children(columned(false))
                     .handle(rows)
                     .label("Rows")
                     .build(),
@@ -98,10 +112,10 @@ fn said(at: usize) -> String {
     format!("Row {at}")
 }
 
-fn columned() -> crate::TableContent<usize, &'static str> {
-    telar::__markup::markup(|sink| {
-        let column = TableColumnProps::props().key("name").label("Name").build();
-        MarkupCall::call(sink, column, table_column)?;
+fn columned(wrap: bool) -> crate::TableContent<usize, &'static str> {
+    telar::__markup::markup(move |sink| {
+        let column = TableColumnProps::props().key("name").label("Name");
+        MarkupCall::call(sink, column.wrap(wrap).build(), table_column)?;
         MarkupEach::each(
             sink,
             || (0..COUNT).collect::<Vec<_>>(),

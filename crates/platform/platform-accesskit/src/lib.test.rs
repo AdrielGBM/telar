@@ -1401,10 +1401,11 @@ fn a_grid_says_its_rows_its_cells_and_how_it_is_sorted() {
         header,
         unsorted,
         row,
-        node(Some(5), Role::GridCell, "notes.txt"),
+        node(Some(5), Role::RowHeader, "notes.txt"),
+        node(Some(6), Role::GridCell, "4 KB"),
     ];
     let update = tree_update(&nodes, window("Explorer"), None);
-    let roles: Vec<AkRole> = update.nodes[..5].iter().map(|(_, ak)| ak.role()).collect();
+    let roles: Vec<AkRole> = update.nodes[..6].iter().map(|(_, ak)| ak.role()).collect();
     assert_eq!(
         roles,
         [
@@ -1412,6 +1413,7 @@ fn a_grid_says_its_rows_its_cells_and_how_it_is_sorted() {
             AkRole::ColumnHeader,
             AkRole::ColumnHeader,
             AkRole::Row,
+            AkRole::RowHeader,
             AkRole::GridCell
         ]
     );

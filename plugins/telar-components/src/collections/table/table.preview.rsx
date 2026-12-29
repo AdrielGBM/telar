@@ -257,7 +257,7 @@ canvas.expect_accessible()?;
 
 [preview "Read as a table" tags:[stateful] matrix:themes]
 table label:"Plans" width:360 height:160
-    table_column key:PlanColumn::Plan label:"Plan" sortable
+    table_column key:PlanColumn::Plan label:"Plan" heads_rows sortable
     table_column key:PlanColumn::Storage label:"Storage" sortable
     table_column key:PlanColumn::Price label:"Price" fixed:96.0 align:(Align::End) sortable
     for plan in plans() key plan.name.to_string()
@@ -272,10 +272,9 @@ canvas.expect_absent(by_role(Role::Grid))?;
 canvas.click(by_role(Role::Button).named("Storage"))?;
 let first = |canvas: &mut telar::preview::Play| {
     canvas
-        .find_all(&by_role(Role::Cell))
+        .find_all(&by_role(Role::RowHeader))
         .into_iter()
         .map(|cell| cell.name)
-        .step_by(3)
         .collect::<Vec<_>>()
 };
 if first(canvas) != ["Starter", "Studio", "Team"] {

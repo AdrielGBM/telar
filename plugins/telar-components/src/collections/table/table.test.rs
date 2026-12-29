@@ -39,6 +39,7 @@ struct Col {
     resizable: bool,
     narrowest: Option<f32>,
     wrap: bool,
+    heads_rows: bool,
 }
 
 impl Col {
@@ -52,6 +53,7 @@ impl Col {
             resizable: false,
             narrowest: None,
             wrap: false,
+            heads_rows: false,
         }
     }
 
@@ -90,6 +92,11 @@ impl Col {
         self
     }
 
+    fn heads_rows(mut self) -> Self {
+        self.heads_rows = true;
+        self
+    }
+
     fn declare(&self, table: &mut TableSink<Arc<str>, &'static str>) -> Result<(), LayoutError> {
         let props = TableColumnProps::props()
             .key(self.id)
@@ -98,7 +105,8 @@ impl Col {
             .sortable(self.sortable)
             .resizable(self.resizable)
             .narrowest(self.narrowest.unwrap_or(MIN_COLUMN_WIDTH))
-            .wrap(self.wrap);
+            .wrap(self.wrap)
+            .heads_rows(self.heads_rows);
         match self.width {
             Some(ColumnWidth::Fixed(width)) => {
                 MarkupCall::call(table, props.fixed(width).build(), table_column)
@@ -2294,13 +2302,23 @@ fn arranged(
     shown: RwSignal<Vec<&'static str>>,
     rows: impl Fn() -> Vec<Row> + 'static,
 ) -> TableContent<Arc<str>, &'static str> {
+    arranged_from(columns(), shown, rows)
+}
+
+/// [`arranged`], its columns taken from `all`.
+fn arranged_from(
+    all: Vec<Col>,
+    shown: RwSignal<Vec<&'static str>>,
+    rows: impl Fn() -> Vec<Row> + 'static,
+) -> TableContent<Arc<str>, &'static str> {
+    let all = Rc::new(all);
     let rows: Rc<dyn Fn() -> Vec<Row>> = Rc::new(rows);
     markup(move |table| {
+        let all = Rc::clone(&all);
         MarkupFlow::branch(
             table,
             move || (shown.get(), ()),
             move |table, _| {
-                let all = columns();
                 for id in shown.peek() {
                     let column = all.iter().find(|column| column.id == id);
                     column.expect("a column of files").declare(table)?;
@@ -2705,4 +2723,98 @@ fn columns_stand_on_whole_cells_of_a_terminal_in_the_header_and_in_every_row() {
             );
         }
     }
+}
+
+/// The row a reader hears for each of `rows`, in order, and the cells of it that name it.
+fn headed(nodes: &[AccessNode]) -> Vec<(String, Vec<String>)> {
+    let rows = nodes.iter().enumerate();
+    let rows = rows.filter(|(at, node)| {
+        let mut cells = nodes.iter().filter(|cell| cell.parent == Some(*at));
+        node.role == Role::Row && cells.all(|cell| cell.role != Role::ColumnHeader)
+    });
+    rows.map(|(at, row)| {
+        let heading = nodes
+            .iter()
+            .filter(|cell| cell.parent == Some(at) && cell.role == Role::RowHeader);
+        (
+            row.name.clone(),
+            heading.map(|cell| cell.name.clone()).collect(),
+        )
+    })
+    .collect()
+}
+
+/// A reader going down a column hears what each value belongs to, whether the table is read or walked, and the row it is on by the same words.
+#[test]
+fn the_cells_of_a_column_that_heads_rows_name_them() {
+    let columns = || {
+        vec![
+            Col::new("name", "Name").heads_rows(),
+            Col::new("size", "Size"),
+            Col::new("kind", "Kind"),
+        ]
+    };
+    let expected =
+        ["beta.txt", "Alpha.rs", "gamma.png"].map(|name| (name.to_owned(), vec![name.to_owned()]));
+    let props = TableProps::props().children(content(columns(), files));
+    let read = Grid::mount(props.label("Files").build());
+    assert_eq!(headed(&read.read()), expected, "read as a table");
+    assert_eq!(read.names(Role::Cell)[..2], ["12", "Text"]);
+    drop(read);
+    let mut walked = Mounted::mount(content(columns(), files), 300.0, true);
+    assert_eq!(headed(&walked.read()), expected, "walked as a grid");
+    let named_alpha = walked.of_role(Role::RowHeader)[1].rect;
+    walked.click(named_alpha);
+    assert_eq!(walked.selected.peek().as_deref(), Some("a"));
+}
+
+#[test]
+fn a_row_headed_by_several_columns_is_named_by_them_in_order_and_by_what_they_say_now() {
+    let first = signal(String::from("Ada"));
+    let people: TableContent<Arc<str>, &'static str> = markup(move |table| {
+        for id in ["first", "last", "role"] {
+            let column = Col::new(id, id);
+            match id {
+                "role" => column.declare(table)?,
+                _ => column.heads_rows().declare(table)?,
+            }
+        }
+        let cells: Cells<&'static str> = markup(move |cells| {
+            let named = CellProps::props().column("first");
+            MarkupCall::call(cells, named.text(first).build(), cell)?;
+            for (column, text) in [("last", "Lovelace"), ("role", "Engineer")] {
+                let props = CellProps::props().column(column).text(text);
+                MarkupCall::call(cells, props.build(), cell)?;
+            }
+            Ok(())
+        });
+        let row = TableRowProps::props().key(Arc::from("a")).children(cells);
+        MarkupCall::call(table, row.build(), row_decl)
+    });
+    let mut table = Grid::mount(TableProps::props().children(people).label("People").build());
+    let named = |table: &Grid| headed(&table.read())[0].0.clone();
+    assert_eq!(named(&table), "Ada Lovelace");
+    first.set(String::from("Augusta Ada"));
+    table.settle();
+    assert_eq!(named(&table), "Augusta Ada Lovelace");
+}
+
+#[test]
+fn rows_are_named_while_a_column_that_heads_them_is_shown() {
+    let mut all = columns();
+    all[0] = all[0].clone().heads_rows();
+    let shown = signal(vec!["size"]);
+    let rows = arranged_from(all, shown, files);
+    let mut table = Grid::mount(TableProps::props().children(rows).label("Files").build());
+    let named = |table: &Grid| {
+        let rows = headed(&table.read()).into_iter();
+        Vec::from_iter(rows.map(|(name, _)| name))
+    };
+    assert_eq!(named(&table), ["", "", ""]);
+    shown.set(vec!["size", "name"]);
+    table.settle();
+    assert_eq!(named(&table), ["beta.txt", "Alpha.rs", "gamma.png"]);
+    shown.set(vec!["size"]);
+    table.settle();
+    assert_eq!(named(&table), ["", "", ""]);
 }

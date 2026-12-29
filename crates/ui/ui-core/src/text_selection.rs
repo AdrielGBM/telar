@@ -75,7 +75,7 @@ impl Shape {
             Role::Table | Role::Grid | Role::TreeGrid => Self::Table,
             Role::Row | Role::TreeRow => Self::Row,
             Role::ColumnHeader => Self::ColumnHeader,
-            Role::Cell | Role::GridCell => Self::Cell,
+            Role::Cell | Role::GridCell | Role::RowHeader => Self::Cell,
             _ => return None,
         })
     }

@@ -328,7 +328,7 @@ fn say_what_it_holds(ak: &mut Node, nodes: &[AccessNode], children: &[Vec<usize>
                 ak.set_row_index(row);
             }
         }
-        Role::GridCell | Role::Cell | Role::ColumnHeader => {
+        Role::GridCell | Role::Cell | Role::ColumnHeader | Role::RowHeader => {
             if let Some(row) = node.parent {
                 if let Some(column) = cells_of(nodes, children, row).position(|cell| cell == index)
                 {
@@ -366,7 +366,7 @@ fn cells_of<'a>(
     children[row].iter().copied().filter(|&cell| {
         matches!(
             nodes[cell].role,
-            Role::GridCell | Role::Cell | Role::ColumnHeader
+            Role::GridCell | Role::Cell | Role::ColumnHeader | Role::RowHeader
         )
     })
 }
@@ -505,6 +505,7 @@ fn role_of(role: &Role) -> AkRole {
         Role::GridCell => AkRole::GridCell,
         Role::Cell => AkRole::Cell,
         Role::ColumnHeader => AkRole::ColumnHeader,
+        Role::RowHeader => AkRole::RowHeader,
         Role::Toolbar => AkRole::Toolbar,
         Role::MenuBar => AkRole::MenuBar,
         Role::Splitter => AkRole::Splitter,

@@ -6,7 +6,7 @@ use crate::collections::table::pipeline::ordered;
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
     ColumnWidths, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
-    grid_keys, least_width,
+    grid_keys, heading_of, least_width,
 };
 use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
 use crate::shared;
@@ -99,6 +99,9 @@ let wraps = {
 let row_height = TableTokens::current().row_height(size);
 let view: RwSignal<Option<ScrollViewport>> = signal(None);
 let places = RowPlaces::fixed(view, size, row_height).under_header(row_height);
+if wraps.peek() {
+    places.wrap();
+}
 let grid = walked.then(|| {
     CollectionState::starting(
         move || rows.get(),
@@ -113,6 +116,7 @@ let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
 let table = Table {
     columns,
+    heading: heading_of(columns),
     least_width: least_width(columns),
     rows,
     wraps,

@@ -32,6 +32,14 @@ let selected = {
     let id = id.clone();
     move || table.grid().selection().is_selected(&id)
 };
+let headed = !table.heading.peek().is_empty();
+let name = {
+    let row = Rc::clone(&row);
+    move || match headed {
+        true => table.heading.with(|columns| row.said_in(columns)),
+        false => None,
+    }
+};
 let reach = move || {
     if let Some(first) = columns.peek().first() {
         table.reach(&GridCell {
@@ -43,12 +51,12 @@ let reach = move || {
 
 [view]
 if table.grid.is_some()
-    row role:row reached_by:reach positioned:$place toggled:(selected()) align:(align) shrink:0 height:(height)
+    row role:row reached_by:reach a11y_label:(name()) positioned:$place toggled:(selected()) align:(align) shrink:0 height:(height)
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
             fill:(wash(false)) radius:(TableTokens::current().radius()) hover_style(fill:(wash(true)))
         view cells
 else
-    row role:row positioned:$place align:(align) shrink:0 height:(height) pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
+    row role:row a11y_label:(name()) positioned:$place align:(align) shrink:0 height:(height) pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
         view cells
 
 [view "cells"]

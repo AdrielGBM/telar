@@ -42,6 +42,7 @@ fn a_role_reads_back_as_the_name_it_was_written_with() {
         "row",
         "gridcell",
         "columnheader",
+        "rowheader",
         "toolbar",
         "menubar",
         "separator",

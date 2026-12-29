@@ -165,7 +165,7 @@ pub enum Role {
     Grid,
     /// Rows of cells read across as well as down, which a reader walks with its own table commands: data shown, no control. Its rows are [`Row`](Self::Row)s holding [`Cell`](Self::Cell)s.
     Table,
-    /// A row of a [`Grid`](Self::Grid) or a [`Table`](Self::Table), holding its [`ColumnHeader`](Self::ColumnHeader)s or its cells; selected when the grid selects rows.
+    /// A row of a [`Grid`](Self::Grid) or a [`Table`](Self::Table), holding its [`ColumnHeader`](Self::ColumnHeader)s or its cells, one of which may be its [`RowHeader`](Self::RowHeader); selected when the grid selects rows.
     Row,
     /// A run of the [`Row`](Self::Row)s of a [`Grid`](Self::Grid) or a [`Table`](Self::Table) under one name, as the rows a list shows under one heading: a reader entering it hears its name, and the rows in it keep their places among all the grid's.
     RowGroup,
@@ -175,6 +175,8 @@ pub enum Role {
     Cell,
     /// The cell that names a column, and says which way the rows are sorted by it.
     ColumnHeader,
+    /// The cell of a [`Row`](Self::Row) of a [`Grid`](Self::Grid) or a [`Table`](Self::Table) that names the row, read beside the others as a reader goes down their column.
+    RowHeader,
     /// A row of a [`Tree`](Self::Tree): chosen, and expanded or collapsed when it has children.
     TreeItem,
     /// A hierarchy of rows that expand and collapse, read across as well as down: a tree whose rows hold more than one cell, such as an action beside each node, walked from cell to cell as a [`Grid`](Self::Grid) is. Its rows are [`TreeRow`](Self::TreeRow)s holding [`GridCell`](Self::GridCell)s.
@@ -285,7 +287,7 @@ impl Role {
     pub fn name_replaces_content(&self) -> bool {
         matches!(
             self,
-            Self::Group | Self::KeyboardInput | Self::Cell | Self::ColumnHeader
+            Self::Group | Self::KeyboardInput | Self::Cell | Self::ColumnHeader | Self::RowHeader
         )
     }
 
@@ -387,6 +389,7 @@ impl Role {
             Self::GridCell => "gridcell",
             Self::Cell => "cell",
             Self::ColumnHeader => "columnheader",
+            Self::RowHeader => "rowheader",
             Self::Toolbar => "toolbar",
             Self::Splitter => "splitter",
             Self::Status => "status",
@@ -528,6 +531,7 @@ impl Role {
             "gridcell" => Self::GridCell,
             "cell" => Self::Cell,
             "columnheader" => Self::ColumnHeader,
+            "rowheader" => Self::RowHeader,
             "toolbar" => Self::Toolbar,
             "splitter" => Self::Splitter,
             "status" => Self::Status,

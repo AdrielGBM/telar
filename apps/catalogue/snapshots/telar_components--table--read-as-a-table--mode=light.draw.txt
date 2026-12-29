@@ -13,7 +13,7 @@ element group
                     element group
                       element group
                         element row
-                          element cell
+                          element rowheader
                             element group
                               clip 8,36 36x36
                                 matrix 1,0,0,1,8,36
@@ -42,7 +42,7 @@ element group
                           end
                         end
                         element row
-                          element cell
+                          element rowheader
                             element group
                               clip 8,72 42x36
                                 matrix 1,0,0,1,8,72
@@ -71,7 +71,7 @@ element group
                           end
                         end
                         element row
-                          element cell
+                          element rowheader
                             element group
                               clip 8,108 45x36
                                 matrix 1,0,0,1,8,108

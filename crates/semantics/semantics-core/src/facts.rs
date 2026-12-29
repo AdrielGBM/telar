@@ -91,6 +91,7 @@ impl Role {
                     | Self::TreeRow
                     | Self::GridCell
                     | Self::ColumnHeader
+                    | Self::RowHeader
             ),
             Fact::Multiselectable => matches!(
                 self,
@@ -171,7 +172,12 @@ impl Role {
             Self::Grid | Self::Table => &[Self::Row, Self::RowGroup],
             Self::TreeGrid => &[Self::TreeRow, Self::RowGroup],
             Self::RowGroup => &[Self::Row, Self::TreeRow],
-            Self::Row | Self::TreeRow => &[Self::Cell, Self::GridCell, Self::ColumnHeader],
+            Self::Row | Self::TreeRow => &[
+                Self::Cell,
+                Self::GridCell,
+                Self::ColumnHeader,
+                Self::RowHeader,
+            ],
             Self::Menu | Self::MenuBar => &[
                 Self::MenuItem,
                 Self::MenuItemCheckBox,
@@ -194,8 +200,9 @@ impl Role {
             Self::Row => &[Self::Grid, Self::Table, Self::RowGroup],
             Self::TreeRow => &[Self::TreeGrid, Self::RowGroup],
             Self::RowGroup => &[Self::Grid, Self::Table, Self::TreeGrid],
-            Self::Cell | Self::ColumnHeader => &[Self::Row, Self::TreeRow],
-            Self::GridCell => &[Self::Row, Self::TreeRow],
+            Self::Cell | Self::GridCell | Self::ColumnHeader | Self::RowHeader => {
+                &[Self::Row, Self::TreeRow]
+            }
             Self::MenuItem | Self::MenuItemCheckBox | Self::MenuItemRadio => {
                 &[Self::Menu, Self::MenuBar, Self::NamedGroup]
             }

@@ -118,6 +118,9 @@ pub struct TableColumnProps<C: RowKey> {
     /// Whether its header's inline-end edge holds a splitter that resizes it.
     #[props(default)]
     pub resizable: bool,
+    /// Whether its cells name their rows: a reader going down another column hears each row called by what this one says, and the row itself is named by it. Of several columns that do, a row is named by all of them, in the order they stand.
+    #[props(default)]
+    pub heads_rows: bool,
     /// The narrowest a resize leaves it, in logical px.
     #[props(default = MIN_COLUMN_WIDTH)]
     pub narrowest: f32,
@@ -527,6 +530,7 @@ pub(crate) struct ColumnDecl<C: RowKey> {
     pub(crate) resizable: bool,
     pub(crate) min_width: f32,
     pub(crate) wrap: bool,
+    pub(crate) heads_rows: bool,
 }
 
 /// One column as it is listed. Equal where one declaration made both.
@@ -604,6 +608,14 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
     fn first_text(&self) -> String {
         let first = self.declared.cells.with(|now| now.cells.first().cloned());
         first.map_or_else(String::new, |cell| cell.text.get())
+    }
+
+    /// What the cells in `columns` say now, one after another, `None` where none of them says anything.
+    pub(crate) fn said_in(&self, columns: &[C]) -> Option<String> {
+        let cells = columns.iter().filter_map(|column| self.cell(column));
+        let said = cells.map(|cell| cell.text.get());
+        let said = Vec::from_iter(said.filter(|said| !said.is_empty()));
+        (!said.is_empty()).then(|| said.join(" "))
     }
 
     /// What the cell in `column` sorts the row by now: no words, where the row has no cell there.
@@ -824,6 +836,7 @@ impl<K: RowKey, C: RowKey> TablePart<K, C> for TableColumnProps<C> {
                 resizable: self.resizable,
                 min_width: self.narrowest,
                 wrap: self.wrap,
+                heads_rows: self.heads_rows,
             }))));
         Ok(())
     }

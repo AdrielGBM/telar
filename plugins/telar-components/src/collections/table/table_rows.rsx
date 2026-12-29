@@ -3,7 +3,7 @@ use crate::collections::table::table_row_line::{TableRowLineProps, table_row_lin
 use crate::collections::table::table_state::Table;
 use crate::shared::rows::RowKey;
 
-/// The rows of a table: in a grid only those on screen and the one the keys act on, and in a table every one of them, since its reader walks only the rows that exist. Built again only as a first column wraps, which makes rows of one height into rows measured each.
+/// The rows of a table: in a grid only those on screen and the one the keys act on, and in a table every one of them, since its reader walks only the rows that exist. Built again only as a first column wraps, which makes rows of one height into rows measured each, and as the first column that names the rows comes or the last one goes.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,

@@ -417,6 +417,7 @@ fn needs_name(role: &Role) -> bool {
             | Role::ProgressBar
             | Role::Meter
             | Role::ColumnHeader
+            | Role::RowHeader
     )
 }
 
