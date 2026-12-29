@@ -2915,8 +2915,10 @@ fn a_renderer_is_built_with_the_debug_settings_its_surface_was_started_with() {
 }
 
 /// A window on screen, which the runner starts a renderer for rather than rasterizing offscreen.
-#[derive(Clone)]
-struct OnScreen;
+#[derive(Clone, Default)]
+struct OnScreen {
+    redraws: Rc<Cell<u32>>,
+}
 
 impl platform_core::Window for OnScreen {
     fn width(&self) -> u32 {
@@ -2927,7 +2929,9 @@ impl platform_core::Window for OnScreen {
         80
     }
 
-    fn request_redraw(&self) {}
+    fn request_redraw(&self) {
+        self.redraws.set(self.redraws.get() + 1);
+    }
 
     fn now(&self) -> web_time::Instant {
         web_time::Instant::now()
@@ -2936,6 +2940,44 @@ impl platform_core::Window for OnScreen {
     fn wall_now(&self) -> web_time::SystemTime {
         web_time::SystemTime::now()
     }
+}
+
+/// An app that writes what its tree reads as the tree goes away.
+struct WritesAsItGoes;
+
+impl App for WritesAsItGoes {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        let gone = reactive_core::signal(false);
+        reactive_core::effect(move || {
+            gone.get();
+        });
+        reactive_core::on_cleanup(move || gone.set(true));
+        Box::new(SurfaceWitness(leaf()))
+    }
+}
+
+/// A window system answers no request for a window that has closed, and one of them ends the process over it.
+#[test]
+fn a_tree_that_writes_as_it_goes_asks_its_closed_window_for_no_frame() {
+    let mut handler = build_app_handler::<OnScreen, ()>(
+        Box::new(LocalApp(WritesAsItGoes)),
+        Arc::new(services_core::NoPaths),
+        crate::runner::font_config::FontSetup::default(),
+        RendererChoice::Software,
+        renderer_core::DebugSettings::default(),
+        "closed-window-test".to_string(),
+        SurfaceRenderer::installed(renderer_record::RecordingFactory::new(
+            renderer_record::Recording::new(),
+            Arc::new(renderer_text::ShaperMetrics),
+        )),
+    );
+    let window = OnScreen::default();
+    assert!(handler.on_resume(&window));
+    let asked = window.redraws.get();
+
+    drop(handler);
+
+    assert_eq!(window.redraws.get(), asked);
 }
 
 /// An overlay that builds a surface of its own with a label on it as soon as it hears which renderer is up, as the dev overlay builds its stats corner.
@@ -2987,7 +3029,7 @@ fn an_overlay_built_as_the_renderer_starts_measures_its_text() {
         )),
     );
     handler.new_events();
-    assert!(handler.on_resume(&OnScreen));
+    assert!(handler.on_resume(&OnScreen::default()));
 
     let canvas = handler
         .dev

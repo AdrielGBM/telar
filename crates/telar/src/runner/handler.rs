@@ -203,6 +203,8 @@ where
 {
     fn drop(&mut self) {
         self.entered(|this| {
+            // First, as what the tree writes while it is torn down would ask a window that has closed for a frame.
+            this._flush_notify = None;
             this.tree = None;
             this.forget_frames();
         });
