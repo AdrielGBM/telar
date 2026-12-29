@@ -45,6 +45,8 @@ impl StoreKey {
 /// Where bytes are kept. Every answer is a future, so what keeps them may take its time, as a browser's storage does.
 ///
 /// A store is a convenience, never the only copy: one that cannot read or write, on a full disk or in a private window, answers as if it held nothing, and says so once in the log rather than to whoever asked. Dropping a future before it is done may leave what it was asked undone.
+///
+/// Of what is written and removed under one key, the last call stands, whichever future is polled or done first: whoever hands two of them to tasks of their own need not wait for one before the other.
 pub trait ByteStore: 'static {
     /// What is kept under `key`, if anything is.
     fn read(&self, key: &StoreKey) -> LocalFuture<Option<Vec<u8>>>;

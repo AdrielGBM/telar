@@ -1,5 +1,7 @@
 //! What holds of every store of bytes, whatever it keeps them in.
 
+use std::future::poll_fn;
+use std::task::Poll;
 use std::time::Duration;
 
 use reactive_core::advance_clock;
@@ -129,6 +131,34 @@ async fn what_is_larger_than_the_budget_takes_nothing_else_with_it(make: &Make) 
     assert_eq!(names(&*store, "icon").await, ["small"]);
 }
 
+/// Waits for both, asking `later` how it goes before `earlier` each time.
+async fn finished(earlier: LocalFuture<()>, later: LocalFuture<()>) {
+    let mut left = vec![later, earlier];
+    poll_fn(move |context| {
+        left.retain_mut(|asked| asked.as_mut().poll(context).is_pending());
+        match left.is_empty() {
+            true => Poll::Ready(()),
+            false => Poll::Pending,
+        }
+    })
+    .await;
+}
+
+async fn what_is_said_last_of_a_key_stands_whichever_is_polled_first(make: &Make) {
+    let store = make(None);
+    let home = icon("home");
+    finished(store.write(&home, b"a house".to_vec()), store.remove(&home)).await;
+    assert_eq!(store.read(&home).await, None);
+    finished(store.remove(&home), store.write(&home, b"a house".to_vec())).await;
+    assert_eq!(store.read(&home).await.as_deref(), Some(&b"a house"[..]));
+    finished(
+        store.write(&home, b"a house".to_vec()),
+        store.write(&home, b"a tent".to_vec()),
+    )
+    .await;
+    assert_eq!(store.read(&home).await.as_deref(), Some(&b"a tent"[..]));
+}
+
 macro_rules! hold {
     ($($law:ident),* $(,)?) => {
         #[cfg(not(target_arch = "wasm32"))]
@@ -162,6 +192,7 @@ hold! {
     two_kinds_of_one_name_are_two_records,
     what_is_larger_than_the_budget_takes_nothing_else_with_it,
     what_is_removed_is_gone_and_the_rest_is_not,
+    what_is_said_last_of_a_key_stands_whichever_is_polled_first,
     what_is_written_again_replaces_what_was_there,
     what_was_written_is_read_back,
 }

@@ -464,6 +464,67 @@ fn an_asset_that_changed_is_asked_for_again_past_the_store_and_shown_meanwhile()
 }
 
 #[test]
+fn an_asset_that_changed_twice_is_not_read_from_the_store_until_both_removals_are_done() {
+    /// A store of one thing that removes nothing until the test says, and not what was written since it was asked to.
+    #[derive(Default)]
+    struct Slow {
+        held: Rc<MemoryCache>,
+        writes: Rc<Cell<usize>>,
+        removing: Rc<RefCell<Vec<AnswerSender<()>>>>,
+    }
+
+    impl ByteStore for Slow {
+        fn read(&self, key: &StoreKey) -> LocalFuture<Option<Vec<u8>>> {
+            self.held.read(key)
+        }
+
+        fn write(&self, key: &StoreKey, bytes: Vec<u8>) -> LocalFuture<()> {
+            self.writes.set(self.writes.get() + 1);
+            self.held.write(key, bytes)
+        }
+
+        fn remove(&self, key: &StoreKey) -> LocalFuture<()> {
+            let (done, told) = answer();
+            self.removing.borrow_mut().push(done);
+            let (held, key) = (Rc::clone(&self.held), key.clone());
+            let (writes, before) = (Rc::clone(&self.writes), self.writes.get());
+            Box::pin(async move {
+                told.await.expect("the test says when");
+                if writes.get() == before {
+                    held.remove(&key).await;
+                }
+            })
+        }
+
+        fn keys(&self, kind: &str) -> LocalFuture<Vec<StoreKey>> {
+            self.held.keys(kind)
+        }
+    }
+
+    held(|server| {
+        let store = Slow::default();
+        let removing = Rc::clone(&store.removing);
+        let loader = Rc::new(AssetLoader::new(
+            Rc::new(Rc::clone(&server)),
+            Some(Rc::new(store)),
+            Arc::new(Words),
+        ));
+        loader.invalidate("logo");
+        let logo = show(&loader, "logo");
+        server.sends("logo", "before the second change");
+        logo.unmount();
+        loader.invalidate("logo");
+        server.asked();
+
+        let first = removing.borrow_mut().remove(0);
+        first.send(());
+        turn();
+        let _logo = show(&loader, "logo");
+        assert_eq!(server.asked(), ["logo"]);
+    });
+}
+
+#[test]
 fn an_asset_that_changed_and_nobody_shows_is_asked_for_when_it_is_read() {
     held(|server| {
         let store = Rc::new(MemoryCache::default());

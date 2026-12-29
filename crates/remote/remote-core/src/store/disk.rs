@@ -1,11 +1,12 @@
 //! [`DiskCache`]: bytes kept in a directory, so another run of the application finds them.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::SystemTime;
 
 use reactive_core::{Canceled, run_on_worker, wall_now};
@@ -30,7 +31,23 @@ struct Disk {
     budget: u64,
     /// How many bytes the directory holds, as far as this process knows, `None` until it is counted. Held while a file changes, so two workers never make room at once.
     size: Mutex<Option<u64>>,
+    /// The keys with a change on its way to a worker, each with the last one done to it.
+    changing: Mutex<HashMap<StoreKey, Weak<AtomicU64>>>,
+    asked: AtomicU64,
     has_warned: AtomicBool,
+}
+
+/// Something written or removed, numbered as it is asked for, since the worker one is handed to may be slower than that of the next.
+struct Change {
+    number: u64,
+    last_done: Arc<AtomicU64>,
+}
+
+impl Change {
+    /// Counts it as done. Answers whether one asked for after it was done before, which then stands.
+    fn is_outdone(&self) -> bool {
+        self.last_done.fetch_max(self.number, Ordering::Relaxed) > self.number
+    }
 }
 
 impl DiskCache {
@@ -49,6 +66,8 @@ impl DiskCache {
             root,
             budget,
             size: Mutex::new(None),
+            changing: Mutex::default(),
+            asked: AtomicU64::new(0),
             has_warned: AtomicBool::new(false),
         }))
     }
@@ -81,16 +100,13 @@ impl ByteStore for DiskCache {
     }
 
     fn write(&self, key: &StoreKey, bytes: Vec<u8>) -> LocalFuture<()> {
-        let (key, now) = (key.clone(), wall_now());
-        self.on_worker((), move |disk| disk.write(&key, &bytes, now))
+        let (change, key, now) = (self.0.change(key), key.clone(), wall_now());
+        self.on_worker((), move |disk| disk.write(&change, &key, &bytes, now))
     }
 
     fn remove(&self, key: &StoreKey) -> LocalFuture<()> {
-        let key = key.clone();
-        self.on_worker((), move |disk| {
-            let mut size = disk.size();
-            remove(&disk.path(&key), &mut size)
-        })
+        let (change, key) = (self.0.change(key), key.clone());
+        self.on_worker((), move |disk| disk.remove(&change, &key))
     }
 
     fn keys(&self, kind: &str) -> LocalFuture<Vec<StoreKey>> {
@@ -111,6 +127,20 @@ impl Disk {
         self.root
             .join(file_name(&key.kind))
             .join(file_name(&key.name))
+    }
+
+    fn change(&self, key: &StoreKey) -> Change {
+        let mut changing = self.changing.lock().unwrap_or_else(|e| e.into_inner());
+        changing.retain(|_, last_done| last_done.strong_count() > 0);
+        let on_its_way = changing.get(key).and_then(Weak::upgrade);
+        Change {
+            number: self.asked.fetch_add(1, Ordering::Relaxed),
+            last_done: on_its_way.unwrap_or_else(|| {
+                let last_done = Arc::default();
+                changing.insert(key.clone(), Arc::downgrade(&last_done));
+                last_done
+            }),
+        }
     }
 
     // A panic while it was held leaves a count that is only off, and is made again once it is over the budget.
@@ -143,16 +173,33 @@ impl Disk {
         Ok(Some(bytes))
     }
 
-    fn write(&self, key: &StoreKey, bytes: &[u8], now: SystemTime) -> io::Result<()> {
+    fn remove(&self, change: &Change, key: &StoreKey) -> io::Result<()> {
+        let mut size = self.size();
+        match change.is_outdone() {
+            true => Ok(()),
+            false => remove(&self.path(key), &mut size),
+        }
+    }
+
+    fn write(
+        &self,
+        change: &Change,
+        key: &StoreKey,
+        bytes: &[u8],
+        now: SystemTime,
+    ) -> io::Result<()> {
         let path = self.path(key);
         let record = record(&key.name, bytes);
         let mut size = self.size();
+        if change.is_outdone() {
+            return Ok(());
+        }
         if record.len() as u64 > self.budget {
             return remove(&path, &mut size);
         }
         let replaced = found(fs::metadata(&path))?.map_or(0, |metadata| metadata.len());
         fs_atomic::write_atomically(&path, &record)?;
-        mark_read(&path, now)?;
+        found(mark_read(&path, now))?;
         let held = match *size {
             Some(held) => held.saturating_sub(replaced) + record.len() as u64,
             None => self.records()?.iter().map(|kept| kept.len).sum(),

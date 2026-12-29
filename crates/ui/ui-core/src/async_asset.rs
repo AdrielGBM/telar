@@ -5,7 +5,8 @@
 mod line;
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::future::pending;
 use std::panic::{AssertUnwindSafe, Location, catch_unwind};
 use std::rc::{Rc, Weak};
@@ -163,8 +164,8 @@ struct Roles<V: Clone + Send + 'static> {
     decoder: Arc<dyn AssetDecoder<Output = V>>,
     /// Where the loader was made, which is what its requests say started them.
     made_at: &'static Location<'static>,
-    /// The ids whose bytes in the store are no longer true and still there.
-    outdated: RefCell<HashSet<String>>,
+    /// The ids whose bytes in the store are no longer true, with how many of their removals have yet to end.
+    outdated: RefCell<HashMap<String, usize>>,
 }
 
 /// The assets of one cache of remote data: that of the thread, which every window shares, or that of a surface shown apart from the rest, as every preview is.
@@ -269,7 +270,12 @@ impl<V: Clone + Send + 'static> AssetLoader<V> {
 
     /// Says that `id` is no longer what it was. What is kept of it is let go of, and it is asked for again at once if something follows it, else the next time it is read. What was there is shown meanwhile.
     pub fn invalidate(&self, id: &str) {
-        self.roles.outdated.borrow_mut().insert(id.to_owned());
+        *self
+            .roles
+            .outdated
+            .borrow_mut()
+            .entry(id.to_owned())
+            .or_default() += 1;
         let key = self.key(id);
         self.shelf().remove_from_store(&key);
         let shelves = self.shelves.borrow().clone();
@@ -375,7 +381,7 @@ impl<V: Clone + Send + 'static> Shelf<V> {
     /// What the store holds of `key`, if something can still be made of it.
     async fn kept(&self, key: &AssetKey) -> Option<V> {
         let store = self.roles.store.as_ref()?;
-        if self.roles.outdated.borrow().contains(&key.id) {
+        if self.roles.outdated.borrow().contains_key(&key.id) {
             return None;
         }
         let _place = self.decoding.enter().await;
@@ -406,7 +412,13 @@ impl<V: Clone + Send + 'static> Shelf<V> {
     fn remove_from_store(&self, key: &AssetKey) {
         let (roles, id) = (Rc::clone(&self.roles), key.id.clone());
         let removed = move || {
-            roles.outdated.borrow_mut().remove(&id);
+            let mut outdated = roles.outdated.borrow_mut();
+            if let Entry::Occupied(mut left) = outdated.entry(id) {
+                match left.get() {
+                    1 => drop(left.remove()),
+                    _ => *left.get_mut() -= 1,
+                }
+            }
         };
         match &self.roles.store {
             Some(store) => self.in_background(store.remove(&key.in_store()), removed),

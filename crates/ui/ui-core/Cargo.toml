@@ -44,6 +44,7 @@ unicode-segmentation = { workspace = true }
 web-time = { workspace = true }
 
 [dev-dependencies]
+remote-core = { workspace = true, features = ["storage"] }
 renderer-text = { workspace = true }
 renderer-tui = { workspace = true }
 test-generated = { workspace = true }
