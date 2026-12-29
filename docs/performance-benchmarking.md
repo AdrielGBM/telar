@@ -74,6 +74,7 @@ cargo bench -p renderer-hardware    # render_frame_hw/dense_ui — full HW frame
 cargo bench -p ui-tree              # tree_flatten / scroll_tick
 cargo bench -p telar-ui-core        # row_edit: one edited item of a list, every row built or only those on screen; also a row put before them, and a scroll
 cargo bench -p telar-components     # table_edit: one edited cell of a table, unsorted or sorted by its column or by another
+                                    # row_scroll: a list, a tree and a grid of a thousand rows, opened, and paged through by a screenful
 ```
 
 A size measured after another reads slower for the memory the first one left, so measure each size in a process of its own:

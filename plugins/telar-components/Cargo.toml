@@ -104,5 +104,9 @@ name = "control_build"
 harness = false
 
 [[bench]]
+name = "row_scroll"
+harness = false
+
+[[bench]]
 name = "table_edit"
 harness = false
