@@ -1,10 +1,7 @@
 //! [`Members`]: the members of a group, in the order they are drawn, each given up when the owner that claimed it is cleaned up.
 
-use std::cell::{Cell, RefCell};
-use std::rc::Rc;
-
 use layout_core::NodeId;
-use reactive_core::{Memo, RwSignal, memo, on_cleanup, signal};
+use reactive_core::{Memo, OwnerCell, RwSignal, memo, on_cleanup, signal};
 
 use crate::focus::{self, FocusId};
 use crate::input_region::{use_document_position, use_hidden, use_inside};
@@ -16,22 +13,25 @@ pub struct MemberId(u64);
 /// The members of a group, each claimed where it is built and holding a `T` the group reads back, read in the order a reader meets them on the surface.
 ///
 /// A member counts while its box is drawn inside the group's own box: one not hung there yet, or hung somewhere else, does not. The order is where each member is drawn rather than when it was claimed, so a member an `if` or a `for` builds again in the middle of the group is still in the middle. It is worked out once each time a member joins, leaves, moves, or is hidden or shown, for every reader alike.
-pub struct Members<T> {
-    claimed: Rc<RefCell<Vec<Claim<T>>>>,
-    next_id: Rc<Cell<u64>>,
+///
+/// A `Copy` handle, which lives as long as the owner the group is made under.
+pub struct Members<T: 'static> {
+    claims: OwnerCell<Claims<T>>,
     changed: RwSignal<u64>,
     drawn: Memo<Vec<MemberId>>,
 }
 
 impl<T> Clone for Members<T> {
     fn clone(&self) -> Self {
-        Self {
-            claimed: self.claimed.clone(),
-            next_id: self.next_id.clone(),
-            changed: self.changed,
-            drawn: self.drawn,
-        }
+        *self
     }
+}
+
+impl<T> Copy for Members<T> {}
+
+struct Claims<T> {
+    held: Vec<Claim<T>>,
+    next_id: u64,
 }
 
 struct Claim<T> {
@@ -58,38 +58,41 @@ impl Standing {
 }
 
 impl<T: Clone + 'static> Members<T> {
-    /// A group with no members yet, whose own box is where `group` reads, `None` while it has none built, read reactively so a box built after the members is followed. Its order lives as long as the owner it is made under.
+    /// A group with no members yet, whose own box is where `group` reads, `None` while it has none built, read reactively so a box built after the members is followed.
     pub fn new(group: impl Fn() -> Option<NodeId> + 'static) -> Self {
-        let claimed: Rc<RefCell<Vec<Claim<T>>>> = Rc::new(RefCell::new(Vec::new()));
+        let claims = OwnerCell::new(Claims {
+            held: Vec::new(),
+            next_id: 0,
+        });
         let changed = signal(0u64);
-        let drawn = {
-            let claimed = claimed.clone();
-            memo(move || {
-                changed.get();
-                let Some(group) = group() else {
-                    return Vec::new();
-                };
-                let readers: Vec<_> = claimed
-                    .borrow()
-                    .iter()
-                    .map(|claim| (claim.id, claim.at))
-                    .collect();
-                let mut drawn: Vec<(MemberId, NodeId)> = readers
-                    .into_iter()
-                    .filter_map(|(id, at)| Some((id, at.drawn_at()?)))
-                    .filter(|&(_, node)| use_inside(node, group) && !use_hidden(node))
-                    .collect();
-                // Boxes inside one box share its root, so their paths below it alone order them.
-                drawn.sort_by_cached_key(|&(_, node)| use_document_position(node).path);
-                drawn.into_iter().map(|(id, _)| id).collect()
-            })
-        };
+        let drawn = memo(move || {
+            changed.get();
+            let Some(group) = group() else {
+                return Vec::new();
+            };
+            let readers: Vec<_> = claims.with(|claims| {
+                let held = claims.held.iter();
+                held.map(|claim| (claim.id, claim.at)).collect()
+            });
+            let mut drawn: Vec<(MemberId, NodeId)> = readers
+                .into_iter()
+                .filter_map(|(id, at)| Some((id, at.drawn_at()?)))
+                .filter(|&(_, node)| use_inside(node, group) && !use_hidden(node))
+                .collect();
+            // Boxes inside one box share its root, so their paths below it alone order them.
+            drawn.sort_by_cached_key(|&(_, node)| use_document_position(node).path);
+            drawn.into_iter().map(|(id, _)| id).collect()
+        });
         Self {
-            claimed,
-            next_id: Rc::new(Cell::new(0)),
+            claims,
             changed,
             drawn,
         }
+    }
+
+    /// Whether the owner the group was made under is still there, which what is kept past it asks before reading the group.
+    pub(crate) fn is_alive(&self) -> bool {
+        self.changed.is_alive()
     }
 
     /// Makes the member being built one of the group's, holding `value`, and standing where the control whose focus id is written into `focus_id` stands, `None` until one is. A control the member builds again writes its new id there, and the member is followed to it.
@@ -107,13 +110,18 @@ impl<T: Clone + 'static> Members<T> {
     }
 
     fn claim_standing(&self, at: Standing, value: T) -> MemberId {
-        let id = MemberId(self.next_id.get());
-        self.next_id.set(id.0 + 1);
-        self.claimed.borrow_mut().push(Claim { id, at, value });
+        let mut id = MemberId(0);
+        self.claims.update(|claims| {
+            id = MemberId(claims.next_id);
+            claims.next_id += 1;
+            claims.held.push(Claim { id, at, value });
+        });
         self.bump();
-        let members = self.clone();
+        let members = *self;
         on_cleanup(move || {
-            members.claimed.borrow_mut().retain(|claim| claim.id != id);
+            members
+                .claims
+                .update(|claims| claims.held.retain(|claim| claim.id != id));
             members.bump();
         });
         id
@@ -126,20 +134,17 @@ impl<T: Clone + 'static> Members<T> {
 
     /// What `id` holds, `None` once it has been given up.
     pub fn get(&self, id: MemberId) -> Option<T> {
-        self.claimed
-            .borrow()
-            .iter()
-            .find(|claim| claim.id == id)
-            .map(|claim| claim.value.clone())
+        self.claims.with(|claims| {
+            let claim = claims.held.iter().find(|claim| claim.id == id)?;
+            Some(claim.value.clone())
+        })
     }
 
     /// The member standing where the control `focus_id` stands, read without subscribing; `None` where no member does.
     pub fn holding(&self, focus_id: FocusId) -> Option<MemberId> {
-        self.claimed
-            .borrow()
-            .iter()
-            .find(|claim| matches!(claim.at, Standing::Control(id) if id.peek() == Some(focus_id)))
-            .map(|claim| claim.id)
+        let stands = |claim: &&Claim<T>| matches!(claim.at, Standing::Control(id) if id.peek() == Some(focus_id));
+        self.claims
+            .with(|claims| claims.held.iter().find(stands).map(|claim| claim.id))
     }
 
     fn bump(&self) {

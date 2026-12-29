@@ -1,12 +1,12 @@
 //! [`ItemCursor`]: a cursor a box walks over the controls it holds while it keeps the keyboard itself, one stop in the tab order however many items it has, as a toolbar's items are walked.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use i18n_core::Direction;
 use layout_core::NodeId;
 use platform_core::{Axis, ConsumedKeys, Key, NamedKey};
-use reactive_core::{RwSignal, effect, signal, untrack};
+use reactive_core::{OwnerCell, RwSignal, effect, signal, untrack};
 use renderer_core::RectStyle;
 use services_core::{AsMembership, Provided};
 
@@ -20,20 +20,20 @@ use crate::styled_container::StyledContainer;
 /// The cursor a box walks over its items while it keeps the keyboard, which a box takes with [`StyledContainer::walks`] and its items join as members ([`Children::build_with_membership`](crate::Children::build_with_membership), `member_of:` in a view).
 ///
 /// The box is the focus stop and the items are what the cursor rests on: each item draws the cursor where it rests and is reached through it ([`StyledContainer::presented`]), so the tab order holds one entry however many items there are. The arrows of the cursor's axis walk the items in the order they are drawn, past those hidden or disabled, wrapping at either end; Home and End jump to the first and the last; all of these pressed alone or with Shift, so with Ctrl, Alt or Meta held they stay the host's and the app's shortcuts'; Enter presses the item under the cursor, and Space one whose role keeps it, so a link is followed on Enter alone.
-#[derive(Clone)]
-pub struct ItemCursor(Rc<State>);
-
-impl Provided for ItemCursor {
-    type Kind = AsMembership;
-}
-
-struct State {
+///
+/// A `Copy` handle, which lives as long as the owner the cursor is made under.
+#[derive(Clone, Copy)]
+pub struct ItemCursor {
     axis: Axis,
     items: Members<Item>,
     cursor: RwSignal<Option<MemberId>>,
     focused: RwSignal<bool>,
-    focus_id: Cell<Option<FocusId>>,
+    focus_id: OwnerCell<Option<FocusId>>,
     node: RwSignal<Option<NodeId>>,
+}
+
+impl Provided for ItemCursor {
+    type Kind = AsMembership;
 }
 
 #[derive(Clone)]
@@ -56,19 +56,19 @@ impl ItemCursor {
     /// A cursor walked by the arrows along `axis`, with no items yet.
     pub fn new(axis: Axis) -> Self {
         let node = signal(None);
-        Self(Rc::new(State {
+        Self {
             axis,
             items: Members::new(move || node.get()),
             cursor: signal(None),
             focused: signal(false),
-            focus_id: Cell::new(None),
+            focus_id: OwnerCell::new(None),
             node,
-        }))
+        }
     }
 
     /// The axis the items run along, whose arrows walk them.
     pub fn axis(&self) -> Axis {
-        self.0.axis
+        self.axis
     }
 
     /// Makes the item being built the control whose focus id is written into `focus_id`, available while `enabled` reads true: a reader is pointed at it while the cursor rests on it, the control draws the cursor as its own focus ring while it shows there ([`focus::show_cursor_on`]), and the walking box's keys press it through its own activation, so a link is followed as a tap on it follows it. A control the item builds again writes its new id there. The item leaves when the owner it was claimed under is cleaned up.
@@ -77,7 +77,7 @@ impl ItemCursor {
         enabled: impl Fn() -> bool + 'static,
         focus_id: RwSignal<Option<FocusId>>,
     ) -> MemberId {
-        let member = self.0.items.claim(
+        let member = self.items.claim(
             focus_id,
             Item {
                 enabled: Rc::new(enabled),
@@ -97,7 +97,7 @@ impl ItemCursor {
         focus_id: RwSignal<Option<FocusId>>,
         around: RwSignal<Option<NodeId>>,
     ) -> MemberId {
-        let member = self.0.items.claim(
+        let member = self.items.claim(
             focus_id,
             Item {
                 enabled: Rc::new(enabled),
@@ -107,16 +107,14 @@ impl ItemCursor {
             },
         );
         self.draw_cursor_on(focus_id, member);
-        let cursor = self.clone();
+        let cursor = *self;
         effect(move || {
             let Some(node) = around.get() else { return };
-            let leave = cursor.clone();
-            focus::keep_entered(node, move || leave.reach(member));
+            focus::keep_entered(node, move || cursor.reach(member));
             reactive_core::on_cleanup(move || focus::unmark_entered(node));
-            let arrived = cursor.clone();
             effect(move || {
                 if focus::holds_focus_within(node) {
-                    arrived.0.cursor.set_if_changed(Some(member));
+                    cursor.cursor.set_if_changed(Some(member));
                 }
             });
         });
@@ -124,7 +122,7 @@ impl ItemCursor {
     }
 
     fn draw_cursor_on(&self, control: RwSignal<Option<FocusId>>, member: MemberId) {
-        let cursor = self.clone();
+        let cursor = *self;
         focus::show_cursor_on(control, move || cursor.shows_cursor_at(member));
     }
 
@@ -135,7 +133,7 @@ impl ItemCursor {
         answer: impl Fn(&Key) -> bool + 'static,
         keeps: impl Fn() -> ConsumedKeys + 'static,
     ) {
-        if let Some(claimed) = self.0.items.get(item) {
+        if let Some(claimed) = self.items.get(item) {
             claimed.keys.replace(Some(ItemKeys {
                 answer: Rc::new(answer),
                 keeps: Rc::new(keeps),
@@ -145,20 +143,20 @@ impl ItemCursor {
 
     /// The item whose control holds the focus id `control`, while it is one of the cursor's.
     pub fn item_of(&self, control: FocusId) -> Option<MemberId> {
-        self.0.items.holding(control)
+        self.items.holding(control)
     }
 
     /// Whether `item` draws the cursor now: it rests there, the walking box holds the keyboard, and the keyboard brought it.
     fn shows_cursor_at(&self, item: MemberId) -> bool {
-        self.0.focused.get()
+        self.focused.get()
             && self.resolved_cursor() == Some(item)
-            && self.0.focus_id.get().is_some_and(focus::is_focus_visible)
+            && self.focus_id.get().is_some_and(focus::is_focus_visible)
     }
 
     /// Whether the cursor shows on a control at or inside `node`: it rests on that control, the walking box holds the keyboard, and the keyboard brought it. Reactive: what a hint around an item shows for, as it shows for a control holding focus.
     pub fn shows_cursor_within(&self, node: NodeId) -> bool {
-        self.0.focused.get()
-            && self.0.focus_id.get().is_some_and(focus::is_focus_visible)
+        self.focused.get()
+            && self.focus_id.get().is_some_and(focus::is_focus_visible)
             && self
                 .cursor_item()
                 .is_some_and(|item| focus::controls_within(node).contains(&item))
@@ -176,26 +174,25 @@ impl ItemCursor {
 
     fn move_cursor(&self, item: MemberId, request: fn(FocusId)) {
         // An item hands the keyboard back as it goes, and the bar may have gone with it.
-        if !self.0.cursor.is_alive() {
+        if !self.cursor.is_alive() {
             return;
         }
-        self.0.cursor.set(Some(item));
-        if self.0.focused.peek() {
+        self.cursor.set(Some(item));
+        if self.focused.peek() {
             return;
         }
-        if let Some(id) = self.0.focus_id.get() {
+        if let Some(id) = self.focus_id.get() {
             request(id);
         }
     }
 
     fn enabled(&self, item: MemberId) -> bool {
-        self.0.items.get(item).is_some_and(|item| (item.enabled)())
+        self.items.get(item).is_some_and(|item| (item.enabled)())
     }
 
     /// The items the keys can rest on, in the order they are drawn.
     fn reachable(&self) -> Vec<MemberId> {
-        self.0
-            .items
+        self.items
             .drawn()
             .into_iter()
             .filter(|&item| self.enabled(item))
@@ -204,14 +201,13 @@ impl ItemCursor {
 
     fn cursor_item(&self) -> Option<FocusId> {
         let at = self.resolved_cursor()?;
-        self.0.items.get(at)?.focus_id.get()
+        self.items.get(at)?.focus_id.get()
     }
 
     /// The item the cursor rests on: the one it was put on while the keys can still reach it, otherwise the first they can.
     fn resolved_cursor(&self) -> Option<MemberId> {
         let reachable = self.reachable();
-        self.0
-            .cursor
+        self.cursor
             .get()
             .filter(|cursor| reachable.contains(cursor))
             .or_else(|| reachable.first().copied())
@@ -219,7 +215,7 @@ impl ItemCursor {
 
     fn move_to(&self, item: Option<MemberId>) -> bool {
         let Some(item) = item else { return false };
-        self.0.cursor.set(Some(item));
+        self.cursor.set(Some(item));
         true
     }
 
@@ -241,7 +237,7 @@ impl ItemCursor {
     fn press(&self, key: ConsumedKeys) -> bool {
         let entered = self
             .resolved_cursor()
-            .and_then(|at| self.0.items.get(at)?.entered)
+            .and_then(|at| self.items.get(at)?.entered)
             .and_then(|around| around.peek());
         let Some(control) = self
             .cursor_item()
@@ -258,16 +254,15 @@ impl ItemCursor {
         let Some(control) = untrack(focus::current) else {
             return false;
         };
-        let entered = self.0.items.drawn().into_iter().find(|&item| {
-            self.0
-                .items
+        let entered = self.items.drawn().into_iter().find(|&item| {
+            self.items
                 .get(item)
                 .and_then(|item| item.entered?.peek())
                 .is_some_and(focus::holds_within)
         });
         let Some(item) = entered else { return false };
         let walks = match key {
-            Key::Named(named) => named_keys(self.0.axis).contains(named),
+            Key::Named(named) => named_keys(self.axis).contains(named),
             Key::Char(_) => false,
         };
         if !walks
@@ -283,7 +278,7 @@ impl ItemCursor {
     /// What the item under the cursor answers of its own, where it said ([`hears`](Self::hears)).
     fn cursor_keys(&self) -> Option<ItemKeys> {
         let at = self.resolved_cursor()?;
-        self.0.items.get(at)?.keys.borrow().clone()
+        self.items.get(at)?.keys.borrow().clone()
     }
 
     fn kept_keys(&self) -> ConsumedKeys {
@@ -299,11 +294,10 @@ impl ItemCursor {
 
     fn walk_key(&self, key: &Key) -> bool {
         let direction = self
-            .0
             .node
             .peek()
             .map_or_else(peek_direction, use_direction_at);
-        let (back, forward) = match (self.0.axis, direction) {
+        let (back, forward) = match (self.axis, direction) {
             (Axis::Vertical, _) => (NamedKey::ArrowUp, NamedKey::ArrowDown),
             (Axis::Horizontal, Direction::Rtl) => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
             (Axis::Horizontal, _) => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
@@ -344,33 +338,25 @@ fn named_keys(axis: Axis) -> [NamedKey; 4] {
 impl StyledContainer {
     /// Makes this control, which keeps the keyboard, walk `cursor` over the items it holds: the arrows of the cursor's axis, Home, End, Enter and Space go to the cursor, the keys an item [hears](ItemCursor::hears) go to the item under it after those, a reader is pointed at the item it rests on, and the box draws no ring of its own, its items drawing the cursor. A key left by an item [holding the keyboard](ItemCursor::claim_entered) walks the cursor on from it. Written before or after the box is made a control alike.
     pub fn walks(self, cursor: ItemCursor) -> Self {
-        let keys = match cursor.0.axis {
+        let keys = match cursor.axis {
             Axis::Vertical => ConsumedKeys::VERTICAL_ARROWS,
             Axis::Horizontal => ConsumedKeys::HORIZONTAL_ARROWS,
         }
         .with(ConsumedKeys::EDGES);
-        cursor.0.node.set(Some(self.layout_node()));
-        let left_cursor = cursor.clone();
-        let (keys_cursor, key_cursor, focus_cursor, read_cursor, known_cursor) = (
-            cursor.clone(),
-            cursor.clone(),
-            cursor.clone(),
-            cursor.clone(),
-            cursor.clone(),
-        );
-        self.oriented(cursor.0.axis)
+        cursor.node.set(Some(self.layout_node()));
+        self.oriented(cursor.axis)
             .focus_style(|_| RectStyle::default())
-            .consumes_keys(move || keys.with(keys_cursor.kept_keys()))
-            .active_descendant(move || read_cursor.cursor_item())
-            .on_key(move |key| key_cursor.on_key(key))
-            .on_key_left(move |key| left_cursor.on_key_left(key))
+            .consumes_keys(move || keys.with(cursor.kept_keys()))
+            .active_descendant(move || cursor.cursor_item())
+            .on_key(move |key| cursor.on_key(key))
+            .on_key_left(move |key| cursor.on_key_left(key))
             .on_focus(move |focused| {
                 if focused {
-                    focus_cursor.0.focus_id.set(focus::current());
+                    cursor.focus_id.update(|id| *id = focus::current());
                 }
-                focus_cursor.0.focused.set(focused);
+                cursor.focused.set(focused);
             })
             // Known from the start, so a press before the box was ever focused asks for focus as a press, which shows no ring.
-            .once_registered(move |id| known_cursor.0.focus_id.set(Some(id)))
+            .once_registered(move |id| cursor.focus_id.update(|known| *known = Some(id)))
     }
 }

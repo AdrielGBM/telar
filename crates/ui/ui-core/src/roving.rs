@@ -2,13 +2,13 @@
 //!
 //! A set of tabs or of radios is one control made of several. Tab enters it once, on the item chosen, and leaves it on the next press; the arrows move focus from item to item and choose the one they reach. Unlike a toolbar, which keeps focus while a cursor walks items that never hold it, every item here is a control of its own that takes focus, so a reader follows the arrows the way it follows Tab. Only the item that is the group's stop right now is in the tab order, and the stop moves with focus: whichever item holds focus is it.
 
-use std::cell::{OnceCell, RefCell};
+use std::cell::OnceCell;
 use std::rc::Rc;
 
 use i18n_core::Direction;
 use layout_core::NodeId;
 use platform_core::{ConsumedKeys, Key, ModifiersState, NamedKey};
-use reactive_core::{Memo, RwSignal, current_owner, memo, with_owner};
+use reactive_core::{Memo, OwnerCell, RwSignal, current_owner, memo, with_owner};
 
 use crate::context::peek_direction;
 use crate::focus::{self, FocusId, GroupStop};
@@ -94,34 +94,47 @@ impl GridStep {
 }
 
 /// How the keys move focus across the group's items.
-enum Walk<T> {
+enum Walk<T: 'static> {
     /// Along the items in the order they are drawn, by the arrows of an axis.
     Along(RovingAxis),
     /// Across a grid, to the item holding what `step` answers for the item holding focus; one not drawn yet, as a day in a month a step brings into view, is reached once it is built.
     Grid {
-        step: Rc<dyn Fn(&T, GridStep) -> Option<T>>,
+        step: OwnerCell<Step<T>>,
         same: fn(&T, &T) -> bool,
-        awaited: RefCell<Option<T>>,
+        awaited: OwnerCell<Option<T>>,
     },
 }
+
+impl<T: 'static> Clone for Walk<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T: 'static> Copy for Walk<T> {}
+
+/// What the item a step reaches from the one holding a value holds, `None` where there is none.
+type Step<T> = Rc<dyn Fn(&T, GridStep) -> Option<T>>;
 
 /// Items that are one stop in the tab order between them: Tab lands on the item chosen, or the first while none is, and the next Tab leaves the group; the arrows, Home and End, pressed alone or with Shift, move focus along the items in the order they are drawn, wrapping at either end, and choose the item they reach. Both pass over an item out of reach, disabled or hidden.
 ///
 /// Each item joins as a member where it is built ([`claim`](Self::claim)), saying whether it is the one chosen and how to choose it, and its control is the item through [`StyledContainer::roving`](crate::StyledContainer::roving). A press or a reader moving to an item gives it focus directly, and the item holding focus is the group's stop, so Tab leaves from wherever focus is.
-pub struct RovingGroup<T: 'static = ()>(Rc<Group<T>>);
+///
+/// A `Copy` handle, which lives as long as the owner the group is made under.
+pub struct RovingGroup<T: 'static = ()> {
+    walk: Walk<T>,
+    items: Members<Item<T>>,
+    /// The item that is the group's stop, `None` where each item is one.
+    stop: OwnerCell<Option<GroupStop>>,
+}
 
 impl<T> Clone for RovingGroup<T> {
     fn clone(&self) -> Self {
-        Self(Rc::clone(&self.0))
+        *self
     }
 }
 
-struct Group<T: 'static> {
-    walk: Walk<T>,
-    /// The item that is the group's stop, `None` where each item is one.
-    stop: Option<GroupStop>,
-    items: Rc<Members<Item<T>>>,
-}
+impl<T> Copy for RovingGroup<T> {}
 
 struct Item<T> {
     focus_id: RwSignal<Option<FocusId>>,
@@ -167,26 +180,29 @@ impl<T: Clone + 'static> RovingGroup<T> {
         each_a_stop: bool,
         group: impl Fn() -> Option<NodeId> + 'static,
     ) -> Self {
-        let items = Rc::new(Members::new(group));
+        let items: Members<Item<T>> = Members::new(group);
+        // The focus registry outlives any one group, so both ask first whether the group is still there.
         let stop = (!each_a_stop).then(|| GroupStop {
-            // Weak: the group's closures own what the items are built from, and the focus registry outlives any one group.
-            now: {
-                let items = Rc::downgrade(&items);
-                Rc::new(move || items.upgrade()?.stop())
-            },
+            now: Rc::new(move || items.is_alive().then(|| items.stop())?),
             followed: {
-                let (items, owner) = (Rc::downgrade(&items), current_owner());
+                let owner = current_owner();
                 // Made as it is first followed, which only a host told of each control does.
                 let stop: OnceCell<Memo<Option<FocusId>>> = OnceCell::new();
                 Rc::new(move || {
-                    let items = items.upgrade()?;
+                    if !items.is_alive() {
+                        return None;
+                    }
                     let stop =
                         stop.get_or_init(|| with_owner(owner, || memo(move || items.stop())));
                     stop.try_get()?
                 })
             },
         });
-        Self(Rc::new(Group { walk, stop, items }))
+        Self {
+            walk,
+            items,
+            stop: OwnerCell::new(stop),
+        }
     }
 
     /// Makes the item being built one of the group's, holding `value`, its control the one whose focus id is written into `focus_id`: `chosen` reads whether it is the item chosen now, where Tab lands, and `choose` is what reaching it with the keys does besides giving it focus, such as selecting a tab or checking a radio. The item leaves when the owner it was claimed under is cleaned up.
@@ -197,7 +213,7 @@ impl<T: Clone + 'static> RovingGroup<T> {
         choose: impl Fn() + 'static,
         value: T,
     ) -> MemberId {
-        self.0.items.claim(
+        self.items.claim(
             focus_id,
             Item {
                 focus_id,
@@ -210,12 +226,12 @@ impl<T: Clone + 'static> RovingGroup<T> {
 
     /// The items drawn now inside the group's box, in the order a reader meets them, read reactively.
     pub fn drawn(&self) -> Vec<MemberId> {
-        self.0.items.drawn()
+        self.items.drawn()
     }
 
     /// What the item `member` holds, `None` once it has been given up.
     pub fn get(&self, member: MemberId) -> Option<T> {
-        self.0.items.get(member).map(|item| item.value)
+        self.items.get(member).map(|item| item.value)
     }
 }
 
@@ -226,27 +242,27 @@ impl<T: Clone + PartialEq + 'static> RovingGroup<T> {
         group: impl Fn() -> Option<NodeId> + 'static,
     ) -> Self {
         let walk = Walk::Grid {
-            step: Rc::new(step),
+            step: OwnerCell::new(Rc::new(step)),
             same: T::eq,
-            awaited: RefCell::new(None),
+            awaited: OwnerCell::new(None),
         };
         Self::build(walk, false, group)
     }
 
     /// Chooses the item of a [grid](Self::grid) holding `value` and gives it focus, at once where it is drawn, else as soon as it is built, as a calendar hands focus to a day of the month just picked from a list of months. A group walked along an axis holds no item it is waiting for, and gives focus only to one drawn.
     pub fn reach(&self, value: T) {
-        match &self.0.walk {
-            Walk::Grid { same, awaited, .. } => self.0.reach_holding(value, *same, awaited),
+        match self.walk {
+            Walk::Grid { same, awaited, .. } => self.reach_holding(value, same, awaited),
             Walk::Along(_) => {
-                if let Some(item) = self.0.holding(&value, T::eq) {
-                    self.0.reach(item);
+                if let Some(item) = self.holding(&value, T::eq) {
+                    self.reach_item(item);
                 }
             }
         }
     }
 }
 
-impl<T: Clone + 'static> Group<T> {
+impl<T: Clone + 'static> RovingGroup<T> {
     /// The item drawn and in reach holding what `same` takes for `value`.
     fn holding(&self, value: &T, same: fn(&T, &T) -> bool) -> Option<MemberId> {
         self.items.reachable().into_iter().find(|&item| {
@@ -257,28 +273,28 @@ impl<T: Clone + 'static> Group<T> {
     }
 
     /// Reaches the item holding `value` where one is drawn, or waits in `awaited` for one to be built.
-    fn reach_holding(&self, value: T, same: fn(&T, &T) -> bool, awaited: &RefCell<Option<T>>) {
+    fn reach_holding(&self, value: T, same: fn(&T, &T) -> bool, awaited: OwnerCell<Option<T>>) {
         match self.holding(&value, same) {
-            Some(item) => self.reach(item),
-            None => *awaited.borrow_mut() = Some(value),
+            Some(item) => self.reach_item(item),
+            None => awaited.update(|awaited| *awaited = Some(value)),
         }
     }
 }
 
 impl<T: Clone + 'static> Roving for RovingGroup<T> {
     fn rove(&self, id: FocusId, member: MemberId) {
-        let Some(stop) = &self.0.stop else {
+        let Some(stop) = self.stop.get() else {
             return;
         };
-        focus::stop_among(id, stop.clone());
-        if let Some(item) = self.0.awaited(member) {
+        focus::stop_among(id, stop);
+        if let Some(item) = self.awaited(member) {
             (item.choose)();
             focus::request(id);
         }
     }
 
     fn keys(&self) -> ConsumedKeys {
-        match &self.0.walk {
+        match self.walk {
             Walk::Along(axis) => axis.keys(),
             Walk::Grid { .. } => ConsumedKeys::ARROWS
                 .with(ConsumedKeys::EDGES)
@@ -287,32 +303,32 @@ impl<T: Clone + 'static> Roving for RovingGroup<T> {
     }
 
     fn key(&self, at: MemberId, key: &Key, modifiers: ModifiersState) -> bool {
-        match &self.0.walk {
-            Walk::Along(axis) => self.0.key_along(*axis, at, key, modifiers),
+        match self.walk {
+            Walk::Along(axis) => self.key_along(axis, at, key, modifiers),
             Walk::Grid {
                 step,
                 same,
                 awaited,
             } => {
-                let Some(grid_step) = GridStep::of(key, modifiers, self.0.direction(at)) else {
+                let Some(grid_step) = GridStep::of(key, modifiers, self.direction(at)) else {
                     return false;
                 };
-                let Some(from) = self.0.items.get(at) else {
+                let Some(from) = self.items.get(at) else {
                     return false;
                 };
-                let Some(to) = step(&from.value, grid_step) else {
+                let Some(to) = step.get()(&from.value, grid_step) else {
                     return true;
                 };
-                self.0.reach_holding(to, *same, awaited);
+                self.reach_holding(to, same, awaited);
                 true
             }
         }
     }
 }
 
-impl<T: Clone + 'static> Group<T> {
+impl<T: Clone + 'static> RovingGroup<T> {
     /// Chooses `item` and gives it focus.
-    fn reach(&self, item: MemberId) {
+    fn reach_item(&self, item: MemberId) {
         let Some(item) = self.items.get(item) else {
             return;
         };
@@ -325,18 +341,15 @@ impl<T: Clone + 'static> Group<T> {
 
     /// The item `member`, when it holds what a grid's keys stepped to before it was built, which is no longer waited for once found.
     fn awaited(&self, member: MemberId) -> Option<Item<T>> {
-        let Walk::Grid { same, awaited, .. } = &self.walk else {
+        let Walk::Grid { same, awaited, .. } = self.walk else {
             return None;
         };
         let item = self.items.get(member)?;
-        let mut awaited = awaited.borrow_mut();
-        awaited
-            .as_ref()
-            .is_some_and(|to| same(&item.value, to))
-            .then(|| {
-                awaited.take();
-                item
-            })
+        let to = awaited.get()?;
+        same(&item.value, &to).then(|| {
+            awaited.update(|awaited| *awaited = None);
+            item
+        })
     }
 
     fn direction(&self, at: MemberId) -> Direction {
@@ -361,7 +374,7 @@ impl<T: Clone + 'static> Group<T> {
             return false;
         }
         let from = reachable.iter().position(|&item| item == at).unwrap_or(0);
-        self.reach(reachable[key_nav_apply(from, reachable.len(), movement)]);
+        self.reach_item(reachable[key_nav_apply(from, reachable.len(), movement)]);
         true
     }
 

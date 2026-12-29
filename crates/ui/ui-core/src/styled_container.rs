@@ -1312,7 +1312,7 @@ impl StyledContainer {
         group: &crate::RovingGroup<T>,
         member: crate::MemberId,
     ) -> Self {
-        let group: Rc<dyn crate::roving::Roving> = Rc::new(group.clone());
+        let group: Rc<dyn crate::roving::Roving> = Rc::new(*group);
         self.focusable.roving = Some((Rc::clone(&group), member));
         self.declare_kept();
         self.once_registered(move |id| group.rove(id, member))
