@@ -843,13 +843,13 @@ fn a_role_worked_out_writes_a_focus_id_from_the_control_and_a_rect_from_either()
     }
 }
 
-/// A role worked out when the box is built presents the box when it is one a person operates and a reach is handed, and makes it a stop of its own when the reach is `None`.
+/// A role worked out when the box is built presents the box when it is one a person operates, or a row a cursor walks, and a reach is handed, and makes it a stop of its own when the reach is `None`.
 #[test]
 fn a_reach_with_a_role_worked_out_presents_the_control_it_makes() {
     let code = transpiled("box role:(cell_role(at)) reached_by:reach\n    text \"x\"\n");
     assert!(!code.contains("compile_error!"), "{code}");
     let controlled = code
-        .find("if __role.is_control()")
+        .find("if __role.takes_current()")
         .unwrap_or_else(|| panic!("a control arm: {code}"));
     let presented = position(&code, "__built.presented(__role, __reach)");
     let stop = position(&code, "__built.stop(__role)");

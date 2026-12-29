@@ -950,9 +950,11 @@ impl ViewGen<'_> {
                                 "Container::{ctor}({style}, {children})?{on_press}.maybe_described_role(__role)"
                             ),
                         };
-                        let is_operated = match keeps_keyboard {
-                            true => "",
-                            false => " if __role.is_control()",
+                        // A row of a grid is no control, but a cursor reaches it as it does one.
+                        let is_operated = match (keeps_keyboard, has("reached_by")) {
+                            (true, _) => "",
+                            (false, true) => " if __role.takes_current()",
+                            (false, false) => " if __role.is_control()",
                         };
                         let _ = writeln!(
                             code,
