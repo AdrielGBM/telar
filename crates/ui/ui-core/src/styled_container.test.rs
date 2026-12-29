@@ -3337,6 +3337,27 @@ fn a_box_handed_no_toggle_state_has_none_and_one_handed_a_state_follows_it() {
     assert_eq!(semantics_of(&toggle).toggled, Some(Toggled::On));
 }
 
+/// A check handed as an `Option` decides when the box is built whether it carries one, and the one it is handed is followed, the part ticked of what it stands for included.
+#[test]
+fn a_box_handed_no_check_has_none_and_one_handed_a_check_follows_it() {
+    focus::clear();
+    let (mut plain, built) = laid_out_box(|card| {
+        card.stop(focus::Role::TreeItem)
+            .maybe_checked(None::<RwSignal<Toggled>>)
+    });
+    settle(&mut plain);
+    assert_eq!(semantics_of(&plain).checked, None);
+    drop(built);
+
+    let ticked = reactive_core::signal(Toggled::Mixed);
+    let (mut row, _built) =
+        laid_out_box(|card| card.stop(focus::Role::TreeItem).maybe_checked(Some(ticked)));
+    settle(&mut row);
+    assert_eq!(semantics_of(&row).checked, Some(Toggled::Mixed));
+    ticked.set(Toggled::On);
+    assert_eq!(semantics_of(&row).checked, Some(Toggled::On));
+}
+
 /// A role handed as an `Option` only describes the box, whatever the role, and `None` leaves it with no role: making a box a Tab stop is [`StyledContainer::stop`]'s, said where it is meant.
 #[test]
 fn a_role_handed_as_an_option_only_describes_the_box() {

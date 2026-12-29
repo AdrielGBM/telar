@@ -151,6 +151,37 @@ impl<T: IntoToggled> IntoToggled for Option<T> {
     }
 }
 
+/// What markup hands `checked:` as a handle written bare: a check a component may or may not have been handed, a `bool` or one that may be ticked in part, `None` being no check at all, for [`StyledContainer::maybe_checked`].
+pub trait IntoChecked {
+    /// The check to follow, `None` for a box without one.
+    fn into_checked(self) -> Option<Reactive<Toggled>>;
+}
+
+macro_rules! check_handles {
+    ($($handle:ty),*) => {$(
+        impl IntoChecked for $handle {
+            fn into_checked(self) -> Option<Reactive<Toggled>> {
+                Some(Reactive::of(move || self.get().into()))
+            }
+        }
+    )*};
+}
+
+check_handles!(
+    RwSignal<bool>,
+    RwSignal<Toggled>,
+    reactive_core::Binding<bool>,
+    reactive_core::Binding<Toggled>,
+    Reactive<bool>,
+    Reactive<Toggled>
+);
+
+impl<T: IntoChecked> IntoChecked for Option<T> {
+    fn into_checked(self) -> Option<Reactive<Toggled>> {
+        self.and_then(IntoChecked::into_checked)
+    }
+}
+
 /// Where a link goes, re-read whenever what it reads changes: anything [`StyledContainer::to`] takes — a typed route, a [`Location`](platform_core::Location), a [`page_anchor`](platform_core::page_anchor) or an [`external`](platform_core::external) address — or an `Option` of one, `None` being nowhere to go right now. What a component takes for its destination and hands a box's `to:`.
 #[derive(Clone)]
 pub struct LinkTarget(Rc<dyn Fn() -> Option<Destination>>);
@@ -1434,8 +1465,8 @@ impl StyledContainer {
     }
 
     /// [`checked`](Self::checked) for a state the caller may not have, as [`maybe_toggled`](Self::maybe_toggled) takes one: `None` is a control without a check.
-    pub fn maybe_checked(self, state: impl IntoToggled) -> Self {
-        match state.into_toggled() {
+    pub fn maybe_checked(self, state: impl IntoChecked) -> Self {
+        match state.into_checked() {
             Some(state) => self.checked(move || state.get()),
             None => self,
         }

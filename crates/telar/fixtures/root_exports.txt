@@ -188,6 +188,7 @@ InlineItem
 Input
 Insets
 IntoAnchorTarget
+IntoChecked
 IntoClip
 IntoDestination
 IntoDirection

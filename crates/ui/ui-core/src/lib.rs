@@ -262,8 +262,8 @@ pub use shortcut_keys::{kept_keys, shortcut_keys};
 pub use snap::{Landing, Snap, SnapFling, SnapRest, snap_landing};
 pub use step::{COARSE_STEP, FINE_STEP, step_factor};
 pub use styled_container::{
-    IntoLinkTarget, IntoReachedBy, IntoRole, IntoToggled, KeyAnswer, LinkTarget, StyledContainer,
-    box_transform, place_item, style_follows,
+    IntoChecked, IntoLinkTarget, IntoReachedBy, IntoRole, IntoToggled, KeyAnswer, LinkTarget,
+    StyledContainer, box_transform, place_item, style_follows,
 };
 pub use surface::{ScaffoldPlace, Scrim, SurfaceScaffold, SurfaceTransition};
 pub use surface_canvas::{
