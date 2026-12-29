@@ -471,8 +471,13 @@ fn the_dex_replaces_any_earlier_one_and_the_signature_goes() {
 }
 
 #[test]
+fn the_embedded_dex_is_of_a_format_the_oldest_android_loads() {
+    assert_eq!(OLDEST_ANDROID, 26);
+    assert_eq!(&TELAR_ACTIVITY_DEX[..8], b"dex\n038\0");
+}
+
+#[test]
 fn the_embedded_dex_holds_the_telar_activity() {
-    assert!(TELAR_ACTIVITY_DEX.starts_with(b"dex\n"));
     let descriptor = format!("L{};", TELAR_ACTIVITY.replace('.', "/"));
     assert!(
         TELAR_ACTIVITY_DEX

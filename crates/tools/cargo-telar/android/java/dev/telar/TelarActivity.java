@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.webkit.MimeTypeMap;
+import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -165,7 +166,12 @@ public class TelarActivity extends NativeActivity {
             if (in == null) {
                 throw new FileNotFoundException(uri);
             }
-            return in.readAllBytes();
+            ByteArrayOutputStream contents = new ByteArrayOutputStream();
+            byte[] chunk = new byte[64 * 1024];
+            for (int count = in.read(chunk); count != -1; count = in.read(chunk)) {
+                contents.write(chunk, 0, count);
+            }
+            return contents.toByteArray();
         }
     }
 
