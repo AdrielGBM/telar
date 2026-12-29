@@ -99,6 +99,32 @@ fn android_metadata_of(tables: &str) -> AndroidMetadata {
 }
 
 #[test]
+fn an_app_installs_on_the_oldest_android_it_runs_on_and_on_newer_ones() {
+    for tables in [
+        android_sdk_metadata(),
+        "[package.metadata.android.sdk]\nmin_sdk_version = 33\n".to_string(),
+    ] {
+        let android = android_metadata_of(&tables);
+        assert_eq!(
+            check_oldest_android("app", Some(&android)),
+            Ok(()),
+            "{tables}"
+        );
+    }
+}
+
+#[test]
+fn a_minimum_older_than_that_or_none_is_told_what_to_write() {
+    let older = android_metadata_of("[package.metadata.android.sdk]\nmin_sdk_version = 24\n");
+    let silent = android_metadata_of("[package.metadata.android.sdk]\ntarget_sdk_version = 36\n");
+    for android in [None, Some(&older), Some(&silent)] {
+        let error = check_oldest_android("app", android).unwrap_err();
+        assert!(error.contains("`app`"), "{error}");
+        assert!(error.contains(&android_sdk_metadata()), "{error}");
+    }
+}
+
+#[test]
 fn the_tables_the_check_asks_for_pass_it() {
     let android = android_metadata_of(&telar_activity_metadata());
     assert_eq!(check_telar_activity("app", Some(&android)), Ok(()));

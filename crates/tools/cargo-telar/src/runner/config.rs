@@ -115,10 +115,16 @@ pub(crate) struct CargoPackageMetadata {
 pub(crate) struct AndroidMetadata {
     pub(crate) package: Option<String>,
     #[serde(default)]
+    pub(crate) sdk: AndroidSdk,
+    #[serde(default)]
     pub(crate) application: AndroidApplication,
     /// The keystore each profile is signed with, by profile name, when no `CARGO_APK_<PROFILE>_KEYSTORE` names one.
     #[serde(default)]
     pub(crate) signing: BTreeMap<String, AndroidSigning>,
+}
+#[derive(Deserialize, Default)]
+pub(crate) struct AndroidSdk {
+    pub(crate) min_sdk_version: Option<u32>,
 }
 #[derive(Deserialize, Default)]
 pub(crate) struct AndroidApplication {

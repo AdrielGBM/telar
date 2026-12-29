@@ -153,7 +153,6 @@ fn high_text_contrast(env: &mut Env, resolver: &JObject) -> jni::errors::Result<
     Ok(value == 1)
 }
 
-// `Configuration.getLocales()` is API 24; below that the call fails and the caller falls back to the configuration's single locale.
 fn language_tags(env: &mut Env, activity: &JObject) -> jni::errors::Result<String> {
     let resources = env
         .call_method(

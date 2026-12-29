@@ -196,6 +196,10 @@ copied verbatim. The dev server serves it with a full media-type table and `Rang
 [package.metadata.android]
 package = "org.example.Notes"
 
+[package.metadata.android.sdk]
+min_sdk_version = 26
+target_sdk_version = 36
+
 [package.metadata.android.application]
 has_code = true
 
@@ -218,8 +222,14 @@ starts answer, such as the document picker behind the file dialogs. Its compiled
 again and signs it again with the same keystore cargo-apk chose (`CARGO_APK_<PROFILE>_KEYSTORE`, then
 `[package.metadata.android.signing.<profile>]`, then the debug keystore for a dev build). `has_code` and the
 activity's name are what make the manifest declare that activity, and `package` is the `app_id` of `telar.toml`
-again, because cargo-apk reads the APK's id only there. `cargo telar new` writes all
-three, and a build stops before compiling anything when one is missing or names another app.
+again, because cargo-apk reads the APK's id only there.
+
+Android 8 (API 26) is the oldest version an app runs on: the software renderer needs a system library that came with
+it. An app that needs a newer one says so in `min_sdk_version`. Left out, cargo-apk builds for an older Android, which
+does not link.
+
+`cargo telar new` writes all of these, and a build stops before compiling anything when one is missing, names another app
+or lets in an older Android.
 
 An APK carries only the `assets` directory its manifest names, so the license notice of the baked icons lands
 beside it, as `target/telar-dist/<name>/<name>-ICONS-LICENSES.txt`. The same text is compiled into the app for an "Open source licenses" screen: `telar_icons::licenses()`.
@@ -234,7 +244,7 @@ Reads color scheme, reduced motion, high contrast, the font scale and the locale
 500 ms (see [docs/system-preferences.md](system-preferences.md)); surface size comes from the same winit
 `Resized` path desktop uses (see [docs/surface-size.md](surface-size.md)).
 
-Hands a screen reader the same accessibility tree the desktop does, on API 26 and later (see
+Hands a screen reader the same accessibility tree the desktop does (see
 [docs/accessibility.md](accessibility.md#the-android-tree)); `a11y`, which `android` turns on, is what carries it.
 
 ### Permissions

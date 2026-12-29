@@ -292,6 +292,7 @@ fn manifest(name: &str, target: Target, renderer: WebRenderer, source: &TelarSou
     let default_feature = target.feature(renderer);
     let tooling = super::config::tooling_feature_entry();
     let android_id = super::android::package_id_metadata(&AppId::for_package(name));
+    let android_sdk = super::android::android_sdk_metadata();
     let android_activity = super::android::telar_activity_metadata();
     // A module crosses a network before it runs an instruction, which `[profile.release]` was never tuned for — `cargo telar build --target web` passes `--profile web` and needs the entry to exist (see docs/build-tuning.md).
     let web_profile = match target {
@@ -306,6 +307,8 @@ edition = "2024"
 
 # The application's id on Android, the `app_id` of telar.toml.
 {android_id}
+# The oldest Android the app installs on, no older than telar runs on, and the one it is written for.
+{android_sdk}
 # On Android the app runs in telar's own activity, whose code `cargo telar` adds to the APK.
 {android_activity}
 # `cdylib` is the library `cargo telar dev` swaps on a hot reload; `lib` is what the binary and the tests link.

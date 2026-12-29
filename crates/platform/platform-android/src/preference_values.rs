@@ -25,7 +25,7 @@ pub(crate) fn regional_preferences(tags: &str, clock: Option<&str>) -> RegionalP
     .or(RegionalPreferences::of_platform_tag(first))
 }
 
-/// The one locale `AConfiguration` carries, for a device too old for `LocaleList`.
+/// The one locale `AConfiguration` carries, for when `LocaleList` cannot be read.
 pub(crate) fn configuration_locale(
     language: Option<&str>,
     country: Option<&str>,

@@ -64,6 +64,36 @@ fn android_metadata(resolved: &ResolvedPackage) -> Option<&AndroidMetadata> {
     resolved.package.metadata.as_ref()?.android.as_ref()
 }
 
+/// The oldest Android an app runs on, as its API level: the first with `libnativewindow`, which the software renderer links. cargo-apk's own default is older.
+const OLDEST_ANDROID: u32 = 26;
+
+/// The Android an app is written for, as its API level: the behavior a newer one gives it.
+const TARGET_ANDROID: u32 = 36;
+
+/// The `[package.metadata.android.sdk]` table that says which Android versions the APK installs on and which it is written for.
+pub(crate) fn android_sdk_metadata() -> String {
+    format!(
+        "[package.metadata.android.sdk]\nmin_sdk_version = {OLDEST_ANDROID}\ntarget_sdk_version = {TARGET_ANDROID}\n"
+    )
+}
+
+/// Whether `android`, a package's `[package.metadata.android]`, leaves out every Android an app does not run on; the error says what to write.
+pub(super) fn check_oldest_android(
+    package: &str,
+    android: Option<&AndroidMetadata>,
+) -> Result<(), String> {
+    let declared = android.and_then(|android| android.sdk.min_sdk_version);
+    let said = match declared {
+        Some(level) if level >= OLDEST_ANDROID => return Ok(()),
+        Some(level) => format!("says {level}"),
+        None => "says none, and cargo-apk's own is older".to_string(),
+    };
+    Err(format!(
+        "`{package}` needs a `min_sdk_version` of {OLDEST_ANDROID} or more, the oldest Android an app runs on, and its Cargo.toml {said}. It needs:\n\n{}",
+        android_sdk_metadata()
+    ))
+}
+
 /// The `[package.metadata.android]` table that makes cargo-apk build the APK as the application `app_id`.
 pub(crate) fn package_id_metadata(app_id: &AppId) -> String {
     format!("[package.metadata.android]\npackage = \"{app_id}\"\n")
@@ -383,13 +413,14 @@ fn android_env() -> Result<impl Fn(&str) -> Option<String>, String> {
     })
 }
 
-/// Compiles the package's library for Android with its diagnostics mapped onto the `.rsx`, packages the APK from that build, and adds [`TELAR_ACTIVITY`] to it; exits with the failure when any step fails, and before the first when the package does not declare that activity or names another application.
+/// Compiles the package's library for Android with its diagnostics mapped onto the `.rsx`, packages the APK from that build, and adds [`TELAR_ACTIVITY`] to it; exits with the failure when any step fails, and before the first when the package does not declare that activity, names another application or installs on an Android it does not run on.
 ///
 /// Two build steps because `cargo apk build` takes no `--message-format`: `cargo apk --` runs the same build under the same NDK environment and reports it as JSON, and the packaging then finds every unit fresh.
 pub(crate) fn build_apk(resolved: &ResolvedPackage, cargo_args: &[String], config: &TelarSection) {
     let android = android_metadata(resolved);
     let problems: Vec<String> = [
         check_package_id(&resolved.name, android, config),
+        check_oldest_android(&resolved.name, android),
         check_telar_activity(&resolved.name, android),
     ]
     .into_iter()

@@ -29,7 +29,6 @@ unsafe fn try_set_frame_rate(window: *mut std::ffi::c_void, fps: f32) {
     unsafe { f(window, fps, 0) };
 }
 
-// AChoreographer is API 24+ (Android 7.0). Resolved at runtime via dlsym to avoid hard-linking failures on older NDK stubs or OEM variants.
 #[cfg(target_os = "android")]
 mod choreographer {
     use std::ffi::c_long;
@@ -45,61 +44,14 @@ mod choreographer {
     type FrameCallbackFn =
         unsafe extern "C" fn(frame_time_ns: c_long, data: *mut core::ffi::c_void);
 
-    // Resolve AChoreographer_getInstance at runtime; returns null on pre-API-24 devices.
-    unsafe fn instance_fn() -> Option<unsafe extern "C" fn() -> *mut AChoreographer> {
-        unsafe extern "C" {
-            fn dlsym(
-                handle: *mut core::ffi::c_void,
-                symbol: *const core::ffi::c_char,
-            ) -> *mut core::ffi::c_void;
-        }
-        let sym = unsafe {
-            dlsym(
-                core::ptr::null_mut(),
-                c"AChoreographer_getInstance".as_ptr(),
-            )
-        };
-        if sym.is_null() {
-            None
-        } else {
-            Some(unsafe {
-                core::mem::transmute::<
-                    *mut core::ffi::c_void,
-                    unsafe extern "C" fn() -> *mut AChoreographer,
-                >(sym)
-            })
-        }
-    }
-
-    unsafe fn post_callback_fn()
-    -> Option<unsafe extern "C" fn(*mut AChoreographer, FrameCallbackFn, *mut core::ffi::c_void)>
-    {
-        unsafe extern "C" {
-            fn dlsym(
-                handle: *mut core::ffi::c_void,
-                symbol: *const core::ffi::c_char,
-            ) -> *mut core::ffi::c_void;
-        }
-        let sym = unsafe {
-            dlsym(
-                core::ptr::null_mut(),
-                c"AChoreographer_postFrameCallback".as_ptr(),
-            )
-        };
-        if sym.is_null() {
-            None
-        } else {
-            Some(unsafe {
-                core::mem::transmute::<
-                    *mut core::ffi::c_void,
-                    unsafe extern "C" fn(
-                        *mut AChoreographer,
-                        FrameCallbackFn,
-                        *mut core::ffi::c_void,
-                    ),
-                >(sym)
-            })
-        }
+    #[link(name = "android")]
+    unsafe extern "C" {
+        fn AChoreographer_getInstance() -> *mut AChoreographer;
+        fn AChoreographer_postFrameCallback(
+            choreographer: *mut AChoreographer,
+            callback: FrameCallbackFn,
+            data: *mut core::ffi::c_void,
+        );
     }
 
     // The frame callback: wakes the event loop via the proxy pointer stored in `data`, then clears the pending flag so about_to_wait can re-register on the next animation request.
@@ -128,13 +80,12 @@ mod choreographer {
     unsafe impl Send for Choreographer {}
 
     impl Choreographer {
-        /// Returns None if AChoreographer is not available on this device/API level.
+        /// The choreographer of the calling thread, or `None` where it has no looper.
         pub(super) fn new(
             proxy: winit::event_loop::EventLoopProxy<super::UserEvent>,
             pending: Arc<AtomicBool>,
         ) -> Option<Self> {
-            let get_instance = unsafe { instance_fn()? };
-            let instance = unsafe { get_instance() };
+            let instance = unsafe { AChoreographer_getInstance() };
             if instance.is_null() {
                 return None;
             }
@@ -147,16 +98,12 @@ mod choreographer {
             })
         }
 
-        /// Post a single vsync callback. No-op if the symbols are unavailable.
+        /// Posts a single vsync callback.
         pub(super) fn request_vsync(&self) {
-            let post = match unsafe { post_callback_fn() } {
-                Some(f) => f,
-                None => return,
-            };
             // Pass a raw pointer into the stable Box allocation; the Box outlives all callbacks.
             let data_ptr =
                 self.callback_data.as_ref() as *const VsyncCallbackData as *mut core::ffi::c_void;
-            unsafe { post(self.instance, frame_callback, data_ptr) };
+            unsafe { AChoreographer_postFrameCallback(self.instance, frame_callback, data_ptr) };
         }
     }
 }
@@ -344,7 +291,7 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                     if let Some(chore) = &self.choreographer {
                         chore.request_vsync();
                     } else if let Some(window) = &self.window {
-                        // Fallback when Choreographer is unavailable (pre-API-24): request an immediate redraw and rely on WaitUntil.
+                        // Without a choreographer to pace the frames, request an immediate redraw and rely on WaitUntil.
                         window.request_redraw();
                         event_loop.set_control_flow(ControlFlow::WaitUntil(deadline));
                         return;

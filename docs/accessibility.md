@@ -1391,9 +1391,7 @@ to explore lands on the one drawn under it.
 Android publishes the desktop's tree: one mapping, `telar-platform-accesskit`, turns the snapshot into an
 AccessKit tree for both, and a request coming back is the same `AccessAction` either way, so a control reads and
 answers alike on both. On Android the tree hangs on the activity's decor view as its virtual views, through
-AccessKit's Android adapter, whose view delegate is loaded from the dex the adapter embeds, since an APK built
-from Telar carries no Java of its own. That loader is API 26 and later; on an older device nothing is published
-and the app says so in the log.
+AccessKit's Android adapter, whose view delegate is loaded from the dex the adapter embeds.
 
 The adapter is attached each time the activity's window comes back and dropped when it goes, so it always hangs on
 the activity that is showing. Nothing is built until a service first asks for the tree; from then on the tree is

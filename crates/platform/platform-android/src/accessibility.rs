@@ -37,14 +37,8 @@ pub(crate) struct Accessibility {
 const INITIAL_TREE_WAIT: Duration = Duration::from_millis(500);
 
 impl Accessibility {
-    /// Hangs the adapter on the activity's decor view, routing what a reader asks through `proxy`. `None` on a device too old to load the adapter's view delegate, or where the activity cannot be reached.
+    /// Hangs the adapter on the activity's decor view, routing what a reader asks through `proxy`. `None` where the activity cannot be reached.
     pub(crate) fn attach(app: &AndroidApp, proxy: EventLoopProxy<UserEvent>) -> Option<Self> {
-        if !loads_in_memory_dex() {
-            tracing::warn!(
-                "the device predates API 26 or names no level, so no screen reader can read this window"
-            );
-            return None;
-        }
         let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) };
         let adapter = vm
             .attach_current_thread(|env| {
@@ -152,13 +146,6 @@ fn decor_view<'local>(
         &[],
     )?
     .l()
-}
-
-// The adapter loads its view delegate through `InMemoryDexClassLoader`, which API 26 introduced, and aborts the process where the class is missing.
-fn loads_in_memory_dex() -> bool {
-    crate::sys_prop::read_sys_prop("ro.build.version.sdk")
-        .and_then(|level| level.parse::<u32>().ok())
-        .is_some_and(|level| level >= 26)
 }
 
 /// Hands what a reader asks, on Android's UI thread, to the event loop, since the UI that answers is not `Send`.
