@@ -1,6 +1,6 @@
 //! `Surface` — one RSX surface's complete per-surface world.
 //!
-//! A surface (a window, or a Wayland layer-surface) owns a set of thread-local worlds: its layout tree, its size and layout grid, its keyboard convention and wheel, overlay registry, dismiss stack, question about unsaved work, overlay names, focus state, the keys its shortcut tables answer, input region, the boxes that join controls and the surfaces they join, force-tick, the clock its loading placeholders move by, title, default font family, the URI schemes its links go to and whether they go out of it at all, text measurer, window-command queue, and the writing direction, locale, theme mode, high contrast, attention and connection it overrides the thread's with. Several surfaces share one UI thread and one reactive runtime, so those worlds are swappable: the runner activates a surface with [`Surface::with_entered`] around its build/event/frame, and the reactive flush re-enters the surface that owns each effect through the hook this module installs into reactive-core.
+//! A surface (a window, or a Wayland layer-surface) owns a set of thread-local worlds: its layout tree, its size and layout grid, its keyboard convention and wheel, overlay registry, dismiss stack, question about unsaved work, overlay names, focus state, the keys its shortcut tables answer, input region, the boxes that join controls and the surfaces they join, force-tick, the clock its loading placeholders move by, title, default font family, the URI schemes its links go to and whether they go out of it at all, text measurer, window-command queue, the cache of remote data it reads in place of the thread's where it has one, and the writing direction, locale, theme mode, high contrast, attention and connection it overrides the thread's with. Several surfaces share one UI thread and one reactive runtime, so those worlds are swappable: the runner activates a surface with [`Surface::with_entered`] around its build/event/frame, and the reactive flush re-enters the surface that owns each effect through the hook this module installs into reactive-core.
 //!
 //! Single-window apps never build a `Surface`: the reactive current-surface stays `None`, every effect captures no surface, and entering none is a no-op — so they run against the ambient thread-local worlds exactly as before, at zero added cost.
 
@@ -21,6 +21,7 @@ use reactive_core::{
     SurfaceHandle, cancel_timers_for, current_surface, dispose_surface, enter_surface_if_alive,
     in_surface_world, release_tasks, set_surface_enter_hook, with_current_surface,
 };
+use remote_core::{RemoteCacheContext, share_surface_cache, surface_cache};
 use theme_core::ModeContext;
 use ui_tree::{OverlayContext, WheelContext};
 
@@ -112,6 +113,7 @@ surface_worlds! {
     text_selection: TextSelectionContext,
     selection_handles: SelectionHandlesContext,
     window_commands: WindowCommandContext,
+    remote_cache: RemoteCacheContext,
     direction: DirectionContext,
     locale: LocaleContext,
     mode: ModeContext,
@@ -122,7 +124,7 @@ surface_worlds! {
 }
 
 impl Surface {
-    /// Allocates a fresh, inactive surface world with a unique handle and registers it so the reactive flush can re-enter it for its effects. One made while another is active is nested in that one, and follows its clock. The returned `Rc` is the sole owner; the registry keeps only a `Weak`, so dropping the `Rc` tears the surface down (and unregisters it).
+    /// Allocates a fresh, inactive surface world with a unique handle and registers it so the reactive flush can re-enter it for its effects. One made while another is active is nested in that one, follows its clock and reads its cache of remote data. The returned `Rc` is the sole owner; the registry keeps only a `Weak`, so dropping the `Rc` tears the surface down (and unregisters it).
     pub fn new() -> Rc<Self> {
         install_enter_hook();
         let handle = next_handle();
@@ -134,6 +136,9 @@ impl Surface {
         SURFACES.with(|s| s.borrow_mut().insert(handle, Rc::downgrade(&surface)));
         if let Some(outer) = current_surface() {
             reactive_core::nest_surface_clock(handle, outer);
+            if let Some(cache) = surface_cache() {
+                surface.with_entered(|| share_surface_cache(cache));
+            }
         }
         surface
     }

@@ -143,6 +143,7 @@ EnterKey
 ErrorBoundary
 Event
 EventResult
+Fetch
 FileStore
 FillRule
 FirstDay
@@ -345,6 +346,9 @@ RedrawWaker
 Region
 RegionalPreferences
 RelayoutHook
+Remote
+RemoteCache
+RemoteState
 RenderNode
 RendererChoice
 RendererError
@@ -651,6 +655,8 @@ registered_modes
 relayout_if_dirty
 released_static
 remote
+remote_cache
+remote_when
 remove_node
 replace_location
 report_location_history

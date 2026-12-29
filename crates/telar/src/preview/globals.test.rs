@@ -129,6 +129,40 @@ fn a_canvas_is_built_in_the_globals_it_starts_with() {
     );
 }
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Names;
+
+impl crate::Fetch for Names {
+    type Data = &'static str;
+    type Error = std::convert::Infallible;
+
+    async fn fetch(self) -> Result<&'static str, std::convert::Infallible> {
+        Ok("From the server")
+    }
+}
+
+#[test]
+fn what_one_canvas_holds_of_a_server_is_not_what_another_shows() {
+    crate::reset_layout_runtime();
+    let preview = in_globals(Globals::new());
+    let held = |given: Option<&'static str>| {
+        let seen = Rc::new(Cell::new(None));
+        let shown = Rc::clone(&seen);
+        let canvas = preview.canvas(Size::new(100.0, 100.0), move || {
+            if let Some(name) = given {
+                crate::remote_cache().set(Names, name);
+            }
+            shown.set(crate::remote_cache().peek(&Names));
+            empty()
+        });
+        (canvas.unwrap(), seen.take().as_deref().copied())
+    };
+    let (_one, given) = held(Some("Ada"));
+    assert_eq!(given, Some("Ada"));
+    assert_eq!(held(None).1, None);
+    assert_eq!(crate::remote_cache().peek(&Names), None);
+}
+
 fn empty() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(Box::new(Container::new(LayoutStyle::new(), Vec::new())?))
 }

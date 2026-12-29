@@ -324,6 +324,9 @@ canvas.set_connection(Connection::Offline)?;
 canvas.expect_text("No connection")?;
 ```
 
+What a canvas shows from a server is its own too, and its `fixture` says what the server answers
+([remote data](remote-data.md#in-a-test-and-in-a-preview)).
+
 `scroll(row, dx, dy)` turns the wheel over `row` toward the end of what it scrolls. No other step needs it: it is for a
 play about the scrolling itself, as one that loads more rows at the end of a list:
 

@@ -64,7 +64,8 @@ Four things decide how such a test is written:
   so the fix is in the interface. An error lists what the window reads.
 - **Background work waits for you.** What `spawn_task`, `spawn_stream` and `spawn_future` start is held until
   `finish_tasks`, so the state while it runs is there to check, on every machine. Work that answers later, from a
-  thread of its own, is not waited for.
+  thread of its own, is not waited for. A test answers for the server
+  ([Remote data](remote-data.md#in-a-test-and-in-a-preview)), and what each visitor's application holds of it is its own.
 - **Time stands still until you let it pass.** `advance` moves the clock and runs each timer that comes due at its own
   moment; a test never sleeps. A `drag`, a `fling`, a `hover_toward` and a `long_press` take the time a hand would, and
   no other step takes any. Animations are at their end after every step. The application opens on the same date each time, so what it says

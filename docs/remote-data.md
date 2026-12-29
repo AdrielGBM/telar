@@ -1,0 +1,235 @@
+# Remote data
+
+What a component shows from a server arrives later, may not arrive, and stops being true while it is on screen. A
+resource says once how it is fetched and for how long to believe it, and the components that read it say no more than
+which one they want:
+
+<!-- rsx
+[logic]
+use std::time::Duration;
+use telar::remote::{Failure, Policy, Retry};
+
+#[derive(Clone, PartialEq)]
+struct Todo {
+    id: u32,
+    title: String,
+}
+
+async fn get_todos(page: u32) -> Result<Vec<Todo>, ApiError> {
+    Ok(vec![Todo { id: page, title: String::from("Milk") }])
+}
+-->
+```rsx
+[logic]
+#[derive(Clone, Debug, PartialEq)]
+enum ApiError {
+    Unreachable,
+    NotFound,
+}
+
+impl Failure for ApiError {
+    fn retry(&self) -> Retry {
+        match self {
+            Self::Unreachable => Retry::Backoff,
+            Self::NotFound => Retry::Never,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Todos {
+    page: u32,
+}
+
+impl Fetch for Todos {
+    type Data = Vec<Todo>;
+    type Error = ApiError;
+
+    async fn fetch(self) -> Result<Vec<Todo>, ApiError> {
+        get_todos(self.page).await
+    }
+
+    fn policy() -> Policy<Self> {
+        Policy::new().fresh_for(Duration::from_secs(60))
+    }
+}
+
+let page = signal(1);
+let todos = remote(move || Todos { page: page.get() });
+
+[view]
+col gap:12
+    match $todos
+        RemoteState::Idle | RemoteState::Loading
+            spinner label:"Loading"
+        RemoteState::Failed(_)
+            button label:"Try again" on_press:(move |_| todos.refresh())
+        RemoteState::Ready(rows)
+            for todo in $rows.to_vec() key todo.id
+                text "{$todo.title}"
+    button label:"Next page" on_press:(move |_| page.update(|page| *page += 1))
+```
+
+The type is the key. `fetch` is handed the key and nothing else, so whatever the request depends on is a field of it:
+the page, the search, the project. Two components that read equal keys, in one window or in two, share one request
+and one copy of what it brings, and when a signal the key reads changes, the component reads the new one.
+
+`get_todos` is the application's own, over whichever client it uses. What `fetch` returns is polled on the UI thread,
+as [work that waits](background-work.md#work-that-waits) is, so nothing in it has to be `Send`; a client that blocks
+goes inside `run_on_worker`.
+
+## What a component reads
+
+`remote` answers a `Remote`, a `Copy` handle any closure may capture:
+
+| | Reads |
+| --- | --- |
+| `get()`, or `$todos` in a view | the `RemoteState`: `Idle`, `Loading`, `Ready(data)` or `Failed(error)`. `peek()` is the same without following it |
+| `data()` | the data alone, `None` until it arrives |
+| `activity()` | what is being done about it: `Idle`, `Fetching`, `Retrying { failures }`, or `Waiting` for a network |
+| `refresh_error()` | why the last refresh failed, while the data from before it is still shown |
+
+What arrived is shared, an `Rc` of it, so a loop takes its rows as `$rows.to_vec()`.
+
+The state says what there is to show and nothing of the request, so a list is not built again because it is being
+refreshed, nor when the refresh brings the same rows. Once there is data it stays `Ready`: a refresh that fails is told
+by `refresh_error()`, and takes nothing off the screen.
+
+`remote_when` is for what may have nothing to ask for yet. Its key is an `Option`, and while that is `None` it asks for
+nothing and reads `Idle`, which is how one resource waits for another:
+
+<!-- rsx
+[logic]
+use std::convert::Infallible;
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Me;
+
+impl Fetch for Me {
+    type Data = u32;
+    type Error = Infallible;
+
+    async fn fetch(self) -> Result<u32, Infallible> {
+        Ok(7)
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Projects {
+    owner: u32,
+}
+
+impl Fetch for Projects {
+    type Data = Vec<String>;
+    type Error = Infallible;
+
+    async fn fetch(self) -> Result<Vec<String>, Infallible> {
+        Ok(Vec::new())
+    }
+}
+-->
+```rsx
+[logic]
+let me = remote(|| Me);
+let projects = remote_when(move || me.data().map(|id| Projects { owner: *id }));
+
+[view]
+if let RemoteState::Ready(names) = $projects
+    text "{$names.len()} projects"
+```
+
+## When it is asked for again
+
+What arrived is believed for as long as the policy says, 30 seconds by default. Past that it is still shown, and asked
+for again when:
+
+- something starts to read it;
+- somebody comes back to the application;
+- the network returns.
+
+`refresh()` asks for it whatever its age. A request that is already on its way is joined, never repeated.
+
+| `Policy::new()` and | |
+| --- | --- |
+| `fresh_for(time)` | how long it is believed. Zero asks each of those times |
+| `fresh_until_invalidated()` | it does not age: it is asked for again only once the application says it changed |
+| `every(time)` | it is asked for by the clock too, while something reads it and somebody can see the application |
+| `retries(times)` | how many times in a row it is tried again, 3 by default |
+| `unused_for(time)` | how long it is kept once nothing reads it, 5 minutes by default |
+| `answers_offline()` | it is asked for with no network as well, as a file or a server on the same machine is |
+
+**Every error says whether to try again.** `Retry::Never` is for what would answer the same, `Retry::Backoff` for what
+may pass, tried again after 1 s and then after twice as long each time, up to 30 s, and `Retry::After(time)` for a
+server that says when. The state stays as it was while it is retried, and the error is shown once it no longer is.
+
+**With no network nothing is sent.** What is asked for waits, reads as `Activity::Waiting`, and goes out as the network
+returns. A machine that cannot tell whether it has one is taken to have it.
+
+**A request ends with whoever wanted it.** When nothing reads a key any more, its component gone or its page changed,
+the future is dropped where it stands, which is what aborts a request, and what had already arrived is kept for
+`unused_for`. A view that is built again in the same turn keeps its request.
+
+## Saying what changed
+
+`remote_cache()` is what the application holds, for code that is not showing it:
+
+<!-- rsx
+[logic]
+use std::convert::Infallible;
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Todos {
+    page: u32,
+}
+
+impl Fetch for Todos {
+    type Data = Vec<String>;
+    type Error = Infallible;
+
+    async fn fetch(self) -> Result<Vec<String>, Infallible> {
+        Ok(Vec::new())
+    }
+}
+
+async fn add_todo(_title: String) {}
+-->
+```rsx
+[logic]
+let title = signal(String::new());
+let add = Handler::from(move |_: Press| {
+    spawn_future(add_todo(title.peek()), |()| remote_cache().invalidate_all::<Todos>());
+});
+
+[view]
+row gap:8
+    text_input label:"What to do" value:title
+    button label:"Add" on_press:(add)
+```
+
+| | |
+| --- | --- |
+| `invalidate(&key)`, `invalidate_all::<Todos>()`, `invalidate_where(\|todos: &Todos\| …)` | what is held may no longer be true: it is asked for again at once if something reads it, and otherwise when something next does |
+| `set(key, data)` | puts data in place of what is held, as fresh as if it had just arrived |
+| `peek(&key)` | what is held, however old, asking for nothing |
+| `prefetch(key)` | asks for it ahead of whatever will read it |
+| `load(key).await` | what is held if it is fresh, or what the request answers, for code that waits for it |
+| `clear()` | lets go of everything, as when somebody signs out |
+
+## In a test and in a preview
+
+`answer_with` puts another answer in place of a type's `fetch`. Everything around it stays, retries and ages included,
+so what runs is what ships:
+
+```rust
+remote_cache().answer_with(|todos: Todos| async move {
+    match todos.page {
+        1 => Ok(vec![Todo { id: 1, title: String::from("Milk") }]),
+        _ => Err(ApiError::NotFound),
+    }
+});
+```
+
+Each canvas of a preview and each application [a visitor](testing.md) opens has a cache of its own, so what one of them
+holds or answers never reaches another. A preview calls it in its `fixture`, and a test of a whole application inside
+`visitor.within(|| …)`, before its first `finish_tasks`. The requests are background work, so both hold them until they
+are told to finish them, and the clock they are retried and refreshed by is the one the test moves.

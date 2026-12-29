@@ -1,4 +1,6 @@
-//! What reaches the application over a network, and whether there is one to reach it over.
+//! What reaches the application over a network, how it is asked for, and whether there is a network to reach it over.
+//!
+//! [`Fetch`](crate::Fetch) declares a resource and [`remote`](crate::remote()) reads it. Here is what a declaration says beyond the fetch itself, and what goes on around it.
 //!
 //! ```
 //! use telar::remote::{Connection, use_connection};
@@ -9,3 +11,4 @@
 //! ```
 
 pub use lifecycle_core::{Connection, peek_connection, set_connection, use_connection};
+pub use remote_core::{Activity, Failure, Policy, Retry};

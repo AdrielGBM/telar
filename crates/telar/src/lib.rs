@@ -258,6 +258,8 @@ pub use reactive_core::{
     running_tasks, signal, spawn_future, spawn_stream, spawn_task, threads, untrack, wait,
     wall_now, with_owner,
 };
+#[cfg(feature = "runtime")]
+pub use remote_core::{Fetch, Remote, RemoteCache, RemoteState, remote, remote_cache, remote_when};
 #[cfg(feature = "svg")]
 pub use renderer_assets::{ArtworkStroke, PixelGrid, SvgData, SvgError, VectorCommand};
 #[cfg(feature = "runtime")]

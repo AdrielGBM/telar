@@ -138,14 +138,17 @@ impl Globals {
         }
     }
 
-    /// Builds `build`'s content on a new canvas of `size` already in this environment and following its links as `links` says, and keeps the canvas in step with these globals; see [`PreviewContext::canvas`](super::PreviewContext::canvas).
+    /// Builds `build`'s content on a new canvas of `size` already in this environment, following its links as `links` says and with remote data of its own, and keeps the canvas in step with these globals; see [`PreviewContext::canvas`](super::PreviewContext::canvas).
     pub(super) fn canvas(
         &self,
         size: Size,
         links: LinkFollowing,
         build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
     ) -> Result<Rc<NestedCanvas>, LayoutError> {
-        let canvas = Rc::new(NestedCanvas::new_in(size, &self.env(links), build)?);
+        let canvas = Rc::new(NestedCanvas::new_in(size, &self.env(links), || {
+            remote_core::open_surface_cache();
+            build()
+        })?);
         self.bind(&canvas);
         Ok(canvas)
     }

@@ -683,3 +683,77 @@ fn an_effect_that_drops_the_last_handle_to_its_surface_finishes_in_its_world() {
     );
     assert!(current_surface().is_none());
 }
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Names;
+
+impl remote_core::Fetch for Names {
+    type Data = &'static str;
+    type Error = std::convert::Infallible;
+
+    async fn fetch(self) -> Result<&'static str, std::convert::Infallible> {
+        Ok("From the server")
+    }
+}
+
+fn held() -> Option<&'static str> {
+    remote_core::remote_cache().peek(&Names).as_deref().copied()
+}
+
+#[test]
+fn windows_share_the_remote_data_of_the_application_and_one_closing_leaves_it() {
+    let (one, other) = (Surface::new(), Surface::new());
+    one.with_entered(|| remote_core::remote_cache().set(Names, "Ada"));
+    assert_eq!(other.with_entered(held), Some("Ada"));
+    drop(one);
+    assert_eq!(other.with_entered(held), Some("Ada"));
+    assert_eq!(held(), Some("Ada"));
+}
+
+#[test]
+fn a_surface_with_remote_data_of_its_own_shares_it_with_those_shown_in_it_alone() {
+    let canvas = Surface::new();
+    let shown_in_it = canvas.with_entered(|| {
+        remote_core::open_surface_cache();
+        Surface::new()
+    });
+    shown_in_it.with_entered(|| remote_core::remote_cache().set(Names, "Ada"));
+    assert_eq!(canvas.with_entered(held), Some("Ada"));
+    assert_eq!(held(), None);
+    assert_eq!(Surface::new().with_entered(held), None);
+
+    drop(canvas);
+    assert_eq!(
+        shown_in_it.with_entered(held),
+        None,
+        "it went with its surface"
+    );
+}
+
+#[test]
+fn a_surface_with_remote_data_of_its_own_ends_its_requests_as_it_goes() {
+    use std::cell::RefCell;
+    use std::rc::{Rc, Weak};
+
+    let request = Rc::new(RefCell::new(Weak::<()>::new()));
+    let asked = Rc::clone(&request);
+    let canvas = Surface::new();
+    canvas.with_entered(|| {
+        remote_core::open_surface_cache();
+        remote_core::remote_cache().answer_with(move |_: Names| {
+            let open = Rc::new(());
+            asked.replace(Rc::downgrade(&open));
+            async move {
+                std::future::pending::<()>().await;
+                drop(open);
+                Ok("Never")
+            }
+        });
+        remote_core::remote(|| Names);
+        reactive_core::drain_tasks();
+    });
+    let request = request.borrow();
+    assert!(request.upgrade().is_some());
+    drop(canvas);
+    assert!(request.upgrade().is_none());
+}

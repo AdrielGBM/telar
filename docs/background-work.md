@@ -42,6 +42,8 @@ in one batch, so a frame's worth of them updates the view once.
 Pressed again before the answer is back, the button starts the count again. Both would otherwise answer, in whichever
 order they end, and the first to do so would say the other is done: work that replaces what is under way cancels it.
 
+What a view shows from a server is [remote data](remote-data.md), which cancels, asks again and retries by itself.
+
 ## The functions that start it
 
 | Function | The work | The callback runs |

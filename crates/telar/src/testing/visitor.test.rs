@@ -736,6 +736,43 @@ mod in_a_window {
         Ok(())
     }
 
+    #[derive(Clone, PartialEq, Eq, Hash)]
+    struct Notes;
+
+    impl crate::Fetch for Notes {
+        type Data = String;
+        type Error = std::convert::Infallible;
+
+        async fn fetch(self) -> Result<String, std::convert::Infallible> {
+            Ok(String::from("Nobody asks this in a test"))
+        }
+    }
+
+    #[test]
+    fn a_visitor_answers_for_the_server_of_its_own_application_alone() -> PlayResult {
+        fn page() -> Box<dyn LayoutItem> {
+            let notes = crate::remote(|| Notes);
+            label(move || match notes.get() {
+                crate::RemoteState::Ready(notes) => notes.to_string(),
+                _ => String::from("Loading"),
+            })
+        }
+        let answering = |visitor: &Visitor, notes: &'static str| {
+            visitor.within(|| {
+                crate::remote_cache().answer_with(move |_: Notes| async { Ok(notes.to_owned()) })
+            });
+        };
+        let (mut one, mut other) = (of(page)?, of(page)?);
+        answering(&one, "Buy milk");
+        answering(&other, "Call home");
+        one.expect_text("Loading")?;
+        one.finish_tasks()?;
+        one.expect_text("Buy milk")?;
+        other.expect_text("Loading")?;
+        other.finish_tasks()?;
+        other.expect_text("Call home")
+    }
+
     #[test]
     fn an_application_hears_of_its_network_and_of_whoever_leaves_it() -> PlayResult {
         let mut visitor = Visitor::of(Status)?;

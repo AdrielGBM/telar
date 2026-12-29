@@ -30,6 +30,7 @@ motion-core = { workspace = true }
 platform-core = { workspace = true }
 preferences-core = { workspace = true }
 reactive-core = { workspace = true }
+remote-core = { workspace = true }
 renderer-assets = { workspace = true, optional = true }
 renderer-core = { workspace = true }
 services-core = { workspace = true, features = ["di"] }
