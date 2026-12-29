@@ -10,7 +10,7 @@ use telar::{
 };
 
 use crate::EmptyContent;
-use crate::collections::list::list_box::{Options, Picking};
+use crate::collections::list::options::{Options, Picking};
 use crate::shared;
 use crate::shared::collection::Ends;
 use crate::shared::declared_rows::RowCollection;

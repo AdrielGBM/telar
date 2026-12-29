@@ -59,27 +59,29 @@ element group
                       matrix 1,0,0,1,4,4
                         element group
                           element group
-                            element menuitem
-                              rect 0,0 292x36 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=6
-                              rect 2,2 288x32 border=1 border-color=#1c1f29ff radius=4
-                              element group
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,8,0
-                                  text 0,10 276x16.8 "Restore to here" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                            element group
+                              element menuitem
+                                rect 0,0 292x36 fill=#ffffff0d border=2 border-color=#ebedf5ff radius=6
+                                rect 2,2 288x32 border=1 border-color=#1c1f29ff radius=4
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,0
+                                    text 0,10 276x16.8 "Restore to here" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  end
                                 end
                               end
-                            end
-                            element menuitem
-                              element group
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,8,36
-                                  text 0,10 276x16.8 "Copy the prompt" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                              element menuitem
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,36
+                                    text 0,10 276x16.8 "Copy the prompt" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  end
                                 end
                               end
                             end

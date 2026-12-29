@@ -2,8 +2,8 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use crate::collections::list::list::{DETAIL_RATIO, ItemProps, ItemToggle, ListTokens, tint};
-use crate::collections::list::list_box::{marked, place};
+use crate::collections::list::item::{DETAIL_RATIO, ItemProps, ItemToggle, ListTokens, tint};
+use crate::collections::list::options::{marked, place};
 use crate::controls::switch::switch_track::{SwitchSize, SwitchTrackProps, switch_track};
 use crate::overlays::menu::menu::MenuTokens;
 use crate::overlays::menu::menu_panel::{Menu, Panel};

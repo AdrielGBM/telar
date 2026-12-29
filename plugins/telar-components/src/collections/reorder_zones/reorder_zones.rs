@@ -19,7 +19,7 @@ use telar::{
     layout_signal, memo, on_cleanup, signal, untrack, use_direction_at,
 };
 
-use crate::collections::list::list::ListTokens;
+use crate::collections::list::item::ListTokens;
 use crate::shared::rows::RowKey;
 use crate::shared::{self, drag_label::drag_label};
 use crate::strings;

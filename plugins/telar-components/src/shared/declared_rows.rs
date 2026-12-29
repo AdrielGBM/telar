@@ -12,7 +12,7 @@ use telar::{
     box_item, memo,
 };
 
-use crate::collections::list::list::{GroupProps, ItemProps};
+use crate::collections::list::item::{GroupProps, ItemProps};
 use crate::controls::select::option::OptionProps;
 use crate::layout::separator::separator::SeparatorProps;
 use crate::overlays::menu::menu_panel::SubmenuProps;

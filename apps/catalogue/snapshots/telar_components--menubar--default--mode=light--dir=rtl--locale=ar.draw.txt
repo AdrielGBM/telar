@@ -65,72 +65,74 @@ element group
                       matrix 1,0,0,1,542,4
                         element group
                           element group
-                            element menuitem
-                              element group
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,55,0
-                                  text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                end
-                              end
-                              element group
-                                matrix 1,0,0,1,8,0
-                                  text 0,10 39.16x15.12 "Ctrl+N" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
-                                end
-                              end
-                            end
-                            element menuitem
-                              element group
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,55,36
-                                  text 0,10 111x16.8 "Open…" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                end
-                              end
-                              element group
-                                matrix 1,0,0,1,8,36
-                                  text 0,10 39.3x15.12 "Ctrl+O" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
-                                end
-                              end
-                            end
-                            element menuitem
-                              element group
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,54,72
-                                  text 0,10 112.25x16.8 "Save" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                end
-                              end
-                              element group
-                                matrix 1,0,0,1,8,72
-                                  text 0,10 38x15.12 "Ctrl+S" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
-                                end
-                              end
-                            end
                             element group
-                              element separator
-                                rect 6,112 162x1 fill=#dbdeedff
+                              element menuitem
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,55,0
+                                    text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,0
+                                    text 0,10 39.16x15.12 "Ctrl+N" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                  end
+                                end
                               end
-                            end
-                            element menuitem
-                              element group
+                              element menuitem
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,55,36
+                                    text 0,10 111x16.8 "Open…" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,36
+                                    text 0,10 39.3x15.12 "Ctrl+O" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                  end
+                                end
                               end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,88,117
-                                  text 0,10 78x16.8 "Export…" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                              element menuitem
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,54,72
+                                    text 0,10 112.25x16.8 "Save" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,72
+                                    text 0,10 38x15.12 "Ctrl+S" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                  end
                                 end
                               end
                               element group
-                                matrix 1,0,0,1,8,117
-                                  text 0,10 72.27x15.12 "Ctrl+Shift+E" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                element separator
+                                  rect 6,112 162x1 fill=#dbdeedff
+                                end
+                              end
+                              element menuitem
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,88,117
+                                    text 0,10 78x16.8 "Export…" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,117
+                                    text 0,10 72.27x15.12 "Ctrl+Shift+E" size=12.6 family=sans-serif weight=400 color=#616680ff dir=rtl wrap=none lang=ar
+                                  end
                                 end
                               end
                             end

@@ -5,18 +5,17 @@ use telar::testing::{
     Scoped, center, key_with, lay_out, moved, named, press, release, route, scoped,
 };
 use telar::{
-    ComponentList, Container, LayoutStyle, ModifiersState, RectStyle, StyledContainer, ThemeTokens,
-    relayout_if_dirty,
+    ComponentList, Container, LayoutItem, LayoutStyle, ModifiersState, RectStyle, StyledContainer,
+    ThemeTokens, box_item, focus::Role, relayout_if_dirty,
 };
 
 use super::*;
-use crate::collections::list::list::{GroupProps, ItemProps, ListTokens, group, item};
+use crate::collections::list::item::{GroupProps, ItemToggle, ListTokens, group, item};
 use crate::overlays::menu::context_menu::{ContextMenuProps, context_menu, is_context_menu_key};
 use crate::overlays::menu::menu::{MenuProps, menu};
 use crate::shared::declared_rows::{NoKey, Rows, RowsSink};
 use crate::test_support::{drawn, fresh_layout_runtime};
 use crate::{SeparatorProps, separator};
-use telar::focus::Role;
 
 const WINDOW: Rect = Rect {
     x: 0.0,

@@ -2,7 +2,8 @@
 use std::rc::Rc;
 
 use crate::overlays::menu::menu::MenuTokens;
-use crate::overlays::menu::menu_panel::{Menu, MenuRowsProps, Panel, Stands, menu_rows};
+use crate::overlays::menu::menu_panel::{Menu, Panel, Stands};
+use crate::overlays::menu::menu_rows::{MenuRowsProps, menu_rows};
 use crate::shared;
 use crate::shared::list_view::{ListViewProps, MenuFocus, list_view};
 use crate::shared::panel_box::{PanelBoxProps, panel_box};

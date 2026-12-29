@@ -183,28 +183,30 @@ element group
                     clip 16,202 180x96
                       matrix 1,0,0,1,16,202
                         element group
-                          element option
-                            rect 0,0 172x51 fill=#80808c1f radius=2.4
-                            element group
+                          element group
+                            element option
+                              rect 0,0 172x51 fill=#80808c1f radius=2.4
                               element group
-                              end
-                              element group
-                                clip 14,17 144x17
-                                  matrix 1,0,0,1,14,17
-                                    text 0,0 144x16.8 "before" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                element group
+                                end
+                                element group
+                                  clip 14,17 144x17
+                                    matrix 1,0,0,1,14,17
+                                      text 0,0 144x16.8 "before" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                    end
                                   end
                                 end
                               end
                             end
-                          end
-                          element option
-                            element group
+                            element option
                               element group
-                              end
-                              element group
-                                clip 14,68 144x17
-                                  matrix 1,0,0,1,14,68
-                                    text 0,0 144x16.8 "second" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                element group
+                                end
+                                element group
+                                  clip 14,68 144x17
+                                    matrix 1,0,0,1,14,68
+                                      text 0,0 144x16.8 "second" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
+                                    end
                                   end
                                 end
                               end

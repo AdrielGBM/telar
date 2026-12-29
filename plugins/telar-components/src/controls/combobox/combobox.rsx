@@ -5,7 +5,7 @@ use telar::{
 };
 
 use crate::EmptyContent;
-use crate::collections::list::list_box::Picking;
+use crate::collections::list::options::Picking;
 use crate::controls::combobox::choice_tag::{ChoiceTagProps, choice_tag};
 use crate::display::tag::tag;
 use crate::forms::field::context::MissingValue;

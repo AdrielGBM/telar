@@ -8,33 +8,28 @@ use std::rc::Rc;
 
 use telar::{
     Align, Anchored, Binding, Children, CloseRequest, Color, ConsumedKeys, ControlSize,
-    DismissRegistration, Handler, Key, LayoutError, LayoutItem, Memo, NamedKey, NodeId, OwnerId,
-    Press, PressedBy, Props, Reactive, ReadSignal, Rect, RectStyle, RwSignal, ScrollViewport, Side,
-    Tone, VirtualList, box_item, effect,
+    DismissRegistration, Handler, Key, LayoutError, Memo, NamedKey, NodeId, OwnerId, Press,
+    PressedBy, Props, Reactive, ReadSignal, Rect, RectStyle, RwSignal, ScrollViewport, Side, Tone,
+    effect,
     focus::{self, FocusId},
     layout_signal, memo, on_cleanup, owner_in_force, signal, untrack, with_owner,
 };
 
-use crate::collections::list::list::{ItemProps, ItemToggle, lead_of, tint, tinted};
-use crate::collections::list::list_box::{drawn_box, heading_of};
-use crate::collections::list::list_heading::list_heading;
+use crate::collections::list::item::{ItemProps, ItemToggle, lead_of, tint, tinted};
 use crate::overlays::menu::menu::MenuTokens;
-use crate::overlays::menu::menu_row::{MenuRowProps, menu_row};
 use crate::shared::collection::{CollectionState, Ends, Mode};
 use crate::shared::declared_rows::{
-    DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, ShownRow, Unkeyed,
+    BuiltUnder, DeclaredRow, Row, RowCollection, RowId, RowKind, Rows, Unkeyed,
 };
 use crate::shared::dropdown::Tabbed;
 use crate::shared::hover::{HoverGroup, PointerTrail};
 use crate::shared::popup::PanelPaint;
-use crate::shared::rows::{Overscan, RowKey, RowPlaces};
+use crate::shared::rows::{RowKey, RowPlaces};
 use crate::shared::search::Searching;
 use crate::shared::selection::{RowSelection, Selection};
 use crate::shared::sheet::Presentation;
 use crate::shared::type_ahead::is_typed;
 use crate::shared::{self, Wash};
-
-const OVERSCAN: usize = 4;
 
 /// Where a panel is set, read as it is laid out and drawn.
 pub(crate) type Placed = Reactive<Anchored>;
@@ -147,7 +142,7 @@ pub(crate) struct Panel<K: RowKey> {
     pub(crate) size: ControlSize,
     /// The rows it shows: a submenu's, or for the first panel those at the top, or every row the menu's query finds.
     pub(crate) rows: Memo<RowCollection<K>>,
-    places: RowPlaces,
+    pub(crate) places: RowPlaces,
     /// Whether any of its rows draws a tick, so every row keeps the tick's column and the labels line up.
     pub(crate) ticked: Memo<bool>,
     /// Whether any of its rows has something in its `leading`, so every row keeps that column.
@@ -557,52 +552,19 @@ impl<K: RowKey> Menu<K> {
         self.state.built().get(&self.pointed_id(panel)?)
     }
 
-    /// The rows of `panel`, windowed in its view: only those on screen built, and the row it points a reader at wherever the view is.
-    fn rows(self: &Rc<Self>, panel: &Rc<Panel<K>>) -> Result<VirtualList, LayoutError> {
-        let source = {
-            let (menu, panel) = (self.clone(), panel.clone());
-            move || panel.rows.get().shown_for(menu.state.query_text())
-        };
-        let pointed = {
-            let (menu, panel) = (self.clone(), panel.clone());
-            move || {
-                let id = menu.pointed_id(&panel)?;
-                let query = menu.state.query_text();
-                (panel.rows).with(|rows| Some(rows[rows.position(&id)?].built_under(query)))
-            }
-        };
-        let (menu, built) = (self.clone(), panel.clone());
-        panel.places.clone().list(
-            Overscan::Rows(OVERSCAN),
-            source,
-            ShownRow::key,
-            ShownRow::group,
-            move |shown| menu.row(&built, shown),
-            pointed,
-        )
+    /// What the row `panel` points a reader at is built under, read reactively, so it is built wherever the view is.
+    pub(crate) fn pointed_row(&self, panel: &Panel<K>) -> Option<BuiltUnder<K>> {
+        let id = self.pointed_id(panel)?;
+        let query = self.state.query_text();
+        (panel.rows).with(|rows| Some(rows[rows.position(&id)?].built_under(query)))
     }
 
-    /// The row of `panel` that `shown` reads: a command for an item or a branch; a group's heading, lined up with the labels, which a reader hears as the name of the group around the rows instead; and for a rule the rule its markup builds, shown only where it divides rows.
-    fn row(
-        self: &Rc<Self>,
-        panel: &Rc<Panel<K>>,
-        shown: ReadSignal<ShownRow<K>>,
-    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let row = shown.peek().row;
-        match row.kind {
-            RowKind::Item | RowKind::Branch => menu_row(
-                MenuRowProps::props()
-                    .menu(self.clone())
-                    .panel(panel.clone())
-                    .row(shown)
-                    .build(),
-            ),
-            RowKind::Heading => {
-                let size = row.item().map_or(panel.size, |item| item.size);
-                let panel = panel.clone();
-                list_heading(heading_of(shown, size, move || panel.lead(size)))
-            }
-            RowKind::Rule => Ok(box_item(drawn_box(shown, row.build()?)?)),
+    /// Puts the cursor on the first row of `panel`, the first one, as the menu opens where that is asked for, and each time its query changes where it is searched by typing.
+    pub(crate) fn lead(self: &Rc<Self>, panel: &Panel<K>) {
+        match &self.search {
+            Some((query, _)) => self.follow(*query),
+            None if self.seeded => self.seed(panel),
+            None => {}
         }
     }
 
@@ -794,31 +756,6 @@ pub(crate) enum Spread {
     Surface,
     /// Only the panels, the layer letting the pointer through around them: a modeless overlay takes a press on its own boxes, and a layer over the whole surface would take every one, the page's included.
     Panels,
-}
-
-/// What [`menu_rows`] draws.
-#[derive(Props)]
-pub(crate) struct MenuRowsProps<K: RowKey> {
-    /// The menu open.
-    pub menu: Rc<Menu<K>>,
-    /// The panel whose rows they are.
-    pub panel: Rc<Panel<K>>,
-}
-
-/// The rows of a panel of a menu, windowed in the scroll they are built in, the cursor put on the first as the menu opens where it is. Built in Rust, since no loop of a view holds its rows in groups.
-pub(crate) fn menu_rows<K: RowKey>(
-    props: MenuRowsProps<K>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let MenuRowsProps { menu, panel } = props;
-    let rows = menu.rows(&panel)?;
-    if panel.level == 0 {
-        match &menu.search {
-            Some((query, _)) => menu.follow(*query),
-            None if menu.seeded => menu.seed(&panel),
-            None => {}
-        }
-    }
-    Ok(box_item(rows))
 }
 
 /// A row of a menu that opens another panel beside it, whose rows are this one's children.

@@ -71,41 +71,43 @@ element group
             matrix 1,0,0,1,4,4
               element group
                 element group
-                  element option
-                    element group
+                  element group
+                    element option
                       element group
-                      end
-                      element group
-                        clip 8,10 158x16
-                          matrix 1,0,0,1,8,10
-                            text 0,0 158x16.8 "Social card" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        element group
+                        end
+                        element group
+                          clip 8,10 158x16
+                            matrix 1,0,0,1,8,10
+                              text 0,0 158x16.8 "Social card" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            end
                           end
                         end
                       end
                     end
-                  end
-                  element option
-                    rect 0,36 174x36 fill=#00000014 radius=6
-                    element group
+                    element option
+                      rect 0,36 174x36 fill=#00000014 radius=6
                       element group
-                      end
-                      element group
-                        clip 8,46 158x16
-                          matrix 1,0,0,1,8,46
-                            text 0,0 158x16.8 "Slide deck" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        element group
+                        end
+                        element group
+                          clip 8,46 158x16
+                            matrix 1,0,0,1,8,46
+                              text 0,0 158x16.8 "Slide deck" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            end
                           end
                         end
                       end
                     end
-                  end
-                  element option
-                    element group
+                    element option
                       element group
-                      end
-                      element group
-                        clip 8,82 158x16
-                          matrix 1,0,0,1,8,82
-                            text 0,0 158x16.8 "Print proof" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                        element group
+                        end
+                        element group
+                          clip 8,82 158x16
+                            matrix 1,0,0,1,8,82
+                              text 0,0 158x16.8 "Print proof" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            end
                           end
                         end
                       end

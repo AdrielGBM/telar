@@ -53,7 +53,7 @@ pub struct TableTokens {
 impl TableTokens {
     /// The height of a row of a table of `size`, in whole pixels: a virtual list places the rows it has not built by multiplying it, and a fractional height drifts off the pixels layout snaps the built ones to.
     pub fn row_height(&self, size: ControlSize) -> f32 {
-        crate::collections::list::list::scaled_row_height(self.row_height, size)
+        crate::collections::list::item::scaled_row_height(self.row_height, size)
     }
 }
 

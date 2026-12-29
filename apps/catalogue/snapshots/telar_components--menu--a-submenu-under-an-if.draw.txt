@@ -67,25 +67,27 @@ element group
                       matrix 1,0,0,1,4,4
                         element group
                           element group
-                            element menuitem
-                              element group
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,8,0
-                                  text 0,10 158x16.8 "Open…" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            element group
+                              element menuitem
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,0
+                                    text 0,10 158x16.8 "Open…" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
                                 end
                               end
-                            end
-                            element menuitem
-                              element group
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,8,36
-                                  text 0,10 158x16.8 "Close" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              element menuitem
+                                element group
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,8,36
+                                    text 0,10 158x16.8 "Close" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
                                 end
                               end
                             end

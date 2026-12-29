@@ -11,6 +11,8 @@ element group
                 clip 260,170 280x36
                   matrix 1,0,0,1,260,170
                     element group
+                      element group
+                      end
                     end
                   end
                 end

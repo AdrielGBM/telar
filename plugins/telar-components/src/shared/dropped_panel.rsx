@@ -1,6 +1,7 @@
 [logic]
-use crate::collections::list::list::ListTokens;
-use crate::collections::list::list_box::{Host, OptionRowsProps, Options, Shape, option_rows};
+use crate::collections::list::item::ListTokens;
+use crate::collections::list::option_rows::{OptionRowsProps, option_rows};
+use crate::collections::list::options::{Host, Options, Shape};
 use crate::shared::collection::{CollectionState, KeyboardOn};
 use crate::shared::dropdown::{
     Dropped, Dropping, Erased, Landing, SearchedBy, follow_query, land,
@@ -86,15 +87,21 @@ let cursor = Reactive::of(move || focus::node_of(pointed.get()?));
 let lead = Reactive::of(move || options.lead(size));
 let says_empty = empty.is_some();
 let says = move || loading.get() || (says_empty && !matches.get());
-let built = Handler::from(move || {
-    let keyboard =
-        (field.peek().or(control.peek())).expect("a list drops from a control that is built");
-    options
-        .state
-        .set_keyboard(Some(KeyboardOn::Driver(keyboard)));
-    land(options, landing.get());
-    follow_query(options, erased);
-    shown.set(Some(options));
+// Once the list is built, since the cursor lands on a row by going to where it stands.
+effect(move || {
+    if list.get().is_none() {
+        return;
+    }
+    untrack(|| {
+        let keyboard = (field.peek().or(control.peek()))
+            .expect("a list drops from a control that is built");
+        options
+            .state
+            .set_keyboard(Some(KeyboardOn::Driver(keyboard)));
+        land(options, landing.get());
+        follow_query(options, erased);
+        shown.set(Some(options));
+    });
 });
 
 [view]
@@ -103,6 +110,6 @@ panel_box pad:(shared::panel_pad(size)) gap:gap floats:true
         search_field size:size query:query searching:searching matches:matches pointed:pointed list:list keys:keys track_focus_id:field
     list_view size:size multiselectable:multiselectable cursor:cursor paint:(props.paint.clone()) painted:(props.painted) listed:matches
             track_viewport:view track_focus_id:list
-        option_rows options:options on_built:built
+        option_rows options:options
     col shown:(says())
         search_status size:size empty:(empty.clone()) loading:loading matches:matches lead:lead row_height:row_height

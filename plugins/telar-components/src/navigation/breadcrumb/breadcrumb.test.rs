@@ -8,7 +8,7 @@ use telar::{
     Location, NamedKey, Point, Rect, Role, Transform, relayout_if_dirty,
 };
 
-use crate::collections::list::list::{ItemProps, item};
+use crate::collections::list::item::{ItemProps, item};
 use crate::navigation::breadcrumb::context::left_out;
 use crate::overlays::menu::menu::{MenuProps, menu};
 use crate::shared::declared_rows::{NoKey, Rows};

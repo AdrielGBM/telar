@@ -15,7 +15,10 @@ use crate::shared;
 use telar::ControlSize;
 
 pub(crate) use empty::with_empty_state;
-pub(crate) use paint::{RowState, cursor_ring, row_wash};
+pub(crate) use paint::{RowState, cursor_ring, row_fill, row_wash};
+
+/// How many rows past each edge of the view are built.
+const OVERSCAN: f32 = 4.0;
 
 /// How far past the view's edge a row may end and still count as shown whole when paging: rows are drawn snapped to whole pixels, and the offsets a page is worked out from are sums of fractional heights, so a run of rows that exactly fills the view would otherwise fit or not by rounding noise.
 const WHOLE_SLACK: f32 = 0.5;
@@ -223,6 +226,14 @@ impl RowPlaces {
         }
     }
 
+    /// Whether the scroll the rows stand in is built, subscribing the caller to it.
+    pub(crate) fn is_built(&self) -> bool {
+        match self.scroll {
+            Scroll::Built(_) => true,
+            Scroll::Awaited(view) => view.with(Option::is_some),
+        }
+    }
+
     fn rows(&self) -> VirtualRows<()> {
         if let Some(rows) = self.rows.get() {
             return rows;
@@ -248,6 +259,29 @@ impl RowPlaces {
     /// Whether the rows are measured, and so may each be a different height.
     pub(crate) fn is_measured(&self) -> bool {
         self.measured
+    }
+
+    /// How tall a row stands, for rows on one line: exactly the list's row height. `None` for rows that wrap, which stand at least as tall as it ([`min_height`](Self::min_height)) and grow to hold what runs onto more lines, kept off the row's top and bottom edges by [`pad_y`](Self::pad_y).
+    pub(crate) fn height(&self) -> Option<f32> {
+        (!self.wraps).then_some(self.row_height)
+    }
+
+    /// The least a row stands at, for rows that wrap.
+    pub(crate) fn min_height(&self) -> Option<f32> {
+        self.wraps.then_some(self.row_height)
+    }
+
+    /// The space between a row's top and bottom edges and what it says, for rows that wrap: the step between rows.
+    pub(crate) fn pad_y(&self) -> f32 {
+        match self.wraps {
+            false => 0.0,
+            true => shared::gap_sm(self.size),
+        }
+    }
+
+    /// How far past the edges of the view rows are built, so a step of the wheel or of the cursor finds them there.
+    pub(crate) fn overscan(&self) -> f32 {
+        OVERSCAN * self.row_height
     }
 
     /// A row's box at the list's row height: exactly it for rows on one line, and at least it for rows that wrap, which grow to hold what runs onto more lines, kept off the row's top and bottom edges by the step between rows.
@@ -322,11 +356,16 @@ impl RowPlaces {
         let Some(handle) = handle else {
             return;
         };
-        let (rows, seek) = (self.keyed(), Rc::new(seek));
+        let (places, seek) = (*self, Rc::new(seek));
         effect(move || {
+            if !places.is_built() {
+                return;
+            }
             if let Some(wanted) = handle.take() {
                 let (seek, row) = (Rc::clone(&seek), wanted.row);
-                rows.go_to_sought(move || seek(&row), wanted.align, wanted.margin);
+                places
+                    .keyed()
+                    .go_to_sought(move || seek(&row), wanted.align, wanted.margin);
             }
         });
     }
@@ -398,9 +437,9 @@ impl RowPlaces {
 }
 
 mod paint {
-    use telar::{BorderRadius, FocusRing, Reactive, RectStyle, ShapeStyle, Tone};
+    use telar::{BorderRadius, Color, FocusRing, Reactive, RectStyle, ShapeStyle, Tone};
 
-    use crate::collections::list::list::{tint, tinted};
+    use crate::collections::list::item::{tint, tinted};
     use crate::shared::{self, Wash};
 
     /// What a row of a list walked by a cursor is showing: chosen, and under the pointer.
@@ -413,12 +452,18 @@ mod paint {
     /// A row's paint, in a corner of `radius`: the selection's wash, else the pointer's, at the theme's strengths and in the list's `tone`, the theme's own washes for `ink`.
     pub(crate) fn row_wash(radius: f32, tone: &Reactive<Tone>, state: RowState) -> RectStyle {
         let style = RectStyle::default().with_radius(BorderRadius::all(radius));
-        if state.selected {
-            style.with_fill(tinted(tone, Wash::Held))
-        } else if state.hovered {
-            style.with_fill(tinted(tone, Wash::Hover))
-        } else {
-            style
+        match row_fill(tone, state) {
+            Some(fill) => style.with_fill(fill),
+            None => style,
+        }
+    }
+
+    /// What a row is washed with: the selection's wash, else the pointer's, at the theme's strengths and in the list's `tone`, the theme's own washes for `ink`; nothing on a row neither chosen nor under the pointer.
+    pub(crate) fn row_fill(tone: &Reactive<Tone>, state: RowState) -> Option<Color> {
+        match state {
+            RowState { selected: true, .. } => Some(tinted(tone, Wash::Held)),
+            RowState { hovered: true, .. } => Some(tinted(tone, Wash::Hover)),
+            _ => None,
         }
     }
 

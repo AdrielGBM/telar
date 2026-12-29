@@ -4,7 +4,7 @@ use telar::focus::{self, FocusId};
 use telar::{HasPopup, Key, NodeId, untrack};
 
 use crate::EmptyContent;
-use crate::collections::list::list_box::Picking;
+use crate::collections::list::options::Picking;
 use crate::forms::field::context::MissingValue;
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{RowCollection, RowId, Rows};

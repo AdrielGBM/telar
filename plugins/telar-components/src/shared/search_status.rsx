@@ -1,6 +1,6 @@
 [logic]
 use crate::EmptyContent;
-use crate::collections::list::list::ListTokens;
+use crate::collections::list::item::ListTokens;
 use crate::feedback::empty_state::host::{EmptyContentProps, empty_content};
 use crate::{SpinnerProps, shared, spinner, strings};
 use telar::{ControlSize, Role};

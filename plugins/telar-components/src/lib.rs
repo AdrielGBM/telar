@@ -289,8 +289,8 @@ mod window_frame_test;
 pub use chrome::window_controls::window_controls::{WindowControlsProps, window_controls};
 pub use chrome::window_frame::window_edges::window_edges;
 pub use chrome::window_frame::window_frame::{MIN_FRAME_SIZE, WindowFrameProps, window_frame};
-pub use collections::list::list::{GroupProps, ItemProps, ItemToggle, ListTokens, group, item};
-pub use collections::list::list_box::{ListProps, list};
+pub use collections::list::item::{GroupProps, ItemProps, ItemToggle, ListTokens, group, item};
+pub use collections::list::list::{ListProps, list};
 pub use collections::reorder_zones::reorder_zones::{
     DropPreview, DropReach, ReorderGroup, ReorderItems, ReorderZoneProps, ZonePlace,
     apply_zone_move, reorder_zone,

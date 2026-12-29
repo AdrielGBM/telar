@@ -54,62 +54,64 @@ element group
                       matrix 1,0,0,1,4,4
                         element group
                           element group
-                            element menuitemcheckbox
-                              element group
-                                element drawing
-                                  matrix 1,0,0,1,8,10
-                                    matrix 1,0,0,1,0,0
-                                      path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
+                            element group
+                              element menuitemcheckbox
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,8,10
+                                      matrix 1,0,0,1,0,0
+                                        path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      end
                                     end
                                   end
                                 end
-                              end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,32,0
-                                  text 0,10 88.23x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                element group
                                 end
-                              end
-                              element group
-                                matrix 1,0,0,1,128,0
-                                  text 0,10 38x15.12 "Ctrl+R" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
+                                element group
+                                  matrix 1,0,0,1,32,0
+                                    text 0,10 88.23x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
                                 end
-                              end
-                            end
-                            element menuitemcheckbox
-                              element group
-                                element drawing
-                                  matrix 1,0,0,1,8,46
-                                    matrix 1,0,0,1,0,0
-                                      path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
-                                    end
+                                element group
+                                  matrix 1,0,0,1,128,0
+                                    text 0,10 38x15.12 "Ctrl+R" size=12.6 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
                                   end
                                 end
                               end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,32,36
-                                  text 0,10 134x16.8 "Snap to pixel grid" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
-                              end
-                            end
-                            element menuitemcheckbox
-                              element group
-                                element drawing
-                                  matrix 1,0,0,1,8,82
-                                    matrix 1,0,0,1,0,0
-                                      path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
+                              element menuitemcheckbox
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,8,46
+                                      matrix 1,0,0,1,0,0
+                                        path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      end
                                     end
                                   end
                                 end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,32,36
+                                    text 0,10 134x16.8 "Snap to pixel grid" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
+                                end
                               end
-                              element group
-                              end
-                              element group
-                                matrix 1,0,0,1,32,72
-                                  text 0,10 134x16.8 "Layout grid" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              element menuitemcheckbox
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,8,82
+                                      matrix 1,0,0,1,0,0
+                                        path M13.83,4.17 L6.5,11.5 L3.17,8.17 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                end
+                                element group
+                                  matrix 1,0,0,1,32,72
+                                    text 0,10 134x16.8 "Layout grid" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                  end
                                 end
                               end
                             end

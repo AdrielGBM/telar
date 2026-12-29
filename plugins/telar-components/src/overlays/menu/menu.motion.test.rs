@@ -5,7 +5,7 @@ use telar::{
     AvailableSpace, ComponentList, LayoutStyle, compute_layout, relayout_if_dirty, use_theme_tokens,
 };
 
-use crate::collections::list::list::{ItemProps, item};
+use crate::collections::list::item::{ItemProps, item};
 use crate::overlays::menu::menu::*;
 
 /// A menu of two rows under its trigger at the top of a 400 × 300 window, opened from the keyboard.
