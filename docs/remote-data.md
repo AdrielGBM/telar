@@ -65,7 +65,7 @@ col gap:12
         RemoteState::Failed(_)
             button label:"Try again" on_press:(move |_| todos.refresh())
         RemoteState::Ready(rows)
-            for todo in $rows.to_vec() key todo.id
+            for todo in $rows key todo.id
                 text "{$todo.title}"
     button label:"Next page" on_press:(move |_| page.update(|page| *page += 1))
 ```
@@ -89,7 +89,8 @@ goes inside `run_on_worker`.
 | `activity()` | what is being done about it: `Idle`, `Fetching`, `Retrying { failures }`, or `Waiting` for a network |
 | `refresh_error()` | why the last refresh failed, while the data from before it is still shown |
 
-What arrived is shared, an `Rc` of it, so a loop takes its rows as `$rows.to_vec()`.
+What arrived is shared, an `Rc` of it, and a loop takes its rows from that `Rc`: neither a plain `for` nor a `virtual`
+one copies the list.
 
 The state says what there is to show and nothing of the request, so a list is not built again because it is being
 refreshed, nor when the refresh brings the same rows. Once there is data it stays `Ready`: a refresh that fails is told
