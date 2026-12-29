@@ -1,10 +1,20 @@
 use telar::testing::{Scoped, key_with, lay_out, route, scoped};
 use telar::{
-    AccessNode, ComponentList, Key, NamedKey, Role, RwSignal, focus, relayout_if_dirty, signal,
+    AccessNode, Children, ComponentList, Key, NamedKey, Role, RwSignal, focus, relayout_if_dirty,
+    signal,
 };
 use telar_i18n::{Date, Iso};
 
-use crate::{DateInputProps, DateRange, date_input};
+use crate::{DateInputProps, DateRange, FieldProps, date_input, field};
+
+/// The days a date typed may fall on, and whether it is one date or a range.
+#[derive(Clone, Copy, Default)]
+struct Asked {
+    min: Option<Date<Iso>>,
+    max: Option<Date<Iso>>,
+    weekdays_only: bool,
+    ranged: bool,
+}
 
 struct Mounted {
     tree: Scoped<ComponentList>,
@@ -14,24 +24,47 @@ struct Mounted {
 
 impl Mounted {
     fn holding(locale: &str, date: Option<Date<Iso>>) -> Self {
-        Self::build(locale, date, false)
+        Self::build(locale, date, Asked::default(), false)
     }
 
     fn ranged() -> Self {
-        Self::build("en", None, true)
+        let asked = Asked {
+            ranged: true,
+            ..Asked::default()
+        };
+        Self::build("en", None, asked, false)
     }
 
-    fn build(locale: &str, date: Option<Date<Iso>>, ranged: bool) -> Self {
+    fn in_field(locale: &str, asked: Asked) -> Self {
+        Self::build(locale, None, asked, true)
+    }
+
+    fn build(locale: &str, date: Option<Date<Iso>>, asked: Asked, in_field: bool) -> Self {
         crate::test_support::fresh_layout_runtime();
         focus::clear();
         telar::backend::set_system_preferences(telar::SystemPreferences::headless());
         telar::set_locale(locale.parse().unwrap());
         let (value, range) = (signal(date), signal(None));
         let tree = scoped(|| {
-            let props = DateInputProps::props().label("Delivery date");
-            let item = match ranged {
-                true => date_input(props.range(range).build()),
-                false => date_input(props.value(value).build()),
+            let control = move || {
+                let mut props = DateInputProps::props().label("Delivery date");
+                if let Some(min) = asked.min {
+                    props = props.min(min);
+                }
+                if let Some(max) = asked.max {
+                    props = props.max(max);
+                }
+                if asked.weekdays_only {
+                    props = props.unavailable(|date: Date<Iso>| date.weekday() as u8 > 5);
+                }
+                match asked.ranged {
+                    true => date_input(props.range(range).build()),
+                    false => date_input(props.value(value).build()),
+                }
+            };
+            let item = match in_field {
+                true => field(FieldProps::props().children(Children::one(control)).build()),
+                false => control(),
             }
             .unwrap();
             lay_out(item.layout_node(), 800.0, 600.0);
@@ -206,4 +239,90 @@ fn a_date_typed_is_written_again_in_the_calendar_and_the_digits_preferred_as_the
     assert_eq!(changed, (2567.0, true));
     assert_eq!(field.value.peek(), march, "the date kept is the same day");
     assert_eq!(year(&mut field), 2024.0);
+}
+
+/// What a reader hears of the first part of a date asked for as `asked` in a field, once `typed`.
+fn refused(locale: &str, asked: Asked, typed: &str) -> Option<String> {
+    let mut field = Mounted::in_field(locale, asked);
+    field.focus_first_part();
+    field.type_text(typed);
+    assert_eq!((field.value.get(), field.range.get()), (None, None));
+    let part = field
+        .frame()
+        .into_iter()
+        .find(|node| node.role == Role::SpinButton)
+        .unwrap();
+    assert_eq!(part.invalid, part.description.is_some());
+    part.description
+}
+
+#[test]
+fn a_date_that_cannot_be_says_why_in_its_field() {
+    let (first, last) = (Some(iso(2024, 3, 4)), Some(iso(2024, 4, 26)));
+    let within = Asked {
+        min: first,
+        max: last,
+        weekdays_only: true,
+        ranged: false,
+    };
+    let from = Asked {
+        min: first,
+        ..Asked::default()
+    };
+    let until = Asked {
+        max: last,
+        ..Asked::default()
+    };
+    let range = Asked {
+        ranged: true,
+        ..within
+    };
+    for (asked, typed, reason) in [
+        (within, "02302024", "That date does not exist."),
+        (
+            within,
+            "05012024",
+            "Enter a date from March 4, 2024 to April 26, 2024.",
+        ),
+        (within, "03162024", "That day is not available."),
+        (from, "03032024", "Enter a date on or after March 4, 2024."),
+        (
+            until,
+            "04272024",
+            "Enter a date on or before April 26, 2024.",
+        ),
+        (range, "0314202402302024", "That date does not exist."),
+        (
+            range,
+            "0314202403122024",
+            "The end date comes before the start date.",
+        ),
+    ] {
+        assert_eq!(
+            refused("en", asked, typed).as_deref(),
+            Some(reason),
+            "{typed}"
+        );
+    }
+}
+
+#[test]
+fn a_date_refused_names_its_limit_as_the_locale_writes_it() {
+    let from = Asked {
+        min: Some(iso(2024, 3, 4)),
+        ..Asked::default()
+    };
+    assert_eq!(
+        refused("es", from, "03032024").as_deref(),
+        Some("La primera fecha permitida es 4 de marzo de 2024.")
+    );
+}
+
+#[test]
+fn a_date_unfinished_in_a_field_outside_a_form_is_not_refused() {
+    let mut field = Mounted::in_field("en", Asked::default());
+    field.focus_first_part();
+    field.type_text("0230");
+    assert_eq!(field.part("Month").description, None);
+    assert!(!field.part("Month").invalid);
 }

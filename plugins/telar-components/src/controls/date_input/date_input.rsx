@@ -1,9 +1,10 @@
 [logic]
 use crate::controls::date_input::date_parts::{DatePartsProps, date_parts};
-use crate::controls::date_input::parts::{Held, Parts, Typed};
+use crate::controls::date_input::parts::{Held, Parts, Refused, Typed};
 use crate::controls::date_picker::days::{DatePreset, DateRange, Shown, today};
 use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
+use crate::shared::limits::LimitWords;
 use crate::{
     DatePickerProps, InputFrameProps, LabelPlacement, Mark, PopoverProps, TextInputTokens,
     date_picker, input_frame, popover, shared, strings,
@@ -16,9 +17,9 @@ use telar_i18n::{Calendar, Date, DateField, Iso};
 ///
 /// Each part takes digits in any script and shows them in the locale's, moves on to the next once typed full or once no digit more could fit, and steps with Up and Down from the day picked, today or `min` where it holds nothing. Left and Right walk the parts, Backspace in an empty part goes back to the one before, and the mark between two parts typed after one moves on. What it holds is a [`Date<Iso>`] or a [`DateRange`], `None` while the parts make none, whatever calendar the dates are typed in.
 ///
-/// A reader hears it as a group called by its `label`, a range's dates as a group each, named Start date and End date, and each part as a spin button named Day, Month or Year with its number, the month also by its name. A date the calendar does not have, one outside [`min`](Self::min) and [`max`](Self::max) or among the [`unavailable`](Self::unavailable) days, and a range's last date before its first, draw the frame in the danger tone, are announced invalid and leave the value `None`.
+/// A reader hears it as a group called by its `label`, a range's dates as a group each, named Start date and End date, and each part as a spin button named Day, Month or Year with its number, the month also by its name. A date the calendar does not have, one outside [`min`](Self::min) and [`max`](Self::max) or among the [`unavailable`](Self::unavailable) days, and a range's last date before its first, leave the value `None`, and draw the frame in the danger tone and are announced invalid.
 ///
-/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`form`](crate::form), a date begun and not finished, some of its parts left empty, is wrong ("Enter the whole date.", or "Enter both dates in full." for a range), and a required field whose parts make no date otherwise is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. It tells the field why a date typed whole is refused ("That date does not exist.", "Enter a date on or after March 4, 2024.", "That day is not available.", "The end date comes before the start date."), and is then invalid as the field shows it. Inside a [`form`](crate::form), a date begun and not finished, some of its parts left empty, is wrong ("Enter the whole date.", or "Enter both dates in full." for a range), and a required field whose parts are all empty is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// A small caption stacked above the frame, and what a reader calls the field and the picker it opens.
     #[props(into)]
@@ -94,12 +95,17 @@ let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
 let unavailable = member.disabled(props.disabled);
-let out_of_reach: Handler<fn(Date<Iso>) -> bool> = {
+let refuses: Handler<fn(Date<Iso>) -> Option<Refused>> = {
     let blocked = props.unavailable;
     Handler::from(move |date: Date<Iso>| {
-        min.is_some_and(|min| date < min)
-            || max.is_some_and(|max| date > max)
-            || blocked.as_ref().is_some_and(|blocked| blocked.run(date))
+        let outside = min.is_some_and(|min| date < min) || max.is_some_and(|max| date > max);
+        if outside {
+            return Some(Refused::OutsideLimits);
+        }
+        blocked
+            .as_ref()
+            .is_some_and(|blocked| blocked.run(date))
+            .then_some(Refused::Unavailable)
     })
 };
 let dates = OwnerCell::new(
@@ -124,12 +130,33 @@ let typed = move |calendar: &Calendar| {
         1 => strings::ENTER_WHOLE_DATE,
         _ => strings::ENTER_WHOLE_RANGE,
     };
-    let (held, begun) = (held.clone(), unfinished);
     member.missing_when(MissingValue::Date, move || {
-        held.dates().is_none() && !begun()
+        typed(&calendar())
+            .iter()
+            .all(|date| *date == Typed::Nothing)
     });
     member.unfinished_when(move || unfinished().then(|| strings::text(message)));
 }
+let refused_at =
+    move |at: usize| Held::refused(&typed(&calendar()), at, &|date| refuses.run(date));
+let first_refused = {
+    let count = held.count();
+    move || (0..count).find_map(refused_at)
+};
+member.rejects(move || {
+    Some(match first_refused()? {
+        Refused::NoSuchDate => strings::text(strings::NO_SUCH_DATE),
+        Refused::Unavailable => strings::text(strings::DATE_UNAVAILABLE),
+        Refused::BeforeStart => strings::text(strings::END_BEFORE_START),
+        Refused::OutsideLimits => {
+            let calendar = calendar();
+            LimitWords::DATE.text(
+                min.map(|min| calendar.date_name(min)),
+                max.map(|max| calendar.date_name(max)),
+            )?
+        }
+    })
+});
 let changed: Handler = {
     let (on_change, on_range_change, held) =
         (props.on_change, props.on_range_change, held.clone());
@@ -158,7 +185,7 @@ effect({
     move || {
         let kept = held.dates();
         let calendar = calendar();
-        if untrack(|| Held::made(&typed(&calendar), &|date| out_of_reach.run(date))) != kept {
+        if untrack(|| Held::made(&typed(&calendar), &|date| refuses.run(date))) != kept {
             untrack(|| {
                 for (at, date) in dates.get().iter().enumerate() {
                     date.write(
@@ -173,7 +200,7 @@ effect({
 effect({
     let held = held.clone();
     move || {
-        let made = Held::made(&typed(&untrack(calendar)), &|date| out_of_reach.run(date));
+        let made = Held::made(&typed(&untrack(calendar)), &|date| refuses.run(date));
         if made != held.peek() {
             held.set(made);
             changed.run();
@@ -181,12 +208,9 @@ effect({
     }
 });
 let field_invalid = member.invalid();
-let fails_at =
-    move |at: usize| Held::fails(&typed(&calendar()), at, &|date| out_of_reach.run(date));
-let invalid = {
-    let count = held.count();
-    move || field_invalid() || (0..count).any(|at| fails_at(at))
-};
+let alone = !member.in_field();
+let invalid = move || field_invalid() || (alone && first_refused().is_some());
+let invalid_at = move |at: usize| field_invalid() || (alone && refused_at(at).is_some());
 let described = member.description();
 let required = member.required();
 let around = {
@@ -257,13 +281,13 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         if at > 0
                             text "–" color:(shared::muted()) a11y:hidden
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:around
-                                walk:(walk) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
+                                walk:(walk) invalid:(invalid_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:props.tone
             else
                 row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                     for (at, date) in typed_dates.clone()
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:around
-                                walk:(walk) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
+                                walk:(walk) invalid:(invalid_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:props.tone
             children trailing slot:"trailing"
             popover slot:"trailing" open:open label:props.label size:size align:(Align::Center) anchor:frame

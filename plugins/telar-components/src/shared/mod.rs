@@ -20,6 +20,7 @@ pub(crate) mod fuzzy;
 pub(crate) mod hover;
 mod intent;
 pub(crate) mod letters;
+pub(crate) mod limits;
 mod marks;
 pub(crate) mod motion;
 pub(crate) mod openings;

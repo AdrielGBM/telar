@@ -96,6 +96,7 @@ struct Shown {
     title: DateTimeFormatter<YM>,
     month: DateTimeFormatter<M>,
     year: DateTimeFormatter<Y>,
+    whole: DateTimeFormatter<YMD>,
     full: DateTimeFormatter<YMDE>,
     numeric: Vec<DatePiece>,
     numeric_reads: Direction,
@@ -276,6 +277,11 @@ impl Calendar {
         self.0.year.format(&date).to_string()
     }
 
+    /// `date` as a sentence names it: "March 15, 2024".
+    pub fn date_name(&self, date: Date<Iso>) -> String {
+        self.0.whole.format(&date).to_string()
+    }
+
     /// `date` in full, as a reader announces a day: "Friday, March 15, 2024".
     pub fn full_date(&self, date: Date<Iso>) -> String {
         self.0.full.format(&date).to_string()
@@ -320,6 +326,7 @@ impl Shown {
             title: DateTimeFormatter::try_new(preferences(), YM::long()).expect(RESOLVES),
             month: DateTimeFormatter::try_new(preferences(), M::long()).expect(RESOLVES),
             year: DateTimeFormatter::try_new(preferences(), Y::long()).expect(RESOLVES),
+            whole: DateTimeFormatter::try_new(preferences(), YMD::long()).expect(RESOLVES),
             full: DateTimeFormatter::try_new(preferences(), YMDE::long()).expect(RESOLVES),
             numeric: numeric.pieces,
             numeric_reads: numeric.reads,

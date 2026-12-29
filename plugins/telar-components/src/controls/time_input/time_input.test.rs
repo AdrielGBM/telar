@@ -1,19 +1,20 @@
 use telar::testing::{Scoped, key_with, lay_out, route, scoped};
 use telar::{
-    AccessNode, ComponentList, HourCycle, Key, NamedKey, Role, RwSignal, focus, relayout_if_dirty,
-    signal,
+    AccessNode, Children, ComponentList, HourCycle, Key, NamedKey, Role, RwSignal, focus,
+    relayout_if_dirty, signal,
 };
 use telar_i18n::Time;
 
-use crate::{TimeInputProps, time_input};
+use crate::{FieldProps, TimeInputProps, field, time_input};
 
 struct Mounted {
     tree: Scoped<ComponentList>,
     value: RwSignal<Option<Time>>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct Options {
+    in_field: bool,
     seconds: bool,
     cycle: Option<HourCycle>,
     min: Option<Time>,
@@ -32,20 +33,27 @@ impl Mounted {
         telar::set_locale(locale.parse().unwrap());
         let value = signal(time);
         let tree = scoped(|| {
-            let mut props = TimeInputProps::props()
-                .label("Departure")
-                .value(value)
-                .seconds(options.seconds);
-            if let Some(cycle) = options.cycle {
-                props = props.hour_cycle(cycle);
+            let control = move || {
+                let mut props = TimeInputProps::props()
+                    .label("Departure")
+                    .value(value)
+                    .seconds(options.seconds);
+                if let Some(cycle) = options.cycle {
+                    props = props.hour_cycle(cycle);
+                }
+                if let Some(min) = options.min {
+                    props = props.min(min);
+                }
+                if let Some(max) = options.max {
+                    props = props.max(max);
+                }
+                time_input(props.build())
+            };
+            let item = match options.in_field {
+                true => field(FieldProps::props().children(Children::one(control)).build()),
+                false => control(),
             }
-            if let Some(min) = options.min {
-                props = props.min(min);
-            }
-            if let Some(max) = options.max {
-                props = props.max(max);
-            }
-            let item = time_input(props.build()).unwrap();
+            .unwrap();
             lay_out(item.layout_node(), 800.0, 600.0);
             ComponentList::new(item)
         });
@@ -296,4 +304,44 @@ fn a_timetable_keeps_its_clock_whatever_the_person_prefers() {
     let shown = (field.parts(), field.number("Hour"));
     telar::set_regional_preferences_override(Default::default());
     assert_eq!(shown, (vec!["Hour".into(), "Minute".into()], Some(16.0)));
+}
+
+#[test]
+fn a_time_that_cannot_be_says_why_in_its_field() {
+    let (opens, closes) = (Some(at(9, 0, 0)), Some(at(17, 30, 0)));
+    let day = Options {
+        in_field: true,
+        cycle: Some(HourCycle::Clock24),
+        ..Options::default()
+    };
+    for (options, typed, reason) in [
+        (day, "2575", "That time does not exist."),
+        (
+            Options { min: opens, ..day },
+            "0859",
+            "Enter a time no earlier than 09:00.",
+        ),
+        (
+            Options { max: closes, ..day },
+            "1731",
+            "Enter a time no later than 17:30.",
+        ),
+        (
+            Options {
+                min: opens,
+                max: closes,
+                ..day
+            },
+            "1845",
+            "Enter a time from 09:00 to 17:30.",
+        ),
+    ] {
+        let mut field = Mounted::build("en", None, options);
+        field.focus_first_part();
+        field.type_text(typed);
+        assert_eq!(field.value.get(), None);
+        let hour = field.part("Hour");
+        assert_eq!(hour.description.as_deref(), Some(reason), "{typed}");
+        assert!(hour.invalid);
+    }
 }

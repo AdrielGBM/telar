@@ -1,0 +1,125 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element form
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,250,201
+                    text 0,2 36.56x14.28 "Arrival" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                  end
+                end
+                element group
+                end
+              end
+              element group
+                rect 250,224 301x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                rect 252,226 297x28 border=1 border-color=#ffffffff radius=8
+                element group
+                  element namedgroup
+                    element group
+                      element spinbutton
+                        matrix 1,0,0,1,262,224
+                          clip 0,0 24x32
+                            rect 4.82,8 14.36x16.8 fill=#171a2e40
+                            text 0,8 24x16.8 "18" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                            rect 19.18,8 1.5x16.8 fill=#171a2eff
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,286,224
+                          text 0,8 4.05x16.8 ":" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                      element spinbutton
+                        matrix 1,0,0,1,290,224
+                          clip 0,0 24x32
+                            text 0,8 24x16.8 "45" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+                element group
+                  matrix 1,0,0,1,250,258
+                    text 0,0 301x14.28 "Enter a time from 09:00 to 17:30." size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,250,284
+                    text 0,2 53.47x14.28 "Reminder" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                  end
+                end
+                element group
+                end
+              end
+              element group
+                rect 250,307 301x32 fill=#f5f7fcff border=1 border-color=#cc3342ff radius=10
+                element group
+                  element namedgroup
+                    element group
+                      element spinbutton
+                        matrix 1,0,0,1,262,307
+                          clip 0,0 24x32
+                            text 0,8 24x16.8 "25" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,286,307
+                          text 0,8 4.05x16.8 ":" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                      element spinbutton
+                        matrix 1,0,0,1,290,307
+                          clip 0,0 24x32
+                            text 0,8 24x16.8 "75" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+                element group
+                  matrix 1,0,0,1,250,341
+                    text 0,0 301x14.28 "That time does not exist." size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                  end
+                end
+              end
+            end
+          end
+          element button
+            rect 250,367 301x32 fill=#3852caff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,383,367
+                text 0,8 34x16.8 "Book" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+              end
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end

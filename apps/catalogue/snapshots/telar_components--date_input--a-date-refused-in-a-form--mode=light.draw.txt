@@ -1,0 +1,239 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element form
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,250,201
+                    text 0,2 24.16x14.28 "Visit" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                  end
+                end
+                element group
+                end
+              end
+              element group
+                element group
+                  rect 250,224 301x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                  rect 252,226 297x28 border=1 border-color=#ffffffff radius=8
+                  element group
+                    element group
+                      element namedgroup
+                        element group
+                          element spinbutton
+                            matrix 1,0,0,1,262,224
+                              clip 0,0 24x32
+                                rect 3.43,8 17.14x16.8 fill=#171a2e40
+                                text 0,8 24x16.8 "05" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                                rect 20.57,8 1.5x16.8 fill=#171a2eff
+                              end
+                            end
+                          end
+                          element group
+                            matrix 1,0,0,1,286,224
+                              text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                          element spinbutton
+                            matrix 1,0,0,1,291,224
+                              clip 0,0 24x32
+                                text 0,8 24x16.8 "01" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                              end
+                            end
+                          end
+                          element group
+                            matrix 1,0,0,1,315,224
+                              text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                          element spinbutton
+                            matrix 1,0,0,1,320,224
+                              clip 0,0 40x32
+                                text 0,8 40.4x16.8 "2024" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,527,232
+                                    matrix 1,0,0,1,0,0
+                                      path M5.5,1.83 L5.5,3.59 M11.5,1.83 L11.5,3.59 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      path M3.7,2.5 L13.3,2.5 C13.96,2.5 14.5,2.79 14.5,3.59 L14.5,13.17 C14.5,13.9 13.96,14.5 13.3,14.5 L3.7,14.5 C3.04,14.5 2.5,13.9 2.5,13.17 L2.5,3.59 C2.5,2.79 3.04,2.5 3.7,2.5 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      path M2.5,6.5 L14.5,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+                element group
+                  matrix 1,0,0,1,250,258
+                    text 0,0 301x14.28 "Enter a date from March 4, 2024 to April 26, 2024." size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                  end
+                end
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element group
+                  matrix 1,0,0,1,250,284
+                    text 0,2 24.8x14.28 "Stay" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                  end
+                end
+                element group
+                end
+              end
+              element group
+                element group
+                  rect 250,307 301x32 fill=#f5f7fcff border=1 border-color=#cc3342ff radius=10
+                  element group
+                    element namedgroup
+                      element namedgroup
+                        element group
+                          element spinbutton
+                            matrix 1,0,0,1,262,307
+                              clip 0,0 24x32
+                                text 0,8 24x16.8 "03" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                              end
+                            end
+                          end
+                          element group
+                            matrix 1,0,0,1,286,307
+                              text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                          element spinbutton
+                            matrix 1,0,0,1,291,307
+                              clip 0,0 24x32
+                                text 0,8 24x16.8 "15" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                              end
+                            end
+                          end
+                          element group
+                            matrix 1,0,0,1,315,307
+                              text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                          element spinbutton
+                            matrix 1,0,0,1,320,307
+                              clip 0,0 40x32
+                                text 0,8 40.4x16.8 "2024" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,362,307
+                          text 0,8 7x16.8 "–" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                        end
+                      end
+                      element namedgroup
+                        element group
+                          element spinbutton
+                            matrix 1,0,0,1,371,307
+                              clip 0,0 24x32
+                                text 0,8 24x16.8 "03" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                              end
+                            end
+                          end
+                          element group
+                            matrix 1,0,0,1,395,307
+                              text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                          element spinbutton
+                            matrix 1,0,0,1,400,307
+                              clip 0,0 24x32
+                                text 0,8 24x16.8 "10" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                              end
+                            end
+                          end
+                          element group
+                            matrix 1,0,0,1,424,307
+                              text 0,8 5.05x16.8 "/" size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                          element spinbutton
+                            matrix 1,0,0,1,429,307
+                              clip 0,0 40x32
+                                text 0,8 40.4x16.8 "2024" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      element group
+                        element group
+                          element group
+                            element group
+                              element button
+                                element drawing
+                                  matrix 1,0,0,1,527,315
+                                    matrix 1,0,0,1,0,0
+                                      path M5.5,1.83 L5.5,3.59 M11.5,1.83 L11.5,3.59 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      path M3.7,2.5 L13.3,2.5 C13.96,2.5 14.5,2.79 14.5,3.59 L14.5,13.17 C14.5,13.9 13.96,14.5 13.3,14.5 L3.7,14.5 C3.04,14.5 2.5,13.9 2.5,13.17 L2.5,3.59 C2.5,2.79 3.04,2.5 3.7,2.5 Z stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      path M2.5,6.5 L14.5,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+                element group
+                  matrix 1,0,0,1,250,341
+                    text 0,0 301x14.28 "The end date comes before the start date." size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                  end
+                end
+              end
+            end
+          end
+          element button
+            rect 250,367 301x32 fill=#3852caff border=1.5 border-color=#00000000 radius=10
+            element group
+              matrix 1,0,0,1,383,367
+                text 0,8 34x16.8 "Book" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+              end
+            end
+          end
+          element group
+          end
+        end
+      end
+    end
+  end
+end

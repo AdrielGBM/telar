@@ -74,6 +74,8 @@ fn names_and_digits_follow_the_locale() {
     let english = in_locale("en");
     assert_eq!(english.month_title(date), "March 2024");
     assert_eq!(english.full_date(date), "Friday, March 15, 2024");
+    assert_eq!(english.date_name(date), "March 15, 2024");
+    assert_eq!(in_locale("es").date_name(date), "15 de marzo de 2024");
     assert_eq!(english.month_name(date), "March");
     assert_eq!(english.number(15), "15");
     assert_eq!(in_locale("ar-SA").number(15), "١٥");

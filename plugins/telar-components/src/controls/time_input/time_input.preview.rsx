@@ -102,3 +102,27 @@ canvas.type_text(by_role(Role::SpinButton).named("AM/PM"), "a")?;
 canvas.expect_invalid(hour, false)?;
 canvas.click(by_role(Role::Button).named("Set alarm"))?;
 canvas.expect_text("Alarm set")?;
+
+[preview "A time refused in a form" args(booked:signal(false)) tags:[stateful] matrix:themes]
+form label:"Book a table" on_submit:(move || booked.set(true))
+    field
+        time_input label:"Arrival" min:(at(9, 0)) max:(at(17, 30)) hour_cycle:(HourCycle::Clock24)
+    field
+        time_input label:"Reminder" hour_cycle:(HourCycle::Clock24)
+    button label:"Book" submit
+    if booked.get()
+        text "Booked"
+
+[play]
+let hour = |at| by_role(Role::SpinButton).named("Hour").nth(at);
+let mut refused = |at: usize, typed: &str, reason: &str| {
+    canvas.type_text(hour(at), typed)?;
+    canvas.click(by_role(Role::Button).named("Book"))?;
+    canvas.expect_no_text("Booked")?;
+    canvas.expect_focused(hour(at))?;
+    canvas.expect_invalid(hour(at), true)?;
+    canvas.expect_described(hour(at), reason)
+};
+refused(1, "2575", "That time does not exist.")?;
+refused(0, "1845", "Enter a time from 09:00 to 17:30.")?;
+canvas.expect_accessible()?;

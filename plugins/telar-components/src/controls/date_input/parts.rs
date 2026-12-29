@@ -214,6 +214,19 @@ impl Parts {
     }
 }
 
+/// Why a date typed whole is refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Refused {
+    /// The calendar has no day so numbered.
+    NoSuchDate,
+    /// It falls before the first day or after the last that can be typed.
+    OutsideLimits,
+    /// It is one of the days that cannot be picked.
+    Unavailable,
+    /// It ends a range before the range starts.
+    BeforeStart,
+}
+
 /// What a [`date_input`](crate::date_input) keeps: one date, or a range typed as its first and its last.
 #[derive(Clone)]
 pub(crate) enum Held {
@@ -254,19 +267,19 @@ impl Held {
         }
     }
 
-    /// The dates `typed` make where each is a day the calendar has, none is out of reach and none comes before the one typed ahead of it: what it then holds.
+    /// The dates `typed` make where each is whole and none is [`refused`](Self::refused): what it then holds.
     pub(crate) fn made(
         typed: &[Typed],
-        out_of_reach: &dyn Fn(Date<Iso>) -> bool,
+        refuses: &dyn Fn(Date<Iso>) -> Option<Refused>,
     ) -> Option<Vec<Date<Iso>>> {
-        let dates: Vec<Date<Iso>> = typed
+        typed
             .iter()
-            .map(|typed| match typed {
-                Typed::Date(date) if !out_of_reach(*date) => Some(*date),
+            .enumerate()
+            .map(|(at, date)| match date {
+                Typed::Date(date) if Self::refused(typed, at, refuses).is_none() => Some(*date),
                 _ => None,
             })
-            .collect::<Option<_>>()?;
-        dates.is_sorted().then_some(dates)
+            .collect()
     }
 
     /// Whether `typed` is begun and not finished: something is typed, and some date still has a part holding nothing.
@@ -277,18 +290,20 @@ impl Held {
                 .any(|date| matches!(date, Typed::Nothing | Typed::Partly))
     }
 
-    /// Whether the date typed at `at` among `typed` fails its checks: one the calendar does not have, one out of reach, or one before the date typed ahead of it.
-    pub(crate) fn fails(
+    /// Why the date typed at `at` among `typed` is refused, `None` while it is not or is not typed whole: the calendar does not have it, `refuses` says why, or it comes before the date typed ahead of it.
+    pub(crate) fn refused(
         typed: &[Typed],
         at: usize,
-        out_of_reach: &dyn Fn(Date<Iso>) -> bool,
-    ) -> bool {
+        refuses: &dyn Fn(Date<Iso>) -> Option<Refused>,
+    ) -> Option<Refused> {
         let before = at.checked_sub(1).and_then(|before| typed.get(before));
-        match (typed.get(at), before) {
-            (Some(Typed::NoSuchDate), _) => true,
-            (Some(Typed::Date(date)), Some(Typed::Date(first))) if date < first => true,
-            (Some(Typed::Date(date)), _) => out_of_reach(*date),
-            _ => false,
+        match typed.get(at)? {
+            Typed::Nothing | Typed::Partly => None,
+            Typed::NoSuchDate => Some(Refused::NoSuchDate),
+            Typed::Date(date) => refuses(*date).or(match before {
+                Some(Typed::Date(start)) if date < start => Some(Refused::BeforeStart),
+                _ => None,
+            }),
         }
     }
 }

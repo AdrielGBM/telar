@@ -31,10 +31,15 @@ pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY: &str = "copy";
 pub(crate) const CREATE: &str = "create";
 pub(crate) const REMOVED: &str = "removed";
+pub(crate) const DATE_FROM: &str = "date_from";
+pub(crate) const DATE_UNAVAILABLE: &str = "date_unavailable";
+pub(crate) const DATE_UNTIL: &str = "date_until";
+pub(crate) const DATE_WITHIN: &str = "date_within";
 pub(crate) const DAY: &str = "day";
 pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
 pub(crate) const DECREASE: &str = "decrease";
 pub(crate) const DISMISS: &str = "dismiss";
+pub(crate) const END_BEFORE_START: &str = "end_before_start";
 pub(crate) const END_DATE: &str = "end_date";
 pub(crate) const ENTER_ALL_CHARACTERS: &str = "enter_all_characters";
 pub(crate) const ENTER_ALL_DIGITS: &str = "enter_all_digits";
@@ -67,6 +72,8 @@ pub(crate) const NEXT_MONTH: &str = "next_month";
 pub(crate) const NEXT_YEAR: &str = "next_year";
 pub(crate) const NEXT_YEARS: &str = "next_years";
 pub(crate) const NO_RESULTS: &str = "no_results";
+pub(crate) const NO_SUCH_DATE: &str = "no_such_date";
+pub(crate) const NO_SUCH_TIME: &str = "no_such_time";
 pub(crate) const NOTHING_TO_SHOW: &str = "nothing_to_show";
 pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
@@ -116,6 +123,9 @@ pub(crate) const SUCCESS: &str = "success";
 pub(crate) const SWATCHES: &str = "swatches";
 pub(crate) const THEN: &str = "then";
 pub(crate) const THUMB_OF: &str = "thumb_of";
+pub(crate) const TIME_FROM: &str = "time_from";
+pub(crate) const TIME_UNTIL: &str = "time_until";
+pub(crate) const TIME_WITHIN: &str = "time_within";
 pub(crate) const TITLED_MESSAGE: &str = "titled_message";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
 pub(crate) const TOGGLE_SIDEBAR: &str = "toggle_sidebar";
@@ -354,6 +364,113 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: DATE_FROM,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("أدخل تاريخًا لا يسبق "),
+                        Part::Arg("min"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Enter a date on or after "),
+                        Part::Arg("min"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("La primera fecha permitida es "),
+                        Part::Arg("min"),
+                        Part::Lit("."),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: DATE_UNAVAILABLE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("هذا اليوم غير متاح.")),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("That day is not available."),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Ese día no está disponible."),
+                ),
+            ],
+        },
+        Entry {
+            key: DATE_UNTIL,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("أدخل تاريخًا لا يتجاوز "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Enter a date on or before "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("La última fecha permitida es "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: DATE_WITHIN,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("أدخل تاريخًا من "),
+                        Part::Arg("min"),
+                        Part::Lit(" إلى "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Enter a date from "),
+                        Part::Arg("min"),
+                        Part::Lit(" to "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("La fecha debe estar entre "),
+                        Part::Arg("min"),
+                        Part::Lit(" y "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
             key: DAY,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("اليوم")),
@@ -383,6 +500,23 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("تجاهل")),
                 (locale_tag!("en"), Message::Plain("Dismiss")),
                 (locale_tag!("es"), Message::Plain("Descartar")),
+            ],
+        },
+        Entry {
+            key: END_BEFORE_START,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plain("تاريخ النهاية يسبق تاريخ البداية."),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("The end date comes before the start date."),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("La fecha de fin es anterior a la de inicio."),
+                ),
             ],
         },
         Entry {
@@ -788,6 +922,28 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("لا توجد نتائج")),
                 (locale_tag!("en"), Message::Plain("No results")),
                 (locale_tag!("es"), Message::Plain("Sin resultados")),
+            ],
+        },
+        Entry {
+            key: NO_SUCH_DATE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("هذا التاريخ غير موجود.")),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("That date does not exist."),
+                ),
+                (locale_tag!("es"), Message::Plain("Esa fecha no existe.")),
+            ],
+        },
+        Entry {
+            key: NO_SUCH_TIME,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("هذا الوقت غير موجود.")),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("That time does not exist."),
+                ),
+                (locale_tag!("es"), Message::Plain("Esa hora no existe.")),
             ],
         },
         Entry {
@@ -1462,6 +1618,99 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("position"),
                         Part::Lit(" de "),
                         Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: TIME_FROM,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("أدخل وقتًا لا يسبق "),
+                        Part::Arg("min"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Enter a time no earlier than "),
+                        Part::Arg("min"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("La primera hora permitida es "),
+                        Part::Arg("min"),
+                        Part::Lit("."),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: TIME_UNTIL,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("أدخل وقتًا لا يتجاوز "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Enter a time no later than "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("La última hora permitida es "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: TIME_WITHIN,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("أدخل وقتًا من "),
+                        Part::Arg("min"),
+                        Part::Lit(" إلى "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Enter a time from "),
+                        Part::Arg("min"),
+                        Part::Lit(" to "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("La hora debe estar entre "),
+                        Part::Arg("min"),
+                        Part::Lit(" y "),
+                        Part::Arg("max"),
+                        Part::Lit("."),
                     ]),
                 ),
             ],

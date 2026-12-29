@@ -198,3 +198,38 @@ canvas.type_text(by_role(Role::SpinButton).named("Year"), "2024")?;
 canvas.expect_invalid(month, false)?;
 canvas.click(by_role(Role::Button).named("Book"))?;
 canvas.expect_text("Booked")?;
+
+[preview "A date refused in a form" args(stay:signal(None::<DateRange>), booked:signal(false)) tags:[stateful] matrix:themes]
+form label:"Book a room" on_submit:(move || booked.set(true))
+    field
+        date_input label:"Visit" min:(day(3, 4)) max:(day(4, 26)) unavailable:weekend
+    field
+        date_input label:"Stay" range:stay
+    button label:"Book" submit
+    if booked.get()
+        text "Booked"
+
+[play]
+let month = |at| by_role(Role::SpinButton).named("Month").nth(at);
+let book = by_role(Role::Button).named("Book");
+let mut refused = |at: usize, typed: &str, reason: &str| {
+    canvas.type_text(month(at), typed)?;
+    canvas.click(book.clone())?;
+    canvas.expect_no_text("Booked")?;
+    canvas.expect_focused(month(at))?;
+    canvas.expect_invalid(month(at), true)?;
+    canvas.expect_described(month(at), reason)
+};
+refused(
+    1,
+    "0315202403102024",
+    "The end date comes before the start date.",
+)?;
+refused(0, "02302024", "That date does not exist.")?;
+refused(0, "03162024", "That day is not available.")?;
+refused(
+    0,
+    "05012024",
+    "Enter a date from March 4, 2024 to April 26, 2024.",
+)?;
+canvas.expect_accessible()?;

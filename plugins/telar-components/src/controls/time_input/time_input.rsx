@@ -7,6 +7,7 @@ use crate::controls::time_input::time_input_period::{TimeInputPeriodProps, time_
 use crate::controls::time_input::time_parts::{TimeParts, TypedTime};
 use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
+use crate::shared::limits::LimitWords;
 use crate::{InputFrameProps, LabelPlacement, TextInputTokens, input_frame, shared, strings};
 use telar::{HourCycle, NodeId};
 use telar_i18n::{Clock, Time, TimeField, TimePiece};
@@ -15,9 +16,9 @@ use telar_i18n::{Clock, Time, TimeField, TimePiece};
 ///
 /// Each numeric part takes digits in any script and shows them in the locale's, moves on to the next once typed full or once no digit more could fit, and steps round its range with Up and Down, from [`min`](Self::min)'s where it holds nothing, or else from the start of its range up and its end down. The half of the day is set by typing the first letter of its name, or "a" or "p", and turned with Up and Down. Left and Right walk the parts, Backspace in an empty part goes back to the one before, and the mark between two parts typed after one moves on. What it holds is a [`Time`] from midnight, `None` while the parts make none, whatever clock it is typed on.
 ///
-/// A reader hears it as a group called by its `label`, each numeric part as a spin button named Hour, Minute or Second with its number, and the half of the day as one named AM/PM with its name. A time the clock does not write, and one outside [`min`](Self::min) and [`max`](Self::max), draw the frame in the danger tone, are announced invalid and leave the value `None`.
+/// A reader hears it as a group called by its `label`, each numeric part as a spin button named Hour, Minute or Second with its number, and the half of the day as one named AM/PM with its name. A time the clock does not write, and one outside [`min`](Self::min) and [`max`](Self::max), leave the value `None`, and draw the frame in the danger tone and are announced invalid.
 ///
-/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`form`](crate::form), a time begun and not finished, some of its parts left empty, is wrong ("Enter the whole time."), and a required field whose parts make no time otherwise is wrong, as an empty text input is. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. It tells the field why a time typed whole is refused ("That time does not exist.", "Enter a time from 9:00 AM to 5:30 PM."), and is then invalid as the field shows it. Inside a [`form`](crate::form), a time begun and not finished, some of its parts left empty, is wrong ("Enter the whole time."), and a required field whose parts are all empty is wrong, as an empty text input is. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// A small caption stacked above the frame, and what a reader calls the field.
     #[props(into)]
@@ -84,14 +85,25 @@ let parts = TimeParts::new(seconds);
     {
         member.holds(move || (value.get(), parts.typed(&clock())));
     }
-    let (empty, unfinished) = (value, begun);
     member.missing_when(MissingValue::Text, move || {
-        empty.with(Option::is_none) && !unfinished()
+        parts.typed(&clock()) == TypedTime::Nothing
     });
     member.unfinished_when(move || begun().then(|| strings::text(strings::ENTER_WHOLE_TIME)));
 }
 let out_of_reach =
     move |time: Time| min.is_some_and(|min| time < min) || max.is_some_and(|max| time > max);
+let refused = move || {
+    let clock = clock();
+    match parts.typed(&clock) {
+        TypedTime::NoSuchTime => Some(strings::text(strings::NO_SUCH_TIME)),
+        TypedTime::Time(time) if out_of_reach(time) => LimitWords::TIME.text(
+            min.map(|min| clock.time_name(min, seconds)),
+            max.map(|max| clock.time_name(max, seconds)),
+        ),
+        _ => None,
+    }
+};
+member.rejects(refused);
 let made = move |typed: TypedTime| match typed {
     TypedTime::Time(time) if !out_of_reach(time) => Some(time),
     _ => None,
@@ -123,14 +135,8 @@ effect(move || {
     }
 });
 let field_invalid = member.invalid();
-let invalid = move || {
-    field_invalid()
-        || match parts.typed(&clock()) {
-            TypedTime::NoSuchTime => true,
-            TypedTime::Time(time) => out_of_reach(time),
-            TypedTime::Nothing | TypedTime::Partly => false,
-        }
-};
+let alone = !member.in_field();
+let invalid = move || field_invalid() || (alone && refused().is_some());
 let described = member.description();
 let required = member.required();
 let ringed = signal(None::<telar::focus::FocusId>);
