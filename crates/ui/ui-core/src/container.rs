@@ -54,6 +54,10 @@ impl Container {
         layout_style: LayoutStyle,
         slots: Vec<ChildSlot>,
     ) -> Result<Self, LayoutError> {
+        let slots = match crate::child_host::fixed(slots) {
+            Ok(children) => return Self::new(layout_style, children),
+            Err(slots) => slots,
+        };
         let node = new_container(layout_style, &[])?;
         let rect = layout_signal(node).expect("new_container always registers a signal");
         let dyn_host = DynHost::build(node, slots);

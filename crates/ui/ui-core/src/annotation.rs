@@ -147,8 +147,20 @@ impl IntoDirection for Reactive<Option<Direction>> {
     }
 }
 
-/// Keeps one part of `node`'s annotation in step with what `amend` reads.
+/// Keeps one part of `node`'s annotation in step with what `amend` reads, or says it once where it reads nothing that changes. A box told that nothing is said about it is left with no annotation, as if it had not been asked.
 fn follow(node: NodeId, amend: impl Fn(&mut Annotation) + 'static) {
+    let settled = reactive_core::without_state(|| {
+        let now = peek(node).unwrap_or_default();
+        let mut next = now.clone();
+        amend(&mut next);
+        (now != next).then_some(next)
+    });
+    if let Some(settled) = settled {
+        if let Some(next) = settled {
+            slot(node).set(next);
+        }
+        return;
+    }
     let annotation = slot(node);
     reactive_core::effect(move || {
         let mut next = annotation.peek();

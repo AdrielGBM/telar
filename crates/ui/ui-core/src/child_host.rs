@@ -46,6 +46,23 @@ impl From<Box<dyn LayoutItem>> for ChildSlot {
     }
 }
 
+/// `slots` as the widgets they are where none of them is a region, so what holds them has nothing to follow, else handed back as they came.
+pub(crate) fn fixed(slots: Vec<ChildSlot>) -> Result<Vec<Box<dyn LayoutItem>>, Vec<ChildSlot>> {
+    if slots
+        .iter()
+        .any(|slot| matches!(slot, ChildSlot::Dynamic(_)))
+    {
+        return Err(slots);
+    }
+    Ok(slots
+        .into_iter()
+        .filter_map(|slot| match slot {
+            ChildSlot::Static(item) => Some(item),
+            ChildSlot::Dynamic(_) => None,
+        })
+        .collect())
+}
+
 /// What a component whose root is an `if` builds of the branch taken, as the one item a component is: the widget itself when the branch built one, so its parent lays it out as it would have laid out the widget; otherwise a box laid out by `style` holding them all.
 pub fn branch_cell(
     style: LayoutStyle,
