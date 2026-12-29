@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use telar::__markup::{MarkupCall, MarkupFlow, markup};
@@ -10,7 +10,8 @@ use telar::{
 };
 
 use telar::{
-    Children, ControlSize, LayoutItem, NamedKey, Reactive, Rect, RwSignal, layout_signal, signal,
+    Children, CloseCause, ControlSize, LayoutItem, NamedKey, Reactive, Rect, RwSignal,
+    layout_signal, signal,
 };
 
 use crate::collections::list::item::{GroupProps, ItemProps, group, item};
@@ -2530,6 +2531,52 @@ fn a_row_s_command_acts_on_the_field_the_menu_was_opened_from() {
         assert_eq!(done.take(), [format!("{name}: Copy")]);
         assert_eq!(telar::focus::current(), Some(field), "{name}");
     }
+}
+
+/// A command finds the menu that ran it gone, so one that goes back leaves the page instead of closing the menu again.
+#[test]
+fn a_command_that_goes_back_goes_back_from_the_page_and_not_from_the_menu() {
+    crate::test_support::fresh_layout_runtime();
+    let back = || telar::dismiss_top(CloseCause::Back);
+    let closed_something = Rc::new(Cell::new(None));
+    let told = closed_something.clone();
+    let rows = markup(|rows| {
+        let row = ItemProps::props().command(Does("Back", "Alt+Left"));
+        MarkupCall::call(rows, row.build(), item)
+    });
+    let menu = menu(
+        MenuProps::props()
+            .trigger(menu_trigger("Go"))
+            .children(rows)
+            .build(),
+    )
+    .unwrap();
+    let page = telar::StyledContainer::new(
+        LayoutStyle::new().width(400.0).height(300.0),
+        |_| telar::RectStyle::default(),
+        vec![menu],
+    )
+    .unwrap()
+    .commands(telar::commands_from(
+        telar::CommandScope::Surface,
+        || vec![Does("Back", "Alt+Left")],
+        move |_: Does| told.set(Some(back())),
+    ));
+    compute_layout(
+        page.layout_node(),
+        AvailableSpace::Definite(400.0),
+        AvailableSpace::Definite(300.0),
+    )
+    .unwrap();
+    let mut tree = ComponentList::new(telar::WindowRoot::new(telar::box_item(page)));
+    settle(&tree);
+    settled(&mut tree, &[press(20.0, 18.0), release(20.0, 18.0)]);
+    let (x, y) = row_at(0).expect("the menu is open");
+    telar::batch(|| {
+        route(&mut tree, &press(x, y));
+        route(&mut tree, &release(x, y));
+    });
+    assert_eq!(closed_something.get(), Some(false));
 }
 
 /// A row is grayed while nothing the menu acts on binds its command.

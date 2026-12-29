@@ -549,7 +549,8 @@ impl<K: RowKey> Menu<K> {
             });
         }
         if let Some(command) = command {
-            command.run();
+            // Until the write that closes the menu settles it is still the overlay on top, and a command that goes back would only close it again.
+            telar::after_settle(move || command.run());
         }
     }
 
