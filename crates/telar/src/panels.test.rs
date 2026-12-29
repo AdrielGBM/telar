@@ -26,3 +26,17 @@ fn a_panel_is_made_only_in_a_build_that_can_show_it() {
     });
     assert_eq!(made.get(), u32::from(cfg!(feature = "panels")));
 }
+
+#[test]
+fn what_happens_is_put_in_words_only_in_a_build_that_can_show_it() {
+    let written = Rc::new(Cell::new(0));
+    let entry = || {
+        written.set(written.get() + 1);
+        Entry::new("Load").with("todos").about(1)
+    };
+    let log = register(|| Counted);
+    log.record(entry);
+    log.begin(entry).finish(PanelTone::Success);
+    drop(log.begin(entry));
+    assert_eq!(written.get(), 3 * u32::from(cfg!(feature = "panels")));
+}

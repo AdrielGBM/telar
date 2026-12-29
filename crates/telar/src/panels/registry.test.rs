@@ -4,10 +4,10 @@ use std::time::Duration;
 
 use reactive_core::{RwSignal, detached, effect, signal};
 use serde::Serialize;
-use ui_tree::{PanelBlock, PanelCell, PanelControl, PanelData, PanelTable, PanelTone};
+use ui_tree::{PanelBlock, PanelCell, PanelControl, PanelData, PanelTable};
 
 use super::*;
-use crate::panels::{Rows, register};
+use crate::panels::{Log, Rows, register};
 use crate::{Size, SurfaceCanvas, SurfaceEnv};
 
 type Fill = Rc<dyn Fn(&mut View)>;
@@ -39,15 +39,15 @@ impl Panel for Other {
     fn describe(&self, _view: &mut View) {}
 }
 
-fn say(title: &str, fill: impl Fn(&mut View) + 'static) {
+fn say(title: &str, fill: impl Fn(&mut View) + 'static) -> Log {
     register(|| Saying {
         title: title.into(),
         fill: Rc::new(fill),
-    });
+    })
 }
 
 /// Registers what `register` does under an owner of its own, answering it.
-fn owned(register: impl FnOnce()) -> OwnerId {
+fn owned<R>(register: impl FnOnce() -> R) -> OwnerId {
     let scope = owner_scope();
     register();
     scope.id()
@@ -530,4 +530,200 @@ fn how_long_the_panels_have_been_kept_is_counted_from_the_first() {
         read_panels(&PanelAsk::default()).answer.elapsed,
         Duration::from_secs(3)
     );
+}
+
+fn seconds(seconds: u64) {
+    reactive_core::advance_clock(Duration::from_secs(seconds));
+}
+
+/// A panel's history as it reads: when, what, and how it went.
+fn history_of(title: &str) -> Vec<String> {
+    let history = read(title, None).0.history;
+    let mut lines: Vec<_> = history.entries.iter().map(line_of).collect();
+    if history.dropped > 0 {
+        lines.insert(0, format!("{} more", history.dropped));
+    }
+    lines
+}
+
+fn line_of(entry: &PanelEntry) -> String {
+    let PanelEntry {
+        what,
+        with,
+        about,
+        at,
+        course,
+    } = entry;
+    let with = with.iter().map(|with| format!(" {with}"));
+    let about = about.iter().map(|row| format!(" [{row}]"));
+    let said: String = with.chain(about).collect();
+    let course = match course {
+        PanelCourse::Moment => String::new(),
+        PanelCourse::Running => ", running".into(),
+        PanelCourse::Ended { lasted, tone } => format!(", {}s {tone:?}", lasted.as_secs()),
+    };
+    format!("{}s {what}{said}{course}", at.as_secs())
+}
+
+#[test]
+fn what_happens_is_told_in_order_with_when_it_did() {
+    let log = say("pages", |_| {});
+    seconds(2);
+    log.record(|| Entry::new("Pushed").with("Settings"));
+    seconds(3);
+    log.record(|| Entry::new("Popped").about(7));
+    assert_eq!(history_of("pages"), ["2s Pushed Settings", "5s Popped [7]"]);
+}
+
+#[test]
+fn work_is_told_as_running_and_then_by_how_long_it_took_and_how_it_went() {
+    let log = say("loads", |_| {});
+    let load = log.begin(|| Entry::new("Load"));
+    let canceled = log.begin(|| Entry::new("Search"));
+    seconds(4);
+    assert_eq!(
+        history_of("loads"),
+        ["0s Load, running", "0s Search, running"]
+    );
+    load.finish(PanelTone::Success);
+    seconds(1);
+    drop(canceled);
+    seconds(1);
+    assert_eq!(
+        history_of("loads"),
+        ["0s Load, 4s Success", "0s Search, 5s Neutral"]
+    );
+}
+
+#[test]
+fn a_history_lets_go_of_its_oldest_entries_and_says_how_many() {
+    let log = say("moves", |_| {});
+    let work = log.begin(|| Entry::new("Work"));
+    for nth in 1..=257 {
+        log.record(|| Entry::new(format!("Move {nth}")));
+    }
+    let history = history_of("moves");
+    assert_eq!(history.len(), 257);
+    assert_eq!(history[..2], ["2 more", "0s Move 2"]);
+    work.finish(PanelTone::Success);
+    assert_eq!(history_of("moves"), history, "its work is let go of too");
+}
+
+#[test]
+fn each_panel_has_a_history_of_its_own() {
+    let (first, second) = (say("first", |_| {}), say("second", |_| {}));
+    first.record(|| Entry::new("One"));
+    second.record(|| Entry::new("Two"));
+    assert_eq!(history_of("first"), ["0s One"]);
+    assert_eq!(history_of("second"), ["0s Two"]);
+}
+
+#[test]
+fn writing_down_what_happens_follows_nothing() {
+    let log = say("loads", |_| {});
+    let name = signal("todos");
+    let ran = Rc::new(Cell::new(0));
+    let counting = Rc::clone(&ran);
+    effect(move || {
+        counting.set(counting.get() + 1);
+        log.record(|| Entry::new("Load").with(name.get()));
+        log.begin(|| Entry::new("Load").with(name.get()))
+            .finish(PanelTone::Success);
+    });
+    name.set("notes");
+    assert_eq!(ran.get(), 1);
+}
+
+#[test]
+fn nothing_is_written_to_a_panel_that_went() {
+    let kept: Rc<Cell<Option<Log>>> = Rc::default();
+    let keeping = Rc::clone(&kept);
+    let owner = owned(move || keeping.set(Some(say("page", |_| {}))));
+    let log = kept.get().expect("the panel's log");
+    let work = log.begin(|| Entry::new("Load"));
+    dispose_owner(owner);
+    log.record(|| panic!("nobody is left to read it"));
+    work.finish(PanelTone::Success);
+    say("page", |_| {});
+    assert!(history_of("page").is_empty(), "nor to the one after it");
+}
+
+/// Hands what this build kept to the next one, which `next` is: a thread has a registry of its own, as a library does.
+#[cfg(feature = "dev")]
+fn swapped(next: impl FnOnce(&dyn Fn()) + Send + 'static) {
+    let snapshot = crate::hot_snapshot_json();
+    std::thread::spawn(move || next(&|| crate::hot_restore_json(&snapshot)))
+        .join()
+        .expect("the next build runs");
+}
+
+#[cfg(feature = "dev")]
+#[test]
+fn a_history_goes_on_in_the_build_swapped_in() {
+    let log = say("loads", |_| {});
+    seconds(1);
+    log.record(|| Entry::new("Pushed").with("Settings").about("a"));
+    let done = log.begin(|| Entry::new("Load"));
+    let _running = log.begin(|| Entry::new("Search"));
+    seconds(2);
+    done.finish(PanelTone::Danger);
+    seconds(1);
+    swapped(|restore| {
+        restore();
+        seconds(6);
+        let log = say("loads", |_| {});
+        log.record(|| Entry::new("Back"));
+        assert_eq!(
+            history_of("loads"),
+            [
+                "1s Pushed Settings [a]",
+                "1s Load, 2s Danger",
+                "1s Search, 3s Neutral",
+                "10s Back"
+            ]
+        );
+    });
+}
+
+/// An application's setup runs before the snapshot is handed over, and a panel registered there stays for the run.
+#[cfg(feature = "dev")]
+#[test]
+fn a_panel_registered_before_the_snapshot_arrives_goes_on_from_it_too() {
+    let log = say("run", |_| {});
+    seconds(5);
+    for nth in 0..200 {
+        log.record(|| Entry::new(format!("Old {nth}")));
+    }
+    swapped(|restore| {
+        let log = say("run", |_| {});
+        let work = log.begin(|| Entry::new("Start"));
+        for nth in 0..99 {
+            log.record(|| Entry::new(format!("New {nth}")));
+        }
+        seconds(1);
+        restore();
+        seconds(1);
+        work.finish(PanelTone::Success);
+        let history = history_of("run");
+        assert_eq!(history[..2], ["44 more", "5s Old 44"]);
+        assert_eq!(
+            history[156..159],
+            ["5s Old 199", "5s Start, 2s Success", "5s New 0"]
+        );
+        assert_eq!(history.len(), 257);
+    });
+}
+
+#[cfg(feature = "dev")]
+#[test]
+fn a_panel_that_does_not_come_back_has_its_history_dropped_with_the_next_build() {
+    say("gone", |_| {}).record(|| Entry::new("Old"));
+    swapped(|restore| {
+        restore();
+        swapped(|restore| {
+            restore();
+            say("gone", |_| {});
+            assert!(history_of("gone").is_empty());
+        });
+    });
 }

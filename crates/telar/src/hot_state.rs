@@ -121,6 +121,8 @@ const REDUCED_MOTION_OVERRIDE_KEY: &str = "@telar/motion.reduced";
 const HIGH_CONTRAST_OVERRIDE_KEY: &str = "@telar/contrast.high";
 const REGIONAL_OVERRIDE_KEY: &str = "@telar/i18n.regional";
 const LOCALE_KEY: &str = "@telar/i18n.locale";
+#[cfg(all(feature = "dev", feature = "panels"))]
+const PANELS_KEY: &str = "@telar/panels";
 
 /// Serializes every registered hot signal into a JSON map. Runs inside the outgoing dylib through its `snapshot` entry, while the old tree (and thus its signals) is still alive.
 #[cfg(any(feature = "dev", feature = "prerender"))]
@@ -160,6 +162,12 @@ pub fn hot_snapshot_json() -> String {
     }
     if let Some(locale) = i18n_core::peek_locale() {
         map.insert(LOCALE_KEY.to_string(), locale.to_string());
+    }
+    #[cfg(all(feature = "dev", feature = "panels"))]
+    if let Some(carried) = crate::panels::registry::carried()
+        && let Some(carried) = encode(PANELS_KEY, &carried)
+    {
+        map.insert(PANELS_KEY.to_string(), carried);
     }
     serde_json::to_string(&map).unwrap_or_default()
 }
@@ -205,6 +213,13 @@ pub(crate) fn restore(map: impl IntoIterator<Item = (String, String)>) {
         .and_then(|tag| i18n_core::LocaleTag::parse(&tag).ok())
     {
         i18n_core::set_locale(locale);
+    }
+    #[cfg(all(feature = "dev", feature = "panels"))]
+    if let Some(carried) = map
+        .remove(PANELS_KEY)
+        .and_then(|bytes| serde_json::from_str::<Vec<u8>>(&bytes).ok())
+    {
+        crate::panels::registry::go_on_from(&carried);
     }
     if let Some(name) = map.remove(THEME_MODE_KEY) {
         match theme_core::ModeId::registered(&name) {

@@ -42,7 +42,18 @@
 //! }
 //!
 //! # let socket = Socket;
-//! panels::register(|| Connection { socket });
+//! let log = panels::register(|| Connection { socket });
+//! ```
+//!
+//! What happens in it, [`register`]'s answer writes down, so a panel opened late still tells what led there:
+//!
+//! ```
+//! # use telar::panels::{Entry, Log, PanelTone};
+//! # fn told(log: Log) {
+//! log.record(|| Entry::new("Received").with("hello").about(7));
+//! let sending = log.begin(|| Entry::new("Send"));
+//! sending.finish(PanelTone::Success);
+//! # }
 //! ```
 //!
 //! Nothing is read while no panel is shown, and nothing is subscribed to: describing a panel re-runs nothing and keeps nothing alive. In a build without the devtools the same code compiles and [`register`] does nothing, not even making the panel, so there is no build flag to put around it.
@@ -50,10 +61,17 @@
 //! What a panel says is written in plain English where it is described, rather than in a catalog that would ship with the app.
 
 #[cfg(feature = "panels")]
+mod history;
+mod log;
+#[cfg(feature = "panels")]
 pub(crate) mod registry;
+#[cfg(not(feature = "panels"))]
+#[path = "panels/absent.rs"]
+mod registry;
 mod value;
 mod view;
 
+pub use log::{Entry, Log, Work};
 pub use ui_tree::{PanelCell, PanelTone};
 pub use view::{Button, Row, Rows, View};
 
@@ -68,14 +86,11 @@ pub trait Panel: 'static {
     fn describe(&self, view: &mut View);
 }
 
-/// Adds the panel `make` builds to the ones the devtools show.
+/// Adds the panel `make` builds to the ones the devtools show, and answers where what happens in it is written.
 ///
 /// It belongs to the owner in force here, a component or the surface's own outside every one, and goes with it, as a [`spawn_task`](crate::spawn_task) started here would; under none, as in [`detached`](crate::detached), it stays for the run. In a build without the devtools `make` never runs.
-pub fn register<P: Panel>(make: impl FnOnce() -> P) {
-    #[cfg(feature = "panels")]
-    registry::register(make());
-    #[cfg(not(feature = "panels"))]
-    drop(make);
+pub fn register<P: Panel>(make: impl FnOnce() -> P) -> Log {
+    Log::of(registry::register(make))
 }
 
 #[cfg(test)]
