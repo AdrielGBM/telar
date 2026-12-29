@@ -135,7 +135,7 @@ pub trait DevOverlay: Default + 'static {
     /// The mounted component tree as the inspector sees it, once per frame for which [`wants_tree`](Self::wants_tree) said yes. Takes the walked slice rather than a trait that walks on demand: the two questions the trait offered were asked one after the other, and each walked the whole tree.
     fn on_tree(&mut self, _nodes: &[SegmentNodeInfo]) {}
 
-    /// What the overlay wants to know of the panels a plugin or the app registered, before each frame, for [`on_panels`](Self::on_panels) to be handed; `None` while it shows none, which reads nothing.
+    /// What the overlay wants to know of the panels a plugin or the app registered, before each frame, for [`on_panels`](Self::on_panels) to be handed; `None` while it shows none or needs none read again yet, which reads nothing. Asked again after each answer, which is how one that names the panel to show is followed by that panel in the same frame.
     fn panel_ask(&self) -> Option<PanelAsk> {
         None
     }

@@ -1,6 +1,6 @@
 //! The dev overlay `cargo telar dev` draws over a running application: an FPS badge and panel, the renderer in use, the inspection panels, and the indicator and panel that say what a rebuild came to.
 //!
-//! The inspection panels are public: an [`Inspection`] reads an [`InspectSource`] — the whole window under the overlay, or a canvas a workshop shows — and [`inspector_panel`], [`accessibility_panel`], [`inspection_toggles`] and [`inspection_marks`] show it, in the overlay and in the workshop alike.
+//! The inspection panels are public: an [`Inspection`] reads an [`InspectSource`] — the whole window under the overlay, or a canvas a workshop shows — and [`inspector_panel`], [`accessibility_panel`], [`inspection_toggles`] and [`inspection_marks`] show it, in the overlay and in the workshop alike. So is [`state_panel`], which shows through [`Panels`] what a plugin or the application registers with `telar::panels`.
 //!
 //! The overlay is a widget tree built from `telar-components` in the workbench theme, on a window-sized [`SurfaceCanvas`](telar::SurfaceCanvas) of its own in the host's runtime. The host owns it, so it outlives every hot reload and every failed build, and it never reads the application's theme or direction.
 //!
@@ -37,7 +37,8 @@ pub use workbench::{
 use std::borrow::Cow;
 
 use telar::backend::{
-    BuildOutcome, DevAction, DevOverlay, GuestStop, OverlayResponse, SegmentNodeInfo,
+    BuildOutcome, DevAction, DevOverlay, GuestStop, OverlayResponse, PanelAnswer, PanelAsk,
+    SegmentNodeInfo,
 };
 use telar::{
     AccessNode, AccessViolation, Chord, CommandSet, Commands, ConsumedKeys, DeclaredCommand,
@@ -166,6 +167,7 @@ impl DevOverlay for DevTools {
             return Cow::Borrowed(base);
         };
         overlay.show_reading(reading);
+        overlay.end_panels_reading();
         overlay.fit(Size::new(window_w, window_h), self.safe_area);
         let drawn = overlay.frame();
         let mut commands = Vec::with_capacity(base.len() + drawn.len() + 2);
@@ -183,7 +185,11 @@ impl DevOverlay for DevTools {
 
     fn is_dirty(&self) -> bool {
         match &self.overlay {
-            Built::Ready(overlay) => overlay.is_dirty() || self.meter.is_stale(self.clock.now()),
+            Built::Ready(overlay) => {
+                overlay.is_dirty()
+                    || overlay.panels_due().is_some()
+                    || self.meter.is_stale(self.clock.now())
+            }
             _ => false,
         }
     }
@@ -216,12 +222,14 @@ impl DevOverlay for DevTools {
             return OverlayResponse::IGNORED;
         };
         let response = overlay.route(event);
-        match overlay.take_asked() {
-            Some(command) => OverlayResponse {
-                action: self.run(command).or(response.action),
-                ..response
-            },
-            None => response,
+        let pressed = overlay.take_panel_control();
+        let action = match overlay.take_asked() {
+            Some(command) => self.run(command),
+            None => pressed.map(DevAction::RunPanelControl),
+        };
+        OverlayResponse {
+            action: action.or(response.action),
+            ..response
         }
     }
 
@@ -264,6 +272,22 @@ impl DevOverlay for DevTools {
 
     fn forget_frames(&mut self) {
         self.window.set_nodes(&[]);
+        if let Built::Ready(overlay) = &self.overlay {
+            overlay.forget_panels();
+        }
+    }
+
+    fn panel_ask(&self) -> Option<PanelAsk> {
+        match &self.overlay {
+            Built::Ready(overlay) => overlay.panel_ask(),
+            _ => None,
+        }
+    }
+
+    fn on_panels(&mut self, answer: PanelAnswer) {
+        if let Some(overlay) = self.overlay() {
+            overlay.show_panels(answer);
+        }
     }
 
     fn wants_overlaid_boxes(&self) -> bool {

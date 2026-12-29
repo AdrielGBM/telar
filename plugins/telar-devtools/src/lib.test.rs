@@ -1,6 +1,9 @@
 use std::cell::Cell;
 
-use telar::backend::GuestPanic;
+use telar::backend::{
+    GuestPanic, PanelBlock, PanelControl, PanelFact, PanelHistory, PanelInfo, PanelKey,
+    PanelReport, PanelTone,
+};
 use telar::testing::{key_with, moved, named, press, release};
 use telar::{Delivery, Insets, Key, ModifiersState, Rect};
 
@@ -850,4 +853,171 @@ fn the_corner_says_a_rebuild_is_under_way_and_then_that_it_loaded() {
 
     telar::testing::advance_time(std::time::Duration::from_secs(3));
     assert!(!draws(&mut dev, "Reloaded"), "and then it is quiet");
+}
+
+const SYNC: PanelKey = PanelKey { kind: 7, nth: 0 };
+const PING: u32 = 3;
+
+/// The frame a runner makes over an app that registered a panel called "Sync", with how many times it was read.
+fn frame_with_a_panel(dev: &mut DevTools) -> usize {
+    let read = read_a_panel(dev);
+    dev.on_frame(&[], WIDTH, HEIGHT, false);
+    read
+}
+
+fn read_a_panel(dev: &mut DevTools) -> usize {
+    let mut read = 0;
+    let mut asked = None;
+    while let Some(ask) = dev.panel_ask()
+        && asked.as_ref() != Some(&ask)
+    {
+        read += 1;
+        dev.on_panels(PanelAnswer {
+            panels: vec![PanelInfo {
+                key: SYNC,
+                title: "Sync".into(),
+            }],
+            shown: ask.shown.map(|key| PanelReport {
+                key,
+                blocks: vec![
+                    PanelBlock::Facts(vec![PanelFact {
+                        label: "Round trip".into(),
+                        value: "steady".into(),
+                    }]),
+                    PanelBlock::Controls(vec![PanelControl::Button {
+                        action: PING,
+                        label: "Ping".into(),
+                        tone: PanelTone::Neutral,
+                        disabled: false,
+                    }]),
+                ],
+                detail: None,
+                history: PanelHistory::default(),
+            }),
+            ..PanelAnswer::default()
+        });
+        asked = Some(ask);
+    }
+    read
+}
+
+/// Devtools with the drawer open on the tab named, over that app.
+fn on_the_tab(name: &str) -> DevTools {
+    let mut dev = devtools();
+    dev.on_tree(&walk());
+    dev.on_event(&chord('i'));
+    let (x, y) = center_of(&mut dev, name);
+    dev.on_event(&press(x, y));
+    dev.on_event(&release(x, y));
+    dev
+}
+
+#[test]
+fn the_state_tab_shows_the_panels_the_app_registered_in_one_frame() {
+    let mut dev = on_the_tab("State");
+    frame_with_a_panel(&mut dev);
+    for expected in ["Sync", "Round trip", "steady", "Ping"] {
+        assert!(draws(&mut dev, expected), "{expected:?} is shown");
+    }
+}
+
+#[test]
+fn only_an_open_state_tab_reads_the_panels() {
+    let mut dev = devtools();
+    assert_eq!(frame_with_a_panel(&mut dev), 0, "before anything is shown");
+    for tab in ["Components", "Accessibility"] {
+        let mut dev = on_the_tab(tab);
+        assert_eq!(frame_with_a_panel(&mut dev), 0, "on {tab}");
+    }
+    let mut dev = on_the_tab("State");
+    assert!(frame_with_a_panel(&mut dev) > 0);
+    dev.on_event(&chord('i'));
+    telar::testing::advance_time(std::time::Duration::from_secs(5));
+    assert_eq!(frame_with_a_panel(&mut dev), 0, "with the drawer shut");
+}
+
+#[test]
+fn the_panels_shown_are_read_ten_times_a_second_at_most() {
+    let mut dev = on_the_tab("State");
+    frame_with_a_panel(&mut dev);
+    let read: usize = (0..60)
+        .map(|_| {
+            telar::testing::advance_time(std::time::Duration::from_micros(16_667));
+            frame_with_a_panel(&mut dev)
+        })
+        .sum();
+    assert!((8..=10).contains(&read), "read {read} times in a second");
+}
+
+/// An app with nothing to draw sleeps until something is due.
+#[test]
+fn an_idle_app_is_woken_to_read_the_panels_shown_and_no_others() {
+    let mut dev = on_the_tab("State");
+    frame_with_a_panel(&mut dev);
+    assert!(telar::backend::next_timer_due().is_some());
+    telar::testing::advance_time(std::time::Duration::from_millis(100));
+    assert!(dev.is_dirty(), "the frame it was woken for is due");
+
+    dev.on_event(&chord('i'));
+    drawn(&mut dev);
+    telar::testing::advance_time(std::time::Duration::from_secs(1));
+    assert_eq!(telar::backend::next_timer_due(), None);
+}
+
+#[test]
+fn a_press_in_a_panel_is_handed_to_the_app_once_and_read_back_at_once() {
+    let mut dev = on_the_tab("State");
+    frame_with_a_panel(&mut dev);
+    assert_eq!(dev.panel_ask(), None, "it was read a moment ago");
+    assert_eq!(
+        press_control(&mut dev, "Ping").action,
+        Some(DevAction::RunPanelControl(PING))
+    );
+    assert_eq!(dev.panel_ask().and_then(|ask| ask.shown), Some(SYNC));
+    assert_ne!(
+        dev.on_event(&moved(1.0, 1.0)).action,
+        Some(DevAction::RunPanelControl(PING))
+    );
+}
+
+#[test]
+fn a_new_build_keeps_the_panel_chosen_and_presses_nothing_of_the_last() {
+    let mut dev = on_the_tab("State");
+    frame_with_a_panel(&mut dev);
+    dev.forget_frames();
+    assert_ne!(
+        press_control(&mut dev, "Ping").action,
+        Some(DevAction::RunPanelControl(PING))
+    );
+    assert_eq!(dev.panel_ask().and_then(|ask| ask.shown), Some(SYNC));
+    frame_with_a_panel(&mut dev);
+    assert_eq!(
+        press_control(&mut dev, "Ping").action,
+        Some(DevAction::RunPanelControl(PING)),
+        "once read again it can be pressed"
+    );
+}
+
+/// A frame takes time to make, and a panel may take long to describe itself.
+#[test]
+fn a_reading_that_falls_due_while_the_frame_is_made_is_no_failure_to_read() {
+    let mut dev = on_the_tab("State");
+    for already_read in [false, true] {
+        if already_read {
+            assert_eq!(read_a_panel(&mut dev), 0, "it was read a moment ago");
+        } else {
+            assert!(read_a_panel(&mut dev) > 0);
+        }
+        telar::testing::advance_time(std::time::Duration::from_millis(300));
+        assert!(draws(&mut dev, "Round trip"));
+        frame_with_a_panel(&mut dev);
+    }
+}
+
+#[test]
+fn a_session_whose_panels_cannot_be_read_says_so() {
+    let mut dev = on_the_tab("State");
+    assert!(dev.panel_ask().is_some());
+    assert!(shows(&mut dev, "Panels cannot be read here"));
+    assert!(shows(&mut dev, "--no-hot-reload"), "and how to see them");
 }

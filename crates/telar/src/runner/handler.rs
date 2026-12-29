@@ -1114,7 +1114,10 @@ where
             self.dev.on_access(&audit.nodes);
             self.dev.on_violations(&audit.violations);
         }
-        if let Some(ask) = self.dev.panel_ask()
+        // Read again while an answer changes what is asked for, as the first one does by naming the panel to show, so the frame shows it whole.
+        let mut asked = None;
+        while let Some(ask) = self.dev.panel_ask()
+            && asked.as_ref() != Some(&ask)
             && let Some(answer) = self.app.read_panels(&ask, &mut |ask| {
                 let read = registry::read_panels(ask);
                 self.panel_actions = read.actions;
@@ -1122,6 +1125,7 @@ where
             })
         {
             self.dev.on_panels(answer);
+            asked = Some(ask);
         }
         let generation = self.generation.next(
             self.tree.as_ref().map_or(0, |tree| tree.generation()),

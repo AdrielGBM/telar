@@ -14,7 +14,9 @@ The badge steps aside from what the application pins over its corner. The runner
 
 The inspector reads the whole window, a hot-reloaded application included. **Components** lists what is mounted, as a tree, over the selected component's position, size and box model, which it marks over the application in bands for its margin, border, padding and content; **Outline** draws every component's box and **Measure** the selected one's size and its distance to the box around it. **Accessibility** lists what the accessibility checks found and what a screen reader is told, in reading order, and marks the row chosen. A surface shown inside the window, such as a workshop canvas, is read in its own world and placed where the window shows it.
 
-The panels are public, so the component workshop mounts the same ones over its canvas: an [`Inspection`] reads an [`InspectSource`], the whole window or one canvas, and the components `inspector_panel`, `accessibility_panel`, `inspection_toggles` and `inspection_marks` show it, each called with the inspection as its prop (`inspector_panel inspection:inspection` in a view). The overlay takes the pointer only over its own panels and the keyboard only while one of them has focus.
+**State** shows what a plugin or the application holds that is on no screen, as each panel registered with `telar::panels::register` says it: its values, its tables, its texts and its buttons, over what happened in it, newest first. Choose the panel by name, search its rows and its history, and open a row or an event to see it whole, with what can be done to it. The panels are read only while the tab is open, at most ten times a second, and again at once after a press; the panel and the row chosen stay chosen across a rebuild. An application that runs under hot reload cannot be read yet, which the tab says in place of the panels: run it with `cargo telar dev --no-hot-reload` to see them.
+
+The panels are public, so the component workshop mounts the same ones over its canvas: an [`Inspection`] reads an [`InspectSource`], the whole window or one canvas, and the components `inspector_panel`, `accessibility_panel`, `inspection_toggles` and `inspection_marks` show it, each called with the inspection as its prop (`inspector_panel inspection:inspection` in a view); `state_panel panels:panels` shows a [`Panels`] in the same way, which reads a [`PanelSource`], such as the [`CanvasPanels`] of one canvas. The overlay takes the pointer only over its own panels and the keyboard only while one of them has focus.
 
 The crate is a `.rsx` library (`library = true` in its `telar.toml`): what it draws, the panels, the inspector drawer, the badge and its cluster, the failure panel and the indicator, is written in `.rsx` under `src/`, and what reads the app, keeps the badge's corner and routes events to the overlay stays in Rust beside it. `cargo telar transpile` writes the Rust the `.rsx` compiles to into `.telar/`, which the package ships, so a build that depends on the crate runs no transpiler.
 
@@ -34,6 +36,9 @@ telar::run_app_with_devtools::<MyApp, MyOverlay>(config, app, telar::identity!()
 
 [`Inspection`]: https://docs.rs/telar-devtools/latest/telar_devtools/struct.Inspection.html
 [`InspectSource`]: https://docs.rs/telar-devtools/latest/telar_devtools/trait.InspectSource.html
+[`Panels`]: https://docs.rs/telar-devtools/latest/telar_devtools/struct.Panels.html
+[`PanelSource`]: https://docs.rs/telar-devtools/latest/telar_devtools/trait.PanelSource.html
+[`CanvasPanels`]: https://docs.rs/telar-devtools/latest/telar_devtools/struct.CanvasPanels.html
 
 ## License
 

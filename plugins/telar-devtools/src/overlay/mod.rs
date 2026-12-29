@@ -7,11 +7,13 @@ telar::rsx_modules!();
 mod build;
 mod place;
 
-use std::cell::Ref;
+use std::cell::{Cell, Ref};
 use std::sync::Arc;
 use std::time::Duration;
 
-use telar::backend::{BuildOutcome, DevAction, GuestStop, OverlayResponse, interactive_rects};
+use telar::backend::{
+    BuildOutcome, DevAction, GuestStop, OverlayResponse, PanelAnswer, PanelAsk, interactive_rects,
+};
 use telar::{
     AtDisposal, ConsumedKeys, Direction, DrawCommand, Event, EventResult, Insets, LayoutError,
     Pace, Paced, PreferenceStore, Rect, RwSignal, Size, SurfaceCanvas, SurfaceEnv, box_item, focus,
@@ -21,6 +23,7 @@ use telar::{
 use crate::DevCommand;
 use crate::inspect::{InspectSource, Inspection};
 use crate::meter::Reading;
+use crate::state::Panels;
 use crate::strings::{self, FPS};
 use crate::workbench::workbench_scope;
 use layers::{LayersProps, layers};
@@ -30,6 +33,8 @@ pub(crate) use place::Keeping;
 const DRAWER_WIDTH: f32 = 320.0;
 /// How long the indicator says a rebuild loaded.
 const RELOADED_FOR: Duration = Duration::from_secs(2);
+/// How often the panels shown are read again while nothing is pressed or chosen in them.
+const PANELS_READ_EVERY: Duration = Duration::from_millis(100);
 
 /// Which panel the inspector drawer shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -37,6 +42,15 @@ pub(crate) enum DrawerTab {
     #[default]
     Components,
     Accessibility,
+    State,
+}
+
+/// How far the reading of the panels has come in the frame being made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PanelsReading {
+    NotAsked,
+    Asked,
+    Answered,
 }
 
 /// Everything the widgets read, as signals owned by the canvas: written from outside by [`Overlay`], and by the widgets themselves for what they own, such as the selection.
@@ -60,6 +74,11 @@ pub(crate) struct Model {
     pub inspector_open: RwSignal<bool>,
     pub drawer_tab: RwSignal<DrawerTab>,
     pub inspection: Inspection,
+    pub panels: Panels,
+    /// What was last asked of the panels, until it is due to be read again.
+    panels_read: RwSignal<Option<PanelAsk>>,
+    /// Makes it due, [`PANELS_READ_EVERY`] after it was read, waking an idle app's loop for it.
+    read_again: Paced<()>,
     pub drawer_width: RwSignal<f32>,
     /// The corner the person chose for the stats, kept for the app across runs.
     pub corner: RwSignal<Corner>,
@@ -70,6 +89,7 @@ pub(crate) struct Model {
 impl Model {
     fn new(corner: Corner) -> Self {
         let reloaded = signal(false);
+        let panels_read = signal(None);
         Self {
             reading: signal(Reading::default()),
             renderer: signal(None),
@@ -85,6 +105,10 @@ impl Model {
             inspector_open: signal(false),
             drawer_tab: signal(DrawerTab::default()),
             inspection: Inspection::new(),
+            panels: Panels::new(),
+            panels_read,
+            read_again: Pace::debounce(PANELS_READ_EVERY)
+                .run(AtDisposal::Cancel, move |()| panels_read.set(None)),
             drawer_width: signal(DRAWER_WIDTH),
             corner: signal(corner),
             overlaid: signal(Vec::new()),
@@ -98,6 +122,7 @@ pub(crate) struct Overlay {
     captured: bool,
     hovered: bool,
     keyboard: bool,
+    panels_reading: Cell<PanelsReading>,
 }
 
 impl Overlay {
@@ -125,6 +150,7 @@ impl Overlay {
             captured: false,
             hovered: false,
             keyboard: false,
+            panels_reading: Cell::new(PanelsReading::NotAsked),
         })
     }
 
@@ -208,6 +234,66 @@ impl Overlay {
     /// Whether an accessibility panel is open, which is what the runner reads the app's audit for.
     pub fn wants_audit(&self) -> bool {
         self.model.inspection.wants_audit()
+    }
+
+    /// What to read of the panels in the frame being made, if anything is [due](Self::panels_due).
+    pub fn panel_ask(&self) -> Option<PanelAsk> {
+        let ask = self.panels_due()?;
+        if self.panels_reading.get() == PanelsReading::NotAsked {
+            self.panels_reading.set(PanelsReading::Asked);
+        }
+        Some(ask)
+    }
+
+    /// What there is to read of the panels, `None` while none is shown or what is shown was read a moment ago. A change of what is asked for is due at once.
+    pub fn panels_due(&self) -> Option<PanelAsk> {
+        self.canvas.with_entered(|| {
+            let ask = self.model.panels.ask()?;
+            let is_fresh = self
+                .model
+                .panels_read
+                .with(|read| read.as_ref() == Some(&ask));
+            (!is_fresh).then_some(ask)
+        })
+    }
+
+    /// Shows the panels as they were read for [`panel_ask`](Self::panel_ask).
+    pub fn show_panels(&self, answer: PanelAnswer) {
+        self.panels_reading.set(PanelsReading::Answered);
+        self.show_read(Some(answer));
+        self.canvas.with_entered(|| self.model.read_again.call(()));
+    }
+
+    /// Says that the panels cannot be read where they were asked for in this frame and nothing answered: the runner answers before the frame is drawn, or not at all.
+    pub fn end_panels_reading(&self) {
+        if self.panels_reading.replace(PanelsReading::NotAsked) == PanelsReading::Asked {
+            self.show_read(None);
+        }
+    }
+
+    fn show_read(&self, answer: Option<PanelAnswer>) {
+        self.canvas.with_entered(|| {
+            let panels = self.model.panels;
+            self.model.panels_read.set(panels.ask());
+            panels.show(answer);
+        });
+    }
+
+    /// The control of a panel the event just routed pressed, once, after which the panels are due.
+    pub fn take_panel_control(&self) -> Option<u32> {
+        self.canvas.with_entered(|| {
+            let pressed = self.model.panels.take_pressed()?;
+            self.model.panels_read.set(None);
+            Some(pressed)
+        })
+    }
+
+    /// Lets go of the panels' controls, which name nothing in the next build, keeping the panel and the row chosen.
+    pub fn forget_panels(&self) {
+        self.canvas.with_entered(|| {
+            self.model.panels_read.set(None);
+            self.model.panels.forget();
+        });
     }
 
     /// Lays the canvas out at the window's logical size and keeps it to the window's safe area, whenever either changes.

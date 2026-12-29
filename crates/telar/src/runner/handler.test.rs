@@ -1665,6 +1665,8 @@ struct Showing {
     /// The answer each frame was drawn with.
     drawn: Vec<Option<ui_tree::PanelAnswer>>,
     dirty: bool,
+    /// Whether it asks for the first panel listed as soon as it hears of one.
+    takes_the_first: bool,
 }
 
 impl DevOverlay for Showing {
@@ -1700,6 +1702,9 @@ impl DevOverlay for Showing {
 
     fn on_panels(&mut self, answer: ui_tree::PanelAnswer) {
         self.dirty |= self.answer.as_ref() != Some(&answer);
+        if let Some(ask) = self.ask.as_mut().filter(|_| self.takes_the_first) {
+            ask.shown = answer.panels.first().map(|panel| panel.key);
+        }
         self.answer = Some(answer);
     }
 
@@ -1875,6 +1880,20 @@ fn pressed_in(handler: &AppHandler<HeadlessWindow, Showing>) -> f64 {
         },
         blocks => panic!("no panel is drawn: {blocks:?}"),
     }
+}
+
+#[cfg(feature = "panels")]
+#[test]
+fn a_panel_asked_for_as_soon_as_it_is_listed_is_shown_in_that_frame() {
+    let window = HeadlessWindow::new(120, 80);
+    let mut handler = overlaid::<Showing>(Box::new(LocalApp(Pressed)));
+    handler.dev.ask = Some(ui_tree::PanelAsk::default());
+    handler.dev.takes_the_first = true;
+    handler.new_events();
+    assert!(handler.on_resume(&window));
+    run_a_pass(&mut handler, &window);
+    assert_eq!(handler.dev.drawn.len(), 1);
+    assert_eq!(pressed_in(&handler), 0.0);
 }
 
 /// What a control changes may be nowhere on the app's own screen, which is why there is a panel of it.
