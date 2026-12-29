@@ -1806,6 +1806,20 @@ fn what_only_a_control_says_is_refused_on_a_box_no_one_operates() {
 }
 
 #[test]
+fn a_box_is_left_out_of_what_a_reader_is_told_by_a_word_or_while_an_expression_says_so() {
+    let always = transpiled("box a11y:hidden\n    text \"x\"\n");
+    assert!(always.contains(".a11y_hidden()"), "{always}");
+    let read = transpiled("box a11y:((!$open).then_some(A11y::Hidden))\n    text \"x\"\n");
+    assert!(
+        read.contains(".a11y_hidden_while(")
+            && read.contains(".declared() == Some(::telar::A11y::Hidden)"),
+        "{read}"
+    );
+    let mistyped = transpiled("box a11y:hiden\n    text \"x\"\n");
+    assert!(mistyped.contains("compile_error!"), "{mistyped}");
+}
+
+#[test]
 fn an_item_a_session_carries_sets_the_drag_of_its_box_itself() {
     let code = transpiled("box drag_item:(session, DragItem::new(payload))\n    text \"x\"\n");
     assert!(

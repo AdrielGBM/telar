@@ -163,11 +163,30 @@ impl ViewGen<'_> {
     }
 
     fn a11y_keyword_call(&self, attr: Option<&Attr>) -> String {
-        attr.and_then(|a| {
-            crate::registry::keyword(crate::registry::A11Y_VALUES, a.value.text().trim())
-        })
-        .map(|method| format!(".{method}()"))
-        .unwrap_or_default()
+        let Some(attr) = attr else {
+            return String::new();
+        };
+        let value = attr.value.text();
+        match crate::style::keyword_or_expression(
+            "a11y",
+            value,
+            crate::registry::A11Y_VALUES,
+            self.theme_access,
+        ) {
+            Ok(crate::style::Spelled::Keyword(_)) => ".a11y_hidden()".to_string(),
+            Ok(crate::style::Spelled::Expression(read)) => {
+                let read = format!(
+                    "move || {} == Some(::telar::A11y::Hidden)",
+                    crate::style::declared(&read)
+                );
+                format!(
+                    ".a11y_hidden_while({})",
+                    self.owning(&[value.trim()], &read)
+                )
+            }
+            // The key's own check already refuses the word.
+            Err(_) => String::new(),
+        }
     }
 
     fn chain_calls(&self, emit: ChildEmit, calls: &str) -> ChildEmit {

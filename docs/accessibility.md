@@ -10,7 +10,7 @@ the application knows it says with attributes that any built-in tag takes (`text
 | --- | --- | --- |
 | `a11y_label:` | `"text"`, `t!("key")`, or an expression reading `$state` | The name assistive technology reads for the box. Re-read when what it reads changes, so a translated name follows the locale. |
 | `lang:` | a BCP 47 tag, `"ja"`, `"es-CL"`, checked when the `.rsx` is transpiled; or an expression that is a `LocaleTag` | The language of the box and everything under it. The nearest one wins. |
-| `a11y:hidden` | — | Assistive technology skips the box and its whole subtree. It is still drawn and still answers the pointer. |
+| `a11y:hidden` | — | Assistive technology skips the box and its whole subtree. It is still drawn and still answers the pointer. As an expression, `a11y:(…)` yields an `Option<A11y>` read again as it changes. |
 | `role_description:` | `"text"` or an expression | The word a reader says for the kind of box in place of its role's own ("carousel", "slide"), re-read when what it reads changes. Only for a box with a role, which still decides what the box does. |
 
 `label` is always text that is seen, never the name a reader hears, so `label:` on a built-in tag is a build
@@ -863,8 +863,8 @@ along instead, and a search that finds nothing shows one announced, so the title
 
 What a row of a `tree_view` draws is not heard beside its name, but for the field its name is edited in: a text field named by
 the node's label, "Name" for a node proposed with none, inside the row. A name refused marks it invalid, describes it by the
-reason and announces the reason. In Rust, a box that only repeats the control around it until it holds a control of its own
-says so with `a11y_hidden_while`.
+reason and announces the reason. A box that only repeats the control around it until it holds a control of its own
+says so with `a11y:((!$editing).then_some(A11y::Hidden))`, `a11y_hidden_while` in Rust.
 
 A `telar-components` `activity_item`, one step of work on a line, is read as its `label`, described by its
 `detail`; the icons in its slots and the words it draws are not heard beside it, and one drawn as an `icon` alone is a

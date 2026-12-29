@@ -228,6 +228,13 @@ impl Announcement {
     }
 }
 
+/// How assistive technology treats a box, what markup's `a11y:` says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum A11y {
+    /// Left out of what it is told, with everything under it: still drawn, and still answering the pointer.
+    Hidden,
+}
+
 /// The annotations every widget with a layout node takes. See the module docs.
 ///
 /// Prefixed because a widget may well have a `label` of its own that means something else — the text a button draws — and a method of that name here would silently lose to it. `lang` is not: the language a box is written in is one thing on every widget, and `lang:` spells it in `.rsx` too.

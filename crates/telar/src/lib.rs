@@ -414,8 +414,8 @@ pub use ui_core::{set_font_family, use_font_family};
 // The seam and nothing behind it: `telar-dynamic` carries the decoders and transports that plug in here, and an application's own plug in exactly the same way.
 #[cfg(feature = "runtime")]
 pub use ui_core::{
-    Accessible, AnchorTarget, Anchored, Anchoring, Announcement, AreaLayout, AuthoredText, Axis,
-    BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children, Clip, ClipAxis,
+    A11y, Accessible, AnchorTarget, Anchored, Anchoring, Announcement, AreaLayout, AuthoredText,
+    Axis, BoxText, BuildFailure, COARSE_STEP, Canvas, Caret, ChildSlot, Children, Clip, ClipAxis,
     ClipRadius, ClippedItem, CloseCause, CloseRequest, Component, ComponentList, Container,
     Context, CopiedAs, DRAG_THRESHOLD, DismissRegistration, DragAxis, DragItem, DragSession,
     DragStart, DropArea, DropAreaId, DropPlace, DropTarget, EnterKey, ErrorBoundary, EventResult,

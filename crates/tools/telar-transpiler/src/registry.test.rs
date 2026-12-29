@@ -98,7 +98,7 @@ fn every_meaningful_tag_takes_the_accessibility_attributes() {
         "an image has one name, its `alt`"
     );
     assert!(
-        matches!(value_kind("text", "a11y"), Some(ValueKind::Keywords(table)) if keyword(table, "hidden") == Some("a11y_hidden"))
+        matches!(value_kind("text", "a11y"), Some(ValueKind::KeywordsOrExpression(table)) if keyword(table, "hidden") == Some("A11y::Hidden"))
     );
 }
 
