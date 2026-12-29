@@ -3513,6 +3513,18 @@ fn an_input_takes_no_role_but_a_spin_button_and_a_combobox_and_each_whole() {
 }
 
 #[test]
+fn text_wrap_takes_an_expression_beside_its_keywords() {
+    let src = "[logic]\nlet wrap = signal(TextWrap::Wrap);\n[view]\ntext \"x\" text_wrap:$wrap\n";
+    let code = crate::transpile_source(src, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains(".declaring_if((&::telar::__markup::Handed(wrap.get())).declared(), |__s, __v| __s.with_text_wrap(__v))"),
+        "{code}"
+    );
+}
+
+#[test]
 fn text_align_takes_an_expression_beside_its_keywords() {
     let src = "[logic]\nlet text = signal(String::new());\nlet centered = true;\n[view]\ninput value:text text_align:(if centered { TextAlign::Center } else { TextAlign::Start })\ntext \"x\" text_align:end\n";
     let code = crate::transpile_source(src, "demo", None, None)

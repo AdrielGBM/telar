@@ -483,29 +483,22 @@ impl ViewGen<'_> {
         {
             modifiers.push_str(&format!(".with_font_style({variant})"));
         }
-        if let Some(align) = attrs.iter().find(|a| a.key == "text_align").and_then(|a| {
-            crate::style::keyword_or_expression(
-                "text_align",
-                a.value.text(),
-                registry::TEXT_ALIGN_VALUES,
-                self.theme_access,
-            )
-            .ok()
-        }) {
-            let align = match align {
-                crate::style::Spelled::Keyword(variant) => format!(".with_text_align({variant})"),
-                crate::style::Spelled::Expression(expr) => {
-                    crate::style::declared_when_handed(format!(".with_text_align({expr})"))
-                }
+        for (key, values) in [
+            ("text_align", registry::TEXT_ALIGN_VALUES),
+            ("text_wrap", registry::TEXT_WRAP_VALUES),
+        ] {
+            let Some(written) = attrs.iter().find(|a| a.key == key).and_then(|a| {
+                let value = a.value.text();
+                crate::style::keyword_or_expression(key, value, values, self.theme_access).ok()
+            }) else {
+                continue;
             };
-            modifiers.push_str(&align);
-        }
-        if let Some(variant) = attrs
-            .iter()
-            .find(|a| a.key == "text_wrap")
-            .and_then(|a| registry::keyword(registry::TEXT_WRAP_VALUES, a.value.text().trim()))
-        {
-            modifiers.push_str(&format!(".with_text_wrap({variant})"));
+            modifiers.push_str(&match written {
+                crate::style::Spelled::Keyword(variant) => format!(".with_{key}({variant})"),
+                crate::style::Spelled::Expression(expr) => {
+                    crate::style::declared_when_handed(format!(".with_{key}({expr})"))
+                }
+            });
         }
         if let Some(lh) = attrs
             .iter()
@@ -652,6 +645,7 @@ pub(super) fn raw_reactive_values(attrs: &[Attr]) -> Vec<&str> {
         "letter_spacing",
         "line_height",
         "text_align",
+        "text_wrap",
         "underline",
         "strikethrough",
         "underline_offset",

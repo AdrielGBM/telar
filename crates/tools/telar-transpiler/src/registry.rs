@@ -1600,7 +1600,7 @@ const INHERITABLE_TEXT_ATTRS: &[AttrSpec] = &[
     AttrSpec::keywords("font_style", FONT_STYLE_VALUES).doc("The slant of the glyphs: `normal`, `italic`, a face drawn as one, or `oblique`, the upright face slanted."),
     AttrSpec::color("color").doc("The color of the glyphs, or an `Option` of one whose `None` keeps what the text inherits."),
     AttrSpec::keywords_or_expression("text_align", TEXT_ALIGN_VALUES).doc("Where the lines stand in the text's own box: at its `start` (the default), `center` or `end`, or `justify`, every line but the last spread to fill it; or an expression yielding a `TextAlign`. A box around the text places it with `align:` instead."),
-    AttrSpec::keywords("text_wrap", TEXT_WRAP_VALUES).doc("Whether text goes on in another line where its box ends, `wrap` (the default), or stays on one whatever its width, `nowrap`."),
+    AttrSpec::keywords_or_expression("text_wrap", TEXT_WRAP_VALUES).doc("Whether text goes on in another line where its box ends, `wrap` (the default), or stays on one whatever its width, `nowrap`, or an expression yielding a `TextWrap`, followed as it reads."),
     AttrSpec::num("line_height").doc("How tall each line is, as a multiple of the size of the text: `line_height:1.5`. The face's own where it is not written."),
     AttrSpec::num("letter_spacing").doc("What each glyph is moved on by past its own width: pixels, `em` of the text's size or a fraction of the surface."),
     AttrSpec::keywords("raster", RASTER_VALUES).doc("How glyphs meet the pixel grid, and the pictures under a box that says it: `smooth` (the default), or `pixel`, each glyph on whole pixels with no blended edge, as a face drawn for a pixel grid wants, and each pixel of a picture a hard-edged square."),
