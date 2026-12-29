@@ -409,15 +409,16 @@ pub fn popup_offset(size: ControlSize) -> f32 {
     gap_md(size)
 }
 
-/// How large a heading of `level` is drawn, as a share of the text around it: the outline's steps, which a `heading` takes and a title that is no heading, such as a group's legend, borrows.
+/// How large a heading of `level` is drawn, as a share of the text around it, as the theme's [`HeadingTokens`](crate::HeadingTokens) say: the outline's steps, which a `heading` takes and a title that is no heading, such as a group's legend, borrows. Reactive.
 pub fn heading_scale(level: telar::HeadingLevel) -> f32 {
+    let tokens = crate::HeadingTokens::current();
     match level {
-        telar::HeadingLevel::One => 2.0,
-        telar::HeadingLevel::Two => 1.5,
-        telar::HeadingLevel::Three => 1.25,
-        telar::HeadingLevel::Four => 1.0,
-        telar::HeadingLevel::Five => 0.875,
-        telar::HeadingLevel::Six => 0.75,
+        telar::HeadingLevel::One => tokens.one(),
+        telar::HeadingLevel::Two => tokens.two(),
+        telar::HeadingLevel::Three => tokens.three(),
+        telar::HeadingLevel::Four => tokens.four(),
+        telar::HeadingLevel::Five => tokens.five(),
+        telar::HeadingLevel::Six => tokens.six(),
     }
 }
 

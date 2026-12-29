@@ -14,6 +14,14 @@ use telar::{
 /// The bullet a secret cell draws in place of what was typed.
 const BULLET: char = '•';
 
+/// A [`code_input`](crate::code_input)'s own tokens, which an application's theme supplies through a `#[theme(extension)]` field. Its cells are framed as a text input is ([`TextInputTokens`](crate::TextInputTokens)).
+#[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct CodeInputTokens {
+    /// How large a character is drawn in its cell, times the text of a control of the input's size. `None` is `1.25`.
+    #[token(or = || 1.25)]
+    pub text_scale: Option<f32>,
+}
+
 /// A one-time code or a PIN typed into a row of cells, a character to each, read as one field.
 ///
 /// It is one field underneath: typing fills the cell the caret is on and moves to the next, over what that cell held, Backspace takes away the character before the caret, the arrows walk the cells, and a paste, an input method or the platform's offer of a code it received fills them all at once; only the [`characters`](Self::characters) it takes go in, and never more than it has cells. A reader hears one text field named by its `label`, holding what was typed; a phone raises its keyboard of digits for a code of digits and its full keyboard for any other, and the platform offers a code it received by text message.
@@ -244,7 +252,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 row gap:(shared::gap_sm(size))
                     for cell in group
                         col width:(shared::control_height(size)) height:(shared::control_height(size))
-                                font_size:(size.text_scale() * 1.25)em
+                                font_size:(size.text_scale() * CodeInputTokens::current().text_scale())em
                                 fill:(shared::surface_alt()) stroke:(edge_ink(cell))
                                 surface:props.style
                                 stroke_width:($tokens.border_width()) radius:($tokens.radius())

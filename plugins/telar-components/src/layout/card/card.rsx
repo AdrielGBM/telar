@@ -192,9 +192,10 @@ let border_width = move |tokens: &CardTokens| if framed { tokens.border_width() 
 let tokens = memo(CardTokens::current);
 let heading_level = props.heading_level;
 let outlined = props.title_kind == CardTitle::Heading;
-let title_scale = props
-    .title_scale
-    .unwrap_or_else(|| shared::heading_scale(heading_level));
+let title_scale = {
+    let own = props.title_scale;
+    move || own.unwrap_or_else(|| shared::heading_scale(heading_level))
+};
 let region = (props.title.is_some() && !pressed && outlined).then_some(Role::Section);
 let name = {
     let (title, named) = (props.title, region.is_some());
@@ -269,13 +270,13 @@ col grow:(if pressed { 1.0 } else { 0.0 }) radius:($tokens.radius()) fill:(fill(
                                             a11y_label:(shared::link_name($title, leaves())) described:($props.description) busy:$props.loading
                                             color:(if unavailable() { shared::muted() } else { title_ink($text.ink) })
                                             on_press:press on_key:answer consumes_keys:(kept()) disabled:(unavailable())
-                                        text "{$title}" font_size:(title_scale)em font_weight:$theme.font_weight_strong shimmer:(running())
+                                        text "{$title}" font_size:(title_scale())em font_weight:$theme.font_weight_strong shimmer:(running())
                                         if leaves()
                                             mark name:Mark::External size:size
                                 else if outlined
-                                    text "{$title}" role:(Role::Heading(heading_level)) font_size:(title_scale)em font_weight:$theme.font_weight_strong shimmer:(running())
+                                    text "{$title}" role:(Role::Heading(heading_level)) font_size:(title_scale())em font_weight:$theme.font_weight_strong shimmer:(running())
                                 else
-                                    text "{$title}" font_size:(title_scale)em font_weight:$theme.font_weight_strong shimmer:(running())
+                                    text "{$title}" font_size:(title_scale())em font_weight:$theme.font_weight_strong shimmer:(running())
                             if let Some(description) = $props.description
                                 if pressed
                                     text "{$description}" color:(shared::muted()) a11y:hidden

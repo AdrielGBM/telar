@@ -28,7 +28,7 @@ let notes = {
 };
 
 [view]
-col role:namedgroup a11y_label:(strings::text(strings::FOOTNOTES)) align:stretch min_width:0 gap:$tokens.gap() font_size:0.875em
+col role:namedgroup a11y_label:(strings::text(strings::FOOTNOTES)) align:stretch min_width:0 gap:$tokens.gap() font_size:($tokens.notes_scale())em
     separator
     col role:list copied_as:(CopiedAs::NumberedList { first: 1 }) align:stretch min_width:0 gap:$tokens.item_gap()
         for (index, note) in $notes key (*index, note.id)

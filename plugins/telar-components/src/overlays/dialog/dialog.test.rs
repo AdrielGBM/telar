@@ -843,3 +843,37 @@ fn the_bar_of_a_tall_body_stands_beside_its_lines() {
     let tree = open_dialog_with(tall_body(40), (600.0, 400.0));
     crate::test_support::assert_the_bar_stands_beside_the_lines(&tree);
 }
+
+#[test]
+fn the_title_is_as_large_as_a_heading_of_its_level_until_the_tokens_name_a_size() {
+    let sizes = |title_scale| {
+        plain_theme(Some(DialogTokens {
+            title_scale,
+            ..DialogTokens::default()
+        }));
+        let tree = open_dialog(
+            DialogProps::props()
+                .title("Export")
+                .open(telar::signal(true))
+                .build(),
+        );
+        ["Export", "Body"].map(|words| {
+            tree.commands()
+                .iter()
+                .find_map(|command| match command {
+                    telar::DrawCommand::Text { text, style, .. } if text.as_ref() == words => {
+                        Some(style.font_size)
+                    }
+                    _ => None,
+                })
+                .unwrap()
+        })
+    };
+    let [title, body] = sizes(None);
+    assert_eq!(
+        title,
+        body * crate::metrics::heading_scale(telar::HeadingLevel::Two)
+    );
+    let [title, body] = sizes(Some(1.125));
+    assert_eq!(title, body * 1.125);
+}

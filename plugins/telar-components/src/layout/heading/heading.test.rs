@@ -151,3 +151,18 @@ fn what_the_call_authors_lands_on_every_level() {
         assert_eq!(lighter.font_weight, 300, "{level:?}");
     }
 }
+
+#[test]
+fn a_heading_is_as_large_as_the_theme_says_of_its_level() {
+    crate::test_support::fresh_layout_runtime();
+    telar::set_theme(crate::test_support::TokensTheme {
+        role: 0.0,
+        tokens: Some(crate::HeadingTokens {
+            two: Some(1.2),
+            ..crate::HeadingTokens::default()
+        }),
+    });
+    let size = |level| title_style(|| titled(level)).font_size / body().font_size;
+    assert_eq!(size(HeadingLevel::Two), 1.2);
+    assert_eq!(size(HeadingLevel::One), 2.0);
+}

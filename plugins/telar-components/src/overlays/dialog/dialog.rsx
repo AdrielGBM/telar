@@ -26,6 +26,8 @@ pub struct DialogTokens {
     pub min_width: Option<f32>,
     /// The widest the dialog is drawn, at the regular size, scaled with the dialog's own. `None` is 32 ems of the document's text.
     pub max_width: Option<f32>,
+    /// How large the title of a dialog, and of a [`drawer`](crate::drawer), is drawn, times the text of either. `None` is as large as a [`heading`](crate::heading) of its level ([`metrics::heading_scale`](crate::metrics::heading_scale)).
+    pub title_scale: Option<f32>,
 }
 
 impl DialogTokens {

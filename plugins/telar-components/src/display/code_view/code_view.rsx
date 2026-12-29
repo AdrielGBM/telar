@@ -12,8 +12,6 @@ use telar::{
     TextStyle, Tone, measure_text, use_inherited_text_style, use_theme_tokens,
 };
 
-/// Monospace's share of the text around it: a face whose every glyph is as wide as its widest reads larger than proportional type of the same size.
-const MONO_RATIO: f32 = 0.92;
 /// Wide enough that nothing measured here wraps.
 const UNWRAPPED: f32 = 1.0e6;
 
@@ -28,6 +26,9 @@ pub struct CodeViewTokens {
     /// Space between the block's edge and its lines, at the regular size, scaled with the block's own. `None` is [`metrics::gap_md`](crate::metrics::gap_md).
     #[token(or = shared::gap_md, scaled)]
     pub pad: Option<f32>,
+    /// How large the code is drawn, times the text around it: a face whose every glyph is as wide as its widest reads larger than proportional type of the same size. `None` is `0.92`.
+    #[token(or = || 0.92)]
+    pub text_scale: Option<f32>,
     /// A reserved word, a `.rsx` view's `if` and `for` among them. `None` is a purple of the mode in force.
     #[token(or = || listing::default_token_color(TokenKind::Keyword))]
     pub keyword: Option<Color>,
@@ -213,7 +214,7 @@ pub struct Props {
 
 /// The block's code style: the text around it, set in the theme's monospace family at its size.
 fn code_style(size: ControlSize, inherited: TextStyle) -> TextStyle {
-    shared::control_text(size, inherited, MONO_RATIO)
+    shared::control_text(size, inherited, CodeViewTokens::current().text_scale())
         .with_font_family(use_theme_tokens().font_family_mono())
 }
 
@@ -333,7 +334,7 @@ col role:section a11y_label:$props.label track_node_id:block track_revealed:reve
     scroll shrink:1 min_height:0 a11y_label:$props.label selectable copied_as:(CopiedAs::Code) follow_end:(props.follow_end)
             open_at:(if props.follow_end { OpenAt::End } else { OpenAt::Start })
         col role:list min_width:100% max_width:(if $props.wrap { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
-                pad_y:($look.pad(size)) font_family:$theme.font_family_mono font_size:(size.text_scale() * MONO_RATIO)em
+                pad_y:($look.pad(size)) font_family:$theme.font_family_mono font_size:(size.text_scale() * $look.text_scale())em
             for index in (0..$count) key *index virtual estimated_height:(line_estimate(size)) copies:(lines.line(*index))
                 let row = lines.row(index.peek())
                 row role:listitem positioned:(listing::place(index.peek(), $count)) gap:(shared::gap_lg(size)) pad_start:($look.pad(size)) align:start

@@ -48,7 +48,7 @@ element group
                     element row
                       element group
                         matrix 1,0,0,1,265,208
-                          text 0,2 32x12.6 "Week" size=10.5 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                          text 0,1 32x14.28 "Week" size=11.9 family=sans-serif weight=400 color=#616680ff align=center lang=en
                         end
                       end
                       element columnheader
@@ -104,7 +104,7 @@ element group
                     element row
                       element group
                         matrix 1,0,0,1,265,226
-                          text 0,10 32x12.6 "9" size=10.5 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                          text 0,9 32x14.28 "9" size=11.9 family=sans-serif weight=400 color=#616680ff align=center lang=en
                         end
                       end
                       element cell
@@ -135,7 +135,7 @@ element group
                     element row
                       element group
                         matrix 1,0,0,1,265,260
-                          text 0,10 32x12.6 "10" size=10.5 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                          text 0,9 32x14.28 "10" size=11.9 family=sans-serif weight=400 color=#616680ff align=center lang=en
                         end
                       end
                       element gridcell
@@ -191,7 +191,7 @@ element group
                     element row
                       element group
                         matrix 1,0,0,1,265,294
-                          text 0,10 32x12.6 "11" size=10.5 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                          text 0,9 32x14.28 "11" size=11.9 family=sans-serif weight=400 color=#616680ff align=center lang=en
                         end
                       end
                       element gridcell
@@ -248,7 +248,7 @@ element group
                     element row
                       element group
                         matrix 1,0,0,1,265,328
-                          text 0,10 32x12.6 "12" size=10.5 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                          text 0,9 32x14.28 "12" size=11.9 family=sans-serif weight=400 color=#616680ff align=center lang=en
                         end
                       end
                       element gridcell
@@ -304,7 +304,7 @@ element group
                     element row
                       element group
                         matrix 1,0,0,1,265,362
-                          text 0,10 32x12.6 "13" size=10.5 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                          text 0,9 32x14.28 "13" size=11.9 family=sans-serif weight=400 color=#616680ff align=center lang=en
                         end
                       end
                       element gridcell
@@ -360,7 +360,7 @@ element group
                     element row
                       element group
                         matrix 1,0,0,1,265,396
-                          text 0,10 32x12.6 "14" size=10.5 family=sans-serif weight=400 color=#616680ff align=center lang=en
+                          text 0,9 32x14.28 "14" size=11.9 family=sans-serif weight=400 color=#616680ff align=center lang=en
                         end
                       end
                       element gridcell

@@ -371,11 +371,11 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                             let month = month.peek()
                             col gap:(shared::gap_xs(size)) grow:1 min_width:grid_width max_width:widest_month
                                 if months > 1
-                                    text "{calendar().month_title(month.first())}" text_align:center font_weight:600 a11y:hidden
+                                    text "{calendar().month_title(month.first())}" text_align:center font_weight:$theme.font_weight_strong a11y:hidden
                                 grid cols:(columns) role:grid a11y_label:(calendar().month_title(month.first())) gap:(shared::gap_xs(size))
                                     box role:row contents
                                         if week_numbers
-                                            text "{strings::text(strings::WEEK)}" text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
+                                            text "{strings::text(strings::WEEK)}" text_align:center color:(shared::muted()) font_size:(shared::CAPTION_RATIO)em a11y:hidden
                                         for weekday in calendar().weekdays().to_vec()
                                             box role:columnheader a11y_label:(weekday.long().to_string()) min_width:(shared::control_height(size)) justify:center
                                                 text "{weekday.narrow()}" text_align:center color:(shared::muted())
@@ -383,7 +383,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                         box role:row contents
                                             if week_numbers
                                                 text "{calendar().number(i64::from(calendar().week_of_year(week[0].0)))}" height:(shared::control_height(size))
-                                                        text_align:center color:(shared::muted()) font_size:0.75em a11y:hidden
+                                                        text_align:center color:(shared::muted()) font_size:(shared::CAPTION_RATIO)em a11y:hidden
                                             for (date, in_month) in week
                                                 date_picker_day date:date in_month:in_month roving:roving active:active picked:value range:range
                                                         algorithm:algorithm pick:(pick) out_of_reach:(out_of_reach) disabled:(unavailable()) size:size

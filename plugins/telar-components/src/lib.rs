@@ -310,7 +310,7 @@ pub use collections::tree_view::tree_view::{
 };
 pub use controls::button::button::{ButtonProps, ButtonTokens, button};
 pub use controls::checkbox::checkbox::{CheckboxProps, CheckboxTokens, checkbox};
-pub use controls::code_input::code_input::{CodeInputProps, code_input};
+pub use controls::code_input::code_input::{CodeInputProps, CodeInputTokens, code_input};
 pub use controls::color_input::color_input::{ColorInputProps, color_input};
 pub use controls::color_picker::color_picker::{ColorPickerProps, ColorPickerTokens, color_picker};
 pub use controls::combobox::combobox::{ComboboxProps, ComboboxTokens, combobox};
@@ -380,7 +380,7 @@ pub use layout::card::card::{CardProps, CardTitle, CardTokens, card};
 pub use layout::collapsible::collapsible::{CollapsibleProps, collapsible};
 pub use layout::control_part::control_part::{ControlPartContext, PartMember};
 pub use layout::framed::framed::FramedContext;
-pub use layout::heading::heading::{HeadingProps, heading};
+pub use layout::heading::heading::{HeadingProps, HeadingTokens, heading};
 pub use layout::joined::joined::{JoinedProps, joined};
 pub use layout::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
 pub use layout::resizable::resize_handle::{

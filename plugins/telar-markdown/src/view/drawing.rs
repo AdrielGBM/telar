@@ -35,10 +35,19 @@ pub struct MarkdownTokens {
     /// Width of the bar of a quote. `None` is twice [`border_width_strong`](telar_components::metrics::border_width_strong).
     #[token(or = || metrics::border_width_strong() * 2.0)]
     pub quote_bar: Option<f32>,
+    /// How large a code among words is drawn, times the words around it, since a monospace face looks larger than another at the same size. `None` is `0.9`.
+    #[token(or = || 0.9)]
+    pub code_scale: Option<f32>,
+    /// How large the footnotes are drawn, times the text of the document. `None` is `0.875`.
+    #[token(or = || 0.875)]
+    pub notes_scale: Option<f32>,
+    /// How large the number that refers to a footnote is drawn, times the words it follows. `None` is `0.75`.
+    #[token(or = || 0.75)]
+    pub reference_scale: Option<f32>,
+    /// How large the address said after a link to somewhere other than its words read is drawn, times those words. `None` is `0.85`.
+    #[token(or = || 0.85)]
+    pub address_scale: Option<f32>,
 }
-
-/// A code's share of the size of the words around it: a monospace face looks larger than another at the same size.
-const CODE_RATIO: f32 = 0.9;
 
 /// Which links the application draws itself, and with what.
 #[derive(Clone, Copy)]
@@ -218,7 +227,9 @@ pub(crate) fn declared(marks: Marks, is_link: bool) -> Declared {
     if marks.code {
         over = over
             .with_font_family(use_theme_tokens().font_family_mono())
-            .with_font_size(telar::TextLength::Em(CODE_RATIO));
+            .with_font_size(telar::TextLength::Em(
+                MarkdownTokens::current().code_scale(),
+            ));
     }
     if is_link {
         over = over.with_underline(true).with_color(link_ink());

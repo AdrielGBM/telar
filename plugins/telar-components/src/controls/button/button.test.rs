@@ -1298,3 +1298,25 @@ fn a_row_its_own_button_takes_away_leaves_the_keyboard_to_the_rows_that_stay() {
     route(&mut tree, &named(NamedKey::Enter));
     assert!(layers.peek().is_empty());
 }
+
+#[test]
+fn a_label_is_in_the_weight_of_the_text_around_it_until_the_button_tokens_name_one() {
+    for (label_weight, drawn) in [
+        (None, telar::Inherited::initial().text.font_weight),
+        (Some(500), 500),
+    ] {
+        telar::set_theme(crate::test_support::TokensTheme {
+            role: 0.0,
+            tokens: Some(ButtonTokens {
+                label_weight,
+                ..ButtonTokens::default()
+            }),
+        });
+        let tree = laid_out(ButtonProps::props().label("Save").build());
+        let weight = tree.commands().iter().find_map(|command| match command {
+            DrawCommand::Text { style, .. } => Some(style.font_weight),
+            _ => None,
+        });
+        assert_eq!(weight, Some(drawn), "{label_weight:?}");
+    }
+}

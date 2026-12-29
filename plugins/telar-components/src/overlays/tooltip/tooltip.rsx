@@ -15,9 +15,8 @@ pub(crate) const LEADING: f32 = 1.375;
 /// How many ems wide a bubble may get before its text wraps, when its tokens say nothing. A hint is read at a glance, and a sentence stretched across the window is not: about a dozen words is as much as a hint should ever say.
 const MAX_WIDTH_EMS: f32 = 17.0;
 
-/// A bubble's share of the text around whatever it is describing. The name line takes it whole and the sentence steps down from there, because a bubble that says several things has to rank them.
-pub(crate) const BUBBLE_RATIO: f32 = 0.85;
-const DESCRIPTION_RATIO: f32 = BUBBLE_RATIO * 0.92;
+/// How large the sentence of a bubble is drawn, times its name line: a bubble that says several things has to rank them.
+const DESCRIPTION_RATIO: f32 = 0.92;
 
 /// A tooltip's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
 ///
@@ -38,6 +37,9 @@ pub struct TooltipTokens {
     pub offset: Option<f32>,
     /// How wide the bubble may get before its text wraps, likewise. `None` is 17 ems of the document's text.
     pub max_width: Option<f32>,
+    /// How large the bubble's name line is drawn, times the text around the trigger; its description is a step smaller. `None` is `0.85`.
+    #[token(or = || shared::CAPTION_RATIO)]
+    pub text_scale: Option<f32>,
 }
 
 impl TooltipTokens {
@@ -242,9 +244,9 @@ else
                         color:$theme.inverse_ink presence:(shared::motion::emerging())
                     row align:center justify:between gap:(shared::gap_lg(size)) align_self:stretch
                         if let Some(name) = props.text
-                            text "{$name}" line_height:LEADING font_size:(size.text_scale() * BUBBLE_RATIO)em
+                            text "{$name}" line_height:LEADING font_size:(size.text_scale() * $tokens.text_scale())em
                         if let Some(shortcut) = props.shortcut.clone()
                             kbd shortcut:shortcut size:size
                     if let Some(description) = $props.description
-                        text "{$description}" font_size:(size.text_scale() * DESCRIPTION_RATIO)em
+                        text "{$description}" font_size:(size.text_scale() * $tokens.text_scale() * DESCRIPTION_RATIO)em
                                 line_height:LEADING color:(quiet_ink(0.72))

@@ -1,4 +1,4 @@
-use crate::overlays::tooltip::tooltip::{BUBBLE_RATIO, LEADING};
+use crate::overlays::tooltip::tooltip::LEADING;
 use crate::test_support::find_text;
 use crate::{TooltipProps, TooltipTokens, tooltip};
 use telar::testing::moved;
@@ -73,7 +73,7 @@ fn a_bubble_takes_the_size_the_region_around_it_declared() {
             _ => None,
         })
         .expect("the bubble drew its name");
-    assert_eq!(size, 11.0 * BUBBLE_RATIO);
+    assert_eq!(size, 11.0 * TooltipTokens::current().text_scale());
 }
 
 /// A pointer passing over a control on its way elsewhere raises no hint: one shows only once the pointer has rested on its trigger, and goes as the pointer leaves.

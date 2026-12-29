@@ -13,6 +13,9 @@
 //! - `size-literal`: `width(180.0)`, `height(32.0)`, `min_*`/`max_*` the same. Use `control_height`, `row_height`, `icon_size`, or a token.
 //! - `border-literal`: `Border::uniform(c, 1.5)`, `Border::per_side(c, 0.0, 0.0, 1.0, 0.0)`. Use `border_width`, `border_width_strong`, `focus_ring`.
 //! - `weight-literal`: `with_font_weight(600)`. Use `strong_weight`.
+//! - `text-size-literal`: `font_size:0.75em`. Use `CAPTION_RATIO`, `heading_scale`, or a token.
+//!
+//! A view's attributes are held to the same: `gap:8`, `stroke_width:1`, `font_weight:(if current { 600 } else { 400 })`.
 //!
 //! Zero is not a literal here: `gap(0.0)` and `BorderRadius::all(0.0)` say "none", which no theme changes.
 
@@ -85,9 +88,9 @@ fn collect_sources(src: &Path, dir: &Path, files: &mut Vec<String>) {
             if !name.starts_with('.') && name != "previews" {
                 collect_sources(src, &path, files);
             }
-        } else if name.ends_with(".rs")
+        } else if (name.ends_with(".rs") || name.ends_with(".rsx"))
             && !name.ends_with(".test.rs")
-            && !name.ends_with(".preview.rs")
+            && !name.ends_with(".preview.rsx")
             && name != "test_support.rs"
         {
             let relative = path.strip_prefix(src).expect("a source is under src/");
@@ -196,6 +199,33 @@ fn calls<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> + 'a {
         .into_iter()
 }
 
+/// The value of every attribute `name` a view gives in `text`: what follows `name:` up to the next space outside brackets, empty for a field or an argument written with one after its colon.
+fn attributes<'a>(text: &'a str, name: &str) -> Vec<&'a str> {
+    text.match_indices(&format!("{name}:"))
+        .filter(|(at, _)| text[..*at].ends_with([' ', '\n']))
+        .map(|(at, found)| {
+            let value = &text[at + found.len()..];
+            let mut depth = 0usize;
+            let end = value.find(|c: char| {
+                match c {
+                    '(' | '[' | '{' => depth += 1,
+                    ')' | ']' | '}' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+                depth == 0 && c.is_whitespace()
+            });
+            &value[..end.unwrap_or(value.len())]
+        })
+        .collect()
+}
+
+/// Whether `value` is, or anywhere inside it holds, a number written out other than zero.
+fn holds_nonzero_literal(value: &str) -> bool {
+    value
+        .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
+        .any(|word| nonzero_literal(word.trim_end_matches("em")))
+}
+
 fn count(text: &str) -> BTreeMap<&'static str, usize> {
     let mut found: BTreeMap<&'static str, usize> = BTreeMap::new();
     let mut add = |kind: &'static str| *found.entry(kind).or_default() += 1;
@@ -262,6 +292,21 @@ fn count(text: &str) -> BTreeMap<&'static str, usize> {
             add("weight-literal");
         }
     }
+    let whole = |value: &str| nonzero_literal(value.trim_end_matches("em"));
+    for (kind, names, literal) in [
+        ("spacing-literal", SPACING, whole as fn(&str) -> bool),
+        ("size-literal", SIZES, whole),
+        ("radius-literal", &["radius"], whole),
+        ("border-literal", &["stroke_width"], whole),
+        ("weight-literal", &["font_weight"], holds_nonzero_literal),
+        ("text-size-literal", &["font_size"], holds_nonzero_literal),
+    ] {
+        for value in names.iter().flat_map(|name| attributes(text, name)) {
+            if literal(value) {
+                add(kind);
+            }
+        }
+    }
     found
 }
 
@@ -322,6 +367,26 @@ fn the_scan_sees_each_kind_and_skips_comments_and_zero() {
         ("spacing-literal", 2),
         ("size-literal", 1),
         ("weight-literal", 1),
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(found, expected);
+}
+
+#[test]
+fn the_scan_sees_the_attributes_of_a_view() {
+    let source = r#"
+        let named = Label { gap: 8.0, width: side };
+        row gap:8 pad:(shared::gap_sm(size)) margin_top:0 width:100% min_height:1lh stroke_width:1
+            text "font_weight:600" font_weight:(if current { 600 } else { 400 }) font_size:0.75em
+            text "x" font_weight:$theme.font_weight_strong font_size:(shared::CAPTION_RATIO)em
+    "#;
+    let found = count(&without_comments(source));
+    let expected: BTreeMap<&str, usize> = [
+        ("spacing-literal", 1),
+        ("border-literal", 1),
+        ("weight-literal", 1),
+        ("text-size-literal", 1),
     ]
     .into_iter()
     .collect();

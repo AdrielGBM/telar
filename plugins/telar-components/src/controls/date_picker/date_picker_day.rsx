@@ -100,9 +100,9 @@ if in_month
     box role:gridcell a11y_label:(calendar().full_date(date)) toggled:(chosen.get()) disabled:(unavailable())
             roving:roving track_focus_id:held on_press:(move |_| press())
             min_width:(shared::control_height(size)) height:(shared::control_height(size)) align:center justify:center
-            radius:(shared::radius_control()) fill:(fill()) stroke:(edge()) stroke_width:1
+            radius:(shared::radius_control()) fill:(fill()) stroke:(edge()) stroke_width:(shared::border_width())
             hover_style:(shared::hover_wash())
         text "{calendar().number(i64::from(calendar().day_of_month(date)))}" color:(ink()) text_align:center
-                font_weight:(if is_today() { 600 } else { 400 }) a11y:hidden
+                font_weight:(is_today().then(shared::strong_weight)) a11y:hidden
 else
     box role:(Role::Cell) min_width:(shared::control_height(size)) height:(shared::control_height(size))

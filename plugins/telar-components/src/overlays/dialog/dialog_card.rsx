@@ -104,6 +104,11 @@ let painted = !props.bare;
 let style = props.style.filter(|_| painted);
 let heading_level = props.heading_level;
 let tokens = memo(DialogTokens::current);
+let title_scale = move || {
+    tokens
+        .with(|tokens| tokens.title_scale)
+        .unwrap_or_else(|| shared::heading_scale(heading_level))
+};
 let corners = props.corners;
 let room = {
     let pad = props.pad;
@@ -176,7 +181,7 @@ col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_botto
                 icon_tile icon:icon tone:props.tone size:size
             col grow:1 shrink:1 min_width:0 gap:(shared::gap_sm(size))
                 row align:center justify:between gap:(shared::gap_lg(size))
-                    heading text:$props.title level:heading_level
+                    text "{$props.title}" role:(Role::Heading(heading_level)) font_size:(title_scale())em font_weight:$theme.font_weight_strong
                     if kind.shows_close() && props.close_button
                         button icon:Mark::Close label:(close_label()) variant:ghost tone:ink size:size
                                 on_press:close_pressed

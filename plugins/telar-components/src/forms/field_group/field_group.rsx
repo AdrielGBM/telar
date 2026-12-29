@@ -91,14 +91,14 @@ let described = {
     }
 };
 let caption = size.text_scale() * shared::CAPTION_RATIO;
-let legend = size.text_scale() * legend_scale(group.depth());
+let legend = move || size.text_scale() * legend_scale(group.depth());
 
 [view]
 col track_node_id:node role:namedgroup a11y_label:$props.label described:(described())
         invalid:(!shown_errors().is_empty()) gap:(shared::gap_sm(size))
     // Hidden from a reader, whom the group's name already tells.
     if !props.label_hidden
-        row gap:(shared::gap_xs(size)) font_size:(legend)em font_weight:$theme.font_weight_strong a11y:hidden
+        row gap:(shared::gap_xs(size)) font_size:(legend())em font_weight:$theme.font_weight_strong a11y:hidden
             text "{$props.label}"
             if $props.required
                 text "{shared::REQUIRED_MARK}" color:(shared::error_ink())

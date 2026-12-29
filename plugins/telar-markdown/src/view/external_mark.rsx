@@ -1,6 +1,6 @@
 [logic]
 use crate::strings;
-use crate::view::drawing::link_ink;
+use crate::view::drawing::{MarkdownTokens, link_ink};
 use telar::ControlSize;
 use telar_components::{Mark, MarkProps, mark, metrics};
 
@@ -14,6 +14,6 @@ pub(crate) struct Props {
 row kept_with_word align:center gap:(metrics::gap_sm(ControlSize::Small)) pad_start:(metrics::gap_sm(ControlSize::Small)) copies:"" color:(link_ink())
     if let Some(place) = $props.elsewhere
         row dir:ltr
-            text "({$place})" font_size:0.85em
+            text "({$place})" font_size:(MarkdownTokens::current().address_scale())em
     row a11y_label:(strings::text(strings::EXTERNAL_LINK))
         mark name:Mark::External size:ControlSize::Small

@@ -30,6 +30,8 @@ pub struct ButtonTokens {
     /// Width of the outline variant's frame. `None` is the theme's `border_width_strong`.
     #[token(or = shared::border_width_strong)]
     pub border_width: Option<f32>,
+    /// Weight of the label. `None` is the weight of the text around the button.
+    pub label_weight: Option<u16>,
 }
 
 /// A control that acts when pressed, by pointer, by Enter or Space, or by a reader, named by its `label`.
@@ -211,7 +213,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size side:hint_side
         if let Some(icon) = icon.clone()
             icon_content icon:icon size:size
         else
-            text "{$props.label}"
+            text "{$props.label}" font_weight:($tokens.label_weight)
         children trailing
         if leaves() && !square
             mark name:Mark::External size:size
