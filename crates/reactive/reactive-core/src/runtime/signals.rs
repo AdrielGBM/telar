@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 use super::flush::flush;
 use super::site_cell::{HeldAt, SiteCell};
-use super::{EffectId, MadeAt, RUNTIME, SignalId, SignalStorage};
+use super::{EffectId, MadeAt, RUNTIME, Runtime, SignalId, SignalStorage};
 
 struct SignalCell<T>(SiteCell<T>);
 
@@ -209,16 +209,23 @@ pub(crate) fn track_signal(id: SignalId) {
     }
 }
 
+/// Both keep the other, so the one with fewer to look through says it: a list may read a value of each of thousands of rows, and thousands of rows one value of their list.
+fn is_subscribed(rt: &Runtime, observer: EffectId, id: SignalId) -> bool {
+    let sources = &rt.effects[observer].sources;
+    let subscribers = &rt.signals[id].subscribers;
+    match subscribers.len() < sources.len() {
+        true => subscribers.contains(&observer),
+        false => sources.contains(&id),
+    }
+}
+
 fn subscribe(observer_id: EffectId, id: SignalId) {
     RUNTIME.with(|rt| {
         let mut rt = rt.borrow_mut();
-        if !rt.effects.contains_key(observer_id) {
+        if !rt.effects.contains_key(observer_id) || !rt.signals.contains_key(id) {
             return;
         }
-        if rt.effects[observer_id].sources.contains(&id) {
-            return;
-        }
-        if !rt.signals.contains_key(id) {
+        if is_subscribed(&rt, observer_id, id) {
             return;
         }
         let version = rt.signals[id].version;
@@ -242,7 +249,7 @@ fn subscribe(observer_id: EffectId, id: SignalId) {
 ///
 /// The read is what has to change, not the write — [`crate::RwSignal::peek`] is the one that does not subscribe. Debug builds only, and once per pair: this fires from inside the loop it is reporting.
 #[cfg(debug_assertions)]
-fn self_waking(rt: &mut super::Runtime, id: SignalId) -> Option<(MadeAt, MadeAt)> {
+fn self_waking(rt: &mut Runtime, id: SignalId) -> Option<(MadeAt, MadeAt)> {
     let observer = *rt.observer_stack.last()?;
     let signal = &rt.signals[id];
     if !signal.subscribers.contains(&observer) {

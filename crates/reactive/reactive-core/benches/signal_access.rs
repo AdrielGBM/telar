@@ -52,6 +52,17 @@ fn tracked_access(c: &mut Criterion) {
         b.iter(|| trigger.update(|v| *v += 1))
     });
 
+    let rows: Vec<_> = (0..10_000u64).map(signal).collect();
+    let first = rows[0];
+    effect(move || {
+        for row in &rows {
+            black_box(row.get());
+        }
+    });
+    c.bench_function("signal/effect_rerun_reading_10000", |b| {
+        b.iter(|| first.update(|v| *v += 1))
+    });
+
     let base = signal(1u64);
     let doubled = memo(move || base.get() * 2);
     c.bench_function("memo/get", |b| b.iter(|| black_box(doubled.get())));
