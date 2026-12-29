@@ -16,7 +16,7 @@ use telar::{
 
 /// A field a color is typed into as hex, that opens a [`color_picker`](crate::color_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding a chip of the color, its hex after a `#`, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it.
 ///
-/// The hex takes hex digits alone, six, or eight with [`alpha`](Self::alpha) for the opacity after the color, and the color changes as soon as they are all typed; Enter, or leaving the field, also takes three or four, a digit a channel, and puts back the color's own hex over anything that is no color. Escape puts back the color the typing began at. A reader calls the field by its `label` and hears the hex as its value. The button, or Down in the field, opens the picker, which takes the keyboard; Escape or going back closes it and puts back the color it opened on, any other way of closing it keeps the one picked, and the keyboard comes back to the button.
+/// The hex takes hex digits alone, six, or eight with [`alpha`](Self::alpha) for the opacity after the color, and the color changes as soon as they are all typed; Enter, or leaving the field, also takes three or four, a digit a channel, and puts back the color's own hex over anything that is no color. Inside a [`form`](crate::form), Enter submits it too, unless what was typed is no color. Escape puts back the color the typing began at. A reader calls the field by its `label` and hears the hex as its value. The button, or Down in the field, opens the picker, which takes the keyboard; Escape or going back closes it and puts back the color it opened on, any other way of closing it keeps the one picked, and the keyboard comes back to the button.
 ///
 /// Every change goes through its [`transaction`](Self::transaction): a color typed is one, and all that is done while the picker is open another.
 ///
@@ -140,6 +140,16 @@ let settle = Handler::from(move || {
     keep(typing);
     draft.set(digits(value.peek()));
 });
+let enter = {
+    let submit = member.form_submit();
+    Handler::from(move || {
+        let reads = Color::from_hex(&draft.peek()).is_some();
+        settle.run();
+        if let Some(submit) = submit.filter(|_| reads) {
+            submit.run();
+        }
+    })
+};
 let left = Cell::new(false);
 effect(move || {
     let typing = held.get().is_some_and(focus::is_focused);
@@ -196,7 +206,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 input value:draft a11y_label:(props.label.get()) track_focus_id:held
                         characters:(Characters::Hex) max_chars:(if alpha { 8 } else { 6 }) select_on_focus
                         grow:1 min_width:0 height:(shared::control_height(size))
-                        on_submit:(Some(settle)) on_cancel:(Some(cancel)) on_key:(Some(keys))
+                        on_submit:(Some(enter)) on_cancel:(Some(cancel)) on_key:(Some(keys))
                         accent:(shared::toned(props.tone.as_ref()))
                         described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
             children trailing slot:"trailing"

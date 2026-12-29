@@ -56,9 +56,9 @@ impl ComboboxTokens {
 ///
 /// Bound to a [`Selection::Many`], it keeps several choices, each drawn as a tag before the text with a button that takes it away; picking a row puts it in or takes it out and leaves the list open, and Backspace in an empty field takes the last away.
 ///
-/// A reader hears it as a combobox typed into, called by its [`label`](Self::label), that opens a list box, and hears the row the cursor rests on while the keyboard stays in the field. A press on it opens the list; from the keyboard, Down and Alt+Down open it, Up opens it on the last row, and typing opens it narrowed to what was typed, the cursor on the first row found so Enter takes it. Open, Up and Down move the cursor, Enter picks the row under it, Escape and Alt+Up shut the list, Tab leaves the field, and Home and End stay in the text. Escape on the shut list puts back what the field showed before anything was typed.
+/// A reader hears it as a combobox typed into, called by its [`label`](Self::label), that opens a list box, and hears the row the cursor rests on while the keyboard stays in the field. A press on it opens the list; from the keyboard, Down and Alt+Down open it, Up opens it on the last row, and typing opens it narrowed to what was typed, the cursor on the first row found so Enter takes it. Open, Up and Down move the cursor, Enter picks the row under it, Escape and Alt+Up shut the list, Tab leaves the field, and Home and End stay in the text. Escape on the shut list puts back what the field showed before anything was typed, and so does Enter.
 ///
-/// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), it is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. Inside a [`form`](crate::form), Enter on the shut list submits it, once no text that picked nothing is left to put back. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props<T: RowKey> {
     /// The choices held, by value, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). `None` (the default) holds one, kept by the combobox itself.
     #[props(some, into, default)]
@@ -203,6 +203,12 @@ let restore = move || {
     };
     fill(resting);
 };
+let settle = move || {
+    if !several && text.with(String::is_empty) {
+        emptied(&selection);
+    }
+    restore();
+};
 if !several {
     effect(move || {
         chosen.with(|_| ());
@@ -247,10 +253,7 @@ if let Some(on_query) = props.on_query {
         if was.replace(now) && !now {
             untrack(|| {
                 dropped.open.set(false);
-                if !several && text.with(String::is_empty) {
-                    emptied(&selection);
-                }
-                restore();
+                settle();
             });
         }
     });
@@ -341,6 +344,12 @@ let on_key = {
                 }
                 true
             }
+            (Key::Named(NamedKey::Enter), None) if dropped.open.peek() => true,
+            (Key::Named(NamedKey::Enter), None) if modifiers.is_plain() => {
+                let undone = typed() && !text.with(String::is_empty);
+                settle();
+                undone
+            }
             (Key::Named(NamedKey::Tab), Some(_)) => {
                 dropped.tab_on();
                 dropped.open.set(false);
@@ -351,6 +360,7 @@ let on_key = {
     }
 };
 
+let submit = member.form_submit();
 let invalid = member.invalid();
 let described = member.description();
 let required = member.required();
@@ -416,7 +426,7 @@ captioned size:size label:caption placement:label_placement note:label_note trac
                     input value:text placeholder:$placeholder a11y_label:(name()) font_size:(size.text_scale())em track_focus_id:line
                             height:line_height grow:1 min_width:(shared::icon_size(size) * 3.0)
                             role:combobox expanded:(dropped.shows_list()) on_open:opener
-                            on_key:(|key, modifiers| on_key(key, modifiers)) consumes_keys:(if dropped.open.get() { ConsumedKeys::TAB } else { ConsumedKeys::EMPTY })
+                            on_submit:submit on_key:(|key, modifiers| on_key(key, modifiers)) consumes_keys:(if dropped.open.get() { ConsumedKeys::TAB } else { ConsumedKeys::EMPTY })
                             active_descendant:(pointed()) controls:(dropped.controlled())
                             described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
                 if let Some(clear) = clear

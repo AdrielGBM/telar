@@ -22,6 +22,9 @@ pub(crate) struct Props {
     /// Hands the keyboard to the part `by` places on from a part of this date, across every date the field holds.
     #[props(some, default)]
     pub walk: Option<Handler<fn(Parts, DateField, isize) -> bool>>,
+    /// Runs on Enter in a part: submits the form around the field, where there is one.
+    #[props(some, default)]
+    pub on_submit: Option<Handler>,
     /// Whether the date typed fails its checks.
     #[props(into, default)]
     pub invalid: Reactive<bool>,
@@ -69,7 +72,7 @@ row role:namedgroup a11y_label:(props.label.get()) align:center
                     match piece
                         DatePiece::Field(part)
                             date_input_part field:part parts:parts algorithm:algorithm around:around
-                                    reads:reads walk:(walk) invalid:(invalid.get()) described:(described.get()) size:size
+                                    reads:reads walk:(walk) on_submit:props.on_submit invalid:(invalid.get()) described:(described.get()) size:size
                                     described_by:(described_by.get()) required:(required.get()) tone:tone
                         DatePiece::Between(between)
                             text "{between}" color:(shared::muted()) a11y:hidden

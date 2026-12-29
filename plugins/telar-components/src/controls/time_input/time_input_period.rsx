@@ -23,6 +23,9 @@ pub(crate) struct Props {
     /// Hands the keyboard to the part `by` places on from the period, answering whether there was one.
     #[props(some, default)]
     pub walk: Option<Handler<fn(TimeField, isize) -> bool>>,
+    /// Runs on Enter in the part: submits the form around the field, where there is one.
+    #[props(some, default)]
+    pub on_submit: Option<Handler>,
     /// Whether the time typed fails its checks.
     #[props(into, default)]
     pub invalid: Reactive<bool>,
@@ -138,7 +141,7 @@ let tone = props.tone;
 input value:draft placeholder:placeholder a11y_label:(strings::text(strings::PERIOD)) track_focus_id:held
         characters:(Characters::Any) select_on_focus select_on_press
         font_size:(size.text_scale())em text_align:center height:(shared::control_height(size)) width:(width())
-        on_key:(|key, modifiers| keys(key, modifiers))
+        on_submit:props.on_submit on_key:(|key, modifiers| keys(key, modifiers))
         role:spinbutton valued:(reading()) on_step:(|direction| stepped(direction)) on_assign:(|value| assigned(value))
         described:(described.get()) described_by:(described_by.get()) invalid:(invalid.get()) required:(required.get())
         accent:(shared::toned(tone.as_ref()))

@@ -1,11 +1,12 @@
 use telar::focus::Role;
 use telar::preview::{Play, PreviewContext, PreviewEntry, Query, by_role};
-use telar::{Children, LayoutError, LayoutItem, Reactive, RwSignal, signal};
+use telar::{Children, Key, LayoutError, LayoutItem, NamedKey, Reactive, RwSignal, signal};
 
-use crate::test_support::fresh_layout_runtime;
+use crate::test_support::{fresh_layout_runtime, options};
 use crate::{
-    ButtonProps, DateInputProps, FieldGroupProps, FieldProps, FormProps, TextInputProps, button,
-    date_input, field, field_group, form, text_input,
+    ButtonProps, ColorInputProps, ComboboxProps, DateInputProps, FieldGroupProps, FieldProps,
+    FormProps, Selection, TextInputProps, TimeInputProps, button, color_input, combobox,
+    date_input, field, field_group, form, text_input, time_input,
 };
 
 const TAKEN: &str = "That name is taken.";
@@ -264,4 +265,94 @@ fn a_disabled_group_s_own_error_neither_shows_nor_holds_the_form_until_it_is_ena
     play.click(submit()).unwrap();
     assert_eq!(sent(&play), 1);
     play.expect_text(TAKEN).unwrap();
+}
+
+fn a_date(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    counted(ctx, || {
+        date_input(DateInputProps::props().label("Due").build())
+    })
+}
+
+fn a_time(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    counted(ctx, || {
+        time_input(TimeInputProps::props().label("Alarm").build())
+    })
+}
+
+fn a_color(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    counted(ctx, || {
+        color_input(ColorInputProps::props().label("Fill").build())
+    })
+}
+
+fn a_choice(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    counted(ctx, || {
+        combobox(
+            ComboboxProps::props()
+                .label("Font")
+                .value(Selection::from(signal(None::<&'static str>)))
+                .children(options([("inter", "Inter"), ("lora", "Lora")]))
+                .build(),
+        )
+    })
+}
+
+#[test]
+fn enter_in_every_control_of_one_line_submits_the_form() {
+    let part = |name: &str| by_role(Role::SpinButton).named(name);
+    let controls: [(fn(&PreviewContext) -> _, Query, usize); 5] = [
+        (a_date, part("Year"), 3),
+        (a_time, part("Minute"), 2),
+        (a_time, part("AM/PM"), 3),
+        (a_color, by_role(Role::TextInput).named("Fill"), 1),
+        (a_choice, by_role(Role::EditableComboBox).named("Font"), 1),
+    ];
+    for (build, control, tabs) in controls {
+        let mut play = played(build);
+        for _ in 0..tabs {
+            play.tab().unwrap();
+        }
+        play.expect_focused(control.clone()).unwrap();
+        play.press(Key::Named(NamedKey::Enter)).unwrap();
+        assert_eq!(sent(&play), 1, "Enter in {control:?}");
+    }
+}
+
+#[test]
+fn enter_in_a_combobox_picks_in_its_open_list_and_submits_once_it_is_shut() {
+    let font = by_role(Role::EditableComboBox).named("Font");
+    let mut play = played(a_choice);
+    play.type_text(font.clone(), "lo").unwrap();
+    play.press(Key::Named(NamedKey::Enter)).unwrap();
+    play.expect_value(font.clone(), "Lora").unwrap();
+    assert_eq!(sent(&play), 0);
+    play.press(Key::Named(NamedKey::Enter)).unwrap();
+    assert_eq!(sent(&play), 1);
+}
+
+#[test]
+fn enter_over_text_that_is_no_value_puts_back_what_the_control_holds_before_it_submits() {
+    let font = by_role(Role::EditableComboBox).named("Font");
+    let mut play = played(a_choice);
+    play.type_text(font.clone(), "lo").unwrap();
+    play.press(Key::Named(NamedKey::Escape)).unwrap();
+    play.press(Key::Named(NamedKey::Enter)).unwrap();
+    play.expect_value(font, "").unwrap();
+    assert_eq!(sent(&play), 0);
+    play.press(Key::Named(NamedKey::Enter)).unwrap();
+    assert_eq!(sent(&play), 1);
+
+    let fill = by_role(Role::TextInput).named("Fill");
+    let mut play = played(a_color);
+    play.type_text(fill.clone(), "12").unwrap();
+    play.press(Key::Named(NamedKey::Enter)).unwrap();
+    assert_eq!(sent(&play), 0);
+    play.press(Key::Named(NamedKey::Enter)).unwrap();
+    assert_eq!(sent(&play), 1);
+
+    let mut play = played(a_color);
+    play.type_text(fill.clone(), "abc").unwrap();
+    play.press(Key::Named(NamedKey::Enter)).unwrap();
+    play.expect_value(fill, "aabbcc").unwrap();
+    assert_eq!(sent(&play), 1);
 }

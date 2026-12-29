@@ -1,6 +1,5 @@
 [logic]
 use crate::LabelPlacement;
-use crate::forms::form::context::FormContext;
 use crate::layout::control_part::part_button::{PartButtonProps, part_button};
 use crate::shared::edit::Edits;
 use crate::shared::field_member::FieldMember;
@@ -270,11 +269,11 @@ let commit_draft: Handler = Handler::from(move || {
     show();
 });
 let enter = {
-    let form = use_membership::<FormContext>();
+    let submit = member.form_submit();
     move || {
         commit_draft.run();
-        if let Some(form) = &form {
-            form.submit();
+        if let Some(submit) = submit {
+            submit.run();
         }
     }
 };

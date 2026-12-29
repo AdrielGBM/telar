@@ -19,7 +19,7 @@ use telar_i18n::{Calendar, Date, DateField, Iso};
 ///
 /// A reader hears it as a group called by its `label`, a range's dates as a group each, named Start date and End date, and each part as a spin button named Day, Month or Year with its number, the month also by its name. A date the calendar does not have, one outside [`min`](Self::min) and [`max`](Self::max) or among the [`unavailable`](Self::unavailable) days, and a range's last date before its first, leave the value `None`, and draw the frame in the danger tone and are announced invalid.
 ///
-/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. It tells the field why a date typed whole is refused ("That date does not exist.", "Enter a date on or after March 4, 2024.", "That day is not available.", "The end date comes before the start date."), and is then invalid as the field shows it. Inside a [`form`](crate::form), a date begun and not finished, some of its parts left empty, is wrong ("Enter the whole date.", or "Enter both dates in full." for a range), and a required field whose parts are all empty is wrong ("Choose a date."). Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. It tells the field why a date typed whole is refused ("That date does not exist.", "Enter a date on or after March 4, 2024.", "That day is not available.", "The end date comes before the start date."), and is then invalid as the field shows it. Inside a [`form`](crate::form), a date begun and not finished, some of its parts left empty, is wrong ("Enter the whole date.", or "Enter both dates in full." for a range), and a required field whose parts are all empty is wrong ("Choose a date."). Enter in a part submits the form. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// A small caption stacked above the frame, and what a reader calls the field and the picker it opens.
     #[props(into)]
@@ -211,6 +211,7 @@ let field_invalid = member.invalid();
 let alone = !member.in_field();
 let invalid = move || field_invalid() || (alone && first_refused().is_some());
 let invalid_at = move |at: usize| field_invalid() || (alone && refused_at(at).is_some());
+let submit = member.form_submit();
 let described = member.description();
 let required = member.required();
 let around = {
@@ -281,13 +282,13 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         if at > 0
                             text "–" color:(shared::muted()) a11y:hidden
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:around
-                                walk:(walk) invalid:(invalid_at(at)) described:(described()) size:size
+                                walk:(walk) on_submit:submit invalid:(invalid_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:props.tone
             else
                 row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                     for (at, date) in typed_dates.clone()
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:around
-                                walk:(walk) invalid:(invalid_at(at)) described:(described()) size:size
+                                walk:(walk) on_submit:submit invalid:(invalid_at(at)) described:(described()) size:size
                                 described_by:(note.get()) required:(required()) tone:props.tone
             children trailing slot:"trailing"
             popover slot:"trailing" open:open label:props.label size:size align:(Align::Center) anchor:frame

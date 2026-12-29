@@ -1,6 +1,5 @@
 [logic]
 use crate::forms::field::context::MissingValue;
-use crate::forms::form::context::FormContext;
 use crate::layout::control_part::control_part::PartMember;
 use crate::shared;
 use crate::shared::field_member::FieldMember;
@@ -145,7 +144,7 @@ let filled = move || value.with(|code| code.chars().count());
 let required = member.required();
 let invalid = member.invalid();
 let described = member.description();
-let submit = use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()));
+let submit = member.form_submit();
 let focused = move || line.get().is_some_and(focus::is_focused);
 let active = move |cell: usize| {
     let Some(selection) = line.get().and_then(focus::text_selection_state) else {

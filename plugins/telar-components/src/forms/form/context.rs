@@ -13,7 +13,7 @@ use crate::shared::claims::Claims;
 /// The membership a [`form`](crate::form) gives the fields, groups and controls it holds, which each finds with [`use_membership`] as it builds.
 ///
 /// - **Enrolled.** Each [`field`](crate::field) and [`field_group`](crate::field_group) inside it enrolls with whether anything is wrong with it now, and the box it stands in.
-/// - **Submitted.** [`submit`](Self::submit), which a `button` with `submit` and Enter in a one-line text input run, runs the form's `on_submit` only while nothing enrolled is wrong. Otherwise it runs nothing, every error shows, and focus moves to the first control in Tab order whose field or group is wrong.
+/// - **Submitted.** [`submit`](Self::submit), which a `button` with `submit` and Enter in a control typed on one line run, runs the form's `on_submit` only while nothing enrolled is wrong. Otherwise it runs nothing, every error shows, and focus moves to the first control in Tab order whose field or group is wrong.
 /// - **Shown.** What is wrong with a field or a group inside it shows once the person has left it, or once they tried to submit. A submit that ran starts the form over: nothing shows again until they leave a field or try once more, but for what was sent and is refused, which shows as it arrives while the field still holds it. Outside a form, a field shows what is wrong at once.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from a control holds nothing the form enrolls.

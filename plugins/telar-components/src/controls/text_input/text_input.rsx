@@ -4,7 +4,6 @@ use std::rc::Rc;
 
 use crate::controls::text_input::character_count::{CharacterCountProps, character_count};
 use crate::forms::field::context::MissingValue;
-use crate::forms::form::context::FormContext;
 use crate::layout::control_part::part_button::{PartButtonProps, part_button};
 use crate::shared::field_member::FieldMember;
 use crate::shared::{self, IconContent, Mark};
@@ -333,9 +332,7 @@ if let Some(max) = props.max_length {
 }
 let submit = match multiline && props.enter_key == EnterKey::BreaksLine {
     true => None,
-    false => props.on_submit.or_else(|| {
-        use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()))
-    }),
+    false => props.on_submit.or_else(|| member.form_submit()),
 };
 let counted_under = props.counter && !member.in_field();
 if props.counter {

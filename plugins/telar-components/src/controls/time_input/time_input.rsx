@@ -18,7 +18,7 @@ use telar_i18n::{Clock, Time, TimeField, TimePiece};
 ///
 /// A reader hears it as a group called by its `label`, each numeric part as a spin button named Hour, Minute or Second with its number, and the half of the day as one named AM/PM with its name. A time the clock does not write, and one outside [`min`](Self::min) and [`max`](Self::max), leave the value `None`, and draw the frame in the danger tone and are announced invalid.
 ///
-/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. It tells the field why a time typed whole is refused ("That time does not exist.", "Enter a time from 9:00 AM to 5:30 PM."), and is then invalid as the field shows it. Inside a [`form`](crate::form), a time begun and not finished, some of its parts left empty, is wrong ("Enter the whole time."), and a required field whose parts are all empty is wrong, as an empty text input is. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
+/// Inside a [`field`](crate::field), each of its parts is described by the field's description and errors, announced invalid while there is an error and required while the field is, with the required mark after its caption, and its frame is drawn in the danger tone while invalid. It tells the field why a time typed whole is refused ("That time does not exist.", "Enter a time from 9:00 AM to 5:30 PM."), and is then invalid as the field shows it. Inside a [`form`](crate::form), a time begun and not finished, some of its parts left empty, is wrong ("Enter the whole time."), and a required field whose parts are all empty is wrong, as an empty text input is. Enter in a part submits the form. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 pub struct Props {
     /// A small caption stacked above the frame, and what a reader calls the field.
     #[props(into)]
@@ -137,6 +137,7 @@ effect(move || {
 let field_invalid = member.invalid();
 let alone = !member.in_field();
 let invalid = move || field_invalid() || (alone && refused().is_some());
+let submit = member.form_submit();
 let described = member.description();
 let required = member.required();
 let ringed = signal(None::<telar::focus::FocusId>);
@@ -171,11 +172,11 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         for piece in pieces.clone()
                             match piece
                                 TimePiece::Field(TimeField::Period)
-                                    time_input_period parts:parts cycle:cycle from:min reads:reads walk:(walk)
+                                    time_input_period parts:parts cycle:cycle from:min reads:reads walk:(walk) on_submit:submit
                                             invalid:(invalid()) described:(described()) size:size
                                             described_by:(note.get()) required:(required()) tone:props.tone
                                 TimePiece::Field(part)
-                                    time_input_part field:part parts:parts cycle:cycle from:min reads:reads walk:(walk)
+                                    time_input_part field:part parts:parts cycle:cycle from:min reads:reads walk:(walk) on_submit:submit
                                             invalid:(invalid()) described:(described()) size:size
                                             described_by:(note.get()) required:(required()) tone:props.tone
                                 TimePiece::Between(between)
