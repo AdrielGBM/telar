@@ -206,6 +206,7 @@ pub struct Reconciler {
     _follows_links: Option<crate::links::LinkFollower>,
     _keeps_menus: Option<crate::menus::MenuKeeper>,
     _keeps_drags: Option<crate::drags::DragKeeper>,
+    _keeps_submissions: Option<crate::submissions::SubmissionKeeper>,
     _follows_selection: Option<crate::selected::SelectionFollower>,
     /// The document's own scroll, while a box that is the surface's primary scroll holds it.
     document_scroll: Option<crate::document_scroll::DocumentScroll>,
@@ -331,6 +332,7 @@ impl Reconciler {
             _follows_links: crate::links::follow_links(&host),
             _keeps_menus: crate::menus::keep_menus(&host),
             _keeps_drags: crate::drags::keep_drags(&host),
+            _keeps_submissions: crate::submissions::keep_submissions(&host),
             _follows_selection: crate::selected::follow_selection(&host),
             document_scroll: None,
             served,

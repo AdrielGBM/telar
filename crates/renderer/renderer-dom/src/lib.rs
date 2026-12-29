@@ -50,6 +50,8 @@ mod renderer;
 #[cfg(target_arch = "wasm32")]
 mod selected;
 #[cfg(target_arch = "wasm32")]
+mod submissions;
+#[cfg(target_arch = "wasm32")]
 mod wheel;
 
 pub use document::ID_ATTRIBUTE;

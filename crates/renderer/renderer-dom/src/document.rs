@@ -381,6 +381,8 @@ pub(crate) struct Described {
     pub focusable: Option<Focusable>,
     /// Whether the element is an `<img>`, which is named by its `alt` rather than a label.
     pub picture: bool,
+    /// Whether the element is a `<button>`, which submits the form around it unless its type says otherwise.
+    pub button: bool,
 }
 
 impl Described {
@@ -419,7 +421,10 @@ impl Described {
             .map(|focusable| focusable.consumes.to_names())
             .filter(|names| !names.is_empty());
         let flag = |on: bool| on.then(|| "true".to_string());
-        let mut attributes = vec![("role", self.role.map(str::to_string))];
+        let mut attributes = vec![
+            ("role", self.role.map(str::to_string)),
+            ("type", self.button.then(|| "button".to_string())),
+        ];
         if self.picture {
             attributes.push(("alt", alt));
         } else {
@@ -2230,6 +2235,7 @@ fn describe(element: &Element, role: &Role, tag: &'static str, links: SurfaceLin
         control: role.is_control(),
         focusable: semantics.focusable,
         picture,
+        button: tag == "button",
     }
     .kept_to(role)
 }
@@ -2311,6 +2317,7 @@ pub(crate) fn describe_access_node(node: &AccessNode, holds: bool) -> Described 
         control: node.id.is_some(),
         focusable: None,
         picture: false,
+        button: tag == "button",
     }
     .kept_to(&node.role)
 }

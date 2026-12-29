@@ -95,6 +95,10 @@ name = "menus"
 path = "src/menus.test.rs"
 
 [[test]]
+name = "submissions"
+path = "src/submissions.test.rs"
+
+[[test]]
 name = "picture"
 path = "src/picture.test.rs"
 

@@ -57,6 +57,31 @@ fn page() -> Vec<DrawCommand> {
 }
 
 #[test]
+fn a_button_is_written_as_one_that_submits_no_form() {
+    let held = Rect::new(0.0, 0.0, 100.0, 40.0);
+    let written = prerender(
+        &[
+            open(1, Semantics::of(Role::Form), "", held),
+            open(2, Semantics::of(Role::Button), "", held),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+    );
+    let (form, button) = written.markup.split_once("<button").expect("a button");
+    assert!(
+        button
+            .split_once('>')
+            .expect("its tag closes")
+            .0
+            .contains(" type=\"button\""),
+        "{}",
+        written.markup
+    );
+    assert!(!form.contains("type="), "{}", written.markup);
+}
+
+#[test]
 fn every_box_is_the_element_its_role_is_and_names_the_box_it_stands_for() {
     let written = prerender(&page(), None);
     assert!(

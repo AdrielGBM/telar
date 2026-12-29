@@ -33,7 +33,7 @@ pub struct AccessMirror {
     elements: Vec<Shown>,
     /// Set while this moves the document's focus itself, so the move is not reported back as a reader's.
     moving: Rc<Cell<bool>>,
-    _listeners: [Listener; 4],
+    _listeners: [Listener; 5],
 }
 
 /// The element standing for one node of the snapshot last shown.
@@ -77,7 +77,7 @@ impl AccessMirror {
                 }
             }),
             Listener::new(target, "click", |event| {
-                // An element here only stands for a control: a `<button>` in a form would submit it and an `<a>` would leave the page.
+                // An element here only stands for a control: an `<a>` would leave the page.
                 event.prevent_default();
                 if let Some(id) = node_of(&event) {
                     post(id, AccessAction::Activate);
@@ -85,6 +85,7 @@ impl AccessMirror {
             }),
             Listener::new(target, "keydown", keep_keys_from_activating),
             Listener::new(target, "keyup", keep_keys_from_activating),
+            Listener::new(target, "submit", |event| event.prevent_default()),
         ];
         Ok(Self {
             root,

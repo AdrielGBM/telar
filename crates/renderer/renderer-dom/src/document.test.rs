@@ -214,6 +214,7 @@ fn every_attribute_is_named_in_the_order_it_is_written() {
         names,
         [
             "role",
+            "type",
             "aria-label",
             "aria-labelledby",
             "aria-description",
