@@ -149,7 +149,7 @@ impl SliderMark {
 /// Inside a [`field`](crate::field), every thumb is described by the field's description and errors, announced invalid while there is an error and required while the field is, and the slider is drawn in the danger tone while invalid. Inside a [`field_group`](crate::field_group), it is disabled while the group is.
 #[props(former(range = "write its ends as `min:` and `max:`", color = tone, track_color = "draw the track in its `track` slot"))]
 pub struct Props<T: SliderValue> {
-    /// What the slider holds, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which says how many thumbs it draws: an `f32` is one thumb, `[f32; 2]` a range. Values outside the range are drawn at its ends. `None` (the default) is a slider that keeps its own value, its thumbs starting spread from the start of the range to its end ([`SliderValue::spread`]). Ignored when [`transaction`](Self::transaction) is given: its signal is the value.
+    /// What the slider holds, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which says how many thumbs it draws: an `f32` is one thumb, `[f32; 2]` a range. Values outside the range are drawn at its ends, and one before the thumb ahead of it where that one stands; a thumb moved goes on from where it is drawn. `None` (the default) is a slider that keeps its own value, its thumbs starting spread from the start of the range to its end ([`SliderValue::spread`]). Ignored when [`transaction`](Self::transaction) is given: its signal is the value.
     #[props(some, into, default)]
     pub value: Option<Binding<T>>,
     /// The transaction every change goes through, joining one a popover already opened on the same value: a drag, a press on the track or an arrow is one commit each, so an application with a history of its own adds a step to it on each, and one that ends where it began is heard as a revert. `None` makes one over the value.
@@ -376,19 +376,28 @@ fn mark_labels(
 
 /// The thumb a drag holds, by its place among them.
 #[derive(Clone, Copy)]
-struct Grab {
+struct Grab<T> {
     index: usize,
-    on_thumb: Option<OnThumb>,
+    on_thumb: Option<OnThumb<T>>,
     /// Whether the stroke has moved the thumb it holds, so it is that one until it is let go.
     moved: bool,
 }
 
 /// A thumb pressed where it stands, which moves by what the pointer does rather than jump to be centered under it.
 #[derive(Clone, Copy)]
-struct OnThumb {
-    found: f32,
+struct OnThumb<T> {
+    found: T,
     pressed: f32,
     off_center: f32,
+}
+
+/// `value` as its thumbs are drawn: each inside `min..=max`, and none before the one ahead of it.
+fn as_drawn<T: SliderValue>(value: T, min: f32, max: f32) -> T {
+    let mut reached = min;
+    (0..T::THUMBS).fold(value, |drawn, index| {
+        reached = value.thumb(index).max(reached).min(max);
+        drawn.with_thumb(index, reached)
+    })
 }
 
 /// The thumb a press at `at` takes hold of: the nearest one, and of several standing together, the one that can move toward it.
@@ -491,11 +500,12 @@ let page = match step {
     Some(step) => (((max - min) / 10.0 / step).round().max(1.0)) * step,
     None => (max - min) / 10.0,
 };
+let drawn = move |value: T| as_drawn(value, min, max);
 let edits = Edits::new(transaction, on_change);
 // `fineness` is how much of a step the change is worked out in: the whole one, or the tenth Alt asks an arrow for, whose decimals a value moved by it lands on.
 let commit: Handler<fn(usize, f32, f32) -> bool> =
     Handler::from(move |index: usize, at: f32, fineness: f32| {
-        let now = value.peek();
+        let now = drawn(value.peek());
         let low = match index {
             0 => min,
             _ => now.thumb(index - 1),
@@ -508,15 +518,18 @@ let commit: Handler<fn(usize, f32, f32) -> bool> =
         let at = step.map_or(at, |step| shared::landed(at, min, step * fineness));
         edits.set(now.with_thumb(index, at))
     });
-let said = move |at: f32| {
+let said = move |index: usize| {
+    let now = value.get();
     let reading = NumericValue::new(
         f64::from(min)..=f64::from(max),
-        f64::from(at.clamp(min, max)),
+        f64::from(drawn(now).thumb(index)),
     )
     .ok()?;
     Some(Value::Number {
         reading,
-        text: format.as_ref().map(|format| format.run(at).into()),
+        text: format
+            .as_ref()
+            .map(|format| format.run(now.thumb(index)).into()),
     })
 };
 
@@ -528,10 +541,10 @@ let required = member.required();
 let part = PartMember::find();
 let mut thumbs: Vec<StyledContainer> = Vec::with_capacity(T::THUMBS);
 for index in 0..T::THUMBS {
-    let at = move || share(value.get().thumb(index));
+    let at = move || share(drawn(value.get()).thumb(index));
     let placed = move || spot(orientation, size, at());
     let shift = move |distance: f32, factor: f32| {
-        let at = value.peek().thumb(index) + distance * factor;
+        let at = drawn(value.peek()).thumb(index) + distance * factor;
         commit.run(index, at, factor.min(1.0))
     };
     let name = move || match T::THUMBS {
@@ -564,7 +577,7 @@ for index in 0..T::THUMBS {
     .oriented(orientation);
     let thumb_node = thumb.layout_node();
     let thumb = telar::Accessible::a11y_label(thumb, name)
-        .valued(move || said(value.get().thumb(index)))
+        .valued(move || said(index))
         .on_step(move |step| match step {
             Step::Increment => shift(stride, 1.0),
             Step::Decrement => shift(-stride, 1.0),
@@ -609,7 +622,7 @@ for index in 0..T::THUMBS {
 let thumb_ids: Vec<Option<FocusId>> = thumbs.iter().map(StyledContainer::focus_id).collect();
 
 let filled = move || {
-    let now = value.get();
+    let now = drawn(value.get());
     let last = share(now.thumb(T::THUMBS - 1));
     match T::THUMBS {
         1 => (0.0, last),
@@ -720,7 +733,7 @@ let lane = StyledContainer::new(
 )?;
 let lane_node = lane.layout_node();
 let lane_rect = telar::layout_signal(lane_node).expect("the lane is registered");
-let grabbed = OwnerCell::new(None::<Grab>);
+let grabbed = OwnerCell::new(None::<Grab<T>>);
 let lane = lane
     .track_text(around)
     .styled_by(lane_box)
@@ -740,13 +753,13 @@ let lane = lane
             snap(min + t * (max - min))
         };
         let mut grab = grabbed.get().unwrap_or_else(|| {
-            let now = value.peek();
+            let found = value.peek();
+            let now = drawn(found);
             let index = nearest(&now, at(along));
             if let Some(id) = thumb_ids[index] {
                 focus::request(id);
             }
-            let found = now.thumb(index);
-            let off_center = along - (share(found) * room + thumb / 2.0);
+            let off_center = along - (share(now.thumb(index)) * room + thumb / 2.0);
             Grab {
                 index,
                 on_thumb: (off_center.abs() <= thumb / 2.0).then_some(OnThumb {
@@ -759,11 +772,11 @@ let lane = lane
         });
         match grab.on_thumb {
             Some(held) if held.pressed == along => {
-                edits.set(value.peek().with_thumb(grab.index, held.found));
+                edits.set(held.found);
             }
             held => {
                 let to = at(along - held.map_or(0.0, |held| held.off_center));
-                let now = value.peek();
+                let now = drawn(value.peek());
                 if !grab.moved && to != now.thumb(grab.index) {
                     grab.index = parting(&now, grab.index, to);
                     grab.moved = true;

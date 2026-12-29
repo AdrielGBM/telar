@@ -301,6 +301,39 @@ fn the_thumbs_of_a_range_never_pass_each_other() {
     assert_eq!(value.peek(), [60.0, 61.0]);
 }
 
+/// Values the application wrote outside the range or out of order stand where they are drawn, inside it and in order, and a key moves a thumb from there.
+#[test]
+fn a_thumb_of_values_out_of_range_or_out_of_order_moves_from_where_it_is_drawn() {
+    use NamedKey::{ArrowLeft, ArrowRight, End, Home};
+    let moved = |found: [f32; 3], thumb: usize, key: NamedKey| {
+        crate::test_support::fresh_layout_runtime();
+        telar::testing::reset_keyboard();
+        telar::focus::clear();
+        let value = signal(found);
+        let mut widget = telar::testing::scoped(|| {
+            placed(
+                SliderProps::props()
+                    .label("Stops")
+                    .label_hidden(true)
+                    .value(value)
+                    .step(0.1)
+                    .build(),
+                200.0,
+            )
+        });
+        lay_out(widget.layout_node());
+        telar::focus::request(telar::focus::tab_order()[thumb].id);
+        widget.on_event(&named(key));
+        value.get()
+    };
+    assert_eq!(moved([2.0, 3.0, 4.0], 1, ArrowLeft), [1.0, 1.0, 1.0]);
+    assert_eq!(moved([2.0, 3.0, 4.0], 0, ArrowLeft), [0.9, 1.0, 1.0]);
+    assert_eq!(moved([-3.0, -2.0, 0.5], 1, ArrowRight), [0.0, 0.1, 0.5]);
+    assert_eq!(moved([0.8, 0.2, 0.5], 1, Home), [0.8, 0.8, 0.8]);
+    assert_eq!(moved([0.8, 0.2, 0.5], 1, End), [0.8, 0.8, 0.8]);
+    assert_eq!(moved([0.8, 0.2, 0.5], 2, End), [0.8, 0.8, 1.0]);
+}
+
 /// A press on a range's track moves the thumb nearest it and hands that thumb the keyboard.
 #[test]
 fn a_press_moves_the_nearest_thumb_and_focuses_it() {
