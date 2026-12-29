@@ -2,13 +2,13 @@
 
 use telar::__markup::{MarkupCall, markup};
 use telar::preview::PreviewEntry;
-use telar::{LayoutError, LayoutItem, Reactive};
+use telar::{AnyCommand, LayoutError, LayoutItem, Reactive};
 use telar_components::{
-    CommandMenuProps, GroupProps, ItemProps, Rows, SeparatorProps, command_menu, group, item,
-    separator,
+    CommandMenuProps, GroupProps, ItemProps, Rows, SeparatorProps, command_menu, command_rows,
+    group, item, separator,
 };
 
-use super::{Action, Keymap, grouped};
+use super::{Action, Keymap};
 use crate::sidebar::listed;
 use crate::strings::{self, COMMAND_MENU, FIND, PREVIEWS};
 
@@ -32,35 +32,24 @@ pub(super) fn menu(keymap: &Keymap) -> Result<Box<dyn LayoutItem>, LayoutError> 
 /// The previews in the order the sidebar lists them, each named by its id, then the actions but the one that opens the menu, under their groups.
 fn rows(keymap: &Keymap) -> Rows<&'static str> {
     let state = keymap.state.clone();
-    markup(move |rows| {
-        let entries = listed(state.entries(), "");
-        let previews = markup(move |rows| {
-            for entry in &entries {
-                MarkupCall::call(rows, preview_row(entry), item)?;
-            }
-            Ok(())
-        });
-        let previews = GroupProps::props()
-            .label(strings::reactive(PREVIEWS))
-            .children(previews)
-            .build();
-        MarkupCall::call(rows, previews, group)?;
-        for (heading, actions) in grouped() {
-            MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
-            let held = markup(move |rows| {
-                for action in &actions {
-                    if *action != Action::Find {
-                        let row = ItemProps::props().command(*action).build();
-                        MarkupCall::call(rows, row, item)?;
-                    }
-                }
-                Ok(())
-            });
-            let section = GroupProps::props().label(heading).children(held).build();
-            MarkupCall::call(rows, section, group)?;
-        }
-        Ok(())
-    })
+    let previews = markup(move |rows| {
+        listed(state.entries(), "")
+            .iter()
+            .try_for_each(|entry| MarkupCall::call(rows, preview_row(entry), item))
+    });
+    let previews = GroupProps::props()
+        .label(strings::reactive(PREVIEWS))
+        .children(previews)
+        .build();
+    let mut actions = AnyCommand::all_of::<Action>();
+    actions.retain(|action| *action != Action::Find.into());
+    [
+        Rows::row(previews, group),
+        Rows::row(SeparatorProps::props().build(), separator),
+        command_rows(actions),
+    ]
+    .into_iter()
+    .collect()
 }
 
 fn preview_row(entry: &PreviewEntry) -> ItemProps<&'static str> {

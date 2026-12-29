@@ -10,9 +10,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::preview::PreviewEntry;
-use telar::{
-    CommandSet, Commands, DeclaredCommand, Direction, LayoutError, LayoutItem, RwSignal, signal,
-};
+use telar::{Commands, Direction, LayoutError, LayoutItem, RwSignal, signal};
 
 use self::help::{HelpProps, help};
 use crate::canvas_toolbar::locales;
@@ -167,19 +165,6 @@ pub(crate) enum Action {
         keys("Alt+Shift+R")
     )]
     Remount,
-}
-
-/// The actions under the heading each is listed under, both in order.
-fn grouped() -> Vec<(String, Vec<Action>)> {
-    let mut groups: Vec<(String, Vec<Action>)> = Vec::new();
-    for action in Action::all() {
-        let heading = action.group().unwrap_or_default();
-        match groups.iter_mut().find(|(listed, _)| *listed == heading) {
-            Some((_, actions)) => actions.push(action),
-            None => groups.push((heading, vec![action])),
-        }
-    }
-    groups
 }
 
 /// What runs the workshop's actions, and the command menu and shortcuts overlay it opens. A cheap handle: clones share one.
