@@ -26,6 +26,7 @@ pub const HISTORY_KEY: &str = "telar.history";
 
 reactive_core::dropless_thread_local! {
     static FOLLOWING: Cell<bool> = const { Cell::new(false) };
+    static KEEPS_KEYS: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Installs the target's preference store for `app_name`, once per process: a store opened again for a later surface would hold only what its file held when read, and write that back over whatever another thread kept since.
@@ -135,6 +136,34 @@ pub(crate) fn follow_stored_regional_preferences() {
             REGIONAL_KEY,
             (!words.is_empty()).then_some(words.as_str()),
         );
+    });
+}
+
+/// Restores the keys a person gave the application's commands ([`rebind_command`](crate::rebind_command)) from what is kept under `key`, and keeps them there as they change, and so whether shortcuts of characters alone run ([`set_character_shortcuts`](crate::set_character_shortcuts)) under `key` followed by `.characters`. Neither is kept while it is as the application declares it.
+///
+/// An application that lets its keys be changed calls it as it builds, with a key of its own such as `editor.keys`. The keys are one map for the whole of it, so only the first call counts.
+pub fn keep_rebound_keys(key: &'static str) {
+    if KEEPS_KEYS.replace(true) {
+        return;
+    }
+    let characters = format!("{key}.characters");
+    if let Some(kept) = services_core::stored_preference(key) {
+        ui_core::set_rebound_keys(ui_core::ReboundKeys::parse(&kept));
+    }
+    if let Some(on) =
+        services_core::stored_preference(&characters).and_then(|word| word.parse().ok())
+    {
+        ui_core::set_character_shortcuts(on);
+    }
+    let _scope = reactive_core::detached(reactive_core::owner_scope);
+    reactive_core::effect(move || {
+        let keys = ui_core::use_rebound_keys();
+        let text = (!keys.is_empty()).then(|| keys.to_string());
+        services_core::store_preference(key, text.as_deref());
+    });
+    reactive_core::effect(move || {
+        let word = (!ui_core::use_character_shortcuts()).then_some("false");
+        services_core::store_preference(&characters, word);
     });
 }
 

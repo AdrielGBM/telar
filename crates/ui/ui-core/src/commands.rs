@@ -16,6 +16,7 @@ use reactive_core::{RwSignal, signal, untrack};
 use rustc_hash::FxHashSet;
 
 use crate::focus::FocusId;
+use crate::rebound_keys::KeysInForce;
 use crate::roster::Roster;
 use crate::{
     AnyCommand, CommandSet, DeclaredCommand, EditCommand, KeptHandler, PressedBy, focus,
@@ -93,10 +94,21 @@ impl<C: DeclaredCommand> CommandBinding<C> {
 #[derive(Clone)]
 struct BoundCommand {
     name: Cow<'static, str>,
-    keys: Vec<KeySequence>,
+    declared: Vec<KeySequence>,
+    /// Whether its keys run it here, rather than the box reading them itself.
+    answers_keys: bool,
     repeats: bool,
     is_enabled: Rc<dyn Fn() -> bool>,
     run: Rc<dyn Fn()>,
+}
+
+impl BoundCommand {
+    /// The keys that run it, of those `in_force`.
+    fn keys<'a>(&'a self, in_force: &'a KeysInForce) -> impl Iterator<Item = &'a KeySequence> {
+        in_force
+            .of(&self.name, &self.declared)
+            .filter(|_| self.answers_keys)
+    }
 }
 
 /// A [`CommandBinding`] with the kind of its commands left out, so that one box takes the commands of several kinds: `commands:([CommandTable::from(files), CommandTable::from(edits)])`. A cheap handle: clones are the same table.
@@ -116,7 +128,8 @@ impl<C: DeclaredCommand> From<CommandBinding<C>> for CommandTable {
         } = binding;
         let bound = move |command: C| BoundCommand {
             name: command.name(),
-            keys: [command.keys(), command.unlisted_keys()].concat(),
+            declared: [command.keys(), command.unlisted_keys()].concat(),
+            answers_keys: true,
             repeats: command.repeats(),
             is_enabled: match enabled.clone() {
                 Some(enabled) => {
@@ -146,7 +159,7 @@ impl CommandTable {
     pub(crate) fn for_controls_alone(self) -> Self {
         let Self { scope, commands } = self;
         let keyless = |bound: &BoundCommand| BoundCommand {
-            keys: Vec::new(),
+            answers_keys: false,
             ..bound.clone()
         };
         Self {
@@ -507,14 +520,15 @@ pub fn report_unusable_commands() {
             );
         }
     }
+    let in_force = untrack(KeysInForce::read);
     for table in tables {
         for command in untrack(|| (table.commands)()).iter() {
-            if !command.keys.is_empty()
-                && command.keys.iter().all(host_reserves)
+            let keys: Vec<&KeySequence> = command.keys(&in_force).collect();
+            if !keys.is_empty()
+                && keys.iter().all(|keys| host_reserves(keys))
                 && is_news(&command.name)
             {
-                let keys: Vec<String> = command
-                    .keys
+                let keys: Vec<String> = keys
                     .iter()
                     .map(|keys| keys.text(keyboard_convention()))
                     .collect();
@@ -569,6 +583,7 @@ fn answer(press: &KeyPress, pressed: &[KeyReading]) -> Option<Answer> {
         chord: &'a Chord,
     }
     let convention = keyboard_convention();
+    let in_force = KeysInForce::read();
     let places: Vec<Vec<Rc<[BoundCommand]>>> = live_in_order()
         .into_iter()
         .map(|place| place.iter().map(|table| (table.commands)()).collect())
@@ -578,7 +593,10 @@ fn answer(press: &KeyPress, pressed: &[KeyReading]) -> Option<Answer> {
         .enumerate()
         .flat_map(|(place, tables)| tables.iter().map(move |commands| (place, commands)))
         .flat_map(|(place, commands)| commands.iter().map(move |command| (place, command)))
-        .flat_map(|(place, command)| command.keys.iter().map(move |keys| (place, command, keys)))
+        .flat_map(|(place, command)| {
+            let keys = command.keys(&in_force);
+            keys.map(move |keys| (place, command, keys))
+        })
         .filter_map(|(place, command, keys)| {
             let chord = next_step(keys, pressed, convention)?;
             Some(Candidate {
@@ -613,7 +631,7 @@ fn answer(press: &KeyPress, pressed: &[KeyReading]) -> Option<Answer> {
         let same_place = places[first.place]
             .iter()
             .flat_map(|commands| commands.iter());
-        report_conflicts(command, keys, same_place, convention);
+        report_conflicts(command, keys, same_place, &in_force);
     }
     Some(Answer::Runs(BoundCommand::clone(command)))
 }
@@ -681,10 +699,14 @@ fn report_conflicts<'a>(
     ran: &BoundCommand,
     keys: &KeySequence,
     place: impl Iterator<Item = &'a BoundCommand>,
-    convention: KeyboardConvention,
+    in_force: &KeysInForce,
 ) {
+    let convention = keyboard_convention();
     for other in place.filter(|other| other.name != ran.name) {
-        let Some(shared) = other.keys.iter().find(|own| keys.begins(own, convention)) else {
+        let Some(shared) = other
+            .keys(in_force)
+            .find(|own| keys.begins(own, convention))
+        else {
             continue;
         };
         let pair = [ran.name.to_string(), other.name.to_string()];
@@ -725,14 +747,14 @@ pub fn peek_command_keys() -> ConsumedKeys {
             .map(|(_, tables)| tables)
             .chain(elsewhere.into_iter().map(|(_, tables)| tables))
             .flatten();
+        let in_force = KeysInForce::read();
         let pressed = pending_keys::pressed();
         let so_far = pressed.as_deref().unwrap_or_default();
         let mut keys = focus::command_keys_inside();
         for table in tables {
             for command in (table.commands)().iter() {
                 let next = command
-                    .keys
-                    .iter()
+                    .keys(&in_force)
                     .filter_map(|keys| next_step(keys, so_far, convention));
                 for chord in next {
                     keys = keys | chord.consumed_keys(convention);

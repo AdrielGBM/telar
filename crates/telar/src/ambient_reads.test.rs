@@ -110,6 +110,11 @@ fn subscribing(node: NodeId) -> Vec<(&'static str, bool)> {
         ),
         ("use_text_selected", read(crate::use_text_selected)),
         ("use_pending_keys", read(crate::use_pending_keys)),
+        ("use_rebound_keys", read(crate::use_rebound_keys)),
+        (
+            "use_character_shortcuts",
+            read(crate::use_character_shortcuts),
+        ),
         ("use_sequence_timeout", read(crate::use_sequence_timeout)),
         ("use_dismiss_depth", read(crate::use_dismiss_depth)),
         ("use_primary_scroll", read(crate::use_primary_scroll)),
@@ -162,6 +167,11 @@ fn peeking(node: NodeId) -> Vec<(&'static str, bool)> {
             read(crate::peek_high_contrast_override),
         ),
         ("peek_command_keys", read(crate::peek_command_keys)),
+        ("peek_rebound_keys", read(crate::peek_rebound_keys)),
+        (
+            "peek_character_shortcuts",
+            read(crate::peek_character_shortcuts),
+        ),
         ("peek_key_press", read(crate::peek_key_press)),
         ("peek_pointer_hover", read(crate::peek_pointer_hover)),
         ("peek_app_attention", read(crate::peek_app_attention)),

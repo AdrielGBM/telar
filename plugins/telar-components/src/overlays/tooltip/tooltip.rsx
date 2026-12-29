@@ -64,11 +64,11 @@ pub struct Props {
     /// Whether `text` is already what a reader calls the trigger, as on a control that is only a picture named by the same words, so only [`description`](Self::description) is said as the trigger's description. Off by default: the trigger is described by `text`, then by `description`.
     #[props(default = false)]
     pub names_trigger: bool,
-    /// The binding that does the same thing, written portably as [`KeySequence`] reads it (`"Mod+S"`, `"Mod+K S"`), drawn on keycaps as the platform names its keys at the far end of the first line.
+    /// The binding that does the same thing, written portably as [`KeySequence`] reads it (`"Mod+S"`, `"Mod+K S"`), drawn on keycaps as the platform names its keys at the far end of the first line. A reading of one is followed as it changes.
     ///
     /// A hint that names its own shortcut is how a keyboard gets learned: the pointer finds the control, and the bubble says which key would have got there first. Separate from `text` because it is placed, not worded: folded into the sentence it wraps with it and stops lining up down a toolbar.
-    #[props(some, into, default)]
-    pub shortcut: Option<KeySequence>,
+    #[props(into, default)]
+    pub shortcut: Reactive<Option<KeySequence>>,
     /// A sentence under the name, saying what the control does rather than what it is called. `None` (the default) is the right shape for a control whose name already says everything.
     #[props(into, default)]
     pub description: Reactive<Option<String>>,
@@ -132,11 +132,14 @@ fn quiet_ink(strength: f32) -> Color {
 
 let size = props.size;
 let (side, align) = (props.side, props.align);
-let named = props.text.is_some() || props.shortcut.is_some();
-let speaks = named || shared::may_say(&props.description);
+let named = props.text.is_some();
+let shortcut = props.shortcut;
+let speaks = named || shared::may_say(&shortcut) || shared::may_say(&props.description);
 let says_now = {
     let (description, disabled) = (props.description, props.disabled);
-    move || !disabled.get() && (named || description.get().is_some())
+    move || {
+        !disabled.get() && (named || shortcut.get().is_some() || description.get().is_some())
+    }
 };
 let tokens = memo(TooltipTokens::current);
 let trigger: RwSignal<Option<NodeId>> = signal(None);
@@ -245,7 +248,7 @@ else
                     row align:center justify:between gap:(shared::gap_lg(size)) align_self:stretch
                         if let Some(name) = props.text
                             text "{$name}" line_height:LEADING font_size:(size.text_scale() * $tokens.text_scale())em
-                        if let Some(shortcut) = props.shortcut.clone()
+                        if let Some(shortcut) = shortcut.get()
                             kbd shortcut:shortcut size:size
                     if let Some(description) = $props.description
                         text "{$description}" font_size:(size.text_scale() * $tokens.text_scale() * DESCRIPTION_RATIO)em

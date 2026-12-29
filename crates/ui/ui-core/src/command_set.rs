@@ -4,8 +4,10 @@ use std::borrow::Cow;
 use std::fmt;
 use std::rc::Rc;
 
-use platform_core::KeySequence;
+use platform_core::{KeySequence, keyboard_convention};
 use reactive_core::Reactive;
+
+use crate::rebound_keys::KeysInForce;
 
 /// Something an application does: what it is called, how it is shown, and the keys that run it.
 ///
@@ -49,12 +51,12 @@ pub trait DeclaredCommand: Clone + PartialEq + 'static {
         None
     }
 
-    /// The keys that run the command, the first of them the ones a control that runs it shows.
+    /// The keys that run the command until a person gives it others ([`rebind_command`](crate::rebind_command)), the first of them the ones a control that runs it shows. [`AnyCommand::keys`] says which are in force.
     fn keys(&self) -> Vec<KeySequence> {
         Vec::new()
     }
 
-    /// Keys that run the command too and are shown nowhere, as the keypad's twin of a key.
+    /// Keys that run the command too and are shown nowhere, as the keypad's twin of a key. They go with the ones it is declared with: a command given others runs on those alone.
     fn unlisted_keys(&self) -> Vec<KeySequence> {
         Vec::new()
     }
@@ -122,9 +124,30 @@ impl AnyCommand {
         self.0.group()
     }
 
-    /// The keys that run it, the first of them the ones a control shows. See [`DeclaredCommand::keys`].
+    /// The keys that run it now, read reactively, the first of them the ones a control shows: those a person gave it ([`rebind_command`](crate::rebind_command)), or else the ones it is [declared with](Self::declared_keys), less those of characters alone while [they are off](crate::set_character_shortcuts).
     pub fn keys(&self) -> Vec<KeySequence> {
+        let declared = self.declared_keys();
+        KeysInForce::read()
+            .of(&self.name(), &declared)
+            .cloned()
+            .collect()
+    }
+
+    /// The keys it is declared with, whatever a person gave it since. See [`DeclaredCommand::keys`].
+    pub fn declared_keys(&self) -> Vec<KeySequence> {
         self.0.keys()
+    }
+
+    /// The other commands of `among` that `keys` cannot be given to this one beside: those that run on the same keys, on keys that begin them, or on ones they begin, which could then never be pressed. Commands bound to boxes that are never live together may share keys all the same.
+    pub fn conflicts(&self, keys: &KeySequence, among: &[AnyCommand]) -> Vec<AnyCommand> {
+        let convention = keyboard_convention();
+        let clashes =
+            |own: &KeySequence| own.begins(keys, convention) || keys.begins(own, convention);
+        among
+            .iter()
+            .filter(|other| *other != self && other.keys().iter().any(clashes))
+            .cloned()
+            .collect()
     }
 
     /// The keys a control that runs it shows, `None` for one no key runs.

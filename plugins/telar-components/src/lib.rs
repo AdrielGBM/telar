@@ -164,6 +164,9 @@ mod joined_test;
 #[path = "display/kbd/kbd.test.rs"]
 mod kbd_test;
 #[cfg(test)]
+#[path = "controls/key_recorder/key_recorder.test.rs"]
+mod key_recorder_test;
+#[cfg(test)]
 #[path = "last_line.test.rs"]
 mod last_line_test;
 #[cfg(test)]
@@ -333,6 +336,7 @@ pub use controls::date_picker::date_picker::{DatePickerProps, date_picker};
 pub use controls::date_picker::days::{DatePreset, DateRange, today};
 pub use controls::file_input::file_input::{FileInputProps, file_input};
 pub use controls::input_frame::input_frame::{InputFrameProps, input_frame};
+pub use controls::key_recorder::key_recorder::{KeyRecorderProps, key_recorder};
 pub use controls::number_input::number_input::{
     NumberButtons, NumberInputProps, NumberInputTokens, number_input,
 };

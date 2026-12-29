@@ -22,6 +22,11 @@ pub(crate) const KILOBYTES: &str = "kilobytes";
 pub(crate) const MEGABYTES: &str = "megabytes";
 pub(crate) const NO_FILE_CHOSEN: &str = "no_file_chosen";
 pub(crate) const REMOVE_FILE: &str = "remove_file";
+pub(crate) const KEYS_RESERVED: &str = "keys_reserved";
+pub(crate) const NO_SHORTCUT: &str = "no_shortcut";
+pub(crate) const NO_SUCH_SHORTCUT: &str = "no_such_shortcut";
+pub(crate) const PRESS_A_SHORTCUT: &str = "press_a_shortcut";
+pub(crate) const PRESS_SHORTCUT: &str = "press_shortcut";
 pub(crate) const CHOOSE_ONE: &str = "choose_one";
 pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
@@ -780,6 +785,33 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: KEYS_RESERVED,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("لا يصل "),
+                        Part::Arg("keys"),
+                        Part::Lit(" إلى التطبيق أبدًا."),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Arg("keys"),
+                        Part::Lit(" never reaches the application."),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Arg("keys"),
+                        Part::Lit(" nunca llega a la aplicación."),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
             key: KILOBYTES,
             messages: &[
                 (
@@ -943,6 +975,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: NO_SHORTCUT,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("بلا اختصار")),
+                (locale_tag!("en"), Message::Plain("No shortcut")),
+                (locale_tag!("es"), Message::Plain("Sin atajo")),
+            ],
+        },
+        Entry {
             key: NO_SUCH_DATE,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("هذا التاريخ غير موجود.")),
@@ -951,6 +991,23 @@ static CATALOG: Catalog = Catalog {
                     Message::Plain("That date does not exist."),
                 ),
                 (locale_tag!("es"), Message::Plain("Esa fecha no existe.")),
+            ],
+        },
+        Entry {
+            key: NO_SUCH_SHORTCUT,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plain("لا يمكن أن يكون هذا المفتاح اختصارًا."),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("That key cannot be a shortcut."),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Esa tecla no puede ser un atajo."),
+                ),
             ],
         },
         Entry {
@@ -1121,6 +1178,22 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("اختيارات سريعة")),
                 (locale_tag!("en"), Message::Plain("Presets")),
                 (locale_tag!("es"), Message::Plain("Atajos")),
+            ],
+        },
+        Entry {
+            key: PRESS_A_SHORTCUT,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اضغط اختصارًا.")),
+                (locale_tag!("en"), Message::Plain("Press a shortcut.")),
+                (locale_tag!("es"), Message::Plain("Pulsa un atajo.")),
+            ],
+        },
+        Entry {
+            key: PRESS_SHORTCUT,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("اضغط الاختصار")),
+                (locale_tag!("en"), Message::Plain("Press the shortcut")),
+                (locale_tag!("es"), Message::Plain("Pulsa el atajo")),
             ],
         },
         Entry {

@@ -1,0 +1,80 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,756,16
+                text 0,2 28x14.28 "Save" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+              end
+            end
+          end
+          element group
+            element group
+              rect 484,39 300x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+              rect 486,41 296x28 border=1 border-color=#ffffffff radius=8
+              element group
+                element button
+                  element keyboardinput
+                    element group
+                      element group
+                        element group
+                          rect 686,46 28x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                          element group
+                            matrix 1,0,0,1,690,48
+                              text 0,0 20.14x14.28 "Ctrl" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                            end
+                          end
+                        end
+                        element group
+                          rect 716,46 33x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                          element group
+                            matrix 1,0,0,1,720,48
+                              text 0,0 25.45x14.28 "Shift" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                            end
+                          end
+                        end
+                        element group
+                          rect 751,46 21x18 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                          element group
+                            matrix 1,0,0,1,758,48
+                              text 0,0 7.64x14.28 "S" size=11.9 family=sans-serif weight=400 color=#171a2eff wrap=none lang=ar
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element button
+                          element drawing
+                            matrix 1,0,0,1,494,49
+                              matrix 1,0,0,1,0,0
+                                path M9.5,3.5 L3.5,9.5 M3.5,3.5 L9.5,9.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

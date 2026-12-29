@@ -1,0 +1,80 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,16,16
+                text 0,2 31x16.07 "Save" size=13.39 family=sans-serif weight=400 color=#616680ff lang=en
+              end
+            end
+          end
+          element group
+            element group
+              rect 16,42 300x40 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+              rect 18,44 296x36 border=1 border-color=#ffffffff radius=8
+              element group
+                element button
+                  element keyboardinput
+                    element group
+                      element group
+                        element group
+                          rect 31,52 33x21 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                          element group
+                            matrix 1,0,0,1,36,54
+                              text 0,0 23x16.07 "Ctrl" size=13.39 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          rect 66,52 39x21 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                          element group
+                            matrix 1,0,0,1,71,54
+                              text 0,0 29x16.07 "Shift" size=13.39 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          rect 107,52 24x21 fill=#171a2e14 border=1 border-color=#00000000 radius=6
+                          element group
+                            matrix 1,0,0,1,115,54
+                              text 0,0 8.59x16.07 "S" size=13.39 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    element group
+                      element group
+                        element button
+                          element drawing
+                            matrix 1,0,0,1,290,56
+                              matrix 1,0,0,1,0,0
+                                path M9.5,3.5 L3.5,9.5 M3.5,3.5 L9.5,9.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+              element status
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

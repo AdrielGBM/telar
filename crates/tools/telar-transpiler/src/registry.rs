@@ -2207,6 +2207,7 @@ pub const KEY_VALUES: &[(&str, &str)] = &[
     ("edges", "EDGES"),
     ("scrolling", "SCROLLING"),
     ("characters", "CHARACTERS"),
+    ("all_but_tab", "ALL_BUT_TAB"),
     ("none", "EMPTY"),
 ];
 

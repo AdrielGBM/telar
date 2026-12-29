@@ -1,5 +1,5 @@
 [logic]
-use telar::{CommandSet, DeclaredCommand};
+use telar::AnyCommand;
 use telar_components::{KbdProps, kbd};
 
 use super::{Model, fps_label};
@@ -47,7 +47,7 @@ col @card width:PANEL_WIDTH max_width:100% gap:WORKBENCH_GRID pad:(WORKBENCH_GRI
         text @muted "{strings::text(RENDERER)}"
         text @mono "{renderer(model)}"
     box height:1 shrink:0 fill:(use_workbench_tokens().border_subtle)
-    for command in DevCommand::all()
+    for command in AnyCommand::all_of::<DevCommand>()
         row align:center gap:WORKBENCH_GRID
             for keys in command.keys()
                 kbd shortcut:keys

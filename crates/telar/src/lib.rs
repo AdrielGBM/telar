@@ -429,10 +429,10 @@ pub use ui_core::{
     LayoutItem, LayoutLeaf, LayoutScrollArea, LayoutTransition, Lazy, Lines, LinkTarget, Look,
     MIN_TARGET, Mask, MemberId, Members, Membership, Modality, NodeId, NodeVec, OpenAt, Overlay,
     OverlayAnchor, OverlayName, OverlayOpen, PasteAnswer, PasteRequest, Path, PointerButtons,
-    Presence, Press, PressAway, PressedBy, ReactiveList, Rectangle, Region, RelayoutHook,
-    RenderNode, RovingAxis, RovingGroup, RowAlign, RowGroup, RowItem, RowWindow, RunMotion,
-    ScaffoldPlace, ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle, Scrub,
-    Selectable, Side, Snap, SnapFling, SnapRest, Sought, StyledContainer, SurfaceFade,
+    Presence, Press, PressAway, PressedBy, ReactiveList, ReboundKeys, Rectangle, Region,
+    RelayoutHook, RenderNode, RovingAxis, RovingGroup, RowAlign, RowGroup, RowItem, RowWindow,
+    RunMotion, ScaffoldPlace, ScopeProvider, Scrim, ScrollPage, ScrollViewport, ScrollbarStyle,
+    Scrub, Selectable, Side, Snap, SnapFling, SnapRest, Sought, StyledContainer, SurfaceFade,
     SurfaceTransition, TabKey, Template, Text, TextRun, TransformOrigin, Transition, Underline,
     VirtualList, VirtualRows, WindowRoot, anchor_rect, animate_layout, apply_move, box_item,
     box_transform, box_transform_about, chord_pressed, close_overlay, commands, commands_from,
@@ -440,14 +440,16 @@ pub use ui_core::{
     dismiss_with_transaction_within, drag_start, exits_in_flight_signal, focus, focus_ring,
     follow_theme, fragment, fragment_positional, host_reserves, item_lines, kept, key_held,
     key_nav_apply, key_nav_apply_grid, key_pressed, layout_signal, line_box, mark_dirty, modifiers,
-    new_container, new_leaf, on_relayout, open_overlay, overlay_signal, peek_command_keys,
-    peek_direction, peek_dismiss_depth, peek_hidden, peek_key_press, peek_pointer_hover,
-    place_item, pointer_buttons, pointer_position, provide_theme, relayout_if_dirty, remove_node,
-    run_command, set_children, set_direction, set_display, set_sequence_timeout, single_line_box,
-    snap_landing, step_factor, style_follows, transform_pointer, undeclare, use_absolute_rect,
+    new_container, new_leaf, on_relayout, open_overlay, overlay_signal, peek_character_shortcuts,
+    peek_command_keys, peek_direction, peek_dismiss_depth, peek_hidden, peek_key_press,
+    peek_pointer_hover, peek_rebound_keys, place_item, pointer_buttons, pointer_position,
+    provide_theme, rebind_command, relayout_if_dirty, remove_node, restore_command_keys,
+    run_command, set_character_shortcuts, set_children, set_direction, set_display,
+    set_rebound_keys, set_sequence_timeout, single_line_box, snap_landing, step_factor,
+    style_follows, transform_pointer, undeclare, use_absolute_rect, use_character_shortcuts,
     use_command, use_context, use_direction, use_direction_at, use_dismiss_depth, use_hidden,
     use_inherited_text_style, use_inside, use_membership, use_pending_keys, use_pointer_hover,
-    use_sequence_timeout, use_text_selected, visible_rect,
+    use_rebound_keys, use_sequence_timeout, use_text_selected, visible_rect,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{
@@ -531,3 +533,5 @@ pub use telar_macros::__baked_id;
 
 #[cfg(all(feature = "previews", not(target_os = "android")))]
 pub use preview::host::{dev_entry, try_run_test};
+#[cfg(feature = "runtime")]
+pub use user_preferences::keep_rebound_keys;

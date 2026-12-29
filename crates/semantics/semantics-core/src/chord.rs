@@ -88,7 +88,7 @@ impl ModifiersState {
 
 /// A key and the modifiers held with it, written portably: `"Mod+Z"` is Command+Z on a Mac and Ctrl+Z elsewhere.
 ///
-/// Parsed from text such as `"Mod+Shift+Z"`, `"Ctrl+K"`, `"Alt+↑"`, `"F5"` or `"⇧⌘Z"`. `Mod` is the primary modifier of the convention in force; `Ctrl`, `Cmd` (`Meta`, `Super`), `Alt` (`Option`) and `Shift` name one key everywhere. A key that is itself `+` is written last: `"Ctrl++"`. [`Display`](fmt::Display) writes it the way the platform does.
+/// Parsed from text such as `"Mod+Shift+Z"`, `"Ctrl+K"`, `"Alt+↑"`, `"F5"` or `"⇧⌘Z"`. `Mod` is the primary modifier of the convention in force; `Ctrl`, `Cmd` (`Meta`, `Super`), `Alt` (`Option`) and `Shift` name one key everywhere. A key that is itself `+` is written last, `"Ctrl++"`, or by its name, `"Ctrl+Plus"`. [`Display`](fmt::Display) writes it back as portably, `Mod+Shift+Z`, for a file or a setting to keep, and [`text`](Self::text) the way a platform shows it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Chord {
     key: Key,
@@ -261,6 +261,22 @@ impl Chord {
     }
 }
 
+impl fmt::Display for Chord {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let modifiers = [
+            (self.primary, "Mod"),
+            (self.ctrl, "Ctrl"),
+            (self.alt, "Alt"),
+            (self.shift, "Shift"),
+            (self.meta, "Meta"),
+        ];
+        for (_, name) in modifiers.into_iter().filter(|(held, _)| *held) {
+            write!(f, "{name}+")?;
+        }
+        f.write_str(&portable_key(&self.key))
+    }
+}
+
 impl FromStr for Chord {
     type Err = ChordError;
 
@@ -300,7 +316,7 @@ impl std::error::Error for ChordError {}
 
 /// Chords pressed one after another to run one command: `"Mod+K S"` is Mod+K, then S. A single chord is a sequence of one step.
 ///
-/// Parsed from text whose steps are parted by whitespace, each read as [`Chord`] reads it. A `+` joins the keys of one step however it is spaced, so `"Ctrl + K"` is one step and `"Ctrl + +"` is Ctrl and the plus key.
+/// Parsed from text whose steps are parted by whitespace, each read as [`Chord`] reads it, and [written](fmt::Display) back so. A `+` joins the keys of one step however it is spaced, so `"Ctrl + K"` is one step and `"Ctrl + +"` is Ctrl and the plus key.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct KeySequence {
     first: Chord,
@@ -359,6 +375,13 @@ impl From<Chord> for KeySequence {
             first: chord,
             then: Vec::new(),
         }
+    }
+}
+
+impl fmt::Display for KeySequence {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.first)?;
+        self.then.iter().try_for_each(|step| write!(f, " {step}"))
     }
 }
 
@@ -518,15 +541,25 @@ const KEY_NAMES: &[(&str, NamedKey)] = &[
     ("menu", NamedKey::ContextMenu),
     ("contextmenu", NamedKey::ContextMenu),
     ("num0", NamedKey::Numpad0),
+    ("numpad0", NamedKey::Numpad0),
     ("num1", NamedKey::Numpad1),
+    ("numpad1", NamedKey::Numpad1),
     ("num2", NamedKey::Numpad2),
+    ("numpad2", NamedKey::Numpad2),
     ("num3", NamedKey::Numpad3),
+    ("numpad3", NamedKey::Numpad3),
     ("num4", NamedKey::Numpad4),
+    ("numpad4", NamedKey::Numpad4),
     ("num5", NamedKey::Numpad5),
+    ("numpad5", NamedKey::Numpad5),
     ("num6", NamedKey::Numpad6),
+    ("numpad6", NamedKey::Numpad6),
     ("num7", NamedKey::Numpad7),
+    ("numpad7", NamedKey::Numpad7),
     ("num8", NamedKey::Numpad8),
+    ("numpad8", NamedKey::Numpad8),
     ("num9", NamedKey::Numpad9),
+    ("numpad9", NamedKey::Numpad9),
     ("numadd", NamedKey::NumpadAdd),
     ("numpadadd", NamedKey::NumpadAdd),
     ("numsubtract", NamedKey::NumpadSubtract),
@@ -581,6 +614,9 @@ fn key_named(name: &str) -> Option<Key> {
     if let Some(named) = function {
         return Some(Key::Named(named.clone()));
     }
+    if lower == "plus" {
+        return Some(Key::Char('+'));
+    }
     let mut chars = name.chars();
     match (chars.next(), chars.next()) {
         (Some(c), None) => Some(Key::Char(c)),
@@ -588,9 +624,27 @@ fn key_named(name: &str) -> Option<Key> {
     }
 }
 
+/// The key as a chord's portable text names it: `+` by its name, since beside another step the character would join the two, and a letter in the capital that reads back as it.
+fn portable_key(key: &Key) -> String {
+    match key {
+        Key::Char('+') => "Plus".to_string(),
+        Key::Char(c) => {
+            let mut upper = c.to_uppercase();
+            match (upper.next(), upper.next()) {
+                (Some(capital), None) if fold(Key::Char(capital)) == *key => capital.to_string(),
+                _ => c.to_string(),
+            }
+        }
+        Key::Named(NamedKey::ArrowUp) => "Up".to_string(),
+        Key::Named(NamedKey::ArrowDown) => "Down".to_string(),
+        Key::Named(NamedKey::ArrowLeft) => "Left".to_string(),
+        Key::Named(NamedKey::ArrowRight) => "Right".to_string(),
+        Key::Named(named) => named_label(named, KeyboardConvention::Pc),
+    }
+}
+
 fn key_label(key: &Key, convention: KeyboardConvention) -> String {
     match key {
-        Key::Char(' ') => "Space".to_string(),
         Key::Char(c) => c.to_uppercase().collect(),
         Key::Named(named) => named_label(named, convention),
     }
@@ -665,7 +719,7 @@ fn named_label(named: &NamedKey, convention: KeyboardConvention) -> String {
 /// The key as `aria-keyshortcuts` writes it: a character in capitals, `Space` and `Plus` spelled out because the grammar reserves their characters, and a keypad key as the character it types.
 fn aria_key(key: &Key) -> String {
     let typed = match key {
-        Key::Char(' ') | Key::Named(NamedKey::Space) => "Space",
+        Key::Named(NamedKey::Space) => "Space",
         Key::Char('+') | Key::Named(NamedKey::NumpadAdd) => "Plus",
         Key::Named(NamedKey::NumpadEnter) => "Enter",
         Key::Named(NamedKey::NumpadSubtract) => "-",
@@ -688,9 +742,10 @@ fn aria_key(key: &Key) -> String {
     typed.to_string()
 }
 
-/// A letter in one case, so a chord written `K` and a press reporting `k` are the same key.
+/// One value for each key: a letter in one case, so a chord written `K` and a press reporting `k` are the same, and the space bar by its name, whichever space it types.
 pub(crate) fn fold(key: Key) -> Key {
     match key {
+        Key::Char(c) if c.is_whitespace() => Key::Named(NamedKey::Space),
         Key::Char(c) => {
             let mut lower = c.to_lowercase();
             match (lower.next(), lower.next()) {

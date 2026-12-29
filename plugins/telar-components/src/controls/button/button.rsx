@@ -168,7 +168,7 @@ let press = {
     }
 };
 let hint = square.then(|| props.label);
-let keys = command.as_ref().and_then(AnyCommand::shown_keys);
+let keys = shared::shown_keys(command.as_ref());
 let look = ToneLook {
     tone: props.tone,
     variant,

@@ -2542,3 +2542,19 @@ fn a_row_whose_command_nothing_can_answer_is_disabled() {
     settle(&tree);
     assert!(!control(telar::Role::MenuItem, 0).enabled);
 }
+
+#[test]
+fn an_open_menu_shows_the_keys_a_person_gives_a_command_as_they_are_given() {
+    let tree = open_over_commands(telar::KeyboardConvention::Pc);
+    let undo = telar::AnyCommand::from(Does("Undo", "Mod+Z"));
+    let shows = |keys: &str| telar::testing::texts(&tree).iter().any(|text| text == keys);
+    telar::rebind_command(&undo, vec![telar::keys!("Alt+Backspace")]);
+    settle(&tree);
+    assert!(shows("Alt+Backspace") && !shows("Ctrl+Z"));
+    telar::rebind_command(&undo, vec![]);
+    settle(&tree);
+    assert!(!shows("Alt+Backspace"));
+    telar::restore_command_keys(&undo);
+    settle(&tree);
+    assert!(shows("Ctrl+Z"));
+}

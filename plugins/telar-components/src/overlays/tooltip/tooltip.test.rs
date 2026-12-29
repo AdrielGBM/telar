@@ -488,7 +488,7 @@ fn a_hint_follows_a_sentence_read_from_state() {
 #[test]
 fn a_hint_with_only_a_shortcut_shows_the_shortcut_alone() {
     let props = TooltipProps::props()
-        .shortcut(keys!("Ctrl+S"))
+        .shortcut(Some(keys!("Ctrl+S")))
         .children(save_button())
         .build();
     let (heard, drawn) = heard_and_drawn_over_the_trigger(props);
@@ -758,7 +758,7 @@ fn a_hint_shows_its_name_its_shortcut_and_its_description() {
     let tooltip = tooltip(
         TooltipProps::props()
             .text("Move")
-            .shortcut(keys!("G"))
+            .shortcut(Some(keys!("G")))
             .description("Drag the selection along the ground")
             .children(trigger())
             .build(),
@@ -879,7 +879,7 @@ fn a_bubble_is_as_wide_as_what_it_says() {
     let tooltip = tooltip(
         TooltipProps::props()
             .text("Object")
-            .shortcut(keys!("1"))
+            .shortcut(Some(keys!("1")))
             .description("Pick whole bodies")
             .children(trigger())
             .build(),
@@ -1179,7 +1179,7 @@ fn every_line_of_a_bubble_reads_on_it_in_light_and_in_dark() {
             let tooltip = tooltip(
                 TooltipProps::props()
                     .text("Find")
-                    .shortcut(keys!("Ctrl+K"))
+                    .shortcut(Some(keys!("Ctrl+K")))
                     .description("Search every command")
                     .children(trigger())
                     .build(),

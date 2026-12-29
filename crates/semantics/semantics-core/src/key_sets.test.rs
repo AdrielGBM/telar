@@ -33,7 +33,7 @@ fn a_character_is_kept_only_by_a_set_that_names_it() {
     assert!(alone(ConsumedKeys::character('a'), &Key::Char('A')));
     assert!(!alone(
         Role::MultilineTextInput.consumed_keys(),
-        &Key::Char(' ')
+        &Key::Char('a')
     ));
 }
 

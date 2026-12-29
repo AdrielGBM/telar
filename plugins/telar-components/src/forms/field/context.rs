@@ -217,6 +217,8 @@ pub enum MissingValue {
     File,
     /// A date to pick or type, as a date picker's or a date input's.
     Date,
+    /// A shortcut to press, as a key recorder's.
+    Shortcut,
 }
 
 impl MissingValue {
@@ -227,6 +229,7 @@ impl MissingValue {
             Self::Choice => strings::CHOOSE_ONE,
             Self::File => strings::CHOOSE_A_FILE,
             Self::Date => strings::CHOOSE_A_DATE,
+            Self::Shortcut => strings::PRESS_A_SHORTCUT,
         }
     }
 }

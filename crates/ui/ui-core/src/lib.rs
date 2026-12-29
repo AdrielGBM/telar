@@ -85,6 +85,7 @@ mod press;
 mod press_away;
 mod press_count;
 mod reactive_list;
+mod rebound_keys;
 mod rect;
 mod region;
 mod reorder;
@@ -260,6 +261,10 @@ pub use press::{Press, PressedBy};
 pub use press_away::PressAway;
 pub use press_count::count_press;
 pub use reactive_list::ReactiveList;
+pub use rebound_keys::{
+    ReboundKeys, peek_character_shortcuts, peek_rebound_keys, rebind_command, restore_command_keys,
+    set_character_shortcuts, set_rebound_keys, use_character_shortcuts, use_rebound_keys,
+};
 pub use rect::Rectangle;
 pub use region::Region;
 pub use reorder::{apply_move, insertion_index, item_lines};

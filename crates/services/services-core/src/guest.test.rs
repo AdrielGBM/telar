@@ -814,6 +814,21 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface shortcut tables, which a host reads through the surface report",
     ),
     (
+        "crates/ui/ui-core/src/rebound_keys.rs",
+        "REBOUND",
+        "the keys a person gave the app's own commands, a signal of its reactive runtime",
+    ),
+    (
+        "crates/ui/ui-core/src/rebound_keys.rs",
+        "CHARACTER_SHORTCUTS",
+        "whether shortcuts of characters alone run the app's own commands, a signal of its reactive runtime",
+    ),
+    (
+        "crates/telar/src/user_preferences.rs",
+        "KEEPS_KEYS",
+        "whether the app already keeps the keys its commands were given",
+    ),
+    (
         "crates/ui/ui-core/src/pending_keys.rs",
         "PENDING_KEYS",
         "the sequence of chords each of the app's own surfaces is in the middle of, which a host hears of through the surface report",

@@ -60,3 +60,34 @@ fn the_apps_own_regional_preferences_are_brought_back_and_kept_as_they_change() 
     preferences_core::set_regional_preferences_override(Default::default());
     assert_eq!(kept(), None);
 }
+
+#[test]
+fn the_keys_a_person_gave_commands_are_brought_back_and_kept_as_they_change() {
+    const KEY: &str = "test.keys";
+    const CHARACTERS: &str = "test.keys.characters";
+    let kept = || services_core::stored_preference(KEY);
+    services_core::store_preference(KEY, Some("edit.save\tMod+K S\nplugin.run\tAlt+R\n"));
+    services_core::store_preference(CHARACTERS, Some("false"));
+    keep_rebound_keys(KEY);
+    let undo: ui_core::AnyCommand = ui_core::EditCommand::Undo.into();
+    assert_eq!(
+        ui_core::peek_rebound_keys()
+            .get("edit.save")
+            .map(<[_]>::len),
+        Some(1)
+    );
+    assert!(!ui_core::peek_character_shortcuts());
+
+    ui_core::rebind_command(&undo, Vec::new());
+    let text = kept().expect("something is kept");
+    assert!(
+        text.contains(&*undo.name()) && text.contains("plugin.run"),
+        "{text}"
+    );
+    ui_core::set_rebound_keys(Default::default());
+    ui_core::set_character_shortcuts(true);
+    assert_eq!(
+        (kept(), services_core::stored_preference(CHARACTERS)),
+        (None, None)
+    );
+}

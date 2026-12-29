@@ -130,7 +130,7 @@ its word: `exclamation`, `quote`, `hash`, `dollar`, `percent`, `ampersand`, `apo
 `paren_right`, `asterisk`, `plus`, `comma`, `minus`, `period`, `slash`, `colon`, `semicolon`, `less`,
 `equals`, `greater`, `question`, `at`, `bracket_left`, `backslash`, `bracket_right`, `caret`, `underscore`,
 `backquote`, `brace_left`, `bar`, `brace_right` and `tilde`) or groups (`arrows`, `vertical_arrows`,
-`horizontal_arrows`, `activation`, `paging`, `edges`, `scrolling`, `characters`, `none`), and chords of either after the
+`horizontal_arrows`, `activation`, `paging`, `edges`, `scrolling`, `characters`, `all_but_tab`, `none`), and chords of either after the
 modifiers held with them, joined by `+` (`alt+up`, `ctrl+shift+home`, `alt+vertical_arrows`, `ctrl+k`; the
 modifiers are `ctrl`, `alt`, `shift` and `meta`). These are the
 same names `ConsumedKeys::named` reads, and the ones `data-telar-keys` holds. A misspelled name is a compile
@@ -452,7 +452,7 @@ unstyled kernel primitive and shows only its caret, so the box around it should 
 
 A shortcut is written once, portably, and shown and matched the way the platform it runs on does. `Chord`
 (in `telar-platform-core`, re-exported as `telar::Chord`) reads it from text: `"Mod+Z"`, `"Mod+Shift+Z"`,
-`"Alt+↑"`, `"F5"`, `"Ctrl++"` (a key that is itself `+` comes last). `Mod` is the primary modifier: Command
+`"Alt+↑"`, `"F5"`, `"Ctrl++"` (a key that is itself `+` comes last, or is written `Plus`). `Mod` is the primary modifier: Command
 on a Mac, Ctrl elsewhere. `Ctrl`, `Cmd` (or `Meta`, `Super`), `Alt` (or `Option`) and `Shift` name one key
 everywhere. A Mac's own symbols read back too, so `"⇧⌘Z"` is Shift+Command+Z.
 
@@ -538,6 +538,38 @@ pressed whole, are each an error on the line that wrote it.
 The derive implements `DeclaredCommand`, which answers for one command, and `CommandSet`, whose `all()` lists
 them. A command only known as the program runs, one of a plugin or a script, implements `DeclaredCommand` by
 hand on the type that holds it.
+
+### Giving commands other keys
+
+A person can be let change the keys of a command, or take them away. `rebind_command` gives a command the shortcuts it runs on
+in place of its own, none for a command left without any, and `restore_command_keys` gives it back those it is declared with.
+What was given is one map for the application, read reactively, so the shortcut, a menu's row, a tooltip, `command_help` and
+what a reader hears change at once in every window. `AnyCommand::keys` says what is in force and `declared_keys` what was
+declared; a command given other keys loses its `unlisted` ones too.
+
+```text
+for command in AnyCommand::all_of::<Edit>()
+    key_recorder label:(command.label()) value:(command.shown_keys()) steps:2 on_record:(record(&command))
+```
+
+`key_recorder` is the field a shortcut is pressed into. Pressed, it keeps every key until a chord, or a sequence of up to
+`steps` of them, is in; Escape gives up and Tab goes on. It hands what it recorded to `on_record` and shows what `value`
+reads, so the application decides: `command.conflicts(&keys, &all)` lists the commands among `all` that have the same keys,
+or ones that begin them or go on from them, for it to refuse, to ask, or to take them away from the other. What it records means
+the same everywhere (`KeyPress::chord`): the primary modifier is `Mod`, and a letter of another script is the Latin one of its
+key. It refuses a character typed with `AltGr` and [a chord the host never gives](#shortcut-tables).
+
+`telar::keep_rebound_keys("editor.keys")` keeps the map between runs under that [preference](user-preferences.md), only what
+differs from the declarations, a line for each command: its name, then each shortcut after a tab, written portably (`Chord` and
+`KeySequence` implement `Display`: `Mod+Shift+Z`, `Mod+K S`). The keys of a command nothing declares are kept, since a plugin
+that does may load later. `ReboundKeys` reads and writes the same text for a file of settings of the application's own.
+
+`set_character_shortcuts(false)` turns off every shortcut that begins with a character alone, `/` or `G I`. Offer it as a
+setting where the application has any: a person who dictates runs one with each word said outside a field.
+`keep_rebound_keys` keeps it too.
+
+The [commands of an Edit menu](#the-commands-of-an-edit-menu) are answered by a focused field on the platform's own keys whatever
+they are given: only the tables that bind them follow.
 
 ### Controls that run a command
 

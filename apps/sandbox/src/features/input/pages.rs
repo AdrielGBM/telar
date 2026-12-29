@@ -51,6 +51,8 @@ pub const KEYBOARD: Page = Page {
             "consumes_keys names the keys a custom control keeps while focused, and the only ones its on_key is offered: with the level focused the arrows change it and the page does not scroll, while on a button they still scroll it. Keys are named alone (arrows, space, enter, home, a letter) or as chords such as alt+up.";
         input/keyboard/command_table(CommandTableProps) "Commands wherever focus is" =>
             "commands binds a set of commands to a box, and the keys of each run it wherever focus is, once the focused control has left them alone. K counts, and Ctrl+K, or Command+K on a Mac, starts again while there is something to clear. Their keys are kept from the browser, those of a command that cannot run now among them, so Ctrl+K never opens its search.";
+        input/keyboard/rebind(RebindProps) "Keys a person chooses" =>
+            "Press a field and then the keys the command should run on: a key_recorder keeps every key until a shortcut of up to two chords is in, and rebind_command gives it to the command everywhere at once. The page refuses keys another command has, which AnyCommand::conflicts names, and keep_rebound_keys brings back what was chosen on the next run.";
     ],
 };
 

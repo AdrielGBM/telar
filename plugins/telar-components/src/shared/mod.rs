@@ -89,9 +89,16 @@ pub(crate) fn heard<T: Clone + 'static>(
     }
 }
 
-/// Whether `text` can ever hold something to say: anything but a constant `None`, so a part drawn only for it is built while a reading of it may say something later.
-pub(crate) fn may_say(text: &Reactive<Option<String>>) -> bool {
-    !matches!(text.constant_value(), Some(None))
+/// Whether `said` can ever hold something to say: anything but a constant `None`, so a part drawn only for it is built while a reading of it may say something later.
+pub(crate) fn may_say<T: Clone + 'static>(said: &Reactive<Option<T>>) -> bool {
+    !matches!(said.constant_value(), Some(None))
+}
+
+/// The keys a control that runs `command` shows, followed as a person gives it others; never any for a control that runs none.
+pub(crate) fn shown_keys(command: Option<&AnyCommand>) -> Reactive<Option<KeySequence>> {
+    command.cloned().map_or_else(Reactive::default, |command| {
+        Reactive::of(move || command.shown_keys())
+    })
 }
 
 /// What a reader hears a link named: its `label`, followed by a note that it leaves the application when `leaves`.

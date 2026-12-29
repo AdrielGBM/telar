@@ -1,7 +1,7 @@
 //! [`KeyPress`]: a key going down as a platform reports it, and the [readings](KeyPress::readings) a shortcut is matched against.
 
 use crate::chord::fold;
-use crate::{Chord, Delivery, Key, KeyPosition, KeyboardConvention, ModifiersState};
+use crate::{Chord, Delivery, Key, KeyPosition, KeyboardConvention, ModifiersState, NamedKey};
 
 /// A key going down, with everything the platform knows of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -142,6 +142,55 @@ impl KeyPress {
         Some(bindings.swap_remove(at).1)
     }
 
+    /// The chord to keep for this press, as a person records a shortcut by pressing it: one that [matches](Chord::matches) the press under `convention` and means the same under the other, the primary modifier as `Mod`. `None` for what no shortcut can be: a character typed with `AltGr`, and a lock key.
+    ///
+    /// It names the key by what it prints with no modifier where the platform says, so `Ctrl+Shift+1` rather than `Ctrl+!`, and a letter of another script by the Latin one a US keyboard has there.
+    pub fn chord(&self, convention: KeyboardConvention) -> Option<Chord> {
+        if self.is_alt_graph || self.key == Key::Named(NamedKey::CapsLock) {
+            return None;
+        }
+        let held = self.modifiers;
+        let is_shortcut = held.is_ctrl || held.is_alt || held.is_meta;
+        let names_it = |reading: &&KeyReading| match reading.key {
+            Key::Char(c) => !self.is_of_another_script(c) && !self.is_composed(c),
+            Key::Named(_) => true,
+        };
+        let readings: Vec<KeyReading> = self.readings(convention).collect();
+        let reading = readings
+            .iter()
+            .filter(names_it)
+            .find(|reading| !(is_shortcut && reading.is_shift_spent))
+            .or_else(|| readings.iter().find(names_it))
+            .or(readings.first())?;
+        let mut chord = Chord::new(reading.key.clone());
+        let primary = convention.primary();
+        if held.is_primary(convention) {
+            chord = chord.with_primary();
+        }
+        if held.is_ctrl && !primary.is_ctrl {
+            chord = chord.with_ctrl();
+        }
+        if held.is_meta && !primary.is_meta {
+            chord = chord.with_meta();
+        }
+        if held.is_alt {
+            chord = chord.with_alt();
+        }
+        if held.is_shift && !reading.is_shift_spent {
+            chord = chord.with_shift();
+        }
+        Some(chord)
+    }
+
+    fn is_of_another_script(&self, printed: char) -> bool {
+        printed.is_alphabetic() && !is_latin(printed)
+    }
+
+    /// Whether Alt composed `typed` where nothing says what from.
+    fn is_composed(&self, typed: char) -> bool {
+        self.modifiers.is_alt && self.unmodified.is_none() && !typed.is_ascii()
+    }
+
     /// The symbol Shift writes on this key where a Mac reports it as if Shift were up, under Command, or composed into another character, under Option: known only on a key that prints what a US keyboard does.
     fn symbol_hidden_by_a_mac(&self, convention: KeyboardConvention) -> Option<KeyReading> {
         let held = self.modifiers;
@@ -180,18 +229,15 @@ impl KeyPress {
             return None;
         }
         let held = self.modifiers;
-        let is_of_another_script = printed.is_alphabetic() && !is_latin(printed);
         let is_digit_key_without_its_digit =
             us.is_ascii_digit() && ![typed, printed].iter().any(char::is_ascii_digit);
         let is_accented_over_punctuation =
             (held.is_ctrl || held.is_meta) && us.is_ascii_punctuation() && printed.is_alphabetic();
-        let is_composed_from_the_unknown =
-            held.is_alt && self.unmodified.is_none() && !typed.is_ascii();
-        (is_of_another_script
+        (self.is_of_another_script(printed)
             || is_digit_key_without_its_digit
             || is_accented_over_punctuation
-            || is_composed_from_the_unknown)
-            .then_some(us)
+            || self.is_composed(typed))
+        .then_some(us)
     }
 }
 

@@ -342,3 +342,52 @@ fn modifiers_are_read_without_a_key_their_primary_one_resolved() {
         Err(ChordError::Empty)
     );
 }
+
+#[test]
+fn every_key_reads_back_from_its_portable_text() {
+    let characters = crate::member_keys().chain("éßñлω€".chars().map(Key::Char));
+    let named = [
+        NamedKey::Insert,
+        NamedKey::ContextMenu,
+        NamedKey::Numpad0,
+        NamedKey::Numpad5,
+        NamedKey::Numpad9,
+        NamedKey::NumpadAdd,
+        NamedKey::NumpadSubtract,
+        NamedKey::NumpadMultiply,
+        NamedKey::NumpadDivide,
+        NamedKey::NumpadDecimal,
+        NamedKey::NumpadEnter,
+    ]
+    .into_iter()
+    .chain(FUNCTION_KEYS)
+    .map(Key::Named);
+    for key in characters.chain(named) {
+        let plain = Chord::new(key);
+        let held = plain.clone().with_primary().with_shift().with_alt();
+        for written in [plain, held.clone(), held.with_ctrl().with_meta()] {
+            let text = written.to_string();
+            assert_eq!(text.parse(), Ok(written), "{text}");
+        }
+    }
+}
+
+#[test]
+fn a_sequence_is_written_portably_and_reads_back() {
+    for text in [
+        "Mod+Shift+Z",
+        "Mod+K S",
+        "Ctrl+Plus Plus",
+        "Alt+Left",
+        "Space",
+    ] {
+        let keys: KeySequence = text.parse().expect("a sequence");
+        assert_eq!(keys.to_string(), text);
+    }
+    assert_eq!(chord("Ctrl++"), chord("Ctrl+Plus"));
+    assert_eq!(
+        Chord::new(Key::Char(' ')),
+        chord("Space"),
+        "the space bar is one key"
+    );
+}

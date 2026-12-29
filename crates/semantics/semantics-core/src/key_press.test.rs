@@ -395,3 +395,60 @@ fn typing_on_any_layout_runs_no_chord_but_the_character_typed() {
         }
     }
 }
+
+fn recorded(press: &KeyPress, convention: KeyboardConvention) -> Option<String> {
+    press.chord(convention).map(|chord| chord.to_string())
+}
+
+#[test]
+fn what_is_recorded_of_a_press_runs_on_it_and_reads_back_on_every_layout() {
+    for layout in LAYOUTS {
+        for told in [Told::Everything, Told::Position] {
+            for (modifiers, convention) in
+                ModifiersState::every().flat_map(|modifiers| [(modifiers, Pc), (modifiers, Mac)])
+            {
+                for press in layout.presses(modifiers, told) {
+                    let chord = press.chord(convention).expect("a writing key");
+                    assert!(
+                        chord.matches(&press, convention),
+                        "{chord} of {press:?} on {}",
+                        layout.name
+                    );
+                    assert_eq!(chord.to_string().parse(), Ok(chord));
+                }
+            }
+            for press in layout.typed_with_alt_graph(told) {
+                assert_eq!(recorded(&press, Pc), None, "{press:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_press_is_recorded_as_it_would_be_written_for_every_platform() {
+    let command = |character, convention: KeyboardConvention| {
+        KeyPress::typed(Key::Char(character)).with_modifiers(convention.primary())
+    };
+    for convention in [Mac, Pc] {
+        assert_eq!(
+            recorded(&command('s', convention), convention).as_deref(),
+            Some("Mod+S")
+        );
+        let another_script = command('л', convention).with_position(KeyPosition::KeyK);
+        assert_eq!(
+            recorded(&another_script, convention).as_deref(),
+            Some("Mod+K")
+        );
+    }
+    assert_eq!(
+        recorded(&typed('s', "Ctrl"), Mac).as_deref(),
+        Some("Ctrl+S")
+    );
+    let digit = typed('!', "Ctrl+Shift").with_unmodified(Key::Char('1'));
+    assert_eq!(recorded(&digit, Pc).as_deref(), Some("Mod+Shift+1"));
+    assert_eq!(recorded(&typed('?', "Shift"), Pc).as_deref(), Some("?"));
+    assert_eq!(
+        recorded(&KeyPress::typed(Key::Named(NamedKey::CapsLock)), Pc),
+        None
+    );
+}

@@ -329,6 +329,7 @@ Reactive
 ReactiveList
 ReactiveSource
 ReadSignal
+ReboundKeys
 Rect
 RectStyle
 Rectangle
@@ -546,6 +547,7 @@ in_locale
 inspect
 is_following_location_history
 item_lines
+keep_rebound_keys
 kept
 key_held
 key_nav_apply
@@ -593,6 +595,7 @@ page_anchor
 pages_of
 paths
 peek_app_attention
+peek_character_shortcuts
 peek_command_keys
 peek_direction
 peek_dismiss_depth
@@ -602,6 +605,7 @@ peek_key_press
 peek_locale
 peek_mode
 peek_pointer_hover
+peek_rebound_keys
 peek_reduced_motion_override
 peek_regional_preferences_override
 peek_scheme_preference
@@ -623,6 +627,7 @@ push_page_anchor
 push_window_command
 range_progress
 rasterize
+rebind_command
 register_mode
 register_mode_theme
 register_page_anchor
@@ -634,6 +639,7 @@ remove_node
 replace_location
 report_location_history
 reset_layout_runtime
+restore_command_keys
 reveal_page_anchor
 rewrite_location_history
 rsx_modules
@@ -655,6 +661,7 @@ scroll_progress_signal_along
 scroll_takes_stroke
 scroll_viewports_of
 set_catalog
+set_character_shortcuts
 set_children
 set_clipboard
 set_direction
@@ -666,6 +673,7 @@ set_mode
 set_mode_scheme
 set_page_title
 set_preference_store
+set_rebound_keys
 set_reduced_motion_override
 set_regional_preferences_override
 set_scheme_preference
@@ -696,6 +704,7 @@ unfollow_location_history
 untrack
 use_absolute_rect
 use_app_attention
+use_character_shortcuts
 use_color_scheme
 use_command
 use_context
@@ -716,6 +725,7 @@ use_pending_keys
 use_pointer_hover
 use_preferred_locales
 use_primary_scroll
+use_rebound_keys
 use_reduced_motion
 use_reduced_motion_override
 use_regional_preferences

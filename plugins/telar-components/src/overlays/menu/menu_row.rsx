@@ -65,9 +65,8 @@ let path = {
     Reactive::of(move || menu.path_of(&shown.get().row))
 };
 let keys = command
-    .as_ref()
-    .and_then(AnyCommand::shown_keys)
-    .map(|keys| Reactive::of(move || shown_chord(&keys)));
+    .clone()
+    .map(|command| memo(move || command.shown_keys().map(|keys| shown_chord(&keys))));
 let tokens = memo(ListTokens::current);
 let ticks = panel.ticked;
 let leads = panel.led;
@@ -200,8 +199,9 @@ row role:(role) reached_by:reach toggled:toggle expanded:expanded has_popup:(bra
     if let Some(detail) = detail
         view quiet with:(detail)
     if let Some(keys) = keys
-        row dir:ltr shrink:0
-            view quiet with:(keys)
+        if keys.with(Option::is_some)
+            row dir:ltr shrink:0
+                view quiet with:(Reactive::of(move || keys.get().unwrap_or_default()))
     children trailing
     if let Some(on) = switched
         row a11y:hidden

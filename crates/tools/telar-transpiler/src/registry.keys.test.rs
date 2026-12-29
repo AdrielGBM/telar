@@ -32,7 +32,8 @@ fn every_key_and_chord_the_runtime_writes_can_be_named() {
     let all = keys
         | keys.chord(ChordModifiers::ALT)
         | keys.chord(ChordModifiers::CTRL | ChordModifiers::SHIFT | ChordModifiers::META);
-    for name in all.to_names().split(' ') {
+    let names = [all, ConsumedKeys::ALL_BUT_TAB].map(ConsumedKeys::to_names);
+    for name in names.iter().flat_map(|names| names.split(' ')) {
         assert!(
             key_expression(name).is_some(),
             "`{name}` has no spelling here"

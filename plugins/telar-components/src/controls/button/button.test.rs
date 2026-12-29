@@ -881,6 +881,28 @@ fn the_keys_of_its_command_are_announced_by_the_button() {
     assert_eq!(exposed_button().keyboard_shortcut, None);
 }
 
+#[test]
+fn the_keys_a_person_gives_its_command_are_the_ones_shown_and_announced() {
+    let tree = mounted_running(
+        &[SEARCH],
+        ButtonProps::props()
+            .command(SEARCH)
+            .icon(telar::icon!("lucide:search"))
+            .build(),
+    );
+    let search = telar::AnyCommand::from(SEARCH);
+    telar::rebind_command(&search, vec![telar::keys!("Alt+J")]);
+    let drawn = drawn_with_the_keyboard_on(&tree);
+    assert!(
+        drawn.ends_with(&["Search".to_string(), "Alt".to_string(), "J".to_string()]),
+        "{drawn:?}"
+    );
+    assert_eq!(exposed_button().keyboard_shortcut.as_deref(), Some("Alt+J"));
+    telar::rebind_command(&search, vec![]);
+    assert!(!telar::testing::texts(&tree).contains(&"Alt".to_string()));
+    assert_eq!(exposed_button().keyboard_shortcut, None);
+}
+
 /// A button handed no state says nothing about being pressed; one handed `selected` is a toggle button that a press flips and that reports the new state to `on_toggle`.
 #[test]
 fn selected_makes_a_toggle_button_that_a_press_flips() {
