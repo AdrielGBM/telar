@@ -11,7 +11,7 @@ pub use platform_core::{
     CalendarAlgorithm, ColorScheme, Digits, FirstDay, HijriCalendarAlgorithm, HourCycle, LocalDate,
     LocaleTag, RegionalPreferences, SystemPreferences, TextScale, UnknownRegionalPreferences,
 };
-use reactive_core::{RwSignal, detached, signal};
+use reactive_core::{DroplessKey, RwSignal, detached, signal};
 
 reactive_core::dropless_thread_local! {
     static COLOR_SCHEME: RwSignal<Option<ColorScheme>> = detached(|| signal(None));
@@ -53,10 +53,7 @@ pub fn set_system_preferences(preferences: SystemPreferences) {
     });
 }
 
-fn replace<T: Clone + PartialEq + 'static>(
-    slot: &'static std::thread::LocalKey<RwSignal<T>>,
-    value: T,
-) {
+fn replace<T: Clone + PartialEq + 'static>(slot: &'static DroplessKey<RwSignal<T>>, value: T) {
     slot.with(|signal| {
         if signal.peek_with(|current| *current != value) {
             signal.set(value);

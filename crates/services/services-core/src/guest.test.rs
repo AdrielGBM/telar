@@ -788,6 +788,21 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "where a guest keeps the table its spawner starts threads through",
     ),
     (
+        "crates/reactive/reactive-local/src/dropless.rs",
+        "__TELAR_PLACE",
+        "where this copy's own table keeps a thread-local, on a target that keeps them in one",
+    ),
+    (
+        "crates/reactive/reactive-local/src/thread_table.rs",
+        "PLACES",
+        "how many places this copy's own thread table has given out",
+    ),
+    (
+        "crates/reactive/reactive-local/src/thread_table.rs",
+        "KEY",
+        "the system's key to this copy's own thread table",
+    ),
+    (
         "crates/reactive/reactive-local/src/thread_exit.rs",
         "LEFT_TO_HOST",
         "whether this copy is a guest, which only its own loader can say",

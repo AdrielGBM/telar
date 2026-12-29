@@ -12,6 +12,13 @@ repository = { workspace = true }
 
 [dependencies]
 
+[target.'cfg(target_os = "android")'.dependencies]
+libc = { workspace = true }
+
+# The thread table is Android's alone, but its tests run on any unix.
+[target.'cfg(unix)'.dev-dependencies]
+libc = { workspace = true }
+
 # A process of its own: being left to the host is a property of the whole copy, which would change how every other test's threads release.
 
 [[test]]

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 const EXCEPTIONS: &[(&str, &str, &str)] = &[
     (
         "crates/reactive/reactive-local/src/dropless.rs",
-        "$name",
+        "__TELAR_VALUE",
         "it is `dropless_thread_local!` itself, handing std a slot it has already refused a destructor",
     ),
     (
@@ -18,7 +18,7 @@ const EXCEPTIONS: &[(&str, &str, &str)] = &[
 const LINKED_BY_APPS: &[&str] = &["crates", "plugins", "apps"];
 const NEVER_LINKED: &[&str] = &["crates/tools"];
 
-/// `dropless_thread_local!` refuses a destructor at compile time, but only where it is used: a `std::thread_local!` in any crate an app links bypasses it, and the first anyone hears of that is a hot-reloaded build that stays mapped after it is unloaded.
+/// `dropless_thread_local!` refuses a destructor at compile time and shares one key of the system, but only where it is used: a `std::thread_local!` in any crate an app links bypasses it, and the first anyone hears of that is a hot-reloaded build that stays mapped after it is unloaded, or an Android app that aborts for want of a key.
 #[test]
 #[cfg_attr(
     miri,

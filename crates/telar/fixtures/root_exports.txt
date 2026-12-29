@@ -122,6 +122,7 @@ DropArea
 DropAreaId
 DropPlace
 DropTarget
+DroplessKey
 DroppedData
 ENHANCED_TEXT_CONTRAST
 ElementId

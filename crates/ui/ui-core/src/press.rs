@@ -2,7 +2,6 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::thread::LocalKey;
 use std::time::Duration;
 
 use geometry_core::Rect;
@@ -10,7 +9,7 @@ use platform_core::{
     ActivatedBy, Delivery, Destination, Event, FollowedBy, LinkOpening, PointerButton,
     PointerSource, PressCount, TAP_SLOP,
 };
-use reactive_core::{Memo, RwSignal, Timer, detached, memo, run_after, signal};
+use reactive_core::{DroplessKey, Memo, RwSignal, Timer, detached, memo, run_after, signal};
 use theme_core::use_theme_tokens;
 use ui_tree::EventResult;
 
@@ -98,7 +97,7 @@ pub(crate) fn long_pressed(pressed_by: Pointing) -> bool {
 }
 
 fn raised_within<R>(
-    flag: &'static LocalKey<Cell<bool>>,
+    flag: &'static DroplessKey<Cell<bool>>,
     dispatch: impl FnOnce() -> R,
 ) -> (R, bool) {
     let outer = flag.with(|raised| raised.replace(false));

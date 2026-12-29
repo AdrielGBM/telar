@@ -40,7 +40,7 @@ pub use owner_cell::OwnerCell;
 pub use pace::{AtDisposal, Pace, PaceEdge, Paced, delayed};
 pub use reactive::{IntoReactive, Reactive, ReactiveSource};
 pub use reactive_local::{
-    SurfaceSlot, detached, dropless_thread_local, released_static, surface_local,
+    DroplessKey, SurfaceSlot, detached, dropless_thread_local, released_static, surface_local,
 };
 pub use row_source::RowSource;
 #[cfg(test)]

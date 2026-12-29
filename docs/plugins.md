@@ -1400,6 +1400,10 @@ that dylib, so these rules follow from the old copy being unmapped (`dlclose`):
   }
   ```
 
+  The same macro is what keeps an Android app from running out of keys: there the standard library takes one of
+  the process's 128 or so for every `std::thread_local!` it reaches, and aborts when none is left, while all those
+  declared with this macro share one.
+
   Anything a plugin keeps that must survive a swap is bridged through the hot-reload snapshot, as the active
   theme mode id is, rather than kept in a plugin-owned static.
 

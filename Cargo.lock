@@ -6746,6 +6746,9 @@ dependencies = [
 [[package]]
 name = "telar-reactive-local"
 version = "0.2.6"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "telar-renderer-assets"

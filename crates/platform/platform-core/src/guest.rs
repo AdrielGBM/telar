@@ -231,7 +231,7 @@ fn record_panics() {
     HOOK.call_once(|| {
         let previous = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
-            let call = CURRENT_CALL.try_with(Cell::get).unwrap_or(0);
+            let call = CURRENT_CALL.get();
             if call != 0 {
                 let panic = GuestPanic {
                     message: payload_message(info.payload()),
