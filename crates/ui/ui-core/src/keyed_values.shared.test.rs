@@ -9,13 +9,13 @@ use crate::context::{compute_layout, relayout_if_dirty, reset_layout_runtime, se
 use crate::layout_item::{LayoutItem, box_item};
 use crate::scroll_area::LayoutScrollArea;
 use crate::{
-    Container, OwnedBuild, ReactiveList, ScrollViewport, Text, TextRun, VirtualList, VirtualRows,
-    fragment, fragment_positional, lease_rows,
+    Container, OwnedBuild, ReactiveList, RowGroup, RunMotion, ScrollViewport, Text, TextRun,
+    VirtualList, VirtualRows, fragment, fragment_positional, lease_rows,
 };
 
-const COUNT: usize = 100;
+const COUNT: usize = 400;
 /// Every row the view shows, copied a few times over on its way to being built.
-const FEW: usize = COUNT / 4;
+const FEW: usize = COUNT / 10;
 const VIEW: f32 = 100.0;
 const ROW: f32 = 50.0;
 
@@ -130,11 +130,35 @@ fn a_list_that_builds_every_row_copies_a_shared_item_once_for_its_row() {
 
 #[test]
 fn a_windowed_list_copies_only_the_shared_items_it_shows() {
-    let (first, then) = copied(|items, viewport| {
-        let rows = VirtualRows::fixed(viewport, ROW);
-        let list = VirtualList::new(column(), rows, 0.0, items, key, |_, item| row(item))?;
-        Ok(box_item(list))
-    });
-    assert!(first > 0 && first <= FEW, "{first} items copied");
-    assert!(then <= FEW, "{then} items copied");
+    type Build = fn(Shared, ScrollViewport) -> Built;
+    let windowed: [(&str, Build); 2] = [
+        ("a list", |items, viewport| {
+            let rows = VirtualRows::fixed(viewport, ROW);
+            let list = VirtualList::new(column(), rows, 0.0, items, key, |_, item| row(item))?;
+            Ok(box_item(list))
+        }),
+        (
+            "a list in groups over rows of the caller's",
+            |items, viewport| {
+                let rows = VirtualRows::measured(viewport, ROW);
+                let list = VirtualList::grouped(
+                    column(),
+                    rows.clone(),
+                    0.0,
+                    items,
+                    key,
+                    |item: &Counted| Some(RowGroup::new(item.id / 10, "Ten")),
+                    RunMotion::Instant,
+                    |_, item| row(item),
+                )?;
+                rows.keep_built(Vec::new);
+                Ok(box_item(list))
+            },
+        ),
+    ];
+    for (held, build) in windowed {
+        let (first, then) = copied(build);
+        assert!(first > 0 && first <= FEW, "{held}: {first} items copied");
+        assert!(then <= FEW, "{held}: {then} items copied");
+    }
 }
