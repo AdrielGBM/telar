@@ -157,7 +157,22 @@ jobs:
       # `sandbox` defaults to `desktop`, so without these features this would cross-compile a winit build and never touch the Android frontend.
       - run: cargo check -p sandbox --no-default-features --features sandbox/android -p telar-platform-android --target aarch64-linux-android --lib
         env:
-          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+      # A check links nothing, and only the linker sees that the oldest Android a new project names lacks a library or a function.
+      - run: cargo install cargo-apk --version 0.10.0 --locked
+      - name: Build the APK of a new project
+        run: |
+          dir="$RUNNER_TEMP/scaffold-android"
+          rm -rf "$dir" "$CARGO_APK_RELEASE_KEYSTORE"
+          cargo run -q -p cargo-telar -- new "$dir" --target android --telar "$GITHUB_WORKSPACE"
+          # What is built to be distributed is signed with a key of its own, so the job makes one.
+          keytool -genkeypair -keystore "$CARGO_APK_RELEASE_KEYSTORE" -storepass "$CARGO_APK_RELEASE_KEYSTORE_PASSWORD" -alias release -keyalg RSA -keysize 2048 -validity 1 -dname CN=CI
+          cd "$dir"
+          cargo run -q --manifest-path "$GITHUB_WORKSPACE/Cargo.toml" -p cargo-telar -- build --target android --format apk
+        env:
+          CARGO_APK_RELEASE_KEYSTORE: ${{ runner.temp }}/release.keystore
+          CARGO_APK_RELEASE_KEYSTORE_PASSWORD: throwaway
+          ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
 
   # The only job that lints the document renderer, the WebGPU one and the web platform at all: they are `cfg`'d to nothing off wasm.
   check-web:
