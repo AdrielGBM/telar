@@ -34,11 +34,12 @@ pub fn page_by_page(props: PageByPageProps) -> Result<Box<dyn LayoutItem>, Layou
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let page = telar::signal_auto!(1);
-    let cities = remote(move || Cities { page: page.get() });
+    let cities = remote(move || Cities { page: page.get() }).keep_previous();
+    let is_turning = move || cities.is_previous();
     let is_last = move || cities.data().is_none_or(|cities| cities.is_last);
     // Asked for as the page before it is shown, so it is there when it is turned to.
     effect(move || {
-        if !is_last() {
+        if !is_turning() && !is_last() {
             remote_cache().prefetch(Cities {
                 page: page.get() + 1,
             });
@@ -50,6 +51,7 @@ pub fn page_by_page(props: PageByPageProps) -> Result<Box<dyn LayoutItem>, Layou
         __slots.extend({
             #[derive(Clone, PartialEq)] enum __Arms0<H0, H1, H2> { Arm0(H0), Arm1(H1), Arm2(H2) }
             let theme = theme.clone();
+            let is_turning = is_turning.clone();
             ::telar::__markup::branches(
             {
             let cities = cities.clone();
@@ -59,7 +61,7 @@ pub fn page_by_page(props: PageByPageProps) -> Result<Box<dyn LayoutItem>, Layou
                 RemoteState::Ready(cities) => (2usize, __Arms0::Arm2((cities.to_owned(),))),
             }
             },
-            move |__held| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); 
+            move |__held| -> Result<Vec<ChildSlot>, LayoutError> { let theme = ::core::clone::Clone::clone(&theme); let is_turning = ::core::clone::Clone::clone(&is_turning); 
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 match __held.peek() {
                     __Arms0::Arm0(_) => {
@@ -80,16 +82,18 @@ pub fn page_by_page(props: PageByPageProps) -> Result<Box<dyn LayoutItem>, Layou
                         let cities = ::telar::memo(move || __held.with(|__arm| match __arm { __Arms0::Arm2(__names) => ::core::clone::Clone::clone(&__names.0), _ => ::core::unreachable!("an arm follows its own value alone") }));
                         let __node_2 = {
                             let theme = theme.clone();
+                            let is_turning = is_turning.clone();
                             fragment(
                             { let cities = cities.clone(); move || cities.get().names.clone() },
                             |city| *city,
                             move |city| -> Result<Vec<ChildSlot>, LayoutError> {
                                 let mut __slots: Vec<ChildSlot> = Vec::new();
                                 let __text_1 = {
+                                    let is_turning = is_turning.clone();
                                     Text::declaring(
                                         { let city = city.clone(); move || format!("{}", city.get()) },
                                         LayoutStyle::new(),
-                                        { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().ink) },
+                                        { let theme = theme.clone(); let is_turning = is_turning.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).declaring_if((&::telar::__markup::Handed(if is_turning() { theme.get().muted } else { theme.get().ink })).declared(), |__s, __v| __s.with_color(__v)) },
                                     )?
                                 };
                                 __slots.push(ChildSlot::stat(box_item(__text_1)));
@@ -114,7 +118,7 @@ pub fn page_by_page(props: PageByPageProps) -> Result<Box<dyn LayoutItem>, Layou
                     { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(13.0).with_color(theme.get().muted) },
                 )?
             };
-            let __node_4 = button(ButtonProps::props().label("Next").__follow_disabled(move || is_last()).on_press({ let page = page.clone(); move |_| page.update(|page| *page += 1) }).build())?;
+            let __node_4 = button(ButtonProps::props().label("Next").__follow_disabled({ let is_turning = is_turning.clone(); move || is_turning() || is_last() }).on_press({ let page = page.clone(); move |_| page.update(|page| *page += 1) }).build())?;
             Container::new(LayoutStyle::new().flex_row().gap(10.0).align(AlignItems::CENTER), children![__node_3, __text_2, __node_4])?
         };
         __slots.push(ChildSlot::stat(box_item(__row_0)));

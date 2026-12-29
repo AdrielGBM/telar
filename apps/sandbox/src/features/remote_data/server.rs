@@ -2,13 +2,19 @@
 
 use std::time::Duration;
 
-use telar::remote::{Failure, Retry};
+use telar::remote::{Failure, Page, Retry};
 use telar::wait;
 
 /// How long it takes to answer.
 pub const ANSWERS_AFTER: Duration = Duration::from_millis(600);
 
+/// How long passes between two arrivals.
+pub const ARRIVES_EVERY: Duration = Duration::from_secs(2);
+
 const ROWS_A_PAGE: usize = 3;
+
+const ENTRIES: u32 = 60;
+const ENTRIES_A_PAGE: u32 = 12;
 
 const CITIES: [&str; 8] = [
     "Antofagasta",
@@ -44,8 +50,15 @@ pub struct CityPage {
     pub is_last: bool,
 }
 
+#[derive(Clone, PartialEq)]
+pub struct Entry {
+    pub id: u32,
+    pub title: String,
+}
+
 struct Server {
     items: Vec<String>,
+    arrived: usize,
     visits: u32,
     is_down: bool,
     refuses: Option<String>,
@@ -55,6 +68,7 @@ impl Default for Server {
     fn default() -> Self {
         Self {
             items: vec!["Milk".to_owned(), "Rice".to_owned()],
+            arrived: 1,
             visits: 0,
             is_down: false,
             refuses: None,
@@ -148,4 +162,50 @@ pub async fn cities(page: usize) -> Result<CityPage, ServerError> {
         })
     })
     .await
+}
+
+/// The page of the journal that starts at the entry `from`.
+pub async fn journal(from: u32) -> Result<Page<Entry, u32>, ServerError> {
+    answer(|_| {
+        let next = from + ENTRIES_A_PAGE;
+        let entries = (from..next.min(ENTRIES + 1)).map(|id| Entry {
+            id,
+            title: format!("Entry {id}"),
+        });
+        Ok(Page {
+            items: entries.collect(),
+            next: (next <= ENTRIES).then_some(next),
+            previous: None,
+        })
+    })
+    .await
+}
+
+fn arrival(at: usize) -> Option<Entry> {
+    let city = CITIES.get(at)?;
+    Some(Entry {
+        id: at as u32,
+        title: format!("From {city}"),
+    })
+}
+
+pub async fn arrivals() -> Result<Vec<Entry>, ServerError> {
+    answer(|server| Ok((0..server.arrived).filter_map(arrival).collect())).await
+}
+
+/// The next to arrive, once it does.
+pub async fn next_arrival() -> Result<Entry, ServerError> {
+    wait(ARRIVES_EVERY).await;
+    let arrived = with(|server| {
+        if server.is_down {
+            return Err(ServerError::Unreachable);
+        }
+        let arrived = arrival(server.arrived);
+        server.arrived += 1;
+        Ok(arrived)
+    })?;
+    match arrived {
+        Some(arrived) => Ok(arrived),
+        None => std::future::pending().await,
+    }
 }

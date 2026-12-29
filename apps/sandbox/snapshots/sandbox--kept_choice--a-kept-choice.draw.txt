@@ -1,0 +1,42 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            matrix 1,0,0,1,16,16
+              text 0,0 493x33.6 "It is read at this size the next time too" size=28 family=sans-serif weight=400 color=#14161fff lang=en
+            end
+          end
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,16,62
+                  text 0,1 50x14.28 "Text size" size=11.9 family=sans-serif weight=400 color=#686d82ff lang=en
+                end
+              end
+            end
+            element group
+              element group
+                element group
+                  rect 16,90 224x14 fill=#3b5bdb1f radius=7
+                  element group
+                    rect 16,90 224x14 fill=#3b5bdbff radius=7
+                  end
+                end
+                element group
+                  element slider
+                    rect 224,89 16x16 fill=#3b5bdbff border=2 border-color=#14161fff radius=8
+                    rect 226,91 12x12 border=1 border-color=#ffffffff radius=6
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

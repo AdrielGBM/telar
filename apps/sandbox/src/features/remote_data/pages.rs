@@ -10,7 +10,11 @@ pub const READING: Page = Page {
         remote_data/reading/depends_on_another(DependsOnAnotherProps) "Once another has answered" =>
             "remote_when asks for nothing while its key is None, and reads Idle: the holidays wait for the country, which comes from the first answer. What has arrived is shown again without asking.";
         remote_data/reading/page_by_page(PageByPageProps) "A page at a time" =>
-            "The page is part of the key, so each is held apart and turning back to one shows it at once. remote_cache().prefetch asks for the next one before anybody turns to it.";
+            "The page is part of the key, so each is held apart and turning back to one shows it at once. remote_cache().prefetch asks for the next one before anybody turns to it, and keep_previous shows the page before while one that is not there yet loads.";
+        remote_data/reading/endless_list(EndlessListProps) "A list that goes on" =>
+            "A type that implements FetchPages answers a page and what the next one is asked for with. remote_pages reads every row that arrived as one list, and load_next is called whenever the end comes near: a page already asked for is not asked for twice.";
+        remote_data/reading/heard_as_it_happens(HeardAsItHappensProps) "Heard as it happens" =>
+            "follow keeps a connection open while the page is shown, and feed.edit makes to the data what comes through it. A connection that drops is made again, and the whole asked for, for what was missed.";
     ],
 };
 
