@@ -23,27 +23,18 @@ use crate::route::{Page, WorkshopRoute, cell_past};
 use crate::settings::CanvasSettings;
 use crate::sidebar::{group_ids, groups_holding, listed};
 use crate::snapshot::SnapshotReview;
-use crate::store::{self, Keeper};
+use crate::store;
 
-/// The `hot_signal` keys the workshop's state is kept under. A hot reload restores each by key, so renaming one forgets what it held.
+/// The `hot_signal` keys of what a hot reload restores and the next run does not. Each is restored by key, so renaming one forgets what it held.
 pub(crate) mod keys {
     pub(crate) const SELECTION: &str = "@workshop/selection";
-    pub(crate) const VIEW: &str = "@workshop/view";
     pub(crate) const SEARCH: &str = "@workshop/search";
     pub(crate) const SIDEBAR_EXPANDED: &str = "@workshop/sidebar.expanded";
-    pub(crate) const SIDEBAR_RESTED: &str = "@workshop/sidebar.rested";
-    pub(crate) const SIDEBAR_WIDTH: &str = "@workshop/sidebar.width";
-    pub(crate) const SIDEBAR_OPEN: &str = "@workshop/sidebar.open";
-    pub(crate) const PANEL_SIZE: &str = "@workshop/panel.size";
-    pub(crate) const PANEL_COLLAPSED: &str = "@workshop/panel.collapsed";
-    pub(crate) const PANEL_POSITION: &str = "@workshop/panel.position";
     pub(crate) const PANEL_TAB: &str = "@workshop/panel.tab";
     pub(crate) const ACTIONS_FILTER: &str = "@workshop/actions.filter";
-    pub(crate) const CANVAS_SETTINGS: &str = "@workshop/canvas.settings";
     pub(crate) const CHROME: &str = "@workshop/chrome";
     pub(crate) const MATRIX_AXES: &str = "@workshop/matrix.axes";
     pub(crate) const MATRIX_FOCUS: &str = "@workshop/matrix.focus";
-    pub(crate) const PLAY_AUTO_RUN: &str = "@workshop/play.auto_run";
     pub(crate) const SNAPSHOT_MODE: &str = "@workshop/snapshot.mode";
 }
 
@@ -158,21 +149,20 @@ pub(crate) struct WorkshopState {
 }
 
 impl WorkshopState {
-    /// [`Self::kept_in`] keeping nothing between runs and reading no test report: the state a test builds.
+    /// [`Self::resume`] with no test report to read.
     #[cfg(test)]
     pub(crate) fn new(entries: Rc<[PreviewEntry]>, requested: &PreviewRequest) -> Self {
-        Self::kept_in(entries, requested, &Keeper::none(), None)
+        Self::resume(entries, requested, None)
     }
 
-    /// The state for `entries`, with what a hot reload restored, and otherwise what `keeper` kept on the last run: the selection, the view, the sidebar groups left open, the pane sizes and the canvas toolbar's settings, each kept there again as it changes.
+    /// The state for `entries`, with what a hot reload restored, and otherwise what the last run left: the selection, the view, the sidebar groups left open, the pane sizes and the canvas toolbar's settings.
     ///
     /// The selection a hot reload restored wins while it still names a preview. Otherwise it is the preview `requested` names by id, else the stored one, else the first; where the requested component, read as a title filter, keeps any previews, the stored and the first are chosen among those. The search starts as that filter.
     ///
     /// The Snapshot panel reviews the `report.json` at `report`, read now.
-    pub(crate) fn kept_in(
+    pub(crate) fn resume(
         entries: Rc<[PreviewEntry]>,
         requested: &PreviewRequest,
-        keeper: &Keeper,
         report: Option<PathBuf>,
     ) -> Self {
         let filter = requested.component.clone().unwrap_or_default();
@@ -185,13 +175,14 @@ impl WorkshopState {
             false => filtered,
         };
         let by_id = |id: &str| entries.iter().find(|entry| entry.id == id);
+        let kept_selection = store::SELECTION.signal(None);
         let initial = requested
             .id
             .as_deref()
             .and_then(by_id)
             .or_else(|| {
-                let stored: Arc<str> = keeper.stored(store::keys::SELECTION)?;
-                shown.iter().find(|entry| *entry.id == *stored)
+                let kept = kept_selection.peek()?;
+                shown.iter().find(|entry| *entry.id == *kept)
             })
             .or_else(|| shown.first())
             .map(|entry| Arc::from(entry.id));
@@ -199,43 +190,25 @@ impl WorkshopState {
         if !selection.peek().is_some_and(|id| by_id(&id).is_some()) {
             selection.set(initial);
         }
-        keeper.keep(selection, store::keys::SELECTION);
-        let (rested, expanded) = Self::open_groups(&entries, selection.peek().as_deref(), keeper);
+        effect(move || {
+            kept_selection.set_if_changed(selection.get());
+        });
+        let (rested, expanded) = Self::open_groups(&entries, selection.peek().as_deref());
         let state = Self {
             selection,
             expanded,
             rested,
-            view: keeper.kept(keys::VIEW, store::keys::VIEW, ViewMode::default()),
+            view: store::VIEW.signal(ViewMode::default()),
             search: hot_signal(keys::SEARCH, filter),
-            sidebar_width: keeper.kept(
-                keys::SIDEBAR_WIDTH,
-                store::keys::SIDEBAR_WIDTH,
-                WORKBENCH_SIDEBAR_WIDTH,
-            ),
-            sidebar_open: keeper.kept(keys::SIDEBAR_OPEN, store::keys::SIDEBAR_OPEN, true),
-            panel_size: keeper.kept(
-                keys::PANEL_SIZE,
-                store::keys::PANEL_SIZE,
-                PANEL_DEFAULT_SIZE,
-            ),
+            sidebar_width: store::SIDEBAR_WIDTH.signal(WORKBENCH_SIDEBAR_WIDTH),
+            sidebar_open: store::SIDEBAR_OPEN.signal(true),
+            panel_size: store::PANEL_SIZE.signal(PANEL_DEFAULT_SIZE),
             panel_collapsed: signal(false),
-            panels_folded: keeper.kept(
-                keys::PANEL_COLLAPSED,
-                store::keys::PANEL_COLLAPSED,
-                FoldedViews::default(),
-            ),
-            panel_position: keeper.kept(
-                keys::PANEL_POSITION,
-                store::keys::PANEL_POSITION,
-                PanelPosition::default(),
-            ),
+            panels_folded: store::PANEL_COLLAPSED.signal(FoldedViews::default()),
+            panel_position: store::PANEL_POSITION.signal(PanelPosition::default()),
             panel_tab: hot_signal(keys::PANEL_TAB, PanelTab::default()),
             actions_filter: hot_signal(keys::ACTIONS_FILTER, String::new()),
-            canvas_settings: keeper.kept(
-                keys::CANVAS_SETTINGS,
-                store::keys::CANVAS_SETTINGS,
-                CanvasSettings::default(),
-            ),
+            canvas_settings: store::CANVAS_SETTINGS.signal(CanvasSettings::default()),
             chrome: hot_signal(keys::CHROME, true),
             matrix_axes: hot_signal(keys::MATRIX_AXES, MatrixAxes::default()),
             matrix_focus: hot_signal(keys::MATRIX_FOCUS, None),
@@ -244,11 +217,7 @@ impl WorkshopState {
             actions: ActionLog::new(),
             inspection: Inspection::new(),
             panels: Panels::new(),
-            interactions: Interactions::new(keeper.kept(
-                keys::PLAY_AUTO_RUN,
-                store::keys::PLAY_AUTO_RUN,
-                true,
-            )),
+            interactions: Interactions::new(store::PLAY_AUTO_RUN.signal(true)),
             snapshots: SnapshotReview::reading(report),
             search_field: Rc::default(),
             args: Rc::default(),
@@ -261,16 +230,12 @@ impl WorkshopState {
         state
     }
 
-    /// The groups open outside a search and the groups the sidebar shows open, each as a hot reload restored it; otherwise the first as `keeper` kept it, else the groups holding `selected`, and the second as the first. Groups the previews no longer have are dropped from both.
-    fn open_groups(
-        entries: &[PreviewEntry],
-        selected: Option<&str>,
-        keeper: &Keeper,
-    ) -> (OpenGroups, OpenGroups) {
+    /// The groups open outside a search and the groups the sidebar shows open, each as a hot reload restored it; otherwise the first as the last run left it, else the groups holding `selected`, and the second as the first. Groups the previews no longer have are dropped from both.
+    fn open_groups(entries: &[PreviewEntry], selected: Option<&str>) -> (OpenGroups, OpenGroups) {
         let holding: HashSet<Arc<str>> = selected
             .map(|id| groups_holding(entries, id).into_iter().collect())
             .unwrap_or_default();
-        let rested = keeper.kept(keys::SIDEBAR_RESTED, store::keys::SIDEBAR_EXPANDED, holding);
+        let rested = store::SIDEBAR_EXPANDED.signal(holding);
         let expanded = hot_signal(keys::SIDEBAR_EXPANDED, rested.peek());
         let groups: HashSet<Arc<str>> = group_ids(entries).into_iter().collect();
         for open in [rested, expanded] {

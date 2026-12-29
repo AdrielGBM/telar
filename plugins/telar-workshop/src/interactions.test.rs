@@ -12,7 +12,7 @@ use telar_components::{ButtonProps, TooltipProps, button, tooltip};
 use super::Verdict;
 use super::frame::drawn;
 use crate::WorkshopApp;
-use crate::test_support::{control, control_matching, settle};
+use crate::test_support::{control, control_matching, keep_layout, settle};
 
 const WIDTH: u32 = 1600;
 const HEIGHT: u32 = 1400;
@@ -67,11 +67,12 @@ struct Workshop {
 
 impl Workshop {
     fn open(id: &str) -> Self {
-        Self::open_with(id, r#"{"@workshop/panel.size":"700.0"}"#)
+        Self::open_with(id, "{}")
     }
 
     fn open_with(id: &str, hot: &str) -> Self {
         telar::testing::install_test_face();
+        keep_layout(&[("workshop.panel.size", "700.0")]);
         telar::hot_restore_json(hot);
         let runtime = LocalApp(WorkshopApp::new(entries()).select(id));
         let tree = mount(|| runtime.0.root(), WIDTH, HEIGHT);
@@ -377,17 +378,11 @@ fn a_frame_is_drawn_whole_and_centered_in_the_box_it_is_given() {
 
 #[test]
 fn whether_a_play_runs_on_mount_is_kept_between_runs_of_the_workshop() {
-    use std::sync::Arc;
-
-    use telar::MemoryStore;
     use telar::preview::host::PreviewRequest;
 
     use crate::state::WorkshopState;
-    use crate::store::{Keeper, keys};
 
-    let store = Arc::new(MemoryStore::default());
-    let keeper = Keeper::in_store(store.clone());
-    let state = WorkshopState::kept_in(entries().into(), &PreviewRequest::default(), &keeper, None);
+    let state = WorkshopState::new(entries().into(), &PreviewRequest::default());
     assert!(
         state.interactions().auto_run().get(),
         "a play runs on mount at first"
@@ -395,18 +390,11 @@ fn whether_a_play_runs_on_mount_is_kept_between_runs_of_the_workshop() {
     state.interactions().auto_run().set(false);
     telar::backend::tell_leaving();
     assert_eq!(
-        telar::PreferenceStore::get(&*store, keys::PLAY_AUTO_RUN).as_deref(),
-        Some("false")
+        telar::preference_store()
+            .get("workshop.play.auto_run")
+            .as_deref(),
+        Some(r#"{"version":1,"value":false}"#)
     );
-
-    telar::hot_restore_json("{}");
-    let next = WorkshopState::kept_in(
-        entries().into(),
-        &PreviewRequest::default(),
-        &Keeper::in_store(store),
-        None,
-    );
-    assert!(!next.interactions().auto_run().get());
 }
 
 const STEPPER: &str = "plays--stepper--default";

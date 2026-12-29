@@ -1209,6 +1209,21 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the binding this copy's own setup makes, replaced when the setup re-runs",
     ),
     (
+        "crates/services/services-core/src/preferences.rs",
+        "IN_MEMORY",
+        "what stands in for a store where the host serves none",
+    ),
+    (
+        "crates/telar/src/stored.rs",
+        "KEPT",
+        "the signals of this copy's own application, which it writes to the host's store",
+    ),
+    (
+        "crates/telar/src/stored.rs",
+        "HELD_BACK",
+        "whether this copy takes over a prerendered page, which a guest never does",
+    ),
+    (
         "crates/telar/src/hot_state.rs",
         "REGISTRY",
         "the signals of this copy's own components, which the host reads as a snapshot through the `hot_snapshot` entry before it unloads the copy",

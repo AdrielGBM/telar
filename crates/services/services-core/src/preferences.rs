@@ -20,14 +20,29 @@ reactive_local::released_slot! {
     static STORE: Arc<dyn PreferenceStore>;
 }
 
+reactive_local::dropless_thread_local! {
+    static IN_MEMORY: released Option<Arc<MemoryStore>> = const { None };
+}
+
 /// Installs the store preferences are kept in. Each runner installs its target's; a later call replaces it.
 pub fn set_preference_store(store: Arc<dyn PreferenceStore>) {
     STORE.replace(store);
 }
 
-/// The installed store, or one in memory where none was installed — headless, a test, a preview — so a preference still holds for the run.
+/// Lets go of what is kept in memory where no store was installed, so what runs next on the thread finds nothing.
+pub fn forget_in_memory() {
+    let forgotten = IN_MEMORY.with(|store| store.borrow_mut().take());
+    drop(forgotten);
+}
+
+/// The installed store, or one in memory where none was installed — headless, a test, a preview — so a preference still holds for the run. That one is the thread's own, so two tests that run at once do not read what the other keeps.
 pub fn preference_store() -> Arc<dyn PreferenceStore> {
-    STORE.get_or_insert_with(|| Arc::new(MemoryStore::default()))
+    STORE.get().unwrap_or_else(|| {
+        IN_MEMORY.with(|store| {
+            let mut store = store.borrow_mut();
+            Arc::clone(store.get_or_insert_default()) as Arc<dyn PreferenceStore>
+        })
+    })
 }
 
 /// The preference kept under `key`, if any.

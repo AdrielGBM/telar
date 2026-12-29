@@ -118,6 +118,7 @@ impl Previewed for PreviewEntry {
     }
 
     fn mount(&self, cell: Option<&MatrixCell>) -> Result<Play, String> {
+        crate::stored::start_afresh();
         match cell {
             None => Play::mount(self),
             Some(cell) => {

@@ -85,12 +85,13 @@ pub(crate) fn store_history(history: &[String]) {
     services_core::store_preference(HISTORY_KEY, (!history.is_empty()).then_some(text.as_str()));
 }
 
-/// Leaves the keys an application keeps where they are until [`follow_stored_choices`], so the tree that takes a prerendered page over is built from what the page was.
+/// Leaves what an application keeps where it is until [`follow_stored_choices`], so the tree that takes a prerendered page over is built from what the page was.
 pub(crate) fn hold_back() {
     HELD_BACK.set(true);
+    crate::stored::hold_back();
 }
 
-/// Restores every choice Telar keeps in the installed store and the keys the application [keeps](keep_rebound_keys) there, then keeps each as it changes, once per thread: the choices live in the thread's reactive runtime, and a second follower there would write every change again.
+/// Restores every choice Telar keeps in the installed store and everything the application [keeps](crate::Stored) there, [the keys of its commands](keep_rebound_keys) included, then keeps each as it changes, once per thread: the choices live in the thread's reactive runtime, and a second follower there would write every change again.
 pub(crate) fn follow_stored_choices() {
     if FOLLOWING.replace(true) {
         return;
@@ -100,6 +101,7 @@ pub(crate) fn follow_stored_choices() {
     follow_stored_regional_preferences();
     HELD_BACK.set(false);
     take_kept_keys();
+    crate::stored::take_kept();
 }
 
 /// Restores the scheme a person chose, then keeps it as they change it.

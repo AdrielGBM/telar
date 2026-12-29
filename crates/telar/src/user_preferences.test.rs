@@ -12,7 +12,6 @@ fn a_chosen_scheme_is_brought_back_and_kept_as_it_changes() {
     );
 }
 
-// One test, because the store is process-wide and parallel tests on the same key would race.
 #[test]
 fn a_reduced_motion_override_is_brought_back_and_kept_as_it_changes() {
     services_core::store_preference(REDUCED_MOTION_KEY, Some("sometimes"));

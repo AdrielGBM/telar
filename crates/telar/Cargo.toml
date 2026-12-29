@@ -79,9 +79,8 @@ android = ["android-bare", "hardware", "software", "a11y"]
 ##
 ## Only meaningful for a `wasm32` build. On a host it compiles only what a frame says the document is, the
 ## half `prerender` writes pages from; the browser itself is target-gated. A page that was prerendered is
-## taken over in place, so the keyed signals it carries are read back here too (`serde_json` is linked only
-## by an app that keys one).
-web-dom = ["runtime", "dep:platform-web", "dep:renderer-dom", "dep:serde_json"]
+## taken over in place, so the keyed signals it carries are read back here too.
+web-dom = ["runtime", "dep:platform-web", "dep:renderer-dom"]
 
 ## Both browser frontends: the document above, and pixels on a canvas through WebGPU, which a page asks for
 ## with `--renderer canvas` or its renderer setting. The canvas draws its own glyphs, hence the shaper.
@@ -94,7 +93,7 @@ headless = ["runtime", "software", "dep:platform-headless"]
 ## runs once per location and locale, writing each as the document the browser would first show, with the
 ## inputs it was built from for the client to start from. The packager turns it on for that build; an
 ## application never names it. See `docs/prerender.md`.
-prerender = ["runtime", "shaper", "dep:renderer-dom", "dep:serde_json"]
+prerender = ["runtime", "shaper", "dep:renderer-dom"]
 #! ## Capabilities
 #!
 #! Optional runtime pieces, each off unless named. Every one of them is a dependency an application that
@@ -196,13 +195,7 @@ system-theme = ["platform-desktop?/system-theme"]
 ## by `cargo telar dev`. Carries no frontend of its own, or a window would ride along into `--target tui` — a
 ## terminal session linking winit for a frame it never draws. `cargo telar` names the frontend the target asked
 ## for, and this is the plumbing behind it.
-dev = [
-    "runtime",
-    "platform-core/dylib",
-    "dep:libloading",
-    "dep:serde_json",
-    "dep:wire-core",
-]
+dev = ["runtime", "platform-core/dylib", "dep:libloading", "dep:wire-core"]
 
 ## The dylib half of that loop, which only `cargo telar dev` turns on and only for a package that can produce
 ## one: `.rsx` signal declarations become keyed bindings whose values survive a swap, the runner exports the
@@ -231,7 +224,7 @@ panels = ["runtime"]
 ## because laying text out needs a measurer and nothing else in the build is guaranteed to bring one; a
 ## terminal build still measures in cells. It carries `testing` too, because a preview's play drives its canvas with the same events a test does.
 ## And the harness that tests them, short of its snapshots, so a review panel can read a test run's `report.json` and accept a snapshot without the rasterizer.
-previews = ["runtime", "shaper", "testing", "dep:preview-harness", "dep:serde_json"]
+previews = ["runtime", "shaper", "testing", "dep:preview-harness"]
 
 ## The preview host that shows those blocks: in a window, or, in a `wasm32` build, on the page it mounts on, which it then does in place of starting the app. Injected by `cargo telar preview`, `--target web` included.
 preview = ["previews", "desktop-bare"]
@@ -271,6 +264,7 @@ runtime = [
     "dep:ui-core",
     "dep:ui-tree",
     "dep:geometry-core",
+    "dep:serde_json",
     "dep:tracing",
     "dep:libc",
 ]

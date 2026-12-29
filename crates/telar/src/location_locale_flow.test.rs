@@ -15,8 +15,7 @@ use telar::backend::run_with_platform;
 use telar::{
     App, AppConfig, AppContext, AppPathsProvider, Color, Destination, HistorySink, LayoutItem,
     Location, LocationFormat, NoPaths, SystemPreferences, address_of, follow_location_locale,
-    location_history, peek_locale, set_locale, store_preference, stored_preference,
-    user_preferences::LOCALE_KEY,
+    location_history, peek_locale, preference_store, set_locale, user_preferences::LOCALE_KEY,
 };
 
 fn at(path: &str) -> Location {
@@ -119,11 +118,11 @@ fn the_locale_rides_the_address_through_the_runner() {
         );
         assert_eq!(seen.history, [at("/en/"), at("/en/projects")]);
         assert_eq!(seen.link, "/en/projects", "links are written in it");
-        assert_eq!(stored_preference(LOCALE_KEY).as_deref(), Some("en"));
+        assert_eq!(preference_store().get(LOCALE_KEY).as_deref(), Some("en"));
     });
 
     on_a_thread_of_its_own(|| {
-        store_preference(LOCALE_KEY, None);
+        preference_store().set(LOCALE_KEY, None);
         let sink = HistorySink::default();
         let seen = run(
             HeadlessPlatform::new(8, 8)
@@ -141,7 +140,7 @@ fn the_locale_rides_the_address_through_the_runner() {
     });
 
     on_a_thread_of_its_own(|| {
-        store_preference(LOCALE_KEY, Some("es"));
+        preference_store().set(LOCALE_KEY, Some("es"));
         let seen = run(
             HeadlessPlatform::new(8, 8)
                 .with_location([at("/projects")])
@@ -169,6 +168,6 @@ fn the_locale_rides_the_address_through_the_runner() {
             [at("/en/"), at("/en/#contact")],
             "switching keeps the page and the anchor"
         );
-        assert_eq!(stored_preference(LOCALE_KEY).as_deref(), Some("en"));
+        assert_eq!(preference_store().get(LOCALE_KEY).as_deref(), Some("en"));
     });
 }

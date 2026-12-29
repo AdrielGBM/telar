@@ -2,7 +2,7 @@ use telar::preview::{Play, PreviewContext, PreviewEntry, by_role};
 use telar::testing::{Scoped, drawn_text, mount, named, route, settle_motion};
 use telar::{
     Children, ComponentList, Container, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle,
-    NamedKey, Role, box_item, relayout_if_dirty,
+    NamedKey, Role, Stored, box_item, relayout_if_dirty,
 };
 
 use crate::drawer_swipe_test::{Hand, Pace, at, hold, let_go, title, wheel};
@@ -11,11 +11,15 @@ use crate::layout::sidebar::sidebar::{SidebarProps, sidebar};
 use crate::layout::sidebar::sidebar_item::{SidebarItemProps, sidebar_item};
 use crate::test_support::{fresh_layout_runtime, tall_body, text_body};
 
-fn kept_under_a_key(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+const OPEN: Stored<bool> = Stored::new("sidebar_test.files.open", 1);
+const WIDTH: Stored<f32> = Stored::new("sidebar_test.files.width", 1);
+
+fn bound_to_what_is_kept(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     sidebar(
         SidebarProps::props()
             .label("Files")
-            .preference_key("sidebar_test.files")
+            .open(OPEN.signal(true))
+            .panel_width(WIDTH.signal(224.0))
             .children(Children::one(|| {
                 sidebar_item(SidebarItemProps::props().label("Drafts").build())
             }))
@@ -26,12 +30,12 @@ fn kept_under_a_key(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutErr
 fn run_of_the_application() -> Play {
     telar::testing::install_test_face();
     let entry =
-        PreviewEntry::new("kept", "sidebar", "Kept", kept_under_a_key).viewport(760.0, 420.0);
+        PreviewEntry::new("kept", "sidebar", "Kept", bound_to_what_is_kept).viewport(760.0, 420.0);
     Play::mount(&entry).unwrap_or_else(|error| panic!("the sidebar mounts: {error}"))
 }
 
 #[test]
-fn a_sidebar_kept_under_a_key_comes_back_as_wide_and_as_folded_as_it_was_left() {
+fn a_sidebar_bound_to_what_is_kept_comes_back_as_wide_and_as_folded_as_it_was_left() {
     let rail = by_role(Role::Splitter);
     let panel = by_role(Role::Navigation).named("Files");
 

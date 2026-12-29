@@ -67,11 +67,10 @@ impl WorkshopApp {
 impl App for WorkshopApp {
     fn root(&self) -> Box<dyn LayoutItem> {
         reset_layout_runtime();
-        let keeper = store::install();
-        let state = WorkshopState::kept_in(
+        store::install();
+        let state = WorkshopState::resume(
             Rc::clone(&self.entries),
             &self.requested,
-            &keeper,
             self.report.clone(),
         );
         follow_reduced_motion(&state);

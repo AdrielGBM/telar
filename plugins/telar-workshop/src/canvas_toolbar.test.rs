@@ -12,7 +12,7 @@ use telar::{
 };
 
 use crate::WorkshopApp;
-use crate::test_support::{control_matching, drawn, settle};
+use crate::test_support::{control_matching, drawn, keep_layout, settle};
 
 const WIDTH: u32 = 1600;
 const HEIGHT: u32 = 1000;
@@ -506,7 +506,7 @@ fn a_fullscreen_preview_offers_no_size_zoom_or_rotation() {
 #[test]
 fn reduced_motion_is_followed_while_the_workshop_shows_docs() {
     set_reduced_motion_override(None);
-    telar::hot_restore_json(r#"{"@workshop/view":"\"Docs\""}"#);
+    keep_layout(&[("workshop.view", "\"Docs\"")]);
     let mut workshop = Workshop::open(entries(environment));
     workshop.switch("Reduce motion");
     assert_eq!(

@@ -46,11 +46,7 @@ pub mod highlight;
     not(target_arch = "wasm32")
 ))]
 pub mod hot;
-#[cfg(any(
-    feature = "dev",
-    feature = "prerender",
-    all(feature = "web-dom", target_arch = "wasm32")
-))]
+#[cfg(feature = "runtime")]
 mod hot_state;
 #[cfg(feature = "svg")]
 mod icon_name;
@@ -73,6 +69,8 @@ mod raster;
 pub mod remote;
 #[cfg(feature = "runtime")]
 mod runner;
+#[cfg(feature = "runtime")]
+mod stored;
 #[cfg(feature = "runtime")]
 mod surface;
 #[cfg(feature = "runtime")]
@@ -334,7 +332,6 @@ pub use services_core::{
 };
 pub use services_core::{
     FileStore, MemoryStore, PreferenceStore, preference_store, set_preference_store,
-    store_preference, stored_preference,
 };
 pub use services_core::{
     SourceOpener, UriOpener, open_beside, open_source, open_uri, set_source_opener, set_uri_opener,
@@ -490,31 +487,10 @@ pub use raster::{GpuRedrawCheck, check_partial_redraw_on_gpu};
 #[cfg(feature = "headless")]
 pub use raster::{RasterError, RedrawCheckError, check_partial_redraw, rasterize};
 
-#[cfg(any(
-    feature = "dev",
-    feature = "prerender",
-    all(feature = "web-dom", target_arch = "wasm32")
-))]
+#[cfg(feature = "runtime")]
 pub use hot_state::hot_signal;
 #[cfg(any(feature = "dev", feature = "prerender"))]
 pub use hot_state::{hot_restore_json, hot_snapshot_json};
-
-/// Without `dev` there is no dylib swap to survive, without `prerender` no page to carry it in, and without a page to take over none to read it back from, so the key is inert and this degrades to a plain signal. The bounds match the keyed build's so a type that compiles here cannot fail once either is on — letting hand-written app state (a navigation stack, an active locale) be declared once instead of behind a `cfg`.
-#[cfg(all(
-    feature = "runtime",
-    not(any(
-        feature = "dev",
-        feature = "prerender",
-        all(feature = "web-dom", target_arch = "wasm32")
-    ))
-))]
-pub fn hot_signal<T>(key: &str, init: T) -> reactive_core::RwSignal<T>
-where
-    T: Clone + serde::Serialize + serde::Deserialize<'static> + 'static,
-{
-    let _ = key;
-    reactive_core::signal(init)
-}
 #[cfg(all(feature = "android-bare", target_os = "android"))]
 pub use platform_android::AndroidApp;
 #[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
@@ -528,6 +504,8 @@ pub use runner::prerender_page;
 pub use runner::{open_window, run_desktop_app, run_multi_window_app};
 #[cfg(all(feature = "android-bare", target_os = "android"))]
 pub use runner::{run_android_app, run_android_app_with_devtools};
+#[cfg(feature = "runtime")]
+pub use stored::Stored;
 // The frontend an app actually starts on. Not gated on `desktop`: choosing between the frontends a build has is the whole point of it, and a terminal-only build has no window to open.
 #[cfg(all(feature = "runtime", feature = "tui", not(target_os = "android")))]
 pub use runner::{TuiOptions, run_tui_app};

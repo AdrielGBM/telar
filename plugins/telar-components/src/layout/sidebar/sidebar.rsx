@@ -9,8 +9,8 @@ use crate::strings;
 use telar::motion::{Animated, plays_instantly};
 use telar::{
     Chord, Color, CommandScope, ControlSize, JustifyContent, LayoutStyle, Movable, NodeId,
-    Role, RwSignal, Side, Size, commands_from, focus, store_preference, stored_preference,
-    untrack, use_surface_width, use_theme_tokens,
+    Role, RwSignal, Side, Size, commands_from, focus, untrack, use_surface_width,
+    use_theme_tokens,
 };
 
 /// A sidebar's own tokens, which an application's theme supplies through a `#[theme(extension)]` field. They hold its geometry: its colors are the theme's roles.
@@ -66,30 +66,6 @@ impl SidebarTokens {
     }
 }
 
-/// The keys the preference store keeps a sidebar under.
-struct Kept {
-    open: String,
-    width: String,
-}
-
-impl Kept {
-    fn under(key: &str) -> Self {
-        Self {
-            open: format!("{key}.open"),
-            width: format!("{key}.width"),
-        }
-    }
-
-    fn open(&self) -> Option<bool> {
-        stored_preference(&self.open)?.parse().ok()
-    }
-
-    fn width(&self) -> Option<f32> {
-        let width: f32 = stored_preference(&self.width)?.parse().ok()?;
-        width.is_finite().then_some(width)
-    }
-}
-
 /// A panel beside the page that holds the way around an application, or what is worked on beside the page: its `header` and its `footer` stay put while its `children` scroll between them, and the `page` takes the rest of the width. Its `children` are [`sidebar_group`](crate::sidebar_group)s of [`sidebar_item`](crate::sidebar_item)s, or anything else.
 ///
 /// Open, it stands on its `side` as wide as `panel_width` says; folded, it does what `fold` says: slides away, or narrows to a strip of its items' icons. It folds and unfolds over the theme's pace, at once under reduced motion. Its rail, a splitter along its edge, folds and unfolds it on a press or Enter, resizes it on a drag or with the arrows within the [`SidebarTokens`], and folds it on a drag past halfway below the narrowest; its `shortcut` folds and unfolds it wherever the keyboard is, and a [`sidebar_trigger`](crate::sidebar_trigger) does from where it stands.
@@ -110,18 +86,15 @@ pub struct Props {
     /// How it and the page stand: flush along the edge, by default.
     #[props(default)]
     pub arrangement: SidebarArrangement,
-    /// Whether it is open where there is room for it beside the page, bound to a signal or a part of a value one holds, which the rail, the shortcut and the trigger write. A drawer on a narrow surface opens and shuts apart from it. `None` (the default) keeps its own, starting open.
+    /// Whether it is open where there is room for it beside the page, bound to a signal or a part of a value one holds, which the rail, the shortcut and the trigger write: that of a [`telar::Stored`] to find it as it was left the next time the application runs. A drawer on a narrow surface opens and shuts apart from it. `None` (the default) keeps its own, starting open.
     #[props(some, into, default)]
     pub open: Option<Binding<bool>>,
     /// Runs with whether it is open each time the person opens or folds it beside the page; a change written through `open` by the app does not run it.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(bool)>>,
-    /// How wide the open panel is, in px, bound to a signal or a part of a value one holds, which the rail writes and which is kept within [`SidebarTokens::limits`]. `None` (the default) keeps its own, starting at [`SidebarTokens::width`].
+    /// How wide the open panel is, in px, bound to a signal or a part of a value one holds, which the rail writes, that of a [`telar::Stored`] likewise, and which is kept within [`SidebarTokens::limits`]. `None` (the default) keeps its own, starting at [`SidebarTokens::width`].
     #[props(some, into, default)]
     pub panel_width: Option<Binding<f32>>,
-    /// Where the preference store keeps whether it is open and how wide it is, from one run of the application to the next: under this key with `.open` and `.width` after it. What is kept there wins over what `open` and `panel_width` hold as the sidebar is built. `None` (the default) keeps nothing.
-    #[props(some, into, default)]
-    pub preference_key: Option<String>,
     /// The chord that opens and folds it, `Mod+B` by default. `None` leaves it to the rail and the trigger.
     pub shortcut: Option<Chord> = Some(Chord::parse("Mod+B").expect("a chord")),
     /// Draw the rail along its edge. On by default.
@@ -183,26 +156,10 @@ let wanted: Binding<f32> = props
     .panel_width
     .unwrap_or_else(|| signal(untrack(|| tokens.get().width(size))).into());
 let dragging = signal(false);
-let kept = props.preference_key.as_deref().map(Kept::under);
-if let Some(was) = kept.as_ref().and_then(Kept::open) {
-    context.standing().set_if_changed(was);
-}
 if let Some(on_change) = props.on_change {
     context.bind(context.standing().on_set(move |open| on_change.run(open)));
 }
 let open = context.standing();
-if let Some(kept) = kept {
-    if let Some(was) = kept.width() {
-        wanted.set_if_changed(was);
-    }
-    effect(move || {
-        let (open, width) = (open.get(), wanted.get());
-        if !dragging.get() {
-            store_preference(&kept.open, Some(&open.to_string()));
-            store_preference(&kept.width, Some(&width.to_string()));
-        }
-    });
-}
 
 // A surface given no size yet is taken as a wide one, so nothing is built in a drawer for a width nobody has reported.
 let narrow = memo(move || {

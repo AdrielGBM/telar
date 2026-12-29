@@ -1,5 +1,20 @@
 //! Hot-reload state preservation: a dylib-local registry of serializable signals. The host asks the outgoing dylib for a JSON snapshot (through its `snapshot` entry), hands it to the incoming dylib (through its `restore` entry), and `hot_signal` consumes the restored values as components remount. A prerendered page carries the same snapshot, and the browser that takes it over restores it the same way.
 
+#[cfg(any(
+    feature = "dev",
+    feature = "prerender",
+    all(feature = "web-dom", target_arch = "wasm32")
+))]
+mod carried;
+#[cfg(any(
+    feature = "dev",
+    feature = "prerender",
+    all(feature = "web-dom", target_arch = "wasm32")
+))]
+pub(crate) use carried::restore;
+#[cfg(any(feature = "dev", feature = "prerender"))]
+pub use carried::{hot_restore_json, hot_snapshot_json};
+
 use std::collections::{HashMap, HashSet};
 
 use reactive_core::RwSignal;
@@ -28,7 +43,6 @@ reactive_core::dropless_thread_local! {
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Side {
-    #[cfg(any(feature = "dev", feature = "prerender"))]
     Serialize,
     Deserialize,
 }
@@ -39,37 +53,41 @@ fn warn_once(side: Side, key: &str, error: &serde_json::Error) {
         return;
     }
     match side {
-        #[cfg(any(feature = "dev", feature = "prerender"))]
-        Side::Serialize => tracing::warn!(
-            "hot signal `{key}` cannot be serialized, so it resets on every reload: {error}"
-        ),
+        Side::Serialize => {
+            tracing::warn!("the signal `{key}` cannot be serialized, so it is not kept: {error}")
+        }
         Side::Deserialize => tracing::warn!(
-            "hot signal `{key}` cannot be restored, so it starts from its initial value: {error}"
+            "the signal `{key}` cannot be restored, so it starts from its initial value: {error}"
         ),
     }
 }
 
-#[cfg(any(feature = "dev", feature = "prerender"))]
-fn encode<T: Serialize>(key: &str, value: &T) -> Option<String> {
+/// `value` as JSON, or `None` with the first failure of `key` reported.
+pub(crate) fn encode<T: Serialize>(key: &str, value: &T) -> Option<String> {
     serde_json::to_string(value)
         .inspect_err(|error| warn_once(Side::Serialize, key, error))
         .ok()
 }
 
+/// What the JSON `raw` stands for, or `None` with the first failure of `key` reported.
+pub(crate) fn decode<T: Deserialize<'static>>(key: &str, raw: String) -> Option<T> {
+    // Leaked so a value may borrow from it (`&'static str`): one restore's bytes, on a path that already leaks per reload.
+    let raw: &'static str = Box::leak(raw.into_boxed_str());
+    serde_json::from_str(raw)
+        .inspect_err(|error| warn_once(Side::Deserialize, key, error))
+        .ok()
+}
+
 /// As [`reactive_core::signal`], but keyed: the value is captured in the hot-reload snapshot and restored across dylib swaps in `cargo telar dev`. If two instances share a key, the last one mounted wins the snapshot and both restore to the same value. The signal belongs to the component that made it and is freed with it; its last value is kept for the snapshot when that owner is disposed.
+///
+/// A build with no reload to survive and no prerendered page to take over leaves the key unread, so state written by hand (a navigation stack, the open tab of a panel) is declared once.
 pub fn hot_signal<T>(key: &str, init: T) -> RwSignal<T>
 where
     T: Clone + Serialize + Deserialize<'static> + 'static,
 {
     let restored = PENDING
         .with(|p| p.borrow_mut().remove(key))
-        .and_then(|raw| {
-            // Leaked so a value may borrow from it (`&'static str`): one restore's bytes, on a path that already leaks per reload.
-            let raw: &'static str = Box::leak(raw.into_boxed_str());
-            serde_json::from_str::<T>(raw)
-                .inspect_err(|error| warn_once(Side::Deserialize, key, error))
-                .ok()
-        });
+        .and_then(|raw| decode(key, raw));
     let sig = reactive_core::signal(restored.unwrap_or(init));
     // A page being taken over only reads values back; snapshotting is for the two builds that write them.
     #[cfg(any(feature = "dev", feature = "prerender"))]
@@ -112,122 +130,6 @@ fn register<T: Serialize + Clone + 'static>(key: &str, sig: RwSignal<T>) {
             }
         });
     });
-}
-
-// Unlike a hot signal, which is consumed passively when its component remounts, this lives in another crate's thread-local and is set during `setup` — which the incoming dylib re-runs before restore — so it must be captured and actively pushed back. Keys are `@telar/`-namespaced to avoid colliding with a user's `[logic]` signal key.
-const THEME_MODE_KEY: &str = "@telar/theme.mode";
-const SCHEME_PREFERENCE_KEY: &str = "@telar/theme.scheme";
-const REDUCED_MOTION_OVERRIDE_KEY: &str = "@telar/motion.reduced";
-const HIGH_CONTRAST_OVERRIDE_KEY: &str = "@telar/contrast.high";
-const REGIONAL_OVERRIDE_KEY: &str = "@telar/i18n.regional";
-const LOCALE_KEY: &str = "@telar/i18n.locale";
-#[cfg(all(feature = "dev", feature = "panels"))]
-const PANELS_KEY: &str = "@telar/panels";
-
-/// Serializes every registered hot signal into a JSON map. Runs inside the outgoing dylib through its `snapshot` entry, while the old tree (and thus its signals) is still alive.
-#[cfg(any(feature = "dev", feature = "prerender"))]
-pub fn hot_snapshot_json() -> String {
-    let mut map: HashMap<String, String> = REGISTRY.with(|r| {
-        let registry = r.borrow();
-        let mut map: HashMap<String, String> = registry
-            .kept
-            .iter()
-            .map(|(key, (_, value))| (key.clone(), value.clone()))
-            .collect();
-        map.extend(
-            registry
-                .live
-                .iter()
-                .filter_map(|(key, (_, read))| read().map(|value| (key.clone(), value))),
-        );
-        map
-    });
-    if let Some(mode) = theme_core::peek_thread_mode() {
-        map.insert(THEME_MODE_KEY.to_string(), mode.name().to_string());
-    }
-    map.insert(
-        SCHEME_PREFERENCE_KEY.to_string(),
-        theme_core::peek_scheme_preference().as_str().to_string(),
-    );
-    // Carried only while set: absent means the outgoing library followed the system, which an incoming one already does.
-    if let Some(reduced) = preferences_core::peek_reduced_motion_override() {
-        map.insert(REDUCED_MOTION_OVERRIDE_KEY.to_string(), reduced.to_string());
-    }
-    if let Some(high) = preferences_core::peek_high_contrast_override() {
-        map.insert(HIGH_CONTRAST_OVERRIDE_KEY.to_string(), high.to_string());
-    }
-    let regional = preferences_core::peek_regional_preferences_override();
-    if regional != preferences_core::RegionalPreferences::default() {
-        map.insert(REGIONAL_OVERRIDE_KEY.to_string(), regional.to_string());
-    }
-    if let Some(locale) = i18n_core::peek_locale() {
-        map.insert(LOCALE_KEY.to_string(), locale.to_string());
-    }
-    #[cfg(all(feature = "dev", feature = "panels"))]
-    if let Some(carried) = crate::panels::registry::carried()
-        && let Some(carried) = encode(PANELS_KEY, &carried)
-    {
-        map.insert(PANELS_KEY.to_string(), carried);
-    }
-    serde_json::to_string(&map).unwrap_or_default()
-}
-
-/// Loads a snapshot produced by the previous dylib. Runs inside the incoming dylib through its `restore` entry, before the new tree mounts.
-#[cfg(any(feature = "dev", feature = "prerender"))]
-pub fn hot_restore_json(blob: &str) {
-    if let Ok(map) = serde_json::from_str::<HashMap<String, String>>(blob) {
-        restore(map);
-    }
-}
-
-/// Loads snapshotted values by key, before the tree that reads them mounts: the previous dylib's, or the ones a prerendered page was written with.
-pub(crate) fn restore(map: impl IntoIterator<Item = (String, String)>) {
-    let mut map: HashMap<String, String> = map.into_iter().collect();
-    // Overrides the default mode this dylib's `setup` just selected, so the user's last selection survives the swap. Removed from the map so it never lingers in `PENDING`.
-    if let Some(preference) = map
-        .remove(SCHEME_PREFERENCE_KEY)
-        .and_then(|word| theme_core::SchemePreference::parse(&word))
-    {
-        theme_core::set_scheme_preference(preference);
-    }
-    if let Some(reduced) = map
-        .remove(REDUCED_MOTION_OVERRIDE_KEY)
-        .and_then(|word| word.parse().ok())
-    {
-        preferences_core::set_reduced_motion_override(Some(reduced));
-    }
-    if let Some(high) = map
-        .remove(HIGH_CONTRAST_OVERRIDE_KEY)
-        .and_then(|word| word.parse().ok())
-    {
-        preferences_core::set_high_contrast_override(Some(high));
-    }
-    if let Some(regional) = map
-        .remove(REGIONAL_OVERRIDE_KEY)
-        .and_then(|words| words.parse().ok())
-    {
-        preferences_core::set_regional_preferences_override(regional);
-    }
-    if let Some(locale) = map
-        .remove(LOCALE_KEY)
-        .and_then(|tag| i18n_core::LocaleTag::parse(&tag).ok())
-    {
-        i18n_core::set_locale(locale);
-    }
-    #[cfg(all(feature = "dev", feature = "panels"))]
-    if let Some(carried) = map
-        .remove(PANELS_KEY)
-        .and_then(|bytes| serde_json::from_str::<Vec<u8>>(&bytes).ok())
-    {
-        crate::panels::registry::go_on_from(&carried);
-    }
-    if let Some(name) = map.remove(THEME_MODE_KEY) {
-        match theme_core::ModeId::registered(&name) {
-            Ok(mode) => theme_core::set_mode(&mode),
-            Err(error) => tracing::warn!("{error}, so the mode setup chose stays"),
-        }
-    }
-    PENDING.with(|p| p.borrow_mut().extend(map));
 }
 
 #[cfg(test)]

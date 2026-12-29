@@ -45,16 +45,8 @@ fn sorted(set: &HashSet<Arc<str>>) -> Vec<&str> {
 #[test]
 fn the_hot_signal_keys_are_stable() {
     assert_eq!(keys::SELECTION, "@workshop/selection");
-    assert_eq!(keys::VIEW, "@workshop/view");
     assert_eq!(keys::SEARCH, "@workshop/search");
     assert_eq!(keys::SIDEBAR_EXPANDED, "@workshop/sidebar.expanded");
-    assert_eq!(keys::SIDEBAR_RESTED, "@workshop/sidebar.rested");
-    assert_eq!(keys::SIDEBAR_WIDTH, "@workshop/sidebar.width");
-    assert_eq!(keys::SIDEBAR_OPEN, "@workshop/sidebar.open");
-    assert_eq!(keys::PANEL_SIZE, "@workshop/panel.size");
-    assert_eq!(keys::PANEL_COLLAPSED, "@workshop/panel.collapsed");
-    assert_eq!(keys::PANEL_POSITION, "@workshop/panel.position");
-    assert_eq!(keys::CANVAS_SETTINGS, "@workshop/canvas.settings");
     assert_eq!(keys::MATRIX_AXES, "@workshop/matrix.axes");
     assert_eq!(keys::MATRIX_FOCUS, "@workshop/matrix.focus");
 }
@@ -65,16 +57,8 @@ fn a_snapshot_carries_every_key() {
     let snapshot: HashMap<String, String> = serde_json::from_str(&hot_snapshot_json()).unwrap();
     for key in [
         keys::SELECTION,
-        keys::VIEW,
         keys::SEARCH,
         keys::SIDEBAR_EXPANDED,
-        keys::SIDEBAR_RESTED,
-        keys::SIDEBAR_WIDTH,
-        keys::SIDEBAR_OPEN,
-        keys::PANEL_SIZE,
-        keys::PANEL_COLLAPSED,
-        keys::PANEL_POSITION,
-        keys::CANVAS_SETTINGS,
         keys::MATRIX_AXES,
         keys::MATRIX_FOCUS,
     ] {
@@ -111,13 +95,14 @@ fn an_unknown_request_falls_back_to_the_first_preview() {
 fn a_restored_selection_wins_over_the_request() {
     restore(&[
         (keys::SELECTION, "\"fake--field--empty\""),
-        (keys::SIDEBAR_WIDTH, "320.0"),
-        (keys::SIDEBAR_OPEN, "false"),
-        (keys::PANEL_COLLAPSED, "true"),
-        (keys::PANEL_POSITION, "\"Right\""),
-        (keys::VIEW, "\"Docs\""),
         (keys::SEARCH, "\"butt\""),
     ]);
+    store::SIDEBAR_WIDTH.signal(0.0).set(320.0);
+    store::SIDEBAR_OPEN.signal(true).set(false);
+    store::PANEL_POSITION
+        .signal(PanelPosition::default())
+        .set(PanelPosition::Right);
+    store::VIEW.signal(ViewMode::default()).set(ViewMode::Docs);
     let state = WorkshopState::new(entries(), &id(SECONDARY));
     assert_eq!(state.selection().peek().as_deref(), Some(FIELD));
     assert_eq!(state.sidebar_width().peek(), 320.0);
@@ -131,13 +116,15 @@ fn a_restored_selection_wins_over_the_request() {
 #[test]
 fn the_matrix_view_and_its_focused_cell_survive_a_hot_reload() {
     restore(&[
-        (keys::VIEW, "\"Matrix\""),
         (
             keys::MATRIX_AXES,
             r#"{"Picked":[{"axis":"Direction","declared":false},{"axis":{"Arg":"ghost"},"declared":true}]}"#,
         ),
         (keys::MATRIX_FOCUS, "\"fake--button--primary--dir=rtl\""),
     ]);
+    store::VIEW
+        .signal(ViewMode::default())
+        .set(ViewMode::Matrix);
     let state = WorkshopState::new(entries(), &PreviewRequest::default());
     assert_eq!(state.view().peek(), ViewMode::Matrix);
     assert_eq!(
@@ -200,17 +187,19 @@ fn a_restored_group_the_previews_no_longer_have_is_dropped() {
 }
 
 #[test]
-fn the_canvas_settings_start_at_their_defaults_and_are_restored_whole() {
-    assert_eq!(
-        WorkshopState::new(entries(), &PreviewRequest::default())
-            .canvas_settings()
-            .peek(),
-        CanvasSettings::default()
+fn the_canvas_settings_start_at_their_defaults() {
+    let state = WorkshopState::new(entries(), &PreviewRequest::default());
+    assert_eq!(state.canvas_settings().peek(), CanvasSettings::default());
+}
+
+#[test]
+fn the_canvas_settings_an_earlier_workshop_kept_are_read_whole() {
+    telar::preference_store().set(
+        "workshop.canvas.settings",
+        Some(
+            r#"{"locale":"ar","size":{"custom":{"width":320.0,"height":480.0}},"zoom":{"percent":50},"control_size":"small"}"#,
+        ),
     );
-    restore(&[(
-        keys::CANVAS_SETTINGS,
-        r#"{"locale":"ar","size":{"custom":{"width":320.0,"height":480.0}},"zoom":{"percent":50}}"#,
-    )]);
     let state = WorkshopState::new(entries(), &PreviewRequest::default());
     assert_eq!(
         state.canvas_settings().peek(),

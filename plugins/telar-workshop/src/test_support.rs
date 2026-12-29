@@ -56,6 +56,14 @@ pub fn settle(tree: &ComponentList) {
     }
 }
 
+/// Has the workshop opened next on this thread find `layout` in its store, each key with its value as JSON.
+pub fn keep_layout(layout: &[(&str, &str)]) {
+    let store = telar::preference_store();
+    for (key, json) in layout {
+        store.set(key, Some(json));
+    }
+}
+
 /// The control of `role` that `matches`, among the nodes that take part in the interaction.
 pub fn control_matching(
     nodes: &[AccessNode],

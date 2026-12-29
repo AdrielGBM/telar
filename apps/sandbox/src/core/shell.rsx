@@ -3,6 +3,15 @@ use crate::core::contents::Section;
 use crate::core::navigation::{NavigationProps, navigation};
 use crate::core::section_page::{SectionPageProps, section_page};
 use crate::core::top_bar::{TopBarProps, top_bar};
+use telar::Stored;
+
+/// Whether the contents are open beside the section being read. Kept as a bare word before it had a version.
+const CONTENTS_OPEN: Stored<bool> =
+    Stored::new("sandbox.contents.open", 1).migrate(|_, text| text.parse().ok());
+
+/// How wide the contents are, in px. Kept as a bare number likewise.
+const CONTENTS_WIDTH: Stored<f32> =
+    Stored::new("sandbox.contents.width", 1).migrate(|_, text| text.parse().ok());
 
 /// The guide's frame: the top bar over the contents and the section being read, kept clear of what the system draws over the surface.
 pub struct Props {
@@ -12,6 +21,9 @@ pub struct Props {
 
 let guide = props.guide;
 let contents = SidebarContext::new();
+let contents_open = CONTENTS_OPEN.signal(true);
+let contents_width =
+    CONTENTS_WIDTH.signal(SidebarTokens::current().width(ControlSize::default()));
 let query = signal(String::new());
 
 let insets = memo(use_safe_area_insets);
@@ -34,7 +46,7 @@ let inset_end = memo(move || {
 [view]
 col width:100% height:100% fill:$theme.background pad_top:($insets.top) pad_bottom:($insets.bottom) pad_start:$inset_start pad_end:$inset_end
     top_bar contents:contents
-    sidebar label:t!("shell.contents") context:contents preference_key:"sandbox.contents"
+    sidebar label:t!("shell.contents") context:contents open:contents_open panel_width:contents_width
         text_input slot:"header" label:t!("shell.search") label_hidden value:query placeholder:t!("shell.search") width:100% on_clear:(move || query.set(String::new()))
             icon slot:"leading" name:"lucide:search" icon_size:16 color:$theme.muted
         navigation guide:guide query:query

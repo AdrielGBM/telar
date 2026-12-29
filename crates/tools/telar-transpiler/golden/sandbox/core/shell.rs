@@ -11,6 +11,7 @@
 #[allow(unused_imports)] use crate::core::navigation::{NavigationProps, navigation};
 #[allow(unused_imports)] use crate::core::section_page::{SectionPageProps, section_page};
 #[allow(unused_imports)] use crate::core::top_bar::{TopBarProps, top_bar};
+#[allow(unused_imports)] use telar::Stored;
 
 /// The guide's frame: the top bar over the contents and the section being read, kept clear of what the system draws over the surface.
 #[derive(::telar::Props)]
@@ -18,6 +19,16 @@ pub struct ShellProps {
     /// The sections read, the one shown last: the guide's own history, which its address follows.
     pub guide: Navigator<Section>,
 }
+
+#[allow(dead_code)]
+/// Whether the contents are open beside the section being read. Kept as a bare word before it had a version.
+const CONTENTS_OPEN: Stored<bool> =
+    Stored::new("sandbox.contents.open", 1).migrate(|_, text| text.parse().ok());
+
+#[allow(dead_code)]
+/// How wide the contents are, in px. Kept as a bare number likewise.
+const CONTENTS_WIDTH: Stored<f32> =
+    Stored::new("sandbox.contents.width", 1).migrate(|_, text| text.parse().ok());
 
 /// The guide's frame: the top bar over the contents and the section being read, kept clear of what the system draws over the surface.
 #[allow(dead_code, unused_variables, unused_mut)]
@@ -27,6 +38,9 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
     let guide = props.guide;
     let contents = SidebarContext::new();
+    let contents_open = CONTENTS_OPEN.signal(true);
+    let contents_width =
+        CONTENTS_WIDTH.signal(SidebarTokens::current().width(ControlSize::default()));
     let query = telar::signal_auto!(String::new());
 
     let insets = memo(use_safe_area_insets);
@@ -97,7 +111,7 @@ pub fn shell(props: ShellProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 }
                 }
             );
-            sidebar(SidebarProps::props().__follow_label(move || t!("shell.contents")).__forward_context(::core::clone::Clone::clone(&contents)).preference_key("sandbox.contents").header(__recipe_header).children(__recipe_children).page(__recipe_page).build())?
+            sidebar(SidebarProps::props().__follow_label(move || t!("shell.contents")).__forward_context(::core::clone::Clone::clone(&contents)).__forward_open(contents_open).__forward_panel_width(contents_width).header(__recipe_header).children(__recipe_children).page(__recipe_page).build())?
         };
         StyledContainer::new(LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.pad_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.pad_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.pad_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.pad_end(__v)), { let theme = theme.clone(); move |_| RectStyle::default().with_fill(theme.get().background).with_radius(BorderRadius::zero()) }, children![__node_0, __node_1])?.styled_by({ let insets = insets.clone(); let inset_start = inset_start.clone(); let inset_end = inset_end.clone(); move || LayoutStyle::new().flex_column().width(SizeDimension::Percent(1.0)).height(SizeDimension::Percent(1.0)).declaring_if((&::telar::__markup::Handed(insets.get().top)).declared(), |__s, __v| __s.pad_top(__v)).declaring_if((&::telar::__markup::Handed(insets.get().bottom)).declared(), |__s, __v| __s.pad_bottom(__v)).declaring_if((&::telar::__markup::Handed(inset_start.get())).declared(), |__s, __v| __s.pad_start(__v)).declaring_if((&::telar::__markup::Handed(inset_end.get())).declared(), |__s, __v| __s.pad_end(__v)) })
     };
@@ -150,10 +164,10 @@ pub fn shell_play_2(canvas: &mut ::telar::preview::Play) -> ::telar::preview::Pl
 pub const SHELL_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--shell--wide"), "shell", "Wide", shell_preview_0)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 47)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 59)
         .title("Sandbox/Shell")
         .docs("The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.")
-        .source("[preview \"Wide\" args(guide:Navigator::new(Section::Shadows)) viewport:1200x800 matrix:(mode:[modern midnight])]\nshell guide:guide", &[::telar::preview::SourceSpan::new(0, 129, 47)])
+        .source("[preview \"Wide\" args(guide:Navigator::new(Section::Shadows)) viewport:1200x800 matrix:(mode:[modern midnight])]\nshell guide:guide", &[::telar::preview::SourceSpan::new(0, 129, 59)])
         .props(<ShellProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("guide")])
         .layout(::telar::preview::Layout::Fullscreen)
@@ -161,10 +175,10 @@ pub const SHELL_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
         .matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::Mode(&["modern", "midnight"])])),
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--shell--narrow"), "shell", "Narrow", shell_preview_1)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 50)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 62)
         .title("Sandbox/Shell")
         .docs("The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.")
-        .source("[preview \"Narrow\" args(guide:Navigator::new(Section::Shadows)) viewport:390x844 matrix:(mode:[modern midnight])]\nshell guide:guide", &[::telar::preview::SourceSpan::new(0, 130, 50)])
+        .source("[preview \"Narrow\" args(guide:Navigator::new(Section::Shadows)) viewport:390x844 matrix:(mode:[modern midnight])]\nshell guide:guide", &[::telar::preview::SourceSpan::new(0, 130, 62)])
         .props(<ShellProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("guide")])
         .layout(::telar::preview::Layout::Fullscreen)
@@ -172,10 +186,10 @@ pub const SHELL_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
         .matrix(::telar::preview::Matrix::Axes(&[::telar::preview::Axis::Mode(&["modern", "midnight"])])),
     ::telar::preview::PreviewEntry::new(concat!(env!("CARGO_CRATE_NAME"), "--shell--narrow-with-the-contents-open"), "shell", "Narrow, with the contents open", shell_preview_2)
         .package(env!("CARGO_PKG_NAME"))
-        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 53)
+        .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/core/shell.rsx"), 65)
         .title("Sandbox/Shell")
         .docs("The guide as a whole: the contents in a sidebar on a wide surface, in a drawer the top bar opens on a narrow one.")
-        .source("[preview \"Narrow, with the contents open\" args(guide:Navigator::new(Section::Shadows)) viewport:390x844]\nshell guide:guide\n\n[play]\ncanvas.click(telar::preview::by_role(telar::Role::Button).named(\"Contents\"))?;\ncanvas.expect(\n    telar::preview::by_role(telar::Role::Link(telar::Link::default())).named(\"Shadows\"),\n)?;", &[::telar::preview::SourceSpan::new(0, 317, 53)])
+        .source("[preview \"Narrow, with the contents open\" args(guide:Navigator::new(Section::Shadows)) viewport:390x844]\nshell guide:guide\n\n[play]\ncanvas.click(telar::preview::by_role(telar::Role::Button).named(\"Contents\"))?;\ncanvas.expect(\n    telar::preview::by_role(telar::Role::Link(telar::Link::default())).named(\"Shadows\"),\n)?;", &[::telar::preview::SourceSpan::new(0, 317, 65)])
         .play(shell_play_2)
         .props(<ShellProps as ::telar::preview::HasPropsSchema>::schema)
         .args(&[::telar::preview::ArgSpec::new("guide")])

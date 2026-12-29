@@ -18,7 +18,7 @@ use super::review::{Loaded, parse};
 use super::*;
 use crate::WorkshopApp;
 use crate::state::{ViewMode, WorkshopState};
-use crate::test_support::{control, settle};
+use crate::test_support::{control, keep_layout, settle};
 
 const WIDTH: u32 = 1600;
 const HEIGHT: u32 = 1400;
@@ -202,7 +202,7 @@ struct Workshop {
 impl Workshop {
     fn open(id: &str, report: &Path) -> Self {
         telar::testing::install_test_face();
-        telar::hot_restore_json(r#"{"@workshop/panel.size":"700.0"}"#);
+        keep_layout(&[("workshop.panel.size", "700.0")]);
         let app = WorkshopApp::new(entries()).select(id).test_report(report);
         let runtime = LocalApp(app);
         let tree = mount(|| runtime.0.root(), WIDTH, HEIGHT);

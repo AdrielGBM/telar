@@ -4,8 +4,8 @@ use telar::panels::{Entry, Log, Panel, View, register};
 use telar::{
     App, AppContext, AtDisposal, Chord, Component, Event, EventResult, FontAsset, Input,
     LayoutItem, LayoutStyle, Lines, NodeId, Pace, Paced, PointerButton, RectStyle, RenderNode,
-    RwSignal, StyledContainer, Text, TextStyle, WindowConfig, box_item, signal, spawn_task,
-    store_preference, use_theme_tokens,
+    RwSignal, StyledContainer, Text, TextStyle, WindowConfig, box_item, preference_store, signal,
+    spawn_task, use_theme_tokens,
 };
 use telar_components::{ButtonProps, button};
 use telar_icons::{IconProps, icon};
@@ -37,7 +37,7 @@ impl PanicsOnPress {
     fn new() -> Self {
         let moves = signal(0);
         let saves_moves = Pace::debounce(NEVER_RESTS).run(AtDisposal::Run, move |()| {
-            store_preference("fixture.moves", Some(&moves.peek().to_string()));
+            preference_store().set("fixture.moves", Some(&moves.peek().to_string()));
         });
         let label = Text::new(
             move || format!("moved over {} times", moves.get()),
@@ -185,7 +185,7 @@ telar::__hot_guest!(|| -> Box<dyn App> {
     let started = signal(String::from("started"));
     Pace::debounce(NEVER_RESTS)
         .run(AtDisposal::Run, move |()| {
-            store_preference("fixture.app", Some(&started.peek()))
+            preference_store().set("fixture.app", Some(&started.peek()))
         })
         .call(());
     let log = signal(None);

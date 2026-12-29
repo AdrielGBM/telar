@@ -16,7 +16,7 @@ use telar_components::{ButtonProps, button};
 
 use super::PAGE_MARGIN;
 use crate::WorkshopApp;
-use crate::test_support::{Drawn, control, drawn, settle};
+use crate::test_support::{Drawn, control, drawn, keep_layout, settle};
 
 const WIDTH: u32 = 1400;
 const HEIGHT: u32 = 1100;
@@ -145,9 +145,14 @@ struct Docs {
 impl Docs {
     fn open(id: &str) -> Self {
         telar::testing::install_test_face();
-        telar::hot_restore_json(
-            r#"{"@workshop/view":"\"Docs\"","@workshop/panel.size":"160.0","@workshop/panel.collapsed":"{\"canvas\":false,\"matrix\":true,\"docs\":false}"}"#,
-        );
+        keep_layout(&[
+            ("workshop.view", "\"Docs\""),
+            ("workshop.panel.size", "160.0"),
+            (
+                "workshop.panel.collapsed",
+                r#"{"canvas":false,"matrix":true,"docs":false}"#,
+            ),
+        ]);
         let runtime = LocalApp(WorkshopApp::new(entries()).select(id));
         let tree = mount(|| runtime.0.root(), WIDTH, HEIGHT);
         let docs = Self { runtime, tree };

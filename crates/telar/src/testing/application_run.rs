@@ -111,6 +111,7 @@ impl ApplicationRun {
             .with_entered(|| {
                 reactive_core::hold_tasks(surface.handle());
                 remote_core::open_surface_cache();
+                crate::stored::start_run();
                 let identity = application.identity().clone();
                 // Another run on the thread may have left the date somewhere else, and the setup may ask what day it is.
                 reactive_core::advance_clock_to(

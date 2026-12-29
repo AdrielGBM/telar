@@ -15,7 +15,7 @@ use telar::{
 use telar_components::{ButtonProps, button};
 
 use crate::WorkshopApp;
-use crate::test_support::{control, settle};
+use crate::test_support::{control, keep_layout, settle};
 
 const WIDTH: u32 = 1600;
 const HEIGHT: u32 = 1800;
@@ -212,7 +212,7 @@ impl Workshop {
 
     fn open_at(entries: Vec<PreviewEntry>, id: &str, width: u32) -> Self {
         telar::testing::install_test_face();
-        telar::hot_restore_json(r#"{"@workshop/panel.size":"1000.0"}"#);
+        keep_layout(&[("workshop.panel.size", "1000.0")]);
         let runtime = LocalApp(WorkshopApp::new(entries).select(id));
         let tree = mount(|| runtime.0.root(), width, HEIGHT);
         let workshop = Self { runtime, tree };
@@ -759,7 +759,7 @@ fn matching_lists_the_newest_first_and_ignores_case() {
 
 fn inspected(id: &str) -> (crate::state::WorkshopState, Scoped<ComponentList>) {
     telar::testing::install_test_face();
-    telar::hot_restore_json(r#"{"@workshop/panel.size":"1000.0"}"#);
+    keep_layout(&[("workshop.panel.size", "1000.0")]);
     let request = telar::preview::host::PreviewRequest::new(Some(id), None);
     let state = crate::state::WorkshopState::new(entries().into(), &request);
     let tree = mount(

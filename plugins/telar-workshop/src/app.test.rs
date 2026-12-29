@@ -10,7 +10,7 @@ use telar_devtools::{WORKBENCH_SIDEBAR_WIDTH, WorkbenchTheme};
 
 use super::*;
 use crate::state::{PANEL_DEFAULT_SIZE, PANEL_MAX_FRACTION, PANEL_MIN_SIZE};
-use crate::test_support::AREA_GAP;
+use crate::test_support::{AREA_GAP, keep_layout};
 
 const WIDTH: u32 = 1200;
 const HEIGHT: u32 = 800;
@@ -110,9 +110,10 @@ fn an_empty_workshop_says_so() {
 
 #[test]
 fn panels_on_the_right_take_their_size_in_width() {
-    telar::hot_restore_json(
-        r#"{"@workshop/panel.position":"\"Right\"","@workshop/sidebar.width":"300.0"}"#,
-    );
+    keep_layout(&[
+        ("workshop.panel.position", "\"Right\""),
+        ("workshop.sidebar.width", "300.0"),
+    ]);
     let runtime = LocalApp(WorkshopApp::new(entries()));
     let tree = lay_out(&runtime.0);
     assert_eq!(region_width(&runtime, &tree, "Previews"), 300.0);
@@ -121,7 +122,7 @@ fn panels_on_the_right_take_their_size_in_width() {
 
 #[test]
 fn a_sidebar_width_out_of_range_is_kept_within_it() {
-    telar::hot_restore_json(r#"{"@workshop/sidebar.width":"40.0"}"#);
+    keep_layout(&[("workshop.sidebar.width", "40.0")]);
     let runtime = LocalApp(WorkshopApp::new(entries()));
     let tree = lay_out(&runtime.0);
     let (narrowest, _) = sidebar_limits();
@@ -179,9 +180,14 @@ fn each_splitter_is_named_and_reports_the_room_its_pane_has() {
 
 #[test]
 fn collapsed_panes_keep_their_sizes_for_when_they_open() {
-    telar::hot_restore_json(
-        r#"{"@workshop/sidebar.open":"false","@workshop/panel.collapsed":"{\"canvas\":true,\"matrix\":true,\"docs\":true}","@workshop/sidebar.width":"300.0"}"#,
-    );
+    keep_layout(&[
+        ("workshop.sidebar.open", "false"),
+        (
+            "workshop.panel.collapsed",
+            r#"{"canvas":true,"matrix":true,"docs":true}"#,
+        ),
+        ("workshop.sidebar.width", "300.0"),
+    ]);
     let runtime = LocalApp(WorkshopApp::new(entries()));
     let tree = lay_out(&runtime.0);
     let announced = runtime.access_snapshot(&tree.commands());

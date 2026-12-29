@@ -1,7 +1,7 @@
 [logic]
 use crate::{SidebarArrangement, SidebarContext, SidebarFold, strings};
 use telar::preview::{Query, by_role, by_text};
-use telar::{Key, Link, NamedKey, Role, Side, page_anchor, stored_preference};
+use telar::{Key, Link, NamedKey, Role, Side, page_anchor};
 
 const FILES: [&str; 14] = [
     "Harbor",

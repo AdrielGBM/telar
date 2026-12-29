@@ -400,6 +400,7 @@ SortDirection
 Sought
 SourceOpener
 Span
+Stored
 Stroke
 StrokeEvent
 StyledContainer
@@ -713,8 +714,6 @@ spawn_future
 spawn_stream
 spawn_task
 step_factor
-store_preference
-stored_preference
 style_follows
 surface_conventions
 surface_uri_schemes

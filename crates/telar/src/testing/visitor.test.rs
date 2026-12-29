@@ -674,6 +674,23 @@ mod in_a_window {
         Ok(())
     }
 
+    /// What a person chose is there as the application is opened again, as it is the next time it runs.
+    #[test]
+    fn an_application_opened_again_finds_what_the_last_one_kept() -> PlayResult {
+        const COUNT: crate::Stored<u32> = crate::Stored::new("visitor_test.count", 1);
+        fn counting() -> Box<dyn LayoutItem> {
+            let count = COUNT.signal(0);
+            let add = button("Add", move || count.update(|count| *count += 1));
+            let said = label(move || format!("Counted {}", count.get()));
+            box_item(Container::new(LayoutStyle::new(), vec![add, said]).unwrap())
+        }
+        of(counting)?.click(named("Add"))?;
+        let mut next = of(counting)?;
+        next.expect_text("Counted 1")?;
+        next.click(named("Add"))?;
+        next.expect_text("Counted 2")
+    }
+
     #[test]
     fn a_seat_two_windows_wait_on_each_other_at_fails_the_step() -> PlayResult {
         let seat = HeadlessSeat::new();
