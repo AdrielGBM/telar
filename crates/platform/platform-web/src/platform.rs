@@ -24,8 +24,8 @@ reactive_local::dropless_thread_local! {
     static QUEUE: ManuallyDrop<RefCell<Vec<(Event, web_time::Instant)>>> = const { ManuallyDrop::new(RefCell::new(Vec::new())) };
     static APP: ManuallyDrop<RefCell<Option<App>>> = const { ManuallyDrop::new(RefCell::new(None)) };
     static FRAME: ManuallyDrop<RefCell<Frame>> = const { ManuallyDrop::new(RefCell::new(Frame { scheduled: false, callback: None, timeout: None, wake: None, host: None, idle: false })) };
-    // The pointer that went down and where, until it travels far enough to be a drag or comes back up.
-    static PRESSED: std::cell::Cell<Option<(i32, f32, f32)>> = const { std::cell::Cell::new(None) };
+    // The pointer that went down, until it comes back up.
+    static PRESSED: std::cell::Cell<Option<HeldPointer>> = const { std::cell::Cell::new(None) };
     // Whether the page went while a turn was running, whose end the app is told of it at.
     static LEAVING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     // The safe area last reported, so a resize that leaves it where it was reports nothing.
@@ -36,6 +36,26 @@ reactive_local::dropless_thread_local! {
     static TAB_LEAVES: std::cell::Cell<platform_core::TabLeaves> = const { std::cell::Cell::new(platform_core::TabLeaves { forward: false, backward: false }) };
     // What the app keeps from the page, as it last said, so a keydown can be decided before the app has heard it.
     static CONSUMED_KEYS: std::cell::Cell<platform_core::SurfaceConsumedKeys> = const { std::cell::Cell::new(platform_core::SurfaceConsumedKeys { focused: platform_core::ConsumedKeys::EMPTY, commands: platform_core::ConsumedKeys::EMPTY }) };
+}
+
+/// A pointer held down.
+#[derive(Clone, Copy)]
+struct HeldPointer {
+    id: i32,
+    /// Where it went down, in the page's viewport.
+    from: (f32, f32),
+    stroke: Stroke,
+}
+
+/// Whose the stroke of a pointer held down is.
+#[derive(Clone, Copy, PartialEq)]
+enum Stroke {
+    /// Still short enough to be a tap.
+    Tap,
+    /// The app's: a drag, the host having captured the pointer.
+    Captured,
+    /// The browser's, which selects text by it.
+    SelectsText,
 }
 
 struct Frame {
@@ -427,6 +447,35 @@ fn install_listeners(
         }));
     }
 
+    {
+        let host = host.clone();
+        listeners.push(listen(target, "selectstart", true, move |event| {
+            if !event.default_prevented() {
+                leave_to_selection(&host);
+            }
+        }));
+    }
+    {
+        let window = window.clone();
+        let host = host.clone();
+        let delivery = config.delivery;
+        let document = dom::document();
+        listeners.push(listen(document.as_ref(), "pointerup", true, move |event| {
+            let Ok(event) = event.dyn_into::<web_sys::PointerEvent>() else {
+                return;
+            };
+            let landed = event
+                .target()
+                .and_then(|at| at.dyn_into::<web_sys::Node>().ok());
+            let is_held = PRESSED
+                .with(|pressed| pressed.get())
+                .is_some_and(|held| held.id == event.pointer_id());
+            if is_held && !host.contains(landed.as_ref()) {
+                on_pointer(&window, &host, PointerKind::Up, delivery, &event);
+            }
+        }));
+    }
+
     listeners.push(listen(target, "mousedown", true, |event| {
         if let Some(event) = event.dyn_ref::<web_sys::MouseEvent>() {
             count_queued_press(event);
@@ -676,11 +725,11 @@ fn on_pointer(
                 return;
             };
             PRESSED.with(|pressed| {
-                pressed.set(Some((
-                    event.pointer_id(),
-                    event.client_x() as f32,
-                    event.client_y() as f32,
-                )))
+                pressed.set(Some(HeldPointer {
+                    id: event.pointer_id(),
+                    from: (event.client_x() as f32, event.client_y() as f32),
+                    stroke: Stroke::Tap,
+                }))
             });
             // Only where the keyboard is somewhere else entirely. A document backend gives focus to the element the press landed on, and taking it straight back would leave the app focused and the box it just focused not.
             if !focus_is_inside(host) {
@@ -991,16 +1040,37 @@ fn focus_is_inside(host: &web_sys::HtmlElement) -> bool {
 
 /// Captures the pointer once a press has traveled past the tap slop, so a drag that leaves the element keeps arriving — which is what a slider or a resize handle needs.
 ///
+/// Never while the browser selects text by the stroke: it stops the selection where a capture finds it.
+///
 /// Not at the press itself: a captured pointer's `click` goes to the host rather than to what was pressed, so a document's `<a>` would never be activated by the browser, and neither would any other native control.
 fn capture_once_dragging(host: &web_sys::HtmlElement, event: &web_sys::PointerEvent) {
-    let Some((id, x, y)) = PRESSED.with(|pressed| pressed.get()) else {
+    let Some(held) = PRESSED.with(|pressed| pressed.get()) else {
         return;
     };
-    let (dx, dy) = (event.client_x() as f32 - x, event.client_y() as f32 - y);
-    if id == event.pointer_id()
+    let (dx, dy) = (
+        event.client_x() as f32 - held.from.0,
+        event.client_y() as f32 - held.from.1,
+    );
+    if held.stroke == Stroke::Tap
+        && held.id == event.pointer_id()
         && dx * dx + dy * dy > platform_core::TAP_SLOP * platform_core::TAP_SLOP
     {
-        PRESSED.with(|pressed| pressed.set(None));
-        let _ = host.set_pointer_capture(id);
+        hold_as(held, Stroke::Captured);
+        let _ = host.set_pointer_capture(held.id);
     }
+}
+
+/// Leaves the pointer held down to the browser, which begins to select text by its stroke.
+fn leave_to_selection(host: &web_sys::HtmlElement) {
+    let Some(held) = PRESSED.with(|pressed| pressed.get()) else {
+        return;
+    };
+    if held.stroke == Stroke::Captured {
+        let _ = host.release_pointer_capture(held.id);
+    }
+    hold_as(held, Stroke::SelectsText);
+}
+
+fn hold_as(held: HeldPointer, stroke: Stroke) {
+    PRESSED.with(|pressed| pressed.set(Some(HeldPointer { stroke, ..held })));
 }
