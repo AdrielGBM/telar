@@ -552,6 +552,35 @@ bound inside that modal, as its keys do. A command nothing binds where the contr
 with debug assertions logs it once: bind the commands of an application at its root. A `menubar` binds nothing: the commands its
 menus name are bound on a box as any other, so their keys run them with every menu shut.
 
+### The commands of an Edit menu
+
+`EditCommand` is a set the framework answers: `Undo`, `Redo`, `Cut`, `Copy`, `Paste` and `SelectAll`, labeled in the
+languages the framework ships. An Edit menu names them and binds nothing:
+
+```text
+menu
+    button slot:"trigger" label:"Edit" variant:ghost
+    item command:EditCommand::Cut
+    item command:EditCommand::Copy
+    item command:EditCommand::Paste
+    separator
+    item command:EditCommand::SelectAll
+```
+
+The field that had the keyboard before the menu answers the last four, and has it back once one ran. `Cut` and `Copy` are
+disabled while nothing is selected in it, and in a masked field; `Copy` and `SelectAll` then act on the
+[text selected outside a field](#selecting-text-outside-a-field). `Paste` is disabled where the clipboard can only be read as the
+person pastes, in a browser and in a terminal, whose own paste reaches the field as ever; a platform says which it is with
+`Clipboard::reads_on_demand`.
+
+A field keeps no history, so `Undo` and `Redo` are disabled until a box binds them. An application with a history of its
+own binds them at its root, and a canvas whose shapes are cut and copied binds those as well, within itself:
+
+```text
+let undoing = commands_from(CommandScope::Surface, || vec![EditCommand::Undo, EditCommand::Redo], move |command| …);
+let shapes = commands_from(CommandScope::Within, || vec![EditCommand::Cut, EditCommand::Copy], move |command| …);
+```
+
 ## Editing text
 
 `Input` is the editor of every field, of one line or of several as its `Lines` say, so every field edits

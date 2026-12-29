@@ -198,8 +198,8 @@ impl Input {
     /// Hears the paste about to happen, however it was asked for: the shortcut or, where the target reports it, a menu or a middle click (see `docs/keyboard.md`). The [`PasteRequest`] carries the pasted text, the field's current text and the byte range of it the paste replaces (empty at the caret). It answers [`PasteAnswer::Insert`] with the text to put in place of the selection, or [`PasteAnswer::HandledByApp`] when it took the paste and nothing is to be inserted. A field with no hook inserts what was pasted.
     ///
     /// What a field that must not take the clipboard as it is needs: a hook on the key could not see a paste that never came through the keyboard. A paste the hook transforms is one change of the bound value.
-    pub fn on_paste(mut self, f: impl Fn(PasteRequest) -> PasteAnswer + 'static) -> Self {
-        self.editor.on_paste = Some(Box::new(f));
+    pub fn on_paste(self, f: impl Fn(PasteRequest) -> PasteAnswer + 'static) -> Self {
+        self.editor.set_on_paste(Rc::new(f));
         self
     }
 

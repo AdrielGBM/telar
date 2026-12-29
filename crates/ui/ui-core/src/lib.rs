@@ -30,6 +30,7 @@ mod drag;
 mod drag_drop;
 mod drag_session;
 mod edge_scroll;
+mod edit_command;
 mod element;
 mod error_boundary;
 mod fixed_layer;
@@ -181,6 +182,7 @@ pub use drag_session::{
     AreaLayout, CarriedItem, DragItem, DragSession, DropArea, DropAreaId, DropPlace,
     IntoCarriedItem,
 };
+pub use edit_command::EditCommand;
 pub use error_boundary::{BuildFailure, ErrorBoundary};
 pub use fixed_layer::FixedLayer;
 pub use fling::GestureVelocity;

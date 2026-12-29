@@ -333,6 +333,10 @@ impl Clipboard for Recorded {
         CLIPBOARD.lock().expect("the clipboard").clone()
     }
 
+    fn reads_on_demand(&self) -> bool {
+        false
+    }
+
     fn put(&self, content: &ClipboardContent) {
         *CLIPBOARD.lock().expect("the clipboard") = Some(content.text.clone());
     }

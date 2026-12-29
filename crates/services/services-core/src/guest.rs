@@ -76,7 +76,14 @@ impl ServedServices {
         let backends = &*self.backends;
         HostServices {
             data: std::ptr::from_ref(backends).cast(),
-            clipboard_text: some(backends.clipboard.is_some(), clipboard_text),
+            // Missing where the host reads it only as something is pasted, which is how the guest knows.
+            clipboard_text: some(
+                backends
+                    .clipboard
+                    .as_ref()
+                    .is_some_and(|clipboard| clipboard.reads_on_demand()),
+                clipboard_text,
+            ),
             open_uri: some(backends.uri_opener.is_some(), open_uri),
             open_beside: some(backends.uri_opener.is_some(), open_beside),
             stored_preference: Some(stored_preference),
@@ -562,6 +569,10 @@ impl Clipboard for HostClipboard {
         self.0.ask(|table| table.clipboard_text, &()).flatten()
     }
 
+    fn reads_on_demand(&self) -> bool {
+        self.0.0.clipboard_text.is_some()
+    }
+
     fn put(&self, content: &ClipboardContent) {
         self.0.ask(|table| table.upper.copy, content);
     }
@@ -673,7 +684,7 @@ impl FontHost for HostFonts {
 /// `table` must be a host's [`ServedServices::table`], and the host must keep that [`ServedServices`] until it has unloaded this copy. Call it after the guest's `loaded` entry has run, so what it installs is released before the library is unmapped.
 pub unsafe fn install_host_services(table: HostServices<UpperTable>) -> Option<Arc<dyn FontHost>> {
     let host = Arc::new(Host(table));
-    if table.clipboard_text.is_some() {
+    if table.upper.copy.is_some() {
         crate::set_clipboard(Arc::new(HostClipboard(host.clone())));
     }
     if table.open_uri.is_some() {

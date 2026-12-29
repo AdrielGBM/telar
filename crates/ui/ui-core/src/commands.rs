@@ -17,7 +17,10 @@ use rustc_hash::FxHashSet;
 
 use crate::focus::FocusId;
 use crate::roster::Roster;
-use crate::{AnyCommand, CommandSet, DeclaredCommand, KeptHandler, PressedBy, focus, input_region};
+use crate::{
+    AnyCommand, CommandSet, DeclaredCommand, EditCommand, KeptHandler, PressedBy, focus,
+    input_region, text_selection,
+};
 
 /// Where the focus has to be for the keys of a table of commands to run them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -87,6 +90,7 @@ impl<C: DeclaredCommand> CommandBinding<C> {
 }
 
 /// One command of a table with its keys, whatever kind it is of.
+#[derive(Clone)]
 struct BoundCommand {
     name: Cow<'static, str>,
     chords: Vec<Chord>,
@@ -140,6 +144,21 @@ impl<C: DeclaredCommand> From<CommandBinding<C>> for CommandTable {
             Listed::Read(list) => Rc::new(move || list.run().into_iter().map(&bound).collect()),
         };
         Self { scope, commands }
+    }
+}
+
+impl CommandTable {
+    /// The same commands for the controls that run them alone, their keys left to the box that reads them itself.
+    pub(crate) fn for_controls_alone(self) -> Self {
+        let Self { scope, commands } = self;
+        let keyless = |bound: &BoundCommand| BoundCommand {
+            chords: Vec::new(),
+            ..bound.clone()
+        };
+        Self {
+            scope,
+            commands: Rc::new(move || commands().iter().map(keyless).collect()),
+        }
     }
 }
 
@@ -356,7 +375,7 @@ impl FoundCommand {
 
 /// What `command` runs for a control on the box `from`, read reactively: the caller runs again as a box binds it or withdraws it, and as the keyboard moves to another control. `None` while nothing that could answer the control binds it.
 ///
-/// Looked up around the control first, as far as the boxes that hold what it acts on too: the control that has the keyboard, or that had it before a toolbar or a menu took it ([`focus::mark_aside`]). Then from that one up, the innermost first, so Copy in a menu over two fields acts on the one being typed into. Then among the other tables that answer anywhere on the surface, in document order. The first that binds it answers, one that cannot run it now included. A table is asked only while its box is shown and enabled, and from a control in a modal only one bound inside that modal is.
+/// Looked up around the control first, as far as the boxes that hold what it acts on too: the control that has the keyboard, or that had it before a toolbar or a menu took it ([`focus::mark_aside`]). Then from that one up, the innermost first, so Copy in a menu over two fields acts on the one being typed into. Then among the other tables that answer anywhere on the surface, in document order. The first that binds it answers, one that cannot run it now included, but for the [`EditCommand`]s the text selected outside a field can still answer. A table is asked only while its box is shown and enabled, and from a control in a modal only one bound inside that modal is.
 pub fn use_command(command: &AnyCommand, from: Option<NodeId>) -> Option<FoundCommand> {
     with_bindings_ref(|bindings| bindings.revision).get();
     let acted_on = focus::use_acted_on();
@@ -402,17 +421,36 @@ pub fn use_command(command: &AnyCommand, from: Option<NodeId>) -> Option<FoundCo
             None => elsewhere.push((node, found)),
         }
     }
-    let nearest = on_the_way
-        .into_iter()
-        .min_by_key(|(place, _)| *place)
-        .map(|((is_acted_on, _), found)| (found, acted_on.filter(|_| is_acted_on)));
-    let ((is_enabled, run), acts_on) =
-        nearest.or_else(|| Some((in_document_order(elsewhere).next()?, None)))?;
-    Some(FoundCommand {
+    let found = |(is_enabled, run), acts_on| FoundCommand {
         is_enabled,
         run,
         acts_on,
-    })
+    };
+    let nearest = on_the_way
+        .into_iter()
+        .min_by_key(|(place, _)| *place)
+        .map(|((is_acted_on, _), bound)| found(bound, acted_on.filter(|_| is_acted_on)));
+    if !nearest.as_ref().is_some_and(FoundCommand::use_enabled)
+        && let Some(run) = on_selected_text(command, acted_on)
+    {
+        return Some(found((Rc::new(|| true), run), acted_on));
+    }
+    nearest.or_else(|| Some(found(in_document_order(elsewhere).next()?, None)))
+}
+
+/// What does `command` to the text selected outside a field, as the keys of Copy and Select all do that no control and no table took; `None` for any other command, and while there is nothing to do it to.
+fn on_selected_text(command: &AnyCommand, acted_on: Option<FocusId>) -> Option<Rc<dyn Fn()>> {
+    match EditCommand::named(&command.name())? {
+        EditCommand::Copy if text_selection::use_text_selected() => Some(Rc::new(|| {
+            text_selection::copy();
+        })),
+        EditCommand::SelectAll if text_selection::use_selects_all(acted_on) => {
+            Some(Rc::new(|| {
+                text_selection::select_all();
+            }))
+        }
+        _ => None,
+    }
 }
 
 /// Runs `command` for a control on the box `from` that `by` pressed, unless it cannot run now or nothing binds it: what a control does that has more to do on a press than run it. The keyboard goes back to what the command acts on after a press by a pointer ([`FoundCommand::run`]), and stays on the control otherwise.
@@ -447,7 +485,7 @@ pub(crate) fn release_control(id: ControlId) {
     drop(released);
 }
 
-/// Logs, once for each, the commands a control of the active surface runs that nothing binds, which leaves the control disabled: nothing in a build without debug assertions. The runner asks after every frame, once the boxes around a control are built, and it looks again only as a control or what is bound has changed since.
+/// Logs, once for each, the commands a control of the active surface runs that nothing binds, which leaves the control disabled, but for the [`EditCommand`]s, which a field binds while it has the keyboard: nothing in a build without debug assertions. The runner asks after every frame, once the boxes around a control are built, and it looks again only as a control or what is bound has changed since.
 pub fn report_unbound_commands() {
     if !cfg!(debug_assertions) {
         return;
@@ -462,6 +500,9 @@ pub fn report_unbound_commands() {
         );
     for (node, command) in controls {
         let name = command.name().into_owned();
+        if EditCommand::named(&name).is_some() {
+            continue;
+        }
         if untrack(|| use_command(&command, Some(node))).is_none()
             && with_bindings(|bindings| bindings.unbound.insert(name.clone()))
         {

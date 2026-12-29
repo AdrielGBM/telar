@@ -12,6 +12,7 @@ use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult};
 
 use super::Selectable;
+use crate::EditCommand;
 use crate::container::Container;
 use crate::context::reset_layout_runtime;
 use crate::layout_item::{LayoutItem, box_item};
@@ -1126,4 +1127,44 @@ fn a_document_is_told_what_is_left_out_of_a_block_and_what_is_taken_whole() {
 
     assert_eq!(nodes.map(told), [Selecting::Nothing, Selecting::Whole]);
     assert_eq!(told(outside_node), Selecting::Inherited);
+}
+
+/// A button beside the page copies what is selected and selects all of it, as the keys do, and neither press lets the selection go.
+#[test]
+fn a_button_that_copies_acts_on_the_text_selected_outside_a_field() {
+    fresh();
+    let does = |command: EditCommand| {
+        let button = StyledContainer::new(
+            LayoutStyle::new().width(40.0).height(20.0),
+            |_| RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+        .stop(Role::Button)
+        .command(command);
+        let node = button.layout_node();
+        (box_item(button), node)
+    };
+    let (copy, on_copy) = does(EditCommand::Copy);
+    let (all, on_all) = does(EditCommand::SelectAll);
+    let (first, first_node) = paragraph("First paragraph");
+    let (second, _) = paragraph("Second one");
+    let mut page = Page::new(column(vec![
+        copy,
+        all,
+        box_item(block(vec![first, second])),
+    ]));
+    crate::test_support::take_copied();
+    page.click(start_of(on_copy));
+    assert_eq!(crate::test_support::take_copied(), None);
+
+    page.clicks(first_word_of(first_node), 2);
+    page.click(start_of(on_copy));
+    assert_eq!(crate::test_support::take_copied().as_deref(), Some("First"));
+    page.click(start_of(on_all));
+    page.click(start_of(on_copy));
+    assert_eq!(
+        crate::test_support::take_copied().as_deref(),
+        Some("First paragraph\nSecond one")
+    );
 }

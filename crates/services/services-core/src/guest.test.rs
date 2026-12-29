@@ -43,8 +43,28 @@ impl Clipboard for Selection {
         let held = self.0.lock().unwrap();
         held.as_ref().map(|content| content.text.clone())
     }
+
+    fn reads_on_demand(&self) -> bool {
+        true
+    }
     fn put(&self, content: &ClipboardContent) {
         *self.0.lock().unwrap() = Some(content.clone());
+    }
+}
+
+/// A clipboard the host reads only as the person pastes, as a browser's page does.
+#[derive(Default)]
+struct PastedInto(Selection);
+
+impl Clipboard for PastedInto {
+    fn text(&self) -> Option<String> {
+        self.0.text()
+    }
+    fn reads_on_demand(&self) -> bool {
+        false
+    }
+    fn put(&self, content: &ClipboardContent) {
+        self.0.put(content);
     }
 }
 
@@ -107,6 +127,9 @@ impl Clipboard for Broken {
     fn text(&self) -> Option<String> {
         panic!("the selection owner went away")
     }
+    fn reads_on_demand(&self) -> bool {
+        true
+    }
     fn put(&self, _: &ClipboardContent) {
         panic!("the selection owner went away")
     }
@@ -137,6 +160,19 @@ impl FileDialogs for Silent {
     fn open(&self, _: FileDialog, _: bool, _: DialogReply<Vec<PickedFile>>) {}
     fn open_folder(&self, _: FileDialog, _: DialogReply<Option<PathBuf>>) {}
     fn save(&self, _: FileDialog, _: Vec<u8>, _: DialogReply<bool>) {}
+}
+
+#[test]
+fn a_guest_offers_no_paste_of_its_own_where_the_host_reads_only_what_is_pasted() {
+    let selection = Arc::new(PastedInto::default());
+    let served = served(Backends {
+        clipboard: Some(selection.clone()),
+        ..nothing_served()
+    });
+    let clipboard = HostClipboard(host(&served));
+    assert!(!clipboard.reads_on_demand());
+    clipboard.put(&"copied in the guest".into());
+    assert_eq!(selection.text().as_deref(), Some("copied in the guest"));
 }
 
 #[test]
@@ -1383,9 +1419,9 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface handles and bar, over the selection this copy holds",
     ),
     (
-        "crates/ui/ui-core/src/selection_handles.rs",
+        "crates/ui/ui-core/src/edit_command.rs",
         "CATALOG",
-        "the words of that bar compiled into this copy",
+        "the words of the edit commands compiled into this copy",
     ),
     (
         "crates/ui/ui-core/src/surface_font.rs",

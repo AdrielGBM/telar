@@ -25,6 +25,10 @@ impl telar::Clipboard for ThreadClipboard {
         HELD.with_borrow(|held| Some(held.as_ref()?.text.clone()))
     }
 
+    fn reads_on_demand(&self) -> bool {
+        true
+    }
+
     fn put(&self, content: &telar::ClipboardContent) {
         HELD.set(Some(content.clone()));
     }

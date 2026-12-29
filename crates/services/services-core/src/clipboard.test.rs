@@ -8,6 +8,10 @@ impl Clipboard for Held {
     fn text(&self) -> Option<String> {
         Some(self.0.lock().unwrap().text.clone())
     }
+
+    fn reads_on_demand(&self) -> bool {
+        true
+    }
     fn put(&self, content: &ClipboardContent) {
         *self.0.lock().unwrap() = content.clone();
     }

@@ -31,6 +31,10 @@ impl Clipboard for OscClipboard {
         (!text.is_empty()).then(|| text.clone())
     }
 
+    fn reads_on_demand(&self) -> bool {
+        false
+    }
+
     fn put(&self, content: &ClipboardContent) {
         let text = &content.text;
         if let Ok(mut last) = self.last_copied.lock() {

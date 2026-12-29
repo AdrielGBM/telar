@@ -80,6 +80,10 @@ impl Clipboard for WebClipboard {
         CACHED.with(|cached| cached.borrow().clone())
     }
 
+    fn reads_on_demand(&self) -> bool {
+        false
+    }
+
     fn put(&self, content: &ClipboardContent) {
         let ClipboardContent { text, formatted } = content;
         CACHED.with(|cached| *cached.borrow_mut() = Some(text.clone()));

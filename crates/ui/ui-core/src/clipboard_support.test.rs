@@ -11,6 +11,9 @@ impl services_core::Clipboard for ThreadClipboard {
     fn text(&self) -> Option<String> {
         COPIED.with(|copied| Some(copied.borrow().as_ref()?.text.clone()))
     }
+    fn reads_on_demand(&self) -> bool {
+        true
+    }
     fn put(&self, content: &ClipboardContent) {
         COPIED.with(|copied| *copied.borrow_mut() = Some(content.clone()));
     }

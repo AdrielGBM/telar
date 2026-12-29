@@ -2063,6 +2063,19 @@ pub(crate) fn key(press: &KeyPress) -> EventResult {
     }
 }
 
+/// Whether [`select_all`] has a block to select all of with the keyboard on `control`, read reactively; never where a document selects its own text.
+pub(crate) fn use_selects_all(control: Option<crate::focus::FocusId>) -> bool {
+    let starts_one = || {
+        let node = control.and_then(crate::focus::node_of);
+        node.is_some_and(|node| {
+            crate::focus::use_way_from(node)
+                .into_iter()
+                .any(starts_block)
+        })
+    };
+    !crate::conventions::selects_text() && (use_text_selected() || starts_one())
+}
+
 /// Selects all of the block the selection is in, or that the control holding the keyboard is in where nothing is selected.
 pub(crate) fn select_all() -> EventResult {
     let block = with_selections_ref(|s| s.selected.as_ref().map(|held| held.block)).or_else(|| {

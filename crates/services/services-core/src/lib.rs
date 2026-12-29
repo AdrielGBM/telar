@@ -19,7 +19,8 @@ pub mod uri;
 mod wire;
 
 pub use clipboard::{
-    Clipboard, ClipboardContent, clipboard, clipboard_text, copy_to_clipboard, set_clipboard,
+    Clipboard, ClipboardContent, clipboard, clipboard_reads_on_demand, clipboard_text,
+    copy_to_clipboard, set_clipboard,
 };
 pub use dialogs::{
     FileDialog, FileDialogs, FileFilter, PickedFile, PickedSource, Reply, file_dialogs,

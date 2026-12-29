@@ -33,6 +33,10 @@ impl Clipboard for DesktopClipboard {
         self.with(|c| c.get_text().ok())?
     }
 
+    fn reads_on_demand(&self) -> bool {
+        true
+    }
+
     fn put(&self, content: &ClipboardContent) {
         let set = |c: &mut arboard::Clipboard| match &content.formatted {
             Some(formatted) => c.set_html(

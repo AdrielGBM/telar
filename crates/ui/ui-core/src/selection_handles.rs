@@ -6,7 +6,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use geometry_core::{BorderRadius, Insets, Rect, Transform};
-use i18n_core::{Catalog, Entry, Message, locale_tag, translate_with_override};
 use layout_core::{AlignItems, JustifyContent, LayoutError, LayoutStyle, NodeId};
 use platform_core::{Event, PointerButton};
 use reactive_core::{
@@ -16,10 +15,12 @@ use renderer_core::{Border, RectStyle, ShapeStyle, TextStyle};
 use theme_core::{ControlSize, use_theme_tokens};
 use ui_tree::{Component, EventResult, RenderNode, Segment};
 
+use crate::command_set::DeclaredCommand;
 use crate::dismiss::DismissRegistration;
 use crate::disposal::OwnedBuild;
 use crate::drag::{Held, HeldStroke, hold_stroke};
 use crate::edge_scroll::{EdgeScroll, Holding};
+use crate::edit_command::EditCommand;
 use crate::focus::ReachedBy;
 use crate::inherit::Inherited;
 use crate::input_region::{InputHandle, MIN_TARGET, control_height, visible_rect};
@@ -353,11 +354,11 @@ fn bar(shared: &Shared) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .pad(use_theme_tokens().border_width())
             .shown(covered().is_some())
     };
-    let copy = action(COPY, || {
+    let copy = action(EditCommand::Copy, || {
         text_selection::copy();
         text_selection::clear();
     })?;
-    let all = action(SELECT_ALL, || {
+    let all = action(EditCommand::SelectAll, || {
         text_selection::select_all();
     })?;
     let bar = StyledContainer::new(
@@ -380,9 +381,12 @@ fn bar(shared: &Shared) -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(crate::Selectable::selectable(bar, || false)))
 }
 
-fn action(key: &'static str, act: impl Fn() + 'static) -> Result<Box<dyn LayoutItem>, LayoutError> {
+fn action(
+    command: EditCommand,
+    act: impl Fn() + 'static,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let label = Text::declaring(
-        move || words(key),
+        move || command.label(),
         LayoutStyle::new(),
         |around| {
             let tokens = use_theme_tokens();
@@ -416,38 +420,6 @@ fn action(key: &'static str, act: impl Fn() + 'static) -> Result<Box<dyn LayoutI
         .presented(crate::focus::Role::Button, ReachedBy::from(|| {}))
         .on_press(move |_| act());
     Ok(box_item(button))
-}
-
-/// What the application's catalog says these words under: `[telar] copy = "…"`.
-const NAMESPACE: &str = "telar";
-const COPY: &str = "copy";
-const SELECT_ALL: &str = "select_all";
-
-static CATALOG: Catalog = Catalog {
-    locales: &[locale_tag!("ar"), locale_tag!("en"), locale_tag!("es")],
-    default_locale: locale_tag!("en"),
-    entries: &[
-        Entry {
-            key: COPY,
-            messages: &[
-                (locale_tag!("ar"), Message::Plain("نسخ")),
-                (locale_tag!("en"), Message::Plain("Copy")),
-                (locale_tag!("es"), Message::Plain("Copiar")),
-            ],
-        },
-        Entry {
-            key: SELECT_ALL,
-            messages: &[
-                (locale_tag!("ar"), Message::Plain("تحديد الكل")),
-                (locale_tag!("en"), Message::Plain("Select all")),
-                (locale_tag!("es"), Message::Plain("Seleccionar todo")),
-            ],
-        },
-    ],
-};
-
-fn words(key: &str) -> String {
-    translate_with_override(NAMESPACE, &CATALOG, key, &[])
 }
 
 #[cfg(test)]

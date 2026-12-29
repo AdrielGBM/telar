@@ -21,7 +21,6 @@ use renderer_core::{
 use ui_tree::{EventResult, RenderNode};
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::KeptHandler;
 use crate::cap_band::CapBandCache;
 use crate::caret::Blink;
 use crate::caret_keys::{CaretKey, Reach};
@@ -40,6 +39,7 @@ use crate::text_edit::{
 };
 use crate::text_place::{CARET_WIDTH, Frame, Hit, Placed, RowCache, masked};
 use crate::visual_lines::{Affinity, VisualLines};
+use crate::{CommandScope, CommandTable, EditCommand, KeptHandler, commands_from};
 
 /// How much of the field's ink a hint keeps: enough that it still reads at 4.5:1 on a field's surface, which WCAG asks of placeholder text as of any other.
 pub(crate) const PLACEHOLDER_OPACITY: f32 = 0.7;
@@ -363,22 +363,31 @@ impl ScrubStroke {
     }
 }
 
-/// The editing core of [`Input`](crate::Input).
-pub(crate) struct Editor {
+/// What an editor edits and where its caret stands: shared by the editor, which its keys and presses reach, and the [`EditCommand`]s a menu or a toolbar runs on it. Clones are one text and one caret.
+#[derive(Clone)]
+pub(crate) struct Edits {
     pub(crate) value: Binding<String>,
-    home: HomeSurface,
     // Reactive so a bare caret move re-renders even when the text is unchanged; always re-snapped to a char boundary in case the signal changed elsewhere.
     pub(crate) caret: RwSignal<usize>,
     pub(crate) affinity: RwSignal<Affinity>,
     // Either side of the caret: a selection extended leftwards has its anchor after it.
     pub(crate) anchor: RwSignal<Option<usize>>,
     // Kept across consecutive Up/Down presses, so passing through a short row does not pull the caret to its end for good.
-    goal_x: Option<f32>,
-    pub(crate) style: Rc<dyn Fn() -> TextStyle>,
+    goal_x: Rc<Cell<Option<f32>>>,
     pub(crate) shape: Rc<Shape>,
+    pub(crate) blink: Blink,
+    on_paste: Rc<RefCell<Option<Rc<PasteHandler>>>>,
+}
+
+/// The editing core of [`Input`](crate::Input).
+pub(crate) struct Editor {
+    edits: Edits,
+    /// The commands a menu or a toolbar runs on the field while it has the keyboard.
+    commands: crate::commands::BindingId,
+    home: HomeSurface,
+    pub(crate) style: Rc<dyn Fn() -> TextStyle>,
     pub(crate) id: FocusId,
     pub(crate) leaf: LayoutLeaf,
-    pub(crate) blink: Blink,
     pub(crate) composition: Composition,
     drawn_caret: Rc<Cell<Option<ImeTarget>>>,
     presses: PressRun,
@@ -389,7 +398,6 @@ pub(crate) struct Editor {
     pub(crate) on_key: Option<Box<KeyHandler>>,
     /// The keys [`on_key`](Self::on_key) hears on top of those the field edits with. See [`Input::consumes_keys`](crate::Input::consumes_keys).
     pub(crate) heard: Option<Rc<dyn Fn() -> ConsumedKeys>>,
-    pub(crate) on_paste: Option<Box<PasteHandler>>,
     pub(crate) tab_key: TabKey,
     pub(crate) underlines: Option<Box<dyn Fn() -> Vec<Underline>>>,
     /// The color the caret and the selection are drawn in, re-read as it changes; while it reads `None` the caret takes the text's own color and the selection the theme's `selection` band.
@@ -403,6 +411,176 @@ pub(crate) struct Editor {
     /// Runs after a primary press has put the caret: what opens the list a combobox typed into drops.
     pub(crate) on_press: Option<KeptHandler>,
     _input: InputHandle,
+}
+
+impl Edits {
+    /// Binds to the field's box `node` the edit commands a field answers, for the controls that run one; their keys the field reads itself.
+    fn bind(&self, node: NodeId) -> crate::commands::BindingId {
+        let (asked, running) = (self.clone(), self.clone());
+        let answered = commands_from(
+            CommandScope::Within,
+            || EDIT_KEYS.map(|(_, command)| command).to_vec(),
+            move |command| {
+                running.run(command);
+            },
+        )
+        .enabled(move |command| asked.use_can_run(command));
+        crate::commands::bind(
+            node,
+            CommandTable::from(answered).for_controls_alone().into(),
+        )
+    }
+
+    /// Whether `command` has something to act on, read reactively.
+    fn use_can_run(&self, command: EditCommand) -> bool {
+        match command {
+            EditCommand::Cut | EditCommand::Copy => {
+                self.mask().is_none() && self.value.with(|text| self.selection(text).is_some())
+            }
+            EditCommand::Paste => services_core::clipboard_reads_on_demand(),
+            EditCommand::SelectAll => self.value.with(|text| !text.is_empty()),
+            EditCommand::Undo | EditCommand::Redo => false,
+        }
+    }
+
+    /// Does `command`, answering `Ignored` where the field leaves it to whatever is around it: a copy with nothing selected, an undo.
+    fn run(&self, command: EditCommand) -> EventResult {
+        self.blink.wake();
+        self.goal_x.set(None);
+        let text = self.value.get();
+        match command {
+            EditCommand::SelectAll => {
+                self.select(0, text.len(), Affinity::Downstream);
+                EventResult::Handled
+            }
+            EditCommand::Cut | EditCommand::Copy if self.mask().is_some() => EventResult::Handled,
+            EditCommand::Cut | EditCommand::Copy => {
+                let Some(selected) = self.selected_text(&text) else {
+                    return EventResult::Ignored;
+                };
+                services_core::copy_to_clipboard(selected);
+                match command {
+                    EditCommand::Cut => self.replace_selected(""),
+                    _ => EventResult::Handled,
+                }
+            }
+            EditCommand::Paste => match services_core::clipboard_text() {
+                Some(pasted) => self.paste(&pasted),
+                None => EventResult::Ignored,
+            },
+            EditCommand::Undo | EditCommand::Redo => EventResult::Ignored,
+        }
+    }
+
+    pub(crate) fn mask(&self) -> Option<char> {
+        self.shape.mask()
+    }
+
+    /// The current caret byte offset, clamped to the text and snapped to a char boundary.
+    pub(crate) fn caret_at(&self, text: &str) -> usize {
+        floor_boundary(text, self.caret.get())
+    }
+
+    /// The selected byte range, low end first, or `None` when nothing is selected. An anchor sitting on the caret is not a selection — it is where one would start from.
+    pub(crate) fn selection(&self, text: &str) -> Option<(usize, usize)> {
+        let caret = self.caret_at(text);
+        let anchor = floor_boundary(text, self.anchor.get()?);
+        (anchor != caret).then(|| (anchor.min(caret), anchor.max(caret)))
+    }
+
+    fn selected_text(&self, text: &str) -> Option<String> {
+        self.selection(text)
+            .map(|(from, to)| text[from..to].to_string())
+    }
+
+    /// Removes the selection from `text` and reports where the caret lands, or `None` when there was none. Every edit runs through this first: typing over a selection replaces it, which is the behavior that makes a selection worth having.
+    fn take_selection(&self, text: &mut String) -> Option<usize> {
+        let (from, to) = self.selection(text)?;
+        text.replace_range(from..to, "");
+        Some(ceil_boundary(text, from))
+    }
+
+    /// Selects from `anchor` to `caret`, the caret on the row `affinity` says.
+    fn select(&self, anchor: usize, caret: usize, affinity: Affinity) {
+        self.anchor.set((anchor != caret).then_some(anchor));
+        self.caret.set(caret);
+        self.affinity.set(affinity);
+    }
+
+    /// Puts what of `with` the field takes into `text` at `caret`, in place of the selection, and says where the caret lands; a field that overwrites when full takes as much of `with` as its cap leaves room for after the caret, typing over the characters that follow once nothing else makes room. `None`, the text untouched, when it puts nothing: the field takes nothing of a `with` that is not empty, or `with` is empty with no selection to take away.
+    fn put(&self, text: &mut String, caret: usize, with: &str) -> Option<usize> {
+        let (from, to) = self.selection(text).unwrap_or((caret, caret));
+        let kept = text.chars().count() - text[from..to].chars().count();
+        let room_from = match self.shape.overwrites_when_full.get() {
+            true => text[..from].chars().count(),
+            false => kept,
+        };
+        let fitted = self.shape.fitted(room_from, with);
+        if fitted.is_empty() && (from == to || !with.is_empty()) {
+            return None;
+        }
+        let put = fitted.chars().count();
+        let overrun = self
+            .shape
+            .most_chars()
+            .map_or(0, |max| (kept + put).saturating_sub(max).min(put));
+        let to = text[to..]
+            .char_indices()
+            .nth(overrun)
+            .map_or(text.len(), |(at, _)| to + at);
+        text.replace_range(from..to, &fitted);
+        Some(ceil_boundary(text, from + fitted.len()))
+    }
+
+    /// Pastes `pasted` as the gesture that brought it asks, through the paste hook when there is one. The text goes in as one change of the value, so whatever follows the value sees a single edit.
+    pub(crate) fn paste(&self, pasted: &str) -> EventResult {
+        self.blink.wake();
+        self.goal_x.set(None);
+        let current = self.value.get();
+        let selection = match self.selection(&current) {
+            Some((from, to)) => from..to,
+            None => {
+                let caret = self.caret_at(&current);
+                caret..caret
+            }
+        };
+        let inserted = match self.on_paste.borrow().clone() {
+            Some(hook) => match hook(PasteRequest {
+                pasted: pasted.to_owned(),
+                text: current,
+                selection,
+            }) {
+                PasteAnswer::Insert(text) => text,
+                PasteAnswer::HandledByApp => return EventResult::Handled,
+            },
+            None => pasted.to_string(),
+        };
+        self.replace_selected(&inserted)
+    }
+
+    /// Puts `with` in place of the selection, or at the caret, as one change of the value, and the caret after it.
+    fn replace_selected(&self, with: &str) -> EventResult {
+        let mut text = self.value.get();
+        let caret = self.caret_at(&text);
+        let Some(caret) = self.put(&mut text, caret, with) else {
+            return EventResult::Ignored;
+        };
+        self.shape.wrote(&text);
+        self.value.set(text);
+        self.caret.set(caret);
+        self.affinity.set(Affinity::Downstream);
+        self.anchor.set(None);
+        EventResult::Handled
+    }
+}
+
+/// An editor is what it edits, and the box it is edited in besides.
+impl std::ops::Deref for Editor {
+    type Target = Edits;
+
+    fn deref(&self) -> &Edits {
+        &self.edits
+    }
 }
 
 impl Editor {
@@ -529,18 +707,23 @@ impl Editor {
                 composition.settle(&settled, caret);
             }
         });
-        let editor = Self {
+        let edits = Edits {
             value,
-            home: HomeSurface::here(),
             caret,
             affinity,
             anchor,
-            goal_x: None,
-            style,
+            goal_x: Rc::default(),
             shape,
+            blink,
+            on_paste: Rc::default(),
+        };
+        let editor = Self {
+            commands: edits.bind(node),
+            edits,
+            home: HomeSurface::here(),
+            style,
             id,
             leaf: LayoutLeaf { node, rect },
-            blink,
             composition,
             drawn_caret,
             presses: PressRun::default(),
@@ -550,7 +733,6 @@ impl Editor {
             on_cancel: None,
             on_key: None,
             heard: None,
-            on_paste: None,
             tab_key: match lines {
                 Lines::One => TabKey::MovesFocus,
                 Lines::Several { tab_key, .. } => tab_key,
@@ -599,10 +781,6 @@ impl Editor {
 
     pub(crate) fn set_kind(&self, kind: Rc<dyn Fn() -> TextKind>) {
         self.shape.kind.set(kind);
-    }
-
-    pub(crate) fn mask(&self) -> Option<char> {
-        self.shape.mask()
     }
 
     /// The insertion point, to read and to move from outside.
@@ -656,60 +834,8 @@ impl Editor {
         Placed::new(&self.shape.rows, text, style, self.mask(), frame)
     }
 
-    /// The current caret byte offset, clamped to the text and snapped to a char boundary.
-    pub(crate) fn caret_at(&self, text: &str) -> usize {
-        floor_boundary(text, self.caret.get())
-    }
-
-    /// The selected byte range, low end first, or `None` when nothing is selected. An anchor sitting on the caret is not a selection — it is where one would start from.
-    pub(crate) fn selection(&self, text: &str) -> Option<(usize, usize)> {
-        let caret = self.caret_at(text);
-        let anchor = floor_boundary(text, self.anchor.get()?);
-        (anchor != caret).then(|| (anchor.min(caret), anchor.max(caret)))
-    }
-
-    fn selected_text(&self, text: &str) -> Option<String> {
-        self.selection(text)
-            .map(|(from, to)| text[from..to].to_string())
-    }
-
-    /// Removes the selection from `text` and reports where the caret lands, or `None` when there was none. Every edit runs through this first: typing over a selection replaces it, which is the behavior that makes a selection worth having.
-    fn take_selection(&self, text: &mut String) -> Option<usize> {
-        let (from, to) = self.selection(text)?;
-        text.replace_range(from..to, "");
-        Some(ceil_boundary(text, from))
-    }
-
-    /// Selects from `anchor` to `caret`, the caret on the row `affinity` says.
-    fn select(&self, anchor: usize, caret: usize, affinity: Affinity) {
-        self.anchor.set((anchor != caret).then_some(anchor));
-        self.caret.set(caret);
-        self.affinity.set(affinity);
-    }
-
-    /// Puts what of `with` the field takes into `text` at `caret`, in place of the selection, and says where the caret lands; a field that overwrites when full takes as much of `with` as its cap leaves room for after the caret, typing over the characters that follow once nothing else makes room. `None`, the text untouched, when it puts nothing: the field takes nothing of a `with` that is not empty, or `with` is empty with no selection to take away.
-    fn put(&self, text: &mut String, caret: usize, with: &str) -> Option<usize> {
-        let (from, to) = self.selection(text).unwrap_or((caret, caret));
-        let kept = text.chars().count() - text[from..to].chars().count();
-        let room_from = match self.shape.overwrites_when_full.get() {
-            true => text[..from].chars().count(),
-            false => kept,
-        };
-        let fitted = self.shape.fitted(room_from, with);
-        if fitted.is_empty() && (from == to || !with.is_empty()) {
-            return None;
-        }
-        let put = fitted.chars().count();
-        let overrun = self
-            .shape
-            .most_chars()
-            .map_or(0, |max| (kept + put).saturating_sub(max).min(put));
-        let to = text[to..]
-            .char_indices()
-            .nth(overrun)
-            .map_or(text.len(), |(at, _)| to + at);
-        text.replace_range(from..to, &fitted);
-        Some(ceil_boundary(text, from + fitted.len()))
+    pub(crate) fn set_on_paste(&self, hook: Rc<PasteHandler>) {
+        self.on_paste.replace(Some(hook));
     }
 
     pub(crate) fn set_characters(&self, characters: Rc<dyn Fn() -> Characters>) {
@@ -809,63 +935,40 @@ impl Editor {
         let replace = |text: &mut String, caret: usize, with: &str| {
             self.put(text, caret, with).unwrap_or(caret)
         };
-        let command = crate::keyboard::letter_with_primary(press, &CLIPBOARD_LETTERS);
-        match (command, key) {
-            (Some('a'), _) => {
-                self.select(0, text.len(), Affinity::Downstream);
-                return EventResult::Handled;
-            }
-            (Some('c' | 'x'), _) if self.mask().is_some() => return EventResult::Handled,
-            (Some('c'), _) => {
-                let Some(selected) = self.selected_text(&text) else {
-                    return EventResult::Ignored;
-                };
-                services_core::copy_to_clipboard(selected);
-                return EventResult::Handled;
-            }
-            (Some('x'), _) => {
-                let Some(selected) = self.selected_text(&text) else {
-                    return EventResult::Ignored;
-                };
-                services_core::copy_to_clipboard(selected);
-                caret = replace(&mut text, caret, "");
-                edited = true;
-            }
-            (Some('v'), _) => {
-                return match services_core::clipboard_text() {
-                    Some(pasted) => self.paste(&pasted),
-                    None => EventResult::Ignored,
-                };
-            }
+        let letter = crate::keyboard::letter_with_primary(press, &EDIT_KEYS.map(|(key, _)| key));
+        if let Some((_, command)) = EDIT_KEYS.into_iter().find(|(key, _)| Some(*key) == letter) {
+            return self.run(command);
+        }
+        match key {
             // Any other chord is a shortcut, not text.
-            (_, Key::Char(_)) if mods.is_ctrl || mods.is_meta => return EventResult::Ignored,
-            (_, Key::Char(c)) if !c.is_control() => {
+            Key::Char(_) if mods.is_ctrl || mods.is_meta => return EventResult::Ignored,
+            Key::Char(c) if !c.is_control() => {
                 caret = replace(&mut text, caret, c.encode_utf8(&mut [0; 4]));
                 edited = true;
             }
-            (_, Key::Named(NamedKey::Space)) => {
+            Key::Named(NamedKey::Space) => {
                 caret = replace(&mut text, caret, " ");
                 edited = true;
             }
-            (_, Key::Named(NamedKey::Enter)) if multi && !self.submits_on_enter(mods) => {
+            Key::Named(NamedKey::Enter) if multi && !self.submits_on_enter(mods) => {
                 caret = replace(&mut text, caret, "\n");
                 edited = true;
             }
-            (_, Key::Named(NamedKey::Enter)) => {
+            Key::Named(NamedKey::Enter) => {
                 if let Some(submit) = &self.on_submit {
                     submit.run();
                 }
                 return EventResult::Handled;
             }
-            (_, Key::Named(NamedKey::Tab)) if self.indents_on(mods) => {
+            Key::Named(NamedKey::Tab) if self.indents_on(mods) => {
                 caret = replace(&mut text, caret, TAB_INSERT);
                 edited = true;
             }
-            (_, Key::Named(NamedKey::Tab)) => {
+            Key::Named(NamedKey::Tab) => {
                 focus::step_toward(mods.is_shift);
                 return EventResult::Handled;
             }
-            (_, Key::Named(NamedKey::Escape)) => {
+            Key::Named(NamedKey::Escape) => {
                 // Before the keyboard goes back, so a caller watching focus reads what follows as the consequence.
                 if let Some(cancel) = &self.on_cancel {
                     cancel.run();
@@ -873,7 +976,7 @@ impl Editor {
                 focus::hand_back(self.id);
                 return EventResult::Handled;
             }
-            (_, Key::Named(_)) => match CaretKey::of(key, mods, convention) {
+            Key::Named(_) => match CaretKey::of(key, mods, convention) {
                 Some(CaretKey::Delete(deletion)) => return self.delete(deletion),
                 Some(CaretKey::Move(Reach::Row, _)) if !multi => return EventResult::Ignored,
                 Some(CaretKey::Move(reach, way)) => {
@@ -899,7 +1002,7 @@ impl Editor {
     /// Deletes as `deletion` asks: exactly the selection when there is one, and otherwise as much from the caret as it says. A deletion key and a deletion the platform reports as the edit both come here, so they delete alike.
     pub(crate) fn delete(&mut self, deletion: TextDeletion) -> EventResult {
         self.blink.wake();
-        self.goal_x = None;
+        self.goal_x.set(None);
         let mut text = self.value.get();
         let caret = match self.take_selection(&mut text) {
             Some(at) => at,
@@ -911,41 +1014,6 @@ impl Editor {
                 text.replace_range(gone.clone(), "");
                 ceil_boundary(&text, gone.start)
             }
-        };
-        self.shape.wrote(&text);
-        self.value.set(text);
-        self.caret.set(caret);
-        self.affinity.set(Affinity::Downstream);
-        self.anchor.set(None);
-        EventResult::Handled
-    }
-
-    /// Pastes `pasted` as the gesture that brought it asks, through the paste hook when there is one. The text goes in as one change of the value, so whatever follows the value sees a single edit.
-    pub(crate) fn paste(&mut self, pasted: &str) -> EventResult {
-        self.blink.wake();
-        self.goal_x = None;
-        let current = self.value.get();
-        let selection = match self.selection(&current) {
-            Some((from, to)) => from..to,
-            None => {
-                let caret = self.caret_at(&current);
-                caret..caret
-            }
-        };
-        let inserted = match &self.on_paste {
-            Some(hook) => match hook(PasteRequest {
-                pasted: pasted.to_owned(),
-                text: current.clone(),
-                selection,
-            }) {
-                PasteAnswer::Insert(text) => text,
-                PasteAnswer::HandledByApp => return EventResult::Handled,
-            },
-            None => pasted.to_string(),
-        };
-        let mut text = current.clone();
-        let Some(caret) = self.put(&mut text, self.caret_at(&current), &inserted) else {
-            return EventResult::Ignored;
         };
         self.shape.wrote(&text);
         self.value.set(text);
@@ -982,7 +1050,7 @@ impl Editor {
         let affinity = self.affinity.get();
         let row = placed.row_of(caret, affinity);
         let x = goal_x.unwrap_or_else(|| placed.x_at(row, caret));
-        self.goal_x = Some(x);
+        self.goal_x.set(Some(x));
         match row.checked_add_signed(by) {
             Some(next) if next < placed.lines.len() => {
                 let hit = placed.hit_row(next, x);
@@ -1068,7 +1136,7 @@ impl Editor {
             Step::Changed | Step::Ended => {}
             Step::Committed(committed) => self.insert(&committed),
         }
-        self.goal_x = None;
+        self.goal_x.set(None);
         self.affinity.set(Affinity::Downstream);
         self.blink.wake();
         EventResult::Handled
@@ -1076,18 +1144,9 @@ impl Editor {
 
     /// Types `inserted` at the caret, in place of the selection, as much of it as [`fitted`](Self::fitted) keeps.
     fn insert(&self, inserted: &str) {
-        if inserted.is_empty() {
-            return;
+        if !inserted.is_empty() {
+            self.replace_selected(inserted);
         }
-        let mut text = self.value.get();
-        let caret = self.caret_at(&text);
-        let Some(caret) = self.put(&mut text, caret, inserted) else {
-            return;
-        };
-        self.shape.wrote(&text);
-        self.value.set(text);
-        self.caret.set(caret);
-        self.anchor.set(None);
     }
 
     /// The run a press selects at `hit`, by `granularity`.
@@ -1107,7 +1166,7 @@ impl Editor {
     /// A primary press at `(x, y)` inside the box: positions the caret, takes a word on the second press of a run and a line on the third, as `count` the window counted it says, extends the selection with Shift held, and starts a drag that goes on extending it; on a field that selects on press, takes all it holds instead.
     fn press(&mut self, x: f32, y: f32, source: &PointerSource, count: Option<PressCount>) {
         focus::request_from_pointer(self.id);
-        self.goal_x = None;
+        self.goal_x.set(None);
         self.blink.wake();
         if self.shape.select_on_press.get() {
             self.presses.take(count);
@@ -1482,12 +1541,18 @@ impl Drop for Editor {
     fn drop(&mut self) {
         self.home.with_entered(|| {
             focus::unregister(self.id);
+            crate::commands::release(self.commands);
         });
     }
 }
 
-/// The letters an editor answers with the primary modifier alone held: select all, copy, cut and paste.
-const CLIPBOARD_LETTERS: [char; 4] = ['a', 'c', 'x', 'v'];
+/// The letters an editor answers with the primary modifier alone held, each with the command it runs.
+const EDIT_KEYS: [(char, EditCommand); 4] = [
+    ('a', EditCommand::SelectAll),
+    ('c', EditCommand::Copy),
+    ('x', EditCommand::Cut),
+    ('v', EditCommand::Paste),
+];
 
 /// The keys a field of `role` keeps under `convention`: every key and chord it takes as text or as a caret move, those of its role, and the clipboard and select-all chords it answers, with Tab only where `tab_key` says it indents.
 fn consumed_keys(
@@ -1499,8 +1564,8 @@ fn consumed_keys(
     let every_tab = ModifiersState::every()
         .map(|mods| platform_core::press_keys(&tab, mods))
         .fold(ConsumedKeys::EMPTY, ConsumedKeys::with);
-    let clipboard = CLIPBOARD_LETTERS
-        .map(ConsumedKeys::character)
+    let clipboard = EDIT_KEYS
+        .map(|(key, _)| ConsumedKeys::character(key))
         .into_iter()
         .fold(ConsumedKeys::EMPTY, ConsumedKeys::with)
         .chord(convention.primary_chord());

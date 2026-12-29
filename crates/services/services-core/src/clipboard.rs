@@ -44,6 +44,8 @@ impl<Text: Into<String>> From<Text> for ClipboardContent {
 pub trait Clipboard: Send + Sync + 'static {
     /// The text currently on the clipboard, or `None` when it holds nothing this can read.
     fn text(&self) -> Option<String>;
+    /// Whether [`text`](Self::text) reads what the system's clipboard holds as it is asked, whoever put it there. `false` where only the platform's own paste says so, in a browser or a terminal, and `text` knows what this application copied: a Paste of the application's would put in something else than was copied last, so it is not offered.
+    fn reads_on_demand(&self) -> bool;
     /// Puts `content` on the clipboard, replacing whatever was there: both its versions at once, so what is pasted into takes the one it reads, or its plain text alone where the platform takes no other.
     fn put(&self, content: &ClipboardContent);
 }
@@ -65,6 +67,11 @@ pub fn clipboard() -> Option<Arc<dyn Clipboard>> {
 /// The clipboard's text, or `None` with no backend installed. The spelling a widget reaches for.
 pub fn clipboard_text() -> Option<String> {
     clipboard().and_then(|c| c.text())
+}
+
+/// Whether a Paste of the application's can read the clipboard as it is asked for. See [`Clipboard::reads_on_demand`]. `false` with no backend installed.
+pub fn clipboard_reads_on_demand() -> bool {
+    clipboard().is_some_and(|c| c.reads_on_demand())
 }
 
 /// Puts `content`, words alone or a [`ClipboardContent`], on the clipboard if there is one. A no-op otherwise, which is the honest answer for a headless run: nothing to copy to.

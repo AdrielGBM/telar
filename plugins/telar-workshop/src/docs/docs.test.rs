@@ -462,6 +462,10 @@ impl telar::Clipboard for ThreadClipboard {
     fn text(&self) -> Option<String> {
         COPIED.with(|copied| copied.borrow().clone())
     }
+
+    fn reads_on_demand(&self) -> bool {
+        true
+    }
     fn put(&self, content: &telar::ClipboardContent) {
         COPIED.with(|copied| *copied.borrow_mut() = Some(content.text.clone()));
     }

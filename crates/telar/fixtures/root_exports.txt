@@ -135,6 +135,7 @@ DropTarget
 DroplessKey
 DroppedData
 ENHANCED_TEXT_CONTRAST
+EditCommand
 ElementId
 Emitter
 EnterKey
@@ -483,6 +484,7 @@ check_partial_redraw
 check_partial_redraw_on_gpu
 chord_pressed
 clipboard
+clipboard_reads_on_demand
 clipboard_text
 clock_now
 close_overlay

@@ -319,7 +319,7 @@ pub use services_core::app_paths as paths;
 pub use services_core::{AppPathsProvider, NoPaths};
 pub use services_core::{
     Clipboard, ClipboardContent, FormattedElement, FormattedRun, FormattedText, FormattedWriter,
-    clipboard, clipboard_text, copy_to_clipboard, set_clipboard,
+    clipboard, clipboard_reads_on_demand, clipboard_text, copy_to_clipboard, set_clipboard,
 };
 pub use services_core::{
     FileStore, MemoryStore, PreferenceStore, preference_store, set_preference_store,
@@ -420,9 +420,9 @@ pub use ui_core::{
     Children, Clip, ClipAxis, ClipRadius, ClippedItem, CloseCause, CloseRequest, CommandBinding,
     CommandScope, CommandSet, CommandTable, CommandTables, Component, ComponentList, Container,
     Context, CopiedAs, DRAG_THRESHOLD, DeclaredCommand, DismissRegistration, DragAxis, DragItem,
-    DragSession, DragStart, DropArea, DropAreaId, DropPlace, DropTarget, EnterKey, ErrorBoundary,
-    EventResult, FixedLayer, FocusRing, FoundCommand, GestureVelocity, GridStep, Handler,
-    HandlerSignature, Image, ImageSource, Inherited, InlineItem, Input, IntoAnchorTarget,
+    DragSession, DragStart, DropArea, DropAreaId, DropPlace, DropTarget, EditCommand, EnterKey,
+    ErrorBoundary, EventResult, FixedLayer, FocusRing, FoundCommand, GestureVelocity, GridStep,
+    Handler, HandlerSignature, Image, ImageSource, Inherited, InlineItem, Input, IntoAnchorTarget,
     IntoCarriedItem, IntoChecked, IntoClip, IntoDirection, IntoHandler, IntoLinkTarget,
     IntoOverlayOwner, IntoReachedBy, IntoRole, IntoRubyReading, IntoToggled, IntoWords, ItemCursor,
     Joined, KeptChildren, KeptHandler, KeptTemplate, KeyAnswer, KeyNav, KeyNavMove, Landing,
