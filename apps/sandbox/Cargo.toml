@@ -78,8 +78,9 @@ renderer-hardware = { workspace = true }
 renderer-software = { workspace = true }
 renderer-text = { workspace = true }
 renderer-tui = { workspace = true }
-telar = { workspace = true, features = ["headless", "testing"] }
+telar = { workspace = true, features = ["headless", "panels", "testing"] }
 ui-core = { workspace = true }
+wire-core = { workspace = true }
 
 criterion = { workspace = true }
 pollster = { workspace = true }
@@ -110,4 +111,8 @@ harness = false
 
 [[bench]]
 name = "boundary_codec"
+harness = false
+
+[[bench]]
+name = "panel_report"
 harness = false
