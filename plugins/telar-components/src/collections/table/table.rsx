@@ -2,7 +2,7 @@
 use crate::EmptyContent;
 use crate::collections::rows_handle::RowsHandle;
 use crate::collections::table::content::TableContent;
-use crate::collections::table::sorting::Order;
+use crate::collections::table::pipeline::ordered;
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
     ColumnWidths, Table, TableSort, TableTokens, columns_of, follow_a_removed_column, grid_keys,
@@ -86,11 +86,7 @@ let widths = shared::heard(
     props.on_widths_change,
 );
 let columns = columns_of(listed, widths, size);
-let order = memo(move || {
-    let sort = sort_rows.then(|| sort.get()).flatten();
-    Order::of(listed.with(|listed| listed.rows.clone()), sort)
-});
-let ordered = memo(move || order.with(Order::sorted));
+let rows = ordered(listed, move || sort_rows.then(|| sort.get()).flatten());
 let wraps = {
     let wrapped = Cell::new(false);
     memo(move || {
@@ -104,7 +100,7 @@ let view: RwSignal<Option<ScrollViewport>> = signal(None);
 let places = RowPlaces::fixed(view, size, row_height).under_header(row_height);
 let grid = walked.then(|| {
     CollectionState::starting(
-        move || ordered.get(),
+        move || rows.get(),
         RowSelection::new(Selection::heard(selection, on_change)),
         |_| true,
         places,
@@ -116,7 +112,7 @@ let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
 let table = Table {
     columns,
-    rows: ordered,
+    rows,
     wraps,
     places,
     grid,
@@ -133,7 +129,7 @@ if let Some(grid) = grid {
     effect(move || grid.set_keyboard(list.get().map(KeyboardOn::Rows)));
 }
 let on_key = move |key: &Key| table.on_key(key, direction.peek());
-let nothing = Reactive::of(move || ordered.with(|rows| rows.is_empty()));
+let nothing = Reactive::of(move || rows.with(|rows| rows.is_empty()));
 let label = props.label;
 
 [view]

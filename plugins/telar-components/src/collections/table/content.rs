@@ -2,18 +2,18 @@
 
 use std::borrow::Cow;
 use std::cell::RefCell;
-use std::cmp::Ordering;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::ops::Deref;
 use std::rc::Rc;
 
 use telar::__markup::{Leased, Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
-    Align, Children, IntoReactive, LayoutError, Memo, Props, Reactive, ReactiveSource, ReadSignal,
-    RowItem, memo, untrack,
+    Align, Children, IntoReactive, LayoutError, Memo, OwnerId, Props, Reactive, ReactiveSource,
+    ReadSignal, RowItem, memo, owner_in_force, untrack, with_owner,
 };
 
+use crate::collections::table::pipeline::SortValue;
 use crate::shared::collection::{Collection, Entry};
 use crate::shared::declared_rows::{DeclaredRow, Unkeyed};
 use crate::shared::declaring::{Block, Piece, Refused, Within, Written, last_listed};
@@ -46,19 +46,6 @@ impl SortKey {
         match text.trim().parse::<f64>() {
             Ok(number) => Self::Number(number),
             Err(_) => Self::Text(text.to_string()),
-        }
-    }
-
-    /// `self` against `other`, ascending.
-    pub(crate) fn compare(&self, other: &Self) -> Ordering {
-        match (self, other) {
-            (Self::Number(a), Self::Number(b)) => a.total_cmp(b),
-            (Self::Number(_), Self::Text(_)) => Ordering::Less,
-            (Self::Text(_), Self::Number(_)) => Ordering::Greater,
-            (Self::Text(a), Self::Text(b)) => a
-                .to_lowercase()
-                .cmp(&b.to_lowercase())
-                .then_with(|| a.cmp(b)),
         }
     }
 }
@@ -412,6 +399,25 @@ impl<C: RowKey> RowCells<C> {
         })))
     }
 
+    /// The cell in `column` now, `None` where there is none.
+    fn cell(&self, column: &C) -> Option<DeclaredCell<C>> {
+        self.with(|now| {
+            let cell = now.cells.iter().find(|cell| cell.column == *column);
+            cell.cloned()
+        })
+    }
+
+    /// What the cell in `column` sorts by now.
+    fn sort_key(&self, column: &C) -> SortKey {
+        match self.cell(column) {
+            Some(cell) => match &cell.sort {
+                Some(sort) => sort.get(),
+                None => SortKey::of_text(&cell.text.get()),
+            },
+            None => SortKey::Text(String::new()),
+        }
+    }
+
     /// What `read` makes of the cells, followed where they can change.
     fn with<R>(&self, read: impl FnOnce(&CellsNow<C>) -> R) -> R {
         match self {
@@ -547,7 +553,11 @@ impl<K, C: RowKey> Deref for ListedColumn<K, C> {
 /// One row as its markup declares it: its key and its cells.
 struct RowDecl<K, C: RowKey> {
     id: K,
-    cells: RowCells<C>,
+    cells: Rc<RowCells<C>>,
+    /// What its cells sort it by, by their column: each worked out the first time the rows are sorted by that column, and again only as the cell changes.
+    values: RefCell<HashMap<C, Memo<Rc<SortValue>>>>,
+    /// What the row is declared under, which its values go with.
+    owner: Option<OwnerId>,
 }
 
 /// One row as it is listed: what its cells say is read from its declaration when it is asked for, so an edit of one is heard by whoever drew it and by nothing else.
@@ -575,7 +585,7 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
 
     /// The cell in `column`, `None` where the row has none there, followed only in a row whose cells come and go.
     pub(crate) fn shown_in(self: &Rc<Self>, column: &C) -> Reactive<Option<DeclaredCell<C>>> {
-        match &self.declared.cells {
+        match &*self.declared.cells {
             RowCells::Fixed(_) => Reactive::constant(self.cell(column)),
             RowCells::Following(_) => {
                 let (row, column) = (Rc::clone(self), column.clone());
@@ -587,10 +597,7 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
 
     /// The cell in `column` now, `None` where the row has none there.
     pub(crate) fn cell(&self, column: &C) -> Option<DeclaredCell<C>> {
-        self.declared.cells.with(|now| {
-            let cell = now.cells.iter().find(|cell| cell.column == *column);
-            cell.cloned()
-        })
+        self.declared.cells.cell(column)
     }
 
     /// The text of the first cell written in the row, which names the row to whoever wrote it.
@@ -599,13 +606,20 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
         first.map_or_else(String::new, |cell| cell.text.get())
     }
 
-    /// What the cell in `column` sorts by now, `None` where the row has no cell there.
-    pub(crate) fn sort_key(&self, column: &C) -> Option<SortKey> {
-        let cell = self.cell(column)?;
-        Some(match &cell.sort {
-            Some(sort) => sort.get(),
-            None => SortKey::of_text(&cell.text.get()),
-        })
+    /// What the cell in `column` sorts the row by now: no words, where the row has no cell there.
+    pub(crate) fn sort_value(&self, column: &C) -> Rc<SortValue> {
+        let declared = &self.declared;
+        let kept = declared.values.borrow().get(column).copied();
+        let value = kept.unwrap_or_else(|| {
+            let (cells, column) = (Rc::clone(&declared.cells), column.clone());
+            let named = column.clone();
+            let value = with_owner(declared.owner, || {
+                memo(move || Rc::new(cells.sort_key(&named).into()))
+            });
+            declared.values.borrow_mut().insert(column, value);
+            value
+        });
+        value.get()
     }
 }
 
@@ -685,8 +699,13 @@ pub struct LoopRows<K: 'static, C: RowKey> {
 }
 
 fn row<K, C: RowKey>(id: K, cells: &Cells<C>) -> Result<TablePiece<K, C>, LayoutError> {
-    let cells = RowCells::of(cells)?;
-    Ok(Piece::One(Declaration::Row(Rc::new(RowDecl { id, cells }))))
+    let row = RowDecl {
+        id,
+        cells: Rc::new(RowCells::of(cells)?),
+        values: RefCell::default(),
+        owner: owner_in_force(),
+    };
+    Ok(Piece::One(Declaration::Row(Rc::new(row))))
 }
 
 /// A table's columns and rows as they are listed, in order.

@@ -1,0 +1,160 @@
+use std::cell::RefCell;
+
+use telar::__markup::{MarkupCall, MarkupEach, markup};
+use telar::testing::scoped;
+use telar::{Reactive, RwSignal, signal};
+
+use super::*;
+use crate::collections::table::content::{Cells, TableContent};
+use crate::{CellProps, TableColumnProps, TableRowProps, cell, table_column, table_row};
+
+type Named = &'static str;
+
+/// The rows of a table and what was read of them, as `row column`, since it was last asked.
+struct Watched {
+    source: RwSignal<Vec<(Named, [Named; 2])>>,
+    sort: RwSignal<Option<TableSort<Named>>>,
+    rows: Memo<Lines<Named, Named>>,
+    read: Rc<RefCell<Vec<String>>>,
+}
+
+impl Watched {
+    fn new(rows: Vec<(Named, [Named; 2])>) -> Self {
+        let (source, sort) = (signal(rows), signal(None));
+        let read: Rc<RefCell<Vec<String>>> = Rc::default();
+        let told = Rc::clone(&read);
+        let content: TableContent<Named, Named> = markup(move |table| {
+            for key in ["name", "size"] {
+                let column = TableColumnProps::props().key(key).label(key);
+                MarkupCall::call(table, column.build(), table_column)?;
+            }
+            let told = Rc::clone(&told);
+            MarkupEach::each(
+                table,
+                move || source.get(),
+                |(key, _)| *key,
+                move |rows, row| {
+                    let told = Rc::clone(&told);
+                    let cells: Cells<Named> = markup(move |cells| {
+                        for (at, column) in ["name", "size"].into_iter().enumerate() {
+                            let told = Rc::clone(&told);
+                            let said = Reactive::of(move || {
+                                let (key, said) = row.get();
+                                told.borrow_mut().push(format!("{key} {column}"));
+                                said[at].to_string()
+                            });
+                            let props = CellProps::props().column(column).text(said);
+                            MarkupCall::call(cells, props.build(), cell)?;
+                        }
+                        Ok(())
+                    });
+                    let row = TableRowProps::props().children(cells);
+                    MarkupCall::call(rows, row.build(), table_row)
+                },
+                0.0,
+            )
+        });
+        let declared = content.declared().expect("the rows are declared");
+        Self {
+            source,
+            sort,
+            rows: ordered(declared, move || sort.get()),
+            read,
+        }
+    }
+
+    fn sort_by(&self, column: Named, direction: SortDirection) {
+        self.sort.set(Some(TableSort { column, direction }));
+    }
+
+    fn order(&self) -> Vec<Named> {
+        self.rows
+            .with(|rows| rows.iter().map(|row| row.id).collect())
+    }
+
+    fn read(&self) -> Vec<String> {
+        self.read.take()
+    }
+}
+
+fn files() -> Vec<(Named, [Named; 2])> {
+    vec![
+        ("b", ["beta", "12"]),
+        ("a", ["Alpha", "9"]),
+        ("g", ["gamma", "100"]),
+    ]
+}
+
+#[test]
+fn rows_in_the_order_they_were_listed_are_not_read_to_be_ordered() {
+    let _held = scoped(|| {
+        let watched = Watched::new(files());
+        assert_eq!(watched.order(), ["b", "a", "g"]);
+        assert_eq!(watched.read(), [""; 0]);
+    });
+}
+
+#[test]
+fn only_the_column_the_rows_are_sorted_by_is_read_and_once_for_both_ways() {
+    let _held = scoped(|| {
+        let watched = Watched::new(files());
+        watched.sort_by("size", SortDirection::Ascending);
+        assert_eq!(watched.order(), ["a", "b", "g"]);
+        assert_eq!(watched.read(), ["b size", "a size", "g size"]);
+        watched.sort_by("size", SortDirection::Descending);
+        assert_eq!(watched.order(), ["g", "b", "a"]);
+        assert_eq!(watched.read(), [""; 0], "sorting again reads no cell");
+    });
+}
+
+#[test]
+fn a_changed_row_is_read_again_and_no_other() {
+    let _held = scoped(|| {
+        let watched = Watched::new(files());
+        watched.sort_by("size", SortDirection::Ascending);
+        watched.order();
+        watched.read();
+        watched.source.update(|rows| rows[0].1[1] = "200");
+        assert_eq!(watched.order(), ["a", "g", "b"]);
+        assert_eq!(watched.read(), ["b size"]);
+        watched
+            .source
+            .update(|rows| rows.push(("d", ["delta", "50"])));
+        assert_eq!(watched.order(), ["a", "d", "g", "b"]);
+        assert_eq!(watched.read(), ["d size"]);
+        watched.source.update(|rows| {
+            rows.remove(0);
+        });
+        assert_eq!(watched.order(), ["a", "d", "g"]);
+        assert_eq!(watched.read(), [""; 0]);
+    });
+}
+
+#[test]
+fn figures_come_before_words_and_words_are_compared_case_aside() {
+    let _held = scoped(|| {
+        let watched = Watched::new(vec![
+            ("1", ["beta", ""]),
+            ("2", ["100", ""]),
+            ("3", ["Alpha", ""]),
+            ("4", ["9", ""]),
+        ]);
+        watched.sort_by("name", SortDirection::Ascending);
+        assert_eq!(watched.order(), ["4", "2", "3", "1"]);
+    });
+}
+
+#[test]
+fn rows_that_sort_the_same_stay_as_they_were_listed_either_way() {
+    let _held = scoped(|| {
+        let watched = Watched::new(vec![
+            ("x", ["same", "1"]),
+            ("y", ["same", "2"]),
+            ("z", ["other", "3"]),
+        ]);
+        watched.sort_by("name", SortDirection::Ascending);
+        assert_eq!(watched.order(), ["z", "x", "y"]);
+        watched.sort_by("name", SortDirection::Descending);
+        assert_eq!(watched.order(), ["x", "y", "z"]);
+    });
+}

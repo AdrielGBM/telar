@@ -137,28 +137,8 @@ fn a_cell_sorts_by_the_number_its_text_reads_as_unless_it_states_its_own() {
     });
     let declared = content.flatten().unwrap();
     assert_eq!(
-        declared.rows[0].sort_key(&"size"),
-        Some(SortKey::Number(1_200_000.0))
-    );
-}
-
-#[test]
-fn numbers_sort_as_numbers_before_words_and_words_case_aside() {
-    let mut keys = vec![
-        SortKey::from("beta"),
-        SortKey::from(100),
-        SortKey::from("Alpha"),
-        SortKey::from(9),
-    ];
-    keys.sort_by(SortKey::compare);
-    assert_eq!(
-        keys,
-        [
-            SortKey::Number(9.0),
-            SortKey::Number(100.0),
-            SortKey::Text("Alpha".into()),
-            SortKey::Text("beta".into()),
-        ]
+        *declared.rows[0].sort_value(&"size"),
+        SortValue::Number(1_200_000.0)
     );
 }
 
