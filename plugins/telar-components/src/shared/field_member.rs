@@ -1,8 +1,6 @@
 //! [`FieldMember`]: how a control reads the [`field`](crate::field) and the [`field_group`](crate::field_group) it stands in.
 
-use std::rc::Rc;
-
-use telar::{Children, Membership, Reactive, use_membership};
+use telar::{Children, Handler, Membership, Reactive, use_membership};
 
 use crate::forms::field::context::{FieldContext, MissingValue, said_together};
 use crate::forms::field_group::context::FieldGroupContext;
@@ -18,7 +16,7 @@ use crate::strings;
 /// - **Holding.** What the control holds in slots of its own, a button in its `trailing` or a tag after its caption, and the controls it is made of, are built through [`slot`](Self::slot), outside the field: the control takes what the field says once, for the whole of it, so no control there is announced invalid beside it or tells the field what it holds. The group around it still disables them. The controls whose look shows the whole is wrong, a color picker's swatches, are built through [`parts`](Self::parts) instead, the same way, and draw themselves in the danger tone while the control they make up is invalid.
 ///
 /// Outside a field and a group it reads as a control standing alone: enabled unless it disables itself, never invalid or required, described by nothing, and what it tells goes nowhere. Content shown in an overlay is built where neither is in force, so a menu opened from the control holds no member of either.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub struct FieldMember {
     field: Option<FieldContext>,
     group: Option<FieldGroupContext>,
@@ -27,9 +25,9 @@ pub struct FieldMember {
 }
 
 /// What a control made of several gives the controls it is built from through [`FieldMember::parts`]: whether it is invalid, which they draw and do not announce.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 struct WholeContext {
-    invalid: Rc<dyn Fn() -> bool>,
+    invalid: Reactive<bool>,
 }
 
 impl FieldMember {
@@ -49,37 +47,37 @@ impl FieldMember {
     }
 
     /// Reads whether the control is disabled now: while `own` reads true, or while the group around it disables its members.
-    pub fn disabled(&self, own: Reactive<bool>) -> impl Fn() -> bool + Clone + 'static {
-        let group = self.group.clone();
-        move || own.get() || group.as_ref().is_some_and(FieldGroupContext::disabled)
+    pub fn disabled(&self, own: Reactive<bool>) -> impl Fn() -> bool + Copy + 'static {
+        let group = self.group;
+        move || own.get() || group.is_some_and(|group| group.disabled())
     }
 
     /// Reads whether what the control holds is wrong now: while the field around it shows any error.
-    pub fn invalid(&self) -> impl Fn() -> bool + Clone + 'static {
-        let field = self.field.clone();
-        move || field.as_ref().is_some_and(FieldContext::invalid)
+    pub fn invalid(&self) -> impl Fn() -> bool + Copy + 'static {
+        let field = self.field;
+        move || field.is_some_and(|field| field.invalid())
     }
 
     /// Reads whether the control is drawn in the danger tone now: while it is [`invalid`](Self::invalid), and, built as one of the controls another is made of ([`parts`](Self::parts)), while that one is, which only that one announces.
-    pub fn shows_invalid(&self) -> impl Fn() -> bool + Clone + 'static {
-        let (invalid, whole) = (self.invalid(), self.whole.clone());
-        move || invalid() || whole.as_ref().is_some_and(|whole| (whole.invalid)())
+    pub fn shows_invalid(&self) -> impl Fn() -> bool + Copy + 'static {
+        let (invalid, whole) = (self.invalid(), self.whole);
+        move || invalid() || whole.is_some_and(|whole| whole.invalid.get())
     }
 
     /// Reads whether the control must be filled in before what it belongs to is submitted: while the field around it is required.
-    pub fn required(&self) -> impl Fn() -> bool + Clone + 'static {
-        let field = self.field.clone();
-        move || field.as_ref().is_some_and(FieldContext::required)
+    pub fn required(&self) -> impl Fn() -> bool + Copy + 'static {
+        let field = self.field;
+        move || field.is_some_and(|field| field.required())
     }
 
     /// Reads what a reader hears after the control's name, role and state: the field's description and each error it shows, or `None` while the field says none of them or there is no field.
-    pub fn description(&self) -> impl Fn() -> Option<String> + Clone + 'static {
-        let field = self.field.clone();
-        move || field.as_ref().and_then(FieldContext::description)
+    pub fn description(&self) -> impl Fn() -> Option<String> + Copy + 'static {
+        let field = self.field;
+        move || field.and_then(|field| field.description())
     }
 
     /// Reads what a reader hears after the name of a control made of several, a group of radios or of toggles: "Required" first while the field around it is required, since a group has no required state of its own to announce, then what [`description`](Self::description) reads.
-    pub fn group_description(&self) -> impl Fn() -> Option<String> + Clone + 'static {
+    pub fn group_description(&self) -> impl Fn() -> Option<String> + Copy + 'static {
         let (required, described) = (self.required(), self.description());
         move || {
             said_together([
@@ -99,15 +97,15 @@ impl FieldMember {
         let Some(form) = &self.form else {
             return;
         };
-        let value: Rc<dyn Fn() -> T> = Rc::new(value);
+        let value = Handler::from(value);
         let field = self.field.iter().map(FieldContext::held);
         let groups = self
             .group
             .iter()
             .flat_map(FieldGroupContext::and_around)
-            .map(FieldGroupContext::held);
+            .map(|group| group.held());
         for held in field.chain(groups).chain([form.held()]) {
-            held.hold(Rc::clone(&value));
+            held.hold(value);
         }
     }
 
@@ -168,9 +166,9 @@ impl FieldMember {
     }
 
     /// Reads the width every caption beside its control in the group's column takes, the widest of them on its own, or `0` outside a group.
-    pub fn label_column(&self) -> impl Fn() -> f32 + Clone + 'static {
-        let group = self.group.clone();
-        move || group.as_ref().map_or(0.0, |group| group.labels().width())
+    pub fn label_column(&self) -> impl Fn() -> f32 + Copy + 'static {
+        let group = self.group;
+        move || group.map_or(0.0, |group| group.labels().width())
     }
 
     /// What the control holds in `content`, one of its own slots or the controls it is made of, built where the field around it is not in force: the control takes what the field says once, for the whole of it, so a color picker's hex field is not announced invalid beside the picker, and a checkbox in a text input's `footer` tells the field nothing of what it holds. The group around it still disables them. The same recipe outside a field.
@@ -182,13 +180,11 @@ impl FieldMember {
 
     /// The controls the control is made of, a color picker's swatches among them, built as [`slot`](Self::slot) builds them, and drawn in the danger tone while the control is [`invalid`](Self::invalid), which they read through [`shows_invalid`](Self::shows_invalid).
     pub fn parts(&self, content: &Children) -> Children {
-        let (content, whole) = (
-            content.without_membership::<FieldContext>(),
-            WholeContext {
-                invalid: Rc::new(self.invalid()),
-            },
-        );
-        Children::new(move || content.build_with_membership(whole.clone()))
+        let content = content.without_membership::<FieldContext>();
+        let whole = WholeContext {
+            invalid: Reactive::of(self.invalid()),
+        };
+        Children::new(move || content.build_with_membership(whole))
     }
 }
 

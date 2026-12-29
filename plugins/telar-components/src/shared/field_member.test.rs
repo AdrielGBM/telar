@@ -16,7 +16,7 @@ fn found_within(field: Option<FieldContext>, group: Option<FieldGroupContext>) -
         })
     };
     let in_field = Children::new(move || match &field {
-        Some(field) => control.build_with_membership(field.clone()),
+        Some(field) => control.build_with_membership(*field),
         None => control.build(),
     });
     match group {
@@ -121,10 +121,7 @@ fn what_a_control_holds_in_its_slots_takes_nothing_from_the_field_around_it() {
     };
     let control = Children::new(move || FieldMember::slot(&part).build());
     let field = field_saying("Shown on the export.", "Too dark.", true);
-    let in_field = {
-        let field = field.clone();
-        Children::new(move || control.build_with_membership(field.clone()))
-    };
+    let in_field = Children::new(move || control.build_with_membership(field));
     in_field
         .build_with_membership(FieldGroupContext::new(Reactive::constant(true), None))
         .unwrap();

@@ -58,32 +58,22 @@ fn legend_scale(depth: usize) -> f32 {
 }
 
 let size = props.size;
-let group = FieldGroupContext::new(
-    props.disabled.clone(),
-    use_membership::<FieldGroupContext>(),
-);
+let group = FieldGroupContext::new(props.disabled, use_membership::<FieldGroupContext>());
 let group = match props.label_column {
     Some(column) => group.with_label_column(column),
     None => group,
 };
 let node: RwSignal<Option<NodeId>> = signal(None);
 let shown_errors = {
-    let error = props.error.clone();
-    let shown = ErrorsShown::follow(node, group.held().clone(), {
-        let error = error.clone();
-        move || !error.get().is_empty()
-    });
+    let error = props.error;
+    let shown = ErrorsShown::follow(node, group.held(), move || !error.get().is_empty());
     move || match shown.get() {
         true => error.get(),
         false => Vec::new(),
     }
 };
 let described = {
-    let (required, description, shown_errors) = (
-        props.required.clone(),
-        props.description.clone(),
-        shown_errors.clone(),
-    );
+    let (required, description) = (props.required, props.description);
     move || {
         said_together(
             [

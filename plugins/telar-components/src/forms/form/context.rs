@@ -5,8 +5,10 @@ use std::rc::Rc;
 
 use telar::focus::{self, FocusId};
 use telar::{
-    Handler, Membership, NodeId, RwSignal, effect, on_cleanup, signal, untrack, use_membership,
+    Handler, Membership, NodeId, Reactive, RwSignal, effect, signal, untrack, use_membership,
 };
+
+use crate::shared::claims::Claims;
 
 /// The membership a [`form`](crate::form) gives the fields, groups and controls it holds, which each finds with [`use_membership`] as it builds.
 ///
@@ -15,18 +17,17 @@ use telar::{
 /// - **Shown.** What is wrong with a field or a group inside it shows once the person has left it, or once they tried to submit. A submit that ran starts the form over: nothing shows again until they leave a field or try once more, but for what was sent and is refused, which shows as it arrives while the field still holds it. Outside a form, a field shows what is wrong at once.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from a control holds nothing the form enrolls.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 pub struct FormContext {
-    entries: RwSignal<Vec<(usize, Entry)>>,
-    next_entry: Rc<Cell<usize>>,
+    entries: Claims<Entry>,
     attempted: RwSignal<bool>,
     held: HeldValues,
     on_submit: Option<Handler>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 struct Entry {
-    wrong: Rc<dyn Fn() -> bool>,
+    wrong: Reactive<bool>,
     node: RwSignal<Option<NodeId>>,
     left: RwSignal<bool>,
     held: HeldValues,
@@ -37,8 +38,7 @@ impl FormContext {
     /// The membership for a form that runs `on_submit`, where it has one, when it is submitted with nothing wrong.
     pub fn new(on_submit: Option<Handler>) -> Self {
         Self {
-            entries: signal(Vec::new()),
-            next_entry: Rc::default(),
+            entries: Claims::new(),
             attempted: signal(false),
             held: HeldValues::new(),
             on_submit,
@@ -47,13 +47,18 @@ impl FormContext {
 
     /// Submits the form: runs its `on_submit` while nothing enrolled in it is wrong, and starts it over. Otherwise shows every error and moves focus to the first control in Tab order that stands in a field or group that is wrong.
     pub fn submit(&self) {
-        if self.entries.peek().iter().any(|(_, entry)| (entry.wrong)()) {
+        if self
+            .entries
+            .peek()
+            .iter()
+            .any(|(_, entry)| entry.wrong.get())
+        {
             self.reveal();
             return;
         }
         self.start_over();
         self.mark_sent();
-        if let Some(on_submit) = &self.on_submit {
+        if let Some(on_submit) = self.on_submit {
             on_submit.run();
         }
     }
@@ -61,7 +66,7 @@ impl FormContext {
     /// Whether anything enrolled is wrong now, shown or not.
     pub(crate) fn wrong(&self) -> bool {
         self.entries
-            .with(|entries| entries.iter().any(|(_, entry)| (entry.wrong)()))
+            .with(|entries| entries.iter().any(|(_, entry)| entry.wrong.get()))
     }
 
     /// Whether anything enrolled shows what is wrong with it now.
@@ -70,7 +75,7 @@ impl FormContext {
         self.entries.with(|entries| {
             entries
                 .iter()
-                .any(|(_, entry)| (attempted || entry.left.get()) && (entry.wrong)())
+                .any(|(_, entry)| (attempted || entry.left.get()) && entry.wrong.get())
         })
     }
 
@@ -81,7 +86,7 @@ impl FormContext {
             .entries
             .peek()
             .iter()
-            .filter(|(_, entry)| (entry.wrong)())
+            .filter(|(_, entry)| entry.wrong.get())
             .filter_map(|(_, entry)| entry.node.peek())
             .collect();
         if let Some(first) = first_in_tab_order(&boxes) {
@@ -106,30 +111,19 @@ impl FormContext {
     }
 
     /// What every control in the form holds.
-    pub(crate) fn held(&self) -> &HeldValues {
-        &self.held
+    pub(crate) fn held(&self) -> HeldValues {
+        self.held
     }
 
     /// Whether the person tried to submit the form since it last ran its `on_submit`.
     pub fn attempted(&self) -> bool {
         self.attempted.get()
     }
-
-    fn enroll(&self, entry: Entry) {
-        let id = self.next_entry.get();
-        self.next_entry.set(id + 1);
-        self.entries.update(|entries| entries.push((id, entry)));
-        let entries = self.entries;
-        on_cleanup(move || entries.update(|entries| entries.retain(|(at, _)| *at != id)));
-    }
 }
 
 /// What the controls of a field, a group or a form hold, each told by the control as it is built, so what was sent can be told from what the person or the caller put there since.
-#[derive(Clone)]
-pub(crate) struct HeldValues {
-    values: RwSignal<Vec<(usize, HeldValue)>>,
-    next_value: Rc<Cell<usize>>,
-}
+#[derive(Clone, Copy)]
+pub(crate) struct HeldValues(Claims<HeldValue>);
 
 /// Takes what a control holds now, and answers whether it still holds it.
 type HeldValue = Rc<dyn Fn() -> Rc<dyn Fn() -> bool>>;
@@ -139,28 +133,20 @@ type SentValues = Rc<dyn Fn() -> bool>;
 
 impl HeldValues {
     pub(crate) fn new() -> Self {
-        Self {
-            values: signal(Vec::new()),
-            next_value: Rc::default(),
-        }
+        Self(Claims::new())
     }
 
     /// Counts in what a control being built holds, read as it changes, until that control is cleaned up.
-    pub(crate) fn hold<T: PartialEq + 'static>(&self, value: Rc<dyn Fn() -> T>) {
-        let id = self.next_value.get();
-        self.next_value.set(id + 1);
-        let taken: HeldValue = Rc::new(move || {
-            let (value, sent) = (Rc::clone(&value), untrack(|| value()));
-            Rc::new(move || value() == sent)
-        });
-        self.values.update(|values| values.push((id, taken)));
-        let values = self.values;
-        on_cleanup(move || values.update(|values| values.retain(|(at, _)| *at != id)));
+    pub(crate) fn hold<T: PartialEq + 'static>(&self, value: Handler<fn() -> T>) {
+        self.0.claim(Rc::new(move || {
+            let sent = untrack(|| value.run());
+            Rc::new(move || value.run() == sent)
+        }));
     }
 
     fn sent(&self) -> SentValues {
-        let values = self.values;
-        let sent: Vec<(usize, Rc<dyn Fn() -> bool>)> = values
+        let values = self.0;
+        let sent: Vec<(usize, SentValues)> = values
             .peek()
             .iter()
             .map(|(id, taken)| (*id, taken()))
@@ -189,7 +175,7 @@ fn first_in_tab_order(boxes: &[NodeId]) -> Option<FocusId> {
 }
 
 /// When what is wrong with a field or a group shows. Inside a form, once the person has left the box it stands in, once they tried to submit the form, or once what they sent is refused while it is still there; outside one, always, since nothing waits on a submit to say it.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub(crate) enum ErrorsShown {
     Always,
     InForm {
@@ -229,23 +215,20 @@ impl ErrorsShown {
                 left.set(true);
             }
         });
-        let wrong: Rc<dyn Fn() -> bool> = Rc::new(wrong);
+        let wrong = Reactive::of(wrong);
         let sent: RwSignal<Option<SentValues>> = signal(None);
-        effect({
-            let wrong = Rc::clone(&wrong);
-            move || {
-                let Some(still_held) = sent.get() else {
-                    return;
-                };
-                if !still_held() {
-                    sent.set(None);
-                } else if wrong() {
-                    sent.set(None);
-                    left.set(true);
-                }
+        effect(move || {
+            let Some(still_held) = sent.get() else {
+                return;
+            };
+            if !still_held() {
+                sent.set(None);
+            } else if wrong.get() {
+                sent.set(None);
+                left.set(true);
             }
         });
-        form.enroll(Entry {
+        form.entries.claim(Entry {
             wrong,
             node,
             left,

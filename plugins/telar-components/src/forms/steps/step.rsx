@@ -1,7 +1,7 @@
 [logic]
 use crate::forms::field::context::said_together;
 use crate::forms::form::context::{ErrorsShown, FormContext};
-use crate::forms::steps::context::{Joined, StepsContext};
+use crate::forms::steps::context::{Joined, Steps};
 use crate::shared;
 use telar::focus::FocusId;
 use telar::{ControlSize, Direction, HeadingLevel, NodeId, use_direction_at, use_membership};
@@ -48,80 +48,57 @@ fn shift(arrival: f32, forward: bool, direction: Direction, distance: f32) -> f3
     side * distance * (1.0 - arrival)
 }
 
-let steps = use_membership::<StepsContext>().map(|joined| joined.steps);
+let steps = use_membership::<Steps>();
 let size = steps
     .as_ref()
     .map_or(ControlSize::default(), |steps| steps.size);
 let node: RwSignal<Option<NodeId>> = signal(None);
 let held: RwSignal<Option<FocusId>> = signal(None);
 let id = steps.as_ref().map(|steps| steps.next_id());
-let form = FormContext::new(Some(Handler::from({
-    let steps = steps.clone();
-    move || {
-        if let Some((steps, id)) = steps.as_ref().zip(id) {
-            steps.passed(id);
-        }
+let form = FormContext::new(Some(Handler::from(move || {
+    if let Some((steps, id)) = steps.as_ref().zip(id) {
+        steps.passed(id);
     }
 })));
 if let Some((steps, id)) = steps.as_ref().zip(id) {
-    steps.join(Joined::new(
-        id,
-        form.clone(),
-        props.applies.clone(),
-        props.optional.clone(),
-        held,
-    ));
+    steps.join(Joined::new(id, form, props.applies, props.optional, held));
 }
 let shown_errors = {
-    let error = props.error.clone();
-    let shown = ErrorsShown::follow_in(form.clone(), node, form.held().clone(), {
-        let error = error.clone();
-        move || !error.get().is_empty()
-    });
+    let error = props.error;
+    let shown =
+        ErrorsShown::follow_in(form, node, form.held(), move || !error.get().is_empty());
     move || match shown.get() {
         true => error.get(),
         false => Vec::new(),
     }
 };
 let described = {
-    let (description, shown_errors) = (props.description.clone(), shown_errors.clone());
+    let description = props.description;
     move || {
         said_together(
             std::iter::once(description.get()).chain(shown_errors().into_iter().map(Some)),
         )
     }
 };
-let in_view = {
-    let steps = steps.clone();
-    move || {
-        steps
-            .as_ref()
-            .zip(id)
-            .is_some_and(|(steps, id)| steps.shows(id))
-    }
+let in_view = move || {
+    steps
+        .as_ref()
+        .zip(id)
+        .is_some_and(|(steps, id)| steps.shows(id))
 };
-let arrival = {
-    let steps = steps.clone();
-    move || steps.as_ref().map_or(1.0, |steps| steps.arrival())
+let arrival = move || steps.as_ref().map_or(1.0, |steps| steps.arrival());
+let offset = move || {
+    let (Some(steps), Some(at)) = (steps.as_ref(), node.get()) else {
+        return 0.0;
+    };
+    shift(
+        steps.arrival(),
+        steps.came_forward(),
+        use_direction_at(at),
+        use_theme_tokens().motion_shift(),
+    )
 };
-let offset = {
-    let steps = steps.clone();
-    move || {
-        let (Some(steps), Some(at)) = (steps.as_ref(), node.get()) else {
-            return 0.0;
-        };
-        shift(
-            steps.arrival(),
-            steps.came_forward(),
-            use_direction_at(at),
-            use_theme_tokens().motion_shift(),
-        )
-    }
-};
-let invalid = {
-    let form = form.clone();
-    move || form.shows_wrong()
-};
+let invalid = move || form.shows_wrong();
 let caption = size.text_scale() * shared::CAPTION_RATIO;
 let heading_level = props.heading_level;
 

@@ -19,7 +19,7 @@ use crate::strings;
 /// - **Ending the line.** A control that keeps something of its own under it, as a text input keeps the count of what was typed, hands it to the field with [`ends_line_with`](crate::FieldMember::ends_line_with): the field builds it at the end of the line under the control, beside its description and errors, which wrap in the room it leaves them. Neither is measured to place the other: the line is a row in which the texts grow and what ends it keeps its own width.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from the control holds nothing the field describes.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 pub struct FieldContext {
     description: Reactive<Option<String>>,
     error: Reactive<Vec<String>>,
@@ -59,8 +59,8 @@ impl FieldContext {
             width: signal(None),
             line_end: signal(None),
         };
-        let wrong = field.clone();
-        field.shown = Some(ErrorsShown::follow(node, field.held.clone(), move || {
+        let wrong = field;
+        field.shown = Some(ErrorsShown::follow(node, field.held, move || {
             !wrong.errors().is_empty()
         }));
         field
@@ -88,8 +88,8 @@ impl FieldContext {
     }
 
     /// What the control holds, told by the control as it is built.
-    pub(crate) fn held(&self) -> &HeldValues {
-        &self.held
+    pub(crate) fn held(&self) -> HeldValues {
+        self.held
     }
 
     /// Everything wrong with what the control holds now, shown or not: inside a form, that it holds nothing while required or holds something unfinished; anywhere, what its own limits refuse; then the field's `error`.

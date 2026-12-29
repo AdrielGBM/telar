@@ -1,7 +1,5 @@
 [logic]
-use std::rc::Rc;
-
-use crate::forms::steps::context::{Handlers, Steps, StepsContext, StepsProgress};
+use crate::forms::steps::context::{Handlers, Steps, StepsProgress};
 use crate::shared::{self, Mark};
 use crate::strings;
 use telar::{ControlSize, Press, Tone, Variant};
@@ -78,33 +76,29 @@ pub struct Props {
 /// The words of an action: the caller's, or the locale's under `key`.
 fn words(own: &Option<Reactive<String>>, key: &'static str) -> Reactive<String> {
     match own {
-        Some(own) => own.clone(),
+        Some(own) => *own,
         None => Reactive::of(move || strings::text(key)),
     }
 }
 
 let size = props.size;
-let current = props.value.clone().unwrap_or_else(|| signal(0).into());
+let current = props.value.unwrap_or_else(|| signal(0).into());
 let steps = Steps::new(
     current,
     size,
     Handlers {
-        on_change: props.on_change.clone(),
-        on_submit: props.on_submit.clone(),
-        on_reset: props.on_reset.clone(),
-        next_disabled: props.next_disabled.clone(),
-        loading: props.loading.clone(),
+        on_change: props.on_change,
+        on_submit: props.on_submit,
+        on_reset: props.on_reset,
+        next_disabled: props.next_disabled,
+        loading: props.loading,
     },
 );
 if let Some(out) = props.track_progress {
-    let steps = Rc::clone(&steps);
     effect(move || out.set(steps.progress()));
 }
-let joined = StepsContext {
-    steps: Rc::clone(&steps),
-};
 let progress_label = {
-    let (own, steps) = (props.progress_label.clone(), Rc::clone(&steps));
+    let own = props.progress_label;
     move || match &own {
         Some(own) => own.get(),
         None => {
@@ -119,14 +113,11 @@ let progress_label = {
         }
     }
 };
-let reached = {
-    let steps = Rc::clone(&steps);
-    move || {
-        let progress = steps.progress();
-        match progress.total {
-            0 => 0.0,
-            total => progress.number as f32 / total as f32,
-        }
+let reached = move || {
+    let progress = steps.progress();
+    match progress.total {
+        0 => 0.0,
+        total => progress.number as f32 / total as f32,
     }
 };
 let previous = words(&props.previous_label, strings::PREVIOUS);
@@ -136,44 +127,32 @@ let submit = words(&props.submit_label, strings::SUBMIT);
 let reset = words(&props.reset_label, strings::RESET);
 let resets = props.on_reset.is_some();
 let variant = props.variant;
-let go_back = {
-    let steps = Rc::clone(&steps);
-    move |_: Press| steps.previous()
-};
-let go_on = {
-    let steps = Rc::clone(&steps);
-    move |_: Press| steps.next()
-};
-let leave = {
-    let steps = Rc::clone(&steps);
-    move |_: Press| steps.skip()
-};
-let start_over = {
-    let steps = Rc::clone(&steps);
-    move |_: Press| steps.reset()
-};
+let go_back = move |_: Press| steps.previous();
+let go_on = move |_: Press| steps.next();
+let leave = move |_: Press| steps.skip();
+let start_over = move |_: Press| steps.reset();
 
 [view]
 col role:form a11y_label:$props.label gap:(shared::gap_lg(size))
     if !props.progress_hidden
-        progress label:(progress_label()) value:(reached()) size:size tone:(props.tone.clone()) width:100%
+        progress label:(progress_label()) value:(reached()) size:size tone:props.tone width:100%
     col
-        children props.children member_of:joined
+        children props.children member_of:steps
     if steps.in_view().is_some()
         row justify:between align:center wrap gap:(shared::gap_md(size))
             row align:center gap:(shared::gap_sm(size))
                 if steps.has_previous()
-                    button label:(previous.clone()) variant:ghost tone:Tone::Ink size:size on_press:(go_back.clone())
+                    button label:previous variant:ghost tone:Tone::Ink size:size on_press:go_back
                         mark slot:"leading" name:Mark::ChevronBack size:size
                 if resets
-                    button label:(reset.clone()) variant:ghost tone:Tone::Ink size:size on_press:(start_over.clone())
+                    button label:reset variant:ghost tone:Tone::Ink size:size on_press:start_over
             row align:center gap:(shared::gap_sm(size))
                 if steps.may_skip()
-                    button label:(skip.clone()) variant:ghost tone:Tone::Ink size:size on_press:(leave.clone())
+                    button label:skip variant:ghost tone:Tone::Ink size:size on_press:leave
                 if steps.at_last()
-                    button label:(submit.clone()) variant:variant tone:(props.tone.clone()) size:size
-                            disabled:(props.next_disabled.clone()) loading:(props.loading.clone()) on_press:(go_on.clone())
+                    button label:submit variant:variant tone:props.tone size:size
+                            disabled:props.next_disabled loading:props.loading on_press:go_on
                 else
-                    button label:(next.clone()) variant:variant tone:(props.tone.clone()) size:size
-                            disabled:(props.next_disabled.clone()) on_press:(go_on.clone())
+                    button label:next variant:variant tone:props.tone size:size
+                            disabled:props.next_disabled on_press:go_on
                         mark slot:"trailing" name:Mark::ChevronForward size:size

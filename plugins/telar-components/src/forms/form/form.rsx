@@ -22,7 +22,7 @@ pub struct Props {
     pub on_submit: Option<Handler>,
 }
 
-let form = FormContext::new(props.on_submit.clone());
+let form = FormContext::new(props.on_submit);
 
 [view]
 col role:form a11y_label:$props.label gap:$theme.spacing_lg

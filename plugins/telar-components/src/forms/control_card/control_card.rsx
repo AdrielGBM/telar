@@ -54,14 +54,14 @@ fn framed(
 }
 
 let size = props.size;
-let control = ControlCardContext::new(props.description.clone());
+let control = ControlCardContext::new(props.description);
 let focus = control.focus();
 let hovered = signal(false);
-let frame = framed(control.clone(), hovered, props.style.clone());
+let frame = framed(control, hovered, props.style);
 
 [view]
-card_press focus:focus hovered:hovered disabled:(control.disabled()) radius:(CardTokens::current().radius()) style:(props.style.clone())
-    card size:size style:(frame.clone())
+card_press focus:focus hovered:hovered disabled:(control.disabled()) radius:(CardTokens::current().radius()) style:props.style
+    card size:size style:frame
         row gap:(shared::gap_md(size)) align:start color:(if control.disabled() { shared::muted() } else { $text.ink })
             if let Some(icon) = props.icon.clone()
                 icon_tile icon:icon tone:(Reactive::default_to(|| Tone::Ink)) size:size

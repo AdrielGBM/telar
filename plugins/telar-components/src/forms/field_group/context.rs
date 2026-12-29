@@ -1,8 +1,6 @@
 //! [`FieldGroupContext`]: the membership a [`field_group`](crate::field_group) gives the controls it holds, which each reads through a [`FieldMember`](crate::FieldMember), and a group inside it reads to know how deep it stands.
 
-use std::rc::Rc;
-
-use telar::{Membership, Reactive};
+use telar::{Membership, OwnerCell, Reactive};
 
 use crate::forms::field_group::label_column::LabelColumn;
 use crate::forms::form::context::HeldValues;
@@ -12,10 +10,10 @@ use crate::forms::form::context::HeldValues;
 /// A member is disabled while the group is, in addition to while it is itself: it takes no press, is skipped by Tab, is announced as disabled and draws muted, as its own `disabled` makes it. A group inside a member of another group is disabled while either is, and stands one [`depth`](Self::depth) further in. What describes the group, its description and its errors, is said of the group itself; a member inside a [`field`](crate::field) of its own is described by that field. A member whose label stands beside it takes the width of the widest such label in the group's [`LabelColumn`], so the controls line up.
 ///
 /// Content shown in an overlay is built where no membership is in force, so a menu opened from a member holds no members of the group.
-#[derive(Clone, Membership)]
+#[derive(Clone, Copy, Membership)]
 pub struct FieldGroupContext {
     disabled: Reactive<bool>,
-    around: Option<Rc<FieldGroupContext>>,
+    around: Option<OwnerCell<FieldGroupContext>>,
     held: HeldValues,
     depth: usize,
     labels: LabelColumn,
@@ -27,7 +25,7 @@ impl FieldGroupContext {
         let depth = around.as_ref().map_or(0, |around| around.depth + 1);
         Self {
             disabled,
-            around: around.map(Rc::new),
+            around: around.map(OwnerCell::new),
             held: HeldValues::new(),
             depth,
             labels: LabelColumn::new(),
@@ -41,17 +39,17 @@ impl FieldGroupContext {
 
     /// Whether the group disables its members now.
     pub(crate) fn disabled(&self) -> bool {
-        self.disabled.get() || self.around.as_ref().is_some_and(|around| around.disabled())
+        self.disabled.get() || self.around.is_some_and(|around| around.get().disabled())
     }
 
     /// What the members of the group hold, those of the groups inside it included, each told by the member as it is built.
-    pub(crate) fn held(&self) -> &HeldValues {
-        &self.held
+    pub(crate) fn held(&self) -> HeldValues {
+        self.held
     }
 
     /// The group, and every group it stands inside, from the nearest.
-    pub(crate) fn and_around(&self) -> impl Iterator<Item = &Self> {
-        std::iter::successors(Some(self), |group| group.around.as_deref())
+    pub(crate) fn and_around(&self) -> impl Iterator<Item = Self> {
+        std::iter::successors(Some(*self), |group| group.around.map(|around| around.get()))
     }
 
     /// How many groups the group stands inside: `0` for one inside no other, `1` for one that is a member of such a group, and so on.
@@ -60,7 +58,7 @@ impl FieldGroupContext {
     }
 
     /// The column the labels beside its members' controls stand in, the group's own or the one it was handed.
-    pub(crate) fn labels(&self) -> &LabelColumn {
-        &self.labels
+    pub(crate) fn labels(&self) -> LabelColumn {
+        self.labels
     }
 }

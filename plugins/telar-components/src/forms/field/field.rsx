@@ -32,18 +32,10 @@ pub struct Props {
 
 let size = props.size;
 let node: RwSignal<Option<NodeId>> = signal(None);
-let field = FieldContext::new(
-    props.description.clone(),
-    props.error.clone(),
-    props.required.clone(),
-    node,
-);
-let shown = {
-    let field = field.clone();
-    move || field.shown_errors()
-};
+let field = FieldContext::new(props.description, props.error, props.required, node);
+let shown = move || field.shown_errors();
 let width = {
-    let (field, filling) = (field.clone(), shared::sheet::filling());
+    let filling = shared::sheet::filling();
     move || field.preferred_width().filter(|_| !filling())
 };
 

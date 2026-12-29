@@ -1,13 +1,12 @@
-//! [`StepsContext`]: the membership a [`steps`](crate::steps) gives the [`step`](crate::step)s it holds, through which each joins it, and what the steps tell their caller of where the person is: [`StepsProgress`] and each [`StepStatus`].
+//! [`Steps`]: the membership a [`steps`](crate::steps) gives the [`step`](crate::step)s it holds, through which each joins it, and what the steps tell their caller of where the person is: [`StepsProgress`] and each [`StepStatus`].
 
 use std::cell::Cell;
-use std::rc::Rc;
 
 use telar::focus::{self, FocusId};
 use telar::motion::{Animated, plays_instantly};
 use telar::{
-    Binding, ControlSize, Handler, Membership, Memo, Reactive, RwSignal, after_settle, effect,
-    memo, on_cleanup, signal,
+    Binding, ControlSize, Handler, Membership, Memo, OwnerCell, Reactive, RwSignal, after_settle,
+    effect, memo, on_cleanup, signal,
 };
 
 use crate::forms::form::context::FormContext;
@@ -79,6 +78,7 @@ enum Arrival {
 }
 
 /// What the steps do when the person acts on them.
+#[derive(Clone, Copy)]
 pub(crate) struct Handlers {
     pub(crate) on_change: Option<Handler<fn(usize)>>,
     pub(crate) on_submit: Option<Handler>,
@@ -88,9 +88,12 @@ pub(crate) struct Handlers {
 }
 
 /// The state of one [`steps`](crate::steps): the steps joined to it, the one in view, how far the person has come and which steps they skipped.
+///
+/// The membership the steps give the [`step`](crate::step)s they hold, which each finds as it builds and joins.
+#[derive(Clone, Copy, Membership)]
 pub(crate) struct Steps {
     joined: RwSignal<Vec<Joined>>,
-    next_id: Cell<usize>,
+    next_id: OwnerCell<usize>,
     current: Binding<usize>,
     start: usize,
     furthest: RwSignal<usize>,
@@ -103,15 +106,9 @@ pub(crate) struct Steps {
     pub(crate) size: ControlSize,
 }
 
-/// The membership a [`steps`](crate::steps) gives the [`step`](crate::step)s it holds, which each finds as it builds and joins.
-#[derive(Clone, Membership)]
-pub(crate) struct StepsContext {
-    pub(crate) steps: Rc<Steps>,
-}
-
 impl Steps {
     /// The steps showing the step `current` holds, as large as `size`, answering the person through `handlers`.
-    pub(crate) fn new(current: Binding<usize>, size: ControlSize, handlers: Handlers) -> Rc<Self> {
+    pub(crate) fn new(current: Binding<usize>, size: ControlSize, handlers: Handlers) -> Self {
         let joined: RwSignal<Vec<Joined>> = signal(Vec::new());
         let start = current.peek();
         let in_view = memo(move || {
@@ -123,9 +120,9 @@ impl Steps {
                     .or_else(|| (0..at.min(joined.len())).rev().find(applies))
             })
         });
-        let steps = Rc::new(Self {
+        let steps = Self {
             joined,
-            next_id: Cell::new(0),
+            next_id: OwnerCell::new(0),
             current,
             start,
             furthest: signal(start),
@@ -136,12 +133,12 @@ impl Steps {
             forward: signal(true),
             handlers,
             size,
-        });
+        };
         steps.follow();
         steps
     }
 
-    fn follow(self: &Rc<Self>) {
+    fn follow(self) {
         let (in_view, furthest, arrival, forward) =
             (self.in_view, self.furthest, self.arrival, self.forward);
         let last = Cell::new(None::<usize>);
@@ -163,17 +160,13 @@ impl Steps {
                 }
             }
         });
-        let first_wrong = {
-            let steps = Rc::clone(self);
-            memo(move || steps.first_wrong(None))
-        };
-        let steps = Rc::clone(self);
+        let first_wrong = memo(move || self.first_wrong(None));
         effect(move || {
             if let Some(at) = first_wrong.get()
-                && steps.sent.peek()
+                && self.sent.peek()
             {
-                steps.sent.set(false);
-                steps.go(at, Arrival::Errors);
+                self.sent.set(false);
+                self.go(at, Arrival::Errors);
             }
         });
     }
@@ -181,7 +174,7 @@ impl Steps {
     /// A new id for a step about to join.
     pub(crate) fn next_id(&self) -> usize {
         let id = self.next_id.get();
-        self.next_id.set(id + 1);
+        self.next_id.update(|next| *next += 1);
         id
     }
 
@@ -320,7 +313,7 @@ impl Steps {
     fn go(&self, to: usize, arrival: Arrival) {
         self.sent.set(false);
         if self.current.set_if_changed(to)
-            && let Some(on_change) = &self.handlers.on_change
+            && let Some(on_change) = self.handlers.on_change
         {
             on_change.run(to);
         }
@@ -394,7 +387,7 @@ impl Steps {
             return;
         }
         self.sent.set(true);
-        if let Some(on_submit) = &self.handlers.on_submit {
+        if let Some(on_submit) = self.handlers.on_submit {
             on_submit.run();
         }
     }
@@ -407,7 +400,7 @@ impl Steps {
             step.form.start_over();
         }
         self.go(self.start, Arrival::Step);
-        if let Some(on_reset) = &self.handlers.on_reset {
+        if let Some(on_reset) = self.handlers.on_reset {
             on_reset.run();
         }
     }
