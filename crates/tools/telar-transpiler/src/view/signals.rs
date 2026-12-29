@@ -810,6 +810,17 @@ fn collect_snippets(
                 if let Some(gap) = &block.gap_expr {
                     out.push(ScopedSnippet::new(gap.clone(), scope));
                 }
+                if let Some(clause) = &block.virtual_clause {
+                    let whole = [&clause.over, &clause.keep, &clause.motion];
+                    out.extend(
+                        (whole.into_iter().flatten())
+                            .map(|read| ScopedSnippet::new(read.clone(), scope)),
+                    );
+                    if let Some(group) = &clause.group {
+                        let grouped: Vec<String> = scope.iter().chain(&pattern).cloned().collect();
+                        out.push(ScopedSnippet::new(group.clone(), &grouped));
+                    }
+                }
                 // A closure of its own reads the items again, to say what each copies.
                 let copies = block
                     .virtual_clause

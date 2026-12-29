@@ -449,17 +449,25 @@ impl LoopItem {
     }
 }
 
-/// What a `virtual` loop says about its rows. Exactly one of `row_height` (every row the same height, the fast path) and `estimated_height` (rows of different heights, measured as they are built) is set.
+/// What a `virtual` loop says about its rows. Exactly one of `row_height` (every row the same height, the fast path), `estimated_height` (rows of different heights, measured as they are built) and `over` (a handle its component made, which says it) is set.
 #[derive(Debug, Clone, Default)]
 pub struct VirtualClause {
     /// The height every row shares, for the fast path.
     pub row_height: Option<String>,
     /// The height assumed for a row before it is measured.
     pub estimated_height: Option<String>,
+    /// The `VirtualRows` the loop's rows stand over, made by the component itself.
+    pub over: Option<String>,
     /// How many px beyond each edge of the viewport to build.
     pub overscan: Option<String>,
     /// The `$signal` of `Option<VirtualRows>` the loop stores its row handle in.
     pub rows: Option<String>,
+    /// The group a row stands in, read over the loop's item as its key is.
+    pub group: Option<String>,
+    /// The keys of the rows kept built wherever the view is.
+    pub keep: Option<String>,
+    /// How the rows gained or lost together come and go.
+    pub motion: Option<String>,
     /// What a row copies when a selection takes it whole, built or not, read over the loop's item as its key is.
     pub copies: Option<Value>,
 }

@@ -154,13 +154,20 @@ fn a_directive_and_a_lookup_survive_a_round_trip() {
 /// Losing the `virtual` clause would turn a list that builds ten rows into one that builds ten thousand, silently, on the next format.
 #[test]
 fn a_virtual_for_keeps_its_clause() {
-    let src = "[view]\nscroll\n    for row in $rows key row.id virtual row_height:32\n        text \"a\"\n";
-    let out = formatted(src).unwrap();
-    assert!(
-        out.contains("for row in $rows key row.id virtual row_height:32\n"),
-        "the clause comes back:\n{out}"
-    );
-    assert_eq!(formatted(&out).unwrap(), out, "and it is idempotent");
+    for clause in [
+        "row_height:32",
+        "over:rows overscan:80 group:(row.group()) keep:$cursor motion:motion",
+    ] {
+        let src = format!(
+            "[view]\nscroll\n    for row in $rows key row.id virtual {clause}\n        text \"a\"\n"
+        );
+        let out = formatted(&src).unwrap();
+        assert!(
+            out.contains(&format!("for row in $rows key row.id virtual {clause}\n")),
+            "the clause comes back:\n{out}"
+        );
+        assert_eq!(formatted(&out).unwrap(), out, "and it is idempotent");
+    }
 }
 
 /// Both `for` clauses change behavior, so neither may be lost on a round trip: `key` decides what reconciles, and `gap` is what the transparent fragment spaces its items by.

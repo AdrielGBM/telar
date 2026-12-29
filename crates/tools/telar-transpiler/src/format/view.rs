@@ -136,8 +136,12 @@ pub(super) fn emit_node(node: &ViewNode, depth: usize, out: &mut String) {
                 for (name, value) in [
                     ("row_height", &clause.row_height),
                     ("estimated_height", &clause.estimated_height),
+                    ("over", &clause.over),
                     ("overscan", &clause.overscan),
                     ("rows", &clause.rows),
+                    ("group", &clause.group),
+                    ("keep", &clause.keep),
+                    ("motion", &clause.motion),
                 ] {
                     if let Some(value) = value.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
                         out.push_str(&format!(" {name}:{value}"));

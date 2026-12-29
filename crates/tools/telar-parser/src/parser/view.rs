@@ -567,7 +567,7 @@ fn join_header(lines: &[Line]) -> String {
     content
 }
 
-const FOR_USAGE: &str = "expected `for <pattern> in <expr> [key <expr>] [gap:<expr>] [virtual (row_height:<expr> | estimated_height:<expr>) [overscan:<px>] [rows:<handle>] [copies:<words>]]`";
+const FOR_USAGE: &str = "expected `for <pattern> in <expr> [key <expr>] [gap:<expr>] [virtual (row_height:<expr> | estimated_height:<expr> | over:<rows>) [overscan:<px>] [rows:<handle>] [group:<group>] [keep:<keys>] [motion:<motion>] [copies:<words>]]`";
 
 /// Splits what follows `for` on a header line into a [`ForHeader`]: on the first ` in ` keyword, then an optional trailing `virtual …` clause, then an optional trailing ` gap:<expr>` clause (item spacing, reactive-list only), then an optional ` key <expr>` clause (identity for reconciliation; without it a reactive list keys each row on its index). `gap` is the last token once `virtual` is gone, so it's peeled off before the `key` search.
 pub fn parse_for_header(rest: &str) -> Result<ForHeader, String> {
@@ -629,7 +629,7 @@ pub fn parse_for_header(rest: &str) -> Result<ForHeader, String> {
     })
 }
 
-/// The `name:value` tokens after `virtual`. Fixed-height rows say `row_height:`; rows that differ say `estimated_height:`; either may say an `overscan:` in px, the `rows:` signal its handle is stored in and what a row `copies:`.
+/// The `name:value` tokens after `virtual`. Fixed-height rows say `row_height:`; rows that differ say `estimated_height:`; either may say an `overscan:` in px and the `rows:` signal its handle is stored in. Rows standing over a handle made elsewhere say `over:` it, and have to say their `overscan:`. Any may say the `group:` a row is in, the keys it has to `keep:` built, the `motion:` its rows come and go with and what a row `copies:`.
 fn parse_virtual_clause(tokens: &[&str]) -> Result<VirtualClause, String> {
     let mut clause = VirtualClause::default();
     for token in tokens {
@@ -648,17 +648,24 @@ fn parse_virtual_clause(tokens: &[&str]) -> Result<VirtualClause, String> {
         let slot = match name {
             "row_height" => &mut clause.row_height,
             "estimated_height" => &mut clause.estimated_height,
+            "over" => &mut clause.over,
             "overscan" => &mut clause.overscan,
             "rows" => &mut clause.rows,
+            "group" => &mut clause.group,
+            "keep" => &mut clause.keep,
+            "motion" => &mut clause.motion,
             other => return Err(format!("unknown option `{other}:`")),
         };
         if slot.replace(value.to_string()).is_some() {
             return Err(format!("`{name}:` is given twice"));
         }
     }
-    match (&clause.row_height, &clause.estimated_height) {
-        (None, None) => Err("it needs `row_height:` (every row the same height) or `estimated_height:` (rows of different heights)".into()),
-        (Some(_), Some(_)) => Err("`row_height:` and `estimated_height:` are alternatives: rows are either all one height or measured".into()),
+    let stand = [&clause.row_height, &clause.estimated_height, &clause.over];
+    match stand.into_iter().flatten().count() {
+        0 => Err("it needs `row_height:` (every row the same height), `estimated_height:` (rows of different heights) or `over:` (the `VirtualRows` a component made itself)".into()),
+        2.. => Err("`row_height:`, `estimated_height:` and `over:` are alternatives: rows are all one height, or measured, or stand as the `VirtualRows` handed says".into()),
+        _ if clause.over.is_some() && clause.overscan.is_none() => Err("`over:` needs an `overscan:`, how far past each edge of the view to build, since it says no height to work one out from".into()),
+        _ if clause.over.is_some() && clause.rows.is_some() => Err("`rows:` receives the handle a loop makes, and `over:` hands it one already made: write one of them".into()),
         _ => match clause.rows.as_deref() {
             Some(rows) if rows.starts_with('$') => Err(format!("`rows:{rows}` names the signal of `Option<VirtualRows>` the list writes to, written bare: `rows:{}`", rows.trim_start_matches('$'))),
             _ => Ok(clause),

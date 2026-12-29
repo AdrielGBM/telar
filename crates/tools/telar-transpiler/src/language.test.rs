@@ -43,6 +43,7 @@ fn every_statement_transpiles_with_and_without_what_may_be_left_out() {
             "for item in $items key item.id gap:4\n        text \"x\"",
             "for item in $items key item.id virtual row_height:20 overscan:40 rows:list copies:\"x\"\n        text \"x\"",
             "for item in $items virtual estimated_height:20\n        text \"x\"",
+            "for item in $items key item.id virtual over:rows overscan:40 group:(item.group()) keep:$cursor motion:motion\n        text \"x\"",
         ],
         ControlFlowKeyword::Match => &[
             "match $value\n        Some(name)\n            text \"{$name}\"\n        None\n            text \"x\"",

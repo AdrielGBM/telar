@@ -1387,6 +1387,70 @@ fn a_virtual_loop_hands_its_rows_the_words_each_copies() {
     );
 }
 
+fn virtual_loop(clause: &str) -> String {
+    let src = format!(
+        "[logic]\nlet rows = signal(Vec::<Row>::new());\nlet cursor = signal(None::<u32>);\n[view]\ncol\n    text \"{{$cursor:?}}\"\n    scroll height:400\n        for row in $rows {clause}\n            text \"{{$row.name}}\"\n"
+    );
+    transpile_source(&src, "demo", None, None)
+        .unwrap()
+        .rust_code
+}
+
+#[test]
+fn a_virtual_loop_reads_the_group_of_each_row_over_its_item() {
+    let code = virtual_loop("key row.id virtual row_height:32 group:(row.group())");
+    assert!(code.contains("VirtualList::grouped("), "{code}");
+    assert!(
+        code.contains("move |row| ::core::convert::Into::<::core::option::Option<::telar::RowGroup>>::into(row.group()),"),
+        "one group or an option of one:\n{code}"
+    );
+    assert!(
+        code.contains("::telar::RunMotion::Instant,"),
+        "rows come and go at once unless it says how:\n{code}"
+    );
+
+    let moving = virtual_loop("key row.id virtual row_height:32 motion:(unfolding())");
+    assert!(moving.contains("|_| None,"), "{moving}");
+    assert!(moving.contains("    unfolding(),"), "{moving}");
+}
+
+#[test]
+fn a_virtual_loop_keeps_the_rows_it_names_built() {
+    let code = virtual_loop("key row.id virtual row_height:32 keep:$cursor");
+    assert!(
+        code.contains(".keep_built(")
+            && code.contains("::core::iter::IntoIterator::into_iter(cursor.get())"),
+        "{code}"
+    );
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
+fn a_virtual_loop_stands_over_the_rows_it_is_handed_in_whatever_scroll_they_name() {
+    let src = "[logic]\nlet items = signal(Vec::<Row>::new());\n[view]\ncol\n    for row in $items key row.id virtual over:(places.rows()) overscan:80\n        text \"{$row.name}\"\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(!code.contains("compile_error!"), "{code}");
+    assert!(code.contains("= places.rows();"), "{code}");
+    assert!(!code.contains("VirtualRows::"), "none is made:\n{code}");
+    assert!(code.contains("(80) as f32,"), "{code}");
+}
+
+#[test]
+fn a_virtual_loop_without_a_key_has_neither_groups_nor_motion() {
+    for clause in ["group:(row.group())", "motion:motion"] {
+        let code = virtual_loop(&format!("virtual row_height:32 {clause}"));
+        assert!(code.contains("give the loop a `key`"), "{code}");
+    }
+}
+
+/// A row that is one branch of a condition is that branch's box, so nothing stands between it and the list that places it.
+#[test]
+fn a_virtual_row_that_is_a_choice_alone_is_the_branch_taken() {
+    let src = "[logic]\nlet rows = signal(Vec::<Row>::new());\n[view]\nscroll height:400\n    for row in $rows key row.id virtual row_height:32\n        if tall\n            text \"a\"\n        else\n            text \"b\"\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(code.contains("::telar::__markup::branch_cell("), "{code}");
+}
+
 #[test]
 fn a_virtual_loop_of_either_kind_builds_two_rows_past_each_edge_by_default() {
     for (height, _) in HEIGHTS {

@@ -460,6 +460,31 @@ fn a_virtual_clause_of_either_height_takes_an_overscan_and_a_handle() {
 }
 
 #[test]
+fn a_virtual_clause_says_what_group_a_row_is_in_which_are_kept_and_how_they_come_and_go() {
+    let clause = virtual_clause(
+        "key row.id virtual row_height:32 group:(row.group()) keep:$cursor motion:(unfolding())",
+    )
+    .unwrap();
+    assert_eq!(clause.group.as_deref(), Some("(row.group())"));
+    assert_eq!(clause.keep.as_deref(), Some("$cursor"));
+    assert_eq!(clause.motion.as_deref(), Some("(unfolding())"));
+}
+
+#[test]
+fn a_virtual_clause_over_rows_made_elsewhere_says_its_overscan_and_no_height() {
+    let clause = virtual_clause("virtual over:(places.rows()) overscan:80").unwrap();
+    assert_eq!(clause.over.as_deref(), Some("(places.rows())"));
+    assert_eq!(clause.overscan.as_deref(), Some("80"));
+
+    let unreckoned = virtual_clause("virtual over:rows").unwrap_err();
+    assert!(unreckoned.contains("needs an `overscan:`"), "{unreckoned}");
+    let both = virtual_clause("virtual over:rows row_height:32 overscan:80").unwrap_err();
+    assert!(both.contains("alternatives"), "{both}");
+    let handed_back = virtual_clause("virtual over:rows overscan:80 rows:handle").unwrap_err();
+    assert!(handed_back.contains("write one of them"), "{handed_back}");
+}
+
+#[test]
 fn a_virtual_rows_handle_is_named_bare() {
     let err = virtual_clause("virtual estimated_height:48 rows:$handle").unwrap_err();
     assert!(err.contains("written bare: `rows:handle`"), "{err}");
