@@ -240,18 +240,12 @@ impl<K: RowKey> Menu<K> {
             list,
             body,
         } = spec;
-        let declared = rows.declared_from(config.opened_from);
-        untrack(|| declared.get())?;
-        let entries = move || {
-            declared
-                .get()
-                .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
-        };
+        let entries = rows.declared_from(config.opened_from)?;
         let search = search.map(|searching| (signal(String::new()), searching));
         let view = signal(None);
         let places = places_in(view, size);
         let state = CollectionState::new(
-            entries,
+            move || entries.get(),
             RowSelection::new(Selection::own()),
             |_| true,
             places,

@@ -226,11 +226,11 @@ element group
             end
             element group
               element group
-                element group
-                  element scrollarea
-                    clip 212,202 180x96
-                      matrix 1,0,0,1,212,202
-                        element table
+                element scrollarea
+                  clip 212,202 180x96
+                    matrix 1,0,0,1,212,202
+                      element table
+                        element group
                           element group
                             element row
                               element cell
@@ -255,14 +255,14 @@ element group
                               end
                             end
                           end
-                          element row
-                            rect 0,0 172x51 fill=#ffffffff border=0,0,1,0 border-color=#e2e5eeff
-                            element columnheader
-                              element group
-                                clip 14,0 40x51
-                                  matrix 1,0,0,1,14,0
-                                    text 0,18 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#14161fff wrap=none lang=en
-                                  end
+                        end
+                        element row
+                          rect 0,0 172x51 fill=#ffffffff border=0,0,1,0 border-color=#e2e5eeff
+                          element columnheader
+                            element group
+                              clip 14,0 40x51
+                                matrix 1,0,0,1,14,0
+                                  text 0,18 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#14161fff wrap=none lang=en
                                 end
                               end
                             end
@@ -270,12 +270,12 @@ element group
                         end
                       end
                     end
-                    rect 384,202 6x60.24 fill=#686d828c radius=3
                   end
+                  rect 384,202 6x60.24 fill=#686d828c radius=3
                 end
-                element group
-                  element status
-                  end
+              end
+              element group
+                element status
                 end
               end
             end

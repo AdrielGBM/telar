@@ -465,25 +465,29 @@ fn two_rows_sharing_a_key_are_refused() {
 }
 
 #[test]
-fn the_listed_rows_follow_what_their_markup_reads_and_are_refused_once_they_break_a_rule() {
+fn the_listed_rows_follow_what_their_markup_reads_and_stay_while_it_breaks_a_rule() {
     let names: RwSignal<Vec<Key>> = signal(vec!["a", "b"]);
     let rows: Rows<Key> =
         markup(move |rows| MarkupEach::each(rows, move || names.get(), |name| *name, item_of, 0.0));
-    let declared = rows.declared(Mode::Choosing);
-    let texts = || match declared.get() {
-        Ok(rows) => rows.iter().map(|row| row.text.clone()).collect::<Vec<_>>(),
-        Err(refused) => panic!("{refused:?}"),
-    };
+    let declared = rows.declared(Mode::Choosing).expect("the rows are listed");
+    let texts =
+        || declared.with(|rows| rows.iter().map(|row| row.text.clone()).collect::<Vec<_>>());
     assert_eq!(texts(), ["a", "b"]);
     names.set(vec!["c"]);
     assert_eq!(texts(), ["c"]);
-    names.set(vec!["c", "c"]);
-    let refused = declared
-        .get()
-        .err()
-        .expect("two rows sharing a key are refused");
+    names.set(vec!["d", "d"]);
+    assert_eq!(texts(), ["c"], "two rows sharing a key are not listed");
+    names.set(vec!["d", "e"]);
+    assert_eq!(texts(), ["d", "e"]);
+}
+
+#[test]
+fn rows_that_break_a_rule_from_the_start_are_refused_to_whoever_builds_their_host() {
+    let rows: Rows<Key> =
+        markup(|rows| MarkupEach::each(rows, || vec!["c", "c"], |name| *name, item_of, 0.0));
+    let refused = rows.declared(Mode::Choosing).err();
     assert_eq!(
-        LayoutError::from(refused).to_string(),
+        refused.expect("two rows share a key").to_string(),
         "layout error: the rows \"c\" and \"c\" share one key, which names one row: give each its own"
     );
 }

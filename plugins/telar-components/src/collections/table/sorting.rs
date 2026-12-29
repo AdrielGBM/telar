@@ -4,35 +4,22 @@ use std::rc::Rc;
 
 use telar::SortDirection;
 
-use crate::collections::table::content::{ColumnDecl, SortKey, TableLine};
+use crate::collections::table::content::{SortKey, TableLine};
 use crate::collections::table::table_state::TableSort;
 use crate::shared::collection::Collection;
 use crate::shared::rows::RowKey;
 
-/// Which of `columns` the rows are sorted by, and which way, while `sort` names one of them.
-pub(crate) fn sorted_column(
-    columns: &[Rc<ColumnDecl>],
-    sort: Option<&TableSort>,
-) -> Option<(usize, SortDirection)> {
-    let sort = sort?;
-    let index = columns.iter().position(|column| column.id == sort.column)?;
-    Some((index, sort.direction))
-}
-
 /// The rows as the markup lists them, with what each one's cell in the sorted column sorts by, reading nothing of any other: equal while they would sort the same, so an edit that leaves the keys as they were sorts nothing again.
 #[derive(Clone, PartialEq)]
-pub(crate) struct Order<K: RowKey> {
-    rows: Collection<Rc<TableLine<K>>>,
+pub(crate) struct Order<K: RowKey, C: RowKey> {
+    rows: Collection<Rc<TableLine<K, C>>>,
     by: Option<(Vec<SortKey>, SortDirection)>,
 }
 
-impl<K: RowKey> Order<K> {
-    pub(crate) fn of(
-        rows: Collection<Rc<TableLine<K>>>,
-        column: Option<(usize, SortDirection)>,
-    ) -> Self {
-        let by = column.map(|(column, direction)| {
-            let key = |row: &Rc<TableLine<K>>| row.sort_key(column);
+impl<K: RowKey, C: RowKey> Order<K, C> {
+    pub(crate) fn of(rows: Collection<Rc<TableLine<K, C>>>, sort: Option<TableSort<C>>) -> Self {
+        let by = sort.map(|TableSort { column, direction }| {
+            let key = |row: &Rc<TableLine<K, C>>| row.sort_key(&column);
             let none = || SortKey::Text(String::new());
             let keys = rows.iter().map(|row| key(row).unwrap_or_else(none));
             (keys.collect(), direction)
@@ -41,7 +28,7 @@ impl<K: RowKey> Order<K> {
     }
 
     /// The rows in that order, those that sort the same as they were listed.
-    pub(crate) fn sorted(&self) -> Collection<Rc<TableLine<K>>> {
+    pub(crate) fn sorted(&self) -> Collection<Rc<TableLine<K, C>>> {
         let Some((keys, direction)) = &self.by else {
             return self.rows.clone();
         };

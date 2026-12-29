@@ -6307,6 +6307,7 @@ dependencies = [
  "telar-i18n",
  "telar-icons",
  "telar-test-generated",
+ "tracing",
  "unicode-width",
  "wasm-bindgen",
  "wasm-bindgen-futures",

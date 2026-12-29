@@ -1,7 +1,7 @@
 [logic]
 use std::rc::Rc;
 use telar::focus::{self, FocusId};
-use telar::{HasPopup, Key, NodeId, untrack};
+use telar::{HasPopup, Key, NodeId};
 
 use crate::EmptyContent;
 use crate::collections::list::options::Picking;
@@ -132,13 +132,8 @@ let search = Searching::when(
 )?;
 let value = props.value.unwrap_or_else(|| signal(None).into());
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
-let declared = props.children.declared(Mode::Picking);
-untrack(|| declared.get())?;
-let rows: Reactive<RowCollection<T>> = Reactive::of(move || {
-    declared
-        .get()
-        .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
-});
+let declared = props.children.declared(Mode::Picking)?;
+let rows: Reactive<RowCollection<T>> = Reactive::of(move || declared.get());
 let member = FieldMember::find();
 member.holds(move || value.get());
 member.missing_when(MissingValue::Choice, move || value.with(Option::is_none));

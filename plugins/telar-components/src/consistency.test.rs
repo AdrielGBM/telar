@@ -591,13 +591,16 @@ fn row_probes() -> Vec<Rows> {
                     crate::TableProps::props()
                         .children(telar::__markup::markup(|table| {
                             let name = crate::TableColumnProps::props()
-                                .id("name")
+                                .key("name")
                                 .label("Name")
                                 .fixed(120.0)
                                 .build();
                             telar::__markup::MarkupCall::call(table, name, crate::table_column)?;
                             let cells = telar::__markup::markup(|cells| {
-                                let file = crate::CellProps::props().text("lib.rs").build();
+                                let file = crate::CellProps::props()
+                                    .column("name")
+                                    .text("lib.rs")
+                                    .build();
                                 telar::__markup::MarkupCall::call(cells, file, crate::cell)
                             });
                             let row = crate::TableRowProps::props()

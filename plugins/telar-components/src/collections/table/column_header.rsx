@@ -1,5 +1,5 @@
 [logic]
-use crate::collections::table::table_state::{Table, TableTokens};
+use crate::collections::table::table_state::{Column, Table, TableTokens};
 use crate::layout::resizable::resize_handle::{
     ResizableTokens, ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
 };
@@ -7,29 +7,46 @@ use crate::shared::collection::GridCell;
 use crate::shared::rows::{Line, RowKey};
 use crate::shared::{self, Mark, MarkProps, mark};
 use crate::strings;
+use telar::__markup::Leased;
 use telar::focus::FocusId;
-use telar::{Clip, Press, Size, SortDirection};
+use telar::{Align, Clip, JustifyContent, Press, Size, SortDirection};
 
 /// The header of a column of a table, named by the column's label alone, so a reader does not hear its splitter's name in it too: in a grid a cell the cursor rests on, in a table a cell holding the button that sorts by it where it is sortable.
 ///
 /// On its inline-end edge stands the splitter a drag or a key step resizes the column by, where a canceled drag gives the widths back as they were before it, so a flexible column it took hold of flexes again; or, on a column not resized from there, the same rule drawn and not said, since a rule a reader heard would stand among the row's cells.
-pub(crate) struct Props<K: RowKey> {
+pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
-    pub table: Table<K>,
-    /// The place of the column among the table's.
-    pub column: usize,
+    pub table: Table<K, C>,
+    /// The column.
+    pub column: Leased<Column<K, C>>,
 }
 
-let (table, index) = (props.table, props.column);
-let size = table.size();
-let column = table.column(index);
-let (sortable, resizable) = (column.sortable, column.resizable);
-let divides = index + 1 < table.width();
-let label = Reactive::of(table.label_of(index));
-let narrowest = Size::new(column.min_width, 0.0);
+let (table, column) = (props.table, props.column);
+let (size, place) = (table.size(), column.cell);
+let justify = match column.align {
+    Align::Start => JustifyContent::START,
+    Align::Center => JustifyContent::CENTER,
+    Align::End => JustifyContent::END,
+};
+let sortable = {
+    let column = column.clone();
+    Reactive::of(move || column.is_sortable())
+};
+let resizable = {
+    let column = column.clone();
+    Reactive::of(move || column.is_resizable())
+};
+let label = {
+    let column = column.clone();
+    Reactive::of(move || column.label())
+};
+let narrowest = {
+    let column = column.clone();
+    Reactive::of(move || Size::new(column.min_width(), 0.0))
+};
 let sorted = {
-    let id = column.id.clone();
-    Reactive::of(move || table.sorted_by(&id).filter(|_| sortable))
+    let key = column.key.clone();
+    Reactive::of(move || table.sorted_by(&key).filter(|_| sortable.get()))
 };
 let point = Reactive::of(move || match sorted.get() {
     Some(SortDirection::Descending) => Mark::ChevronDown,
@@ -37,7 +54,7 @@ let point = Reactive::of(move || match sorted.get() {
 });
 let at = GridCell {
     row: Line::Head,
-    column: index,
+    column: column.key.clone(),
 };
 let held: RwSignal<Option<FocusId>> = signal(None);
 if let Some(grid) = table.grid {
@@ -48,8 +65,12 @@ let ring = {
     move || table.ring(&at)
 };
 let press = {
-    let at = at.clone();
-    move |press: Press| table.press(&at, press.by)
+    let column = column.clone();
+    move |press: Press| table.press_header(&column, press.by)
+};
+let sort = {
+    let column = column.clone();
+    move || table.sort_by(&column)
 };
 let double_press = {
     let at = at.clone();
@@ -58,9 +79,9 @@ let double_press = {
 let reach = move || table.reach(&at);
 let laid = signal(Rect::default());
 let edits = {
-    let id = column.id.clone();
+    let key = column.key.clone();
     SizeEdit::new(table.widths, move |widths, size| {
-        widths.insert(id.clone(), size.width);
+        widths.insert(key.clone(), size.width);
     })
 };
 
@@ -68,16 +89,16 @@ let edits = {
 if table.grid.is_some()
     row role:columnheader reached_by:reach a11y_label:$label sorted:$sorted keyboard_cursor:(ring()) track_focus_id:held track_rect:laid
             on_press:press on_double_press:double_press radius:(TableTokens::current().radius())
-            align:center justify:(table.cell(index).justify) height:(table.row_height) pad_start:(table.cell(index).pad_start) pad_end:(table.cell(index).pad_end)
-            width:(table.cell(index).width) basis:(table.cell(index).basis) grow:(table.cell(index).grow) shrink:(table.cell(index).shrink) min_width:(table.cell(index).min_width)
+            align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
+            width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
         view words
         view edge
 else
     row role:columnheader a11y_label:$label sorted:$sorted track_rect:laid
-            align:center justify:(table.cell(index).justify) height:(table.row_height) pad_start:(table.cell(index).pad_start) pad_end:(table.cell(index).pad_end)
-            width:(table.cell(index).width) basis:(table.cell(index).basis) grow:(table.cell(index).grow) shrink:(table.cell(index).shrink) min_width:(table.cell(index).min_width)
-        if sortable
-            row role:button a11y_label:$label on_press:(move |_| table.sort_by(index)) align:center min_width:0 shrink:1
+            align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
+            width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
+        if $sortable
+            row role:button a11y_label:$label on_press:(move |_| sort()) align:center min_width:0 shrink:1
                     radius:(TableTokens::current().radius()) hover_style(fill:(shared::hover_wash()))
                 view words
         else
@@ -91,11 +112,11 @@ if $sorted.is_some()
         mark name:point size:size
 
 [view "edge"]
-if resizable
+if $resizable
     row absolute inset_top:(shared::gap_sm(size)) inset_bottom:(shared::gap_sm(size)) inset_end:0
-        resize_handle edge:(ResizeEdge::End) content_size:(Size::new($laid.width, 0.0)) edits:edits.clone() min:narrowest divider:divides
+        resize_handle edge:(ResizeEdge::End) content_size:(Size::new($laid.width, 0.0)) edits:edits.clone() min:($narrowest) divider:($place.divides)
                 label:(strings::text_with(strings::RESIZE_COLUMN, &[("label", &$label)]))
-else if divides
+else if $place.divides
     row absolute inset_top:(shared::gap_sm(size)) inset_bottom:(shared::gap_sm(size)) inset_end:0
         col align:center width:(ResizableTokens::current().thickness())
             box grow:1 width:(ResizableTokens::current().rule_width()) fill:(ResizableTokens::current().rule()) radius:full

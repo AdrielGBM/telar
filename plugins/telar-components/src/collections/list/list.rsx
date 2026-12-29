@@ -8,7 +8,7 @@ use crate::shared::declared_rows::Rows;
 use crate::shared::rows::RowKey;
 use crate::shared::selection::Selection;
 use crate::shared::trigger::TriggerMember;
-use telar::{ControlSize, LayoutError, untrack};
+use telar::{ControlSize, LayoutError};
 
 /// Rows to choose one or several from, of any number, read by a screen reader as a list box, as a group of buttons in a `trigger` slot, or as a grid once a row holds an action or is a link.
 ///
@@ -65,13 +65,8 @@ let opens = opener.opens();
 let declared = props.children.declared(match opens {
     true => Mode::Opening,
     false => Mode::Choosing,
-});
-untrack(|| declared.get())?;
-let rows = Reactive::of(move || {
-    declared
-        .get()
-        .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
-});
+})?;
+let rows = Reactive::of(move || declared.get());
 let selection = Selection::heard(props.selection, props.on_change);
 if opens && matches!(selection, Selection::Many { .. }) {
     return Err(LayoutError::Engine(

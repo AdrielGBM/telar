@@ -222,11 +222,11 @@ element group
               element group
                 element group
                   element group
-                    element group
-                      element scrollarea
-                        clip 24,337 520x72
-                          matrix 1,0,0,1,24,337
-                            element table
+                    element scrollarea
+                      clip 24,337 520x72
+                        matrix 1,0,0,1,24,337
+                          element table
+                            element group
                               element group
                                 element row
                                   element cell
@@ -245,30 +245,30 @@ element group
                                   end
                                 end
                               end
-                              element row
-                                rect 0,0 520x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
-                                element columnheader
-                                  element group
-                                    clip 462,0 42x36
-                                      matrix 1,0,0,1,462,0
-                                        text 0,10 42.16x16.8 "الخطة" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    element group
-                                      element group
-                                        rect 255,4 2x28 fill=#dbdeedff radius=1
-                                      end
+                            end
+                            element row
+                              rect 0,0 520x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                              element columnheader
+                                element group
+                                  clip 462,0 42x36
+                                    matrix 1,0,0,1,462,0
+                                      text 0,10 42.16x16.8 "الخطة" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
                                     end
                                   end
                                 end
-                                element columnheader
+                                element group
                                   element group
-                                    clip 8,0 59x36
-                                      matrix 1,0,0,1,8,0
-                                        text 0,10 59.02x16.8 "المقاعد" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
-                                      end
+                                    element group
+                                      rect 255,4 2x28 fill=#dbdeedff radius=1
+                                    end
+                                  end
+                                end
+                              end
+                              element columnheader
+                                element group
+                                  clip 8,0 59x36
+                                    matrix 1,0,0,1,8,0
+                                      text 0,10 59.02x16.8 "المقاعد" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
                                     end
                                   end
                                 end
@@ -278,9 +278,9 @@ element group
                         end
                       end
                     end
-                    element group
-                      element status
-                      end
+                  end
+                  element group
+                    element status
                     end
                   end
                 end

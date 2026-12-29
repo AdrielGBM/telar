@@ -8,14 +8,15 @@ use crate::shared::collection::GridCell;
 use crate::shared::rows::{Line, RowKey};
 
 /// A row of a table, or of a grid, whose rows are chosen and washed under the pointer: a cell for each column, saying where it stands among the rows as they are ordered now.
-pub(crate) struct Props<K: RowKey> {
+pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
-    pub table: Table<K>,
+    pub table: Table<K, C>,
     /// The row as it was declared.
-    pub row: Rc<TableLine<K>>,
+    pub row: Rc<TableLine<K, C>>,
 }
 
 let (table, row) = (props.table, props.row);
+let columns = table.columns;
 let id = row.id.clone();
 let place = table.place_of(id.clone());
 let height = (!table.places.is_measured()).then_some(table.row_height);
@@ -32,10 +33,12 @@ let selected = {
     move || table.grid().selection().is_selected(&id)
 };
 let reach = move || {
-    table.reach(&GridCell {
-        row: Line::Entry(id.clone()),
-        column: 0,
-    })
+    if let Some(first) = columns.peek().first() {
+        table.reach(&GridCell {
+            row: Line::Entry(id.clone()),
+            column: first.key.clone(),
+        });
+    }
 };
 
 [view]
@@ -49,5 +52,5 @@ else
         view cells
 
 [view "cells"]
-for column in 0..table.width()
-    table_cell table:table row:(Rc::clone(&row)) column:column
+for column in $columns key column.identity()
+    table_cell table:table row:(Rc::clone(&row)) column:(column.peek())

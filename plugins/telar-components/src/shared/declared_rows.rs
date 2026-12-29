@@ -9,7 +9,7 @@ use std::rc::Rc;
 use telar::__markup::{Leased, Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
     AnyCommand, Children, Context, LayoutError, LayoutItem, Memo, NodeId, Reactive, ReadSignal,
-    RowGroup, RowItem, RwSignal, box_item, memo,
+    RowGroup, RowItem, RwSignal, box_item,
 };
 
 use crate::collections::list::item::{GroupProps, ItemProps};
@@ -18,7 +18,7 @@ use crate::layout::separator::separator::SeparatorProps;
 use crate::overlays::menu::menu_panel::SubmenuProps;
 use crate::shared::can_run;
 use crate::shared::collection::{Collection, Entry, Mode};
-use crate::shared::declaring::{Block, Piece, Refused, Region, Within, Written};
+use crate::shared::declaring::{Block, Piece, Refused, Region, Within, Written, last_listed};
 use crate::shared::rows::RowKey;
 use crate::shared::search::{self, Found};
 use crate::shared::selection::Binds;
@@ -342,25 +342,25 @@ impl<K: RowKey> Rows<K> {
         listing.finish()
     }
 
-    /// The rows flattened for a host that does with a committed row what `mode` says, as a memo: flattened again whenever anything their markup read changes, an item's label, a loop's source or an `if`'s condition. They are declared anew for this host, so one shown again shows what its markup reads without following as it is now.
-    pub(crate) fn declared(&self, mode: Mode) -> Memo<Result<RowCollection<K>, Refused>> {
+    /// The rows flattened for a host that does with a committed row what `mode` says, followed: flattened again whenever anything their markup read changes, an item's label, a loop's source or an `if`'s condition. They are declared anew for this host, so one shown again shows what its markup reads without following as it is now. Refused where they are first flattened, as [`last_listed`] says.
+    pub(crate) fn declared(&self, mode: Mode) -> Result<Memo<RowCollection<K>>, LayoutError> {
         if let Some(written) = &self.0 {
             written.refresh();
         }
         let rows = self.clone();
-        memo(move || rows.listed(mode))
+        last_listed(move || rows.listed(mode))
     }
 
     /// [`declared`](Self::declared) for a menu, whose rows run the commands they name from the box `from` holds: one whose command cannot run from there is disabled.
     pub(crate) fn declared_from(
         &self,
         from: RwSignal<Option<NodeId>>,
-    ) -> Memo<Result<RowCollection<K>, Refused>> {
+    ) -> Result<Memo<RowCollection<K>>, LayoutError> {
         if let Some(written) = &self.0 {
             written.refresh();
         }
         let rows = self.clone();
-        memo(move || rows.listed_from(Mode::Activating, from.get()))
+        last_listed(move || rows.listed_from(Mode::Activating, from.get()))
     }
 }
 

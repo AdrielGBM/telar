@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::num::NonZeroU32;
+use std::sync::Arc;
 
 use telar::__markup::{MarkupCall, MarkupEach, MarkupFlow, markup};
 use telar::testing::{Scoped, center, counted_press, lay_out, named, press, release, route};
@@ -19,6 +20,9 @@ use crate::shared::selection::Selection;
 
 /// A row of data: its key and the text of each cell, in the order of the columns.
 type Row = (Arc<str>, Vec<String>);
+
+/// The columns of a table of files, in the order a [`Row`] holds their cells.
+const FILE_COLUMNS: [&str; 3] = ["name", "size", "kind"];
 
 fn table_row<C: Into<String>>(id: impl Into<Arc<str>>, cells: impl IntoIterator<Item = C>) -> Row {
     (id.into(), cells.into_iter().map(Into::into).collect())
@@ -86,9 +90,9 @@ impl Col {
         self
     }
 
-    fn declare(&self, table: &mut TableSink<Arc<str>>) -> Result<(), LayoutError> {
+    fn declare(&self, table: &mut TableSink<Arc<str>, &'static str>) -> Result<(), LayoutError> {
         let props = TableColumnProps::props()
-            .id(self.id)
+            .key(self.id)
             .label(self.label)
             .align(self.align)
             .sortable(self.sortable)
@@ -108,23 +112,28 @@ impl Col {
 }
 
 /// What a table holds: `columns`, then a row for each of what `rows` reads, keyed by its key.
-fn content(columns: Vec<Col>, rows: impl Fn() -> Vec<Row> + 'static) -> TableContent<Arc<str>> {
+fn content(
+    columns: Vec<Col>,
+    rows: impl Fn() -> Vec<Row> + 'static,
+) -> TableContent<Arc<str>, &'static str> {
     let rows: Rc<dyn Fn() -> Vec<Row>> = Rc::new(rows);
+    let named: Vec<&'static str> = columns.iter().map(|column| column.id).collect();
     markup(move |table| {
         for column in &columns {
             column.declare(table)?;
         }
-        let rows = rows.clone();
+        let (rows, named) = (rows.clone(), named.clone());
         MarkupEach::each(
             table,
             move || rows(),
             |row: &Row| row.0.clone(),
-            |table, row| {
-                let count = row.peek().1.len();
-                let cells: Cells = markup(move |cells| {
-                    for at in 0..count {
+            move |table, row| {
+                let named = named.clone();
+                let cells: Cells<_> = markup(move |cells| {
+                    for (at, &column) in named.iter().enumerate() {
                         let text = Reactive::of(move || row.with(|row| row.1[at].clone()));
-                        MarkupCall::call(cells, CellProps::props().text(text).build(), cell)?;
+                        let props = CellProps::props().column(column).text(text);
+                        MarkupCall::call(cells, props.build(), cell)?;
                     }
                     Ok(())
                 });
@@ -171,7 +180,7 @@ fn many(count: usize) -> Vec<Row> {
 
 struct Mounted {
     tree: Scoped<ComponentList>,
-    sort: RwSignal<Option<TableSort>>,
+    sort: RwSignal<Option<TableSort<&'static str>>>,
     selected: RwSignal<Option<Arc<str>>>,
     log: Rc<RefCell<Vec<String>>>,
 }
@@ -193,7 +202,7 @@ impl Mounted {
         mounted
     }
 
-    fn mount(rows: TableContent<Arc<str>>, height: f32, sort_rows: bool) -> Self {
+    fn mount(rows: TableContent<Arc<str>, &'static str>, height: f32, sort_rows: bool) -> Self {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
         let sort = signal(None);
@@ -233,7 +242,11 @@ impl Mounted {
     }
 
     fn focused(rows: Vec<Row>, height: f32) -> Self {
-        let mut mounted = Self::new(rows, height);
+        Self::focused_on(content(columns(), move || rows.clone()), height)
+    }
+
+    fn focused_on(rows: TableContent<Arc<str>, &'static str>, height: f32) -> Self {
+        let mut mounted = Self::mount(rows, height, true);
         let grid = telar::focus::exposed()
             .into_iter()
             .find(|exposed| exposed.role == Role::Grid)
@@ -305,10 +318,11 @@ impl Mounted {
     }
 }
 
-fn cells_of(texts: Vec<String>) -> Cells {
+fn cells_of(texts: Vec<String>) -> Cells<&'static str> {
     markup(move |cells| {
-        for text in &texts {
-            MarkupCall::call(cells, CellProps::props().text(text.clone()).build(), cell)?;
+        for (column, text) in FILE_COLUMNS.into_iter().zip(&texts) {
+            let props = CellProps::props().column(column).text(text.clone());
+            MarkupCall::call(cells, props.build(), cell)?;
         }
         Ok(())
     })
@@ -318,7 +332,7 @@ fn cells_of(texts: Vec<String>) -> Cells {
 #[test]
 fn a_keyed_row_under_an_if_inside_a_loop_comes_and_goes_with_what_it_reads() {
     let detailed = signal(false);
-    let rows: TableContent<Arc<str>> = markup(move |table| {
+    let rows: TableContent<Arc<str>, &'static str> = markup(move |table| {
         for column in &columns() {
             column.declare(table)?;
         }
@@ -616,8 +630,13 @@ struct Grid {
 }
 
 impl Grid {
-    fn mount(props: TableProps<Arc<str>>) -> Self {
+    fn mount(props: TableProps<Arc<str>, &'static str>) -> Self {
+        Self::mount_reading(Direction::Ltr, props)
+    }
+
+    fn mount_reading(direction: Direction, props: TableProps<Arc<str>, &'static str>) -> Self {
         crate::test_support::fresh_layout_runtime();
+        telar::set_direction(direction);
         telar::testing::reset_keyboard();
         telar::focus::clear();
         crate::test_support::keyboard(telar::KeyboardConvention::Pc);
@@ -765,7 +784,7 @@ fn resizable_columns() -> Vec<Col> {
     ]
 }
 
-fn resizable(widths: RwSignal<ColumnWidths>) -> Grid {
+fn resizable(widths: RwSignal<ColumnWidths<&'static str>>) -> Grid {
     Grid::mount(
         TableProps::props()
             .children(content(resizable_columns(), files))
@@ -883,10 +902,10 @@ fn a_focused_splitter_is_stepped_by_the_keys() {
 
 #[test]
 fn bound_widths_lay_the_columns_out_and_hear_every_resize() {
-    let widths = signal(ColumnWidths::from([(Arc::from("size"), 150.0)]));
+    let widths = signal(ColumnWidths::from([("size", 150.0)]));
     let mut grid = resizable(widths);
     assert_eq!(grid.width_of("Size"), 150.0);
-    widths.set(ColumnWidths::from([(Arc::from("size"), 20.0)]));
+    widths.set(ColumnWidths::from([("size", 20.0)]));
     grid.settle();
     assert_eq!(
         grid.width_of("Size"),
@@ -898,7 +917,7 @@ fn bound_widths_lay_the_columns_out_and_hear_every_resize() {
 #[test]
 fn on_resize_hears_the_widths_the_person_gives_and_not_the_app_s() {
     let widths = signal(ColumnWidths::new());
-    let heard = Rc::new(RefCell::new(Vec::<ColumnWidths>::new()));
+    let heard = Rc::new(RefCell::new(Vec::<ColumnWidths<&'static str>>::new()));
     let sink = heard.clone();
     let mut grid = Grid::mount(
         TableProps::props()
@@ -938,7 +957,7 @@ fn on_resize_hears_the_widths_the_person_gives_and_not_the_app_s() {
         "Escape tells the widths put back"
     );
     let told = heard.borrow().len();
-    widths.set(ColumnWidths::from([(Arc::from("size"), 90.0)]));
+    widths.set(ColumnWidths::from([("size", 90.0)]));
     grid.settle();
     assert_eq!(
         heard.borrow().len(),
@@ -952,7 +971,7 @@ fn on_resize_hears_the_widths_the_person_gives_and_not_the_app_s() {
     grid.key(Key::Named(NamedKey::ArrowRight), plain());
     assert_eq!(
         *heard.borrow().last().expect("a key step is heard"),
-        ColumnWidths::from([(Arc::from("size"), 106.0)])
+        ColumnWidths::from([("size", 106.0)])
     );
 }
 
@@ -1436,7 +1455,7 @@ fn narrowing_a_wrapping_column_runs_its_cells_onto_more_lines() {
             .height
     };
     let before = first(&grid);
-    widths.set(ColumnWidths::from([(Arc::from("name"), 100.0)]));
+    widths.set(ColumnWidths::from([("name", 100.0)]));
     for _ in 0..4 {
         grid.settle();
     }
@@ -1780,7 +1799,9 @@ fn a_table_s_sortable_header_holds_a_button_that_sorts_by_its_column() {
         TableProps::props()
             .children(content(columns(), files))
             .sort(sort)
-            .on_sort_change(move |sort: TableSort| heard.borrow_mut().push(sort.direction))
+            .on_sort_change(move |sort: TableSort<&'static str>| {
+                heard.borrow_mut().push(sort.direction)
+            })
             .label("Files")
             .build(),
     );
@@ -1818,21 +1839,22 @@ fn a_table_s_sortable_header_holds_a_button_that_sorts_by_its_column() {
 /// A cell that draws something of its own is read by its text, which is also what its column sorts it by unless it states otherwise.
 #[test]
 fn a_cell_drawing_something_of_its_own_is_read_by_its_text_and_sorted_by_what_it_states() {
-    let files: TableContent<Arc<str>> = markup(|table| {
+    let files: TableContent<Arc<str>, &'static str> = markup(|table| {
         let size = TableColumnProps::props()
-            .id("size")
+            .key("size")
             .label("Size")
             .sortable(true)
             .build();
         MarkupCall::call(table, size, table_column)?;
         for (key, shown, bytes) in [("a", "1.2 MB", 1_200_000u32), ("b", "900 KB", 900_000)] {
-            let cells: Cells = markup(move |cells| {
+            let cells: Cells<_> = markup(move |cells| {
                 let drawn = Children::one(move || {
                     let text =
                         Text::declaring(move || format!("[{shown}]"), LayoutStyle::new(), |t| t)?;
                     Ok(box_item(text))
                 });
                 let props = CellProps::props()
+                    .column("size")
                     .text(shown)
                     .sort(bytes)
                     .children(drawn)
@@ -2027,9 +2049,9 @@ fn placed(table: &Grid) -> Vec<(String, u32, u32)> {
 /// A table over `rows` sorted by `sort`, walked as a grid or only read.
 fn over(
     rows: RwSignal<Vec<Row>>,
-    sort: RwSignal<Option<TableSort>>,
+    sort: RwSignal<Option<TableSort<&'static str>>>,
     walked: bool,
-) -> TableProps<Arc<str>> {
+) -> TableProps<Arc<str>, &'static str> {
     let props = TableProps::props()
         .children(content(columns(), move || rows.get()))
         .sort(sort)
@@ -2072,7 +2094,7 @@ fn a_text_changed_under_its_row_s_key_is_said_where_it_stands() {
 fn a_column_the_markup_labels_anew_is_named_so_in_the_header() {
     for walked in [false, true] {
         let label = signal("Name");
-        let content = markup(move |table: &mut TableSink<Arc<str>>| {
+        let content = markup(move |table: &mut TableSink<Arc<str>, &'static str>| {
             Col::new("name", label.get())
                 .sortable(true)
                 .resizable(true)
@@ -2119,7 +2141,7 @@ fn an_edit_in_the_sorted_column_moves_its_row() {
     for walked in [false, true] {
         let rows = signal(files());
         let sort = signal(Some(TableSort {
-            column: "size".into(),
+            column: "size",
             direction: SortDirection::Ascending,
         }));
         let mut table = Grid::mount(over(rows, sort, walked));
@@ -2147,24 +2169,26 @@ fn an_edit_in_another_column_sorts_nothing_again() {
     let name = signal(String::from("One"));
     let asked = Rc::new(std::cell::Cell::new(0));
     let counted = asked.clone();
-    let rows: TableContent<Arc<str>> = markup(move |table| {
+    let rows: TableContent<Arc<str>, &'static str> = markup(move |table| {
         for column in ["name", "size"] {
             Col::new(column, column).sortable(true).declare(table)?;
         }
         for (key, bytes) in [("a", 2u32), ("b", 1)] {
             let asked = counted.clone();
-            let cells: Cells = markup(move |cells| {
+            let cells: Cells<_> = markup(move |cells| {
                 let named = match key {
                     "a" => Reactive::of(move || name.get()),
                     _ => Reactive::constant(String::from("Two")),
                 };
-                MarkupCall::call(cells, CellProps::props().text(named).build(), cell)?;
+                let named = CellProps::props().column("name").text(named);
+                MarkupCall::call(cells, named.build(), cell)?;
                 let asked = asked.clone();
                 let sort = Reactive::of(move || {
                     asked.set(asked.get() + 1);
                     SortKey::from(bytes)
                 });
-                let sized = CellProps::props().text(format!("{bytes} B")).sort(sort);
+                let said = format!("{bytes} B");
+                let sized = CellProps::props().column("size").text(said).sort(sort);
                 MarkupCall::call(cells, sized.build(), cell)
             });
             let row = TableRowProps::props().key(Arc::from(key)).children(cells);
@@ -2173,7 +2197,7 @@ fn an_edit_in_another_column_sorts_nothing_again() {
         Ok(())
     });
     let sort = signal(Some(TableSort {
-        column: "size".into(),
+        column: "size",
         direction: SortDirection::Ascending,
     }));
     let mut table = Grid::mount(
@@ -2199,9 +2223,9 @@ fn an_edit_in_another_column_sorts_nothing_again() {
 #[test]
 fn a_cell_drawing_a_field_keeps_what_is_typed_while_its_text_changes() {
     let named = signal(String::from("Note"));
-    let rows: TableContent<Arc<str>> = markup(move |table| {
+    let rows: TableContent<Arc<str>, &'static str> = markup(move |table| {
         Col::new("note", "Note").declare(table)?;
-        let cells: Cells = markup(move |cells| {
+        let cells: Cells<_> = markup(move |cells| {
             let field = Children::one(move || {
                 crate::text_input(
                     crate::TextInputProps::props()
@@ -2211,6 +2235,7 @@ fn a_cell_drawing_a_field_keeps_what_is_typed_while_its_text_changes() {
                 )
             });
             let props = CellProps::props()
+                .column("note")
                 .text(Reactive::of(move || named.get()))
                 .children(field);
             MarkupCall::call(cells, props.build(), cell)
@@ -2262,4 +2287,310 @@ fn a_table_the_page_has_scrolled_past_still_has_every_row_for_a_reader() {
     let heard = telar::inspect::snapshot(&page.commands());
     let rows = heard.iter().filter(|node| node.role == Role::Row).count();
     assert_eq!(rows, 31, "the header and every row");
+}
+
+/// A table of files whose columns are those `shown` names, in that order, each row holding a cell for every column there is.
+fn arranged(
+    shown: RwSignal<Vec<&'static str>>,
+    rows: impl Fn() -> Vec<Row> + 'static,
+) -> TableContent<Arc<str>, &'static str> {
+    let rows: Rc<dyn Fn() -> Vec<Row>> = Rc::new(rows);
+    markup(move |table| {
+        MarkupFlow::branch(
+            table,
+            move || (shown.get(), ()),
+            move |table, _| {
+                let all = columns();
+                for id in shown.peek() {
+                    let column = all.iter().find(|column| column.id == id);
+                    column.expect("a column of files").declare(table)?;
+                }
+                Ok(())
+            },
+        )?;
+        let rows = Rc::clone(&rows);
+        MarkupEach::each(
+            table,
+            move || rows(),
+            |row: &Row| row.0.clone(),
+            |rows, row| {
+                let props = TableRowProps::props().children(cells_of(row.peek().1));
+                MarkupCall::call(rows, props.build(), row_decl)
+            },
+            0.0,
+        )
+    })
+}
+
+/// What each row of a table shows, by the header each cell stands under.
+fn under_headers(nodes: &[AccessNode], cell: Role) -> Vec<Vec<(String, String)>> {
+    let headers: Vec<&AccessNode> = nodes
+        .iter()
+        .filter(|node| node.role == Role::ColumnHeader)
+        .collect();
+    let of_row = |at: usize| {
+        let cells = nodes
+            .iter()
+            .filter(|node| node.parent == Some(at) && node.role == cell);
+        let mut shown: Vec<(String, String)> = Vec::new();
+        for node in cells.filter(|node| !node.name.is_empty()) {
+            let header = headers.iter().find(|header| {
+                (header.rect.x, header.rect.width) == (node.rect.x, node.rect.width)
+            });
+            let header = header.unwrap_or_else(|| panic!("`{}` is under no header", node.name));
+            shown.push((header.name.clone(), node.name.clone()));
+        }
+        shown
+    };
+    let rows = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, node)| node.role == Role::Row);
+    rows.skip(1).map(|(at, _)| of_row(at)).collect()
+}
+
+fn named_cells(cells: &[(&str, &str)]) -> Vec<(String, String)> {
+    let owned = |&(header, said): &(&str, &str)| (header.to_string(), said.to_string());
+    cells.iter().map(owned).collect()
+}
+
+/// A column that goes takes its own cells with it and no other's, whichever it is, though every row still declares one for it.
+#[test]
+fn hiding_a_column_leaves_every_other_cell_under_its_own_header() {
+    let labels = ["Name", "Size", "Kind"];
+    for walked in [false, true] {
+        for hidden in 0..FILE_COLUMNS.len() {
+            let shown = signal(FILE_COLUMNS.to_vec());
+            let mut props = over(signal(files()), signal(None), walked);
+            props.children = arranged(shown, files);
+            let mut table = Grid::mount(props);
+            shown.update(|shown| {
+                shown.remove(hidden);
+            });
+            table.settle();
+            let role = if walked { Role::GridCell } else { Role::Cell };
+            let expected: Vec<_> = files()
+                .iter()
+                .map(|(_, texts)| {
+                    let mut cells: Vec<(&str, &str)> = labels
+                        .into_iter()
+                        .zip(texts.iter().map(String::as_str))
+                        .collect();
+                    cells.remove(hidden);
+                    named_cells(&cells)
+                })
+                .collect();
+            assert_eq!(
+                under_headers(&table.read(), role),
+                expected,
+                "without `{}`, walked as a grid: {walked}",
+                labels[hidden]
+            );
+        }
+    }
+}
+
+/// A cell stands under the column it names, wherever its row writes it; a column no cell names is blank there, and a cell under an `if` comes and goes alone.
+#[test]
+fn a_cell_stands_under_the_column_it_names() {
+    let sized = signal(false);
+    let rows: TableContent<Arc<str>, &'static str> = markup(move |table| {
+        for column in &columns() {
+            column.declare(table)?;
+        }
+        let cells: Cells<_> = markup(move |cells| {
+            let said =
+                |column, text: &'static str| CellProps::props().column(column).text(text).build();
+            MarkupCall::call(cells, said("kind", "Text"), cell)?;
+            MarkupFlow::branch(
+                cells,
+                move || (sized.get(), ()),
+                move |cells, _| match sized.peek() {
+                    true => MarkupCall::call(cells, said("size", "12"), cell),
+                    false => Ok(()),
+                },
+            )?;
+            MarkupCall::call(cells, said("name", "beta.txt"), cell)
+        });
+        let row = TableRowProps::props().key(Arc::from("a")).children(cells);
+        MarkupCall::call(table, row.build(), row_decl)
+    });
+    let mut table = Grid::mount(TableProps::props().children(rows).label("Files").build());
+    let shown = |table: &Grid| under_headers(&table.read(), Role::Cell);
+    let without = [named_cells(&[("Name", "beta.txt"), ("Kind", "Text")])];
+    assert_eq!(shown(&table), without);
+    sized.set(true);
+    table.settle();
+    let with = named_cells(&[("Name", "beta.txt"), ("Size", "12"), ("Kind", "Text")]);
+    assert_eq!(shown(&table), [with]);
+    sized.set(false);
+    table.settle();
+    assert_eq!(shown(&table), without);
+}
+
+/// The cursor stays on its column while others go and move, and once its own goes it is on the next of those that followed, else on the one before.
+#[test]
+fn the_cursor_keeps_its_column_while_others_are_hidden_and_moved() {
+    let shown = signal(FILE_COLUMNS.to_vec());
+    let mut mounted = Mounted::focused_on(arranged(shown, files), 300.0);
+    mounted.key(NamedKey::ArrowRight);
+    assert_eq!(mounted.pointed().as_deref(), Some("12"));
+    let arrange = |mounted: &mut Mounted, columns: &[&'static str]| {
+        shown.set(columns.to_vec());
+        mounted.settle();
+        mounted.pointed()
+    };
+    let same = arrange(&mut mounted, &["size", "kind"]);
+    assert_eq!(same.as_deref(), Some("12"), "one before it is hidden");
+    let same = arrange(&mut mounted, &["name", "kind", "size"]);
+    assert_eq!(same.as_deref(), Some("12"), "it is moved to the end");
+    mounted.key(NamedKey::ArrowLeft);
+    assert_eq!(
+        mounted.pointed().as_deref(),
+        Some("Text"),
+        "the arrows walk the columns as they stand now"
+    );
+    let next = arrange(&mut mounted, &["name", "size"]);
+    assert_eq!(next.as_deref(), Some("12"), "the next column takes it");
+    let before = arrange(&mut mounted, &["name"]);
+    assert_eq!(before.as_deref(), Some("beta.txt"), "none follows it");
+}
+
+/// Columns that come, go and are named anew leave the rest of the table as it was: the rows scrolled to, the cursor, and what is typed in a control of another column with the keyboard in it.
+#[test]
+fn a_table_keeps_its_place_while_its_columns_change() {
+    let shown = signal(FILE_COLUMNS.to_vec());
+    let mut mounted = Mounted::focused_on(arranged(shown, || many(200)), 240.0);
+    for _ in 0..3 {
+        mounted.key(NamedKey::PageDown);
+    }
+    let rows = |mounted: &Mounted| -> Vec<(String, f32)> {
+        let nodes = mounted.read();
+        let first = |at: usize| nodes.iter().find(|node| node.parent == Some(at));
+        nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, node)| node.role == Role::Row)
+            .map(|(at, row)| (first(at).expect("a cell").name.clone(), row.rect.y))
+            .collect()
+    };
+    let (before, cursor) = (rows(&mounted), mounted.pointed());
+    for columns in [vec!["name", "kind"], vec!["name", "kind", "size"]] {
+        shown.set(columns);
+        mounted.settle();
+        assert_eq!(rows(&mounted), before);
+        assert_eq!(mounted.pointed(), cursor);
+    }
+}
+
+#[test]
+fn a_control_in_a_cell_keeps_the_keyboard_while_other_columns_change() {
+    let (shown, label) = (signal(true), signal("Size"));
+    let rows: TableContent<Arc<str>, &'static str> = markup(move |table| {
+        MarkupFlow::branch(
+            table,
+            move || ((shown.get(), label.get()), ()),
+            move |table, _| match shown.peek() {
+                true => Col::new("size", label.peek()).declare(table),
+                false => Ok(()),
+            },
+        )?;
+        Col::new("note", "Note").declare(table)?;
+        let cells: Cells<_> = markup(move |cells| {
+            let field = Children::one(|| {
+                crate::text_input(
+                    crate::TextInputProps::props()
+                        .value(signal(String::new()))
+                        .label("Draft")
+                        .build(),
+                )
+            });
+            let size = CellProps::props().column("size").text("12");
+            MarkupCall::call(cells, size.build(), cell)?;
+            let note = CellProps::props().column("note").text("Note");
+            MarkupCall::call(cells, note.children(field).build(), cell)
+        });
+        let row = TableRowProps::props().key(Arc::from("a")).children(cells);
+        MarkupCall::call(table, row.build(), row_decl)
+    });
+    let mut table = Grid::mount(TableProps::props().children(rows).label("Files").build());
+    table.focus(Role::TextInput);
+    table.key(Key::Char('h'), plain());
+    shown.set(false);
+    table.settle();
+    assert_eq!(table.names(Role::ColumnHeader), ["Note"]);
+    table.key(Key::Char('i'), plain());
+    shown.set(true);
+    table.settle();
+    label.set("Bytes");
+    table.settle();
+    assert_eq!(table.names(Role::ColumnHeader), ["Bytes", "Note"]);
+    table.key(Key::Char('!'), plain());
+    let field = table.find(Role::TextInput, "Draft");
+    assert_eq!(field.value, Some(telar::Value::Text("hi!".into())));
+    assert!(field.focused, "the keyboard stays in the field");
+}
+
+/// The first column to wrap makes its rows as tall as their lines and leaves the view on the rows it showed.
+#[test]
+fn a_column_that_starts_to_wrap_grows_its_rows_where_they_stand() {
+    let wraps = signal(false);
+    let rows: TableContent<Arc<str>, &'static str> = markup(move |table| {
+        MarkupFlow::branch(
+            table,
+            move || (wraps.get(), ()),
+            move |table, _| Col::new("name", "Name").wrap(wraps.peek()).declare(table),
+        )?;
+        MarkupEach::each(
+            table,
+            || wordy(60),
+            |row: &Row| row.0.clone(),
+            |rows, row| {
+                let name = row.peek().1.swap_remove(0);
+                let props = TableRowProps::props().children(cells_of(vec![name]));
+                MarkupCall::call(rows, props.build(), row_decl)
+            },
+            0.0,
+        )
+    });
+    let mut mounted = Mounted::focused_on(rows, 240.0);
+    for _ in 0..2 {
+        mounted.key(NamedKey::PageDown);
+    }
+    let cursor = mounted.pointed();
+    let tallest = |mounted: &Mounted| {
+        let rows = mounted.of_role(Role::Row).into_iter().skip(1);
+        rows.map(|row| row.rect.height).fold(0.0, f32::max)
+    };
+    let flat = tallest(&mounted);
+    wraps.set(true);
+    mounted.settle();
+    mounted.settle();
+    assert!(tallest(&mounted) > flat, "the rows hold their lines");
+    assert_eq!(mounted.pointed(), cursor);
+    let header = mounted.header("Name").rect;
+    let nodes = mounted.read();
+    let seen = nodes
+        .iter()
+        .find(|node| Some(&node.name) == cursor.as_ref() && node.role == Role::GridCell)
+        .expect("the cursor's cell is built");
+    assert!(
+        seen.rect.y + seen.rect.height > header.y + header.height && seen.rect.y < 240.0,
+        "the cursor's row is still in view: {:?}",
+        seen.rect
+    );
+}
+
+/// Two rows that come to share a key are the application's to mend, and nobody using it is shown a table gone meanwhile.
+#[test]
+fn a_table_shows_what_it_showed_while_its_rows_share_a_key() {
+    let rows = signal(files());
+    let mut table = Grid::mount(over(rows, signal(None), true));
+    let shown = table.names(Role::GridCell);
+    rows.update(|rows| rows[1].0 = "b".into());
+    table.settle();
+    assert_eq!(table.names(Role::GridCell), shown);
+    rows.update(|rows| rows[1] = table_row("d", ["delta.md", "3", "Text"]));
+    table.settle();
+    assert_eq!(table.names(Role::GridCell)[3..6], ["delta.md", "3", "Text"]);
 }

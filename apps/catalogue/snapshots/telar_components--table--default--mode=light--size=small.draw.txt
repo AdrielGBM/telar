@@ -6,10 +6,10 @@ element group
       element group
         element group
           element group
-            element group
-              element grid
-                clip 190,140 420x320
-                  matrix 1,0,0,1,190,140
+            element grid
+              clip 190,140 420x320
+                matrix 1,0,0,1,190,140
+                  element group
                     element group
                       element group
                         element row
@@ -480,63 +480,63 @@ element group
                         element group
                         end
                       end
-                      element row
-                        rect 0,0 412x27 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
-                        element columnheader
-                          element group
-                            clip 6,0 35x27
-                              matrix 1,0,0,1,6,0
-                                text 0,7 35x14.7 "Name" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
-                              end
+                    end
+                    element row
+                      rect 0,0 412x27 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                      element columnheader
+                        element group
+                          clip 6,0 35x27
+                            matrix 1,0,0,1,6,0
+                              text 0,7 35x14.7 "Name" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                             end
                           end
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,44,8
-                                matrix 1,0,0,1,0,0
-                                  path M9.5,7.5 L6.5,4.5 L3.5,7.5 stroke=1 stroke-color=#171a2eff cap=round join=round
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element splitter
-                              rect 128,3 8x21 border=2 border-color=#171a2eff
-                              rect 130,5 4x17 border=1 border-color=#ffffffff
-                              element group
-                                rect 131,3 2x21 fill=#dbdeedff radius=1
+                        end
+                        element group
+                          element drawing
+                            matrix 1,0,0,1,44,8
+                              matrix 1,0,0,1,0,0
+                                path M9.5,7.5 L6.5,4.5 L3.5,7.5 stroke=1 stroke-color=#171a2eff cap=round join=round
                               end
                             end
                           end
                         end
-                        element columnheader
-                          element group
-                            clip 138,0 27x27
-                              matrix 1,0,0,1,138,0
-                                text 0,7 27.08x14.7 "Kind" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
-                              end
-                            end
-                          end
-                          element group
-                            element splitter
-                              element group
-                                rect 287,3 2x21 fill=#dbdeedff radius=1
-                              end
+                        element group
+                          element splitter
+                            rect 128,3 8x21 border=2 border-color=#171a2eff
+                            rect 130,5 4x17 border=1 border-color=#ffffffff
+                            element group
+                              rect 131,3 2x21 fill=#dbdeedff radius=1
                             end
                           end
                         end
-                        element columnheader
-                          element group
-                            clip 373,0 25x27
-                              matrix 1,0,0,1,373,0
-                                text 0,7 25.14x14.7 "Size" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
-                              end
+                      end
+                      element columnheader
+                        element group
+                          clip 138,0 27x27
+                            matrix 1,0,0,1,138,0
+                              text 0,7 27.08x14.7 "Kind" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                             end
                           end
-                          element group
-                            element splitter
-                              element group
-                              end
+                        end
+                        element group
+                          element splitter
+                            element group
+                              rect 287,3 2x21 fill=#dbdeedff radius=1
+                            end
+                          end
+                        end
+                      end
+                      element columnheader
+                        element group
+                          clip 373,0 25x27
+                            matrix 1,0,0,1,373,0
+                              text 0,7 25.14x14.7 "Size" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element group
+                          element splitter
+                            element group
                             end
                           end
                         end
@@ -544,12 +544,12 @@ element group
                     end
                   end
                 end
-                rect 602,140 6x24 fill=#a8adc2ff radius=3
               end
+              rect 602,140 6x24 fill=#a8adc2ff radius=3
             end
-            element group
-              element status
-              end
+          end
+          element group
+            element status
             end
           end
         end

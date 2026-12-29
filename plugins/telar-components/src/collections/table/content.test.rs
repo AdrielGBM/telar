@@ -3,41 +3,50 @@ use telar::signal;
 
 use super::*;
 
-fn column(id: &'static str) -> TableColumnProps {
-    TableColumnProps::props().id(id).label(id).build()
+type Named = &'static str;
+
+fn column(key: Named) -> TableColumnProps<Named> {
+    TableColumnProps::props().key(key).label(key).build()
 }
 
-fn cells(texts: &'static [&'static str]) -> Cells {
+/// A cell for each of `texts`, by the key of its column.
+fn cells(texts: &'static [(Named, &'static str)]) -> Cells<Named> {
     markup(move |cells| {
-        for text in texts {
-            MarkupCall::call(cells, CellProps::props().text(*text).build(), cell)?;
+        for &(column, text) in texts {
+            let props = CellProps::props().column(column).text(text);
+            MarkupCall::call(cells, props.build(), cell)?;
         }
         Ok(())
     })
 }
 
-fn keyed(key: &'static str, texts: &'static [&'static str]) -> TableRowProps<&'static str> {
+fn keyed(
+    key: &'static str,
+    texts: &'static [(Named, &'static str)],
+) -> TableRowProps<Named, &'static str> {
     TableRowProps::props()
         .key(key)
         .children(cells(texts))
         .build()
 }
 
-fn listed(content: &TableContent<&'static str>) -> Vec<(&'static str, Vec<String>)> {
+fn listed(content: &TableContent<&'static str, Named>) -> Vec<(&'static str, Vec<String>)> {
     let declared = content.flatten().unwrap();
     declared
         .rows
         .iter()
         .map(|row| {
-            let texts = (0..row.declared.cells.len())
-                .map(|at| row.cell_text(at))
+            let columns = declared.columns.iter();
+            let texts = columns
+                .filter_map(|column| row.cell(&column.key))
+                .map(|cell| cell.text.get())
                 .collect();
             (row.id, texts)
         })
         .collect()
 }
 
-fn refusal(content: &TableContent<&'static str>) -> String {
+fn refusal(content: &TableContent<&'static str, Named>) -> String {
     match content.flatten() {
         Ok(_) => panic!("the content is listed"),
         Err(refused) => LayoutError::from(refused).to_string(),
@@ -46,10 +55,14 @@ fn refusal(content: &TableContent<&'static str>) -> String {
 
 #[test]
 fn columns_and_rows_are_listed_in_the_order_written_and_a_loop_s_key_names_its_rows() {
-    let content: TableContent<&'static str> = markup(|table| {
+    let content: TableContent<&'static str, Named> = markup(|table| {
         MarkupCall::call(table, column("name"), table_column)?;
         MarkupCall::call(table, column("size"), table_column)?;
-        MarkupCall::call(table, keyed("top", &["Top", "1"]), table_row)?;
+        MarkupCall::call(
+            table,
+            keyed("top", &[("size", "1"), ("name", "Top")]),
+            table_row,
+        )?;
         MarkupEach::each(
             table,
             || vec![("a", "Alpha"), ("b", "Beta")],
@@ -59,6 +72,7 @@ fn columns_and_rows_are_listed_in_the_order_written_and_a_loop_s_key_names_its_r
                     MarkupCall::call(
                         cells,
                         CellProps::props()
+                            .column("name")
                             .text(Reactive::of(move || named.get().1.to_string()))
                             .build(),
                         cell,
@@ -74,7 +88,7 @@ fn columns_and_rows_are_listed_in_the_order_written_and_a_loop_s_key_names_its_r
         )
     });
     let declared = content.flatten().unwrap();
-    let ids: Vec<&str> = declared.columns.iter().map(|column| &*column.id).collect();
+    let ids: Vec<&str> = declared.columns.iter().map(|column| column.key).collect();
     assert_eq!(ids, ["name", "size"]);
     assert_eq!(
         listed(&content),
@@ -89,7 +103,7 @@ fn columns_and_rows_are_listed_in_the_order_written_and_a_loop_s_key_names_its_r
 #[test]
 fn a_column_under_an_if_is_listed_while_its_condition_holds() {
     let shown = signal(true);
-    let content: TableContent<&'static str> = markup(move |table| {
+    let content: TableContent<&'static str, Named> = markup(move |table| {
         MarkupCall::call(table, column("name"), table_column)?;
         MarkupFlow::branch(
             table,
@@ -109,11 +123,11 @@ fn a_column_under_an_if_is_listed_while_its_condition_holds() {
 fn a_cell_sorts_by_the_number_its_text_reads_as_unless_it_states_its_own() {
     assert_eq!(SortKey::of_text(" 12 "), SortKey::Number(12.0));
     assert_eq!(SortKey::of_text("1.2 MB"), SortKey::Text("1.2 MB".into()));
-    let content: TableContent<&'static str> = markup(|table| {
+    let content: TableContent<&'static str, Named> = markup(|table| {
         MarkupCall::call(table, column("size"), table_column)?;
         let sized = markup(|cells| {
-            let props = CellProps::props().text("1.2 MB").sort(1_200_000u32).build();
-            MarkupCall::call(cells, props, cell)
+            let props = CellProps::props().column("size").text("1.2 MB");
+            MarkupCall::call(cells, props.sort(1_200_000u32).build(), cell)
         });
         MarkupCall::call(
             table,
@@ -123,7 +137,7 @@ fn a_cell_sorts_by_the_number_its_text_reads_as_unless_it_states_its_own() {
     });
     let declared = content.flatten().unwrap();
     assert_eq!(
-        declared.rows[0].sort_key(0),
+        declared.rows[0].sort_key(&"size"),
         Some(SortKey::Number(1_200_000.0))
     );
 }
@@ -150,10 +164,10 @@ fn numbers_sort_as_numbers_before_words_and_words_case_aside() {
 
 #[test]
 fn two_rows_sharing_a_key_are_refused() {
-    let content: TableContent<&'static str> = markup(|table| {
+    let content: TableContent<&'static str, Named> = markup(|table| {
         MarkupCall::call(table, column("name"), table_column)?;
-        MarkupCall::call(table, keyed("a", &["One"]), table_row)?;
-        MarkupCall::call(table, keyed("a", &["Two"]), table_row)
+        MarkupCall::call(table, keyed("a", &[("name", "One")]), table_row)?;
+        MarkupCall::call(table, keyed("a", &[("name", "Two")]), table_row)
     });
     assert!(
         refusal(&content).contains("share one key"),
@@ -163,8 +177,8 @@ fn two_rows_sharing_a_key_are_refused() {
 }
 
 #[test]
-fn two_columns_sharing_an_id_are_refused() {
-    let content: TableContent<&'static str> = markup(|table| {
+fn two_columns_sharing_a_key_are_refused_by_their_labels() {
+    let content: TableContent<&'static str, Named> = markup(|table| {
         MarkupCall::call(table, column("name"), table_column)?;
         MarkupCall::call(table, column("name"), table_column)
     });
@@ -176,21 +190,38 @@ fn two_columns_sharing_an_id_are_refused() {
 }
 
 #[test]
-fn a_row_with_more_cells_than_columns_is_refused() {
-    let content: TableContent<&'static str> = markup(|table| {
+fn two_cells_of_a_row_in_one_column_are_refused_naming_the_column() {
+    let content: TableContent<&'static str, Named> = markup(|table| {
         MarkupCall::call(table, column("name"), table_column)?;
-        MarkupCall::call(table, keyed("a", &["One", "Two"]), table_row)
+        MarkupCall::call(
+            table,
+            keyed("a", &[("name", "One"), ("name", "Two")]),
+            table_row,
+        )
     });
     assert!(
-        refusal(&content).contains("2 cells"),
+        refusal(&content).contains("\"name\""),
         "{}",
         refusal(&content)
     );
 }
 
 #[test]
+fn a_cell_whose_column_is_not_declared_is_left_out() {
+    let content: TableContent<&'static str, Named> = markup(|table| {
+        MarkupCall::call(table, column("name"), table_column)?;
+        MarkupCall::call(
+            table,
+            keyed("a", &[("size", "1"), ("name", "One")]),
+            table_row,
+        )
+    });
+    assert_eq!(listed(&content), [("a", vec!["One".to_string()])]);
+}
+
+#[test]
 fn a_loop_item_writing_two_rows_with_no_key_of_their_own_is_refused() {
-    let content: TableContent<&'static str> = markup(|table| {
+    let content: TableContent<&'static str, Named> = markup(|table| {
         MarkupCall::call(table, column("name"), table_column)?;
         MarkupEach::each(
             table,

@@ -1,14 +1,14 @@
-//! What a [`table`](crate::table) holds, declared in its markup rather than built: its columns, [`table_column`], and its rows, [`table_row`], each holding a [`cell`] per column. The table lists them from their props, orders the rows by what their cells say, and builds what a cell draws only while its row is shown.
+//! What a [`table`](crate::table) holds, declared in its markup rather than built: its columns, [`table_column`], and its rows, [`table_row`], each holding [`cell`]s that name the column they stand in. The table lists them from their props, orders the rows by what their cells say, and builds what a cell draws only while its row is shown.
 
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::hash::Hash;
+use std::ops::Deref;
 use std::rc::Rc;
-use std::sync::Arc;
 
-use telar::__markup::{Markup, MarkupCall, MarkupEach, MarkupFlow};
+use telar::__markup::{Leased, Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
     Align, Children, IntoReactive, LayoutError, Memo, Props, Reactive, ReactiveSource, ReadSignal,
     RowItem, memo, untrack,
@@ -16,7 +16,7 @@ use telar::{
 
 use crate::shared::collection::{Collection, Entry};
 use crate::shared::declared_rows::{DeclaredRow, Unkeyed};
-use crate::shared::declaring::{Piece, Refused, Within, Written};
+use crate::shared::declaring::{Block, Piece, Refused, Within, Written, last_listed};
 use crate::shared::rows::RowKey;
 
 /// The narrowest a resize leaves a column unless its `narrowest` says otherwise, in logical px.
@@ -106,11 +106,13 @@ impl IntoReactive<SortKey> for &'static str {
 }
 
 /// One column of a [`table`](crate::table): its header, its width, where its cells sit, and whether it sorts the rows and is resized.
+///
+/// `C` is what the caller names its columns by, an enum of them or anything that compares and hashes, so a cell, the sort and the widths name a column the compiler knows.
 #[derive(Props)]
-pub struct TableColumnProps {
-    /// Unique among the table's columns: what a [`TableSort`](crate::TableSort) and the [`ColumnWidths`](crate::ColumnWidths) name it by.
-    #[props(into)]
-    pub id: Arc<str>,
+#[props(former(id = key))]
+pub struct TableColumnProps<C: RowKey> {
+    /// What the column is named by, unique among the table's columns: what each [`cell`] says it stands in, and what a [`TableSort`](crate::TableSort) and the [`ColumnWidths`](crate::ColumnWidths) name it by.
+    pub key: C,
     /// The header's text, and what a reader hears each cell of the column with.
     #[props(into)]
     pub label: Reactive<String>,
@@ -137,30 +139,34 @@ pub struct TableColumnProps {
     pub wrap: bool,
 }
 
-/// A column of a [`table`](crate::table), written in its markup: the table lists it from its props and draws its header and its cells, so it is never built where it is written, and it does not compile anywhere else. An `if` around it shows it only while its condition holds.
-pub fn table_column(_: TableColumnProps) -> Result<DeclaredRow, LayoutError> {
+/// A column of a [`table`](crate::table), written in its markup: the table lists it from its props and draws its header and its cells, so it is never built where it is written, and it does not compile anywhere else. An `if` around it shows it only while its condition holds, the cells naming it with it.
+pub fn table_column<C: RowKey>(_: TableColumnProps<C>) -> Result<DeclaredRow, LayoutError> {
     DeclaredRow::written()
 }
 
-/// One row of a [`table`](crate::table): the key it is named by and a [`cell`] per column, in the order of the columns.
+/// One row of a [`table`](crate::table): the key it is named by and its [`cell`]s, each in the column it names.
 #[derive(Props)]
-pub struct TableRowProps<K: Clone + 'static = Unkeyed> {
+pub struct TableRowProps<C: RowKey, K: Clone + 'static = Unkeyed> {
     /// What the row is named by among the table's rows: what its selection and `on_activate` name it by. [`Unkeyed`] (the default) leaves it to the `for … key` loop it is written in, whose key names it; a row written outside one, or under an `if` or a `match` inside one, states its own.
     #[props(default, retypes)]
     pub key: K,
-    /// Its cells, one per column in the order of the columns: a row with fewer leaves the columns after its last empty.
+    /// Its cells, one at most per column, in any order: a column none of them names is blank in this row, and a cell naming a column that is not shown is not drawn.
     #[props(default)]
-    pub children: Cells,
+    pub children: Cells<C>,
 }
 
 /// A row of a [`table`](crate::table), written in its markup: the table lists it from its props and draws it while it is shown, so it is never built where it is written, and it does not compile anywhere else.
-pub fn table_row<K: Clone + 'static>(_: TableRowProps<K>) -> Result<DeclaredRow, LayoutError> {
+pub fn table_row<C: RowKey, K: Clone + 'static>(
+    _: TableRowProps<C, K>,
+) -> Result<DeclaredRow, LayoutError> {
     DeclaredRow::written()
 }
 
-/// One cell of a [`table_row`]: what it says, what its column sorts it by, and what it draws.
+/// One cell of a [`table_row`]: the column it stands in, what it says, what that column sorts it by, and what it draws.
 #[derive(Props)]
-pub struct CellProps {
+pub struct CellProps<C: RowKey> {
+    /// The column it stands in, by its [`key`](TableColumnProps::key).
+    pub column: C,
     /// What the cell says: what it draws unless it holds something else, what a reader hears it called, and what its column sorts it by unless `sort` says otherwise.
     #[props(into)]
     pub text: Reactive<String>,
@@ -173,49 +179,249 @@ pub struct CellProps {
 }
 
 /// A cell of a [`table_row`], written in its markup: the table draws it, so it is never built where it is written, and it does not compile anywhere else.
-pub fn cell(_: CellProps) -> Result<DeclaredRow, LayoutError> {
+pub fn cell<C: RowKey>(_: CellProps<C>) -> Result<DeclaredRow, LayoutError> {
     DeclaredRow::written()
 }
 
-type CellsRecipe = dyn Fn(&mut CellsSink) -> Result<(), LayoutError>;
+type CellsRecipe<C> = dyn Fn(&mut CellsSink<C>) -> Result<(), LayoutError>;
 
-/// The cells a [`table_row`] holds, declared in its markup, one per column.
-#[derive(Clone, Default)]
-pub struct Cells(Option<Rc<CellsRecipe>>);
+/// The cells a [`table_row`] holds, declared in its markup, each naming its column.
+pub struct Cells<C: RowKey>(Option<Rc<CellsRecipe<C>>>);
 
-impl Markup for Cells {
-    type Sink = CellsSink;
+impl<C: RowKey> Default for Cells<C> {
+    /// No cells.
+    fn default() -> Self {
+        Self(None)
+    }
+}
 
-    fn from_recipe(recipe: impl Fn(&mut CellsSink) -> Result<(), LayoutError> + 'static) -> Self {
+impl<C: RowKey> Clone for Cells<C> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<C: RowKey> Markup for Cells<C> {
+    type Sink = CellsSink<C>;
+
+    fn from_recipe(
+        recipe: impl Fn(&mut CellsSink<C>) -> Result<(), LayoutError> + 'static,
+    ) -> Self {
         Self(Some(Rc::new(recipe)))
     }
 }
 
-/// What a row's cells are declared into, in the order of the columns. A cell's place is its column, so nothing here shows or repeats a cell: a row with nothing to say in a column writes a cell with empty `text`.
-pub struct CellsSink(Vec<CellProps>);
+/// One cell as its markup declares it. Equal only to itself.
+pub(crate) struct DeclaredCell<C: RowKey>(Rc<CellProps<C>>);
 
-impl MarkupCall<CellProps, DeclaredRow> for CellsSink {
-    fn call(
-        &mut self,
-        props: CellProps,
-        _: impl Fn(CellProps) -> Result<DeclaredRow, LayoutError> + 'static,
-    ) -> Result<(), LayoutError> {
-        self.0.push(props);
-        Ok(())
+impl<C: RowKey> Clone for DeclaredCell<C> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
     }
 }
 
-impl Cells {
-    fn declared(&self) -> Result<Vec<CellProps>, LayoutError> {
-        let mut sink = CellsSink(Vec::new());
-        if let Some(recipe) = &self.0 {
-            recipe(&mut sink)?;
-        }
+impl<C: RowKey> PartialEq for DeclaredCell<C> {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl<C: RowKey> Deref for DeclaredCell<C> {
+    type Target = CellProps<C>;
+
+    fn deref(&self) -> &CellProps<C> {
+        &self.0
+    }
+}
+
+impl<C: RowKey> DeclaredCell<C> {
+    /// Which declaration it is, told apart from any other standing.
+    pub(crate) fn id(&self) -> usize {
+        Rc::as_ptr(&self.0) as usize
+    }
+}
+
+type CellPiece<C> = Piece<DeclaredCell<C>>;
+
+/// What a row's cells are declared into: those its markup writes, and those of its loops and its branches.
+pub struct CellsSink<C: RowKey>(Vec<CellPiece<C>>);
+
+impl<C: RowKey> CellsSink<C> {
+    fn declared(
+        body: impl FnOnce(&mut Self) -> Result<(), LayoutError>,
+    ) -> Result<Vec<CellPiece<C>>, LayoutError> {
+        let mut sink = Self(Vec::new());
+        body(&mut sink)?;
         Ok(sink.0)
     }
 }
 
-/// What a [`table`](crate::table) holds, keyed by `K`: its columns and its rows as their markup declares them, run once and followed from then on, each row kept while its key is there, and never built by being declared.
+impl<C: RowKey> MarkupCall<CellProps<C>, DeclaredRow> for CellsSink<C> {
+    fn call(
+        &mut self,
+        props: CellProps<C>,
+        _: impl Fn(CellProps<C>) -> Result<DeclaredRow, LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        self.0.push(Piece::One(DeclaredCell(Rc::new(props))));
+        Ok(())
+    }
+}
+
+impl<C: RowKey, K: Hash + 'static> MarkupEach<K> for CellsSink<C> {
+    type Row = Self;
+
+    /// Declares the cells `row` writes for each item `source` reads. They are listed, not laid out, so `gap` has nothing to space.
+    fn each<T: RowItem>(
+        &mut self,
+        source: impl Fn() -> Vec<T> + 'static,
+        key: impl Fn(&T) -> K + 'static,
+        row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
+        _gap: f32,
+    ) -> Result<(), LayoutError> {
+        self.0.push(Piece::each(source, key, move |item, _| {
+            Self::declared(|cells| row(cells, item))
+        }));
+        Ok(())
+    }
+}
+
+impl<C: RowKey> MarkupFlow for CellsSink<C> {
+    type Branch = Self;
+
+    /// Declares the cells of the branch taken.
+    fn branch<Which: Hash + 'static, Value: RowItem>(
+        &mut self,
+        source: impl Fn() -> (Which, Value) + 'static,
+        body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        self.0.push(Piece::region(
+            |_| true,
+            source,
+            move |value| Self::declared(|cells| body(cells, value)),
+        ));
+        Ok(())
+    }
+
+    /// Declares the cells `body` writes for every item as it reads now.
+    fn repeat<Run: Hash + 'static>(
+        &mut self,
+        source: impl Fn() -> Run + 'static,
+        body: impl Fn(&mut Self) -> Result<(), LayoutError> + 'static,
+    ) -> Result<(), LayoutError> {
+        self.branch(move || (source(), ()), move |cells, _| body(cells))
+    }
+}
+
+/// The cells of a row as they are now.
+struct CellsNow<C: RowKey> {
+    cells: Vec<DeclaredCell<C>>,
+    /// The first of its columns that two of the cells name.
+    named_twice: Option<C>,
+    /// Why the markup of the cells is refused now, while these are what it declared before.
+    refused: Option<Refused>,
+    /// The loops and branches the cells are declared in, which stay for as long as the cells are shown.
+    _within: Vec<Within<DeclaredCell<C>>>,
+}
+
+/// Equal while the same declarations make both.
+impl<C: RowKey> PartialEq for CellsNow<C> {
+    fn eq(&self, other: &Self) -> bool {
+        self.refused == other.refused && self.cells == other.cells
+    }
+}
+
+impl<C: RowKey> CellsNow<C> {
+    fn of(pieces: &[CellPiece<C>]) -> Result<Self, Refused> {
+        let mut now = Self {
+            cells: Vec::with_capacity(pieces.len()),
+            named_twice: None,
+            refused: None,
+            _within: Vec::new(),
+        };
+        now.list(pieces, &Within::nothing())?;
+        let twice = now.cells.iter().enumerate().find(|(at, cell)| {
+            let named = |before: &DeclaredCell<C>| before.column == cell.column;
+            now.cells[..*at].iter().any(named)
+        });
+        now.named_twice = twice.map(|(_, cell)| cell.column.clone());
+        Ok(now)
+    }
+
+    fn list(
+        &mut self,
+        pieces: &[CellPiece<C>],
+        within: &Within<DeclaredCell<C>>,
+    ) -> Result<(), Refused> {
+        for piece in pieces {
+            match piece {
+                Piece::One(cell) => self.cells.push(cell.clone()),
+                Piece::Loop(items) => {
+                    for item in &items.get() {
+                        self.block(item, within)?;
+                    }
+                }
+                Piece::Region { held, .. } => self.block(&held.taken(), within)?,
+            }
+        }
+        Ok(())
+    }
+
+    fn block(
+        &mut self,
+        block: &Leased<Block<DeclaredCell<C>>>,
+        within: &Within<DeclaredCell<C>>,
+    ) -> Result<(), Refused> {
+        let within = within.inside(block);
+        self.list(block.pieces()?, &within)?;
+        self._within.push(within);
+        Ok(())
+    }
+}
+
+/// The cells a row declares.
+enum RowCells<C: RowKey> {
+    Fixed(CellsNow<C>),
+    /// Those of a row with a loop or a branch around some of them.
+    Following(Memo<Rc<CellsNow<C>>>),
+}
+
+impl<C: RowKey> RowCells<C> {
+    fn of(cells: &Cells<C>) -> Result<Self, LayoutError> {
+        let Some(recipe) = &cells.0 else {
+            return Ok(Self::Fixed(CellsNow::of(&[])?));
+        };
+        let pieces = CellsSink::declared(|sink| recipe(sink))?;
+        let first = CellsNow::of(&pieces)?;
+        if pieces.iter().all(|piece| matches!(piece, Piece::One(_))) {
+            return Ok(Self::Fixed(first));
+        }
+        let last = RefCell::new(Rc::new(first));
+        Ok(Self::Following(memo(move || {
+            let now = CellsNow::of(&pieces).unwrap_or_else(|refused| {
+                let last = last.borrow();
+                CellsNow {
+                    cells: last.cells.clone(),
+                    named_twice: last.named_twice.clone(),
+                    refused: Some(refused),
+                    _within: last._within.clone(),
+                }
+            });
+            let now = Rc::new(now);
+            last.replace(Rc::clone(&now));
+            now
+        })))
+    }
+
+    /// What `read` makes of the cells, followed where they can change.
+    fn with<R>(&self, read: impl FnOnce(&CellsNow<C>) -> R) -> R {
+        match self {
+            Self::Fixed(now) => read(now),
+            Self::Following(now) => now.with(|now| read(now)),
+        }
+    }
+}
+
+/// What a [`table`](crate::table) holds, its rows keyed by `K` and its columns by `C`: the columns and the rows as their markup declares them, run once and followed from then on, each row kept while its key is there, and never built by being declared.
 ///
 /// Written in a `.rsx`, a table's content is its columns and its rows; in Rust, it is [`markup`](telar::__markup::markup) handed each one's props and component:
 ///
@@ -226,16 +432,16 @@ impl Cells {
 ///     CellProps, TableColumnProps, TableContent, TableRowProps, cell, table_column, table_row,
 /// };
 ///
-/// let fruit: TableContent<&str> = markup(|table| {
-///     MarkupCall::call(table, TableColumnProps::props().id("name").label("Name").build(), table_column)?;
+/// let fruit: TableContent<&str, &str> = markup(|table| {
+///     MarkupCall::call(table, TableColumnProps::props().key("name").label("Name").build(), table_column)?;
 ///     MarkupEach::each(
 ///         table,
 ///         || vec!["pear", "fig"],
 ///         |name| *name,
 ///         |rows, name| {
 ///             let cells = markup(move |cells| {
-///                 let props = CellProps::props().text(Reactive::of(move || name.get().to_string()));
-///                 MarkupCall::call(cells, props.build(), cell)
+///                 let said = Reactive::of(move || name.get().to_string());
+///                 MarkupCall::call(cells, CellProps::props().column("name").text(said).build(), cell)
 ///             });
 ///             MarkupCall::call(rows, TableRowProps::props().children(cells).build(), table_row)
 ///         },
@@ -250,7 +456,7 @@ impl Cells {
 /// use telar::__markup::{MarkupCall, markup};
 /// use telar_components::{TableContent, TableRowProps, table_row};
 ///
-/// let rows: TableContent<u32> = markup(|table| {
+/// let rows: TableContent<u32, &str> = markup(|table| {
 ///     MarkupCall::call(table, TableRowProps::props().build(), table_row)
 /// });
 /// ```
@@ -262,40 +468,40 @@ impl Cells {
 /// use telar::__markup::{MarkupNode, markup};
 /// use telar_components::TableContent;
 ///
-/// let rows: TableContent<u32> = markup(|table| {
+/// let rows: TableContent<u32, &str> = markup(|table| {
 ///     MarkupNode::node(table, Container::new(LayoutStyle::new(), Vec::new())?);
 ///     Ok(())
 /// });
 /// ```
-pub struct TableContent<K: 'static>(Option<Rc<Written<Declaration<K>>>>);
+pub struct TableContent<K: 'static, C: RowKey>(Option<Rc<Written<Declaration<K, C>>>>);
 
 /// One thing a table's markup declares.
-enum Declaration<K: 'static> {
-    Column(Rc<ColumnDecl>),
-    Row(Rc<RowDecl<K>>),
+enum Declaration<K: 'static, C: RowKey> {
+    Column(Rc<ColumnDecl<C>>),
+    Row(Rc<RowDecl<K, C>>),
 }
 
-type TablePiece<K> = Piece<Declaration<K>>;
+type TablePiece<K, C> = Piece<Declaration<K, C>>;
 
-impl<K: 'static> Default for TableContent<K> {
+impl<K: 'static, C: RowKey> Default for TableContent<K, C> {
     /// No columns and no rows.
     fn default() -> Self {
         Self(None)
     }
 }
 
-impl<K: 'static> Clone for TableContent<K> {
+impl<K: 'static, C: RowKey> Clone for TableContent<K, C> {
     fn clone(&self) -> Self {
         Self(self.0.clone())
     }
 }
 
-impl<K: RowKey> Markup for TableContent<K> {
-    type Sink = TableSink<K>;
+impl<K: RowKey, C: RowKey> Markup for TableContent<K, C> {
+    type Sink = TableSink<K, C>;
 
     /// Content that runs `recipe` the first time its table lists it, and again as what `recipe` itself reads changes.
     fn from_recipe(
-        recipe: impl Fn(&mut TableSink<K>) -> Result<(), LayoutError> + 'static,
+        recipe: impl Fn(&mut TableSink<K, C>) -> Result<(), LayoutError> + 'static,
     ) -> Self {
         Self(Some(Written::new(move || {
             let mut sink = TableSink(Vec::new());
@@ -306,8 +512,8 @@ impl<K: RowKey> Markup for TableContent<K> {
 }
 
 /// One column as its declaration says it.
-pub(crate) struct ColumnDecl {
-    pub(crate) id: Arc<str>,
+pub(crate) struct ColumnDecl<C: RowKey> {
+    pub(crate) key: C,
     pub(crate) label: Reactive<String>,
     pub(crate) width: ColumnWidth,
     pub(crate) align: Align,
@@ -317,22 +523,43 @@ pub(crate) struct ColumnDecl {
     pub(crate) wrap: bool,
 }
 
-/// One row as its markup declares it: its key and its cells, in the order of the columns.
-struct RowDecl<K> {
+/// One column as it is listed. Equal where one declaration made both.
+pub(crate) struct ListedColumn<K: 'static, C: RowKey> {
+    pub(crate) declared: Rc<ColumnDecl<C>>,
+    /// The branch it is declared in, which stays for as long as the column is shown.
+    _within: Within<Declaration<K, C>>,
+}
+
+impl<K, C: RowKey> PartialEq for ListedColumn<K, C> {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.declared, &other.declared)
+    }
+}
+
+impl<K, C: RowKey> Deref for ListedColumn<K, C> {
+    type Target = ColumnDecl<C>;
+
+    fn deref(&self) -> &ColumnDecl<C> {
+        &self.declared
+    }
+}
+
+/// One row as its markup declares it: its key and its cells.
+struct RowDecl<K, C: RowKey> {
     id: K,
-    cells: Vec<CellProps>,
+    cells: RowCells<C>,
 }
 
 /// One row as it is listed: what its cells say is read from its declaration when it is asked for, so an edit of one is heard by whoever drew it and by nothing else.
-pub(crate) struct TableLine<K: 'static> {
+pub(crate) struct TableLine<K: 'static, C: RowKey> {
     pub(crate) id: K,
-    declared: Rc<RowDecl<K>>,
+    declared: Rc<RowDecl<K, C>>,
     /// The item of a loop or the branch it is declared in, which stays for as long as the row is shown.
-    _within: Within<Declaration<K>>,
+    _within: Within<Declaration<K, C>>,
 }
 
-impl<K: RowKey> TableLine<K> {
-    fn new(declared: &Rc<RowDecl<K>>, within: Within<Declaration<K>>) -> Self {
+impl<K: RowKey, C: RowKey> TableLine<K, C> {
+    fn new(declared: &Rc<RowDecl<K, C>>, within: Within<Declaration<K, C>>) -> Self {
         Self {
             id: declared.id.clone(),
             declared: Rc::clone(declared),
@@ -342,40 +569,54 @@ impl<K: RowKey> TableLine<K> {
 
     /// What the row is built under: its id, and its declaration, so a row another part of the markup now declares is built again from what that says.
     pub(crate) fn built_under(&self) -> (K, usize) {
-        let declared: *const RowDecl<K> = Rc::as_ptr(&self.declared);
+        let declared: *const RowDecl<K, C> = Rc::as_ptr(&self.declared);
         (self.id.clone(), declared as usize)
     }
 
-    /// The text of the cell in column `index` now, empty where the row has none.
-    pub(crate) fn cell_text(&self, index: usize) -> String {
-        let cell = self.declared.cells.get(index);
-        cell.map_or_else(String::new, |cell| cell.text.get())
+    /// The cell in `column`, `None` where the row has none there, followed only in a row whose cells come and go.
+    pub(crate) fn shown_in(self: &Rc<Self>, column: &C) -> Reactive<Option<DeclaredCell<C>>> {
+        match &self.declared.cells {
+            RowCells::Fixed(_) => Reactive::constant(self.cell(column)),
+            RowCells::Following(_) => {
+                let (row, column) = (Rc::clone(self), column.clone());
+                let shown = memo(move || row.cell(&column));
+                Reactive::of(move || shown.get())
+            }
+        }
     }
 
-    /// What the cell in column `index` sorts by now, `None` where the row has no cell there.
-    pub(crate) fn sort_key(&self, index: usize) -> Option<SortKey> {
-        let cell = self.declared.cells.get(index)?;
+    /// The cell in `column` now, `None` where the row has none there.
+    pub(crate) fn cell(&self, column: &C) -> Option<DeclaredCell<C>> {
+        self.declared.cells.with(|now| {
+            let cell = now.cells.iter().find(|cell| cell.column == *column);
+            cell.cloned()
+        })
+    }
+
+    /// The text of the first cell written in the row, which names the row to whoever wrote it.
+    fn first_text(&self) -> String {
+        let first = self.declared.cells.with(|now| now.cells.first().cloned());
+        first.map_or_else(String::new, |cell| cell.text.get())
+    }
+
+    /// What the cell in `column` sorts by now, `None` where the row has no cell there.
+    pub(crate) fn sort_key(&self, column: &C) -> Option<SortKey> {
+        let cell = self.cell(column)?;
         Some(match &cell.sort {
             Some(sort) => sort.get(),
             None => SortKey::of_text(&cell.text.get()),
         })
     }
-
-    /// What the cell in column `index` draws in place of its text, `None` where it draws that.
-    pub(crate) fn content(&self, index: usize) -> Option<&Children> {
-        let content = &self.declared.cells.get(index)?.children;
-        content.is_handed().then_some(content)
-    }
 }
 
 /// Equal where one declaration made both: what it says is read where it is shown, never compared.
-impl<K> PartialEq for TableLine<K> {
+impl<K, C: RowKey> PartialEq for TableLine<K, C> {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.declared, &other.declared)
     }
 }
 
-impl<K: RowKey> Entry for TableLine<K> {
+impl<K: RowKey, C: RowKey> Entry for TableLine<K, C> {
     type Key = K;
     type Bound = K;
 
@@ -384,7 +625,7 @@ impl<K: RowKey> Entry for TableLine<K> {
     }
 
     fn text(&self) -> Cow<'_, str> {
-        self.cell_text(0).into()
+        self.first_text().into()
     }
 
     fn disabled(&self) -> bool {
@@ -393,12 +634,12 @@ impl<K: RowKey> Entry for TableLine<K> {
 }
 
 /// The columns and the rows of a table as their markup declares them now. Equal only to itself, so a memo holding one notifies on every new listing rather than comparing whole tables, and cloned by its pointers.
-pub(crate) struct Declared<K: RowKey> {
-    pub(crate) columns: Rc<[Rc<ColumnDecl>]>,
-    pub(crate) rows: Collection<Rc<TableLine<K>>>,
+pub(crate) struct Declared<K: RowKey, C: RowKey> {
+    pub(crate) columns: Rc<[Rc<ListedColumn<K, C>>]>,
+    pub(crate) rows: Collection<Rc<TableLine<K, C>>>,
 }
 
-impl<K: RowKey> Clone for Declared<K> {
+impl<K: RowKey, C: RowKey> Clone for Declared<K, C> {
     fn clone(&self) -> Self {
         Self {
             columns: Rc::clone(&self.columns),
@@ -407,15 +648,15 @@ impl<K: RowKey> Clone for Declared<K> {
     }
 }
 
-impl<K: RowKey> PartialEq for Declared<K> {
+impl<K: RowKey, C: RowKey> PartialEq for Declared<K, C> {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.columns, &other.columns) && self.rows == other.rows
     }
 }
 
-impl<K: RowKey> TableContent<K> {
-    /// The columns and the rows as their markup declares them now, refused where they break what a table holds: two columns or two rows sharing a key, and a row with more cells than there are columns.
-    pub(crate) fn flatten(&self) -> Result<Declared<K>, Refused> {
+impl<K: RowKey, C: RowKey> TableContent<K, C> {
+    /// The columns and the rows as their markup declares them now, refused where they break what a table holds: two columns or two rows sharing a key, and two cells of a row in one column.
+    pub(crate) fn flatten(&self) -> Result<Declared<K, C>, Refused> {
         let mut listing = Listing {
             columns: Vec::new(),
             rows: Vec::new(),
@@ -427,46 +668,71 @@ impl<K: RowKey> TableContent<K> {
         listing.finish()
     }
 
-    /// [`flatten`](Self::flatten) as a memo: listed again whenever a loop's source or an `if`'s condition changes, and not for what a cell says, and refused in words for the markup's author.
-    pub(crate) fn declared(&self) -> Memo<Result<Declared<K>, Refused>> {
+    /// [`flatten`](Self::flatten), followed: listed again whenever a loop's source or an `if`'s condition changes, and not for what a cell says. Refused in words for the markup's author where it is first listed, as [`last_listed`] says.
+    pub(crate) fn declared(&self) -> Result<Memo<Declared<K, C>>, LayoutError> {
         let content = self.clone();
-        memo(move || content.flatten())
+        last_listed(move || content.flatten())
     }
 }
 
 /// What a table's columns and keyed rows are declared into: the table's own markup, and a branch of an `if` or a `match` in it.
-pub struct TableSink<K: 'static>(Vec<TablePiece<K>>);
+pub struct TableSink<K: 'static, C: RowKey>(Vec<TablePiece<K, C>>);
 
 /// What a loop's body declares its rows into: a row there may leave its key to the loop's.
-pub struct LoopRows<K: 'static> {
+pub struct LoopRows<K: 'static, C: RowKey> {
     key: Option<K>,
-    pieces: Vec<TablePiece<K>>,
+    pieces: Vec<TablePiece<K, C>>,
 }
 
-fn row<K>(id: K, cells: &Cells) -> Result<TablePiece<K>, LayoutError> {
-    let cells = cells.declared()?;
+fn row<K, C: RowKey>(id: K, cells: &Cells<C>) -> Result<TablePiece<K, C>, LayoutError> {
+    let cells = RowCells::of(cells)?;
     Ok(Piece::One(Declaration::Row(Rc::new(RowDecl { id, cells }))))
 }
 
 /// A table's columns and rows as they are listed, in order.
-struct Listing<K: 'static> {
-    columns: Vec<Rc<ColumnDecl>>,
-    rows: Vec<Rc<TableLine<K>>>,
+struct Listing<K: 'static, C: RowKey> {
+    columns: Vec<Rc<ListedColumn<K, C>>>,
+    rows: Vec<Rc<TableLine<K, C>>>,
 }
 
 fn refused<T>(why: String) -> Result<T, Refused> {
     Err(Refused::new(why))
 }
 
-impl<K: RowKey> Listing<K> {
+impl<K: RowKey, C: RowKey> Listing<K, C> {
+    fn check_cells(&self, row: &TableLine<K, C>) -> Result<(), Refused> {
+        row.declared.cells.with(|now| {
+            if let Some(refused) = &now.refused {
+                return Err(refused.clone());
+            }
+            let Some(twice) = &now.named_twice else {
+                return Ok(());
+            };
+            let column = self.columns.iter().find(|column| column.key == *twice);
+            let column = column.map_or_else(
+                || String::from("a column that is not shown"),
+                |column| format!("the column \"{}\"", untrack(|| column.label.get())),
+            );
+            refused(format!(
+                "the row saying \"{}\" holds two cells for {column}: a row holds one at most in each",
+                untrack(|| row.first_text())
+            ))
+        })
+    }
+
     fn list(
         &mut self,
-        pieces: &[TablePiece<K>],
-        within: &Within<Declaration<K>>,
+        pieces: &[TablePiece<K, C>],
+        within: &Within<Declaration<K, C>>,
     ) -> Result<(), Refused> {
         for piece in pieces {
             match piece {
-                Piece::One(Declaration::Column(column)) => self.columns.push(Rc::clone(column)),
+                Piece::One(Declaration::Column(column)) => {
+                    self.columns.push(Rc::new(ListedColumn {
+                        declared: Rc::clone(column),
+                        _within: within.clone(),
+                    }));
+                }
                 Piece::One(Declaration::Row(row)) => {
                     self.rows.push(Rc::new(TableLine::new(row, within.clone())));
                 }
@@ -484,13 +750,13 @@ impl<K: RowKey> Listing<K> {
         Ok(())
     }
 
-    fn finish(self) -> Result<Declared<K>, Refused> {
-        let mut ids = HashSet::with_capacity(self.columns.len());
+    fn finish(self) -> Result<Declared<K, C>, Refused> {
+        let mut keys = HashSet::with_capacity(self.columns.len());
         for column in &self.columns {
-            if !ids.insert(&column.id) {
+            if !keys.insert(&column.key) {
                 return refused(format!(
-                    "two columns share the id \"{}\", which names one column: give each its own",
-                    column.id
+                    "two columns share one key, the second of them labeled \"{}\": give each its own",
+                    untrack(|| column.label.get())
                 ));
             }
         }
@@ -499,17 +765,10 @@ impl<K: RowKey> Listing<K> {
             if !keys.insert(&row.id) {
                 return refused(format!(
                     "two rows share one key, the second of them saying \"{}\": give each its own",
-                    untrack(|| row.cell_text(0))
+                    untrack(|| row.first_text())
                 ));
             }
-            if row.declared.cells.len() > self.columns.len() {
-                return refused(format!(
-                    "the row saying \"{}\" holds {} cells, and the table has {} columns: a row holds a cell per column, in their order",
-                    untrack(|| row.cell_text(0)),
-                    row.declared.cells.len(),
-                    self.columns.len()
-                ));
-            }
+            self.check_cells(row)?;
         }
         Ok(Declared {
             columns: self.columns.into(),
@@ -522,23 +781,23 @@ impl<K: RowKey> Listing<K> {
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is no column, and no row keyed by `{K}`, of a table",
     label = "not part of a table here",
-    note = "a table holds `table_column`s and `table_row`s, each row holding a `cell` per column; a row written outside a `for … key` loop states its own `key:`, of the type its table's other rows are keyed by"
+    note = "a table holds `table_column`s and `table_row`s, each row holding `cell`s that name their column; a row written outside a `for … key` loop states its own `key:`, of the type its table's other rows are keyed by"
 )]
-pub trait TablePart<K> {
+pub trait TablePart<K, C: RowKey> {
     /// Declares this part into `sink`.
     #[doc(hidden)]
-    fn declare(self, sink: &mut TableSink<K>) -> Result<(), LayoutError>;
+    fn declare(self, sink: &mut TableSink<K, C>) -> Result<(), LayoutError>;
 }
 
-impl<K: RowKey> TablePart<K> for TableColumnProps {
-    fn declare(self, sink: &mut TableSink<K>) -> Result<(), LayoutError> {
+impl<K: RowKey, C: RowKey> TablePart<K, C> for TableColumnProps<C> {
+    fn declare(self, sink: &mut TableSink<K, C>) -> Result<(), LayoutError> {
         let width = match (self.fixed, self.flex) {
             (Some(width), _) => ColumnWidth::Fixed(width),
             (None, share) => ColumnWidth::Flex(share.unwrap_or(1.0)),
         };
         sink.0
             .push(Piece::One(Declaration::Column(Rc::new(ColumnDecl {
-                id: self.id,
+                key: self.key,
                 label: self.label,
                 width,
                 align: self.align,
@@ -551,14 +810,14 @@ impl<K: RowKey> TablePart<K> for TableColumnProps {
     }
 }
 
-impl<K: RowKey> TablePart<K> for TableRowProps<K> {
-    fn declare(self, sink: &mut TableSink<K>) -> Result<(), LayoutError> {
+impl<K: RowKey, C: RowKey> TablePart<K, C> for TableRowProps<C, K> {
+    fn declare(self, sink: &mut TableSink<K, C>) -> Result<(), LayoutError> {
         sink.0.push(row(self.key, &self.children)?);
         Ok(())
     }
 }
 
-impl<K: RowKey, P: TablePart<K>> MarkupCall<P, DeclaredRow> for TableSink<K> {
+impl<K: RowKey, C: RowKey, P: TablePart<K, C>> MarkupCall<P, DeclaredRow> for TableSink<K, C> {
     fn call(
         &mut self,
         props: P,
@@ -574,21 +833,21 @@ impl<K: RowKey, P: TablePart<K>> MarkupCall<P, DeclaredRow> for TableSink<K> {
     label = "not a row here",
     note = "a `for … key` loop in a table writes `table_row`s, each named by the loop's key unless it states its own `key:`, as one under an `if` or a `match` there does; its columns are written outside the loop"
 )]
-pub trait LoopPart<K> {
+pub trait LoopPart<K, C: RowKey> {
     /// Declares this row into `rows`.
     #[doc(hidden)]
-    fn declare(self, rows: &mut LoopRows<K>) -> Result<(), LayoutError>;
+    fn declare(self, rows: &mut LoopRows<K, C>) -> Result<(), LayoutError>;
 }
 
-impl<K: RowKey> LoopPart<K> for TableRowProps<K> {
-    fn declare(self, rows: &mut LoopRows<K>) -> Result<(), LayoutError> {
+impl<K: RowKey, C: RowKey> LoopPart<K, C> for TableRowProps<C, K> {
+    fn declare(self, rows: &mut LoopRows<K, C>) -> Result<(), LayoutError> {
         rows.pieces.push(row(self.key, &self.children)?);
         Ok(())
     }
 }
 
-impl<K: RowKey> LoopPart<K> for TableRowProps<Unkeyed> {
-    fn declare(self, rows: &mut LoopRows<K>) -> Result<(), LayoutError> {
+impl<K: RowKey, C: RowKey> LoopPart<K, C> for TableRowProps<C, Unkeyed> {
+    fn declare(self, rows: &mut LoopRows<K, C>) -> Result<(), LayoutError> {
         let Some(key) = rows.key.take() else {
             return Err(LayoutError::Engine(String::from(
                 "a loop's item wrote a second `table_row` with no key of its own, and the loop's key names only one: write `key:` on it",
@@ -599,7 +858,7 @@ impl<K: RowKey> LoopPart<K> for TableRowProps<Unkeyed> {
     }
 }
 
-impl<K: RowKey, P: LoopPart<K>> MarkupCall<P, DeclaredRow> for LoopRows<K> {
+impl<K: RowKey, C: RowKey, P: LoopPart<K, C>> MarkupCall<P, DeclaredRow> for LoopRows<K, C> {
     fn call(
         &mut self,
         props: P,
@@ -609,14 +868,14 @@ impl<K: RowKey, P: LoopPart<K>> MarkupCall<P, DeclaredRow> for LoopRows<K> {
     }
 }
 
-impl<K: RowKey> MarkupFlow for LoopRows<K> {
-    type Branch = LoopBranch<K>;
+impl<K: RowKey, C: RowKey> MarkupFlow for LoopRows<K, C> {
+    type Branch = LoopBranch<K, C>;
 
     /// Declares the rows of the branch taken. The branch shifts which of the item's rows the loop's key would name, so each row there states its own key ([`LoopBranchPart`]).
     fn branch<Which: Hash + 'static, Value: RowItem>(
         &mut self,
         source: impl Fn() -> (Which, Value) + 'static,
-        body: impl Fn(&mut LoopBranch<K>, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
+        body: impl Fn(&mut LoopBranch<K, C>, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         self.pieces.push(LoopBranch::region(source, body));
         Ok(())
@@ -650,13 +909,13 @@ impl<K: RowKey> MarkupFlow for LoopRows<K> {
 }
 
 /// What a branch of an `if` or a `match` inside a table's `for … key` loop declares its rows into: only rows that state their own key ([`LoopBranchPart`]).
-pub struct LoopBranch<K: 'static>(Vec<TablePiece<K>>);
+pub struct LoopBranch<K: 'static, C: RowKey>(Vec<TablePiece<K, C>>);
 
-impl<K: RowKey> LoopBranch<K> {
+impl<K: RowKey, C: RowKey> LoopBranch<K, C> {
     fn region<Which: Hash + 'static, Value: RowItem>(
         source: impl Fn() -> (Which, Value) + 'static,
         body: impl Fn(&mut Self, ReadSignal<Value>) -> Result<(), LayoutError> + 'static,
-    ) -> TablePiece<K> {
+    ) -> TablePiece<K, C> {
         Piece::region(
             |_| true,
             source,
@@ -675,20 +934,22 @@ impl<K: RowKey> LoopBranch<K> {
     label = "needs a key here",
     note = "a branch shifts which of an item's rows the loop's key would name: write `key:` on a `table_row` there, of the type its table's other rows are keyed by"
 )]
-pub trait LoopBranchPart<K> {
+pub trait LoopBranchPart<K, C: RowKey> {
     /// Declares this row into `branch`.
     #[doc(hidden)]
-    fn declare(self, branch: &mut LoopBranch<K>) -> Result<(), LayoutError>;
+    fn declare(self, branch: &mut LoopBranch<K, C>) -> Result<(), LayoutError>;
 }
 
-impl<K: RowKey> LoopBranchPart<K> for TableRowProps<K> {
-    fn declare(self, branch: &mut LoopBranch<K>) -> Result<(), LayoutError> {
+impl<K: RowKey, C: RowKey> LoopBranchPart<K, C> for TableRowProps<C, K> {
+    fn declare(self, branch: &mut LoopBranch<K, C>) -> Result<(), LayoutError> {
         branch.0.push(row(self.key, &self.children)?);
         Ok(())
     }
 }
 
-impl<K: RowKey, P: LoopBranchPart<K>> MarkupCall<P, DeclaredRow> for LoopBranch<K> {
+impl<K: RowKey, C: RowKey, P: LoopBranchPart<K, C>> MarkupCall<P, DeclaredRow>
+    for LoopBranch<K, C>
+{
     fn call(
         &mut self,
         props: P,
@@ -698,7 +959,7 @@ impl<K: RowKey, P: LoopBranchPart<K>> MarkupCall<P, DeclaredRow> for LoopBranch<
     }
 }
 
-impl<K: RowKey> MarkupFlow for LoopBranch<K> {
+impl<K: RowKey, C: RowKey> MarkupFlow for LoopBranch<K, C> {
     type Branch = Self;
 
     fn branch<Which: Hash + 'static, Value: RowItem>(
@@ -719,15 +980,15 @@ impl<K: RowKey> MarkupFlow for LoopBranch<K> {
     }
 }
 
-impl<K: RowKey> MarkupEach<K> for TableSink<K> {
-    type Row = LoopRows<K>;
+impl<K: RowKey, C: RowKey> MarkupEach<K> for TableSink<K, C> {
+    type Row = LoopRows<K, C>;
 
     /// Declares the rows `row` writes for each item `source` reads, the first of an item's rows that states no key named by the item's `key`. The rows are listed, not laid out, so `gap` has nothing to space.
     fn each<T: RowItem>(
         &mut self,
         source: impl Fn() -> Vec<T> + 'static,
         key: impl Fn(&T) -> K + 'static,
-        row: impl Fn(&mut LoopRows<K>, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
+        row: impl Fn(&mut LoopRows<K, C>, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         _gap: f32,
     ) -> Result<(), LayoutError> {
         self.0.push(Piece::each(source, key, move |item, key| {
@@ -742,7 +1003,7 @@ impl<K: RowKey> MarkupEach<K> for TableSink<K> {
     }
 }
 
-impl<K: RowKey> MarkupFlow for TableSink<K> {
+impl<K: RowKey, C: RowKey> MarkupFlow for TableSink<K, C> {
     type Branch = Self;
 
     /// Declares what the branch taken writes; the table lists its content again as another is taken.

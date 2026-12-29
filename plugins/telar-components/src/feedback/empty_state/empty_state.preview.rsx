@@ -125,14 +125,14 @@ canvas.expect_accessible()?;
 
 [preview "Inside a table" matrix:themes]
 table label:"Assets" width:440 height:280
-    table_column id:"name" label:"Name"
-    table_column id:"kind" label:"Kind"
-    table_column id:"size" label:"Size" fixed:88.0 align:(Align::End)
+    table_column key:"name" label:"Name"
+    table_column key:"kind" label:"Kind"
+    table_column key:"size" label:"Size" fixed:88.0 align:(Align::End)
     for asset in no_assets() key *asset
         table_row
-            cell text:$asset
-            cell text:"Component"
-            cell text:"4 KB"
+            cell column:"name" text:$asset
+            cell column:"kind" text:"Component"
+            cell column:"size" text:"4 KB"
     empty_state slot:"empty" title:"No assets match “logo”" description:"Try another name, or clear the search." size:small
         button label:"Clear search" variant:outline size:small
 

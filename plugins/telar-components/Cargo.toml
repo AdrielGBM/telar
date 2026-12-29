@@ -44,6 +44,7 @@ telar-icons = { workspace = true }
 
 anstyle-parse = "1.0.0"
 icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
+tracing = { workspace = true }
 unicode-width = { workspace = true }
 web-time = { workspace = true }
 

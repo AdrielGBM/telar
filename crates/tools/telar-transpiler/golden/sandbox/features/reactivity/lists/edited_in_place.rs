@@ -198,7 +198,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                     {
                         let pairs = pairs.clone();
                     move |__m| {
-                        ::telar::__markup::MarkupCall::call(__m, TableColumnProps::props().id("name").label("Name").build(), table_column)?;
+                        ::telar::__markup::MarkupCall::call(__m, TableColumnProps::props().key("name").label("Name").build(), table_column)?;
                         ::telar::__markup::MarkupEach::each(
                             __m,
                             { let pairs = pairs.clone(); move || pairs.get() },
@@ -210,7 +210,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                                         {
                                             let name = name.clone();
                                         move |__m| {
-                                            ::telar::__markup::MarkupCall::call(__m, CellProps::props().__follow_text({ let name = name.clone(); move || name.get() }).build(), cell)?;
+                                            ::telar::__markup::MarkupCall::call(__m, CellProps::props().column("name").__follow_text({ let name = name.clone(); move || name.get() }).build(), cell)?;
                                             Ok(())
                                         }
                                         }

@@ -32,11 +32,13 @@ fn buttons(count: usize) -> Box<dyn LayoutItem> {
     box_item(Container::new(LayoutStyle::column(), held).unwrap())
 }
 
+const COLUMNS: [&str; 3] = ["name", "size", "kind"];
+
 fn rows(count: usize) -> Box<dyn LayoutItem> {
     let ids = signal((0..count).collect::<Vec<_>>());
-    let content: TableContent<usize> = markup(move |table| {
-        for id in ["name", "size", "kind"] {
-            let column = TableColumnProps::props().id(id).label(id);
+    let content: TableContent<usize, &'static str> = markup(move |table| {
+        for id in COLUMNS {
+            let column = TableColumnProps::props().key(id).label(id);
             MarkupCall::call(table, column.build(), table_column)?;
         }
         MarkupEach::each(
@@ -44,10 +46,11 @@ fn rows(count: usize) -> Box<dyn LayoutItem> {
             move || ids.get(),
             |id: &usize| *id,
             |rows, id| {
-                let cells: Cells = markup(move |cells| {
-                    for at in 0..3 {
+                let cells: Cells<_> = markup(move |cells| {
+                    for (at, column) in COLUMNS.into_iter().enumerate() {
                         let said = Reactive::of(move || (id.get() + at).to_string());
-                        MarkupCall::call(cells, CellProps::props().text(said).build(), cell)?;
+                        let props = CellProps::props().column(column).text(said);
+                        MarkupCall::call(cells, props.build(), cell)?;
                     }
                     Ok(())
                 });

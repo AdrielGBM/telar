@@ -38,7 +38,7 @@ col gap:16 width:100%
             for (id, name) in $pairs key *id
                 item label:$name
         table label:"In a table" width:180 height:96
-            table_column id:"name" label:"Name"
+            table_column key:"name" label:"Name"
             for (id, name) in $pairs key *id
                 table_row
-                    cell text:$name
+                    cell column:"name" text:$name

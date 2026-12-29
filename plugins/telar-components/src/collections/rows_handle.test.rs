@@ -98,9 +98,9 @@ fn said(at: usize) -> String {
     format!("Row {at}")
 }
 
-fn columned() -> crate::TableContent<usize> {
+fn columned() -> crate::TableContent<usize, &'static str> {
     telar::__markup::markup(|sink| {
-        let column = TableColumnProps::props().id("name").label("Name").build();
+        let column = TableColumnProps::props().key("name").label("Name").build();
         MarkupCall::call(sink, column, table_column)?;
         MarkupEach::each(
             sink,
@@ -108,7 +108,10 @@ fn columned() -> crate::TableContent<usize> {
             |at| *at,
             |sink, at| {
                 let cells = telar::__markup::markup(move |cells| {
-                    let text = CellProps::props().text(said(at.peek())).build();
+                    let text = CellProps::props()
+                        .column("name")
+                        .text(said(at.peek()))
+                        .build();
                     MarkupCall::call(cells, text, cell)
                 });
                 let row = TableRowProps::props().children(cells).build();

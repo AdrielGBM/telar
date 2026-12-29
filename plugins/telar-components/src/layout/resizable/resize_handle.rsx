@@ -186,7 +186,7 @@ impl<T: 'static> Clone for SizeEdit<T> {
 struct Target {
     size: Reactive<Size>,
     resize: Handler<fn(Size)>,
-    min: Size,
+    min: Reactive<Size>,
     max: Option<Reactive<Size>>,
     growth: ResizeGrowth,
     scale: Reactive<f32>,
@@ -199,23 +199,21 @@ impl Target {
             .max
             .as_ref()
             .map_or(Size::new(f32::INFINITY, f32::INFINITY), Reactive::get);
-        Size::new(
-            max.width.max(self.min.width),
-            max.height.max(self.min.height),
-        )
+        let min = self.min.get();
+        Size::new(max.width.max(min.width), max.height.max(min.height))
     }
 
     fn request(&self, raw: Size) {
-        let bound = self.bound();
+        let (min, bound) = (self.min.get(), self.bound());
         self.resize.run(Size::new(
-            raw.width.clamp(self.min.width, bound.width),
-            raw.height.clamp(self.min.height, bound.height),
+            raw.width.clamp(min.width, bound.width),
+            raw.height.clamp(min.height, bound.height),
         ));
     }
 
     fn value(&self, edge: ResizeEdge) -> Option<NumericValue> {
         let now = edge.along(self.size.get());
-        let (min, max) = (edge.along(self.min), edge.along(self.bound()));
+        let (min, max) = (edge.along(self.min.get()), edge.along(self.bound()));
         // A size set from outside, or a bound that shrank before the next request, leaves the box outside the range a drag keeps to, and the reading still has to say how big it is.
         NumericValue::new(
             f64::from(min.min(now))..=f64::from(max.max(now)),
@@ -360,9 +358,9 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     pub content_size: Reactive<Size>,
     /// What every size a drag or a key step asks for is written into, kept within [`min`](Self::min) and [`max`](Self::max).
     pub edits: SizeEdit<T>,
-    /// Smallest size.
-    #[props(default)]
-    pub min: Size,
+    /// Smallest size, read whenever a resize is bounded.
+    #[props(into, default)]
+    pub min: Reactive<Size>,
     /// Largest size, read whenever a resize is bounded, and never below [`min`](Self::min). `None` (the default) is unbounded.
     #[props(some, into, default)]
     pub max: Option<Reactive<Size>>,
@@ -391,8 +389,8 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     #[props(into, default)]
     pub radius: Reactive<f32>,
     /// Draw the rule down the middle of the handle at rest, not only under the pointer and while dragged, for a handle on an edge that also divides what is on either side of it, as between two columns of a table. Off by default: the edge of a box shows nothing until a pointer finds it.
-    #[props(default)]
-    pub divider: bool,
+    #[props(into, default)]
+    pub divider: Reactive<bool>,
     /// Thickness in px. `None` (the default) is the [`ResizableTokens`] thickness.
     #[props(some, default)]
     pub thickness: Option<f32>,
@@ -491,7 +489,7 @@ let drag = move |x: f32, y: f32| {
     let (size, crossing) = target.dragged(edge, &grab, pointer, reach, direction());
     both(crossing);
     match &folding {
-        Some(folding) if folding.shuts(edge.along(size), edge.along(target.min)) => {
+        Some(folding) if folding.shuts(edge.along(size), edge.along(target.min.get())) => {
             // Shut by a drag, the content keeps the size it had before the stroke, which is what opening it again brings back.
             if let Some(before) = transaction.before() {
                 write_through(transaction, before);
@@ -600,7 +598,7 @@ box role:splitter track_node_id:handle oriented:(edge.orientation()) a11y_label:
         on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || called_off()) on_press:toggle
     if edge == ResizeEdge::End
         box a11y:hidden absolute radius:(BorderRadius::FULL) inset_top:(round()) inset_bottom:(rule_short()) inset_start:(rule_from()) width:(rule())
-                fill:(rule_fill(lit(), divider, &$tokens))
+                fill:(rule_fill(lit(), $divider, &$tokens))
     else
         box a11y:hidden absolute radius:(BorderRadius::FULL) inset_start:(round()) inset_end:(round()) inset_top:(rule_from()) height:(rule())
-                fill:(rule_fill(lit(), divider, &$tokens))
+                fill:(rule_fill(lit(), $divider, &$tokens))

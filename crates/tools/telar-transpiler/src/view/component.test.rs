@@ -294,7 +294,7 @@ fn a_rows_key_reaches_its_props_under_an_if_whichever_row_it_is() {
 #[test]
 fn an_if_inside_a_keyed_loop_is_a_branch_of_the_loop_s_rows() {
     let code = transpiled(
-        "[logic]\nlet files = signal(vec![File { id: 1 }]);\nlet detailed = signal(true);\n\n[view]\ntable\n    table_column id:\"name\" label:\"Name\"\n    for file in $files key file.id\n        table_row\n            cell text:\"File\"\n        if $detailed\n            table_row key:(file.id + 1000)\n                cell text:\"Details\"\n",
+        "[logic]\nlet files = signal(vec![File { id: 1 }]);\nlet detailed = signal(true);\n\n[view]\ntable\n    table_column key:\"name\" label:\"Name\"\n    for file in $files key file.id\n        table_row\n            cell column:\"name\" text:\"File\"\n        if $detailed\n            table_row key:(file.id + 1000)\n                cell column:\"name\" text:\"Details\"\n",
     )
     .rust_code;
     let each = code

@@ -46,7 +46,7 @@ pub(crate) fn data_table(props: DataTableProps) -> Result<Box<dyn LayoutItem>, L
     )
 }
 
-fn content(props: DataTableProps) -> TableContent<BlockId> {
+fn content(props: DataTableProps) -> TableContent<BlockId, usize> {
     let DataTableProps {
         columns,
         head,
@@ -57,7 +57,7 @@ fn content(props: DataTableProps) -> TableContent<BlockId> {
         let aligned = columns.get();
         for (at, words) in head.get().iter().enumerate() {
             let column = TableColumnProps::props()
-                .id(at.to_string())
+                .key(at)
                 .label(words.text.to_string())
                 .align(across(aligned.get(at).copied().flatten()))
                 .narrowest(narrowest(&words.text))
@@ -88,6 +88,7 @@ fn content(props: DataTableProps) -> TableContent<BlockId> {
                             MarkupCall::call(content, words.build(), paragraph)
                         });
                         let props = CellProps::props()
+                            .column(at)
                             .text(Reactive::of(move || said().text.to_string()))
                             .children(drawn);
                         MarkupCall::call(cells, props.build(), cell)?;

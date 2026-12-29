@@ -2,16 +2,23 @@
 use crate::EmptyContent;
 use crate::collections::rows_handle::RowsHandle;
 use crate::collections::table::content::TableContent;
-use crate::collections::table::table_scroll::{TableScrollProps, table_scroll};
+use crate::collections::table::sorting::Order;
+use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
-    ColumnShape, ColumnWidths, Setup, TableSort, Walked,
+    ColumnWidths, Table, TableSort, TableTokens, columns_of, follow_a_removed_column, grid_keys,
 };
+use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
 use crate::shared;
-use crate::shared::rows::RowKey;
-use crate::shared::selection::Selection;
-use telar::{Binding, ControlSize, LayoutError, untrack};
+use crate::shared::collection::{CollectionState, KeyboardOn};
+use crate::shared::rows::{RowKey, RowPlaces};
+use crate::shared::selection::{RowSelection, Selection};
+use std::cell::Cell;
+use telar::focus::FocusId;
+use telar::{Binding, ControlSize, Direction, Key, NodeId, ScrollViewport, use_direction_at};
 
-/// Rows of data under a header of columns, declared in its markup: [`table_column`](crate::table_column)s, then [`table_row`](crate::table_row)s written by hand or in a `for … key` loop, each holding a [`cell`](crate::cell) per column.
+/// Rows of data under a header of columns, declared in its markup: [`table_column`](crate::table_column)s, then [`table_row`](crate::table_row)s written by hand or in a `for … key` loop, each holding [`cell`](crate::cell)s.
+///
+/// `C` names the columns, an enum of them as a rule: each column takes one as its [`key`](crate::TableColumnProps::key), and each cell says which it stands in, whatever order the row writes them in. A column under an `if` comes and goes with its cells, which stay under their own header; a column no cell of a row names is blank there. The view, the cursor and what the other columns' cells hold stay as they were while columns change.
 ///
 /// It fills the height its parent gives it and scrolls within it, header held at the top. A [sortable](crate::TableColumnProps::sortable) column's header sorts the rows by it, and again the other way; a [resizable](crate::TableColumnProps::resizable) one holds a splitter on its inline-end edge, the [`resize_handle`](crate::resize_handle) a reader hears as "Resize Name column" with the column's width as its value: dragged, or focused with Tab and stepped with the arrow keys, Home taking it to its narrowest and Escape putting a drag back. A column resized keeps the width it was given in [`widths`](Self::widths) as though it were fixed, so the flexible columns left share what the fixed ones leave, and columns that add up to more than the table scroll it sideways.
 ///
@@ -22,30 +29,30 @@ use telar::{Binding, ControlSize, LayoutError, untrack};
 ///
 /// Every row stands at [`TableTokens::row_height`](crate::TableTokens::row_height), unless a column [wraps](crate::TableColumnProps::wrap): then each row is as tall as its tallest cell.
 ///
-/// Its content is refused where it breaks what a table holds, as the markup's author is told: two columns or two rows sharing a key, and a row with more cells than there are columns.
+/// Its content is refused where it breaks what a table holds, as the markup's author is told: two columns or two rows sharing a key, and two cells of a row in one column. Content that comes to break it later leaves the table as it was, and the log says why.
 #[props(former(columns = "write a `table_column` for each", rows = "write a `table_row` for each, in a `for` with a `key`", on_sort = on_sort_change, selection_mode = "bind `selection:` to a `Selection::One` or a `Selection::Many`", selected = selection, selected_rows = selection, on_select = "write `on_change:`, or `on_activate:` for Enter and a double press", on_selection_change = on_change, empty_label = "write an `empty_state slot:\"empty\"`", color = "the theme decides it"))]
-pub struct Props<K: RowKey> {
+pub struct Props<K: RowKey, C: RowKey> {
     /// The columns and the rows.
     #[props(default)]
-    pub children: TableContent<K>,
+    pub children: TableContent<K, C>,
     /// How large the rows and the header are drawn: their height, padding, text and sort marks, and the message shown while there are no rows, as [`ControlSize`] works them out. What a [`cell`](crate::cell) draws of its own is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// The sort, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a header sets. `None` (the default) is a table that keeps its own, starting unsorted.
+    /// The sort, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a header sets. `None` (the default) is a table that keeps its own, starting unsorted. Rows stay sorted by a column that is no longer shown.
     #[props(some, into, default)]
-    pub sort: Option<Binding<Option<TableSort>>>,
+    pub sort: Option<Binding<Option<TableSort<C>>>>,
     /// Fired with the sort a header asked for.
     #[props(some, default)]
-    pub on_sort_change: Option<Handler<fn(TableSort)>>,
+    pub on_sort_change: Option<Handler<fn(TableSort<C>)>>,
     /// Whether the table orders its rows by the sort itself. On by default; off for rows the application orders as it hears [`on_sort_change`](Self::on_sort_change), rows fetched sorted, which the table then shows as given.
     #[props(default = true)]
     pub sort_rows: bool,
     /// The widths of the columns resized, a signal or a part of a value one holds, which a drag or a key on a splitter sets. `None` (the default) is a table that keeps its own, starting with every column at its own width.
     #[props(some, into, default)]
-    pub widths: Option<Binding<ColumnWidths>>,
-    /// Runs with the widths of the columns resized, by column id, each time the person resizes one: whenever a splitter's drag or key step moves it, and again with the widths before a drag when Escape puts it back. A change written through `widths` by the app does not run it.
+    pub widths: Option<Binding<ColumnWidths<C>>>,
+    /// Runs with the widths of the columns resized, by the column's key, each time the person resizes one: whenever a splitter's drag or key step moves it, and again with the widths before a drag when Escape puts it back. A change written through `widths` by the app does not run it.
     #[props(some, default)]
-    pub on_widths_change: Option<Handler<fn(ColumnWidths)>>,
+    pub on_widths_change: Option<Handler<fn(ColumnWidths<C>)>>,
     /// The rows chosen, by key, and how many can be: one ([`Selection::One`]) or any number ([`Selection::Many`]). Makes the table a grid. `None` (the default) chooses none, unless [`on_change`](Self::on_change) or [`on_activate`](Self::on_activate) is handed, which chooses one row at a time, kept by the table itself.
     #[props(some, into, default)]
     pub selection: Option<Selection<K>>,
@@ -67,40 +74,76 @@ pub struct Props<K: RowKey> {
 }
 
 props.empty.check()?;
-let declared = props.children.declared();
-untrack(|| declared.get())?;
-let listed = Reactive::of(move || {
-    declared
-        .get()
-        .unwrap_or_else(|refused| panic!("{}", LayoutError::from(refused)))
-});
+let listed = props.children.declared()?;
 let (selection, on_change, on_activate) = (props.selection, props.on_change, props.on_activate);
 let walked = selection.is_some() || on_change.is_some() || on_activate.is_some();
-let setup = Setup {
-    size: props.size,
-    sort: props.sort.unwrap_or_else(|| signal(None).into()),
-    on_sort_change: props.on_sort_change,
-    sort_rows: props.sort_rows,
-    widths: shared::heard(
-        props
-            .widths
-            .unwrap_or_else(|| signal(ColumnWidths::new()).into()),
-        props.on_widths_change,
-    ),
-    grid: walked.then(|| Walked {
-        selection: Selection::heard(selection, on_change),
-        on_activate,
-    }),
-    handle: props.handle,
-    label: props.label,
-};
-let shape = memo(move || {
-    let columns = listed.get().columns;
-    Vec::from_iter(columns.iter().map(|column| ColumnShape::of(column)))
+let (size, sort_rows) = (props.size, props.sort_rows);
+let sort = props.sort.unwrap_or_else(|| signal(None).into());
+let widths = shared::heard(
+    props
+        .widths
+        .unwrap_or_else(|| signal(ColumnWidths::<C>::new()).into()),
+    props.on_widths_change,
+);
+let columns = columns_of(listed, widths, size);
+let order = memo(move || {
+    let sort = sort_rows.then(|| sort.get()).flatten();
+    Order::of(listed.with(|listed| listed.rows.clone()), sort)
 });
+let ordered = memo(move || order.with(Order::sorted));
+let wraps = {
+    let wrapped = Cell::new(false);
+    memo(move || {
+        let wraps = columns.with(|columns| columns.iter().any(|column| column.wraps));
+        wrapped.set(wrapped.get() || wraps);
+        wrapped.get()
+    })
+};
+let row_height = TableTokens::current().row_height(size);
+let view: RwSignal<Option<ScrollViewport>> = signal(None);
+let places = RowPlaces::fixed(view, size, row_height).under_header(row_height);
+let grid = walked.then(|| {
+    CollectionState::starting(
+        move || ordered.get(),
+        RowSelection::new(Selection::heard(selection, on_change)),
+        |_| true,
+        places,
+        on_activate,
+        move || columns.with(|columns| columns.first().map(|column| column.key.clone())),
+    )
+});
+let host: RwSignal<Option<NodeId>> = signal(None);
+let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
+let table = Table {
+    columns,
+    rows: ordered,
+    wraps,
+    places,
+    grid,
+    sort,
+    on_sort_change: props.on_sort_change,
+    widths,
+    row_height,
+    direction,
+};
+places.led_by(props.handle, move |key| table.sought(key));
+let list: RwSignal<Option<FocusId>> = signal(None);
+if let Some(grid) = grid {
+    follow_a_removed_column(columns, grid);
+    effect(move || grid.set_keyboard(list.get().map(KeyboardOn::Rows)));
+}
+let on_key = move |key: &Key| table.on_key(key, direction.peek());
+let nothing = Reactive::of(move || ordered.with(|rows| rows.is_empty()));
+let label = props.label;
 
 [view]
-col grow:1 min_height:0
-    match $shape as shape key shape.clone()
-        _
-            table_scroll setup:setup listed:listed empty:(props.empty.clone())
+rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone()) track_node_id:host
+    if let Some(grid) = grid
+        scroll grow:1 role:grid reserve_bar multiselectable:(grid.selection().is_multiple()) a11y_label:$label
+                consumes_keys:(grid_keys(grid.selection().is_multiple())) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
+                focus_ring:(None) active_descendant:(grid.cursor_control())
+                track_viewport:view track_focus_id:list
+            table_lines table:table
+    else
+        scroll grow:1 reserve_bar a11y_label:$label track_viewport:view
+            table_lines table:table label:label

@@ -1,27 +1,28 @@
 //! What a [`table`](crate::table) is built from and keeps: its columns, its rows in the order they are sorted, and what the keyboard, the pointer and a reader do with them.
 
-use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::num::NonZeroU32;
 use std::rc::Rc;
-use std::sync::Arc;
 
+use telar::__markup::{Leased, lease_rows};
 use telar::{
-    Align, Color, ConsumedKeys, Direction, FocusRing, Handler, JustifyContent, Key, KeyNav,
-    KeyNavMove, Memo, NamedKey, OwnerCell, PressedBy, Reactive, Rect, ScrollbarStyle,
-    SortDirection, Sought, Tone,
+    Align, Color, ConsumedKeys, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, Memo,
+    NamedKey, PressedBy, Reactive, ReadSignal, Rect, ScrollbarStyle, SortDirection, Sought, Tone,
+    effect,
     focus::{self, SetPosition},
-    layout_signal, memo,
+    layout_signal, memo, untrack,
 };
 
-use crate::collections::rows_handle::RowsHandle;
-use crate::collections::table::content::{ColumnDecl, ColumnWidth, TableLine};
+use crate::collections::table::content::{
+    ColumnDecl, ColumnWidth, Declared, ListedColumn, TableLine,
+};
 use crate::layout::resizable::resize_handle::ResizableTokens;
 use crate::shared;
 use crate::shared::collection::{Collection, CollectionState, GridCell};
 use crate::shared::row_cells::corner_keys;
 use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_fill, selects_all};
-use crate::shared::selection::{Gesture, Selection, every_key};
+use crate::shared::selection::{Gesture, every_key};
 use telar::{Binding, ControlSize};
 
 /// A table's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -46,80 +47,17 @@ impl TableTokens {
     }
 }
 
-/// The widths the user gave the columns resized from their headers, in logical px by column id: what [`TableProps::widths`](crate::TableProps::widths) binds, and what an application keeps to give the table its layout back.
-pub type ColumnWidths = BTreeMap<Arc<str>, f32>;
+/// The widths the user gave the columns resized from their headers, in logical px by the column's key: what [`TableProps::widths`](crate::TableProps::widths) binds, and what an application keeps to give the table its layout back.
+pub type ColumnWidths<C> = HashMap<C, f32>;
 
 /// Which column the rows are sorted by, and which way.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct TableSort {
-    /// The id of the column sorted by.
-    pub column: Arc<str>,
+pub struct TableSort<C> {
+    /// The key of the column sorted by.
+    pub column: C,
     /// Which way: ascending, or descending.
     pub direction: SortDirection,
 }
-
-/// What a column is laid out and operated by, apart from its label: the table is built again when it changes.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub(crate) struct ColumnShape {
-    id: Arc<str>,
-    width: (bool, u32),
-    align: u8,
-    sortable: bool,
-    resizable: bool,
-    min_width: u32,
-    wrap: bool,
-}
-
-impl ColumnShape {
-    pub(crate) fn of(column: &ColumnDecl) -> Self {
-        Self {
-            id: column.id.clone(),
-            width: match column.width {
-                ColumnWidth::Fixed(width) => (true, width.to_bits()),
-                ColumnWidth::Flex(share) => (false, share.to_bits()),
-            },
-            align: column.align as u8,
-            sortable: column.sortable,
-            resizable: column.resizable,
-            min_width: column.min_width.to_bits(),
-            wrap: column.wrap,
-        }
-    }
-}
-
-/// What makes a table a grid: the rows its caller chooses, and what it does with one acted on.
-pub(crate) struct Walked<K: RowKey> {
-    pub(crate) selection: Selection<K>,
-    pub(crate) on_activate: Option<Handler<fn(K)>>,
-}
-
-impl<K: RowKey> Clone for Walked<K> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<K: RowKey> Copy for Walked<K> {}
-
-/// What a table keeps between its builds: everything its props say, apart from what it holds and what it shows while it has none.
-pub(crate) struct Setup<K: RowKey> {
-    pub(crate) size: ControlSize,
-    pub(crate) sort: Binding<Option<TableSort>>,
-    pub(crate) on_sort_change: Option<Handler<fn(TableSort)>>,
-    pub(crate) sort_rows: bool,
-    pub(crate) widths: Binding<ColumnWidths>,
-    pub(crate) grid: Option<Walked<K>>,
-    pub(crate) handle: Option<RowsHandle<K>>,
-    pub(crate) label: Reactive<String>,
-}
-
-impl<K: RowKey> Clone for Setup<K> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<K: RowKey> Copy for Setup<K> {}
 
 /// What a table's grid keeps on top of its role's keys: Home and End with Ctrl or Command, Shift or not, for the first and the last cell, and in a table choosing several rows A with the primary modifier alone held, which chooses every one.
 pub(crate) fn grid_keys(multiple: bool) -> ConsumedKeys {
@@ -142,12 +80,13 @@ pub(crate) struct BarLane {
     pub(crate) end: f32,
 }
 
-/// How a cell is laid out in its column, in the header or in a row: its width, where its content sits across it, and the space from its edges.
+/// How a cell is laid out in its column, in the header or in a row: its width, and the space from its edges.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct CellBox {
-    pub(crate) justify: JustifyContent,
     pub(crate) pad_start: f32,
     pub(crate) pad_end: f32,
+    /// Whether a rule stands on its end edge, between it and the next column.
+    pub(crate) divides: bool,
     pub(crate) width: Option<f32>,
     pub(crate) basis: Option<f32>,
     pub(crate) grow: f32,
@@ -159,8 +98,8 @@ impl CellBox {
     /// A cell of `column` in a table of `size`: at the width it was `resized` to, never under its narrowest, else at its own.
     ///
     /// The rule between two columns is drawn half a handle's thickness inside the first, so a column's padding is measured from that rule rather than from where the boxes meet, and what it shows stands as far from the rule on either side, `before` and `after` it, where there is one.
-    fn of(
-        column: &ColumnDecl,
+    fn of<C: RowKey>(
+        column: &ColumnDecl<C>,
         resized: Option<f32>,
         before: bool,
         after: bool,
@@ -177,13 +116,9 @@ impl CellBox {
             ColumnWidth::Flex(share) => (None, Some(0.0), share, 1.0, column.min_width),
         };
         Self {
-            justify: match column.align {
-                Align::Start => JustifyContent::START,
-                Align::Center => JustifyContent::CENTER,
-                Align::End => JustifyContent::END,
-            },
             pad_start: pad - if before { rule_off } else { 0.0 },
             pad_end: pad + if after { rule_off } else { 0.0 },
+            divides: after,
             width,
             basis,
             grow,
@@ -193,87 +128,150 @@ impl CellBox {
     }
 }
 
-type Grid<K> = CollectionState<Rc<TableLine<K>>, GridCell<K>>;
+/// A column of a table as its header and its cells use it, the same one for as long as its markup declares one under its key whose cells are laid out alike, whatever else of it changes and wherever it moves.
+pub(crate) struct Column<K: 'static, C: RowKey> {
+    pub(crate) key: C,
+    pub(crate) align: Align,
+    pub(crate) wraps: bool,
+    listed: ReadSignal<Rc<ListedColumn<K, C>>>,
+    /// How its cells are laid out now, and as they last were once it is no longer shown.
+    pub(crate) cell: Memo<CellBox>,
+}
+
+impl<K: 'static, C: RowKey> Column<K, C> {
+    /// What it is told from the others by, of which only the key changes from one column shown to another: a cell whose alignment or wrapping changes is another cell.
+    fn identity_of(column: &ColumnDecl<C>) -> (C, u8, bool) {
+        (column.key.clone(), column.align as u8, column.wrap)
+    }
+
+    pub(crate) fn identity(&self) -> (C, u8, bool) {
+        (self.key.clone(), self.align as u8, self.wraps)
+    }
+
+    pub(crate) fn label(&self) -> String {
+        self.listed.with(|column| column.label.get())
+    }
+
+    pub(crate) fn is_sortable(&self) -> bool {
+        self.listed.with(|column| column.sortable)
+    }
+
+    pub(crate) fn is_resizable(&self) -> bool {
+        self.listed.with(|column| column.resizable)
+    }
+
+    /// The narrowest a resize leaves it.
+    pub(crate) fn min_width(&self) -> f32 {
+        self.listed.with(|column| column.min_width)
+    }
+}
+
+pub(crate) type Columns<K, C> = Memo<Vec<Leased<Column<K, C>>>>;
+
+/// The columns `listed` declares, in order, in a table of `size` whose columns were resized to `widths`.
+pub(crate) fn columns_of<K: RowKey, C: RowKey>(
+    listed: Memo<Declared<K, C>>,
+    widths: Binding<ColumnWidths<C>>,
+    size: ControlSize,
+) -> Columns<K, C> {
+    // Equal while the same declarations are listed, so rows that come and go say nothing to the columns.
+    let declared = memo(move || listed.with(|listed| listed.columns.to_vec()));
+    lease_rows(
+        move || declared.get(),
+        |column| Column::<K, C>::identity_of(column),
+        move |listed| {
+            let (key, align, wraps) =
+                listed.with(|column| (column.key.clone(), column.align, column.wrap));
+            let shown = key.clone();
+            let last = Cell::new(None);
+            let cell = memo(move || {
+                let now = declared.with(|columns| {
+                    let at = columns.iter().position(|column| column.key == shown)?;
+                    let resized = widths.with(|widths| widths.get(&shown).copied());
+                    let after = at + 1 < columns.len();
+                    Some(CellBox::of(&columns[at], resized, at > 0, after, size))
+                });
+                last.set(now.or(last.get()));
+                last.get().expect("a column is laid out while it is shown")
+            });
+            Column {
+                key,
+                align,
+                wraps,
+                listed,
+                cell,
+            }
+        },
+    )
+}
+
+/// Keeps the cursor of `grid` on a column while those of `columns` change under it: when the one it rests on goes, it moves to the next of those that followed it and are still shown, else to the nearest before it.
+pub(crate) fn follow_a_removed_column<K: RowKey, C: RowKey>(
+    columns: Columns<K, C>,
+    grid: Grid<K, C>,
+) {
+    let previous: RefCell<Vec<C>> = RefCell::default();
+    effect(move || {
+        let now =
+            columns.with(|columns| Vec::from_iter(columns.iter().map(|column| column.key.clone())));
+        let before = previous.replace(now.clone());
+        let Some(cursor) = grid.cursor().filter(|cursor| !now.contains(&cursor.column)) else {
+            return;
+        };
+        let Some(gone) = before.iter().position(|key| *key == cursor.column) else {
+            return;
+        };
+        let shown = |key: &&C| now.contains(key);
+        let next = before[gone..].iter().find(shown);
+        if let Some(column) = next.or_else(|| before[..gone].iter().rev().find(shown)) {
+            grid.put_cursor(&GridCell {
+                row: cursor.row,
+                column: column.clone(),
+            });
+        }
+    });
+}
+
+pub(crate) type Grid<K, C> = CollectionState<Rc<TableLine<K, C>>, GridCell<K, C>>;
 
 /// A table as its rows, its header and its keys use it.
-pub(crate) struct Table<K: RowKey> {
-    pub(crate) columns: OwnerCell<Rc<[Rc<ColumnDecl>]>>,
-    /// How a cell of each column is laid out now.
-    pub(crate) cells: Memo<Vec<CellBox>>,
-    /// What each column is called now, as the markup declares it: `columns` keeps the declarations the table was built from, whose labels go with the run of the markup that wrote them.
-    pub(crate) labels: Memo<Vec<String>>,
-    pub(crate) rows: Memo<Collection<Rc<TableLine<K>>>>,
+pub(crate) struct Table<K: RowKey, C: RowKey> {
+    pub(crate) columns: Columns<K, C>,
+    pub(crate) rows: Memo<Collection<Rc<TableLine<K, C>>>>,
+    /// Whether a column's cells may run onto more lines than one, or one's have while the table stood: rows once measured stay so.
+    pub(crate) wraps: Memo<bool>,
     pub(crate) places: RowPlaces,
     /// The cursor, the selection and activation of a table its caller made a grid.
-    pub(crate) grid: Option<Grid<K>>,
-    pub(crate) sort: Binding<Option<TableSort>>,
-    pub(crate) on_sort_change: Option<Handler<fn(TableSort)>>,
-    pub(crate) widths: Binding<ColumnWidths>,
+    pub(crate) grid: Option<Grid<K, C>>,
+    pub(crate) sort: Binding<Option<TableSort<C>>>,
+    pub(crate) on_sort_change: Option<Handler<fn(TableSort<C>)>>,
+    pub(crate) widths: Binding<ColumnWidths<C>>,
     /// The header's height, and the least a row stands at.
     pub(crate) row_height: f32,
     /// The way the table is read, which side of its rows is their end.
     pub(crate) direction: Memo<Direction>,
 }
 
-impl<K: RowKey> Clone for Table<K> {
+impl<K: RowKey, C: RowKey> Clone for Table<K, C> {
     fn clone(&self) -> Self {
         *self
     }
 }
 
-impl<K: RowKey> Copy for Table<K> {}
+impl<K: RowKey, C: RowKey> Copy for Table<K, C> {}
 
-impl<K: RowKey> Table<K> {
-    pub(crate) fn grid(&self) -> Grid<K> {
+impl<K: RowKey, C: RowKey> Table<K, C> {
+    pub(crate) fn grid(&self) -> Grid<K, C> {
         self.grid.expect("only a grid is walked by a cursor")
     }
 
     /// The row the keys act on while the cursor rests on no row listed, subscribing the caller: the row the grid's state acts from, else the first. Kept built, so Enter always reaches it.
-    fn acting_row(&self, rows: &Collection<Rc<TableLine<K>>>) -> Option<usize> {
+    fn acting_row(&self, rows: &Collection<Rc<TableLine<K, C>>>) -> Option<usize> {
         self.grid().at(rows).or_else(|| rows.first())
-    }
-
-    pub(crate) fn width(&self) -> usize {
-        self.columns.with(|columns| columns.len())
-    }
-
-    pub(crate) fn column(&self, index: usize) -> Rc<ColumnDecl> {
-        self.columns.with(|columns| Rc::clone(&columns[index]))
-    }
-
-    /// What the column at `index` is called, read as it changes.
-    pub(crate) fn label_of(&self, index: usize) -> impl Fn() -> String + Copy + 'static {
-        let labels = self.labels;
-        move || labels.with(|labels| labels.get(index).cloned().unwrap_or_default())
     }
 
     pub(crate) fn size(&self) -> ControlSize {
         self.places.size()
-    }
-
-    /// How a cell in the column at `index` is laid out now.
-    pub(crate) fn cell(&self, index: usize) -> CellBox {
-        self.cells.with(|cells| cells[index])
-    }
-
-    /// How a cell of each of `columns` is laid out in a table of `size` at the `widths` its columns were resized to.
-    pub(crate) fn cells_of(
-        columns: OwnerCell<Rc<[Rc<ColumnDecl>]>>,
-        widths: Binding<ColumnWidths>,
-        size: ControlSize,
-    ) -> Memo<Vec<CellBox>> {
-        memo(move || {
-            let columns = columns.get();
-            let places = columns.iter().enumerate();
-            widths.with(|widths| {
-                places
-                    .map(|(index, column)| {
-                        let resized = widths.get(&column.id).copied();
-                        CellBox::of(column, resized, index > 0, index + 1 < columns.len(), size)
-                    })
-                    .collect()
-            })
-        })
     }
 
     /// The space a row's cells stop short of its edges by, clear of the lane the scroll draws its vertical bar in, on the right in either direction, so the bar never covers the last column or takes the press meant for its splitter, and the row's wash still runs under it.
@@ -322,7 +320,7 @@ impl<K: RowKey> Table<K> {
     }
 
     /// The keyboard's ring on the cell `at` of a grid while the cursor rests there.
-    pub(crate) fn ring(&self, at: &GridCell<K>) -> Option<FocusRing> {
+    pub(crate) fn ring(&self, at: &GridCell<K, C>) -> Option<FocusRing> {
         self.grid().shows_cursor(at).then(shared::focus_ring)
     }
 
@@ -340,16 +338,16 @@ impl<K: RowKey> Table<K> {
         })
     }
 
-    pub(crate) fn sorted_by(&self, column: &str) -> Option<SortDirection> {
+    pub(crate) fn sorted_by(&self, column: &C) -> Option<SortDirection> {
         self.sort.with(|sort| {
             sort.as_ref()
-                .filter(|sort| &*sort.column == column)
+                .filter(|sort| sort.column == *column)
                 .map(|sort| sort.direction)
         })
     }
 
     /// Scrolls the least distance across that brings the cell `at` into view, once it is built; its row's place brings it into view down.
-    fn reveal_across(&self, at: &GridCell<K>) {
+    fn reveal_across(&self, at: &GridCell<K, C>) {
         let viewport = self.places.viewport();
         if viewport.rect().peek().height <= 0.0 {
             return;
@@ -369,27 +367,20 @@ impl<K: RowKey> Table<K> {
     }
 
     /// Puts the cursor on the cell `at` and the keyboard on the grid, as a reader moving to that cell asks.
-    pub(crate) fn reach(&self, at: &GridCell<K>) {
+    pub(crate) fn reach(&self, at: &GridCell<K, C>) {
         self.grid().reach(at);
         self.reveal_across(at);
     }
 
     /// Sorts the rows by `column`, ascending the first time and the other way each time after.
-    pub(crate) fn sort_by(&self, column: usize) {
-        let Some(column) = self
-            .columns
-            .get()
-            .get(column)
-            .filter(|column| column.sortable)
-            .cloned()
-        else {
+    pub(crate) fn sort_by(&self, column: &Column<K, C>) {
+        if !untrack(|| column.is_sortable()) {
             return;
-        };
-        let direction = self
-            .sorted_by(&column.id)
+        }
+        let direction = untrack(|| self.sorted_by(&column.key))
             .map_or(SortDirection::Ascending, SortDirection::reversed);
         let sort = TableSort {
-            column: column.id.clone(),
+            column: column.key.clone(),
             direction,
         };
         self.sort.set(Some(sort.clone()));
@@ -398,13 +389,20 @@ impl<K: RowKey> Table<K> {
         }
     }
 
-    /// What a press on the cell `at` of a grid does: sorts by its column on the header, and anywhere else chooses its row as the modifiers held say, activating it on a double press.
-    pub(crate) fn press(&self, at: &GridCell<K>, by: PressedBy) {
+    /// What a press on the header of `column` in a grid does: sorts by it.
+    pub(crate) fn press_header(&self, column: &Column<K, C>, by: PressedBy) {
+        let at = GridCell {
+            row: Line::Head,
+            column: column.key.clone(),
+        };
+        self.grid().put_cursor(&at);
+        self.sort_by(column);
+        self.press(&at, by);
+    }
+
+    /// What a press on the cell `at` of a grid does: anywhere but on the header chooses its row as the modifiers held say, activating it on a double press.
+    pub(crate) fn press(&self, at: &GridCell<K, C>, by: PressedBy) {
         let grid = self.grid();
-        if at.row == Line::Head {
-            grid.put_cursor(at);
-            self.sort_by(at.column);
-        }
         grid.press(at, by, |rows, index, gesture| {
             let chosen = grid.choose(rows, index, gesture);
             grid.put_cursor(at);
@@ -413,16 +411,18 @@ impl<K: RowKey> Table<K> {
     }
 
     pub(crate) fn on_key(&self, key: &Key, direction: Direction) -> bool {
-        let width = self.width();
+        let columns = self.columns.peek();
+        let width = columns.len();
         if width == 0 {
             return false;
         }
         let grid = self.grid();
         let rows = grid.entries();
         let acting = self.acting_row(&rows).map_or(Line::Head, Line::Entry);
+        let place = |at: &GridCell<K, C>| columns.iter().position(|column| column.key == at.column);
         let (line, column) = grid
             .cursor()
-            .and_then(|at| Some((rows.line_of(&at)?, at.column)))
+            .and_then(|at| Some((rows.line_of(&at)?, place(&at)?)))
             .unwrap_or((acting, 0));
         let modifiers = telar::modifiers();
         let multiple = grid.selection().is_multiple();
@@ -434,7 +434,7 @@ impl<K: RowKey> Table<K> {
                 return true;
             }
             (Key::Named(NamedKey::Enter | NamedKey::Space), Line::Head) => {
-                self.sort_by(column);
+                self.sort_by(&columns[column]);
                 return true;
             }
             (Key::Named(NamedKey::Space), Line::Entry(index)) => {
@@ -476,6 +476,7 @@ impl<K: RowKey> Table<K> {
             },
         };
         let ranging = multiple && modifiers.is_shift;
+        let column = columns[column].key.clone();
         grid.walk_line(&rows, to, column, line.entry(), ranging);
         if let Some(at) = grid.cursor() {
             self.reveal_across(&at);

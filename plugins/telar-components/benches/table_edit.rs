@@ -29,10 +29,10 @@ fn assets(count: usize) -> Vec<Asset> {
         .collect()
 }
 
-fn listed(assets: RwSignal<Vec<Asset>>) -> TableContent<usize> {
+fn listed(assets: RwSignal<Vec<Asset>>) -> TableContent<usize, &'static str> {
     markup(move |table| {
         for id in COLUMNS {
-            let column = TableColumnProps::props().id(id).label(id).sortable(true);
+            let column = TableColumnProps::props().key(id).label(id).sortable(true);
             MarkupCall::call(table, column.build(), table_column)?;
         }
         MarkupEach::each(
@@ -40,10 +40,11 @@ fn listed(assets: RwSignal<Vec<Asset>>) -> TableContent<usize> {
             move || assets.get(),
             |asset: &Asset| asset.id,
             |rows, asset| {
-                let cells: Cells = markup(move |cells| {
-                    for at in 0..COLUMNS.len() {
+                let cells: Cells<_> = markup(move |cells| {
+                    for (at, column) in COLUMNS.into_iter().enumerate() {
                         let said = Reactive::of(move || asset.with(|asset| asset.said[at].clone()));
-                        MarkupCall::call(cells, CellProps::props().text(said).build(), cell)?;
+                        let props = CellProps::props().column(column).text(said);
+                        MarkupCall::call(cells, props.build(), cell)?;
                     }
                     Ok(())
                 });
@@ -66,7 +67,7 @@ fn bench_edit(c: &mut Criterion, name: &str, sorted_by: Option<&'static str>) {
             telar::reset_layout_runtime();
             let assets = signal(assets(count));
             let sort = signal(sorted_by.map(|column| TableSort {
-                column: column.into(),
+                column,
                 direction: SortDirection::Ascending,
             }));
             let tree = scoped(|| {

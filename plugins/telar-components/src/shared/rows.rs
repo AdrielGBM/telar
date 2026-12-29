@@ -110,11 +110,11 @@ pub(crate) struct RowPlaces {
     row_height: f32,
     header: f32,
     /// Whether each row stands at the height it was measured at rather than at the row height.
-    measured: bool,
+    measured: OwnerCell<bool>,
     /// Made as they are first asked for, once the scroll is built.
     rows: OwnerCell<Option<VirtualRows<()>>>,
     /// Whether a row may run onto more lines than one, growing to hold them.
-    wraps: bool,
+    wraps: OwnerCell<bool>,
     /// How the rows the list gains or loses next to each other come and go.
     runs: RunMotion,
 }
@@ -131,9 +131,9 @@ impl RowPlaces {
             size,
             row_height,
             header: 0.0,
-            measured: false,
+            measured: OwnerCell::new(false),
             rows: OwnerCell::new(None),
-            wraps: false,
+            wraps: OwnerCell::new(false),
             runs: RunMotion::Instant,
         }
     }
@@ -159,10 +159,20 @@ impl RowPlaces {
         wraps: bool,
     ) -> Self {
         Self {
-            measured: true,
-            wraps,
+            measured: OwnerCell::new(true),
+            wraps: OwnerCell::new(wraps),
             ..Self::fixed(view, size, row_height)
         }
+    }
+
+    /// Makes rows on one line wrap from now on, each measured as those that wrap are: for a list whose loop of rows is built again right after, which stays where it was scrolled to since a row not yet measured counts as tall as it stood. Rows that wrap already stay as they are.
+    pub(crate) fn wrap(&self) {
+        if self.wraps.get() {
+            return;
+        }
+        self.wraps.update(|wraps| *wraps = true);
+        self.measured.update(|measured| *measured = true);
+        self.rows.update(|rows| *rows = None);
     }
 
     /// Rows under a header `height` px tall held at the top of the view: a table's column headings.
@@ -198,7 +208,7 @@ impl RowPlaces {
             return rows;
         }
         let viewport = self.viewport();
-        let rows = match self.measured {
+        let rows = match self.measured.get() {
             true => VirtualRows::measured(viewport, self.row_height),
             false => VirtualRows::fixed(viewport, self.row_height),
         };
@@ -217,22 +227,22 @@ impl RowPlaces {
 
     /// Whether the rows are measured, and so may each be a different height.
     pub(crate) fn is_measured(&self) -> bool {
-        self.measured
+        self.measured.get()
     }
 
     /// How tall a row stands, for rows on one line: exactly the list's row height. `None` for rows that wrap, which stand at least as tall as it ([`min_height`](Self::min_height)) and grow to hold what runs onto more lines, kept off the row's top and bottom edges by [`pad_y`](Self::pad_y).
     pub(crate) fn height(&self) -> Option<f32> {
-        (!self.wraps).then_some(self.row_height)
+        (!self.wraps.get()).then_some(self.row_height)
     }
 
     /// The least a row stands at, for rows that wrap.
     pub(crate) fn min_height(&self) -> Option<f32> {
-        self.wraps.then_some(self.row_height)
+        self.wraps.get().then_some(self.row_height)
     }
 
     /// The space between a row's top and bottom edges and what it says, for rows that wrap: the step between rows.
     pub(crate) fn pad_y(&self) -> f32 {
-        match self.wraps {
+        match self.wraps.get() {
             false => 0.0,
             true => shared::gap_sm(self.size),
         }
@@ -319,7 +329,7 @@ impl RowPlaces {
 
     /// How tall a one-line row's content stands: the whole row for rows on one line, and for rows that wrap what [`pad_y`](Self::pad_y) leaves of it.
     pub(crate) fn line_height(&self) -> f32 {
-        match self.wraps {
+        match self.wraps.get() {
             false => self.row_height,
             true => (self.row_height - shared::gap_sm(self.size) * 2.0).max(0.0),
         }
@@ -327,7 +337,7 @@ impl RowPlaces {
 
     /// How a row's text breaks: onto more lines for rows that wrap, which grow to hold them, and on one line cut off where the row ends otherwise.
     pub(crate) fn text_wrap(&self) -> telar::TextWrap {
-        match self.wraps {
+        match self.wraps.get() {
             true => telar::TextWrap::Wrap,
             false => telar::TextWrap::NoWrap,
         }

@@ -234,7 +234,7 @@ fn walking_with_shift_chooses_from_the_anchor_and_the_rule_says_what_can_be_chos
     assert_eq!(state.cursor(), Some("date"));
 }
 
-type Grid = CollectionState<Fruit, GridCell<&'static str>>;
+type Grid = CollectionState<Fruit, GridCell<&'static str, usize>>;
 
 /// A state over what `shown` holds whose cursor walks cells under a head, choosing many entries and telling `heard` of every entry activated, and the signal its entries chosen are kept in.
 fn grid_over(
@@ -254,14 +254,14 @@ fn grid_over(
     (state, rows)
 }
 
-fn cell(row: &'static str, column: usize) -> GridCell<&'static str> {
+fn cell(row: &'static str, column: usize) -> GridCell<&'static str, usize> {
     GridCell {
         row: Line::Entry(row),
         column,
     }
 }
 
-fn head(column: usize) -> GridCell<&'static str> {
+fn head(column: usize) -> GridCell<&'static str, usize> {
     GridCell {
         row: Line::Head,
         column,

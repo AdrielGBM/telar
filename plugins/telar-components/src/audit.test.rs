@@ -1448,16 +1448,16 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .label("Contacts")
             .build(),
     )?;
-    let files: TableContent<String> = markup(|table| {
+    let files: TableContent<String, &'static str> = markup(|table| {
         let name = TableColumnProps::props()
-            .id("name")
+            .key("name")
             .label("Name")
             .sortable(true)
             .resizable(true)
             .build();
         MarkupCall::call(table, name, table_column)?;
         let size = TableColumnProps::props()
-            .id("size")
+            .key("size")
             .label("Size")
             .fixed(80.0)
             .align(Align::End)
@@ -1472,9 +1472,15 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             |rows, i| {
                 let i = i.peek();
                 let cells = markup(move |cells| {
-                    let name = CellProps::props().text(format!("file_{i}.rs")).build();
+                    let name = CellProps::props()
+                        .column("name")
+                        .text(format!("file_{i}.rs"))
+                        .build();
                     MarkupCall::call(cells, name, cell)?;
-                    let size = CellProps::props().text(format!("{}", i * 3)).build();
+                    let size = CellProps::props()
+                        .column("size")
+                        .text(format!("{}", i * 3))
+                        .build();
                     MarkupCall::call(cells, size, cell)
                 });
                 MarkupCall::call(
@@ -1493,8 +1499,8 @@ fn data() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
             .label("Files")
             .build(),
     )?;
-    let names: TableContent<String> = markup(|table| {
-        let name = TableColumnProps::props().id("name").label("Name").build();
+    let names: TableContent<String, &'static str> = markup(|table| {
+        let name = TableColumnProps::props().key("name").label("Name").build();
         MarkupCall::call(table, name, table_column)
     });
     let downloads = table(

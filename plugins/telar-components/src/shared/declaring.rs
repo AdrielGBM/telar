@@ -7,7 +7,7 @@ use std::rc::Rc;
 use telar::__markup::{Leased, lease_branch, lease_rows, without_state};
 use telar::{
     LayoutError, Memo, OwnerId, ReadSignal, RowItem, RwSignal, memo, owner_in_force, owner_within,
-    running_tasks, signal, with_owner,
+    running_tasks, signal, untrack, with_owner,
 };
 
 /// Why what a component's markup declares could not be listed, as the markup's author is told it.
@@ -30,6 +30,27 @@ impl From<LayoutError> for Refused {
     fn from(error: LayoutError) -> Self {
         Self(error)
     }
+}
+
+/// What `list` makes of a component's markup, listed again whenever what it reads changes: an error where the first listing is refused, for whoever builds the component. One refused later has nobody to be handed to and happens to a person using the application, as where two items of a loop come to share a key, so what was listed last goes on being shown and the log says why.
+pub(crate) fn last_listed<T: Clone + PartialEq + 'static>(
+    list: impl Fn() -> Result<T, Refused> + 'static,
+) -> Result<Memo<T>, LayoutError> {
+    let listing = memo(list);
+    let last = RefCell::new(untrack(|| listing.get())?);
+    Ok(memo(move || {
+        match listing.get() {
+            Ok(listed) => {
+                last.replace(listed);
+            }
+            Err(Refused(why)) => {
+                tracing::error!(
+                    "the last rows declared are refused, and those before them stay: {why}"
+                );
+            }
+        }
+        last.borrow().clone()
+    }))
 }
 
 /// One thing a component's markup writes, in order: a declaration `D`, or what holds more of them as they are now.

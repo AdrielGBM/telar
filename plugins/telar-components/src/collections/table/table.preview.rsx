@@ -50,6 +50,14 @@ fn size_text(bytes: u32) -> String {
     }
 }
 
+/// What a table of files shows of each.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum FileColumn {
+    Name,
+    Kind,
+    Size,
+}
+
 /// A task on the team's board.
 #[derive(Clone, PartialEq)]
 struct Task {
@@ -57,6 +65,14 @@ struct Task {
     task: &'static str,
     owner: &'static str,
     due: &'static str,
+}
+
+/// What the board shows of each task.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum TaskColumn {
+    Task,
+    Owner,
+    Due,
 }
 
 /// Sixty tasks, some of them long enough to run onto more lines than one.
@@ -103,6 +119,14 @@ struct Plan {
     price: u32,
 }
 
+/// What the table of plans compares.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum PlanColumn {
+    Plan,
+    Storage,
+    Price,
+}
+
 /// The plans, cheapest first.
 fn plans() -> Vec<Plan> {
     vec![
@@ -127,19 +151,19 @@ fn plans() -> Vec<Plan> {
     ]
 }
 
-[previews "Collections/Table" layout:centered props:(TableProps<String>)]
-Rows of data under a header of columns, declared in the markup: `table_column`s, then `table_row`s written by hand or in a `for … key` loop, each holding a `cell` per column; a row under an `if` or a `match` inside the loop states its own `key:`. A sortable column's header sorts the rows by it, and again the other way; a resizable one is resized from its edge. Handed a `selection`, an `on_change` or an `on_activate`, the table is a grid: one Tab stop whose cursor walks cell by cell, building only the rows on screen. Without any of them it is a table a reader walks with its own commands, every row built.
+[previews "Collections/Table" layout:centered props:(TableProps<String, FileColumn>)]
+Rows of data under a header of columns, declared in the markup: `table_column`s, then `table_row`s written by hand or in a `for … key` loop, each holding `cell`s that say which column they stand in by the key it was declared with; a row under an `if` or a `match` inside the loop states its own `key:`. A sortable column's header sorts the rows by it, and again the other way; a resizable one is resized from its edge. Handed a `selection`, an `on_change` or an `on_activate`, the table is a grid: one Tab stop whose cursor walks cell by cell, building only the rows on screen. Without any of them it is a table a reader walks with its own commands, every row built.
 
 [preview "Default" tags:[stateful] matrix:[(mode size) (mode (dir locale):[(ltr en) (rtl ar)])]]
 table on_sort_change:(|_| {}) on_change:(|_| {}) on_activate:(|_| {}) on_widths_change:(|_| {}) label:"Table" size:regular width:420 height:320
-    table_column id:"name" label:"Name" flex:2.0 sortable resizable narrowest:120.0
-    table_column id:"kind" label:"Kind" sortable resizable
-    table_column id:"size" label:"Size" fixed:88.0 align:(Align::End) sortable resizable
+    table_column key:FileColumn::Name label:"Name" flex:2.0 sortable resizable narrowest:120.0
+    table_column key:FileColumn::Kind label:"Kind" sortable resizable
+    table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable resizable
     for file in files() key file.id.clone()
         table_row
-            cell text:($file.name.clone())
-            cell text:($file.kind)
-            cell text:(size_text($file.bytes)) sort:($file.bytes)
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:($file.kind)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) sort:($file.bytes)
 
 [play]
 let (wider, _) = canvas.line_arrows();
@@ -182,14 +206,14 @@ canvas.expect_accessible()?;
 
 [preview "Several rows at once" args(chosen:signal(vec!["file-1".to_string()])) tags:[stateful] matrix:themes]
 table selection:chosen label:"Files" width:420 height:320
-    table_column id:"name" label:"Name" flex:2.0 sortable
-    table_column id:"kind" label:"Kind" sortable
-    table_column id:"size" label:"Size" fixed:88.0 align:(Align::End) sortable
+    table_column key:FileColumn::Name label:"Name" flex:2.0 sortable
+    table_column key:FileColumn::Kind label:"Kind" sortable
+    table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable
     for file in files() key file.id.clone()
         table_row
-            cell text:($file.name.clone())
-            cell text:($file.kind)
-            cell text:(size_text($file.bytes)) sort:($file.bytes)
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:($file.kind)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) sort:($file.bytes)
 
 [play]
 let row = |n: usize| by_role(Role::Row).nth(n);
@@ -209,14 +233,14 @@ canvas.expect_accessible()?;
 
 [preview "Wrapped cells" tags:[stateful] matrix:themes]
 table on_activate:(|_| {}) label:"Tasks" width:420 height:320
-    table_column id:"task" label:"Task" flex:3.0 wrap sortable
-    table_column id:"owner" label:"Owner" sortable
-    table_column id:"due" label:"Due" fixed:64.0 align:(Align::End)
+    table_column key:TaskColumn::Task label:"Task" flex:3.0 wrap sortable
+    table_column key:TaskColumn::Owner label:"Owner" sortable
+    table_column key:TaskColumn::Due label:"Due" fixed:64.0 align:(Align::End)
     for task in tasks() key task.id.clone()
         table_row
-            cell text:($task.task)
-            cell text:($task.owner)
-            cell text:($task.due)
+            cell column:TaskColumn::Task text:($task.task)
+            cell column:TaskColumn::Owner text:($task.owner)
+            cell column:TaskColumn::Due text:($task.due)
 
 [play]
 canvas.expect(
@@ -233,14 +257,14 @@ canvas.expect_accessible()?;
 
 [preview "Read as a table" tags:[stateful] matrix:themes]
 table label:"Plans" width:360 height:160
-    table_column id:"plan" label:"Plan" sortable
-    table_column id:"storage" label:"Storage" sortable
-    table_column id:"price" label:"Price" fixed:96.0 align:(Align::End) sortable
+    table_column key:PlanColumn::Plan label:"Plan" sortable
+    table_column key:PlanColumn::Storage label:"Storage" sortable
+    table_column key:PlanColumn::Price label:"Price" fixed:96.0 align:(Align::End) sortable
     for plan in plans() key plan.name.to_string()
         table_row
-            cell text:($plan.name)
-            cell text:($plan.storage) sort:($plan.gigabytes)
-            cell text:(format!("${} a month", $plan.price)) sort:($plan.price)
+            cell column:PlanColumn::Plan text:($plan.name)
+            cell column:PlanColumn::Storage text:($plan.storage) sort:($plan.gigabytes)
+            cell column:PlanColumn::Price text:(format!("${} a month", $plan.price)) sort:($plan.price)
 
 [play]
 canvas.expect(by_role(Role::Table).named("Plans"))?;
@@ -274,16 +298,16 @@ canvas.expect_accessible()?;
 col gap:12 align:start
     switch selected:yearly label:"Yearly prices"
     table label:"Plans" width:360 height:200
-        table_column id:"plan" label:"Plan"
-        table_column id:"price" label:"Price" fixed:120.0 align:(Align::End)
+        table_column key:PlanColumn::Plan label:"Plan"
+        table_column key:PlanColumn::Price label:"Price" fixed:120.0 align:(Align::End)
         for plan in plans() key plan.name.to_string()
             table_row
-                cell text:($plan.name)
-                cell text:(format!("${} a month", $plan.price))
+                cell column:PlanColumn::Plan text:($plan.name)
+                cell column:PlanColumn::Price text:(format!("${} a month", $plan.price))
             if $yearly
                 table_row key:(format!("{}/yearly", plan.peek().name))
-                    cell text:(format!("{}, yearly", $plan.name))
-                    cell text:(format!("${} a year", $plan.price * 10))
+                    cell column:PlanColumn::Plan text:(format!("{}, yearly", $plan.name))
+                    cell column:PlanColumn::Price text:(format!("${} a year", $plan.price * 10))
 
 [play]
 let yearly = by_role(Role::Switch).named("Yearly prices");
@@ -300,14 +324,14 @@ canvas.expect(by_role(Role::Cell).named("Team"))?;
 
 [preview "Empty" matrix:themes]
 table label:"Files" width:420 height:320
-    table_column id:"name" label:"Name"
-    table_column id:"kind" label:"Kind"
-    table_column id:"size" label:"Size" fixed:88.0 align:(Align::End)
+    table_column key:FileColumn::Name label:"Name"
+    table_column key:FileColumn::Kind label:"Kind"
+    table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End)
     for file in matching("readme") key file.id.clone()
         table_row
-            cell text:($file.name.clone())
-            cell text:($file.kind)
-            cell text:(size_text($file.bytes)) sort:($file.bytes)
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:($file.kind)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) sort:($file.bytes)
     empty_state slot:"empty" title:"No files match"
 
 [play]

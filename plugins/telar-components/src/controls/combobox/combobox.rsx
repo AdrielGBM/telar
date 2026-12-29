@@ -168,13 +168,8 @@ let line_height = match several {
     true => tag::body_height(size, false),
     false => shared::control_height(size),
 };
-let declared = props.children.declared(Mode::Picking);
-untrack(|| declared.get())?;
-let rows: Reactive<RowCollection<T>> = Reactive::of(move || {
-    declared
-        .get()
-        .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
-});
+let declared = props.children.declared(Mode::Picking)?;
+let rows: Reactive<RowCollection<T>> = Reactive::of(move || declared.get());
 let member = FieldMember::find();
 member.holds(move || selection.chosen());
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
