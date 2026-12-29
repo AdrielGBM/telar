@@ -1,11 +1,16 @@
 //! What the tests ask instead of a network: a server on the thread that answers when it is told to, and what an application does around a cache, a turn at a time.
 
+use std::future::Future;
+use std::num::NonZeroU64;
+use std::pin::pin;
+use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use lifecycle_core::{AppAttention, Connection, set_app_attention, set_connection};
 use reactive_core::{
-    AnswerSender, OwnerGuard, OwnerId, advance_clock, answer, dispose_owner, drain_tasks,
-    fire_timers, owner_scope,
+    AnswerSender, OwnerGuard, OwnerId, SurfaceHandle, advance_clock, answer, dispose_owner,
+    drain_tasks, fire_timers, hold_tasks, owner_scope, release_tasks, run_held_tasks,
+    with_current_surface,
 };
 
 use crate::{Failure, Fetch, Policy, Retry, remote_cache};
@@ -116,8 +121,31 @@ pub(crate) fn pass(time: Duration) {
     turn();
 }
 
+/// What `future` answers, with whatever it hands a worker done on this thread, so nothing is waited for.
+pub(crate) fn finish<T>(future: impl Future<Output = T>) -> T {
+    let window = SurfaceHandle::from_raw(NonZeroU64::new(1 << 42).expect("it is not zero"));
+    hold_tasks(window);
+    let mut future = pin!(future);
+    let answered = with_current_surface(Some(window), || {
+        loop {
+            if let Poll::Ready(value) = future
+                .as_mut()
+                .poll(&mut Context::from_waker(Waker::noop()))
+            {
+                return value;
+            }
+            assert!(
+                run_held_tasks(window),
+                "it waits for something that never comes"
+            );
+        }
+    });
+    release_tasks(window);
+    answered
+}
+
 /// What a component made, until it goes.
-pub(crate) struct Mounted<T>(pub(crate) T, OwnerId);
+pub(crate) struct Mounted<T>(pub(crate) T, pub(crate) OwnerId);
 
 impl<T> Mounted<T> {
     pub(crate) fn unmount(self) {

@@ -8,6 +8,7 @@ use geometry_core::{ObjectFit, Rect};
 use layout_core::{AlignItems, JustifyContent, LayoutError, LayoutStyle, NodeId, SizeDimension};
 use platform_core::Event;
 use reactive_core::{IntoReactive, ReactiveSource};
+use remote_core::RemoteState;
 use renderer_core::{
     BorderRadius, DrawCommand, ImageData, ImageFill, ImageSlice, Picture, PictureFit, Raster,
     RectStyle, ShapeStyle, TextWrap,
@@ -33,7 +34,7 @@ const QUIET_ALPHA: f32 = 0.7;
 
 /// Where an [`Image`]'s picture is: still on its way, here, or not coming.
 ///
-/// A decoded picture converts into one, so a picture at hand is handed as it is; a load hands its state, and the state an asset loader holds converts into one.
+/// A decoded picture converts into one, so a picture at hand is handed as it is; so is the state of one that is asked for, by an asset loader or as remote data.
 #[derive(Clone, Debug, Default)]
 pub enum ImageSource {
     #[default]
@@ -57,13 +58,13 @@ impl From<ImageData> for ImageSource {
     }
 }
 
-#[cfg(feature = "async-assets")]
-impl From<crate::AssetState<Arc<ImageData>>> for ImageSource {
-    fn from(state: crate::AssetState<Arc<ImageData>>) -> Self {
+/// A picture nobody asked for is one that has not arrived.
+impl<E> From<RemoteState<Arc<ImageData>, E>> for ImageSource {
+    fn from(state: RemoteState<Arc<ImageData>, E>) -> Self {
         match state {
-            crate::AssetState::Loading => Self::Loading,
-            crate::AssetState::Ready(data) => Self::Ready(data),
-            crate::AssetState::Failed(_) => Self::Failed,
+            RemoteState::Idle | RemoteState::Loading => Self::Loading,
+            RemoteState::Ready(data) => Self::Ready(data),
+            RemoteState::Failed(_) => Self::Failed,
         }
     }
 }
@@ -82,9 +83,8 @@ impl IntoReactive<ImageSource> for ImageData {
     }
 }
 
-/// An asset loader's state handed to a prop that follows where a picture stands is where its load stands.
-#[cfg(feature = "async-assets")]
-impl IntoReactive<ImageSource> for crate::AssetState<Arc<ImageData>> {
+/// The state of a load handed to a prop that follows where a picture stands is where its load stands.
+impl<E> IntoReactive<ImageSource> for RemoteState<Arc<ImageData>, E> {
     fn into_source(self) -> ReactiveSource<ImageSource> {
         ReactiveSource::Constant(ImageSource::from(self))
     }

@@ -11,10 +11,10 @@ use telar::{AssetDecoder, AssetError};
 /// So the decoded value *is* the family name:
 ///
 /// ```ignore
-/// let faces = AssetLoader::new(transport, Some(cache), Arc::new(FontDecoder));
+/// let faces = AssetLoader::new(transport, Some(store), Arc::new(FontDecoder));
 /// // In a view: the text renders in the platform's font until the face lands, then in the face.
-/// match faces.get("Inter").get() {
-///     AssetState::Ready(family) => style.with_font_family(FontFamily::named(family)),
+/// match faces.get("Inter") {
+///     RemoteState::Ready(family) => style.with_font_family(FontFamily::named(family)),
 ///     _ => style,
 /// }
 /// ```

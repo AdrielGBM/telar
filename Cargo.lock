@@ -6413,7 +6413,6 @@ dependencies = [
  "image",
  "js-sys",
  "rustls",
- "sha2",
  "telar",
  "telar-dynamic",
  "tempfile",
@@ -6422,6 +6421,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "web-time",
 ]
 
 [[package]]
@@ -6860,11 +6860,22 @@ dependencies = [
 name = "telar-remote-core"
 version = "0.2.7"
 dependencies = [
+ "js-sys",
  "rustc-hash 2.1.5",
+ "sha2",
+ "telar-fs-atomic",
  "telar-lifecycle-core",
  "telar-reactive-core",
+ "telar-remote-core",
+ "telar-renderer-cache",
  "telar-test-generated",
+ "tempfile",
+ "tracing",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "wasm-bindgen-test",
+ "web-sys",
+ "web-time",
 ]
 
 [[package]]

@@ -143,9 +143,7 @@ mod window_root;
 pub use anchor_line::use_page_anchor_at;
 pub use annotation::{A11y, Accessible, Announcement, IntoDirection, IntoWords};
 #[cfg(feature = "async-assets")]
-pub use async_asset::{
-    AssetCache, AssetDecoder, AssetError, AssetKey, AssetLoader, AssetState, AssetTransport, Reply,
-};
+pub use async_asset::{AssetDecoder, AssetError, AssetKey, AssetLoader, AssetTransport};
 pub use border::{logical_border_radius, logical_border_widths, logical_insets};
 pub use breakpoints::{Breakpoints, breakpoint};
 pub use canvas::Canvas;

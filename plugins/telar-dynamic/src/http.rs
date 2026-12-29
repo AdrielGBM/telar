@@ -4,11 +4,10 @@
 
 use std::time::Duration;
 
-use telar::{AssetError, AssetKey, AssetTransport, Reply};
+use telar::remote::LocalFuture;
+use telar::{AssetError, AssetKey, AssetTransport};
+use web_time::{SystemTime, UNIX_EPOCH};
 
-/// A transient failure — the shell often starts before the network is up at login — is retried within one fetch, and once those attempts run out it is still reported as transient so the loader asks again later; a genuine 404 is permanent and is neither retried nor asked for again.
-const DEFAULT_ATTEMPTS: u32 = 8;
-const DEFAULT_RETRY_DELAY: Duration = Duration::from_secs(4);
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(15);
 const DEFAULT_MAX_BODY_BYTES: u64 = 10 * 1024 * 1024;
 
@@ -16,17 +15,16 @@ const DEFAULT_MAX_BODY_BYTES: u64 = 10 * 1024 * 1024;
 ///
 /// `url_template` is the endpoint with `{name}` standing in for the id — `"https://api.iconify.design/{name}.svg"` resolves the id `"mdi/home"` to `https://api.iconify.design/mdi/home.svg`. What an id *means* stays with the application: a set-qualified icon name, a default set, a theme prefix are all decisions this cannot make for it, and all of them come out as the id it is handed.
 ///
-/// Retrying within a fetch belongs here because what is worth retrying is a property of *this* source. The loader repeats the whole fetch across time only for a failure the transport reports as transient, and settles on a permanent one.
+/// It asks once. A failure that may pass, a request with no answer or a 408, 429 or 5xx, is asked for again by the loader, when the server's `Retry-After` says if it sent one; any other status is final. A request nobody waits for any more is given up on: at once in a browser, and elsewhere before the next piece of its body.
 ///
 /// ```ignore
 /// let transport = HttpTransport::new("https://api.iconify.design/{name}.svg")
-///     .with_retry(3, Duration::from_secs(2));
-/// let icons = AssetLoader::new(Arc::new(transport), None, Arc::new(SvgDecoder));
+///     .with_timeout(Duration::from_secs(5));
+/// let icons = AssetLoader::new(Rc::new(transport), None, Arc::new(SvgDecoder));
 /// ```
 pub struct HttpTransport {
     url_template: String,
-    max_attempts: u32,
-    retry_delay: Duration,
+    #[cfg(target_arch = "wasm32")]
     timeout: Duration,
     max_body_bytes: u64,
     #[cfg(not(target_arch = "wasm32"))]
@@ -34,12 +32,11 @@ pub struct HttpTransport {
 }
 
 impl HttpTransport {
-    /// A transport that fetches from `url_template`. Pair it with a cache unless the assets genuinely should not touch disk — without one, every miss is a round trip and a restart re-downloads the lot. [`MemoryCache`](crate::MemoryCache) spares the repeat request within a run and works on every target; `DiskCache` also spares it across restarts, and exists only where there is a disk to write to.
+    /// A transport that fetches from `url_template`. Give the loader a store beside it unless every run should ask for everything again.
     pub fn new(url_template: impl Into<String>) -> Self {
         Self {
             url_template: url_template.into(),
-            max_attempts: DEFAULT_ATTEMPTS,
-            retry_delay: DEFAULT_RETRY_DELAY,
+            #[cfg(target_arch = "wasm32")]
             timeout: DEFAULT_TIMEOUT,
             max_body_bytes: DEFAULT_MAX_BODY_BYTES,
             #[cfg(not(target_arch = "wasm32"))]
@@ -47,16 +44,12 @@ impl HttpTransport {
         }
     }
 
-    /// How many times a failing fetch is retried, and how long between attempts. `attempts` counts the first try, so `1` disables retrying; running out reports the last failure, which settles the asset on `Failed`.
-    pub fn with_retry(mut self, attempts: u32, delay: Duration) -> Self {
-        self.max_attempts = attempts.max(1);
-        self.retry_delay = delay;
-        self
-    }
-
     /// How long one request may take before it counts as a failure. Defaults to 15s.
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
-        self.timeout = timeout;
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.timeout = timeout;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.agent = agent(timeout);
@@ -64,7 +57,7 @@ impl HttpTransport {
         self
     }
 
-    /// The largest response body accepted, 10 MiB by default. A body over it is a failure on every target: native stops reading at the cap, the browser checks `Content-Length` and the buffered length.
+    /// The largest response body accepted, 10 MiB by default. A body over it is a failure on every target: a browser hands the body over whole, so there it is read before it is refused unless its `Content-Length` says so.
     pub fn with_max_body_size(mut self, bytes: u64) -> Self {
         self.max_body_bytes = bytes;
         self
@@ -103,97 +96,142 @@ fn too_large(url: &str, limit: u64) -> AssetError {
     AssetError::permanent(format!("{url}: response body exceeds {limit} bytes"))
 }
 
-/// A request that got no answer, or a server-side or throttling one, may succeed later; a 404 or an oversized body answers the same way every time.
-fn status_error(url: &str, status: u16, text: &str) -> AssetError {
-    let message = format!("{url}: HTTP {status} {text}");
-    if retryable_status(status) {
-        AssetError::transient(message)
-    } else {
-        AssetError::permanent(message)
+/// A server that is busy or broken may answer later, when `retry_after` says if it does; any other status answers the same way every time.
+fn status_error(url: &str, status: u16, retry_after: Option<Duration>) -> AssetError {
+    let message = format!("{url}: HTTP {status}");
+    if status < 500 && !matches!(status, 408 | 429) {
+        return AssetError::permanent(message);
+    }
+    match retry_after {
+        Some(time) => AssetError::transient_for(message, time),
+        None => AssetError::transient(message),
     }
 }
 
-fn retryable_status(status: u16) -> bool {
-    status >= 500 || matches!(status, 408 | 429)
+/// How long a `Retry-After` asks to wait: so many seconds, or what is left from `now` until a date.
+fn retry_after(value: &str, now: SystemTime) -> Option<Duration> {
+    if let Ok(seconds) = value.trim().parse() {
+        return Some(Duration::from_secs(seconds));
+    }
+    let date = UNIX_EPOCH + Duration::from_secs(date_since_epoch(value.trim())?);
+    Some(date.duration_since(now).unwrap_or_default())
 }
 
-/// Whether to stop, and the warning to leave behind when stopping. Shared so both bodies count attempts and classify failures identically — the only thing that differs between them is how the wait is spent.
-fn give_up(id: &str, attempts: u32, max_attempts: u32, failure: &AssetError) -> bool {
-    let error = failure;
-    if !failure.is_transient() {
-        tracing::warn!(
-            "asset '{id}' failed without retrying ({error}); check the name and the endpoint"
-        );
-        return true;
-    }
-    let exhausted = attempts >= max_attempts;
-    if exhausted {
-        tracing::warn!(
-            "asset '{id}' gave up after {attempts} attempts ({error}); check the name and the endpoint"
-        );
-    }
-    exhausted
+/// The seconds from 1970 to a date as HTTP writes it: `Sun, 06 Nov 1994 08:49:37 GMT`.
+fn date_since_epoch(date: &str) -> Option<u64> {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let (_, date) = date.strip_suffix(" GMT")?.split_once(", ")?;
+    let mut parts = date.split([' ', ':']);
+    let day: u64 = parts.next()?.parse().ok()?;
+    let month = parts.next()?;
+    let month = MONTHS.iter().position(|name| *name == month)? as u64;
+    let year: u64 = parts.next()?.parse().ok()?;
+    let mut time = parts.map(|part| part.parse::<u64>().ok());
+    let (hours, minutes, seconds) = (time.next()??, time.next()??, time.next()??);
+    // Years are counted from March, so the day a leap year adds is the last of one.
+    let (year, month) = match month {
+        0 | 1 => (year.checked_sub(1)?, month + 10),
+        _ => (year, month - 2),
+    };
+    let days = 365 * year + year / 4 - year / 100 + year / 400 + (153 * month + 2) / 5 + day;
+    let days = days.checked_sub(719_469)?;
+    Some(((days * 24 + hours) * 60 + minutes) * 60 + seconds)
+}
+
+/// Says in the log what came of `id` when it was not what was asked for.
+fn told(id: &str, outcome: Result<Vec<u8>, AssetError>) -> Result<Vec<u8>, AssetError> {
+    outcome.inspect_err(|error| match error.is_transient() {
+        true => tracing::debug!("asset '{id}' did not arrive and may later ({error})"),
+        false => {
+            tracing::warn!(
+                "asset '{id}' could not be had ({error}); check the name and the endpoint"
+            );
+        }
+    })
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
+    use std::io::Read;
     use std::sync::Arc;
 
+    use telar::{Canceled, run_on_worker, wall_now};
     use ureq::tls::TlsConfig;
 
     use super::*;
 
-    impl HttpTransport {
-        pub(super) fn fetch(&self, id: &str) -> Result<Vec<u8>, AssetError> {
-            let url = self.url_for(id)?;
-            let mut attempts = 1;
-            loop {
-                let error = match self.get(&url) {
-                    Ok(bytes) => return Ok(bytes),
-                    Err(error) => error,
-                };
-                if give_up(id, attempts, self.max_attempts, &error) {
-                    return Err(error);
-                }
-                attempts += 1;
-                std::thread::sleep(self.retry_delay);
-            }
+    const PIECE_BYTES: u64 = 64 * 1024;
+
+    impl AssetTransport for HttpTransport {
+        fn load(&self, key: AssetKey) -> LocalFuture<Result<Vec<u8>, AssetError>> {
+            let request = Request {
+                url: self.url_for(&key.id),
+                agent: self.agent.clone(),
+                limit: self.max_body_bytes,
+                asked_at: wall_now(),
+            };
+            Box::pin(async move {
+                told(
+                    &key.id,
+                    run_on_worker(|given_up| request.get(given_up)).await,
+                )
+            })
         }
 
-        fn get(&self, url: &str) -> Result<Vec<u8>, AssetError> {
-            let limit = self.max_body_bytes;
-            let mut response = self.agent.get(url).call().map_err(|e| classify(url, &e))?;
+        fn needs_network(&self) -> bool {
+            true
+        }
+    }
+
+    struct Request {
+        url: Result<String, AssetError>,
+        agent: ureq::Agent,
+        limit: u64,
+        asked_at: SystemTime,
+    }
+
+    impl Request {
+        fn get(self, given_up: &Canceled) -> Result<Vec<u8>, AssetError> {
+            let (url, limit) = (self.url?, self.limit);
+            let mut response = self
+                .agent
+                .get(&url)
+                .call()
+                .map_err(|e| classify(&url, &e))?;
+            let status = response.status();
+            if !status.is_success() {
+                let header = response.headers().get("retry-after");
+                let wait =
+                    header.and_then(|value| retry_after(value.to_str().ok()?, self.asked_at));
+                return Err(status_error(&url, status.as_u16(), wait));
+            }
             let body = response.body_mut();
             if body.content_length().is_some_and(|length| length > limit) {
-                return Err(too_large(url, limit));
+                return Err(too_large(&url, limit));
             }
-            let bytes = body
-                .with_config()
-                .limit(limit.saturating_add(1))
-                .read_to_vec()
-                .map_err(|e| match e {
-                    ureq::Error::BodyExceedsLimit(_) => too_large(url, limit),
-                    e => classify(url, &e),
-                })?;
-            if bytes.len() as u64 > limit {
-                return Err(too_large(url, limit));
+            let mut reader = body.as_reader();
+            let mut bytes = Vec::new();
+            while !given_up.is_canceled() {
+                let read = (&mut reader)
+                    .take(PIECE_BYTES)
+                    .read_to_end(&mut bytes)
+                    .map_err(|e| classify(&url, &e.into()))?;
+                if bytes.len() as u64 > limit {
+                    return Err(too_large(&url, limit));
+                }
+                if read == 0 {
+                    break;
+                }
             }
             Ok(bytes)
         }
     }
 
-    impl AssetTransport for HttpTransport {
-        /// Blocking on purpose, and only safe because of where it runs: a loader calls this from a job on Telar's task pool, which is elastic precisely so that work waiting on I/O still makes progress. Sleeping between retries parks that one pooled thread and nothing else — no timer, no second queue, and a burst of icons still costs one connection at a time.
-        fn load(&self, key: &AssetKey, reply: Reply) {
-            reply(self.fetch(&key.id));
-        }
-    }
-
-    /// ureq 3 reports a 4xx/5xx as `Err(StatusCode)`, so the status decides, not the `Err`.
     pub(super) fn classify(url: &str, error: &ureq::Error) -> AssetError {
         let message = format!("{url}: {error}");
         match error {
-            ureq::Error::StatusCode(status) => status_error(url, *status, ""),
             ureq::Error::BadUri(_)
             | ureq::Error::Http(_)
             | ureq::Error::InvalidProxyUrl
@@ -211,6 +249,8 @@ mod native {
         let crypto = Arc::new(rustls::crypto::ring::default_provider());
         ureq::Agent::config_builder()
             .timeout_global(Some(timeout))
+            // Read from the response, which says when to ask again as well.
+            .http_status_as_error(false)
             .tls_config(
                 TlsConfig::builder()
                     .unversioned_rustls_crypto_provider(crypto)
@@ -230,55 +270,30 @@ use native::classify;
 mod web {
     use super::*;
 
+    use telar::wall_now;
     use wasm_bindgen::{JsCast, JsValue, closure::Closure};
     use wasm_bindgen_futures::JsFuture;
 
     impl AssetTransport for HttpTransport {
-        /// Returns before the request does. There is no pool to park here — the loader's job runs on the page's own event loop, where blocking freezes the frame — so this hands the whole exchange to `spawn_local` and lets `reply` fire from the completion callback.
-        ///
-        /// **The request is not aborted if the asset stops being wanted.** `Reply` is a one-shot `FnOnce` and carries no cancellation signal, so a transport cannot learn that the loader gave up; what it can do is finish and report into an emitter that has already been dropped, which is inert. So a canceled asset costs the rest of one download and nothing else — wrong for a page that scrolls through hundreds of them, and the reason the seam would need a cancellation hook before that becomes a real workload.
-        fn load(&self, key: &AssetKey, reply: Reply) {
-            let url = match self.url_for(&key.id) {
-                Ok(url) => url,
-                Err(error) => return reply(Err(error)),
-            };
-            let id = key.id.clone();
-            let max_attempts = self.max_attempts;
-            let retry_delay = self.retry_delay;
-            let timeout = self.timeout;
-            let max_body_bytes = self.max_body_bytes;
-            wasm_bindgen_futures::spawn_local(async move {
-                let mut attempts = 1;
-                let result = loop {
-                    let error = match get(&url, timeout, max_body_bytes).await {
-                        Ok(bytes) => break Ok(bytes),
-                        Err(error) => error,
-                    };
-                    if give_up(&id, attempts, max_attempts, &error) {
-                        break Err(error);
-                    }
-                    attempts += 1;
-                    sleep(retry_delay).await;
+        fn load(&self, key: AssetKey) -> LocalFuture<Result<Vec<u8>, AssetError>> {
+            let url = self.url_for(&key.id);
+            let (timeout, limit) = (self.timeout, self.max_body_bytes);
+            Box::pin(async move {
+                let outcome = match url {
+                    Ok(url) => get(&url, timeout, limit).await,
+                    Err(error) => Err(error),
                 };
-                reply(result);
-            });
+                told(&key.id, outcome)
+            })
+        }
+
+        fn needs_network(&self) -> bool {
+            true
         }
     }
 
     fn window() -> Result<web_sys::Window, AssetError> {
         web_sys::window().ok_or_else(|| AssetError::permanent("no browser window to fetch from"))
-    }
-
-    /// `setTimeout` as a future. The retry delay exists so a shell that starts before the network does not hammer the endpoint, and a busy-loop here would defeat it — but there is no thread to park, so the wait has to be a timer the event loop owns.
-    async fn sleep(delay: Duration) {
-        let Ok(window) = window() else { return };
-        let promise = js_sys::Promise::new(&mut |resolve, _reject| {
-            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
-                &resolve,
-                delay.as_millis().min(i32::MAX as u128) as i32,
-            );
-        });
-        let _ = JsFuture::from(promise).await;
     }
 
     /// Lives for the whole fetch, body read included, so a stalled body hits the same deadline as stalled headers.
@@ -338,11 +353,9 @@ mod web {
             .dyn_into()
             .map_err(|e| AssetError::permanent(js_error(url, "fetch", &e)))?;
         if !response.ok() {
-            return Err(status_error(
-                url,
-                response.status(),
-                &response.status_text(),
-            ));
+            let header = response.headers().get("retry-after").ok().flatten();
+            let wait = header.and_then(|value| retry_after(&value, wall_now()));
+            return Err(status_error(url, response.status(), wait));
         }
         let declared = response
             .headers()

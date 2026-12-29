@@ -2,20 +2,24 @@
 
 use std::time::Duration;
 
+use crate::asking::{Asking, Tries};
 use crate::{Activity, Retry};
-
-const BACKOFF_BASE: Duration = Duration::from_secs(1);
-const BACKOFF_MAX: Duration = Duration::from_secs(30);
 
 /// When one kind of resource is asked for again, retried and forgotten.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Rules {
-    /// `None` for data that does not age.
-    pub(crate) fresh_for: Option<Duration>,
-    pub(crate) every: Option<Duration>,
-    pub(crate) unused_for: Duration,
-    pub(crate) retries: u32,
-    pub(crate) needs_network: bool,
+pub struct Rules {
+    /// How long what arrived is taken to be true, `None` for data that does not age.
+    pub fresh_for: Option<Duration>,
+    /// How often it is asked for by the clock while something reads it.
+    pub every: Option<Duration>,
+    /// How long it is kept once nothing reads it.
+    pub unused_for: Duration,
+    /// How it is tried again when it fails.
+    pub tries: Tries,
+    /// Whether it is no use asking while there is no network.
+    pub needs_network: bool,
+    /// Whether a failure that would answer the same is an answer like any other, true until it is invalidated, rather than something to ask again about the next time there is a reason to.
+    pub accepts_refusals: bool,
 }
 
 impl Default for Rules {
@@ -24,8 +28,9 @@ impl Default for Rules {
             fresh_for: Some(Duration::from_secs(30)),
             every: None,
             unused_for: Duration::from_secs(5 * 60),
-            retries: 3,
+            tries: Tries::at_most(3),
             needs_network: true,
+            accepts_refusals: false,
         }
     }
 }
@@ -36,6 +41,8 @@ pub(crate) enum Event {
     Observed {
         is_old: bool,
     },
+    /// Read by somebody who may read it many times a second, so one that failed is left as it is.
+    Read,
     Released,
     Returned {
         is_old: bool,
@@ -79,10 +86,6 @@ impl Next {
         gives_up: false,
         then: None,
     };
-    const GIVE_UP: Self = Self {
-        gives_up: true,
-        then: None,
-    };
 
     fn with(then: Then) -> Self {
         Self {
@@ -92,38 +95,22 @@ impl Next {
     }
 }
 
-/// Where the asking stands, and how many times in a row it failed.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Request {
-    #[default]
-    None,
-    Running {
-        failures: u32,
-    },
-    Resting {
-        failures: u32,
-    },
-    /// Held back until there is a network.
-    Held {
-        failures: u32,
-    },
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Life {
     is_observed: bool,
     has_data: bool,
     /// Whether the entry is to be asked for again whatever its age: it was invalidated, or the last request came to nothing.
     is_outdated: bool,
-    is_offline: bool,
+    /// Whether the last request came to nothing, and nothing asked again since.
+    has_failed: bool,
     is_hidden: bool,
-    request: Request,
+    asking: Asking,
 }
 
 impl Life {
     pub(crate) fn new(is_offline: bool, is_hidden: bool) -> Self {
         Self {
-            is_offline,
+            asking: Asking::new(is_offline),
             is_hidden,
             ..Self::default()
         }
@@ -135,16 +122,22 @@ impl Life {
                 self.is_observed = true;
                 self.ask_if_due(is_old)
             }
-            Event::Returned { is_old } => self.ask_if_due(is_old),
-            Event::Connected { is_old } => {
-                self.is_offline = false;
-                match self.request {
-                    Request::Held { failures } => self.start(failures),
-                    _ => self.ask_if_due(is_old),
+            Event::Read => {
+                self.is_observed = true;
+                match self.asks_when_read() {
+                    true => self.start(),
+                    false => Next::NOTHING,
                 }
             }
+            Event::Returned { is_old } => self.ask_if_due(is_old),
+            Event::Connected { is_old } => {
+                if self.asking.go_online() {
+                    return Next::with(Then::Start);
+                }
+                self.ask_if_due(is_old)
+            }
             Event::Disconnected => {
-                self.is_offline = true;
+                self.asking.go_offline();
                 Next::NOTHING
             }
             Event::Shown => {
@@ -155,22 +148,20 @@ impl Life {
                 self.is_hidden = true;
                 Next::NOTHING
             }
-            Event::PollDue if self.polls(rules) => self.start(0),
+            Event::PollDue if self.polls(rules) => self.start(),
             Event::PollDue => Next::NOTHING,
-            Event::RestOver => match self.request {
-                Request::Resting { failures } => self.start(failures),
-                _ => Next::NOTHING,
+            Event::RestOver => match self.asking.end_rest() {
+                true => Next::with(Then::Start),
+                false => Next::NOTHING,
             },
-            Event::Refreshed => match self.request {
-                Request::Running { .. } => Next::NOTHING,
-                _ if self.is_observed => self.start(0),
-                _ => Next::NOTHING,
-            },
+            Event::Refreshed if self.is_observed && !self.asking.is_running() => self.start(),
+            Event::Refreshed => Next::NOTHING,
             Event::Invalidated => {
                 self.is_outdated = true;
+                self.has_failed = false;
                 match self.is_observed {
                     // The answer on its way may have been written before what it is told of now.
-                    true => self.start(0),
+                    true => self.start(),
                     false => Next::NOTHING,
                 }
             }
@@ -180,12 +171,12 @@ impl Life {
             }
             Event::Failed(retry) => self.fail(retry, rules),
             Event::Broke => {
-                self.request = Request::None;
+                self.asking.end();
                 self.is_outdated = true;
                 Next::NOTHING
             }
             Event::Given => {
-                let gives_up = self.is_under_way();
+                let gives_up = self.asking.is_under_way();
                 self.hold_data();
                 Next {
                     gives_up,
@@ -194,19 +185,20 @@ impl Life {
             }
             Event::Released => {
                 self.is_observed = false;
-                let gives_up = self.is_under_way();
-                self.request = Request::None;
+                let gives_up = self.asking.is_under_way();
+                self.asking.end();
                 Next {
                     gives_up,
-                    then: (!self.has_data).then_some(Then::Forget),
+                    then: (!self.holds_something(rules)).then_some(Then::Forget),
                 }
             }
             Event::Unused if !self.is_observed => Next::with(Then::Forget),
             Event::Unused => Next::NOTHING,
             Event::Cleared => {
                 self.has_data = false;
+                self.has_failed = false;
                 match self.is_observed {
-                    true => self.start(0),
+                    true => self.start(),
                     false => Next::with(Then::Forget),
                 }
             }
@@ -216,77 +208,65 @@ impl Life {
     fn hold_data(&mut self) {
         self.has_data = true;
         self.is_outdated = false;
-        self.request = Request::None;
+        self.has_failed = false;
+        self.asking.end();
+    }
+
+    /// Whether there is anything worth keeping once nobody reads it.
+    fn holds_something(&self, rules: &Rules) -> bool {
+        self.has_data || (rules.accepts_refusals && self.has_failed && !self.is_outdated)
     }
 
     /// Whether what is held is not worth showing without asking again.
     pub(crate) fn is_due(&self, is_old: bool) -> bool {
-        !self.has_data || self.is_outdated || is_old
+        self.is_outdated || is_old || !(self.has_data || self.has_failed)
+    }
+
+    /// Whether a read is what it waits for to be asked for.
+    pub(crate) fn asks_when_read(&self) -> bool {
+        !self.is_asking() && !self.has_failed && self.is_due(false)
     }
 
     fn ask_if_due(&mut self, is_old: bool) -> Next {
         match self.is_observed && !self.is_asking() && self.is_due(is_old) {
-            true => self.start(0),
+            true => self.start(),
             false => Next::NOTHING,
         }
     }
 
     /// Asks anew, giving up on what was being asked.
-    fn start(&mut self, failures: u32) -> Next {
-        let next = match self.is_under_way() {
-            true => Next::GIVE_UP,
-            false => Next::NOTHING,
-        };
-        if self.is_offline {
-            self.request = Request::Held { failures };
-            return next;
-        }
-        self.request = Request::Running { failures };
+    fn start(&mut self) -> Next {
+        self.has_failed = false;
         Next {
-            then: Some(Then::Start),
-            ..next
+            gives_up: self.asking.is_under_way(),
+            then: self.asking.start().then_some(Then::Start),
         }
     }
 
     fn fail(&mut self, retry: Retry, rules: &Rules) -> Next {
-        let Request::Running { failures } = self.request else {
+        if !self.asking.is_running() {
             return Next::NOTHING;
-        };
-        let failures = failures + 1;
-        let rest = match retry {
-            Retry::Backoff => backoff(failures),
-            Retry::After(rest) => rest,
-            Retry::Never => return self.run_out(),
-        };
-        if failures > rules.retries {
-            return self.run_out();
         }
-        self.request = Request::Resting { failures };
-        Next::with(Then::Rest(rest))
-    }
-
-    fn run_out(&mut self) -> Next {
-        self.request = Request::None;
-        self.is_outdated = true;
+        if let Some(rest) = self.asking.fail(retry, &rules.tries) {
+            return Next::with(Then::Rest(rest));
+        }
+        self.has_failed = true;
+        self.is_outdated = !(rules.accepts_refusals && retry == Retry::Never);
         Next::NOTHING
     }
 
     /// Whether the entry is being asked for, be it a request, the rest before its next try or the wait for a network.
     pub(crate) fn is_asking(&self) -> bool {
-        self.request != Request::None
+        self.asking.is_asking()
     }
 
-    /// Whether there is a request, or a rest before one, to give up on.
-    fn is_under_way(&self) -> bool {
-        matches!(
-            self.request,
-            Request::Running { .. } | Request::Resting { .. }
-        )
+    pub(crate) fn is_observed(&self) -> bool {
+        self.is_observed
     }
 
     /// Whether the rest before the next try stands still.
     pub(crate) fn rest_is_paused(&self) -> bool {
-        self.is_offline
+        self.asking.rest_is_paused()
     }
 
     /// Whether it waits to be asked for again by the clock.
@@ -299,22 +279,8 @@ impl Life {
     }
 
     pub(crate) fn activity(&self) -> Activity {
-        match self.request {
-            Request::None => Activity::Idle,
-            Request::Held { .. } => Activity::Waiting,
-            Request::Resting { .. } if self.is_offline => Activity::Waiting,
-            Request::Running { failures: 0 } => Activity::Fetching,
-            Request::Running { failures } | Request::Resting { failures } => {
-                Activity::Retrying { failures }
-            }
-        }
+        self.asking.activity()
     }
-}
-
-/// How long to rest after the `failures`th failure in a row.
-fn backoff(failures: u32) -> Duration {
-    let doublings = failures.saturating_sub(1).min(16);
-    BACKOFF_BASE.saturating_mul(1 << doublings).min(BACKOFF_MAX)
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

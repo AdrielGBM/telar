@@ -315,13 +315,13 @@ pub use fs_atomic::write_atomically;
 pub use lifecycle_core::{AppAttention, on_leaving, peek_app_attention, use_app_attention};
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
 pub use platform_web::WebStorage;
-#[cfg(any(feature = "software", feature = "hardware", feature = "async-assets"))]
+#[cfg(any(feature = "software", feature = "hardware", feature = "remote-storage"))]
 pub use renderer_cache::CacheStat;
 /// What the renderer's caches are holding, summed over every rendering thread and the GPU's shared set. Exposed so an app can answer "is the memory in the renderer?" from outside the renderer, which nothing short of a heap profiler could do before.
 #[cfg(any(feature = "software", feature = "hardware"))]
 pub use renderer_cache::registry::snapshot as cache_stats;
-/// The weight-budgeted LRU every renderer cache is an instance of, and what bounds it, for an [`AssetCache`] that keeps bytes in memory.
-#[cfg(feature = "async-assets")]
+/// The weight-budgeted LRU every renderer cache is an instance of, and what bounds it: what a [`MemoryCache`](remote::MemoryCache) keeps its bytes in.
+#[cfg(feature = "remote-storage")]
 pub use renderer_cache::{Cache as LruCache, Policy as CachePolicy};
 pub use services_core::app_paths as paths;
 pub use services_core::{AppPathsProvider, NoPaths};
@@ -463,9 +463,7 @@ pub use ui_core::{
     visible_rect,
 };
 #[cfg(feature = "async-assets")]
-pub use ui_core::{
-    AssetCache, AssetDecoder, AssetError, AssetKey, AssetLoader, AssetState, AssetTransport, Reply,
-};
+pub use ui_core::{AssetDecoder, AssetError, AssetKey, AssetLoader, AssetTransport};
 /// A subtree built once and moved between the boxes that show it, so an arrangement rebuilt around it — a breakpoint crossed, a pane moved to another edge — keeps everything the subtree held.
 #[cfg(feature = "runtime")]
 pub use ui_core::{Movable, MovableOutlet};

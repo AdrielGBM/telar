@@ -273,3 +273,20 @@ fn stat_reports_what_the_cache_holds_under_its_label() {
         }
     );
 }
+
+#[test]
+fn the_keys_are_those_of_what_is_held_and_reading_them_uses_none() {
+    let mut cache: Cache<&str, Vec<u8>> = Cache::new(Policy::new(100), Vec::len);
+    cache.insert("first", vec![0; 40]);
+    cache.insert("second", vec![0; 40]);
+
+    let mut keys: Vec<_> = cache.keys().copied().collect();
+    keys.sort_unstable();
+    assert_eq!(keys, ["first", "second"]);
+
+    cache.insert("third", vec![0; 40]);
+    assert!(
+        cache.get(&"first").is_none(),
+        "the one asked for longest ago goes first all the same"
+    );
+}

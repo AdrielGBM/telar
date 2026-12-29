@@ -9,6 +9,7 @@ enum Happens {
     Observed {
         is_old: bool,
     },
+    Read,
     Released,
     Returned {
         is_old: bool,
@@ -36,6 +37,7 @@ fn happenings() -> impl Strategy<Value = Happens> {
     let is_old = any::<bool>();
     prop_oneof![
         3 => is_old.prop_map(|is_old| Happens::Observed { is_old }),
+        2 => Just(Happens::Read),
         2 => Just(Happens::Released),
         1 => is_old.prop_map(|is_old| Happens::Returned { is_old }),
         2 => any::<bool>().prop_map(Happens::Network),
@@ -58,17 +60,18 @@ fn happenings() -> impl Strategy<Value = Happens> {
 
 const RETRIES: u32 = 2;
 
-fn rules() -> Rules {
+fn rules(accepts_refusals: bool) -> Rules {
     Rules {
         every: Some(Duration::from_secs(10)),
-        retries: RETRIES,
+        tries: Tries::at_most(RETRIES),
+        accepts_refusals,
         ..Rules::default()
     }
 }
 
 /// What stands around an entry.
-#[derive(Default)]
 struct Around {
+    rules: Rules,
     life: Life,
     is_observed: bool,
     is_offline: bool,
@@ -77,11 +80,35 @@ struct Around {
     is_resting: bool,
     has_data: bool,
     is_forgotten: bool,
+    /// Whether the last request came to nothing, and nothing asked again since.
+    has_failed: bool,
+    /// Whether that would come to the same if it were asked for again, and it is taken for an answer.
+    is_refused: bool,
 }
 
 impl Around {
+    fn new(accepts_refusals: bool) -> Self {
+        Self {
+            rules: rules(accepts_refusals),
+            life: Life::default(),
+            is_observed: false,
+            is_offline: false,
+            is_hidden: false,
+            is_requesting: false,
+            is_resting: false,
+            has_data: false,
+            is_forgotten: false,
+            has_failed: false,
+            is_refused: false,
+        }
+    }
+
     fn tell(&mut self, event: Event) {
-        let next = self.life.step(event, &rules());
+        let next = self.life.step(event, &self.rules);
+        if self.life.is_asking() || matches!(event, Event::Given | Event::Invalidated) {
+            self.has_failed = false;
+            self.is_refused = false;
+        }
         if next.gives_up {
             let is_under_way = self.is_requesting || self.is_resting;
             assert!(is_under_way, "{event:?} gave up on nothing");
@@ -127,7 +154,7 @@ impl Around {
         if !self.is_observed {
             assert_eq!(activity, Activity::Idle, "{}", at());
         }
-        let waits_for_clock = self.life.polls(&rules());
+        let waits_for_clock = self.life.polls(&self.rules);
         let may_wait = self.is_observed && !self.is_hidden && activity == Activity::Idle;
         assert_eq!(waits_for_clock, may_wait, "{}", at());
     }
@@ -137,14 +164,23 @@ impl Around {
             Happens::Observed { is_old } => {
                 self.is_observed = true;
                 self.tell(Event::Observed { is_old });
-                if !self.has_data || is_old {
+                if is_old || !(self.has_data || self.is_refused) {
                     assert!(self.life.is_asking(), "what is due is asked for");
                 }
+            }
+            Happens::Read => {
+                self.is_observed = true;
+                let had_failed = self.has_failed;
+                self.tell(Event::Read);
+                assert!(
+                    self.has_data || self.life.is_asking() != had_failed,
+                    "a read asks for what is not there, and leaves what failed as it is"
+                );
             }
             Happens::Released if self.is_observed => {
                 self.is_observed = false;
                 self.tell(Event::Released);
-                assert_eq!(self.is_forgotten, !self.has_data);
+                assert_eq!(self.is_forgotten, !(self.has_data || self.is_refused));
             }
             Happens::Released => {}
             Happens::Returned { is_old } => self.tell(Event::Returned { is_old }),
@@ -193,7 +229,9 @@ impl Around {
                     Answer::Fails(retry) => {
                         self.tell(Event::Failed(retry));
                         if !self.life.is_asking() {
-                            assert!(self.life.is_due(false), "a return asks for it");
+                            self.has_failed = true;
+                            self.is_refused = self.rules.accepts_refusals && retry == Retry::Never;
+                            assert_eq!(self.life.is_due(false), !self.is_refused);
                         }
                     }
                     Answer::Breaks => {
@@ -207,7 +245,7 @@ impl Around {
                 if self.is_resting && !self.life.rest_is_paused() {
                     self.tell(Event::RestOver);
                     assert!(self.is_requesting);
-                } else if self.life.polls(&rules()) {
+                } else if self.life.polls(&self.rules) {
                     self.tell(Event::PollDue);
                     assert!(self.life.is_asking());
                 } else if self.life.is_unused() {
@@ -221,8 +259,9 @@ impl Around {
 
 #[test]
 fn an_entry_is_asked_for_once_at_a_time_and_only_while_it_is_read() {
-    law(4_000, collection::vec(happenings(), 1..40), |all| {
-        let mut around = Around::default();
+    let entries = (any::<bool>(), collection::vec(happenings(), 1..40));
+    law(4_000, entries, |(accepts_refusals, all)| {
+        let mut around = Around::new(accepts_refusals);
         for what in all {
             around.happen(what);
             if around.is_forgotten {
@@ -234,8 +273,9 @@ fn an_entry_is_asked_for_once_at_a_time_and_only_while_it_is_read() {
 
 #[test]
 fn one_that_is_read_lands_once_there_is_a_network_and_a_server_that_answers() {
-    law(2_000, collection::vec(happenings(), 0..40), |all| {
-        let mut around = Around::default();
+    let entries = (any::<bool>(), collection::vec(happenings(), 0..40));
+    law(2_000, entries, |(accepts_refusals, all)| {
+        let mut around = Around::new(accepts_refusals);
         for what in all {
             around.happen(what);
             if around.is_forgotten {

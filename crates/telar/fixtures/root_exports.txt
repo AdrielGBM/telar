@@ -33,12 +33,10 @@ ArtworkStroke
 AsContext
 AsMembership
 AsService
-AssetCache
 AssetDecoder
 AssetError
 AssetKey
 AssetLoader
-AssetState
 AssetTransport
 AtDisposal
 AuthoredText
@@ -353,7 +351,6 @@ RemoteState
 RenderNode
 RendererChoice
 RendererError
-Reply
 Representation
 ResolvedScheme
 Role

@@ -3,10 +3,10 @@
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::Duration;
 
-use telar::backend::drain_tasks;
+use telar::backend::{drain_tasks, set_task_waker};
 use telar::{
     AvailableSpace, Color, ComponentList, Declared, DrawCommand, LayoutItem, LayoutStyle, Paint,
     compute_layout, declare, new_container, reset_layout_runtime,
@@ -58,17 +58,29 @@ fn draws_a_path(tree: &ComponentList) -> bool {
         .any(|command| matches!(command, DrawCommand::Path { .. }))
 }
 
-/// Drains the task queue until `tree` draws its icon, or gives up after a few seconds.
+/// How many times a worker had something to hand over, whichever test it was for.
+static HANDED_OVER: (Mutex<u64>, Condvar) = (Mutex::new(0), Condvar::new());
+
+/// Takes what workers hand over, asleep until there is something, until `tree` draws its icon. Answers whether it did.
 fn settles(tree: &ComponentList) -> bool {
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while Instant::now() < deadline {
+    const LONGEST: Duration = Duration::from_secs(30);
+    let (count, woken) = &HANDED_OVER;
+    let handed_over = || count.lock().unwrap_or_else(PoisonError::into_inner);
+    set_task_waker(move || {
+        *count.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+        woken.notify_all();
+    });
+    loop {
+        let seen = *handed_over();
         drain_tasks();
         if draws_a_path(tree) {
             return true;
         }
-        std::thread::sleep(Duration::from_millis(10));
+        let waited = woken.wait_timeout_while(handed_over(), LONGEST, |now| *now == seen);
+        if waited.unwrap_or_else(PoisonError::into_inner).1.timed_out() {
+            return false;
+        }
     }
-    false
 }
 
 /// A folder of SVGs, `<root>/<set>/<name>.svg`, unique to `name` and this process.

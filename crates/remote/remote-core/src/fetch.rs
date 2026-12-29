@@ -4,10 +4,15 @@ use std::fmt;
 use std::future::Future;
 use std::hash::Hash;
 use std::marker::PhantomData;
+use std::pin::Pin;
 use std::time::Duration;
 
 use crate::Failure;
+use crate::asking::Tries;
 use crate::life::Rules;
+
+/// A future of the UI thread, which need not be `Send`, boxed for a trait that is used through a `dyn`: `Box::pin(async move { … })` makes one.
+pub type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
 
 /// A resource, declared by the type of its key: what it fetches, how, and when it is asked for again.
 ///
@@ -135,7 +140,10 @@ impl<K> Policy<K> {
     /// How many times in a row it is tried again by itself, for an error that [says so](Failure::retry), before it is taken to have failed. Zero never tries again.
     pub fn retries(self, times: u32) -> Self {
         Self::ruled(Rules {
-            retries: times,
+            tries: Tries {
+                limit: Some(times),
+                ..self.rules.tries
+            },
             ..self.rules
         })
     }

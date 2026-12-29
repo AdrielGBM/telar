@@ -7,6 +7,7 @@
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 
+mod asking;
 mod cache;
 mod failure;
 mod family;
@@ -14,15 +15,30 @@ mod fetch;
 mod life;
 mod remote;
 mod state;
+mod store;
 #[cfg(test)]
 #[path = "server.test.rs"]
 mod test_server;
+
+/// What a crate below the facade stands on for a kind of resource of its own, whose keys are values and not types.
+pub mod engine {
+    pub use crate::asking::Tries;
+    pub use crate::family::{Family, Home};
+    pub use crate::life::Rules;
+}
 
 pub use cache::{
     RemoteCache, RemoteCacheContext, open_surface_cache, remote_cache, share_surface_cache,
     surface_cache,
 };
 pub use failure::{Failure, Retry};
-pub use fetch::{Fetch, Policy};
+pub use fetch::{Fetch, LocalFuture, Policy};
 pub use remote::{Remote, remote, remote_when};
 pub use state::{Activity, RemoteState};
+#[cfg(all(feature = "storage", target_arch = "wasm32"))]
+pub use store::BrowserCache;
+#[cfg(all(feature = "storage", not(target_arch = "wasm32")))]
+pub use store::DiskCache;
+#[cfg(feature = "storage")]
+pub use store::MemoryCache;
+pub use store::{ByteStore, StoreKey};

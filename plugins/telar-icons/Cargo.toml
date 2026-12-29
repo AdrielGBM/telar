@@ -17,8 +17,8 @@ all-features = true
 #! Nothing is on by default: an application's icons are baked by `cargo telar bake`, and the build that draws them links no parser, no client and no icon set.
 default = []
 
-## Resolves ids while the application runs, through `telar-dynamic`'s HTTP transport and its memory and disk caches, or through any `IconSource`. For ids an application cannot know ahead of time: a user's choice, a config file. Pair it with `[telar.icons] mode = "runtime"` or `"both"`.
-runtime = ["dep:telar-dynamic", "telar/async-assets"]
+## Resolves ids while the application runs, through `telar-dynamic`'s HTTP transport and what `telar` keeps bytes in, or through any `IconSource`. For ids an application cannot know ahead of time: a user's choice, a config file. Pair it with `[telar.icons] mode = "runtime"` or `"both"`.
+runtime = ["dep:telar-dynamic", "telar/async-assets", "telar/remote-storage"]
 
 [dependencies]
 telar = { workspace = true, features = ["icons", "runtime", "svg"] }

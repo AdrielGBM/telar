@@ -4,7 +4,6 @@ use std::cell::{Cell, RefCell};
 use std::future::Future;
 use std::hash::Hash;
 use std::panic::Location;
-use std::pin::Pin;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -20,26 +19,44 @@ use reactive_core::{
 use rustc_hash::FxHashMap;
 
 use crate::life::{Event, Life, Next, Rules, Then};
-use crate::{Activity, Failure, RemoteState};
-
-pub(crate) type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
+use crate::{Activity, Failure, LocalFuture, RemoteState};
 
 /// What asks for a key.
 type Source<K, T, E> = Rc<dyn Fn(K) -> LocalFuture<Result<T, E>>>;
 
 /// Where a cache does its work: the surface whose clock and held work it follows, `None` for the ambient world, which no closing window ends, and the owner everything it makes goes with.
-#[derive(Clone, Copy)]
-pub(crate) struct Home {
+#[derive(Clone, Copy, PartialEq)]
+pub struct Home {
     pub(crate) surface: Option<SurfaceHandle>,
     pub(crate) owner: OwnerId,
 }
 
 impl Home {
-    pub(crate) fn enter<R>(self, f: impl FnOnce() -> R) -> R {
+    /// That of the cache in force: see [`remote_cache`](crate::remote_cache).
+    pub fn in_force() -> Self {
+        crate::remote_cache().home()
+    }
+
+    /// One in the same place that ends with this one, or sooner by [`end`](Self::end).
+    pub fn nested(self) -> Self {
+        Self {
+            surface: self.surface,
+            owner: self.enter(|| owner_scope().id()),
+        }
+    }
+
+    /// Ends what was made in it, its requests with the rest.
+    pub fn end(self) {
+        dispose_owner(self.owner);
+    }
+
+    /// Runs `f` there, following nothing it reads.
+    pub fn enter<R>(self, f: impl FnOnce() -> R) -> R {
         enter_surface(self.surface, || with_owner(Some(self.owner), || untrack(f)))
     }
 
-    fn is_alive(self) -> bool {
+    /// Whether it has yet to end.
+    pub fn is_alive(self) -> bool {
         owner_is_alive(self.owner)
     }
 }
@@ -71,7 +88,7 @@ impl World {
 }
 
 /// Every entry of one kind of resource: how a key is fetched, when it is asked for again, and what is held of each.
-pub(crate) struct Family<K: 'static, T: 'static, E: 'static>(Rc<Inner<K, T, E>>);
+pub struct Family<K: 'static, T: 'static, E: 'static>(Rc<Inner<K, T, E>>);
 
 struct Inner<K: 'static, T: 'static, E: 'static> {
     home: Home,
@@ -80,6 +97,8 @@ struct Inner<K: 'static, T: 'static, E: 'static> {
     rules: Rules,
     entries: RefCell<FxHashMap<K, Rc<Entry<K, T, E>>>>,
     world: Cell<World>,
+    /// What comes by from time to time for the entries nobody follows any more: see [`Family::read`].
+    round: RefCell<Option<Timer>>,
 }
 
 struct Entry<K: 'static, T: 'static, E: 'static> {
@@ -99,6 +118,12 @@ struct Entry<K: 'static, T: 'static, E: 'static> {
     /// When a request last landed or came to nothing, which is what the next poll counts from.
     settled_at: Cell<Option<Moment>>,
     observers: Cell<usize>,
+    /// Whether it is read through its state and not observed: see [`Family::read`].
+    is_read: Cell<bool>,
+    /// Whether anything ever followed its state.
+    was_followed: Cell<bool>,
+    /// Whether anything read its state without following it since it was last looked at.
+    was_glanced_at: Cell<bool>,
     /// Whether what becomes of it once nobody observes it is waiting to be decided.
     is_leaving: Cell<bool>,
     is_prefetched: Cell<bool>,
@@ -136,7 +161,8 @@ where
     T: PartialEq + 'static,
     E: Failure,
 {
-    pub(crate) fn new<F>(
+    /// A family that asks through `source`, called `name` where its requests are listed.
+    pub fn new<F>(
         home: Home,
         name: &'static str,
         rules: Rules,
@@ -152,6 +178,7 @@ where
             rules,
             entries: RefCell::default(),
             world: Cell::new(home.enter(World::peek)),
+            round: RefCell::new(None),
         });
         let followed = Rc::downgrade(&family);
         home.enter(|| {
@@ -184,6 +211,39 @@ where
             family: self.clone(),
             entry,
         }
+    }
+
+    /// Where `key` stands, following it, and asked for the first time it is read: for a caller that is handed a key each time and keeps nothing between two reads.
+    ///
+    /// The entry is observed for as long as something follows its state. Nothing says when that ends, so it is asked of the state where it matters: before a try is repeated, before anything is asked for again, by [`keeps_asking`](Self::keeps_asking), and from time to time to forget it. A read that follows nothing counts until the next of those.
+    pub fn read(&self, key: K, at: &'static Location<'static>) -> RemoteState<Rc<T>, E> {
+        let entry = self.0.entry(key, at);
+        entry.is_read.set(true);
+        let life = entry.life.get();
+        let is_first = !life.is_observed() || life.asks_when_read();
+        if is_first {
+            self.0.tell(&entry, Event::Read);
+        }
+        let state = entry.state.get();
+        if entry.state.has_subscribers() {
+            entry.was_followed.set(true);
+        } else if !is_first {
+            entry.was_glanced_at.set(true);
+        }
+        self.0.go_round();
+        state
+    }
+
+    /// Whether the request of `key` is still worth making, for a source that waited its turn. One that was followed by something and no longer is, is given up on.
+    pub fn keeps_asking(&self, key: &K) -> bool {
+        let Some(entry) = self.0.found(key) else {
+            return false;
+        };
+        let is_over = entry.was_followed.get() && entry.is_left();
+        if is_over {
+            self.0.tell(&entry, Event::Released);
+        }
+        !is_over
     }
 
     /// Asks for `key` if it is due, and stays with it until it lands or comes to nothing.
@@ -237,8 +297,10 @@ where
         self.0.tell(&entry, Event::Given);
     }
 
-    pub(crate) fn invalidate(&self, key: &K) {
+    /// Says that what is held of `key` may no longer be true.
+    pub fn invalidate(&self, key: &K) {
         if let Some(entry) = self.0.found(key) {
+            self.0.look_at(&entry);
             self.0.tell(&entry, Event::Invalidated);
         }
     }
@@ -301,6 +363,9 @@ where
                 landed_at: Cell::new(None),
                 settled_at: Cell::new(None),
                 observers: Cell::new(0),
+                is_read: Cell::new(false),
+                was_followed: Cell::new(false),
+                was_glanced_at: Cell::new(false),
                 is_leaving: Cell::new(false),
                 is_prefetched: Cell::new(false),
                 request: Cell::new(None),
@@ -365,11 +430,51 @@ where
         let entries: Vec<_> = self.entries.borrow().values().cloned().collect();
         batch(|| {
             for entry in entries {
+                self.look_at(&entry);
                 if let Some(event) = event(&entry) {
                     self.tell(&entry, event);
                 }
             }
         });
+    }
+
+    /// Lets go of an entry that is not being asked for if nothing follows it any more.
+    fn look_at(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>) {
+        let life = entry.life.get();
+        if life.is_observed() && !life.is_asking() && entry.is_left() {
+            self.tell(entry, Event::Released);
+        }
+    }
+
+    /// Comes by after a while to let go of what nothing follows, and again for as long as anything is.
+    fn go_round(self: &Rc<Self>) {
+        if self.round.borrow().as_ref().is_some_and(Timer::is_pending) {
+            return;
+        }
+        let family = Rc::downgrade(self);
+        let round = move || {
+            if let Some(family) = family.upgrade() {
+                family.come_by();
+            }
+        };
+        let timer = self.home.enter(|| run_after(self.rules.unused_for, round));
+        self.round.replace(Some(timer));
+    }
+
+    fn come_by(self: &Rc<Self>) {
+        self.tell_each(|entry| {
+            entry.was_glanced_at.set(false);
+            None
+        });
+        let is_any_read = {
+            let entries = self.entries.borrow();
+            entries
+                .values()
+                .any(|entry| entry.life.get().is_observed() && entry.is_read.get())
+        };
+        if is_any_read {
+            self.go_round();
+        }
     }
 
     fn tell(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, event: Event) {
@@ -389,7 +494,16 @@ where
         match next.then {
             Some(Then::Start) => self.start(entry),
             Some(Then::Rest(time)) => {
-                let over = self.on_entry(entry, Event::RestOver);
+                let (family, rested) = (Rc::downgrade(self), Rc::downgrade(entry));
+                let over = move || {
+                    if let (Some(family), Some(entry)) = (family.upgrade(), rested.upgrade()) {
+                        let event = match entry.is_left() {
+                            true => Event::Released,
+                            false => Event::RestOver,
+                        };
+                        family.tell(&entry, event);
+                    }
+                };
                 entry.rest.replace(Some(run_after(time, over)));
             }
             Some(Then::Forget) => self.forget(entry),
@@ -424,6 +538,7 @@ where
 
     fn start(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>) {
         entry.rest.take();
+        entry.was_glanced_at.set(false);
         entry.turn.set(entry.turn.get() + 1);
         let request = Request {
             family: Rc::downgrade(self),
@@ -546,6 +661,14 @@ fn set_timer(
 }
 
 impl<K, T, E: Failure> Entry<K, T, E> {
+    /// Whether it was read through its state and nothing reads that any more.
+    fn is_left(&self) -> bool {
+        self.is_read.get()
+            && self.observers.get() == 0
+            && !self.was_glanced_at.get()
+            && !self.state.has_subscribers()
+    }
+
     /// Takes out the request under way, or ends the rest before the next one.
     fn end_request(&self) -> Option<Task> {
         self.rest.take();

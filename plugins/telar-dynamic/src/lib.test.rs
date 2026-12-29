@@ -28,13 +28,3 @@ fn a_catalog_decodes_into_a_type_this_crate_names() {
         decoder.decode(bytes).ok()
     }
 }
-
-/// The two caches answer the same role, so an application can hold either behind one `Arc` and decide per target which it installs.
-#[test]
-fn both_caches_are_the_same_role() {
-    let _memory: Arc<dyn AssetCache> = Arc::new(MemoryCache::default());
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let _disk: Arc<dyn AssetCache> = Arc::new(DiskCache::new("/tmp/telar-assets"));
-    }
-}

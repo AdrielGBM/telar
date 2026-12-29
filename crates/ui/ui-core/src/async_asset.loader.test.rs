@@ -1,785 +1,609 @@
-use std::collections::HashMap;
-use std::sync::Mutex;
-use std::time::Duration;
+use std::cell::Cell;
 
-use web_time::Instant;
+use lifecycle_core::{Connection, set_connection};
+use reactive_core::{
+    AnswerSender, OwnerId, answer, cancel_task, current_surface, dispose_owner, drain_tasks,
+    effect, hold_tasks, live_signal_count, next_timer_due, owner_scope, run_held_tasks,
+    running_tasks,
+};
+use remote_core::{MemoryCache, open_surface_cache};
 
 use super::*;
 use crate::Surface;
-use reactive_core::{
-    OwnerGuard, current_surface, drain_tasks, effect, hold_tasks, live_signal_count, owner_scope,
-    run_held_tasks,
-};
 
-/// Never actually resolves: `load` records the call and parks the `reply` until the test releases it, so a test can tell "the transport was asked" apart from "the transport already answered".
+const MINUTE: Duration = Duration::from_secs(60);
+
+type Answer = Result<Vec<u8>, AssetError>;
+
+/// A server that answers when the test says.
 #[derive(Default)]
-struct GatedTransport {
-    calls: Mutex<Vec<AssetKey>>,
-    pending: Mutex<Vec<(AssetKey, Reply)>>,
+struct Server {
+    is_local: bool,
+    requests: Cell<usize>,
+    asked: RefCell<Vec<String>>,
+    open: OpenRequests,
 }
 
-impl AssetTransport for GatedTransport {
-    fn load(&self, key: &AssetKey, reply: Reply) {
-        self.calls.lock().unwrap().push(key.clone());
-        self.pending.lock().unwrap().push((key.clone(), reply));
-    }
+type OpenRequests = Rc<RefCell<Vec<Request>>>;
+
+struct Request {
+    number: usize,
+    id: String,
+    reply: AnswerSender<Answer>,
 }
 
-impl GatedTransport {
-    fn call_count(&self) -> usize {
-        self.calls.lock().unwrap().len()
-    }
+impl AssetTransport for Rc<Server> {
+    fn load(&self, key: AssetKey) -> LocalFuture<Answer> {
+        /// A request closed once it is let go of, answered or not.
+        struct Open(OpenRequests, usize);
 
-    fn resolve_all_ok(&self, bytes: &[u8]) {
-        let pending = std::mem::take(&mut *self.pending.lock().unwrap());
-        for (_, reply) in pending {
-            reply(Ok(bytes.to_vec()));
+        impl Drop for Open {
+            fn drop(&mut self) {
+                self.0
+                    .borrow_mut()
+                    .retain(|request| request.number != self.1);
+            }
         }
+
+        let (reply, replied) = answer();
+        self.asked.borrow_mut().push(key.id.clone());
+        let number = self.requests.replace(self.requests.get() + 1);
+        let id = key.id;
+        self.open.borrow_mut().push(Request { number, id, reply });
+        let open = Open(Rc::clone(&self.open), number);
+        Box::pin(async move {
+            let replied = replied.await.expect("the server answers what it was asked");
+            drop(open);
+            replied
+        })
+    }
+
+    fn needs_network(&self) -> bool {
+        !self.is_local
     }
 }
 
-/// Answers each request at once with the next answer it was given, so with the work [held] nothing waits on a thread.
-#[derive(Default)]
-struct Scripted {
-    asked: Mutex<Vec<String>>,
-    answers: Mutex<VecDeque<Result<&'static str, AssetError>>>,
-}
-
-impl Scripted {
-    fn answers(&self, answer: Result<&'static str, AssetError>) {
-        self.answers.lock().unwrap().push_back(answer);
-    }
-
+impl Server {
+    /// Every id asked for since the last call.
     fn asked(&self) -> Vec<String> {
-        self.asked.lock().unwrap().clone()
+        self.asked.take()
+    }
+
+    fn open(&self) -> Vec<String> {
+        self.open
+            .borrow()
+            .iter()
+            .map(|request| request.id.clone())
+            .collect()
+    }
+
+    fn answer(&self, id: &str, answer: Answer) {
+        let reply = {
+            let mut open = self.open.borrow_mut();
+            let at = open.iter().position(|request| request.id == id);
+            open.remove(at.expect("a request is open")).reply
+        };
+        reply.send(answer);
+        turn();
+    }
+
+    fn sends(&self, id: &str, text: &str) {
+        self.answer(id, Ok(text.as_bytes().to_vec()));
+    }
+
+    fn fails(&self, id: &str) {
+        self.answer(id, Err(AssetError::transient("busy")));
     }
 }
 
-impl AssetTransport for Scripted {
-    fn load(&self, key: &AssetKey, reply: Reply) {
-        self.asked.lock().unwrap().push(key.id.clone());
-        let answer = self.answers.lock().unwrap().pop_front();
-        reply(
-            answer
-                .expect("the test scripts every answer")
-                .map(|text| text.as_bytes().to_vec()),
-        );
+struct Words;
+
+impl AssetDecoder for Words {
+    fn kind(&self) -> &'static str {
+        "words"
+    }
+
+    type Output = Arc<str>;
+
+    fn decode(&self, bytes: &[u8]) -> Result<Self::Output, AssetError> {
+        let text = std::str::from_utf8(bytes).map_err(|e| AssetError::permanent(e.to_string()))?;
+        assert_ne!(text, "a bug", "the decoder trips over it");
+        Ok(Arc::from(text))
     }
 }
 
-fn echoing(transport: &Arc<Scripted>) -> AssetLoader<Arc<str>> {
-    AssetLoader::new(
-        Arc::clone(transport) as Arc<dyn AssetTransport>,
-        None,
-        Arc::new(EchoDecoder),
-    )
+type Loader = AssetLoader<Arc<str>>;
+
+fn loader(server: &Rc<Server>) -> Loader {
+    AssetLoader::new(Rc::new(Rc::clone(server)), None, Arc::new(Words))
 }
 
-/// Runs `test` in a window whose background work waits for [`run_work`].
-fn held(test: impl FnOnce()) {
+fn keeping(server: &Rc<Server>, store: &Rc<MemoryCache>) -> Loader {
+    let store: Rc<dyn ByteStore> = Rc::new(Rc::clone(store));
+    AssetLoader::new(Rc::new(Rc::clone(server)), Some(store), Arc::new(Words))
+}
+
+/// Runs `test` in a window whose work is done as the test turns the loop, with a server to ask.
+fn in_window(test: impl FnOnce(Rc<Server>)) {
     let window = Surface::new();
     hold_tasks(window.handle());
-    window.with_entered(test);
+    window.with_entered(|| {
+        open_surface_cache();
+        test(Rc::default());
+    });
 }
 
-fn run_work() {
-    run_held_tasks(current_surface().expect("the test runs in a held window"));
-    drain_tasks();
+/// [`in_window`], with the connection left as it was.
+fn held(test: impl FnOnce(Rc<Server>)) {
+    in_window(test);
+    set_connection(Connection::Unknown);
 }
 
-fn dispose(scope: OwnerGuard) {
-    let id = scope.id();
-    drop(scope);
-    dispose_owner(id);
-}
-
-fn pass(by: Duration) {
-    reactive_core::advance_clock(by);
-    reactive_core::fire_timers();
-}
-
-struct PanicTransport;
-impl AssetTransport for PanicTransport {
-    fn load(&self, _key: &AssetKey, _reply: Reply) {
-        panic!("the cache should have answered before the transport was ever asked");
-    }
-}
-
-#[derive(Default)]
-struct SpyCache {
-    stored: Mutex<HashMap<AssetKey, Vec<u8>>>,
-    puts: Mutex<Vec<AssetKey>>,
-}
-
-impl AssetCache for SpyCache {
-    fn get(&self, key: &AssetKey) -> Option<Vec<u8>> {
-        self.stored.lock().unwrap().get(key).cloned()
-    }
-    fn put(&self, key: &AssetKey, bytes: &[u8]) {
-        self.puts.lock().unwrap().push(key.clone());
-        self.stored
-            .lock()
-            .unwrap()
-            .insert(key.clone(), bytes.to_vec());
-    }
-}
-
-struct EchoDecoder;
-impl AssetDecoder for EchoDecoder {
-    fn kind(&self) -> &'static str {
-        "echo"
-    }
-    type Output = Arc<str>;
-    fn decode(&self, bytes: &[u8]) -> Result<Self::Output, AssetError> {
-        std::str::from_utf8(bytes)
-            .map(Arc::from)
-            .map_err(|e| AssetError::permanent(e.to_string()))
-    }
-}
-
-fn wait_until(mut done: impl FnMut() -> bool, timeout: Duration) {
-    let deadline = Instant::now() + timeout;
-    while !done() {
-        assert!(Instant::now() < deadline, "condition never became true");
-        std::thread::sleep(Duration::from_millis(2));
-    }
-}
-
-/// Drains delivered task values, standing in for the runner's per-frame `drain_tasks`, until `read` leaves `Loading` or the timeout gives up.
-fn settle<V: Clone + Send + 'static>(read: &ReadSignal<AssetState<V>>, timeout: Duration) {
-    let deadline = Instant::now() + timeout;
+/// Turns the loop until nothing is left to do but wait.
+fn turn() {
+    let window = current_surface().expect("the test runs in a window");
     loop {
+        let ran = run_held_tasks(window);
         drain_tasks();
-        if !matches!(read.get(), AssetState::Loading) || Instant::now() > deadline {
+        if !ran {
             return;
         }
-        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+fn pass(time: Duration) {
+    reactive_core::advance_clock(time);
+    reactive_core::fire_timers();
+    turn();
+}
+
+/// What a component shows of an asset, until it goes.
+struct Shown {
+    text: Rc<RefCell<String>>,
+    draws: Rc<Cell<usize>>,
+    owner: OwnerId,
+}
+
+fn show(loader: &Rc<Loader>, id: &'static str) -> Shown {
+    let (text, draws) = (
+        Rc::<RefCell<String>>::default(),
+        Rc::<Cell<usize>>::default(),
+    );
+    let component = owner_scope();
+    let (loader, drawn, count) = (Rc::clone(loader), Rc::clone(&text), Rc::clone(&draws));
+    effect(move || {
+        count.set(count.get() + 1);
+        *drawn.borrow_mut() = match loader.get(id) {
+            RemoteState::Idle => "idle".to_owned(),
+            RemoteState::Loading => "loading".to_owned(),
+            RemoteState::Ready(text) => text.to_string(),
+            RemoteState::Failed(error) => format!("failed: {error}"),
+        };
+    });
+    let owner = component.id();
+    drop(component);
+    turn();
+    Shown { text, draws, owner }
+}
+
+impl Shown {
+    fn text(&self) -> String {
+        self.text.borrow().clone()
+    }
+
+    fn unmount(self) {
+        dispose_owner(self.owner);
     }
 }
 
 #[test]
-fn a_first_read_returns_loading_without_blocking() {
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
-        Arc::new(GatedTransport::default()),
-        None,
-        Arc::new(EchoDecoder),
-    );
-
-    assert!(
-        matches!(loader.get("greeting").get(), AssetState::Loading),
-        "a first read answers Loading rather than blocking"
-    );
+fn an_asset_is_loading_until_it_arrives_and_then_shown() {
+    held(|server| {
+        let logo = show(&Rc::new(loader(&server)), "logo");
+        assert_eq!(logo.text(), "loading");
+        server.sends("logo", "a logo");
+        assert_eq!(logo.text(), "a logo");
+        assert_eq!(logo.draws.get(), 2);
+    });
 }
 
 #[test]
-fn repeated_reads_of_the_same_id_share_one_transport_call() {
-    let transport = Arc::new(GatedTransport::default());
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
-        Arc::clone(&transport) as Arc<dyn AssetTransport>,
-        None,
-        Arc::new(EchoDecoder),
-    );
+fn an_id_is_asked_for_once_however_many_read_it() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        let shown = [show(&loader, "logo"), show(&loader, "logo")];
+        assert_eq!(server.asked(), ["logo"]);
+        server.sends("logo", "a logo");
+        assert_eq!(shown.map(|shown| shown.text()), ["a logo", "a logo"]);
+        show(&loader, "logo").unmount();
+        assert_eq!(server.asked(), [""; 0]);
+    });
+}
 
-    let reads: Vec<_> = (0..5).map(|_| loader.get("hello")).collect();
+#[test]
+fn what_is_shown_in_place_of_an_asset_goes_as_it_arrives() {
+    held(|server| {
+        let loader = loader(&server);
+        let words = || loader.get_or("logo", || Arc::from("no logo yet"));
+        assert_eq!(&*words(), "no logo yet");
+        turn();
+        server.sends("logo", "a logo");
+        assert_eq!(&*words(), "a logo");
+    });
+}
 
-    wait_until(|| transport.call_count() == 1, Duration::from_secs(5));
-    transport.resolve_all_ok(b"hi");
-    settle(&reads[0], Duration::from_secs(5));
+#[test]
+fn ids_wait_for_their_turn_in_the_order_they_were_asked_for() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        let _shown = ["a", "b", "c"].map(|id| show(&loader, id));
+        assert_eq!(server.open(), ["a"]);
+        server.sends("a", "A");
+        assert_eq!(server.open(), ["b"]);
+        server.fails("b");
+        assert_eq!(server.open(), ["c"], "one that rests holds nobody back");
+    });
+}
 
-    assert_eq!(transport.call_count(), 1);
-    for (i, read) in reads.iter().enumerate() {
-        assert!(
-            matches!(read.get(), AssetState::Ready(_)),
-            "one request served every reader of the key, so reader {i} must see it too"
+#[test]
+fn as_many_are_asked_for_at_once_as_the_loader_is_told() {
+    held(|server| {
+        let loader = Rc::new(loader(&server).with_max_in_flight(2));
+        let _shown = ["a", "b", "c"].map(|id| show(&loader, id));
+        assert_eq!(server.open(), ["a", "b"]);
+        server.sends("b", "B");
+        assert_eq!(server.open(), ["a", "c"]);
+    });
+}
+
+#[test]
+fn an_id_nobody_shows_any_more_is_not_asked_for_when_its_turn_comes() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        let _first = show(&loader, "first");
+        let scrolled_by = show(&loader, "scrolled by");
+        let last = show(&loader, "last");
+        scrolled_by.unmount();
+        server.sends("first", "1");
+        server.sends("last", "3");
+        assert_eq!(server.asked(), ["first", "last"]);
+        assert_eq!(last.text(), "3");
+    });
+}
+
+#[test]
+fn an_id_read_ahead_of_being_shown_is_asked_for_in_its_turn() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        for id in ["first", "second"] {
+            loader.get(id);
+        }
+        turn();
+        server.sends("first", "1");
+        server.sends("second", "2");
+        assert_eq!(show(&loader, "second").text(), "2");
+        assert_eq!(server.asked(), ["first", "second"]);
+    });
+}
+
+#[test]
+fn an_asset_does_not_go_with_the_component_that_asked_for_it() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        let first = show(&loader, "logo");
+        first.unmount();
+        server.sends("logo", "a logo");
+        assert_eq!(show(&loader, "logo").text(), "a logo");
+        assert_eq!(server.asked(), ["logo"]);
+    });
+}
+
+#[test]
+fn what_may_answer_later_is_asked_again_after_a_rest_that_doubles_up_to_the_longest() {
+    held(|server| {
+        let seconds = Duration::from_secs;
+        let loader = loader(&server).with_retry_backoff(seconds(1), seconds(5));
+        let logo = show(&Rc::new(loader), "logo");
+        for rest in [1, 2, 4, 5, 5] {
+            server.asked();
+            server.fails("logo");
+            pass(seconds(rest) - Duration::from_millis(1));
+            assert_eq!(server.asked(), [""; 0], "before {rest} s");
+            pass(Duration::from_millis(1));
+            assert_eq!(server.asked(), ["logo"], "after {rest} s");
+        }
+        assert_eq!(logo.text(), "loading");
+        server.sends("logo", "a logo");
+        assert_eq!(logo.text(), "a logo");
+    });
+}
+
+#[test]
+fn a_source_that_says_when_to_come_back_is_asked_then() {
+    held(|server| {
+        let _logo = show(&Rc::new(loader(&server)), "logo");
+        server.answer("logo", Err(AssetError::transient_for("busy", MINUTE)));
+        pass(MINUTE - Duration::from_secs(1));
+        assert_eq!(server.asked(), ["logo"]);
+        pass(Duration::from_secs(1));
+        assert_eq!(server.asked(), ["logo"]);
+    });
+}
+
+#[test]
+fn one_that_runs_out_of_tries_has_failed_until_there_is_a_reason_to_ask_again() {
+    held(|server| {
+        let loader = Rc::new(loader(&server).with_retries(1));
+        let logo = show(&loader, "logo");
+        server.fails("logo");
+        pass(RETRY_REST);
+        server.fails("logo");
+        assert_eq!(logo.text(), "failed: busy");
+        server.asked();
+
+        pass(MINUTE);
+        assert_eq!(show(&loader, "logo").text(), "failed: busy");
+        assert_eq!(server.asked(), [""; 0]);
+
+        loader.invalidate("logo");
+        turn();
+        server.sends("logo", "a logo");
+        assert_eq!(logo.text(), "a logo");
+    });
+}
+
+#[test]
+fn a_failure_that_would_answer_the_same_is_final_until_it_is_invalidated() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        let logo = show(&loader, "logo");
+        server.answer("logo", Err(AssetError::permanent("not here")));
+        assert_eq!(logo.text(), "failed: not here");
+        pass(MINUTE);
+        assert_eq!(show(&loader, "logo").text(), "failed: not here");
+        assert_eq!(server.asked(), ["logo"]);
+
+        loader.invalidate("logo");
+        turn();
+        server.sends("logo", "a logo");
+        assert_eq!(logo.text(), "a logo");
+    });
+}
+
+#[test]
+fn one_that_failed_is_not_asked_again_once_nobody_shows_it_until_it_is_read() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        let logo = show(&loader, "logo");
+        server.fails("logo");
+        logo.unmount();
+        pass(MINUTE);
+        assert_eq!(server.asked(), ["logo"]);
+
+        let logo = show(&loader, "logo");
+        server.sends("logo", "a logo");
+        assert_eq!(logo.text(), "a logo");
+    });
+}
+
+#[test]
+fn bytes_nothing_can_be_made_of_have_failed_for_good_and_are_not_kept() {
+    held(|server| {
+        let store = Rc::new(MemoryCache::default());
+        let loader = Rc::new(keeping(&server, &store));
+        for (id, bytes) in [("noise", &[0xff, 0xfe][..]), ("trap", b"a bug")] {
+            let shown = show(&loader, id);
+            server.answer(id, Ok(bytes.to_vec()));
+            assert!(shown.text().starts_with("failed"), "{}", shown.text());
+            pass(MINUTE);
+        }
+        assert_eq!(server.asked(), ["noise", "trap"]);
+        assert_eq!(store.stat().entries, 0);
+    });
+}
+
+#[test]
+fn what_is_in_the_store_is_not_asked_for_even_with_no_network() {
+    held(|server| {
+        let store = Rc::new(MemoryCache::default());
+        let first = Rc::new(keeping(&server, &store));
+        show(&first, "logo");
+        server.sends("logo", "a logo");
+        drop(first);
+        server.asked();
+
+        set_connection(Connection::Offline);
+        assert_eq!(
+            show(&Rc::new(keeping(&server, &store)), "logo").text(),
+            "a logo"
         );
-    }
+        assert_eq!(server.asked(), [""; 0]);
+    });
 }
 
 #[test]
-fn a_failed_decode_never_reaches_cache_put() {
-    let transport = Arc::new(GatedTransport::default());
-    let cache = Arc::new(SpyCache::default());
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
-        Arc::clone(&transport) as Arc<dyn AssetTransport>,
-        Some(Arc::clone(&cache) as Arc<dyn AssetCache>),
-        Arc::new(EchoDecoder),
-    );
+fn with_no_network_only_a_transport_that_needs_none_is_asked() {
+    held(|server| {
+        set_connection(Connection::Offline);
+        let logo = show(&Rc::new(loader(&server)), "logo");
+        assert_eq!(server.asked(), [""; 0]);
+        assert_eq!(logo.text(), "loading");
+        set_connection(Connection::Online);
+        turn();
+        assert_eq!(server.asked(), ["logo"]);
 
-    let read = loader.get("bad");
-    wait_until(|| transport.call_count() == 1, Duration::from_secs(5));
-    transport.resolve_all_ok(&[0xff, 0xfe]);
-    settle(&read, Duration::from_secs(5));
-
-    assert!(
-        matches!(read.get(), AssetState::Failed(_)),
-        "a body that does not decode leaves the read Failed"
-    );
-    assert!(
-        cache.puts.lock().unwrap().is_empty(),
-        "a decode failure must never reach AssetCache::put"
-    );
+        set_connection(Connection::Offline);
+        let folder = Rc::new(Server {
+            is_local: true,
+            ..Server::default()
+        });
+        let _icon = show(&Rc::new(loader(&folder)), "icon");
+        assert_eq!(folder.asked(), ["icon"]);
+    });
 }
 
 #[test]
-fn a_cache_hit_never_reaches_the_transport() {
-    let cache = Arc::new(SpyCache::default());
-    let key = AssetKey::new(EchoDecoder.kind(), "cached");
-    cache
-        .stored
-        .lock()
-        .unwrap()
-        .insert(key, b"already here".to_vec());
+fn an_asset_that_changed_is_asked_for_again_past_the_store_and_shown_meanwhile() {
+    held(|server| {
+        let store = Rc::new(MemoryCache::default());
+        let loader = Rc::new(keeping(&server, &store));
+        let logo = show(&loader, "logo");
+        server.sends("logo", "the old one");
 
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
-        Arc::new(PanicTransport),
-        Some(Arc::clone(&cache) as Arc<dyn AssetCache>),
-        Arc::new(EchoDecoder),
-    );
+        loader.invalidate("logo");
+        turn();
+        assert_eq!(logo.text(), "the old one");
+        server.sends("logo", "the new one");
+        assert_eq!(logo.text(), "the new one");
 
-    let read = loader.get("cached");
-    settle(&read, Duration::from_secs(5));
-
-    assert!(
-        matches!(read.get(), AssetState::Ready(_)),
-        "a cache hit resolves without the transport"
-    );
+        server.asked();
+        let next_run = Rc::new(keeping(&server, &store));
+        assert_eq!(show(&next_run, "logo").text(), "the new one");
+        assert_eq!(server.asked(), [""; 0]);
+    });
 }
 
-/// The in-flight limit governs the queue, not merely deduplication: two *distinct* ids must not both reach the transport at once when the default cap is 1.
 #[test]
-fn a_second_distinct_id_waits_for_the_first_to_finish() {
-    let transport = Arc::new(GatedTransport::default());
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
-        Arc::clone(&transport) as Arc<dyn AssetTransport>,
-        None,
-        Arc::new(EchoDecoder),
-    );
+fn an_asset_that_changed_and_nobody_shows_is_asked_for_when_it_is_read() {
+    held(|server| {
+        let store = Rc::new(MemoryCache::default());
+        let loader = Rc::new(keeping(&server, &store));
+        let logo = show(&loader, "logo");
+        server.sends("logo", "the old one");
+        logo.unmount();
+        server.asked();
 
-    let a = loader.get("a");
-    let _b = loader.get("b");
-
-    wait_until(|| transport.call_count() >= 1, Duration::from_secs(5));
-    std::thread::sleep(Duration::from_millis(20));
-    assert_eq!(
-        transport.call_count(),
-        1,
-        "a second id must wait its turn rather than starting alongside the first"
-    );
-
-    transport.resolve_all_ok(b"x");
-    settle(&a, Duration::from_secs(5));
-    wait_until(|| transport.call_count() == 2, Duration::from_secs(5));
+        loader.invalidate("logo");
+        turn();
+        assert_eq!(server.asked(), [""; 0]);
+        let logo = show(&loader, "logo");
+        server.sends("logo", "the new one");
+        assert_eq!(logo.text(), "the new one");
+    });
 }
 
-struct DroppingTransport;
+#[test]
+fn what_nobody_shows_is_let_go_of_after_a_while_and_what_is_shown_is_not() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        let logo = show(&loader, "logo");
+        server.sends("logo", "a logo");
+        let icon = show(&loader, "icon");
+        server.sends("icon", "an icon");
+        icon.unmount();
+        server.asked();
 
-impl AssetTransport for DroppingTransport {
-    fn load(&self, _key: &AssetKey, reply: Reply) {
-        drop(reply);
-    }
-}
-
-#[derive(Default)]
-struct FlakyTransport {
-    calls: Mutex<usize>,
-    succeed_from: usize,
-}
-
-impl AssetTransport for FlakyTransport {
-    fn load(&self, _key: &AssetKey, reply: Reply) {
-        let mut calls = self.calls.lock().unwrap();
-        *calls += 1;
-        match *calls >= self.succeed_from {
-            true => reply(Ok(b"fine".to_vec())),
-            false => reply(Err(AssetError::transient("offline"))),
+        for _ in 0..15 {
+            pass(MINUTE);
         }
-    }
-}
-
-#[test]
-fn the_transport_error_reaches_the_signal() {
-    let transport = Arc::new(FlakyTransport {
-        succeed_from: usize::MAX,
-        ..Default::default()
+        assert_eq!(logo.text(), "a logo");
+        assert_eq!(show(&loader, "logo").text(), "a logo");
+        assert_eq!(show(&loader, "icon").text(), "loading");
+        assert_eq!(server.asked(), ["icon"]);
     });
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(transport, None, Arc::new(EchoDecoder));
-
-    let read = loader.get("x");
-    settle(&read, Duration::from_secs(5));
-
-    match read.get() {
-        AssetState::Failed(error) => assert_eq!(error, AssetError::transient("offline")),
-        _ => panic!("expected Failed"),
-    }
 }
 
 #[test]
-fn a_dropped_reply_becomes_a_transient_failure() {
-    let loader: AssetLoader<Arc<str>> =
-        AssetLoader::new(Arc::new(DroppingTransport), None, Arc::new(EchoDecoder));
-
-    let read = loader.get("x");
-    settle(&read, Duration::from_secs(5));
-
-    assert!(matches!(read.get(), AssetState::Failed(error) if error.is_transient()));
-}
-
-#[test]
-fn a_transient_failure_is_requested_again_only_after_the_backoff() {
-    const BACKOFF: Duration = Duration::from_millis(300);
-    const STEP: Duration = Duration::from_millis(1);
-    let transport = Arc::new(FlakyTransport {
-        succeed_from: 2,
-        ..Default::default()
+fn a_surface_with_a_cache_of_its_own_has_assets_of_its_own() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        let _here = show(&loader, "logo");
+        let preview = Surface::new();
+        hold_tasks(preview.handle());
+        preview.with_entered(|| {
+            open_surface_cache();
+            show(&loader, "logo");
+        });
+        assert_eq!(server.asked(), ["logo", "logo"]);
+        assert_eq!(server.open().len(), 2);
+        drop(preview);
+        assert_eq!(server.open().len(), 1, "its request goes with it");
     });
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
-        Arc::clone(&transport) as Arc<dyn AssetTransport>,
-        None,
-        Arc::new(EchoDecoder),
-    )
-    .with_retry_backoff(BACKOFF, Duration::from_secs(5));
-
-    let read = loader.get("x");
-    settle(&read, Duration::from_secs(5));
-    assert!(matches!(read.get(), AssetState::Failed(_)));
-
-    reactive_core::advance_clock(BACKOFF - STEP);
-    loader.get("x");
-    assert!(
-        matches!(read.get(), AssetState::Failed(_)),
-        "too early to retry"
-    );
-
-    reactive_core::advance_clock(STEP);
-    let again = loader.get("x");
-    assert!(matches!(again.get(), AssetState::Loading));
-    settle(&read, Duration::from_secs(5));
-
-    assert_eq!(*transport.calls.lock().unwrap(), 2);
-    assert!(matches!(read.get(), AssetState::Ready(_)));
 }
 
 #[test]
-fn the_backoff_doubles_per_consecutive_failure_up_to_the_cap() {
-    let backoff = Backoff {
-        base: Duration::from_secs(1),
-        max: Duration::from_secs(5),
-    };
-    let delays: Vec<_> = (1..=5).map(|n| backoff.delay(n).as_secs()).collect();
-    assert_eq!(delays, [1, 2, 4, 5, 5]);
-}
-
-struct MissingTransport {
-    calls: Mutex<usize>,
-}
-
-impl AssetTransport for MissingTransport {
-    fn load(&self, _key: &AssetKey, reply: Reply) {
-        *self.calls.lock().unwrap() += 1;
-        reply(Err(AssetError::permanent("404")));
-    }
-}
-
-#[test]
-fn a_permanent_failure_is_never_requested_again() {
-    let transport = Arc::new(MissingTransport {
-        calls: Mutex::new(0),
-    });
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
-        Arc::clone(&transport) as Arc<dyn AssetTransport>,
-        None,
-        Arc::new(EchoDecoder),
-    )
-    .with_retry_backoff(Duration::from_millis(50), Duration::from_millis(50));
-
-    let read = loader.get("x");
-    settle(&read, Duration::from_secs(5));
-    reactive_core::advance_clock(Duration::from_millis(50));
-
-    let again = loader.get("x");
+fn closing_a_window_leaves_what_the_others_share() {
+    let server = Rc::<Server>::default();
+    let loader = Rc::new(loader(&server));
+    let window = Surface::new();
+    window.with_entered(|| loader.get("logo"));
     drain_tasks();
-
-    assert!(
-        matches!(again.get(), AssetState::Failed(_)),
-        "stays Failed, no flip to Loading"
-    );
-    assert_eq!(*transport.calls.lock().unwrap(), 1);
-}
-
-#[test]
-fn a_decode_failure_is_permanent() {
-    struct Garbage;
-    impl AssetTransport for Garbage {
-        fn load(&self, _key: &AssetKey, reply: Reply) {
-            reply(Ok(vec![0xff, 0xfe]));
-        }
-    }
-    let loader: AssetLoader<Arc<str>> =
-        AssetLoader::new(Arc::new(Garbage), None, Arc::new(EchoDecoder));
-
-    let read = loader.get("x");
-    settle(&read, Duration::from_secs(5));
-
-    match read.get() {
-        AssetState::Failed(error) => assert!(!error.is_transient()),
-        _ => panic!("expected Failed"),
-    }
-}
-
-#[test]
-fn an_asset_outlives_the_first_component_that_read_it() {
-    held(|| {
-        let transport = Arc::new(Scripted::default());
-        let loader = echoing(&transport);
-        transport.answers(Ok("mark"));
-        let component = owner_scope();
-        loader.get("logo");
-        run_work();
-        dispose(component);
-
-        assert!(loader.get("logo").get().is_ready());
-        assert_eq!(transport.asked(), ["logo"]);
-    });
-}
-
-#[test]
-fn an_answer_after_the_first_reader_is_gone_still_arrives() {
-    held(|| {
-        let transport = Arc::new(Scripted::default());
-        let loader = echoing(&transport);
-        transport.answers(Ok("mark"));
-        let component = owner_scope();
-        loader.get("logo");
-        dispose(component);
-        run_work();
-
-        assert!(loader.get("logo").get().is_ready());
-        assert_eq!(transport.asked(), ["logo"]);
-    });
-}
-
-#[test]
-fn a_first_read_inside_a_detached_call_leaves_the_asset_to_its_loader() {
-    let before = live_signal_count();
-    let loader = echoing(&Arc::new(Scripted::default()));
-    reactive_core::detached(|| loader.get("logo"));
-    drop(loader);
-    assert_eq!(live_signal_count(), before);
-}
-
-#[test]
-fn closing_a_window_leaves_the_loader_working() {
-    let transport = Arc::new(GatedTransport::default());
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
-        Arc::clone(&transport) as Arc<dyn AssetTransport>,
-        None,
-        Arc::new(EchoDecoder),
-    );
-    let window = Surface::new();
-    window.with_entered(|| loader.get("a"));
-    wait_until(|| transport.call_count() == 1, Duration::from_secs(5));
     drop(window);
-    let b = loader.get("b");
-    transport.resolve_all_ok(b"a");
-    wait_until(
-        || {
-            drain_tasks();
-            transport.call_count() == 2
-        },
-        Duration::from_secs(5),
-    );
-    transport.resolve_all_ok(b"b");
-    settle(&b, Duration::from_secs(5));
-
-    assert!(b.get().is_ready());
-    assert!(loader.get("a").get().is_ready());
+    drain_tasks();
+    assert_eq!(server.open(), ["logo"]);
+    loader.get("logo");
+    drain_tasks();
+    assert_eq!(server.asked(), ["logo"]);
 }
 
 #[test]
-fn a_visible_asset_that_failed_is_requested_again() {
-    held(|| {
-        let transport = Arc::new(Scripted::default());
-        let loader = Rc::new(echoing(&transport));
-        transport.answers(Err(AssetError::transient("offline")));
-        transport.answers(Ok("mark"));
-        let shown = Rc::clone(&loader);
-        effect(move || drop(shown.get("logo").get()));
-        let read = loader.get("logo");
-        run_work();
-        assert!(matches!(read.get(), AssetState::Failed(_)));
-
-        pass(DEFAULT_RETRY_BASE);
-        assert!(matches!(read.get(), AssetState::Loading));
-        settle(&read, Duration::from_secs(5));
-        assert!(read.get().is_ready());
-    });
-}
-
-#[test]
-fn a_failed_asset_nobody_shows_waits_until_it_is_read() {
-    held(|| {
-        let transport = Arc::new(Scripted::default());
-        let loader = echoing(&transport);
-        transport.answers(Err(AssetError::transient("offline")));
-        transport.answers(Ok("mark"));
-        let read = loader.get("logo");
-        run_work();
-        pass(DEFAULT_RETRY_BASE * 3);
-        run_work();
-        assert_eq!(transport.asked().len(), 1);
-
-        loader.get("logo");
-        run_work();
-        assert!(read.get().is_ready());
-    });
-}
-
-#[test]
-fn closing_the_window_that_saw_the_failure_does_not_lose_the_retry() {
-    let transport = Arc::new(FlakyTransport {
-        succeed_from: 2,
-        ..Default::default()
-    });
-    let loader: Rc<AssetLoader<Arc<str>>> =
-        Rc::new(AssetLoader::new(transport, None, Arc::new(EchoDecoder)));
-    let window = Surface::new();
-    let read = window.with_entered(|| loader.get("logo"));
-    settle(&read, Duration::from_secs(5));
-    let shown = Rc::clone(&loader);
-    effect(move || drop(shown.get("logo").get()));
-    drop(window);
-
-    pass(DEFAULT_RETRY_BASE);
-    settle(&read, Duration::from_secs(5));
-    assert!(read.get().is_ready());
-}
-
-#[test]
-fn a_permanent_failure_leaves_nothing_waiting() {
-    held(|| {
-        let transport = Arc::new(Scripted::default());
-        let loader = echoing(&transport);
-        transport.answers(Err(AssetError::permanent("404")));
-        loader.get("logo");
-        run_work();
-
-        assert_eq!(reactive_core::next_timer_due(), None);
-    });
-}
-
-#[test]
-fn an_asset_waiting_to_be_asked_again_does_not_hold_the_next_one_back() {
-    held(|| {
-        let transport = Arc::new(Scripted::default());
-        let loader = echoing(&transport);
-        transport.answers(Err(AssetError::transient("busy")));
-        transport.answers(Ok("mark"));
-        let first = loader.get("first");
-        let second = loader.get("second");
-        run_work();
-        run_work();
-
-        assert!(matches!(first.get(), AssetState::Failed(_)));
-        assert!(second.get().is_ready());
-    });
-}
-
-#[test]
-fn a_dropped_loader_frees_its_signals_and_a_late_answer_writes_nothing() {
-    let used_and_dropped = || {
-        let transport = Arc::new(Scripted::default());
-        let loader = echoing(&transport);
-        transport.answers(Err(AssetError::transient("offline")));
-        transport.answers(Ok("mark"));
-        loader.get("waiting");
-        run_work();
-        loader.get("under way");
-        drop(loader);
-        run_work();
-        live_signal_count()
-    };
-    held(|| {
-        let after_one = used_and_dropped();
-        assert_eq!(used_and_dropped(), after_one);
-        assert_eq!(reactive_core::next_timer_due(), None);
-        assert!(reactive_core::running_tasks().is_empty());
+fn a_dropped_loader_leaves_nothing_behind() {
+    held(|server| {
+        let asks_and_goes = || {
+            let loader = Rc::new(loader(&server));
+            loader.get("arrived");
+            turn();
+            server.sends("arrived", "here");
+            loader.get("resting");
+            turn();
+            server.fails("resting");
+            loader.get("under way");
+            loader.get("in line");
+            turn();
+            drop(loader);
+            turn();
+            live_signal_count()
+        };
+        let after_one = asks_and_goes();
+        assert_eq!(asks_and_goes(), after_one);
+        assert_eq!(server.open(), [""; 0]);
+        assert_eq!(next_timer_due(), None);
+        assert!(running_tasks().is_empty());
     });
 }
 
 #[test]
 fn a_request_is_named_for_what_it_decodes_and_says_where_its_loader_was_made() {
-    let loader: AssetLoader<Arc<str>> = AssetLoader::new(
-        Arc::new(GatedTransport::default()),
-        None,
-        Arc::new(EchoDecoder),
-    );
-    let made = line!() - 5;
-    loader.get("greeting");
-
-    let running = reactive_core::running_tasks();
-    assert_eq!(running.len(), 1);
-    assert_eq!(running[0].origin.name, Some("echo"));
-    assert_eq!(running[0].origin.at.file(), file!());
-    assert_eq!(running[0].origin.at.line(), made);
-}
-
-#[test]
-fn a_request_canceled_by_its_id_gives_its_place_to_the_next_and_is_asked_again_after_the_backoff() {
-    held(|| {
-        let transport = Arc::new(Scripted::default());
-        let loader =
-            echoing(&transport).with_retry_backoff(Duration::from_secs(1), Duration::from_secs(1));
-        let canceled = loader.get("logo");
-        let waiting = loader.get("icon");
-        reactive_core::cancel_task(reactive_core::running_tasks()[0].id);
-        assert!(
-            matches!(canceled.get(), AssetState::Failed(error) if error.is_transient()),
-            "it does not stay loading for ever"
-        );
-        transport.answers(Ok("the logo nobody waits for"));
-        transport.answers(Ok("icon"));
-        run_work();
-        assert_eq!(waiting.get().as_ready().map(|text| &**text), Some("icon"));
-
-        pass(Duration::from_secs(1));
-        transport.answers(Ok("logo"));
-        let again = loader.get("logo");
-        run_work();
-        assert_eq!(again.get().as_ready().map(|text| &**text), Some("logo"));
+    held(|server| {
+        let made = line!() + 1;
+        let loader = AssetLoader::new(Rc::new(server), None, Arc::new(Words));
+        loader.get("greeting");
+        let running = running_tasks();
+        assert_eq!(running.len(), 1);
+        assert_eq!(running[0].origin.name, Some("words"));
+        assert_eq!(running[0].origin.at.file(), file!());
+        assert_eq!(running[0].origin.at.line(), made);
     });
 }
 
-/// A loader of one place with 20 ids asked of it, the first of them at the transport.
-fn a_queue_of_twenty() -> (Arc<GatedTransport>, AssetLoader<Arc<str>>) {
-    let transport = Arc::new(GatedTransport::default());
-    let loader = AssetLoader::new(
-        Arc::clone(&transport) as Arc<dyn AssetTransport>,
-        None,
-        Arc::new(EchoDecoder),
-    );
-    for icon in 0..20 {
-        loader.get(&format!("icon-{icon}"));
-    }
-    wait_until(|| transport.call_count() == 1, Duration::from_secs(5));
-    (transport, loader)
-}
-
-/// How many requests reached `transport` once nothing is left that could still ask it.
-fn asked_in_all(transport: &Arc<GatedTransport>) -> usize {
-    wait_until(|| Arc::strong_count(transport) == 1, Duration::from_secs(5));
-    transport.call_count()
+#[test]
+fn a_request_canceled_by_its_id_gives_its_place_to_the_next() {
+    held(|server| {
+        let loader = Rc::new(loader(&server));
+        let _logo = show(&loader, "logo");
+        let _icon = show(&loader, "icon");
+        cancel_task(running_tasks()[0].id);
+        turn();
+        assert_eq!(server.open(), ["icon"]);
+        let logo = show(&loader, "logo");
+        server.sends("icon", "an icon");
+        server.sends("logo", "a logo");
+        assert_eq!(logo.text(), "a logo");
+    });
 }
 
 #[test]
-fn a_reset_that_ends_a_request_asks_for_none_of_those_in_line() {
-    let (transport, loader) = a_queue_of_twenty();
-    reactive_core::reset_runtime();
-    drop(loader);
-    assert_eq!(asked_in_all(&transport), 1);
-}
-
-#[test]
-fn a_thread_that_lets_go_of_what_it_holds_asks_for_none_of_those_in_line() {
-    let (transport, loader) = a_queue_of_twenty();
-    reactive_core::thread_exit::release_thread();
-    drop(loader);
-    assert_eq!(asked_in_all(&transport), 1);
-}
-
-#[test]
-fn a_reset_that_ends_a_request_runs_no_effect_of_whoever_shows_it() {
-    held(|| {
-        let loader = echoing(&Arc::new(Scripted::default()));
-        let logo = loader.get("logo");
-        let runs = Rc::new(Cell::new(0));
-        let counting = Rc::clone(&runs);
-        effect(move || {
-            logo.get();
-            counting.set(counting.get() + 1);
-        });
+fn a_reset_asks_for_none_of_those_in_line() {
+    // Not in `held`: a reset frees the connection it would put back.
+    in_window(|server| {
+        let loader = Rc::new(loader(&server));
+        for icon in 0..20 {
+            loader.get(&format!("icon-{icon}"));
+        }
+        turn();
         reactive_core::reset_runtime();
-        assert_eq!(runs.get(), 1);
-    });
-}
-
-#[test]
-fn requests_canceled_as_they_start_all_end_however_many_are_in_line() {
-    held(|| {
-        let loader = echoing(&Arc::new(Scripted::default()));
-        let last = {
-            for icon in 0..5_000 {
-                loader.get(&format!("icon-{icon}"));
-            }
-            loader.get("last")
-        };
-        let _canceling = reactive_core::observe_tasks(|event| {
-            if let reactive_core::TaskEvent::Started(started) = event {
-                reactive_core::cancel_task(started.id);
-            }
-        });
-        reactive_core::cancel_task(reactive_core::running_tasks()[0].id);
-        assert!(matches!(last.get(), AssetState::Failed(_)));
-        assert!(reactive_core::running_tasks().is_empty());
-    });
-}
-
-#[test]
-fn a_view_that_panics_on_a_failure_does_not_stop_those_in_line() {
-    held(|| {
-        let transport = Arc::new(Scripted::default());
-        let loader = echoing(&transport);
-        let logo = loader.get("logo");
-        let icon = loader.get("icon");
-        effect(move || assert!(!matches!(logo.get(), AssetState::Failed(_)), "no logo"));
-        let canceling = std::panic::AssertUnwindSafe(|| {
-            reactive_core::cancel_task(reactive_core::running_tasks()[0].id)
-        });
-        assert!(std::panic::catch_unwind(canceling).is_err());
-
-        transport.answers(Ok("the logo nobody waits for"));
-        transport.answers(Ok("icon"));
-        run_work();
-        assert!(icon.get().is_ready());
-    });
-}
-
-/// Panics when this thread wakes the loop, as it does to set the wait of a request that failed, until dropped.
-struct WakerThatPanics;
-
-impl WakerThatPanics {
-    fn set() -> Self {
-        let here = std::thread::current().id();
-        reactive_core::set_task_waker(move || {
-            assert_ne!(std::thread::current().id(), here, "the loop is gone");
-        });
-        Self
-    }
-}
-
-impl Drop for WakerThatPanics {
-    fn drop(&mut self) {
-        reactive_core::set_task_waker(|| {});
-    }
-}
-
-#[test]
-fn a_request_whose_failure_cannot_be_waited_out_has_failed_all_the_same_and_is_asked_again() {
-    held(|| {
-        let transport = Arc::new(Scripted::default());
-        let loader = echoing(&transport);
-        let logo = loader.get("logo");
-        transport.answers(Err(AssetError::transient("busy")));
-        run_held_tasks(current_surface().expect("the test runs in a held window"));
-        let waker = WakerThatPanics::set();
-        let draining = std::panic::AssertUnwindSafe(drain_tasks);
-        assert!(std::panic::catch_unwind(draining).is_err());
-        drop(waker);
-        assert!(matches!(logo.get(), AssetState::Failed(_)));
-
-        pass(DEFAULT_RETRY_MAX);
-        transport.answers(Ok("logo"));
-        let again = loader.get("logo");
-        run_work();
-        assert!(again.get().is_ready());
+        drop(loader);
+        assert_eq!(server.asked(), ["icon-0"]);
+        assert_eq!(server.open(), [""; 0]);
     });
 }

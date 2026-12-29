@@ -1,92 +1,30 @@
-//! The reactive seam for assets that resolve later, and the transport-agnostic vocabulary — a key, an error, and the transport/cache/decoder roles — that an implementor assembles into one.
+//! Assets that resolve later: the three roles that resolve one, and what assembles them into the state a view reads.
 //!
-//! [`AssetTransport`], [`AssetCache`] and [`AssetDecoder`] are three roles, not one: bytes in, bytes kept, bytes decoded, with no method to add anywhere for a format nobody asked for. [`AssetLoader`] assembles them into the `Loading` → `Ready`/`Failed` contract a widget reads. This crate ships no implementation of any of the three — `telar-dynamic` carries ours, and an application's own arrives through exactly the same door.
+//! [`AssetTransport`] gets the bytes, a [`ByteStore`] keeps them and an [`AssetDecoder`] makes something of them; [`AssetLoader`] is the three together, over the same entries remote data is held in. This crate ships none of them: `telar-dynamic` carries transports and decoders of ours, and an application's own come in through the same door.
 
-use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, VecDeque};
-use std::panic::Location;
+mod line;
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::future::pending;
+use std::panic::{AssertUnwindSafe, Location, catch_unwind};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::Duration;
 
-use web_time::Instant;
+use lifecycle_core::use_connection;
+use reactive_core::{effect, run_on_worker, spawn_future};
+use remote_core::engine::{Family, Home, Rules, Tries};
+use remote_core::{ByteStore, Failure, LocalFuture, RemoteState, Retry, StoreKey};
 
-use reactive_core::{
-    Emitter, OwnerId, ReadSignal, RwSignal, SurfaceHandle, Timer, accepts_tasks, batch,
-    current_surface, detached, dispose_owner, enter_surface, owner_is_alive, root_scope, run_after,
-    signal, spawn_stream, thread_clock_now, with_owner,
-};
+use line::Line;
 
-/// The lifecycle of an asynchronously-resolved asset. Kept inside a signal so a widget re-renders as the state advances from `Loading` to `Ready`/`Failed`.
-#[derive(Clone, Debug)]
-pub enum AssetState<T> {
-    /// The asset has been requested and has not arrived.
-    Loading,
-    /// The asset arrived and decoded; holds the decoded handle.
-    Ready(T),
-    /// The asset could not be loaded or decoded.
-    Failed(AssetError),
-}
-
-/// Two resolved states are the same asset when they hold the same `Arc` — identity, not contents. Comparing a decoded asset structurally would walk every path of every glyph to answer a question the pointer already answers, and answer it differently: two identical decodes of the same file are still two arrivals.
-///
-/// Only `Arc` payloads, which is what a decoder of a shared, heap-sized asset hands out. It exists so a `memo` can hold one, which is what lets a view `match` on an asset as it resolves.
-impl<T> PartialEq for AssetState<std::sync::Arc<T>> {
-    fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (AssetState::Loading, AssetState::Loading) => true,
-            (AssetState::Failed(a), AssetState::Failed(b)) => a == b,
-            (AssetState::Ready(a), AssetState::Ready(b)) => std::sync::Arc::ptr_eq(a, b),
-            _ => false,
-        }
-    }
-}
-
-/// The `&'static` counterpart of the `Arc` impl above, for a payload that is leaked rather than reference-counted — a translation catalog, say. Same identity comparison, so it can live in a `memo` too.
-impl<T> PartialEq for AssetState<&'static T> {
-    fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (AssetState::Loading, AssetState::Loading) => true,
-            (AssetState::Failed(a), AssetState::Failed(b)) => a == b,
-            (AssetState::Ready(a), AssetState::Ready(b)) => std::ptr::eq(*a, *b),
-            _ => false,
-        }
-    }
-}
-
-impl<T> AssetState<T> {
-    /// Whether the asset has arrived and decoded.
-    pub fn is_ready(&self) -> bool {
-        matches!(self, AssetState::Ready(_))
-    }
-
-    /// The decoded asset, or `None` while it is loading or after it failed.
-    pub fn as_ready(&self) -> Option<&T> {
-        match self {
-            AssetState::Ready(value) => Some(value),
-            _ => None,
-        }
-    }
-
-    /// The decoded asset by value, or `None` while it is loading or after it failed.
-    pub fn into_ready(self) -> Option<T> {
-        match self {
-            AssetState::Ready(value) => Some(value),
-            _ => None,
-        }
-    }
-}
-
-/// What names one asset across transport, cache and decoder: the id an application or `.rsx` file writes (`"mdi/home"`, `"en-US"`), plus which decoder resolves it.
-///
-/// `kind` is what keeps two different resources from colliding on the same id — an SVG `"logo"` and a bitmap `"logo"` are different assets, and a cache keyed on `id` alone would let one overwrite the other's file. It comes from [`AssetDecoder::kind`], so it is the loader's job to fill in, not the id's.
-///
-/// `id` is owned rather than borrowed: a transport's own retry queue, and a cache's own lookup, both outlive the single call that hands them a `&AssetKey`, so the key they keep has to be able to outlive it too.
+/// What names one asset: the id an application or a `.rsx` file writes (`"mdi/home"`, `"en-US"`), and what kind of thing it is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AssetKey {
-    /// Names the resource type, so ids of different types never collide; see [`AssetDecoder::kind`].
+    /// Tells two things of one id apart, an SVG and a bitmap both called `logo`. It is the decoder's to say: see [`AssetDecoder::kind`].
     pub kind: &'static str,
-    /// Identifies the resource within its kind, such as a path or URL.
+    /// Which one of its kind, such as a path.
     pub id: String,
 }
 
@@ -98,35 +36,47 @@ impl AssetKey {
             id: id.into(),
         }
     }
+
+    fn in_store(&self) -> StoreKey {
+        StoreKey::new(self.kind, self.id.clone())
+    }
 }
 
-/// Why an asset failed to resolve — the transport could not get the bytes, or the decoder could not make sense of them. Carries a message for logs and diagnostics, and whether asking again later could succeed: [`AssetLoader`] requests only a transient failure again.
+/// Why an asset could not be had: its bytes did not arrive, or nothing could be made of them. It carries a message for the log and whether asking again could go better.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AssetError {
     message: String,
-    transient: bool,
+    retry: Retry,
 }
 
 impl AssetError {
-    /// A failure that answers the same way every time — a missing resource, bytes that do not decode — so the loader settles on it for good.
+    /// A failure that answers the same way every time, such as a missing resource or bytes that do not decode, so it is never asked for again by itself.
     pub fn permanent(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
-            transient: false,
+            retry: Retry::Never,
         }
     }
 
-    /// A failure that may clear by itself — no network yet, a busy server — so the loader asks again after its backoff.
+    /// A failure that may clear by itself, such as a busy server, so it is asked for again.
     pub fn transient(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
-            transient: true,
+            retry: Retry::Backoff,
         }
     }
 
-    /// Whether the failure may clear by itself, so the loader asks again.
+    /// A failure whose source said when to come back, as a `Retry-After` does.
+    pub fn transient_for(message: impl Into<String>, time: Duration) -> Self {
+        Self {
+            message: message.into(),
+            retry: Retry::After(time),
+        }
+    }
+
+    /// Whether the failure may clear by itself.
     pub fn is_transient(&self) -> bool {
-        self.transient
+        self.retry != Retry::Never
     }
 
     /// The human-readable reason for the failure.
@@ -143,399 +93,338 @@ impl std::fmt::Display for AssetError {
 
 impl std::error::Error for AssetError {}
 
-/// Delivers the bytes a transport fetched, or why it could not. Boxed rather than typed as a future: a job queued on `reactive_core`'s task pool runs synchronously to completion on the web target (see [`AssetTransport`]), so there is no executor here to poll one.
-pub type Reply = Box<dyn FnOnce(Result<Vec<u8>, AssetError>) + Send + 'static>;
-
-/// Fetches the raw bytes behind an [`AssetKey`] — from disk, from the network, from a bundle — with no opinion on what they decode to. Dyn-safe on purpose: one transport is shared across every loader that reads through it, whatever each one decodes its bytes into.
-pub trait AssetTransport: Send + Sync + 'static {
-    /// Starts resolving `key` and calls `reply` exactly once with the result, from whatever thread ends up holding it.
-    ///
-    /// Runs inside a job on `reactive_core`'s task pool: a worker thread natively, but the browser's own event loop on the web target, where a job that blocks freezes the page. A transport that waits on the network or the disk has to reach it asynchronously there — starting the request and moving `reply` into its completion callback — rather than parking the calling thread.
-    fn load(&self, key: &AssetKey, reply: Reply);
+impl Failure for AssetError {
+    fn retry(&self) -> Retry {
+        self.retry
+    }
 }
 
-/// Keeps bytes already resolved once so a later request for the same [`AssetKey`] does not repeat the transport. Dyn-safe on purpose: one cache is shared across every transport that reads through it.
-pub trait AssetCache: Send + Sync + 'static {
-    /// The cached bytes for `key`, if any were kept.
-    fn get(&self, key: &AssetKey) -> Option<Vec<u8>>;
-
-    /// Keeps `bytes` under `key` for a later [`get`](Self::get). A cache is not obligated to call this on every write it is offered — a loader only reaches it once bytes have already decoded successfully, so nothing here needs to re-derive that a 404 page is not a valid asset.
-    fn put(&self, key: &AssetKey, bytes: &[u8]);
-}
-
-/// Turns bytes into the handle a widget actually holds — an `Arc<SvgData>`, a `&'static Catalog` — for exactly one resource type.
+/// Gets the bytes behind an [`AssetKey`], from a network, a directory or a bundle, with no opinion on what they are of, so one transport serves every loader that reads through it.
 ///
-/// Stored as `Arc<dyn AssetDecoder<Output = V>>`: fixing `Output` is what keeps the trait dyn-safe despite being generic over it. `kind` is a method rather than the associated const the shape might suggest, because an associated const has no vtable slot and blocks object safety outright — a `dyn AssetDecoder` could never report one.
+/// ```
+/// use remote_core::LocalFuture;
+/// use telar_ui_core::{AssetError, AssetKey, AssetTransport};
+///
+/// struct Bundled;
+///
+/// impl AssetTransport for Bundled {
+///     fn load(&self, key: AssetKey) -> LocalFuture<Result<Vec<u8>, AssetError>> {
+///         Box::pin(async move {
+///             match &*key.id {
+///                 "logo" => Ok(b"<svg/>".to_vec()),
+///                 _ => Err(AssetError::permanent("it is not in the bundle")),
+///             }
+///         })
+///     }
+///
+///     fn needs_network(&self) -> bool {
+///         false
+///     }
+/// }
+/// ```
+pub trait AssetTransport: 'static {
+    /// Asks for `key`. The future is polled on the UI thread, so nothing in it has to be `Send` and it must not block: work that does goes in `run_on_worker`. It is dropped where it stands once nobody waits for the asset, which is what gives up on a request.
+    fn load(&self, key: AssetKey) -> LocalFuture<Result<Vec<u8>, AssetError>>;
+
+    /// Whether it is no use asking while there is no network. What is asked for then waits until there is one.
+    fn needs_network(&self) -> bool;
+}
+
+/// Turns bytes into what a widget holds, an `Arc<SvgData>` or a `&'static Catalog`, for one type of resource. It is `Send` because it runs on a worker.
 pub trait AssetDecoder: Send + Sync + 'static {
-    /// Names this resource type for cache namespacing ([`AssetKey::kind`]) and in error messages. Constant in practice — an implementor typically returns a literal — but expressed as a method so it can be read through the trait object the loader actually holds.
+    /// Names this type of resource, which keeps its assets apart from others of the same id: [`AssetKey::kind`]. Always the same for one decoder.
     fn kind(&self) -> &'static str;
 
-    /// The decoded handle a widget holds onto, not the bytes it was made from: `Clone` because a signal hands out copies of it, `Send` because decoding happens off the UI thread.
+    /// What the bytes become: `Clone` because every reader is handed one, `Send` because it is made on a worker.
     type Output: Clone + Send + 'static;
 
-    /// Decodes the fetched `bytes` into the handle a widget holds, or says why they are not a valid asset.
+    /// Makes something of `bytes`, or says why they are no such asset.
     fn decode(&self, bytes: &[u8]) -> Result<Self::Output, AssetError>;
 }
 
-/// How many requests an [`AssetLoader`] lets sit open against its transport before the rest wait in line.
-const DEFAULT_MAX_IN_FLIGHT: usize = 1;
+const RETRY_REST: Duration = Duration::from_secs(1);
+const LONGEST_RETRY_REST: Duration = Duration::from_secs(60);
 
-/// The state one [`AssetLoader`] shares with every request it has in flight, kept behind an `Rc` so a request's completion callback can reach back into it without having to keep the loader itself alive.
-struct Inner<V: Clone + Send + 'static> {
-    /// What the signals and the requests belong to: the loader's own, so neither goes with whoever asked first.
-    owner: OwnerId,
+// A browser has no workers, so each one decoded is time taken from the frame it is decoded in.
+const DECODED_AT_ONCE: usize = if cfg!(target_arch = "wasm32") { 1 } else { 4 };
+
+/// What was decoded. Each arrival is another one, however alike: comparing two would walk every path or every pixel of both.
+struct Decoded<V>(V);
+
+impl<V> PartialEq for Decoded<V> {
+    fn eq(&self, _: &Self) -> bool {
+        false
+    }
+}
+
+struct Roles<V: Clone + Send + 'static> {
+    transport: Rc<dyn AssetTransport>,
+    store: Option<Rc<dyn ByteStore>>,
+    decoder: Arc<dyn AssetDecoder<Output = V>>,
     /// Where the loader was made, which is what its requests say started them.
     made_at: &'static Location<'static>,
-    transport: Arc<dyn AssetTransport>,
-    cache: Option<Arc<dyn AssetCache>>,
-    decoder: Arc<dyn AssetDecoder<Output = V>>,
-    states: RefCell<HashMap<String, Entry<V>>>,
-    backoff: Cell<Backoff>,
-    queue: RefCell<VecDeque<Waiting>>,
-    in_flight: Cell<usize>,
-    max_in_flight: Cell<usize>,
-    /// Whether [`start_waiting`](Self::start_waiting) is at it further up the stack.
-    starting: Cell<bool>,
+    /// The ids whose bytes in the store are no longer true and still there.
+    outdated: RefCell<HashSet<String>>,
 }
 
-/// An id waiting for a place, and the surface it was asked for in, where its work is handed over once it has one.
-struct Waiting {
-    id: String,
-    asked_in: Option<SurfaceHandle>,
+/// The assets of one cache of remote data: that of the thread, which every window shares, or that of a surface shown apart from the rest, as every preview is.
+struct Shelf<V: Clone + Send + 'static> {
+    /// The cache it stands beside.
+    beside: Home,
+    /// What its entries and its requests go with.
+    home: Home,
+    roles: Rc<Roles<V>>,
+    family: Family<AssetKey, Decoded<V>, AssetError>,
+    /// Those asking the transport.
+    asking: Rc<Line>,
+    /// Those reading the store or decoding.
+    decoding: Rc<Line>,
 }
 
-/// One request in flight, held by what hears its answer and so dropped however it ends: answered, unanswered, canceled or cut short by a panic. Its place then goes to the next in line, and an id left without an answer has failed, for now; neither where everything is being ended and it with the rest.
-struct Request<V: Clone + Send + 'static> {
-    loader: Rc<Inner<V>>,
-    id: String,
-    answered: Cell<bool>,
-}
-
-impl<V: Clone + Send + 'static> Request<V> {
-    fn answer(&self, outcome: Result<V, AssetError>) {
-        batch(|| {
-            self.loader.settle(&self.id, outcome);
-            self.answered.set(true);
-        });
-    }
-}
-
-impl<V: Clone + Send + 'static> Drop for Request<V> {
-    fn drop(&mut self) {
-        let loader = &self.loader;
-        loader.in_flight.set(loader.in_flight.get() - 1);
-        // The loader itself is going, and every signal and request of its with it.
-        if !accepts_tasks() || !owner_is_alive(loader.owner) {
-            return;
-        }
-        // One batch, so a view that panics on the failure does so with the next one started.
-        batch(|| {
-            loader.start_waiting();
-            if !self.answered.get() {
-                let error = AssetError::transient("the request ended without an answer");
-                loader.settle(&self.id, Err(error));
-            }
-        });
-    }
-}
-
-const DEFAULT_RETRY_BASE: Duration = Duration::from_secs(1);
-const DEFAULT_RETRY_MAX: Duration = Duration::from_secs(60);
-
-#[derive(Clone, Copy)]
-struct Backoff {
-    base: Duration,
-    max: Duration,
-}
-
-impl Backoff {
-    fn delay(self, failures: u32) -> Duration {
-        let doublings = failures.saturating_sub(1).min(32);
-        self.base.saturating_mul(1u32 << doublings).min(self.max)
-    }
-}
-
-struct Entry<V: Clone + Send + 'static> {
-    signal: RwSignal<AssetState<V>>,
-    failures: u32,
-    /// When it may be asked for again, for one that failed transiently.
-    due: Option<Instant>,
-    /// What asks for it by itself once it is due, if it is on screen then.
-    retry: Option<Timer>,
-}
-
-impl<V: Clone + Send + 'static> Inner<V> {
-    /// Writes what came of `id` before anything else that may panic, so it never stays loading.
-    fn settle(self: &Rc<Self>, id: &str, outcome: Result<V, AssetError>) {
-        let mut wait = None;
-        let (signal, state) = {
-            let mut states = self.states.borrow_mut();
-            let Some(entry) = states.get_mut(id) else {
-                return;
-            };
-            let state = match outcome {
-                Ok(value) => {
-                    entry.failures = 0;
-                    AssetState::Ready(value)
-                }
-                Err(error) => {
-                    entry.failures = entry.failures.saturating_add(1);
-                    if error.is_transient() {
-                        wait = Some(self.backoff.get().delay(entry.failures));
-                    }
-                    AssetState::Failed(error)
-                }
-            };
-            entry.due = wait.map(|wait| thread_clock_now() + wait);
-            entry.retry = None;
-            (entry.signal, state)
-        };
-        batch(|| {
-            signal.set(state);
-            if let Some(wait) = wait {
-                self.retry_after(id, wait);
-            }
-        });
-    }
-
-    fn retry_after(self: &Rc<Self>, id: &str, wait: Duration) {
-        let loader = Rc::downgrade(self);
-        let shown = id.to_string();
-        let timer = with_owner(Some(self.owner), || {
-            run_after(wait, move || Self::retry_shown(&loader, shown))
-        });
-        if let Some(entry) = self.states.borrow_mut().get_mut(id) {
-            entry.retry = Some(timer);
-        }
-    }
-
-    /// Asks again for `id` if something shows it. Nobody else is worth a request, so it stays due until it is next read.
-    fn retry_shown(loader: &Weak<Self>, id: String) {
-        let Some(loader) = loader.upgrade() else {
-            return;
-        };
-        let shown = loader
-            .states
-            .borrow()
-            .get(&id)
-            .is_some_and(|entry| entry.signal.has_subscribers());
-        if shown {
-            loader.ask_again(id);
-        }
-    }
-
-    fn ask_again(self: &Rc<Self>, id: String) {
-        let signal = {
-            let mut states = self.states.borrow_mut();
-            let Some(entry) = states.get_mut(&id) else {
-                return;
-            };
-            entry.due = None;
-            entry.retry = None;
-            entry.signal
-        };
-        signal.set(AssetState::Loading);
-        self.enqueue(id);
-    }
-
-    fn enqueue(self: &Rc<Self>, id: String) {
-        let asked_in = current_surface();
-        self.queue.borrow_mut().push_back(Waiting { id, asked_in });
-        self.start_waiting();
-    }
-
-    /// Starts those in line for as long as there is a place. One loop for however many requests end as they start, each of which calls this again and leaves the rest to it.
-    fn start_waiting(self: &Rc<Self>) {
-        struct Started<'a>(&'a Cell<bool>);
-        impl Drop for Started<'_> {
-            fn drop(&mut self) {
-                self.0.set(false);
-            }
-        }
-
-        if self.starting.replace(true) {
-            return;
-        }
-        let _started = Started(&self.starting);
-        while let Some(Waiting { id, asked_in }) = self.next_in_line() {
-            enter_surface(asked_in, || self.start(id));
-        }
-    }
-
-    fn next_in_line(&self) -> Option<Waiting> {
-        if !accepts_tasks() || self.in_flight.get() >= self.max_in_flight.get() {
-            return None;
-        }
-        self.queue.borrow_mut().pop_front()
-    }
-
-    /// Resolves `id` through the cache, then the transport, and writes whichever lands first into its signal.
-    ///
-    /// One job on `reactive_core`'s task pool per request rather than a worker that loops waiting on the next one: a native target runs it on a pooled thread that retires when idle, a web target queues it as a microtask, and neither is asked to park on a channel the way a perpetual worker's `recv_timeout` would.
-    fn start(self: &Rc<Self>, id: String) {
-        self.in_flight.set(self.in_flight.get() + 1);
-        let key = AssetKey::new(self.decoder.kind(), id.clone());
-
-        let cache = self.cache.clone();
-        let transport = Arc::clone(&self.transport);
-        let decoder = Arc::clone(&self.decoder);
-
-        let open = Request {
-            loader: Rc::clone(self),
-            id,
-            answered: Cell::new(false),
-        };
-
-        // The stream ends once every clone of `out` handed to `transport.load` has dropped — immediately for a cache hit, or whenever the transport's own `reply` eventually runs, sync or not. That is what lets one job stand for the whole request instead of just the part that starts it.
-        let request = || {
-            spawn_stream(
-                move |out: Emitter<Result<V, AssetError>>| {
-                    if let Some(bytes) = cache.as_deref().and_then(|c| c.get(&key))
-                        && let Ok(value) = decoder.decode(&bytes)
-                    {
-                        out.emit(Ok(value));
-                        return;
-                    }
-                    let out_reply = out.clone();
-                    let decoder_reply = Arc::clone(&decoder);
-                    let cache_reply = cache.clone();
-                    let reply_key = key.clone();
-                    transport.load(
-                        &key,
-                        Box::new(move |result| {
-                            out_reply.emit(decode_and_cache(
-                                result,
-                                decoder_reply.as_ref(),
-                                cache_reply.as_deref(),
-                                &reply_key,
-                            ));
-                        }),
-                    );
-                },
-                move |outcome: Result<V, AssetError>| open.answer(outcome),
-                || {},
-            )
-        };
-        with_owner(Some(self.owner), request)
-            .named(self.decoder.kind())
-            .with_origin(self.made_at);
-    }
-}
-
-/// The cache write sits behind the same `?` that already proved the bytes decoded, so a failed decode cannot reach [`AssetCache::put`] by construction, not by a caller remembering to check first.
-fn decode_and_cache<V: Clone + Send + 'static>(
-    result: Result<Vec<u8>, AssetError>,
-    decoder: &dyn AssetDecoder<Output = V>,
-    cache: Option<&dyn AssetCache>,
-    key: &AssetKey,
-) -> Result<V, AssetError> {
-    let bytes = result?;
-    let value = decoder.decode(&bytes)?;
-    if let Some(cache) = cache {
-        cache.put(key, &bytes);
-    }
-    Ok(value)
-}
-
-/// Resolves ids into `V` through a cache-then-transport pipeline, reactively: [`get`](Self::get) returns at once with a signal that advances `Loading` → `Ready`/`Failed` as the answer arrives.
+/// Resolves ids into what a decoder makes of their bytes: [`get`](Self::get) answers at once where an asset stands, and whoever reads it reads it again as that changes.
 ///
-/// A concrete type rather than a trait: nothing here needs to be dyn-safe, so [`get_or`](Self::get_or) takes its fallback as a plain `impl FnOnce` — a shape a trait with this method could not have had at all. What varies is behind it, in the three roles it composes. One loader serves one [`AssetDecoder::Output`] — an application with both SVGs and bitmaps builds two, sharing a transport and a cache between them if it wants to.
+/// One loader serves one type of resource. An application with SVGs and bitmaps makes two, which may share a transport and a store.
 ///
-/// Every read for an id already loading or loaded shares the request that started it, so a screen full of the same icon costs one transport call, not one per widget that asked. An id that failed transiently is requested again once its [backoff](Self::with_retry_backoff) has passed: by itself while something on screen reads it, and otherwise the next time it is read.
+/// - **An id is asked for once**, however many read it, and only [so many](Self::with_max_in_flight) are at the transport at a time. One nobody follows any more leaves the line before its turn.
+/// - **What may answer later is asked for again** by itself while something follows it, after a [rest](Self::with_retry_backoff) that doubles each time, for as long as it takes unless there is a [limit](Self::with_retries). A failure that would answer the same is final until it is [invalidated](Self::invalidate).
+/// - **With no network** nothing is asked of a transport that needs one, and what the store holds is shown all the same.
+/// - **What nothing has read for a while is let go**, from five minutes on, and read again from the store.
 ///
-/// Requests beyond [`with_max_in_flight`](Self::with_max_in_flight) — 1 by default — queue and start as earlier ones finish, so the loader throttles concurrency itself rather than leaving that to the transport. An id waiting for its backoff is not one of them.
-///
-/// The signals and the requests belong to the loader, not to whoever asked first: an asset is still there once that component, or its whole window, is gone. `!Send` by construction, since those signals live on the UI thread: construct it there and keep it there, in a `thread_local!` or a field of the app, for as long as anything reads from it. Dropping it frees its signals and drops what is still in flight, and reading one of them afterwards panics as reading any freed signal does.
+/// Every window shares what a loader holds, and an asset does not go with the component that asked for it first. Keep the loader on the UI thread, in a thread-local or a field of the application; dropping it gives up on what it was still asking for.
 pub struct AssetLoader<V: Clone + Send + 'static> {
-    inner: Rc<Inner<V>>,
+    roles: Rc<Roles<V>>,
+    rules: Rules,
+    max_in_flight: usize,
+    shelves: RefCell<Vec<Rc<Shelf<V>>>>,
 }
 
 impl<V: Clone + Send + 'static> AssetLoader<V> {
-    /// A loader over `transport`, decoding through `decoder` and, when given, keeping resolved bytes in `cache`.
+    /// A loader over `transport`, decoding through `decoder` and, when given, keeping the bytes that decoded in `store`.
     #[track_caller]
     pub fn new(
-        transport: Arc<dyn AssetTransport>,
-        cache: Option<Arc<dyn AssetCache>>,
+        transport: Rc<dyn AssetTransport>,
+        store: Option<Rc<dyn ByteStore>>,
         decoder: Arc<dyn AssetDecoder<Output = V>>,
     ) -> Self {
         Self {
-            inner: Rc::new(Inner {
-                // In the ambient world, which outlives every window: closing the one it was made in would cancel its retries.
-                owner: enter_surface(None, || detached(|| root_scope().id())),
-                made_at: Location::caller(),
+            roles: Rc::new(Roles {
                 transport,
-                cache,
+                store,
                 decoder,
-                states: RefCell::new(HashMap::new()),
-                backoff: Cell::new(Backoff {
-                    base: DEFAULT_RETRY_BASE,
-                    max: DEFAULT_RETRY_MAX,
-                }),
-                queue: RefCell::new(VecDeque::new()),
-                in_flight: Cell::new(0),
-                max_in_flight: Cell::new(DEFAULT_MAX_IN_FLIGHT),
-                starting: Cell::new(false),
+                made_at: Location::caller(),
+                outdated: RefCell::default(),
             }),
-        }
-    }
-
-    /// How many requests may be open against the transport at once; the rest wait their turn. Clamped to at least 1.
-    pub fn with_max_in_flight(self, max: usize) -> Self {
-        self.inner.max_in_flight.set(max.max(1));
-        self
-    }
-
-    /// How long an id that failed transiently waits before it is requested again: `base` after the first failure, doubling with each consecutive one up to `max`. Defaults to 1 s and 60 s.
-    pub fn with_retry_backoff(self, base: Duration, max: Duration) -> Self {
-        self.inner.backoff.set(Backoff { base, max });
-        self
-    }
-
-    /// A reactive handle to the asset named `id`. Reading it subscribes the caller and, on first ask, starts resolving it; a later call for the same id returns the same signal instead of asking the transport again — unless the id failed transiently and its backoff has passed, in which case the same signal goes back to `Loading` and the request is repeated.
-    pub fn get(&self, id: &str) -> ReadSignal<AssetState<V>> {
-        let known = self.inner.states.borrow().get(id).map(|entry| {
-            let due = entry.due.is_some_and(|due| due <= thread_clock_now());
-            (entry.signal, due)
-        });
-        if let Some((signal, due)) = known {
-            if due {
-                self.inner.ask_again(id.to_string());
-            }
-            return signal.read_only();
-        }
-        let handle = with_owner(Some(self.inner.owner), || signal(AssetState::Loading));
-        self.inner.states.borrow_mut().insert(
-            id.to_string(),
-            Entry {
-                signal: handle,
-                failures: 0,
-                due: None,
-                retry: None,
+            rules: Rules {
+                fresh_for: None,
+                tries: Tries {
+                    limit: None,
+                    rest: RETRY_REST,
+                    longest_rest: LONGEST_RETRY_REST,
+                },
+                // The store is read with no network too: what waits for one is the line before the transport.
+                needs_network: false,
+                accepts_refusals: true,
+                ..Rules::default()
             },
-        );
-        self.inner.enqueue(id.to_string());
-        handle.read_only()
+            max_in_flight: 1,
+            shelves: RefCell::default(),
+        }
     }
 
-    /// The resolved asset, or `fallback()` while it is still loading or has failed. Reads reactively, so a widget calling this re-renders once the asset lands.
-    pub fn get_or(&self, id: &str, fallback: impl FnOnce() -> V) -> V {
-        match self.get(id).get() {
-            AssetState::Ready(value) => value,
-            _ => fallback(),
+    /// How many requests may be open against the transport at once, 1 unless told otherwise; the rest wait their turn. An id waiting to be asked for again is not one of them.
+    pub fn with_max_in_flight(mut self, max: usize) -> Self {
+        self.max_in_flight = max;
+        self
+    }
+
+    /// How long an id that failed rests before it is asked for again: `base` after the first failure, and twice as long after each one that follows, up to `max`. 1 s and 60 s unless told otherwise.
+    pub fn with_retry_backoff(mut self, base: Duration, max: Duration) -> Self {
+        self.rules.tries.rest = base;
+        self.rules.tries.longest_rest = max;
+        self
+    }
+
+    /// How many times in a row an id is asked for again before it is taken to have failed. It is then asked for again as somebody comes back to the application, as the network returns and once it is [invalidated](Self::invalidate).
+    pub fn with_retries(mut self, times: u32) -> Self {
+        self.rules.tries.limit = Some(times);
+        self
+    }
+
+    /// Where the asset `id` stands, asked for if nobody did. Read in a view, an effect or a memo it is followed: whoever reads it reads it again as it arrives. It is never [`RemoteState::Idle`], since reading it asks for it, and it stays [`RemoteState::Loading`] while it is asked for again.
+    pub fn get(&self, id: &str) -> RemoteState<V, AssetError> {
+        let shelf = self.shelf();
+        let state = shelf.family.read(self.key(id), self.roles.made_at);
+        match state {
+            RemoteState::Idle => RemoteState::Idle,
+            RemoteState::Loading => RemoteState::Loading,
+            RemoteState::Ready(decoded) => RemoteState::Ready(decoded.0.clone()),
+            RemoteState::Failed(error) => RemoteState::Failed(error),
         }
+    }
+
+    /// The asset, or `fallback()` while it has not arrived or could not be had, followed as [`get`](Self::get) follows it.
+    pub fn get_or(&self, id: &str, fallback: impl FnOnce() -> V) -> V {
+        self.get(id).into_ready().unwrap_or_else(fallback)
+    }
+
+    /// Says that `id` is no longer what it was. What is kept of it is let go of, and it is asked for again at once if something follows it, else the next time it is read. What was there is shown meanwhile.
+    pub fn invalidate(&self, id: &str) {
+        self.roles.outdated.borrow_mut().insert(id.to_owned());
+        let key = self.key(id);
+        self.shelf().remove_from_store(&key);
+        let shelves = self.shelves.borrow().clone();
+        for shelf in shelves {
+            shelf.family.invalidate(&key);
+        }
+    }
+
+    fn key(&self, id: &str) -> AssetKey {
+        AssetKey::new(self.roles.decoder.kind(), id)
+    }
+
+    /// The assets that stand beside the cache in force.
+    fn shelf(&self) -> Rc<Shelf<V>> {
+        let beside = Home::in_force();
+        let known = self
+            .shelves
+            .borrow()
+            .iter()
+            .find(|shelf| shelf.beside == beside)
+            .cloned();
+        if let Some(shelf) = known {
+            return shelf;
+        }
+        let shelf = Shelf::new(
+            beside,
+            Rc::clone(&self.roles),
+            self.rules,
+            self.max_in_flight,
+        );
+        let gone = {
+            let mut shelves = self.shelves.borrow_mut();
+            let gone: Vec<_> = shelves
+                .extract_if(.., |shelf| !shelf.home.is_alive())
+                .collect();
+            shelves.push(Rc::clone(&shelf));
+            gone
+        };
+        drop(gone);
+        shelf
     }
 }
 
 impl<V: Clone + Send + 'static> Drop for AssetLoader<V> {
     fn drop(&mut self) {
-        dispose_owner(self.inner.owner);
+        for shelf in self.shelves.take() {
+            shelf.home.end();
+        }
+    }
+}
+
+impl<V: Clone + Send + 'static> Shelf<V> {
+    fn new(beside: Home, roles: Rc<Roles<V>>, rules: Rules, max_in_flight: usize) -> Rc<Self> {
+        let home = beside.nested();
+        let asking = Line::new(max_in_flight);
+        if roles.transport.needs_network() {
+            let asking = Rc::clone(&asking);
+            home.enter(|| {
+                effect(move || asking.set_open(use_connection().may_answer()));
+            });
+        }
+        Rc::new_cyclic(|shelf: &Weak<Self>| {
+            let shelf = Weak::clone(shelf);
+            let source = move |key| {
+                let shelf = shelf.upgrade();
+                async move {
+                    match shelf {
+                        Some(shelf) => shelf.resolve(key).await,
+                        // The loader is gone, and this with it before it is polled again.
+                        None => pending().await,
+                    }
+                }
+            };
+            Self {
+                beside,
+                home,
+                family: Family::new(home, roles.decoder.kind(), rules, source),
+                roles,
+                asking,
+                decoding: Line::new(DECODED_AT_ONCE),
+            }
+        })
+    }
+
+    async fn resolve(&self, key: AssetKey) -> Result<Decoded<V>, AssetError> {
+        if let Some(kept) = self.kept(&key).await {
+            return Ok(Decoded(kept));
+        }
+        let place = self.asking.enter().await;
+        if !self.family.keeps_asking(&key) {
+            return pending().await;
+        }
+        let bytes = self.roles.transport.load(key.clone()).await?;
+        drop(place);
+        let place = self.decoding.enter().await;
+        let (value, bytes) = self.decoded(bytes).await;
+        drop(place);
+        let value = value?;
+        self.keep(&key, bytes);
+        Ok(Decoded(value))
+    }
+
+    /// What the store holds of `key`, if something can still be made of it.
+    async fn kept(&self, key: &AssetKey) -> Option<V> {
+        let store = self.roles.store.as_ref()?;
+        if self.roles.outdated.borrow().contains(&key.id) {
+            return None;
+        }
+        let _place = self.decoding.enter().await;
+        let bytes = store.read(&key.in_store()).await?;
+        self.decoded(bytes).await.0.ok()
+    }
+
+    async fn decoded(&self, bytes: Vec<u8>) -> (Result<V, AssetError>, Vec<u8>) {
+        let decoder = Arc::clone(&self.roles.decoder);
+        run_on_worker(move |_| {
+            let decoding = AssertUnwindSafe(|| decoder.decode(&bytes));
+            let value = catch_unwind(decoding).unwrap_or_else(|_| {
+                let message = format!("decoding the {} panicked", decoder.kind());
+                Err(AssetError::permanent(message))
+            });
+            (value, bytes)
+        })
+        .await
+    }
+
+    /// Hands `bytes` to the store apart from the request, which has its answer. They decoded, so what a server says in place of an asset is never kept.
+    fn keep(&self, key: &AssetKey, bytes: Vec<u8>) {
+        if let Some(store) = &self.roles.store {
+            self.in_background(store.write(&key.in_store(), bytes), || {});
+        }
+    }
+
+    fn remove_from_store(&self, key: &AssetKey) {
+        let (roles, id) = (Rc::clone(&self.roles), key.id.clone());
+        let removed = move || {
+            roles.outdated.borrow_mut().remove(&id);
+        };
+        match &self.roles.store {
+            Some(store) => self.in_background(store.remove(&key.in_store()), removed),
+            None => removed(),
+        }
+    }
+
+    fn in_background(&self, work: LocalFuture<()>, then: impl FnOnce() + 'static) {
+        let task = self.home.enter(|| spawn_future(work, move |()| then()));
+        task.named(self.roles.decoder.kind())
+            .with_origin(self.roles.made_at);
     }
 }
 
 #[cfg(test)]
-#[path = "async_asset.test.rs"]
-mod tests;
-
-#[cfg(test)]
 #[path = "async_asset.loader.test.rs"]
 mod loader_tests;
+
+#[cfg(test)]
+#[path = "async_asset.test.rs"]
+mod tests;

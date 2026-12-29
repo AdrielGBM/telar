@@ -182,6 +182,11 @@ impl<K: Eq + Hash, V> Cache<K, V> {
         self.entries.pop(key).map(|entry| entry.value)
     }
 
+    /// The keys of what is resident, the one asked for last first, which counts as a use of none of them.
+    pub fn keys(&self) -> impl Iterator<Item = &K> {
+        self.entries.iter().map(|(key, _)| key)
+    }
+
     /// Drops every resident entry and forgets which keys admission has seen once.
     pub fn clear(&mut self) {
         self.entries.clear();

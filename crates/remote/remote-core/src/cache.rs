@@ -99,6 +99,11 @@ impl RemoteCache {
     }
 
     #[track_caller]
+    pub(crate) fn home(self) -> Home {
+        self.kinds().home
+    }
+
+    #[track_caller]
     fn found<K: Fetch>(self) -> Option<FamilyOf<K>> {
         let kinds = self.kinds();
         let by_type = kinds.by_type.borrow();

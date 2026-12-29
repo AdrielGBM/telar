@@ -45,14 +45,15 @@ pub use installed::RuntimeIcons;
 
 #[cfg(feature = "runtime")]
 mod installed {
+    use std::rc::Rc;
     use std::sync::Arc;
 
     use telar::icons::{IconError, IconId, IconIdError, IconSource};
+    use telar::remote::{ByteStore, LocalFuture, MemoryCache};
     use telar::{
-        AssetCache, AssetDecoder, AssetError, AssetKey, AssetLoader, AssetState, AssetTransport,
-        Reply,
+        AssetDecoder, AssetError, AssetKey, AssetLoader, AssetTransport, RemoteState, run_on_worker,
     };
-    use telar_dynamic::{HttpTransport, MemoryCache, SvgDecoder};
+    use telar_dynamic::{HttpTransport, SvgDecoder};
 
     use crate::icon::Glyph;
 
@@ -66,7 +67,6 @@ mod installed {
     }
 
     telar::dropless_thread_local! {
-        // The loader owns the signals it handed out, which live on this thread.
         static INSTALLED: released Option<Installed> = const { None };
     }
 
@@ -88,8 +88,8 @@ mod installed {
     /// );
     /// ```
     pub struct RuntimeIcons {
-        transport: Arc<dyn AssetTransport>,
-        cache: Option<Arc<dyn AssetCache>>,
+        transport: Rc<dyn AssetTransport>,
+        cache: Option<Rc<dyn ByteStore>>,
         max_in_flight: usize,
         default_set: Option<String>,
     }
@@ -103,7 +103,7 @@ mod installed {
             Self::transport(HttpTransport::new(template))
         }
 
-        /// Any icon source, asked from the task pool: an [`SvgDir`](crate::SvgDir) or [`IconifyDir`](crate::IconifyDir) the application ships or downloads, or one of its own. A source reading files does nothing in a browser, which has no filesystem to read. Whether an icon is tinted is decided from what the source says about its set, as the bake decides it.
+        /// Any icon source, asked on a worker: an [`SvgDir`](crate::SvgDir) or [`IconifyDir`](crate::IconifyDir) the application ships or downloads, or one of its own. A source reading files does nothing in a browser, which has no filesystem to read. Whether an icon is tinted is decided from what the source says about its set, as the bake decides it.
         pub fn source(source: impl IconSource + 'static) -> Self {
             Self::transport(SourceTransport(Arc::new(source)))
         }
@@ -111,8 +111,8 @@ mod installed {
         /// Any transport, handed ids as `set/name`. An icon it answers is tinted when its SVG paints in `currentColor`.
         pub fn transport(transport: impl AssetTransport) -> Self {
             Self {
-                transport: Arc::new(transport),
-                cache: Some(Arc::new(MemoryCache::default())),
+                transport: Rc::new(transport),
+                cache: Some(Rc::new(MemoryCache::default())),
                 max_in_flight: 4,
                 default_set: None,
             }
@@ -132,8 +132,8 @@ mod installed {
         }
 
         /// Keeps what arrives in `cache` instead of in memory: a `DiskCache` spares the requests across restarts, and lets an icon seen once draw offline.
-        pub fn with_cache(mut self, cache: impl AssetCache) -> Self {
-            self.cache = Some(Arc::new(cache));
+        pub fn with_cache(mut self, cache: impl ByteStore) -> Self {
+            self.cache = Some(Rc::new(cache));
             self
         }
 
@@ -188,10 +188,10 @@ mod installed {
                     return Some(None);
                 }
             };
-            Some(match installed.loader.get(&path).get() {
-                AssetState::Ready(glyph) => Some((*glyph).clone()),
-                AssetState::Loading => None,
-                AssetState::Failed(error) => {
+            Some(match installed.loader.get(&path) {
+                RemoteState::Ready(glyph) => Some((*glyph).clone()),
+                RemoteState::Idle | RemoteState::Loading => None,
+                RemoteState::Failed(error) => {
                     super::warn_once(id, || {
                         format!("icon `{id}` could not be resolved at run time ({error}), so it draws nothing")
                     });
@@ -233,26 +233,28 @@ mod installed {
     struct SourceTransport(Arc<dyn IconSource>);
 
     impl AssetTransport for SourceTransport {
-        fn load(&self, key: &AssetKey, reply: Reply) {
-            let answer = IconId::from_path(&key.id)
-                .map_err(IconError::from)
-                .and_then(|id| self.0.icon(&id))
-                .map_err(|error| AssetError::permanent(error.to_string()))
-                .and_then(|icon| {
-                    let icon = icon.ok_or_else(|| {
-                        AssetError::permanent(format!(
-                            "no icon `{}` in {}",
-                            key.id,
-                            self.0.describe()
-                        ))
-                    })?;
-                    let mark = match icon.monochrome() {
-                        true => MONOCHROME_MARK,
-                        false => PALETTE_MARK,
-                    };
-                    Ok([mark, icon.svg.as_bytes()].concat())
-                });
-            reply(answer);
+        fn load(&self, key: AssetKey) -> LocalFuture<Result<Vec<u8>, AssetError>> {
+            let source = Arc::clone(&self.0);
+            Box::pin(async move { run_on_worker(move |_| marked(&*source, &key.id)).await })
         }
+
+        fn needs_network(&self) -> bool {
+            false
+        }
+    }
+
+    fn marked(source: &dyn IconSource, path: &str) -> Result<Vec<u8>, AssetError> {
+        let icon = IconId::from_path(path)
+            .map_err(IconError::from)
+            .and_then(|id| source.icon(&id))
+            .map_err(|error| AssetError::permanent(error.to_string()))?;
+        let icon = icon.ok_or_else(|| {
+            AssetError::permanent(format!("no icon `{path}` in {}", source.describe()))
+        })?;
+        let mark = match icon.monochrome() {
+            true => MONOCHROME_MARK,
+            false => PALETTE_MARK,
+        };
+        Ok([mark, icon.svg.as_bytes()].concat())
     }
 }

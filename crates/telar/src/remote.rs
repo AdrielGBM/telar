@@ -11,4 +11,10 @@
 //! ```
 
 pub use lifecycle_core::{Connection, peek_connection, set_connection, use_connection};
-pub use remote_core::{Activity, Failure, Policy, Retry};
+#[cfg(all(feature = "remote-storage", target_arch = "wasm32"))]
+pub use remote_core::BrowserCache;
+#[cfg(all(feature = "remote-storage", not(target_arch = "wasm32")))]
+pub use remote_core::DiskCache;
+#[cfg(feature = "remote-storage")]
+pub use remote_core::MemoryCache;
+pub use remote_core::{Activity, ByteStore, Failure, LocalFuture, Policy, Retry, StoreKey};

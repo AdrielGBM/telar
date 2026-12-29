@@ -103,16 +103,21 @@ prerender = ["runtime", "shaper", "dep:renderer-dom", "dep:serde_json"]
 ## The `Svg` widget, drawing shapes baked at build time out of `src:"…"`. No SVG parser at runtime.
 svg = ["runtime", "ui-core/svg", "dep:renderer-assets"]
 
-## The reactive seam for assets that arrive later: `AssetLoader` over the `AssetTransport` / `AssetCache` /
-## `AssetDecoder` roles, which is reactive glue and nothing else — no decoder, no client, no format knobs.
-## The weight-budgeted LRU every renderer cache is an instance of comes with it as `LruCache`, bounded by a
-## `CachePolicy`, for a cache that keeps bytes in memory.
+## The reactive seam for assets that arrive later: `AssetLoader` over an `AssetTransport`, a
+## `remote::ByteStore` and an `AssetDecoder`, which is reactive glue and nothing else — no decoder, no
+## client, no format knobs. Nothing is kept past the run without a store: `remote-storage` brings telar's.
 ##
 ## The implementations live in the companion crate `telar-dynamic`: SVG, bitmaps and translation catalogs
 ## as decoders, HTTP and a directory as transports, each behind its own feature there. Depending on it is
 ## how an application gets a format; implementing these three traits is how it gets one we do not ship, and
 ## the two go in through the same door.
-async-assets = ["runtime", "ui-core/async-assets", "dep:renderer-cache"]
+async-assets = ["runtime", "ui-core/async-assets"]
+
+## Where bytes that arrived are kept, for an `AssetLoader` or for whatever an application keeps itself:
+## `remote::MemoryCache` in memory, `remote::DiskCache` in a directory and `remote::BrowserCache` in a
+## browser's database. The weight-budgeted LRU every renderer cache is an instance of comes with them as
+## `LruCache`, bounded by a `CachePolicy`.
+remote-storage = ["runtime", "remote-core/storage", "dep:renderer-cache"]
 
 ## Loading a translation catalog from TOML instead of linking one the transpiler baked — what an
 ## application with no `.rsx` file in it needs to reach i18n at all.

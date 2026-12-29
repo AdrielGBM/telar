@@ -216,6 +216,64 @@ row gap:8
 | `load(key).await` | what is held if it is fresh, or what the request answers, for code that waits for it |
 | `clear()` | lets go of everything, as when somebody signs out |
 
+## Pictures, icons and other files
+
+What arrives as bytes and is shown as something else, a photograph, an icon, a font, goes through an `AssetLoader`,
+with `telar`'s `async-assets`. It is three things, each the application's to choose: a transport that gets the bytes, a
+store that keeps them, if any, and a decoder that makes something of them.
+[`telar-dynamic`](../plugins/telar-dynamic) brings the first and the last:
+
+```rust
+let icons: AssetLoader<Arc<SvgData>> = AssetLoader::new(
+    Rc::new(HttpTransport::new("https://icons.example.com/{name}.svg")),
+    Some(Rc::new(DiskCache::new(cache_dir.join("icons")))),
+    Arc::new(SvgDecoder),
+)
+.with_max_in_flight(4);
+
+match icons.get("mdi/home") {
+    RemoteState::Ready(svg) => { /* draw it */ }
+    RemoteState::Failed(error) => { /* say so */ }
+    RemoteState::Idle | RemoteState::Loading => { /* leave its place */ }
+}
+```
+
+`get` answers the same `RemoteState` a resource reads, and following it is reading it. An asset does not age: it is
+asked for once and, when its error may pass, again for as long as something shows it, unless `with_retries` says how many
+times. One that nothing shows any more leaves the line before its turn, and `invalidate(id)` says that one changed.
+
+A transport is a future. It is polled on the UI thread, so one that blocks does it inside `run_on_worker`, and dropping
+it gives up on the request:
+
+```rust
+impl AssetTransport for Bundle {
+    fn load(&self, key: AssetKey) -> LocalFuture<Result<Vec<u8>, AssetError>> {
+        let bundle = self.path.clone();
+        Box::pin(async move { run_on_worker(move |_| read_entry(&bundle, &key.id)).await })
+    }
+
+    fn needs_network(&self) -> bool {
+        false
+    }
+}
+```
+
+## Keeping bytes
+
+A `ByteStore` is where bytes are kept, under a `StoreKey` that says what kind of thing they are and which one. An
+asset loader is handed one, and an application may read and write the same one itself. With `telar`'s
+`remote-storage`, three are at hand in `telar::remote`:
+
+| | |
+| --- | --- |
+| `MemoryCache::new(bytes)` | in memory, on every target, until the application closes |
+| `DiskCache::new(directory)` | in a directory, everywhere but in a browser |
+| `BrowserCache::new(name)` | in the browser's own database |
+
+Each has a budget and lets go of what was read longest ago once it is over it. `MemoryCache::new(bytes).over(store)` puts
+one in front of another, so what was read lately is not read from the disk again. None of them is the only copy of
+anything: a full disk or a private window reads as a store with nothing in it, and says so once in the log.
+
 ## In a test and in a preview
 
 `answer_with` puts another answer in place of a type's `fetch`. Everything around it stays, retries and ages included,

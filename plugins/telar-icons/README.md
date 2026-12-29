@@ -204,7 +204,7 @@ telar_icons::RuntimeIcons::provider("https://icons.example.com")
     .install();
 ```
 
-It is built on `telar-dynamic`'s HTTP transport and caches, and any `IconSource` works in place of a provider.
+It is built on `telar-dynamic`'s HTTP transport and `telar`'s stores of bytes, and any `IconSource` works in place of a provider.
 An icon from a provider is tinted when it paints in `currentColor`, as every icon of an Iconify monochrome set
 does; one from an `IconSource` is tinted by its set's `palette`, as the bake decides it.
 Before reaching for it: an icon is only as available as the provider; every request tells the provider which

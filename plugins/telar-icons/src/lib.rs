@@ -70,7 +70,7 @@
 //!
 //! - **Availability.** An icon is only as available as the provider: one that is down, slow or gone leaves its box empty. The transport retries a transient failure; nothing replaces a provider that is not there.
 //! - **Privacy.** Every request tells the provider which icon the application is drawing, from the user's address, which is a record of what they look at. Self-host the provider, and say so in the application's privacy notice when it is somebody else's.
-//! - **Offline.** Without a network an icon not already cached draws nothing. A `DiskCache` keeps what arrived across restarts, so an icon seen once draws offline; baking is what makes every icon draw offline.
+//! - **Offline.** Without a network an icon not already cached draws nothing. A `DiskCache`, or in a browser a `BrowserCache`, keeps what arrived across restarts, so an icon seen once draws offline; baking is what makes every icon draw offline.
 //! - **Web.** A browser build fetches from the page, so the site's Content Security Policy must allow the provider in `connect-src` (`connect-src 'self' https://icons.example.com`), and the provider must answer with CORS headers that let the site's origin read the response.
 //!
 //! An application that names its icons in a config file, as a desktop shell's panel does, is the case runtime mode is for: `mode = "both"` bakes every icon the markup writes and leaves the configured ones to `RuntimeIcons::provider`, with a `DiskCache` under the user's cache directory — the provider, the `set:name` ids, the retrying fetch, the disk cache and the tinted glyph a hand-rolled icon view assembles itself, behind one tag. Its bare names are read in the set given to `RuntimeIcons::with_default_set`, which should be the one `[telar.icons] default_set` names: the transpiler reads the bare names the `.rsx` writes literally in that set at build time, but `telar.toml` is not there to read as the application runs on every target, so an id that arrives at run time is read in the set handed to the runtime.
@@ -92,8 +92,10 @@ pub use telar::icons::{
     Author, Icon, IconError, IconId, IconIdError, IconSet, IconSource, IconifyDir, License,
     SetInfo, SourcedIcon, Sources, SvgDir,
 };
-pub use telar::{IconName, icon};
+#[cfg(all(feature = "runtime", target_arch = "wasm32"))]
+pub use telar::remote::BrowserCache;
 #[cfg(all(feature = "runtime", not(target_arch = "wasm32")))]
-pub use telar_dynamic::DiskCache;
+pub use telar::remote::DiskCache;
 #[cfg(feature = "runtime")]
-pub use telar_dynamic::MemoryCache;
+pub use telar::remote::MemoryCache;
+pub use telar::{IconName, icon};
