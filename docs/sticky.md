@@ -86,6 +86,18 @@ The switch lays the root out again and walks it with the view it already has, so
 is placed for that scroll at once. The same holds for `clip:$on`, which stops and starts cutting the box (see
 `ClippedItem::following`).
 
+## Stacking
+
+A sticky box is drawn over the boxes beside it in the same parent, whether they are written before or after it,
+so rows written after a header pass under it. Of two sticky boxes with the same parent, the one written later is
+drawn over the other. The lift goes no further than the parent: a cell sticking to the start of a row passes
+under the header with its row, and nothing outside the parent is covered.
+
+It is the same on every target. A target that draws the frame paints sticky boxes after their siblings; a
+document keeps its elements in reading order, gives the sticky ones a `z-index` and makes their parent a
+stacking context (`isolation: isolate`), except while a menu or another layer disclosed inside that parent
+is open, which has to stand over the rest of the page.
+
 ## Targets
 
 | Target | How it sticks |
@@ -101,6 +113,6 @@ is placed for that scroll at once. The same holds for `clip:$on`, which stops an
 - A box wrapped in `animate_layout` measures its position against its parent. A sticky box
   changes that position on every scroll, so the transition animates the sticking. Do not use both on the
   same box.
-- A sticky box is drawn where the page puts it in document order, so a sticky stage declared later is drawn
-  over an earlier sticky bar once both are stuck. A bar that has to stay over everything the page scrolls
+- A sticky box never covers a box outside its parent that is drawn later, so a sticky stage declared later is
+  drawn over an earlier sticky bar once both are stuck. A bar that has to stay over everything the page scrolls
   under it is a layer fixed over the surface instead (see [docs/fixed-layer.md](fixed-layer.md)).

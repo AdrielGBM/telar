@@ -236,6 +236,10 @@ pub(crate) struct BoxNode {
     pub primary: bool,
     /// Everything the `style` attribute says, layout and paint together.
     pub style: String,
+    /// Whether a box right inside it is drawn over the boxes beside it, by sticking or by being raised.
+    lifts_a_box: bool,
+    /// Whether a layer the frame draws over the page is read somewhere beneath it.
+    holds_a_layer: bool,
     pub described: Described,
     /// The name the box is read by in place of what it draws, written as its first child: see [`speak_names_in_place`].
     pub spoken: Option<String>,
@@ -762,6 +766,7 @@ pub(crate) fn describe_frame(
     }
     let mut roots = std::mem::take(&mut walk.open[0].children);
     put_layers_in_place(&mut roots, walk.layers);
+    confine_lifted_boxes(&mut roots);
     point_at_controlled(&mut roots);
     describe_by_boxes(&mut roots);
     shut_out_behind_modal_layers(&mut roots);
@@ -836,10 +841,10 @@ fn lift_into(node: &mut BoxNode, at: ReadAt, mut layer: Box<BoxNode>) -> Result<
             _ => Err(layer),
         };
     }
-    if box_within(node, at.key()).is_none() {
+    if !lead_a_layer_to(node, at.key()) {
         return Err(layer);
     }
-    paint::declare(&mut layer.style, "z-index", "1");
+    paint::declare(&mut layer.style, "z-index", &LAYER_LIFT.to_string());
     match at {
         ReadAt::InPlaceOf(place) => {
             if let Some(holder) = box_within(node, place) {
@@ -852,6 +857,32 @@ fn lift_into(node: &mut BoxNode, at: ReadAt, mut layer: Box<BoxNode>) -> Result<
         paint::declare(&mut node.style, "isolation", "isolate");
     }
     Ok(())
+}
+
+/// Marks every box on the way from `node` down to the box `key` as holding a layer, and says whether that box is there.
+fn lead_a_layer_to(node: &mut BoxNode, key: BoxKey) -> bool {
+    let found = node.key == key
+        || match &mut node.content {
+            Content::Children { children, .. } => children
+                .iter_mut()
+                .filter_map(Node::as_box_mut)
+                .any(|child| lead_a_layer_to(child, key)),
+            _ => false,
+        };
+    node.holds_a_layer |= found;
+    found
+}
+
+/// Makes a stacking context of every box a lifted one is right inside of, so the lift reaches no further than the boxes beside it, as in a frame that is drawn. One a layer is read beneath is left open, or the layer would be covered by whatever the page writes after that box; there [`lift_at`] still keeps a lifted box under those lifted around it.
+fn confine_lifted_boxes(nodes: &mut [Node]) {
+    for node in nodes.iter_mut().filter_map(Node::as_box_mut) {
+        if node.lifts_a_box && !node.holds_a_layer && !node.style.contains("isolation:") {
+            paint::declare(&mut node.style, "isolation", "isolate");
+        }
+        if let Content::Children { children, .. } = &mut node.content {
+            confine_lifted_boxes(children);
+        }
+    }
 }
 
 /// Puts `layer` right after the box `control` somewhere beneath `node`, handing it back when there is none.
@@ -880,6 +911,27 @@ fn position_of(nodes: &[Node], key: BoxKey) -> Option<usize> {
     nodes
         .iter()
         .position(|node| node.as_box().is_some_and(|node| node.key == key))
+}
+
+/// The `z-index` of a layer drawn over the page: over every box lifted inside it.
+const LAYER_LIFT: usize = 10_000;
+
+/// How a box is drawn over the boxes beside it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Lift {
+    /// It sticks to an edge of its view while they pass under it.
+    Stuck,
+    /// It is raised, over those that stick too.
+    Raised,
+}
+
+/// The `z-index` of a box lifted as `lift` says with `depth` boxes around it: under every one lifted further out, for where no stacking context stands between the two.
+fn lift_at(depth: usize, lift: Lift) -> usize {
+    let over = match lift {
+        Lift::Stuck => 0,
+        Lift::Raised => 1,
+    };
+    LAYER_LIFT.saturating_sub(2 * depth).max(1) + over
 }
 
 /// Where the document reads a layer the frame draws after the page, by the box it is read at.
@@ -1613,11 +1665,22 @@ impl Walk<'_> {
             style.push_str(UNSELECTABLE);
         }
         style.push_str(&element.layout);
-        if element.raised {
+        let lift = match element.raised {
+            true => Some(Lift::Raised),
+            false => element
+                .layout
+                .contains("position:sticky")
+                .then_some(Lift::Stuck),
+        };
+        if let Some(lift) = lift {
             if !style.contains("position:") {
                 paint::declare(&mut style, "position", "relative");
             }
-            paint::declare(&mut style, "z-index", "1");
+            let over = lift_at(self.open.len(), lift);
+            paint::declare(&mut style, "z-index", &over.to_string());
+            if let Some(parent) = self.open.last_mut().and_then(|open| open.node.as_mut()) {
+                parent.lifts_a_box = true;
+            }
         }
         // A layout root (parent is the host or a nested surface's box) has no parent expressing where it goes, so it takes its computed rect, except the primary scroll, which stays in the flow so the document grows tall enough to scroll.
         if fixed.is_some() {
@@ -1697,6 +1760,8 @@ impl Walk<'_> {
             scrolls,
             primary,
             style: String::new(),
+            lifts_a_box: false,
+            holds_a_layer: false,
             spoken: None,
             utterance: element.semantics.utterance,
             picture: element
@@ -1887,9 +1952,16 @@ impl Walk<'_> {
                 pieces: Vec::new(),
             }
         } else {
+            let mut pieces: Vec<PaintNode> = open.pieces.into_iter().map(piece).collect();
+            if node.lifts_a_box {
+                let over = lift_at(self.open.len(), Lift::Stuck).to_string();
+                for piece in &mut pieces {
+                    paint::declare(&mut piece.style, "z-index", &over);
+                }
+            }
             Content::Children {
                 children: open.children,
-                pieces: open.pieces.into_iter().map(piece).collect(),
+                pieces,
             }
         };
         match fixed {

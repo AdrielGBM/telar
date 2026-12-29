@@ -229,3 +229,7 @@ path = "src/scroll_padding.test.rs"
 [[test]]
 name = "arrival"
 path = "src/arrival.test.rs"
+
+[[test]]
+name = "sticky_stacking"
+path = "src/sticky_stacking.test.rs"

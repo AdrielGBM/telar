@@ -65,6 +65,11 @@ order; it stays at the top over the stuck stage; and the browser hands it the po
 boxes. See
 [docs/fixed-layer.md](https://github.com/AdrielGBM/telar/blob/main/docs/fixed-layer.md).
 
+`src/sticky_stacking.test.rs` draws a sticky header over a row that holds a sticky cell of its own, and asks the
+browser what is on top where they overlap: a sticky box covers the boxes written after it, and one sticking
+inside a later box passes under it with that box. See
+[docs/sticky.md](https://github.com/AdrielGBM/telar/blob/main/docs/sticky.md#stacking).
+
 `src/current.test.rs` mounts a bar fixed over a page the document scrolls, with a link to each of three sections
 marked `current:` while `use_page_anchor_at` answers with its section: scrolling the document moves the page's offset
 through `Event::BoxScrolled`, and the link to the section under the bar is the one with

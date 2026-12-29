@@ -568,7 +568,7 @@ fn a_layer_is_fixed_over_the_page_and_takes_the_pointer_only_over_its_boxes() {
         "width:800px;",
         "height:600px;",
         "pointer-events:none;",
-        "z-index:1;",
+        "z-index:10000;",
     ] {
         assert!(
             layer.style.contains(declaration),
@@ -743,7 +743,7 @@ fn a_disclosed_panel_is_read_right_after_the_control_it_belongs_to() {
     assert_eq!(ids, [1, 2, 3, 4, 10, 11, 5, 6]);
     let item = children(children(page)[0])[0];
     let panel = children(item)[1];
-    for declaration in ["position:fixed;", "pointer-events:none;", "z-index:1;"] {
+    for declaration in ["position:fixed;", "pointer-events:none;", "z-index:10000;"] {
         assert!(
             panel.style.contains(declaration),
             "{declaration} in {}",
@@ -1666,7 +1666,7 @@ fn a_nested_surfaces_layer_is_fixed_over_that_surface_and_lifted_inside_its_root
         in_nested(10),
         "the layer stands in for its place"
     );
-    for declaration in ["position:fixed;", "left:0px;", "top:0px;", "z-index:1;"] {
+    for declaration in ["position:fixed;", "left:0px;", "top:0px;", "z-index:10000;"] {
         assert!(
             layer.style.contains(declaration),
             "{declaration} in {}",
@@ -3376,4 +3376,121 @@ fn the_main_region_of_a_surface_drawn_in_another_is_a_section_there() {
     let inside = describe_frame(&framed(screen), None, &mut Fixed, false);
     let holder = only_box(&inside);
     assert_eq!(children(holder)[0].tag, "section");
+}
+
+/// A box laid out as `layout` says, holding `held`.
+fn laid_out(id: u64, layout: &str, raised: bool, held: Vec<DrawCommand>) -> Vec<DrawCommand> {
+    let place = Rect::new(0.0, 0.0, 50.0, 20.0);
+    let element = Element::new(ElementId(id), Semantics::group(), layout, place);
+    let mut commands = vec![DrawCommand::PushElement {
+        element: Arc::new(element.with_raised(raised)),
+    }];
+    commands.extend(held);
+    commands.push(DrawCommand::PopElement);
+    commands
+}
+
+/// A page (1) of a sticky header (2) over a row (3), which holds a sticky cell (4) and the plain one (5) passing under it, and of a paragraph (6) after both.
+fn table_with_a_pinned_cell() -> Vec<DrawCommand> {
+    let mut row = laid_out(4, "position:sticky;", false, vec![]);
+    row.extend(laid_out(5, "position:relative;", false, vec![]));
+    let mut table = laid_out(2, "position:sticky;", false, vec![]);
+    table.extend(laid_out(3, "position:relative;", false, row));
+    let mut page = laid_out(20, "", false, table);
+    page.extend(laid_out(6, "position:relative;", false, vec![]));
+    laid_out(1, "", false, page)
+}
+
+fn declared(node: &BoxNode, property: &str) -> Option<String> {
+    let start = format!("{property}:");
+    let value = node
+        .style
+        .split(';')
+        .find_map(|part| part.strip_prefix(&start));
+    value.map(str::to_string)
+}
+
+fn lift_of(node: &BoxNode) -> usize {
+    declared(node, "z-index").map_or(0, |lift| lift.parse().expect("a number"))
+}
+
+#[test]
+fn what_sticks_is_lifted_over_the_boxes_beside_it_and_no_further_than_its_parent() {
+    let frame = describe_frame(&table_with_a_pinned_cell(), None, &mut Fixed, false);
+    let page = only_box(&frame);
+    let [table, paragraph] = children(page)[..] else {
+        panic!("a table and a paragraph");
+    };
+    let [header, row] = children(table)[..] else {
+        panic!("a header and a row");
+    };
+    let [pinned, plain] = children(row)[..] else {
+        panic!("two cells");
+    };
+    assert!(lift_of(header) > lift_of(row));
+    assert!(lift_of(pinned) > lift_of(plain));
+    assert_eq!(lift_of(paragraph), 0);
+    for parent in [table, row] {
+        assert_eq!(declared(parent, "isolation").as_deref(), Some("isolate"));
+    }
+    assert_eq!(declared(plain, "isolation"), None);
+}
+
+/// A stacking context around the layer would keep it under the paragraph written after the table.
+#[test]
+fn a_layer_read_beside_boxes_that_stick_is_kept_in_no_stacking_context_of_theirs() {
+    let mut commands = table_with_a_pinned_cell();
+    commands.push(disclosed(10, 5));
+    commands.push(DrawCommand::PopElement);
+    let frame = describe_frame(&commands, None, &mut Fixed, false);
+    let table = children(only_box(&frame))[0];
+    let [header, row] = children(table)[..] else {
+        panic!("a header and a row");
+    };
+    let [pinned, _, layer] = children(row)[..] else {
+        panic!("two cells and the layer the second one discloses");
+    };
+    for around in [table, row] {
+        assert_eq!(declared(around, "isolation"), None);
+    }
+    assert!(lift_of(layer) > lift_of(header));
+    assert!(
+        lift_of(header) > lift_of(pinned),
+        "a cell sticking in a row still passes under the header"
+    );
+}
+
+#[test]
+fn a_raised_box_is_drawn_over_one_that_sticks_beside_it() {
+    let mut held = laid_out(3, "position:relative;", true, vec![]);
+    held.extend(laid_out(2, "position:sticky;", false, vec![]));
+    let frame = describe_frame(&laid_out(1, "", false, held), None, &mut Fixed, false);
+    let group = only_box(&frame);
+    let [raised, stuck] = children(group)[..] else {
+        panic!("two boxes");
+    };
+    assert!(lift_of(raised) > lift_of(stuck));
+    assert_eq!(declared(group, "isolation").as_deref(), Some("isolate"));
+}
+
+/// A scroll area's bars are drawn over what it scrolls, a header stuck to its edge included.
+#[test]
+fn what_a_box_paints_over_its_boxes_stays_over_those_that_stick() {
+    let bar = DrawCommand::Rect {
+        rect: Rect::new(44.0, 0.0, 6.0, 20.0),
+        style: Arc::new(renderer_core::RectStyle::filled(Color::BLACK, 3.0)),
+    };
+    let mut held = laid_out(2, "position:sticky;", false, vec![]);
+    held.push(bar);
+    let frame = describe_frame(&laid_out(1, "", false, held), None, &mut Fixed, false);
+    let area = only_box(&frame);
+    let Content::Children { pieces, .. } = &area.content else {
+        panic!("a box with boxes inside");
+    };
+    let over = pieces[0]
+        .style
+        .split(';')
+        .find_map(|part| part.strip_prefix("z-index:"));
+    let over: usize = over.expect("the bar is lifted").parse().unwrap();
+    assert!(over > lift_of(children(area)[0]));
 }
