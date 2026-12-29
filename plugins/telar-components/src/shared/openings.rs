@@ -12,6 +12,8 @@ pub(crate) struct Openings(Rc<Told>);
 struct Told {
     open: Rc<dyn Fn() -> bool>,
     began: Cell<bool>,
+    /// How many openings there have been.
+    count: Cell<u64>,
     on_open: Option<Handler>,
     on_close: Option<Handler>,
 }
@@ -27,6 +29,7 @@ impl Openings {
         let openings = Self(Rc::new(Told {
             open: Rc::clone(&open),
             began: Cell::new(false),
+            count: Cell::new(0),
             on_open,
             on_close,
         }));
@@ -71,11 +74,24 @@ impl Openings {
 
     /// Says the overlay is building what it shows, running `on_open` unless this opening ran it already.
     pub(crate) fn begin(&self) {
-        if !self.0.began.replace(true)
-            && let Some(on_open) = &self.0.on_open
-        {
+        if self.0.began.replace(true) {
+            return;
+        }
+        self.0.count.set(self.0.count.get() + 1);
+        if let Some(on_open) = &self.0.on_open {
             untrack(|| on_open.run());
         }
+    }
+
+    /// `run` at most once an opening, for what each form of an overlay runs as it arrives while the overlay may move between them.
+    pub(crate) fn once(&self, run: Handler) -> Handler {
+        let (openings, ran) = (self.clone(), Cell::new(0));
+        Handler::from(move || {
+            let opening = openings.0.count.get();
+            if ran.replace(opening) != opening {
+                run.run();
+            }
+        })
     }
 
     /// Says the opening is over, running `on_close` unless it ran already: called at once by the overlay as it closes itself, so `on_close` runs before whatever the close goes on to do.

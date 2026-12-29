@@ -202,6 +202,36 @@ fn a_dialog_tells_once_it_has_finished_opening() {
     assert_eq!(count.get(), 1, "closed before it got there");
 }
 
+/// A dialog opened again while it was still fading out has opened a second time, and says so.
+#[test]
+fn a_dialog_opened_again_as_it_goes_tells_it_has_opened_again() {
+    let open = signal(true);
+    let count = Rc::new(Cell::new(0));
+    let told = {
+        let count = Rc::clone(&count);
+        move || count.set(count.get() + 1)
+    };
+    let tree = mounted(
+        DialogProps::props()
+            .title("Export")
+            .on_opened(told)
+            .children(text_body("Body"))
+            .build(),
+        open,
+    );
+    assert_eq!(count.get(), 1);
+    open.set(false);
+    relayout_if_dirty();
+    let _ = tree.commands();
+    play_motion(Duration::from_millis(16));
+    open.set(true);
+    relayout_if_dirty();
+    let _ = tree.commands();
+    settle_motion();
+    relayout_if_dirty();
+    assert_eq!(count.get(), 2);
+}
+
 /// A panel drawn over the page under an `if let`, whose branch is built again whenever its source runs, keeps the editor it was built with while a dialog opens over it.
 #[test]
 fn a_dialog_opened_over_a_panel_holding_an_editor_leaves_the_panel_as_it_was() {

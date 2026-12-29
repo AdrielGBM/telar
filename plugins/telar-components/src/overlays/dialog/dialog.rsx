@@ -1,5 +1,4 @@
 [logic]
-use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::overlays::dialog::dialog_card::{DialogCardProps, dialog_card};
@@ -222,7 +221,10 @@ let paint = {
     })
 };
 let panel = {
-    let (on_opened, dismiss) = (props.on_opened.clone(), dismiss.clone());
+    let (arrived, dismiss) = (
+        props.on_opened.clone().map(|told| openings.once(told)),
+        dismiss.clone(),
+    );
     Children::one(move || {
         let card = Movable::new({
             let card = card.clone();
@@ -234,14 +236,6 @@ let panel = {
                 Ok(card)
             }
         })?;
-        let told = Rc::new(Cell::new(false));
-        let arrived = on_opened.clone().map(|on_opened| {
-            Handler::from(move || {
-                if !told.replace(true) {
-                    on_opened.run();
-                }
-            })
-        });
         let room = Room::new();
         let backdrop = room.backdrop();
         let floating = {
@@ -295,7 +289,7 @@ let panel = {
             dismiss: dismiss.clone(),
             press_away,
             scrim: Scrim::Always,
-            on_arrived: arrived,
+            on_arrived: arrived.clone(),
         };
         let paint = Rc::clone(&paint);
         let standing = standing(card, stands, floating, sheet, move |rect| {
