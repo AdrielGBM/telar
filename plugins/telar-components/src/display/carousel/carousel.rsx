@@ -1,8 +1,8 @@
 [logic]
 use std::time::Duration;
 
+use crate::display::carousel::carousel_track::{CarouselTrackProps, carousel_track};
 use crate::display::carousel::context::{Arrangement, Carousel, Handlers};
-use crate::display::carousel::track::{CarouselTrackProps, carousel_track};
 use crate::shared::{self, IconContent, Mark};
 use crate::strings;
 use telar::focus::{holds_focus_within, pass_to, stops_in};
