@@ -259,7 +259,10 @@ pub use reactive_core::{
     wall_now, with_owner,
 };
 #[cfg(feature = "runtime")]
-pub use remote_core::{Fetch, Remote, RemoteCache, RemoteState, remote, remote_cache, remote_when};
+pub use remote_core::{
+    Fetch, Mutate, Mutation, Remote, RemoteCache, RemoteState, mutation, remote, remote_cache,
+    remote_when,
+};
 #[cfg(feature = "svg")]
 pub use renderer_assets::{ArtworkStroke, PixelGrid, SvgData, SvgError, VectorCommand};
 #[cfg(feature = "runtime")]

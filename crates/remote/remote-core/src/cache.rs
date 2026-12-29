@@ -1,7 +1,7 @@
 //! [`RemoteCache`]: every resource a thread holds, or one surface apart from the rest, and which of them is read.
 
 use std::any::{Any, TypeId, type_name};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::future::Future;
 use std::panic::Location;
 use std::rc::Rc;
@@ -12,8 +12,10 @@ use reactive_core::{
 };
 use rustc_hash::FxHashMap;
 
-use crate::Fetch;
 use crate::family::{Family, Home};
+use crate::mutation::Sender;
+use crate::runs::Runs;
+use crate::{Fetch, Mutate, RunId};
 
 type FamilyOf<K> = Family<K, <K as Fetch>::Data, <K as Fetch>::Error>;
 
@@ -38,6 +40,8 @@ struct Kind<K: Fetch>(FamilyOf<K>);
 struct Kinds {
     home: Home,
     by_type: RefCell<FxHashMap<TypeId, Rc<dyn AnyFamily>>>,
+    /// The writes under way, made as the first is run.
+    runs: OnceCell<Rc<Runs>>,
 }
 
 /// What the application holds of its remote data: one entry for each key asked for, shared by every window, so two that read the same share one request.
@@ -77,6 +81,7 @@ impl RemoteCache {
         let kinds = Rc::new(Kinds {
             home,
             by_type: RefCell::default(),
+            runs: OnceCell::new(),
         });
         Self(with_owner(Some(home.owner), || {
             Kept::shared(kinds, |held| {
@@ -104,7 +109,13 @@ impl RemoteCache {
     }
 
     #[track_caller]
-    fn found<K: Fetch>(self) -> Option<FamilyOf<K>> {
+    pub(crate) fn runs(self) -> Rc<Runs> {
+        let kinds = self.kinds();
+        Rc::clone(kinds.runs.get_or_init(|| Runs::new(self, kinds.home)))
+    }
+
+    #[track_caller]
+    pub(crate) fn found<K: Fetch>(self) -> Option<FamilyOf<K>> {
         let kinds = self.kinds();
         let by_type = kinds.by_type.borrow();
         let kind = by_type.get(&TypeId::of::<K>())?.as_any();
@@ -196,12 +207,15 @@ impl RemoteCache {
         self.family::<K>().load(key, Location::caller())
     }
 
-    /// Lets go of everything held, as when somebody signs out. What something still reads goes back to loading and is asked for again.
+    /// Lets go of everything held, as when somebody signs out. What something still reads goes back to loading and is asked for again, and every write that has yet to end is given up on, sent or not.
     #[track_caller]
     pub fn clear(self) {
-        let kinds = self.kinds();
-        let kinds: Vec<_> = kinds.by_type.borrow().values().cloned().collect();
+        let held = self.kinds();
+        let kinds: Vec<_> = held.by_type.borrow().values().cloned().collect();
         reactive_core::batch(|| {
+            if let Some(runs) = held.runs.get() {
+                runs.clear();
+            }
             for kind in kinds {
                 kind.clear();
             }
@@ -230,6 +244,32 @@ impl RemoteCache {
         F: Future<Output = Result<K::Data, K::Error>> + 'static,
     {
         self.family::<K>().ask_through(answer);
+    }
+
+    /// Has `answer` answer for a mutation in place of its [`Mutate::send`], as [`answer_with`](Self::answer_with) does for a resource. It is handed what was run and which run it is.
+    ///
+    /// ```
+    /// # use std::convert::Infallible;
+    /// # use telar_remote_core::{Changed, Mutate, RunId, remote_cache};
+    /// # #[derive(Clone)]
+    /// # struct RenameTodo { id: u32, title: String }
+    /// # impl Mutate for RenameTodo {
+    /// #     type Output = String;
+    /// #     type Error = Infallible;
+    /// #     async fn send(self, _: RunId) -> Result<String, Infallible> { Ok(self.title) }
+    /// #     fn changes(&self, _: Result<&String, &Infallible>, _: &mut Changed) {}
+    /// # }
+    /// remote_cache().answer_mutation_with(|rename: RenameTodo, _run| async move {
+    ///     Ok(rename.title.to_uppercase())
+    /// });
+    /// ```
+    #[track_caller]
+    pub fn answer_mutation_with<M: Mutate, F>(self, answer: impl Fn(M, RunId) -> F + 'static)
+    where
+        F: Future<Output = Result<M::Output, M::Error>> + 'static,
+    {
+        let sender: Sender<M> = Rc::new(move |input, run| Box::pin(answer(input, run)));
+        self.runs().send_through(TypeId::of::<M>(), Rc::new(sender));
     }
 }
 

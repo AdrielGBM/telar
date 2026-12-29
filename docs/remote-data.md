@@ -170,13 +170,14 @@ returns. A machine that cannot tell whether it has one is taken to have it.
 the future is dropped where it stands, which is what aborts a request, and what had already arrived is kept for
 `unused_for`. A view that is built again in the same turn keeps its request.
 
-## Saying what changed
+## Writing
 
-`remote_cache()` is what the application holds, for code that is not showing it:
+A write is a type as well: what it is given, how it is sent, and what it leaves out of date.
 
 <!-- rsx
 [logic]
 use std::convert::Infallible;
+use telar::remote::{Changed, Lane, RunId};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Todos {
@@ -192,20 +193,84 @@ impl Fetch for Todos {
     }
 }
 
-async fn add_todo(_title: String) {}
+async fn put_title(_id: u32, _title: String, _run: RunId) -> Result<(), Infallible> {
+    Ok(())
+}
 -->
 ```rsx
 [logic]
+#[derive(Clone)]
+struct RenameTodo {
+    id: u32,
+    title: String,
+}
+
+impl Mutate for RenameTodo {
+    type Output = ();
+    type Error = Infallible;
+
+    async fn send(self, run: RunId) -> Result<(), Infallible> {
+        put_title(self.id, self.title, run).await
+    }
+
+    fn changes(&self, _: Result<&(), &Infallible>, changed: &mut Changed) {
+        changed.all::<Todos>();
+    }
+
+    fn lane(&self) -> Option<Lane> {
+        Some(Lane::of(self.id))
+    }
+}
+
 let title = signal(String::new());
-let add = Handler::from(move |_: Press| {
-    spawn_future(add_todo(title.peek()), |()| remote_cache().invalidate_all::<Todos>());
-});
+let rename = mutation::<RenameTodo>();
 
 [view]
 row gap:8
-    text_input label:"What to do" value:title
-    button label:"Add" on_press:(add)
+    text_input label:"Title" value:title
+    button label:"Rename" on_press:(move |_| rename.run(RenameTodo { id: 1, title: title.peek() }))
+    if !rename.pending().is_empty()
+        spinner label:"Saving"
 ```
+
+`changes` is told how it ended and says what is no longer true. It is always written, since a write that leaves the
+screen as it was is the usual mistake, and it is called for a write that failed too, which the server may have applied
+before its answer was lost. An empty body says that nothing changed.
+
+| `Changed` | |
+| --- | --- |
+| `all::<Todos>()`, `one(key)`, `matching(\|todos: &Todos\| …)` | may no longer be true, and is asked for again |
+| `set(key, data)` | is what the server just answered, so nothing is asked for |
+| `forget(key)` | is no longer there |
+
+`mutation::<RenameTodo>()` answers a `Mutation`, a `Copy` handle that tells of what was run through it and of nothing
+else:
+
+| | |
+| --- | --- |
+| `run(input)` | sends it |
+| `pending()` | what was run and has yet to end, for a view that shows it as on its way |
+| `outcome()` | how the last run ended, `None` until it does and while another is under way. The error is the one the type declares |
+| `activity()` | what is being done about the last run that has yet to end: `Fetching`, `Retrying`, or `Waiting` for a network |
+| `on_settled(\|outcome\| …)` | called with how each run ends. It goes with the component that registered it |
+
+**A write is seen through.** It belongs to the application and not to the page it was sent from, so leaving the page
+does not lose it. There is no canceling one: once it is sent, nobody can say whether the server applied it. A write
+that panics leaves `pending` with no outcome, and `remote_cache().clear()` gives up on every one.
+
+**It is sent once.** A repeat may not be safe, so one that fails is not sent again unless its `policy` says
+`MutationPolicy::new().retries(times)`. The `RunId` that `send` is handed is the same for every try of a run, which is
+what a server recognizes a repeat by. With no network a write waits, and goes as it returns, unless its policy says
+`answers_offline()`.
+
+**Lanes keep an order.** Those with an equal `Lane` go one at a time, in the order they were run, whatever types they
+are of; the others do not wait for each other. A lane is made of a value, and an id of a type of its own keeps it apart
+from every other number.
+
+## Saying what changed
+
+What changed for another reason, a message from the server or somebody signing out, is said to `remote_cache()`, which
+is what the application holds:
 
 | | |
 | --- | --- |
@@ -214,7 +279,7 @@ row gap:8
 | `peek(&key)` | what is held, however old, asking for nothing |
 | `prefetch(key)` | asks for it ahead of whatever will read it |
 | `load(key).await` | what is held if it is fresh, or what the request answers, for code that waits for it |
-| `clear()` | lets go of everything, as when somebody signs out |
+| `clear()` | lets go of everything, the writes that have yet to end included, as when somebody signs out |
 
 ## Pictures, icons and other files
 
@@ -287,6 +352,8 @@ remote_cache().answer_with(|todos: Todos| async move {
     }
 });
 ```
+
+`answer_mutation_with(|rename: RenameTodo, run| async move { … })` does the same for a mutation's `send`.
 
 Each canvas of a preview and each application [a visitor](testing.md) opens has a cache of its own, so what one of them
 holds or answers never reaches another. A preview calls it in its `fixture`, and a test of a whole application inside

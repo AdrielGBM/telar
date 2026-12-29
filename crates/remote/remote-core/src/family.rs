@@ -313,14 +313,15 @@ where
     }
 
     pub(crate) fn clear(&self) {
-        self.0.tell_each(|entry| {
-            let held = entry.data.take();
-            entry.error.take();
-            entry.landed_at.set(None);
-            entry.settled_at.set(None);
-            drop(held);
-            Some(Event::Cleared)
-        });
+        self.0.tell_each(|entry| Some(entry.empty()));
+    }
+
+    /// Lets go of what is held of `key`, which is asked for again if something reads it.
+    pub(crate) fn clear_one(&self, key: &K) {
+        if let Some(entry) = self.0.found(key) {
+            self.0.look_at(&entry);
+            self.0.tell(&entry, entry.empty());
+        }
     }
 }
 
@@ -667,6 +668,16 @@ impl<K, T, E: Failure> Entry<K, T, E> {
             && self.observers.get() == 0
             && !self.was_glanced_at.get()
             && !self.state.has_subscribers()
+    }
+
+    /// Takes out all there is to show. Answers what to tell the entry of then.
+    fn empty(&self) -> Event {
+        let held = self.data.take();
+        self.error.take();
+        self.landed_at.set(None);
+        self.settled_at.set(None);
+        drop(held);
+        Event::Cleared
     }
 
     /// Takes out the request under way, or ends the rest before the next one.

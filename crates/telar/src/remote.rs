@@ -1,6 +1,6 @@
 //! What reaches the application over a network, how it is asked for, and whether there is a network to reach it over.
 //!
-//! [`Fetch`](crate::Fetch) declares a resource and [`remote`](crate::remote()) reads it. Here is what a declaration says beyond the fetch itself, and what goes on around it.
+//! [`Fetch`](crate::Fetch) declares a resource and [`remote`](crate::remote()) reads it; [`Mutate`](crate::Mutate) declares a write and [`mutation`](crate::mutation()) runs it. Here is what a declaration says beyond the request itself, and what goes on around it.
 //!
 //! ```
 //! use telar::remote::{Connection, use_connection};
@@ -17,4 +17,7 @@ pub use remote_core::BrowserCache;
 pub use remote_core::DiskCache;
 #[cfg(feature = "remote-storage")]
 pub use remote_core::MemoryCache;
-pub use remote_core::{Activity, ByteStore, Failure, LocalFuture, Policy, Retry, StoreKey};
+pub use remote_core::{
+    Activity, ByteStore, Changed, Failure, Lane, LocalFuture, MutationPolicy, Policy, Retry, RunId,
+    StoreKey,
+};

@@ -283,6 +283,8 @@ ModeId
 ModifiersState
 Movable
 MovableOutlet
+Mutate
+Mutation
 NON_TEXT_CONTRAST
 NamedKey
 NestedCanvas
@@ -587,6 +589,7 @@ measure_text
 memo
 modifiers
 motion
+mutation
 navigate_back
 nearest_theme
 negotiate_locale

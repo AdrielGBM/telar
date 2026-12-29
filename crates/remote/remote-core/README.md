@@ -2,7 +2,8 @@
 
 The cache of what a Telar application reads over a network. The type of a key says what it fetches; the cache asks for
 each key once however many places read it, asks again as it ages, retries what may answer later, and gives up on what
-nobody reads any more.
+nobody reads any more. A write is declared by the type of what it is given: it says what it leaves out of date, and is seen
+through whether or not the page that sent it is still there.
 
 Part of [Telar](https://github.com/AdrielGBM/telar), a modular Rust UI framework with its own template
 language, reactive signals and a self-contained renderer.
