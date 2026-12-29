@@ -46,7 +46,7 @@ use meter::{Clock, FrameMeter};
 use overlay::{Keeping, Overlay};
 use strings::{SHOW_INSPECTOR, SHOW_PANEL, SWITCH_RENDERER};
 
-/// The chords the overlay answers, wherever the application runs: Ctrl rather than the primary modifier, so they never meet a Command shortcut of the application or the browser.
+/// What the overlay does on a chord, wherever focus is, and on a press of its row in the panel, listed there in this order. The chords take Ctrl rather than the primary modifier, so they never meet a Command shortcut of the application or the browser.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Commands)]
 #[commands(name = "devtools")]
 pub(crate) enum DevCommand {
@@ -131,14 +131,19 @@ impl DevTools {
         if press.is_repeat && !command.repeats() {
             return None;
         }
+        self.run(command)
+    }
+
+    /// Does what `command` names, answering what it leaves to the runner; `None` for one that needs an overlay there is none of.
+    fn run(&mut self, command: DevCommand) -> Option<DevAction> {
         match command {
             DevCommand::SwitchRenderer => Some(DevAction::ToggleBackend),
-            DevCommand::ShowPanel => {
-                self.overlay()?.toggle_panel();
-                Some(DevAction::Redraw)
-            }
             DevCommand::ShowInspector => {
                 self.overlay()?.toggle_inspector();
+                Some(DevAction::Redraw)
+            }
+            DevCommand::ShowPanel => {
+                self.overlay()?.toggle_panel();
                 Some(DevAction::Redraw)
             }
         }
@@ -204,9 +209,16 @@ impl DevOverlay for DevTools {
                 action: Some(action),
             };
         }
-        match self.overlay() {
-            Some(overlay) => overlay.route(event),
-            None => OverlayResponse::IGNORED,
+        let Some(overlay) = self.overlay() else {
+            return OverlayResponse::IGNORED;
+        };
+        let response = overlay.route(event);
+        match overlay.take_asked() {
+            Some(command) => OverlayResponse {
+                action: self.run(command).or(response.action),
+                ..response
+            },
+            None => response,
         }
     }
 

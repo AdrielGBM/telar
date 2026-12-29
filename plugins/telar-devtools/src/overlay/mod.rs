@@ -18,6 +18,7 @@ use telar::{
     signal,
 };
 
+use crate::DevCommand;
 use crate::inspect::{InspectSource, Inspection};
 use crate::meter::Reading;
 use crate::strings::{self, FPS};
@@ -53,6 +54,8 @@ pub(crate) struct Model {
     pub reloaded: RwSignal<bool>,
     /// Takes [`reloaded`](Self::reloaded) back, [`RELOADED_FOR`] after the last rebuild.
     said_reloaded: Paced<()>,
+    /// What a press on the panel asked for, until whoever holds the [`Overlay`] does it.
+    pub asked: RwSignal<Option<DevCommand>>,
     pub panel_open: RwSignal<bool>,
     pub inspector_open: RwSignal<bool>,
     pub drawer_tab: RwSignal<DrawerTab>,
@@ -77,6 +80,7 @@ impl Model {
             reloaded,
             said_reloaded: Pace::debounce(RELOADED_FOR)
                 .run(AtDisposal::Cancel, move |()| reloaded.set(false)),
+            asked: signal(None),
             panel_open: signal(false),
             inspector_open: signal(false),
             drawer_tab: signal(DrawerTab::default()),
@@ -133,6 +137,15 @@ impl Overlay {
     pub fn toggle_inspector(&self) {
         self.canvas.with_entered(|| {
             self.model.inspector_open.toggle();
+        })
+    }
+
+    /// What the event just routed asked for from a control of the overlay's, once.
+    pub fn take_asked(&self) -> Option<DevCommand> {
+        self.canvas.with_entered(|| {
+            let asked = self.model.asked.peek();
+            self.model.asked.set_if_changed(None);
+            asked
         })
     }
 

@@ -65,13 +65,13 @@ fn control(dev: &mut DevTools, name: &str) -> Option<Rect> {
         .map(|node| node.rect)
 }
 
-fn press_control(dev: &mut DevTools, name: &str) {
+fn press_control(dev: &mut DevTools, name: &str) -> OverlayResponse {
     let rect = control(dev, name).unwrap_or_else(|| panic!("a {name} button"));
     let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
     dev.on_event(&moved(x, y));
     drawn(dev);
     dev.on_event(&press(x, y));
-    dev.on_event(&release(x, y));
+    dev.on_event(&release(x, y))
 }
 
 /// A failed build with two errors in `.rsx` files.
@@ -183,6 +183,46 @@ fn a_chord_held_down_toggles_the_overlay_once() {
     dev.on_event(&Event::KeyPressed(press.clone()));
     dev.on_event(&Event::KeyPressed(press.repeated()));
     assert!(shows(&mut dev, "Telar devtools"));
+}
+
+#[test]
+fn the_badge_leads_to_the_inspector_with_presses_alone() {
+    let mut dev = devtools();
+    press_control(&mut dev, "Devtools panel");
+    press_control(&mut dev, "Inspector");
+    assert!(draws(&mut dev, "0 components"), "the inspector opened");
+
+    press_control(&mut dev, "Inspector");
+    assert!(
+        !draws(&mut dev, "0 components"),
+        "and it closes the same way"
+    );
+}
+
+#[test]
+fn the_panel_switches_the_renderer_as_its_chord_does() {
+    let mut dev = devtools();
+    press_control(&mut dev, "Devtools panel");
+    assert_eq!(
+        press_control(&mut dev, "Switch renderer"),
+        OverlayResponse {
+            consumed: true,
+            action: Some(DevAction::ToggleBackend),
+        }
+    );
+    assert_eq!(
+        dev.on_event(&moved(WIDTH / 2.0, HEIGHT / 2.0)).action,
+        Some(DevAction::Redraw),
+        "it is asked for once"
+    );
+}
+
+#[test]
+fn the_panel_closes_itself_as_its_chord_does() {
+    let mut dev = devtools();
+    press_control(&mut dev, "Devtools panel");
+    press_control(&mut dev, "This panel");
+    assert!(!shows(&mut dev, "Telar devtools"));
 }
 
 #[test]

@@ -1,5 +1,6 @@
 [logic]
-use telar::AnyCommand;
+use telar::{AnyCommand, CommandScope, CommandSet, ControlSize};
+use telar_components::metrics::control_height;
 use telar_components::{KbdProps, kbd};
 
 use super::{Model, fps_label};
@@ -9,6 +10,8 @@ use crate::workbench::{WORKBENCH_GRID, use_workbench_tokens};
 
 const PANEL_WIDTH: f32 = 248.0;
 const FPS_SIZE: f32 = 20.0;
+/// How far a button's fill reaches past what the panel lines up on.
+const ROW_PAD: f32 = WORKBENCH_GRID / 2.0;
 
 fn timing(model: Model) -> String {
     let millis = format!("{:.1}", model.reading.get().frame_millis);
@@ -27,12 +30,28 @@ fn renderer(model: Model) -> String {
         .unwrap_or_else(|| strings::text(RENDERER_STARTING))
 }
 
-/// The panel the badge opens: the frame rate, the frame time, how many components are mounted, which renderer is drawing, and the chords.
+/// Whether what `command` shows is on show, `None` for one that shows nothing.
+fn shown_by(model: Model, command: DevCommand) -> Option<RwSignal<bool>> {
+    match command {
+        DevCommand::SwitchRenderer => None,
+        DevCommand::ShowInspector => Some(model.inspector_open),
+        DevCommand::ShowPanel => Some(model.panel_open),
+    }
+}
+
+/// The panel the badge opens: the frame rate, the frame time, how many components are mounted, which renderer is drawing, and a button for each thing the overlay does, beside the chord that does it too.
 pub(crate) struct Props {
     pub model: Model,
 }
 
 let model = props.model;
+let commands: Vec<_> = DevCommand::all()
+    .into_iter()
+    .map(|command| (AnyCommand::from(command), shown_by(model, command)))
+    .collect();
+let runs = telar::commands(CommandScope::Within, move |command: DevCommand| {
+    model.asked.set(Some(command));
+});
 
 [style]
 use crate::styles::{card, mono, muted};
@@ -47,8 +66,11 @@ col @card width:PANEL_WIDTH max_width:100% gap:WORKBENCH_GRID pad:(WORKBENCH_GRI
         text @muted "{strings::text(RENDERER)}"
         text @mono "{renderer(model)}"
     box height:1 shrink:0 fill:(use_workbench_tokens().border_subtle)
-    for command in AnyCommand::all_of::<DevCommand>()
-        row align:center gap:WORKBENCH_GRID
-            for keys in command.keys()
-                kbd shortcut:keys
-            text @muted "{command.label()}"
+    col commands:runs
+        for (command, shown) in commands
+            row align:center gap:WORKBENCH_GRID min_height:(control_height(ControlSize::Regular)) pad_x:ROW_PAD margin_start:(-ROW_PAD) margin_end:(-ROW_PAD)
+                    radius:$theme.radius_control
+                    hover_style(fill:$theme.surface_alt) role:button a11y_label:(command.label()) toggled:shown command:(command.clone())
+                for keys in command.keys()
+                    kbd shortcut:keys
+                text @muted "{command.label()}"
