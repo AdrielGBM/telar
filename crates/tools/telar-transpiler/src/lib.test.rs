@@ -290,6 +290,12 @@ fn a_scroll_comes_to_rest_at_snap_points_along_the_axis_it_names() {
         "{across}"
     );
 
+    let worked_out = emitted("[view]\nscroll snap_x:(props.align)\n    text \"x\"\n");
+    assert!(
+        worked_out.contains(".snap(::telar::Snap::new(::telar::Axis::Horizontal, props.align))"),
+        "{worked_out}"
+    );
+
     let down = emitted(
         "[view]\nscroll snap_y:start snap_near snap_several snapped:page track_snap_count:pages\n    text \"x\"\n",
     );

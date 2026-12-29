@@ -1860,12 +1860,12 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                 AttrSpec::flag("bars_hidden").doc(
                     "Draws no bars over the view, for a scroll moved by controls of its own, as a carousel's slides are by its Previous, Next and dots: a press where a bar would stand reaches the content, and the wheel, the keys and a finger still scroll it.",
                 ),
-                AttrSpec::keywords("snap_x", SNAP_VALUES).doc(
-                    "Makes the view come to rest at snap points across: one for each box the scroll holds directly, with its `start`, `center` or `end` at that part of the view the `arrival_margin` leaves, the start and the end of a line read in its direction. A finger, a touchpad or a dragged bar let go of, and a wheel once it stops, take it to the point it lands on: thrown as fast as the theme's `motion_swipe_speed`, on to the next point the way it went, and slower, to the nearest; a notch of the wheel and an arrow key go to the next point that way. It gets there over the theme's `motion_long`, at once under reduced motion. An item longer than the view lets it rest anywhere it fills the view. One of `snap_x` and `snap_y`.",
-                ),
-                AttrSpec::keywords("snap_y", SNAP_VALUES).doc(
+                AttrSpec::keywords_or_expression("snap_x", SNAP_VALUES).doc(
+                    "Makes the view come to rest at snap points across: one for each box the scroll holds directly, with its `start`, `center` or `end` at that part of the view the `arrival_margin` leaves, the start and the end of a line read in its direction. A finger, a touchpad or a dragged bar let go of, and a wheel once it stops, take it to the point it lands on: thrown as fast as the theme's `motion_swipe_speed`, on to the next point the way it went, and slower, to the nearest; a notch of the wheel and an arrow key go to the next point that way. It gets there over the theme's `motion_long`, at once under reduced motion. An item longer than the view lets it rest anywhere it fills the view. A part worked out when the scroll is built is an expression yielding an `Align`. One of `snap_x` and `snap_y`.",
+                ).built_with(BUILD_ANOTHER),
+                AttrSpec::keywords_or_expression("snap_y", SNAP_VALUES).doc(
                     "Makes the view come to rest at snap points down: `snap_x`, along the other axis.",
-                ),
+                ).built_with(BUILD_ANOTHER),
                 AttrSpec::flag("snap_near").doc(
                     "Comes to rest at a snap point only when the view would stop within a third of it, and where it stops otherwise, for a feed whose items line up when they are near to.",
                 ),

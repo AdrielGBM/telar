@@ -278,9 +278,9 @@ impl ViewGen<'_> {
     fn snap_calls(&self, el: &Element) -> String {
         let find = |key: &str| el.attributes.iter().find(|attr| attr.key == key);
         let refused = |message: &str| format!(".snap(compile_error!({message:?}))");
-        let along: Vec<(&str, &str)> = [("snap_x", "Horizontal"), ("snap_y", "Vertical")]
+        let along: Vec<(&str, &str, &str)> = [("snap_x", "Horizontal"), ("snap_y", "Vertical")]
             .into_iter()
-            .filter_map(|(key, axis)| find(key).map(|attr| (axis, attr.value.text().trim())))
+            .filter_map(|(key, axis)| find(key).map(|attr| (key, axis, attr.value.text().trim())))
             .collect();
         let snap = match along.as_slice() {
             [] => {
@@ -300,9 +300,17 @@ impl ViewGen<'_> {
                     None => String::new(),
                 };
             }
-            [(axis, align)] => {
-                let align = crate::registry::keyword(crate::registry::SNAP_VALUES, align)
-                    .unwrap_or("Start");
+            [(key, axis, align)] => {
+                let align = match crate::style::keyword_or_expression(
+                    key,
+                    align,
+                    crate::registry::SNAP_VALUES,
+                    self.theme_access,
+                ) {
+                    Ok(crate::style::Spelled::Expression(align)) => align,
+                    Ok(crate::style::Spelled::Keyword(align)) => format!("::telar::Align::{align}"),
+                    Err(_) => "::telar::Align::Start".to_string(),
+                };
                 let near = self.flag(el, "snap_near").chained(".near()");
                 let several = self.flag(el, "snap_several").chained(".several()");
                 let every = find("snap_every").map_or(String::new(), |attr| {
@@ -315,7 +323,7 @@ impl ViewGen<'_> {
                     )
                 });
                 format!(
-                    ".snap(::telar::Snap::new(::telar::Axis::{axis}, ::telar::Align::{align}){near}{several}){every}"
+                    ".snap(::telar::Snap::new(::telar::Axis::{axis}, {align}){near}{several}){every}"
                 )
             }
             _ => {
