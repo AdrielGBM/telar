@@ -43,7 +43,7 @@ pub use reactive::{IntoReactive, Reactive, ReactiveSource};
 pub use reactive_local::{
     DroplessKey, SurfaceSlot, detached, dropless_thread_local, released_static, surface_local,
 };
-pub use row_source::RowSource;
+pub use row_source::{LentRows, RowSource};
 #[cfg(test)]
 use runtime::set_current_surface;
 pub use runtime::{

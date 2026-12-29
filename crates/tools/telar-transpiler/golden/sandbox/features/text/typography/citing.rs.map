@@ -110,10 +110,10 @@
 109	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-832..838	2337	`source`
-1017..1024	4285	`outline`
-1034..1037	4313	`add`
-1086..1093	4441	`outline`
-1103..1107	4469	`turn`
-1155..1162	4597	`outline`
-1172..1178	4625	`remove`
+832..838	2317	`source`
+1017..1024	4265	`outline`
+1034..1037	4293	`add`
+1086..1093	4421	`outline`
+1103..1107	4449	`turn`
+1155..1162	4577	`outline`
+1172..1178	4605	`remove`

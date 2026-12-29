@@ -511,13 +511,7 @@ impl ViewGen<'_> {
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty());
-        let source = self.owning(
-            &[iterable],
-            &format!(
-                "move || {}",
-                loop_items(iterable, reading, self.theme_access)
-            ),
-        );
+        let source = self.row_source(iterable, reading);
         let gap = gap_expr.map_or_else(|| "0.0".to_string(), |gap| format!("({gap}) as f32"));
         if self.in_markup() {
             return self.emit_markup_each(block, &source, key_expr, &gap, &pad);
@@ -624,6 +618,15 @@ impl ViewGen<'_> {
         format!("::telar::__markup::branch_cell(LayoutStyle::new().flex_column(), {slots})?")
     }
 
+    /// What a reconciled loop over `iterable` takes its rows from: the handle it names, when that is all it reads, so the list borrows the items or shares them with whoever has their `Rc`, else a closure returning them.
+    fn row_source(&self, iterable: &str, reading: bool) -> String {
+        let items = loop_items(iterable, reading, self.theme_access);
+        match lent_whole(iterable, &items) {
+            Some(handle) => format!("::std::clone::Clone::clone(&{handle})"),
+            None => self.owning(&[iterable], &format!("move || {items}")),
+        }
+    }
+
     /// The closure a reactive `for` hands its list constructor to build a row with, its item after `leading` parameters and `built` its type, with the clones its body reads apart for a block around the constructor. `emit` writes the row's statements and answers the expression of what it built.
     ///
     /// The body is walked with this loop's own names already bound: those are made inside the closure, so a `$rect` under `for (m, rect) in $chips` names one of them and cloning it above the closure would name a binding that does not exist there.
@@ -669,11 +672,7 @@ impl ViewGen<'_> {
             };
         }
         let iterable = block.iterable.trim();
-        let items = loop_items(iterable, reading, self.theme_access);
-        let source = match lent_whole(iterable, &items) {
-            Some(handle) => format!("::std::clone::Clone::clone(&{handle})"),
-            None => self.owning(&[iterable], &format!("move || {items}")),
-        };
+        let source = self.row_source(iterable, reading);
         let key_expr = row_key(block);
         let window = self.virtual_window(block, clause, reading, &pad);
         if self.in_markup() {
@@ -945,7 +944,7 @@ fn loop_items(iterable: &str, reading: bool, theme_access: super::ThemeAccess) -
     }
 }
 
-/// The name of the handle a `virtual` loop over `iterable`, which reads as `items`, takes its rows from, when that is all it reads: the list then borrows the items the handle holds rather than copying them all.
+/// The name of the handle a reconciled loop over `iterable`, which reads as `items`, takes its rows from, when that is all it reads.
 fn lent_whole<'a>(iterable: &'a str, items: &str) -> Option<&'a str> {
     let handle = iterable.strip_prefix('$')?;
     (telar_project::is_plain_identifier(handle) && items == format!("{handle}.get()"))

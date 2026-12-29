@@ -56,7 +56,7 @@ pub fn keyed_rows(props: KeyedRowsProps) -> Result<Box<dyn LayoutItem>, LayoutEr
         let __node_4 = {
             let theme = theme.clone();
             fragment(
-            { let todos = todos.clone(); move || todos.get() },
+            ::std::clone::Clone::clone(&todos),
             |todo| todo.id,
             move |todo| -> Result<Vec<ChildSlot>, LayoutError> {
                 let mut __slots: Vec<ChildSlot> = Vec::new();

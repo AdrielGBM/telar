@@ -66,7 +66,7 @@ pub fn nesting(props: NestingProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                     }
                                     __Arms0::Arm1(_) => {
                                         let __node_1 = fragment(
-                                            { let said = said.clone(); move || said.get() },
+                                            ::std::clone::Clone::clone(&said),
                                             |word| *word,
                                             move |word| -> Result<Vec<ChildSlot>, LayoutError> {
                                                 let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -173,7 +173,7 @@ pub fn nesting(props: NestingProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                                         }
                                         __Arms2::Arm1(_) => {
                                             let __node_3 = fragment(
-                                                { let said = said.clone(); move || said.get() },
+                                                ::std::clone::Clone::clone(&said),
                                                 |word| *word,
                                                 move |word| -> Result<Vec<ChildSlot>, LayoutError> {
                                                     let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -243,7 +243,7 @@ pub fn nesting(props: NestingProps) -> Result<Box<dyn LayoutItem>, LayoutError> 
                         let filled = filled.clone();
                     ::telar::__markup::MarkupEach::each(
                         __m,
-                        { let said = said.clone(); move || said.get() },
+                        ::std::clone::Clone::clone(&said),
                         |word| *word,
                         move |__m, word| {
                             {

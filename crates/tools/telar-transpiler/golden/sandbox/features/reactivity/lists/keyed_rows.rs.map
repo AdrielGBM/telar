@@ -94,4 +94,4 @@
 845..878	2066	`|_| todos.update(|v| v.reverse())`
 928..933	2226	`ghost`
 944..1003	2276	`|_| todos.update(|v| { if !v.is_empty() { v.remove(0); } })`
-1161..1165	3342	`todo`
+1161..1165	3326	`todo`

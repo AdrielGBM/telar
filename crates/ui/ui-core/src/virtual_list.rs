@@ -4,8 +4,8 @@ use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use motion_core::Tween;
 use platform_core::Event;
 use reactive_core::{
-    Memo, ReadSignal, RowSource, RwSignal, after_settle, batch, effect, memo, on_cleanup, signal,
-    untrack,
+    LentRows, Memo, ReadSignal, RowSource, RwSignal, after_settle, batch, effect, memo, on_cleanup,
+    signal, untrack,
 };
 use renderer_core::Role;
 use rustc_hash::FxHashMap;
@@ -249,42 +249,46 @@ impl Standing {
 
 /// The items a source last lent, and where they stand.
 struct Stored<Item> {
-    items: Vec<Item>,
+    items: Rc<Vec<Item>>,
     standing: Standing,
 }
 
 impl<Item> Default for Stored<Item> {
     fn default() -> Self {
         Self {
-            items: Vec::new(),
+            items: Rc::default(),
             standing: Standing::default(),
         }
     }
 }
 
 impl<Item: RowItem> Stored<Item> {
-    /// Takes up what `lent` holds, which stands as `standing` says, copying only the items that differ from the ones held under their keys.
-    fn follow(&mut self, lent: &[Item], standing: Standing) {
+    /// Takes up what `lent` holds, which stands as `standing` says: the same items where they are shared, else copying only those that differ from the ones held under their keys.
+    fn follow(&mut self, lent: LentRows<'_, Item>, standing: Standing) {
         let old = std::mem::replace(&mut self.standing, standing);
+        if let LentRows::Shared(items) = lent {
+            self.items = Rc::clone(items);
+            return;
+        }
         let (old, new) = (&old.present.rows, &self.standing.present.rows);
         if Rc::ptr_eq(old, new) && self.items.len() == lent.len() {
-            for (held, item) in self.items.iter_mut().zip(lent) {
+            for (held, item) in Rc::make_mut(&mut self.items).iter_mut().zip(&*lent) {
                 if held != item {
                     *held = item.clone();
                 }
             }
             return;
         }
-        let mut held: Vec<Option<Item>> = self.items.drain(..).map(Some).collect();
+        let held = std::mem::take(Rc::make_mut(&mut self.items));
+        let mut held: Vec<Option<Item>> = held.into_iter().map(Some).collect();
         let stood = old.standing_before(new);
-        self.items = (lent.iter().enumerate())
-            .map(|(at, item)| {
-                stood(at)
-                    .and_then(|was| held[was].take())
-                    .filter(|held| held == item)
-                    .unwrap_or_else(|| item.clone())
-            })
-            .collect();
+        let items = lent.iter().enumerate().map(|(at, item)| {
+            stood(at)
+                .and_then(|was| held[was].take())
+                .filter(|held| held == item)
+                .unwrap_or_else(|| item.clone())
+        });
+        self.items = Rc::new(items.collect());
     }
 }
 
@@ -835,13 +839,13 @@ fn reconciled<Item: RowItem>(
             builder.advance();
             let (placed, grouped) = slots();
             boxes.set(grouped);
-            placed
+            Rc::new(placed)
         },
         move |placed, k| match placed {
-            Placed::Slot(slot) => made.build(slot, k),
+            Placed::Slot(slot) => made.build(slot.clone(), k),
             Placed::Group { key, group } => {
-                made.note(k, Built::Group(key));
-                group_box(key, group, boxes, Rc::clone(&made.builder))
+                made.note(k, Built::Group(*key));
+                group_box(*key, group.clone(), boxes, Rc::clone(&made.builder))
             }
         },
         |placed, _| match placed {
@@ -877,15 +881,15 @@ fn group_box<Item: RowItem>(
         Occupancy::Many,
         stacked(),
         move || {
-            boxes.with(|boxes| {
+            let slots = boxes.with(|boxes| {
                 boxes
                     .iter()
                     .find(|(run, _)| *run == key)
                     .map(|(_, slots)| slots.clone())
-                    .unwrap_or_default()
-            })
+            });
+            Rc::new(slots.unwrap_or_default())
         },
-        move |slot, k| held.build(slot, k),
+        move |slot: &Slot<Item>, k| held.build(slot.clone(), k),
         |slot, _| slot_key(slot),
         move |slot, k| synced.sync(slot, k),
         Churn {
@@ -925,7 +929,7 @@ fn stored_items<Item: RowItem>(
     effect(move || {
         source.lend(|lent| {
             let old = items.peek_with(|held: &Stored<Item>| Rc::clone(&held.standing.present.rows));
-            let standing = Standing::of(lent, &old, &group, &key);
+            let standing = Standing::of(&lent, &old, &group, &key);
             batch(|| {
                 let old = (!first.replace(false)).then_some(&old);
                 untrack(|| changed(old, &standing.present.rows));

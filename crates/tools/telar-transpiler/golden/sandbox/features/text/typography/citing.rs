@@ -54,7 +54,7 @@ pub fn citing(props: CitingProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         let theme = theme.clone();
                     ::telar::__markup::MarkupEach::each(
                         __m,
-                        { let sources = sources.clone(); move || sources.get() },
+                        ::std::clone::Clone::clone(&sources),
                         |source| source.id,
                         move |__m, source| {
                             __m.say(TextRun::new(|| " ".to_string()));

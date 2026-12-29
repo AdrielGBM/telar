@@ -162,9 +162,9 @@
 161	.
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
-1065..1079	3191	`section.peek()`
-1391..1404	5474	`String::new()`
-1417..1451	5550	`Navigator::new(Section::Gradients)`
-1560..1565	5726	`query`
-1587..1592	5820	`guide`
-1599..1604	5872	`query`
+1065..1079	3175	`section.peek()`
+1391..1404	5458	`String::new()`
+1417..1451	5534	`Navigator::new(Section::Gradients)`
+1560..1565	5710	`query`
+1587..1592	5804	`guide`
+1599..1604	5856	`query`

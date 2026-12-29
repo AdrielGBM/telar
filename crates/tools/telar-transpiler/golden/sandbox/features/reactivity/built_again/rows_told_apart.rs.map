@@ -96,10 +96,10 @@
 
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 217..266	1153	`|_| layers.update(|layers| { layers.remove(0); })`
-392..418	1651	`let locked = signal(false)`
-453..459	1769	`locked`
-597..623	2672	`let locked = signal(false)`
-658..664	2790	`locked`
-814..840	4114	`let locked = signal(false)`
-875..881	4236	`locked`
-889..919	4296	`format!("{layer} all at once")`
+392..418	1633	`let locked = signal(false)`
+453..459	1751	`locked`
+597..623	2636	`let locked = signal(false)`
+658..664	2754	`locked`
+814..840	4078	`let locked = signal(false)`
+875..881	4200	`locked`
+889..919	4260	`format!("{layer} all at once")`

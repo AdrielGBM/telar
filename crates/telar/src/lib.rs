@@ -248,7 +248,7 @@ pub use platform_core::{
 pub use platform_desktop::DesktopPathsProvider;
 #[cfg(feature = "runtime")]
 pub use reactive_core::{
-    AnswerSender, AtDisposal, Binding, Canceled, Emitter, IntoReactive, Memo, OwnerCell,
+    AnswerSender, AtDisposal, Binding, Canceled, Emitter, IntoReactive, LentRows, Memo, OwnerCell,
     OwnerGuard, OwnerId, Pace, PaceEdge, Paced, Reactive, ReactiveSource, ReadSignal, RowSource,
     RwSignal, Task, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskOrigin,
     TaskRegistration, Timer, Transaction, TransactionError, TransactionGesture, Unanswered,

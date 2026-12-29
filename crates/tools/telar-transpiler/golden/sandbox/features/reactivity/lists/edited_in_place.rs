@@ -43,7 +43,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                     move |__m| {
                         ::telar::__markup::MarkupEach::each(
                             __m,
-                            { let pairs = pairs.clone(); move || pairs.get() },
+                            ::std::clone::Clone::clone(&pairs),
                             |(id, name)| *id,
                             move |__m, __item| {
                                 let name = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (id, name) = __value; name.to_owned() }));
@@ -66,7 +66,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                 let __node_5 = {
                     let theme = theme.clone();
                     fragment(
-                    { let pairs = pairs.clone(); move || pairs.get() },
+                    ::std::clone::Clone::clone(&pairs),
                     |(id, name)| *id,
                     move |__item| -> Result<Vec<ChildSlot>, LayoutError> {
                         let name = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (id, name) = __value; name.to_owned() }));
@@ -145,7 +145,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                     move |__m| {
                         ::telar::__markup::MarkupEach::each(
                             __m,
-                            { let pairs = pairs.clone(); move || pairs.get() },
+                            ::std::clone::Clone::clone(&pairs),
                             |(id, name)| *id,
                             move |__m, __item| {
                                 let name = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (id, name) = __value; name.to_owned() }));
@@ -177,7 +177,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                     move |__m| {
                         ::telar::__markup::MarkupEach::each(
                             __m,
-                            { let pairs = pairs.clone(); move || pairs.get() },
+                            ::std::clone::Clone::clone(&pairs),
                             |(id, name)| *id,
                             move |__m, __item| {
                                 let name = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (id, name) = __value; name.to_owned() }));
@@ -201,7 +201,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                         ::telar::__markup::MarkupCall::call(__m, TableColumnProps::props().key("name").label("Name").build(), table_column)?;
                         ::telar::__markup::MarkupEach::each(
                             __m,
-                            { let pairs = pairs.clone(); move || pairs.get() },
+                            ::std::clone::Clone::clone(&pairs),
                             |(id, name)| *id,
                             move |__m, __item| {
                                 let name = ::telar::memo(move || __item.with(|__value| { #[allow(unused_variables)] let (id, name) = __value; name.to_owned() }));

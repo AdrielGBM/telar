@@ -9,7 +9,7 @@ use std::rc::Rc;
 use telar::__markup::{Leased, Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
     AnyCommand, Children, Context, LayoutError, LayoutItem, Memo, NodeId, Reactive, ReadSignal,
-    RowGroup, RowItem, RwSignal, box_item,
+    RowGroup, RowItem, RowSource, RwSignal, box_item,
 };
 
 use crate::collections::list::item::{GroupProps, ItemProps};
@@ -861,7 +861,7 @@ impl<K: RowKey> MarkupEach<K> for RowsSink<K> {
     /// Declares the rows `row` describes for each item `source` reads, the row it declares first that gives itself no key named by the item's `key`. The rows are listed, not laid out, so `gap` has nothing to space.
     fn each<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> K + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         _gap: f32,
@@ -939,7 +939,7 @@ impl<K: RowKey> MarkupEach<K> for BranchRows<K> {
     /// Declares a loop's rows as the host's sink does: the loop's `key` names them, wherever the loop stands.
     fn each<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> K + 'static,
         row: impl Fn(&mut RowsSink<K>, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         gap: f32,

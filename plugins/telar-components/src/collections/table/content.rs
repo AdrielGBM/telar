@@ -11,7 +11,7 @@ use std::sync::Arc;
 use telar::__markup::{Leased, Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
     Align, Children, IntoReactive, LayoutError, Memo, OwnerId, Props, Reactive, ReactiveSource,
-    ReadSignal, RowItem, memo, owner_in_force, untrack, with_owner,
+    ReadSignal, RowItem, RowSource, memo, owner_in_force, untrack, with_owner,
 };
 
 use crate::collections::table::pipeline::SortValue;
@@ -262,7 +262,7 @@ impl<C: RowKey, K: Hash + 'static> MarkupEach<K> for CellsSink<C> {
     /// Declares the cells `row` writes for each item `source` reads. They are listed, not laid out, so `gap` has nothing to space.
     fn each<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> K + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         _gap: f32,
@@ -1017,7 +1017,7 @@ impl<K: RowKey, C: RowKey> MarkupEach<K> for TableSink<K, C> {
     /// Declares the rows `row` writes for each item `source` reads, the first of an item's rows that states no key named by the item's `key`. The rows are listed, not laid out, so `gap` has nothing to space.
     fn each<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> K + 'static,
         row: impl Fn(&mut LoopRows<K, C>, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         _gap: f32,

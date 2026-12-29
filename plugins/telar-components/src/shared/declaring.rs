@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use telar::__markup::{Leased, lease_branch, lease_rows, without_state};
 use telar::{
-    LayoutError, Memo, OwnerId, ReadSignal, RowItem, RwSignal, memo, owner_in_force, owner_within,
-    running_tasks, signal, untrack, with_owner,
+    LayoutError, Memo, OwnerId, ReadSignal, RowItem, RowSource, RwSignal, memo, owner_in_force,
+    owner_within, running_tasks, signal, untrack, with_owner,
 };
 
 /// Why what a component's markup declares could not be listed, as the markup's author is told it.
@@ -105,7 +105,7 @@ impl<D> Block<D> {
 impl<D: 'static> Piece<D> {
     /// The loop over what `source` reads, each item's block declared once by `declare`, which is handed a reading of the item and its `key`.
     pub(crate) fn each<T: RowItem, K: Hash + 'static>(
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> K + 'static,
         declare: impl Fn(ReadSignal<T>, K) -> Result<Vec<Self>, LayoutError> + 'static,
     ) -> Self {

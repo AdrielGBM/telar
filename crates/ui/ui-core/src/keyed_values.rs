@@ -120,3 +120,7 @@ impl<Item: RowItem> KeyedValues<Item> {
 #[cfg(test)]
 #[path = "keyed_values.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "keyed_values.shared.test.rs"]
+mod shared_tests;

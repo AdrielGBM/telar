@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use layout_core::{LayoutError, NodeId};
 use platform_core::{Destination, IntoDestination};
-use reactive_core::{OwnerId, ReadSignal, RwSignal, effect, signal, without_state};
+use reactive_core::{OwnerId, ReadSignal, RowSource, RwSignal, effect, signal, without_state};
 use renderer_core::{Color, Declared, InlineBox, Span};
 
 use crate::disposal::retire;
@@ -71,7 +71,7 @@ impl TextRun {
     ///
     /// The paragraph stays one text through it: an item whose key stays keeps the boxes it built, their nodes and what they hold, an open hover card or a focused control, and its runs follow what it now carries; one that arrives is built where it stands among the others, and one that is gone leaves with its boxes at once. A run built this way may be a list in turn. What [`declaring`](Self::declaring), [`fill`](Self::fill), [`to`](Self::to) and [`ruby`](Self::ruby) say has no run of its own to go on here and is not used.
     pub fn each<Item, Key>(
-        source: impl Fn() -> Vec<Item> + 'static,
+        source: impl RowSource<Item>,
         key: impl Fn(&Item) -> Key + 'static,
         build: impl Fn(ReadSignal<Item>) -> Result<Vec<TextRun>, LayoutError> + 'static,
     ) -> Self
@@ -84,32 +84,32 @@ impl TextRun {
 
     /// [`each`](Self::each) for items with no key: the runs at a position stay and follow whatever item is now there.
     pub fn each_positional<Item: RowItem>(
-        source: impl Fn() -> Vec<Item> + 'static,
+        source: impl RowSource<Item>,
         build: impl Fn(ReadSignal<Item>) -> Result<Vec<TextRun>, LayoutError> + 'static,
     ) -> Self {
         Self::keyed(source, |_, index| index as u64, build)
     }
 
     fn keyed<Item: RowItem>(
-        source: impl Fn() -> Vec<Item> + 'static,
+        source: impl RowSource<Item>,
         key: impl Fn(&Item, usize) -> u64 + 'static,
         build: impl Fn(ReadSignal<Item>) -> Result<Vec<TextRun>, LayoutError> + 'static,
     ) -> Self {
         let values = KeyedValues::new();
         let held = values.clone();
         Self::grouped(
-            source,
+            move || source.lend(|rows| rows.kept()),
             key,
             move |item: &Item, key| values.sync(item, key),
-            move |item, key| build(held.hold(item, key)),
+            move |item: &Item, key| build(held.hold(item.clone(), key)),
         )
     }
 
     fn grouped<Item: 'static>(
-        source: impl Fn() -> Vec<Item> + 'static,
+        source: impl Fn() -> Rc<Vec<Item>> + 'static,
         key: impl Fn(&Item, usize) -> u64 + 'static,
         sync: impl Fn(&Item, u64) + 'static,
-        build: impl Fn(Item, u64) -> Result<Vec<TextRun>, LayoutError> + 'static,
+        build: impl Fn(&Item, u64) -> Result<Vec<TextRun>, LayoutError> + 'static,
     ) -> Self {
         Self(Said::Group(Box::new(move |runs| {
             let group = Rc::new(Group {
@@ -120,7 +120,7 @@ impl TextRun {
             let serial = Serial::new();
             effect(move || {
                 serial.run(source(), |items| {
-                    followed.reconcile(&runs, items, &key, &sync, &build);
+                    followed.reconcile(&runs, &items, &key, &sync, &build);
                 });
             });
             group
@@ -313,10 +313,10 @@ impl Group {
     fn reconcile<Item>(
         &self,
         runs: &Rc<Runs>,
-        items: Vec<Item>,
+        items: &[Item],
         key: impl Fn(&Item, usize) -> u64,
         sync: impl Fn(&Item, u64),
-        build: impl Fn(Item, u64) -> Result<Vec<TextRun>, LayoutError>,
+        build: impl Fn(&Item, u64) -> Result<Vec<TextRun>, LayoutError>,
     ) {
         let was = self.rows.borrow().clone();
         let was_keys: Vec<u64> = was.iter().map(|row| row.key).collect();
@@ -324,9 +324,9 @@ impl Group {
         let mut occurrences = Occurrences::new();
         let mut pass = BuildPass::start();
         let mut rows = Vec::with_capacity(items.len());
-        for (index, item) in items.into_iter().enumerate() {
-            let key = occurrences.identify(key(&item, index));
-            sync(&item, key);
+        for (index, item) in items.iter().enumerate() {
+            let key = occurrences.identify(key(item, index));
+            sync(item, key);
             rows.push(old.remove(&key).unwrap_or_else(|| {
                 let (pieces, owner) = pass
                     .build_owned(|| Ok(runs.pieces_of(build(item, key)?)))
@@ -412,7 +412,7 @@ impl<Key: Hash + 'static> MarkupEach<Key> for TextRuns {
 
     fn each<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> Key + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         _gap: f32,
@@ -427,7 +427,7 @@ impl<Key: Hash + 'static> MarkupEach<Key> for TextRuns {
 impl MarkupPositional for TextRuns {
     fn each_positional<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         _gap: f32,
     ) -> Result<(), LayoutError> {
@@ -452,10 +452,10 @@ impl MarkupFlow for TextRuns {
         let values = KeyedValues::new();
         let held = values.clone();
         self.say(TextRun::grouped(
-            move || vec![source()],
+            move || Rc::new(vec![source()]),
             |(which, _): &(Which, Value), _| hash_key(which),
             move |(_, value), key| values.sync(value, key),
-            move |(_, value), key| text_runs(|runs| body(runs, held.hold(value, key))),
+            move |(_, value), key| text_runs(|runs| body(runs, held.hold(value.clone(), key))),
         ));
         Ok(())
     }

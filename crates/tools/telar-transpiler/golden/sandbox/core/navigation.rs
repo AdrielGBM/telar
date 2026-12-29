@@ -46,7 +46,7 @@ pub fn navigation(props: NavigationProps) -> Result<Box<dyn LayoutItem>, LayoutE
         let __node_0 = {
             let found = found.clone();
             fragment(
-            { let areas = areas.clone(); move || areas.get() },
+            ::std::clone::Clone::clone(&areas),
             |area| *area,
             move |area| -> Result<Vec<ChildSlot>, LayoutError> {
                 let mut __slots: Vec<ChildSlot> = Vec::new();

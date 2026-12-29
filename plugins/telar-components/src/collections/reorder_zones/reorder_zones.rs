@@ -1122,7 +1122,7 @@ pub struct ReorderSink<K: 'static> {
 impl<K: RowKey> ReorderSink<K> {
     fn list<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> K + 'static,
         row: impl Fn(&mut ChildrenSink, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) {
@@ -1147,7 +1147,7 @@ impl<K: RowKey> MarkupEach<K> for ReorderSink<K> {
 
     fn each<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> K + 'static,
         row: impl Fn(&mut ChildrenSink, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         _: f32,
@@ -1168,7 +1168,7 @@ impl<K: RowKey> MarkupVirtual<K> for ReorderSink<K> {
         row: impl Fn(&mut ChildrenSink, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
     ) -> Result<(), LayoutError> {
         self.window = Some(window);
-        self.list(move || source.lend(<[T]>::to_vec), key, row);
+        self.list(source, key, row);
         Ok(())
     }
 }

@@ -12,7 +12,7 @@ use std::rc::Rc;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::Event;
 use reactive_core::{
-    OwnerId, ReadSignal, RwSignal, effect, on_cleanup, signal, untrack, without_state,
+    OwnerId, ReadSignal, RowSource, RwSignal, effect, on_cleanup, signal, untrack, without_state,
 };
 use ui_tree::{EventResult, RenderNode};
 
@@ -102,7 +102,7 @@ where
     Key: Hash + 'static,
     Item: RowItem,
     Built: Into<ChildSlot>,
-    S: Fn() -> Vec<Item> + 'static,
+    S: RowSource<Item>,
     K: Fn(&Item) -> Key + 'static,
     B: Fn(ReadSignal<Item>) -> Result<Vec<Built>, LayoutError> + 'static,
 {
@@ -119,7 +119,7 @@ pub fn fragment_positional<Item, Built, S, B>(source: S, build: B, gap: f32) -> 
 where
     Item: RowItem,
     Built: Into<ChildSlot>,
-    S: Fn() -> Vec<Item> + 'static,
+    S: RowSource<Item>,
     B: Fn(ReadSignal<Item>) -> Result<Vec<Built>, LayoutError> + 'static,
 {
     make_held_fragment(source, |_item: &Item, idx: usize| idx as u64, build, gap)
@@ -152,9 +152,9 @@ where
     let values = KeyedValues::new();
     let held = values.clone();
     make_fragment(
-        move || vec![source()],
+        move || Rc::new(vec![source()]),
         |(which, _): &(Which, Held), _| hash_key(which),
-        move |(_, value), key| build(held.hold(value, key)),
+        move |(_, value), key| build(held.hold(value.clone(), key)),
         move |(_, value), key| values.sync(value, key),
         0.0,
         outgoing,
@@ -209,17 +209,17 @@ fn make_held_fragment<Item, Built, S, KeyFn, B>(
 where
     Item: RowItem,
     Built: Into<ChildSlot>,
-    S: Fn() -> Vec<Item> + 'static,
+    S: RowSource<Item>,
     KeyFn: Fn(&Item, usize) -> u64 + 'static,
     B: Fn(ReadSignal<Item>) -> Result<Vec<Built>, LayoutError> + 'static,
 {
     let values = KeyedValues::new();
     let held = values.clone();
     make_fragment(
-        source,
+        move || source.lend(|rows| rows.kept()),
         keyer,
         move |item, key| {
-            let built = build(held.hold(item, key))?;
+            let built = build(held.hold(item.clone(), key))?;
             Ok(built.into_iter().map(Into::into).collect())
         },
         move |item, key| values.sync(item, key),
@@ -238,8 +238,8 @@ fn make_fragment<Item, S, B, KeyFn, Sync>(
 ) -> ChildSlot
 where
     Item: 'static,
-    S: Fn() -> Vec<Item> + 'static,
-    B: Fn(Item, u64) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
+    S: Fn() -> Rc<Vec<Item>> + 'static,
+    B: Fn(&Item, u64) -> Result<Vec<ChildSlot>, LayoutError> + 'static,
     KeyFn: Fn(&Item, usize) -> u64 + 'static,
     Sync: Fn(&Item, u64) + 'static,
 {
@@ -271,7 +271,7 @@ where
                 let items = source();
                 let first = first.replace(false);
                 serial.run(items, |items| {
-                    region.reconcile(&host, items, first, &keyer, &build, &sync)
+                    region.reconcile(&host, &items, first, &keyer, &build, &sync)
                 });
             }
         });
@@ -457,10 +457,10 @@ impl Region {
     fn reconcile<Item>(
         &self,
         host: &Rc<Host>,
-        items: Vec<Item>,
+        items: &[Item],
         first: bool,
         keyer: &impl Fn(&Item, usize) -> u64,
-        build: &impl Fn(Item, u64) -> Result<Vec<ChildSlot>, LayoutError>,
+        build: &impl Fn(&Item, u64) -> Result<Vec<ChildSlot>, LayoutError>,
         sync: &impl Fn(&Item, u64),
     ) {
         if !self.stands.get() {
@@ -479,10 +479,10 @@ impl Region {
         let mut pass = BuildPass::start();
         // Turned back only once every item has built, so a pass that fails leaves a leaving branch leaving.
         let mut returning = Vec::new();
-        for (idx, item) in items.into_iter().enumerate() {
-            let key = occurrences.identify(keyer(&item, idx));
+        for (idx, item) in items.iter().enumerate() {
+            let key = occurrences.identify(keyer(item, idx));
             // Before the reuse decision, so an item keeping its key sees the value it now carries.
-            sync(&item, key);
+            sync(item, key);
             branches.push(match old.remove(&key) {
                 Some(existing) => {
                     returning.push(existing.departure.clone());

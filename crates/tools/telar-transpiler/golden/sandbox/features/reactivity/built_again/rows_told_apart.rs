@@ -30,7 +30,7 @@ pub fn rows_told_apart(props: RowsToldApartProps) -> Result<Box<dyn LayoutItem>,
             let __col_1 = {
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 let __node_1 = fragment(
-                    { let layers = layers.clone(); move || layers.get() },
+                    ::std::clone::Clone::clone(&layers),
                     |layer| *layer,
                     move |layer| -> Result<Vec<ChildSlot>, LayoutError> {
                         let mut __slots: Vec<ChildSlot> = Vec::new();
@@ -48,7 +48,7 @@ pub fn rows_told_apart(props: RowsToldApartProps) -> Result<Box<dyn LayoutItem>,
             let __col_2 = {
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 let __node_3 = fragment_positional(
-                    { let layers = layers.clone(); move || layers.get() },
+                    ::std::clone::Clone::clone(&layers),
                     move |layer| -> Result<Vec<ChildSlot>, LayoutError> {
                         let mut __slots: Vec<ChildSlot> = Vec::new();
                         let locked = signal(false);

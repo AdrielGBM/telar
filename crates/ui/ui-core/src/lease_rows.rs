@@ -4,7 +4,9 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use reactive_core::{Leased, Memo, ReadSignal, RwSignal, WeakLeased, memo, signal, untrack};
+use reactive_core::{
+    Leased, Memo, ReadSignal, RowSource, RwSignal, WeakLeased, memo, signal, untrack,
+};
 
 use crate::keyed_values::{RowItem, set_if_different};
 use crate::row_keys::{Occurrences, hash_key};
@@ -27,7 +29,7 @@ use crate::row_keys::{Occurrences, hash_key};
 /// assert!(rows.peek()[1] == first);
 /// ```
 pub fn lease_rows<Item, Key, Made>(
-    source: impl Fn() -> Vec<Item> + 'static,
+    source: impl RowSource<Item>,
     key: impl Fn(&Item) -> Key + 'static,
     make: impl Fn(ReadSignal<Item>) -> Made + 'static,
 ) -> Memo<Vec<Leased<Made>>>
@@ -38,16 +40,16 @@ where
 {
     let leases = Leases::new(make);
     memo(move || {
-        let keyed = source()
-            .into_iter()
-            .map(|item| (hash_key(&key(&item)), item));
-        leases.take(keyed.collect())
+        source.lend(|items| {
+            let keys: Vec<u64> = items.iter().map(|item| hash_key(&key(item))).collect();
+            leases.take(keys.into_iter().zip(&*items))
+        })
     })
 }
 
 /// [`lease_rows`] for items named by their place: what was made for a place follows whatever item is now there.
 pub fn lease_places<Item, Made>(
-    source: impl Fn() -> Vec<Item> + 'static,
+    source: impl RowSource<Item>,
     make: impl Fn(ReadSignal<Item>) -> Made + 'static,
 ) -> Memo<Vec<Leased<Made>>>
 where
@@ -55,10 +57,7 @@ where
     Made: 'static,
 {
     let leases = Leases::new(make);
-    memo(move || {
-        let placed = (0u64..).zip(source());
-        leases.take(placed.collect())
-    })
+    memo(move || source.lend(|items| leases.take((0u64..).zip(&*items))))
 }
 
 /// The one thing made for the branch `source` answers now, as [`lease_rows`] makes one per item: `make` runs again only as another branch is taken, and is handed a signal that follows what the branch holds while it stays.
@@ -75,7 +74,7 @@ where
     memo(move || {
         let (which, held) = source();
         leases
-            .take(vec![(hash_key(&which), held)])
+            .take(std::iter::once((hash_key(&which), &held)))
             .pop()
             .expect("one branch is taken")
     })
@@ -101,11 +100,10 @@ impl<Item: RowItem, Made: 'static, Make: Fn(ReadSignal<Item>) -> Made> Leases<It
     }
 
     /// The lease of each of `items`, by its key: the one standing, its item brought up to date, or one made now.
-    fn take(&self, items: Vec<(u64, Item)>) -> Vec<Leased<Made>> {
+    fn take<'a>(&self, items: impl Iterator<Item = (u64, &'a Item)>) -> Vec<Leased<Made>> {
         untrack(|| {
             let mut occurrences = Occurrences::new();
             let rows = items
-                .into_iter()
                 .map(|(key, item)| self.one(occurrences.identify(key), item))
                 .collect();
             self.entries
@@ -115,19 +113,19 @@ impl<Item: RowItem, Made: 'static, Make: Fn(ReadSignal<Item>) -> Made> Leases<It
         })
     }
 
-    fn one(&self, key: u64, item: Item) -> Leased<Made> {
+    fn one(&self, key: u64, item: &Item) -> Leased<Made> {
         let standing = self
             .entries
             .borrow()
             .get(&key)
             .and_then(|entry| Some((entry.item, entry.made.upgrade()?)));
         if let Some((held, made)) = standing {
-            set_if_different(held, &item);
+            set_if_different(held, item);
             return made;
         }
         let held = Cell::new(None);
         let made = Leased::new(|| {
-            let item = signal(item);
+            let item = signal(item.clone());
             held.set(Some(item));
             (self.make)(item.read_only())
         });

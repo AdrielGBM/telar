@@ -81,10 +81,10 @@ impl Region {
         let list = ReactiveList::build_with_sync(
             occupancy,
             style,
-            shapes,
-            move |shape: Shape, form| {
+            move || Rc::new(shapes()),
+            move |shape: &Shape, form| {
                 built.enter(shape.clone(), form);
-                build(shape)
+                build(shape.clone())
             },
             move |shape: &Shape, _| standing.form(shape),
             |_, _| {},

@@ -711,14 +711,28 @@ fn reactive_for_emits_reactive_list() {
         "the host container collects slots:\n{code}"
     );
     assert!(
-        code.contains("move || items.get()"),
-        "source reads the signal:\n{code}"
+        code.contains("::std::clone::Clone::clone(&items),"),
+        "the list takes its rows from the signal itself:\n{code}"
     );
     assert!(
         code.contains("|n| *n"),
         "key closure from `key *n`:\n{code}"
     );
     assert!(code.contains("move |n|"), "item builder closure:\n{code}");
+}
+
+#[test]
+fn a_loop_over_anything_but_a_whole_reading_returns_its_rows_from_a_closure() {
+    for (iterable, source) in [
+        ("$state.rows", "move || state.get().rows"),
+        ("$items.reversed()", "move || items.get().reversed()"),
+    ] {
+        let src = format!("[view]\ncol\n    for n in {iterable} key *n\n        text \"x\"\n");
+        let code = crate::transpile_source(&src, "demo", None, None)
+            .unwrap()
+            .rust_code;
+        assert!(code.contains(source), "{code}");
+    }
 }
 
 #[test]

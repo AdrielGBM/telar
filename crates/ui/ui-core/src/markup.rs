@@ -240,7 +240,7 @@ pub trait MarkupEach<Key> {
     /// Holds the rows `row` describes, one per item `source` reads, each handed a signal of the item under its key and described again only when that `key` is new. `gap` spaces the rows, `0.0` for none.
     fn each<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> Key + 'static,
         row: impl Fn(&mut Self::Row, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         gap: f32,
@@ -257,7 +257,7 @@ pub trait MarkupPositional {
     /// Holds the rows `row` describes, one per position `source` reads, each handed a signal of the item at its position. `gap` spaces the rows, `0.0` for none.
     fn each_positional<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         gap: f32,
     ) -> Result<(), LayoutError>;
@@ -547,7 +547,7 @@ impl<Key: Hash + 'static> MarkupEach<Key> for ChildrenSink {
 
     fn each<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         key: impl Fn(&T) -> Key + 'static,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         gap: f32,
@@ -561,7 +561,7 @@ impl<Key: Hash + 'static> MarkupEach<Key> for ChildrenSink {
 impl MarkupPositional for ChildrenSink {
     fn each_positional<T: RowItem>(
         &mut self,
-        source: impl Fn() -> Vec<T> + 'static,
+        source: impl RowSource<T>,
         row: impl Fn(&mut Self, ReadSignal<T>) -> Result<(), LayoutError> + 'static,
         gap: f32,
     ) -> Result<(), LayoutError> {

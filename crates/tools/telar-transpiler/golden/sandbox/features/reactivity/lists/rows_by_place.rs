@@ -44,7 +44,7 @@ pub fn rows_by_place(props: RowsByPlaceProps) -> Result<Box<dyn LayoutItem>, Lay
         let __node_1 = {
             let theme = theme.clone();
             fragment_positional(
-            { let todos = todos.clone(); move || todos.get() },
+            ::std::clone::Clone::clone(&todos),
             move |todo| -> Result<Vec<ChildSlot>, LayoutError> {
                 let mut __slots: Vec<ChildSlot> = Vec::new();
                 let __text_0 = {

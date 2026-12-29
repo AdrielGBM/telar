@@ -9,7 +9,7 @@ use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, NodeId, Occupancy};
 use motion_core::Curve;
 use platform_core::Event;
-use reactive_core::{ReadSignal, RwSignal, effect, signal};
+use reactive_core::{ReadSignal, RowSource, RwSignal, effect, signal};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::context::{layout_signal, new_container_holding, set_children};
@@ -66,7 +66,7 @@ impl ReactiveList {
     where
         Key: Hash + 'static,
         Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
+        S: RowSource<Item>,
         K: Fn(&Item) -> Key + 'static,
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
@@ -86,7 +86,7 @@ impl ReactiveList {
     ) -> Result<Self, LayoutError>
     where
         Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
+        S: RowSource<Item>,
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
         Self::build_held(style, source, |_item: &Item, idx: usize| idx as u64, build)
@@ -100,7 +100,7 @@ impl ReactiveList {
     ) -> Result<Self, LayoutError>
     where
         Item: RowItem,
-        S: Fn() -> Vec<Item> + 'static,
+        S: RowSource<Item>,
         KeyFn: Fn(&Item, usize) -> u64 + 'static,
         B: Fn(ReadSignal<Item>) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
     {
@@ -110,8 +110,8 @@ impl ReactiveList {
         Self::build_with_sync(
             Occupancy::Many,
             container_style,
-            source,
-            move |item: Item, k: u64| build(held.hold(item, k)),
+            move || source.lend(|rows| rows.kept()),
+            move |item: &Item, k: u64| build(held.hold(item.clone(), k)),
             keyer,
             move |item: &Item, k: u64| values.sync(item, k),
             every_row(),
@@ -130,8 +130,8 @@ impl ReactiveList {
     ) -> Result<Self, LayoutError>
     where
         Item: 'static,
-        S: Fn() -> Vec<Item> + 'static,
-        B: Fn(Item, u64) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
+        S: Fn() -> Rc<Vec<Item>> + 'static,
+        B: Fn(&Item, u64) -> Result<Box<dyn LayoutItem>, LayoutError> + 'static,
         KeyFn: Fn(&Item, usize) -> u64 + 'static,
         Sync: Fn(&Item, u64) + 'static,
         Arrived: Fn(&Item) -> bool + 'static,
@@ -161,7 +161,7 @@ impl ReactiveList {
             serial.run(items, |items| {
                 reconcile(
                     &eff_state,
-                    items,
+                    &items,
                     entering,
                     Rows {
                         keyer: &keyer,
@@ -237,12 +237,12 @@ struct Rows<'a, KeyFn, B, Sync, Arrived, Removed> {
 
 fn reconcile<Item, KeyFn, B, Sync, Arrived, Removed>(
     state: &Rc<RefCell<ListState>>,
-    items: Vec<Item>,
+    items: &[Item],
     entering: bool,
     rows: Rows<'_, KeyFn, B, Sync, Arrived, Removed>,
 ) where
     KeyFn: Fn(&Item, usize) -> u64,
-    B: Fn(Item, u64) -> Result<Box<dyn LayoutItem>, LayoutError>,
+    B: Fn(&Item, u64) -> Result<Box<dyn LayoutItem>, LayoutError>,
     Sync: Fn(&Item, u64),
     Arrived: Fn(&Item) -> bool,
     Removed: Fn(u64) -> bool,
@@ -277,17 +277,17 @@ fn reconcile<Item, KeyFn, B, Sync, Arrived, Removed>(
     let mut pass = BuildPass::start();
     // Turned back only once every row has built, so a pass that fails leaves a leaving row leaving.
     let mut returning = Vec::new();
-    for (idx, item) in items.into_iter().enumerate() {
-        let k = occurrences.identify(keyer(&item, idx));
+    for (idx, item) in items.iter().enumerate() {
+        let k = occurrences.identify(keyer(item, idx));
         // Before the reuse decision, so a row keeping its key sees the value it now carries.
-        sync(&item, k);
+        sync(item, k);
         let child = match old.remove(&k) {
             Some(existing) => {
                 returning.extend(existing.departure().cloned());
                 existing
             }
             None => {
-                let entering = entering && (churn.arrived)(&item);
+                let entering = entering && (churn.arrived)(item);
                 let opened = RefCell::new(None);
                 let mut built = pass
                     .build_child(|| {

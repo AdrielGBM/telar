@@ -107,7 +107,7 @@ pub fn many_values(props: ManyValuesProps) -> Result<Box<dyn LayoutItem>, Layout
         let __node_3 = {
             let theme = theme.clone();
             fragment(
-            { let found = found.clone(); move || found.get() },
+            ::std::clone::Clone::clone(&found),
             |name| name.clone(),
             move |name| -> Result<Vec<ChildSlot>, LayoutError> {
                 let mut __slots: Vec<ChildSlot> = Vec::new();
