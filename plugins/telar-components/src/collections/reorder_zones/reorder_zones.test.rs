@@ -5,11 +5,13 @@ use std::time::Duration;
 use telar::__markup::{MarkupCall, markup};
 use telar::testing::{advance_time, hold, key_with, lay_out, moved, named, press, release, route};
 use telar::{
-    ComponentList, Container, Key, LayoutScrollArea, ModifiersState, NamedKey, Reactive, RectStyle,
-    RwSignal, ScrollViewport, StyledContainer, VirtualRows, box_item, signal,
+    ComponentList, Container, Key, LayoutItem, LayoutScrollArea, LayoutStyle, ModifiersState,
+    NamedKey, Reactive, RectStyle, RwSignal, ScrollViewport, StyledContainer, VirtualRows,
+    box_item, focus::Role, signal,
 };
 
 use super::*;
+use crate::collections::reorder_zones::reorder_zone::{ReorderZoneProps, reorder_zone};
 use crate::test_support::fresh_layout_runtime;
 
 const ITEM: f32 = 100.0;

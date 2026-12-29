@@ -6,11 +6,12 @@ use std::rc::Rc;
 
 use telar::{
     AreaLayout, Axis, Binding, DragItem, DragSession, DropArea, DropAreaId, DropPlace, KeptHandler,
-    LayoutError, LayoutItem, Memo, NodeId, ReadSignal, Rect, StyledContainer, layout_signal,
+    LayoutError, LayoutItem, Memo, NodeId, Reactive, ReadSignal, Rect, StyledContainer,
+    layout_signal,
 };
 
 use super::tree_view::{Row, ShownRows, TreeNode};
-use crate::shared::drag_label::drag_label;
+use crate::shared::drag_label::{DragLabelProps, drag_label};
 use crate::shared::rows::{RowKey, RowPlaces};
 
 /// Where in a tree a payload lands, named by the tree's own keys rather than by the rows it happens to show.
@@ -265,8 +266,17 @@ impl<K: RowKey, P: Clone + 'static> Dragging<K> for Bound<K, P> {
     }
 
     fn label(self: Rc<Self>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let bound = Rc::clone(&self);
-        drag_label(&self.session, move || bound.carried().is_some())
+        let named = Rc::clone(&self);
+        let label = move || {
+            named.carried()?;
+            named.session.label()
+        };
+        drag_label(
+            DragLabelProps::props()
+                .label(Reactive::of(label))
+                .pointer(Reactive::of(move || self.session.pointer()))
+                .build(),
+        )
     }
 }
 

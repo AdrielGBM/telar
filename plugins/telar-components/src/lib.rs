@@ -207,6 +207,12 @@ mod progress_test;
 #[path = "controls/radio_group/radio_group.test.rs"]
 mod radio_group_test;
 #[cfg(test)]
+#[path = "collections/reorderable/reorderable.room.test.rs"]
+mod reorderable_room_test;
+#[cfg(test)]
+#[path = "collections/reorderable/reorderable.test.rs"]
+mod reorderable_test;
+#[cfg(test)]
 #[path = "layout/resizable/resizable.test.rs"]
 mod resizable_test;
 #[cfg(test)]
@@ -291,9 +297,9 @@ pub use chrome::window_frame::window_edges::window_edges;
 pub use chrome::window_frame::window_frame::{MIN_FRAME_SIZE, WindowFrameProps, window_frame};
 pub use collections::list::item::{GroupProps, ItemProps, ItemToggle, ListTokens, group, item};
 pub use collections::list::list::{ListProps, list};
+pub use collections::reorder_zones::reorder_zone::{ReorderZoneProps, reorder_zone};
 pub use collections::reorder_zones::reorder_zones::{
-    DropPreview, DropReach, ReorderGroup, ReorderItems, ReorderZoneProps, ZonePlace,
-    apply_zone_move, reorder_zone,
+    DropPreview, DropReach, ReorderGroup, ReorderItems, ZonePlace, apply_zone_move,
 };
 pub use collections::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use collections::rows_handle::RowsHandle;

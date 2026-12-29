@@ -5,11 +5,13 @@ use telar::__markup::{MarkupCall, MarkupEach, markup};
 use telar::preview::{Play, PreviewContext, PreviewEntry, by_role};
 use telar::testing::{lay_out_row, moved, press, release, route};
 use telar::{
-    Direction, Key, LayoutItem, LayoutStyle, NamedKey, RectStyle, RwSignal, StyledContainer, Text,
-    box_item, focus::Role, signal,
+    Axis, Direction, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, RectStyle, RwSignal,
+    StyledContainer, Text, box_item, focus::Role, signal,
 };
 
 use super::*;
+use crate::collections::reorder_zones::reorder_zones::{DropPreview, ReorderItems};
+use crate::shared::rows::RowKey;
 use crate::test_support::fresh_layout_runtime;
 
 const ITEM: f32 = 100.0;

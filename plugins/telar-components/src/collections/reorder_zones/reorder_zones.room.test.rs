@@ -1,11 +1,12 @@
 use telar::__markup::{MarkupCall, MarkupEach, MarkupVirtual, markup};
 use telar::testing::{hold, key_with, lay_out, moved, press, release, route};
 use telar::{
-    AlignItems, ComponentList, Container, LayoutScrollArea, NamedKey, Rect, RwSignal, VirtualRows,
-    box_item, signal,
+    AlignItems, ComponentList, Container, LayoutItem, LayoutScrollArea, LayoutStyle, NamedKey,
+    Rect, RwSignal, VirtualRows, box_item, signal,
 };
 
 use super::*;
+use crate::collections::reorder_zones::reorder_zone::{ReorderZoneProps, reorder_zone};
 use crate::test_support::{Shown, fresh_layout_runtime, shown, slot_rect, swatch, swatch_slot};
 
 const GAP: f32 = 8.0;

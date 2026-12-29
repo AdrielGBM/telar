@@ -4,33 +4,29 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::num::NonZeroU32;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use telar::__markup::{
     ChildrenSink, Leased, Markup, MarkupCall, MarkupEach, MarkupVirtual, lease_rows,
 };
 use telar::{
-    Accessible, AlignItems, Announcement, AreaLayout, Axis, Border, BorderRadius, Chord,
-    ChordModifiers, Color, ConsumedKeys, Container, ControlSize, Direction, DragItem, DragSession,
-    DropArea, DropAreaId, DropPlace, KeptHandler, Key, LayoutError, LayoutItem, LayoutStyle, Memo,
-    NamedKey, NodeId, Props, Reactive, ReactiveList, ReadSignal, Rect, RectStyle, RowAlign,
-    RowItem, RowSource, RowWindow, RwSignal, ShapeStyle, StyledContainer, Transform, VirtualList,
-    VirtualRows, after_settle, box_item, chord_pressed, effect,
-    focus::{self, FocusId, Role, SetPosition},
-    layout_signal, memo, on_cleanup, signal, untrack, use_direction_at,
+    Announcement, AreaLayout, Axis, Border, CarriedItem, Children, Chord, ChordModifiers,
+    ConsumedKeys, ControlSize, Direction, DragItem, DragSession, DropArea, DropAreaId, DropPlace,
+    Handler, KeptHandler, Key, LayoutError, Memo, NamedKey, NodeId, Press, Reactive, ReadSignal,
+    Rect, RectStyle, RowAlign, RowItem, RowSource, RowWindow, RwSignal, ShapeStyle, VirtualRows,
+    after_settle, chord_pressed,
+    focus::{self, FocusId, SetPosition},
+    layout_signal, memo, on_cleanup, untrack, use_direction_at,
 };
 
-use crate::collections::list::item::ListTokens;
+use crate::shared;
 use crate::shared::rows::RowKey;
-use crate::shared::{self, drag_label::drag_label};
 use crate::strings;
-
-/// One item's widget, built from its key when it is first shown, and kept while an item with that key is there, wherever it moves.
-type ItemBuilder<K> = Rc<dyn Fn(K) -> Result<Box<dyn LayoutItem>, LayoutError>>;
 
 /// An item's place: which container, and where in it. As a drop place, `index` counts slots in that container before the move, the frame [`telar::apply_move`] reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ZonePlace {
-    /// Which container: the `zone` number its [`reorder_zone`] was given.
+    /// Which container: the `zone` number its [`reorder_zone`](crate::reorder_zone) was given.
     pub zone: usize,
     /// Where in that container, counted from 0 as the list reads.
     pub index: usize,
@@ -92,20 +88,9 @@ struct FrozenZone {
 /// The box each built item was laid out in, by the hash of its key.
 type Boxes = Rc<RefCell<HashMap<u64, ReadSignal<Rect>>>>;
 
-/// Where a container's items stand.
-enum Extent {
-    /// Every item is built, and stands where layout put its box.
-    Built(Boxes),
-    /// Only the items the scroll shows are built, and every item stands where `rows` places it, across the box `list` the rows are laid out in.
-    Rows {
-        rows: VirtualRows<u64>,
-        list: ReadSignal<Rect>,
-    },
-}
-
 /// What a container lays out: its items, and the room the item in hand stands in.
 #[derive(Clone, PartialEq, Eq)]
-enum Laid<K> {
+pub(crate) enum Laid<K> {
     Item(K),
     Room,
 }
@@ -130,7 +115,10 @@ struct Zone {
     area: Cell<Option<DropAreaId>>,
     node: NodeId,
     rect: ReadSignal<Rect>,
-    extent: Extent,
+    /// Where layout put the box of each item that is built.
+    boxes: Boxes,
+    /// Where a scroll places every item, built or not, in a container that builds only the ones it shows.
+    rows: Option<VirtualRows<u64>>,
     /// The key of every item, hashed, in order, read without tracking.
     keys: Rc<dyn Fn() -> Vec<u64>>,
     count: Reactive<usize>,
@@ -150,17 +138,17 @@ impl Zone {
 
     fn freeze(&self, zone: usize) -> FrozenZone {
         let len = self.count.get();
-        let items = match &self.extent {
-            Extent::Built(boxes) => {
-                let boxes = boxes.borrow();
+        let items = match &self.rows {
+            None => {
+                let boxes = self.boxes.borrow();
                 (self.keys)()
                     .iter()
                     .take(len)
                     .map(|key| boxes.get(key).map(|rect| rect.peek()).unwrap_or_default())
                     .collect()
             }
-            Extent::Rows { rows, list, .. } => {
-                let list = list.get();
+            Some(rows) => {
+                let list = self.rect.peek();
                 rows.spans()
                     .into_iter()
                     .take(len)
@@ -222,7 +210,7 @@ struct Group<P: Clone + 'static> {
     reach: Cell<DropReach>,
 }
 
-/// A set of containers, each a [`reorder_zone`] naming the group, whose items are dragged within and between them, and to and from the other areas of the same [`DragSession`].
+/// A set of containers, each a [`reorder_zone`](crate::reorder_zone) naming the group, whose items are dragged within and between them, and to and from the other areas of the same [`DragSession`].
 ///
 /// An item carries what `payload` makes of its [`ZonePlace`]. A container takes a payload between two of its items, or onto one where [`accepts`](Self::accepts) allows it, and the group reports the drop through [`on_drop`](Self::on_drop) and writes nothing itself. Alt with an arrow along a container moves the focused item one gap earlier or later (Alt+← and Alt+→ in a row, mirrored right to left; Alt+↑ and Alt+↓ in a column), and Alt+Home and Alt+End to its container's first or last gap, reported the same way, and each step tells a reader the place the item lands in through its container's status, or the place it still stands in when the step has nowhere to go; while the pointer carries an item, they do nothing. An item keeps exactly these chords from a host that shares the keyboard, both arrows of a row whichever way it is written, so a document does not also go through its history or to its home page on them. A click or Enter on an item is the caller's through [`on_activate`](Self::on_activate); the group takes no other key, so Space and the bare arrows stay the caller's, and Enter too without it.
 ///
@@ -320,273 +308,360 @@ impl<P: Clone + 'static> ReorderGroup<P> {
         self.0.carried()
     }
 
-    /// Container `index`, holding an item for each of `items`, built by `item` the first time its key is there.
-    fn built_zone<K: RowKey>(
+    /// Makes the box `node` the one container `lane` stands in, announced through `said`, and an area of the session, for as long as the owner asking stands.
+    pub(crate) fn register<K: RowKey>(
         &self,
-        index: usize,
-        Listed { items, item, .. }: Listed<K>,
-        shape: Shape,
-    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let Shape {
-            label,
-            orientation: axis,
-            gap,
-            wrap_items,
-            min_extent,
-        } = shape;
-        let count = counted(&items);
-        let boxes: Boxes = Rc::new(RefCell::new(HashMap::new()));
-        let build = {
-            let group = Rc::clone(&self.0);
-            let boxes = Rc::clone(&boxes);
-            move |laid: ReadSignal<Laid<K>>| {
-                let Laid::Item(key) = laid.peek() else {
-                    return group.room_box(None);
-                };
-                let hash = hashed(&key);
-                let built = group.item(
-                    placed(index, &items, key.clone()),
-                    ItemLayout {
-                        axis,
-                        wrap: wrap_items,
-                        count,
-                        counted: false,
-                        height: None,
-                    },
-                    item(key)?,
-                )?;
-                let rect = layout_signal(built.layout_node()).ok_or_else(|| {
-                    LayoutError::Engine(
-                        "reorder zone: an item's layout node is not in the live tree".into(),
-                    )
-                })?;
-                boxes.borrow_mut().insert(hash, rect);
-                let forget = Rc::downgrade(&boxes);
-                on_cleanup(move || {
-                    if let Some(boxes) = forget.upgrade() {
-                        boxes.borrow_mut().remove(&hash);
-                    }
-                });
-                Ok(built)
-            }
+        lane: &Lane<K>,
+        node: NodeId,
+        said: RwSignal<Announcement>,
+    ) {
+        let Some(rect) = layout_signal(node) else {
+            return;
         };
-        let source = {
-            let group = Rc::clone(&self.0);
-            move || group.laid_out(index, items.get())
-        };
-        let style = LayoutStyle::new().flex_axis(axis).gap(gap);
-        let style = match wrap_items {
-            true => style.wrap(),
-            false => style,
-        };
-        let list = ReactiveList::new(style, source, Laid::clone, build)?;
-        self.container(
-            index,
-            box_item(list),
-            Extent::Built(boxes),
-            Lane {
-                keys: hashes(&items),
-                label,
-                count,
-                axis,
-                gap,
-                min_extent,
-            },
-        )
-    }
-
-    /// Container `index` running down a scroll, holding one item for each of `items` and building only those `rows` places in view and `overscan` px past each edge.
-    fn windowed_zone<K: RowKey>(
-        &self,
-        index: usize,
-        Listed { items, item, .. }: Listed<K>,
-        RowWindow { rows, overscan }: RowWindow<K>,
-        Shape {
-            label, min_extent, ..
-        }: Shape,
-    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let count = counted(&items);
-        let keys = hashes(&items);
-        let height = rows.row_height();
-        let build = {
-            let group = Rc::clone(&self.0);
-            move |_, laid: ReadSignal<Laid<K>>| {
-                let Laid::Item(key) = laid.peek() else {
-                    return group.room_box(height);
-                };
-                let child = item(key.clone())?;
-                group.item(
-                    placed(index, &items, key),
-                    ItemLayout {
-                        axis: Axis::Vertical,
-                        wrap: false,
-                        count,
-                        counted: true,
-                        height,
-                    },
-                    child,
-                )
-            }
-        };
-        let source = {
-            let group = Rc::clone(&self.0);
-            move || group.laid_out(index, items.get())
-        };
-        let list = VirtualList::new(
-            LayoutStyle::column(),
-            rows.rekeyed(),
-            overscan,
-            source,
-            Laid::clone,
-            build,
-        )?;
-        let list_rect = layout_signal(list.layout_node()).ok_or_else(|| {
-            LayoutError::Engine("reorder zone: its list is not in the live tree".into())
-        })?;
-        self.container(
-            index,
-            box_item(list),
-            Extent::Rows {
-                rows: rows.rekeyed(),
-                list: list_rect,
-            },
-            Lane {
-                keys,
-                label,
-                count,
-                axis: Axis::Vertical,
-                gap: 0.0,
-                min_extent,
-            },
-        )
-    }
-
-    /// Container `index` around `list`, its items standing as `extent` says, registered with the group and as an area of the session.
-    fn container(
-        &self,
-        index: usize,
-        list: Box<dyn LayoutItem>,
-        extent: Extent,
-        lane: Lane,
-    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let Lane {
-            keys,
-            label,
-            count,
-            axis,
-            gap,
-            min_extent,
-        } = lane;
-        let said = signal(Announcement::default());
-        let mut container = Container::new(
-            LayoutStyle::column()
-                .min_width(min_extent)
-                .min_height(min_extent),
-            vec![list, insertion_line(&self.0, index, gap)?],
-        )?
-        .role(Role::List);
-        if let Some(label) = label {
-            container = container.a11y_label(move || label.get());
-        }
-        let node = container.layout_node();
-        let rect = layout_signal(node).ok_or_else(|| {
-            LayoutError::Engine("reorder zone: its layout node is not in the live tree".into())
-        })?;
+        let items = lane.items;
         let zone = Rc::new(Zone {
             area: Cell::new(None),
             node,
             rect,
-            extent,
-            keys,
-            count,
-            axis,
+            boxes: Rc::clone(&lane.boxes),
+            rows: lane.window.as_ref().map(|window| window.rows.rekeyed()),
+            keys: Rc::new(move || untrack(|| items.get()).iter().map(hashed).collect()),
+            count: Reactive::of(move || items.get().len()),
+            axis: lane.axis,
             said,
         });
-        self.0.register(index, Rc::clone(&zone));
-        let area = self.0.session.area(self.0.area(node, index, axis));
+        self.0.register(lane.zone, Rc::clone(&zone));
+        let area = self.0.session.area(self.0.area(node, lane.zone, lane.axis));
         zone.area.set(Some(area));
-        let over_the_list = LayoutStyle::new()
-            .absolute()
-            .inset_top(0.0)
-            .inset_bottom(0.0)
-            .inset_start(0.0)
-            .inset_end(0.0);
-        let status = Container::new(over_the_list, Vec::new())?
-            .input_transparent()
-            .role(Role::Status)
-            .announces(move || said.get());
-        Ok(box_item(Container::new(
-            LayoutStyle::column(),
-            vec![box_item(container), box_item(status)],
-        )?))
+    }
+
+    /// What container `lane` lays out: its items, and the room for the item in hand when it stands there. Read reactively.
+    pub(crate) fn laid_out<K: RowKey>(&self, lane: &Lane<K>) -> Vec<Laid<K>> {
+        let mut laid: Vec<Laid<K>> = lane.items.get().into_iter().map(Laid::Item).collect();
+        if let Some(room) = self.0.room().filter(|room| room.zone == lane.zone) {
+            laid.insert(room.index.min(laid.len()), Laid::Room);
+        }
+        laid
+    }
+
+    /// The size of the item in hand as it stood when it was picked up.
+    pub(crate) fn lifted_size(&self) -> (f32, f32) {
+        self.0.lifted_size()
+    }
+
+    /// Where the rule marking the gap a payload would land in is drawn in container `zone`, its items `gap` apart, while the containers make no room for the payload there. Read reactively.
+    pub(crate) fn rule(&self, zone: usize, gap: f32) -> Option<Rect> {
+        if self.0.lifted().is_some() {
+            return None;
+        }
+        match self.0.target()? {
+            DropPlace::Between(to) if to.zone == zone => {
+                Some(rule_at(&self.0.measured(zone)?, to.index, gap))
+            }
+            _ => None,
+        }
     }
 }
 
-/// How a container runs: the keys of its items and how many there are, what a reader calls it, along which axis they run, how far apart, and the least it measures on both axes.
-struct Lane {
-    keys: Rc<dyn Fn() -> Vec<u64>>,
-    label: Option<Reactive<String>>,
-    count: Reactive<usize>,
-    axis: Axis,
-    gap: f32,
-    min_extent: f32,
+/// One container of a [`ReorderGroup`] as what it lays out reads it: which it is, the way its items run, the keys of its items, followed reactively, what each one shows, and how a `virtual` loop windows them.
+pub(crate) struct Lane<K: 'static> {
+    zone: usize,
+    pub(crate) axis: Axis,
+    /// Whether the items wrap onto further lines, which an item kept to its own container is carried across.
+    wraps: bool,
+    items: Reactive<Vec<K>>,
+    listed: Rc<RefCell<HashMap<K, Leased<ItemDecl<K>>>>>,
+    boxes: Boxes,
+    pub(crate) window: Option<RowWindow<K>>,
 }
 
-/// What an item needs to know of the container it sits in.
-struct ItemLayout {
-    axis: Axis,
-    /// Whether the container's items wrap onto further lines, which an item kept to its own container is carried across.
-    wrap: bool,
-    count: Reactive<usize>,
-    /// Whether the item says where it stands among them all, as an item of a container that builds only some of them has to: a reader cannot count the items that are not built.
-    counted: bool,
-    /// How tall the item stands, in a container whose rows all stand as tall; `None` for one as tall as what it holds.
-    height: Option<f32>,
+impl<K: 'static> Clone for Lane<K> {
+    fn clone(&self) -> Self {
+        Self {
+            items: self.items,
+            listed: Rc::clone(&self.listed),
+            boxes: Rc::clone(&self.boxes),
+            window: self.window.clone(),
+            ..*self
+        }
+    }
 }
 
-/// Where an item stands now, read through the keys of its container, so an item kept across a move knows its new place.
+impl<K: RowKey> Lane<K> {
+    /// Container `zone`, holding the items `children` declares as their loops read them, along `axis`, `wraps` where they run on into further lines.
+    pub(crate) fn of(
+        children: &ReorderItems<K>,
+        zone: usize,
+        axis: Axis,
+        wraps: bool,
+    ) -> Result<Self, LayoutError> {
+        let mut sink = ReorderSink {
+            loops: Vec::new(),
+            window: None,
+        };
+        if let Some(recipe) = &children.0 {
+            recipe(&mut sink)?;
+        }
+        let ReorderSink { loops, window } = sink;
+        let refused = match window {
+            Some(_) if axis == Axis::Horizontal => Some(
+                "reorder zone: a `virtual` loop runs down its scroll, so its container is `vertical`",
+            ),
+            Some(_) if wraps => Some(
+                "reorder zone: a `virtual` loop runs down its scroll on one line, so its container does not take `wrap_items`",
+            ),
+            _ => None,
+        };
+        if let Some(why) = refused {
+            return Err(LayoutError::Engine(why.into()));
+        }
+        let listed: Rc<RefCell<HashMap<K, Leased<ItemDecl<K>>>>> = Rc::default();
+        let keys = {
+            let listed = Rc::clone(&listed);
+            memo(move || {
+                let items: Vec<_> = loops.iter().flat_map(Memo::get).collect();
+                let keys: Vec<K> = items.iter().map(|item| item.key.clone()).collect();
+                *listed.borrow_mut() = keys.iter().cloned().zip(items).collect();
+                keys
+            })
+        };
+        Ok(Self {
+            zone,
+            axis,
+            wraps,
+            items: Reactive::of(move || keys.get()),
+            listed,
+            boxes: Rc::default(),
+            window,
+        })
+    }
+
+    /// The space between two items: none in a container of a `virtual` loop, whose rows stack as they come.
+    pub(crate) fn gap(&self, gap: f32) -> f32 {
+        match self.is_windowed() {
+            true => 0.0,
+            false => gap,
+        }
+    }
+
+    /// How tall every item stands, in a container whose rows all stand as tall.
+    pub(crate) fn height(&self) -> Option<f32> {
+        self.window.as_ref()?.rows.row_height()
+    }
+
+    /// Whether only the items the scroll shows are built, so that each says where it stands among them all: a reader cannot count the items that are not built.
+    pub(crate) fn is_windowed(&self) -> bool {
+        self.window.is_some()
+    }
+
+    fn count(&self) -> usize {
+        self.items.get().len()
+    }
+
+    /// The place of the item at `index` among them all.
+    pub(crate) fn position(&self, index: usize) -> SetPosition {
+        let count = self.count().max(index + 1);
+        SetPosition {
+            level: NonZeroU32::MIN,
+            position: NonZeroU32::MIN.saturating_add(u32::try_from(index).unwrap_or(u32::MAX - 1)),
+            size: NonZeroU32::new(u32::try_from(count).unwrap_or(u32::MAX))
+                .unwrap_or(NonZeroU32::MAX),
+        }
+    }
+
+    /// What the item named `id` shows, its reading kept for as long as the owner asking stands.
+    pub(crate) fn content(&self, id: &K) -> Result<Children, LayoutError> {
+        let item = self.listed.borrow().get(id).cloned().ok_or_else(|| {
+            LayoutError::Engine("reorder zone: an item's key is no longer listed".into())
+        })?;
+        let content = item.content;
+        on_cleanup(move || drop(item));
+        Ok(content)
+    }
+
+    /// Where the item named `id` stands now, read through the keys of the container, so an item kept across a move knows its new place.
+    fn place_of(&self, id: K) -> Place {
+        let (zone, items) = (self.zone, self.items);
+        Rc::new(move || {
+            let at = items.get().iter().position(|item| *item == id);
+            ZonePlace::new(zone, at.unwrap_or_default())
+        })
+    }
+}
+
+/// An item of a container, as the box it stands in reads it.
+pub(crate) struct Held<P: Clone + 'static> {
+    group: Rc<Group<P>>,
+    place: Place,
+    node: RwSignal<Option<NodeId>>,
+    axis: Axis,
+    wraps: bool,
+}
+
+impl<P: Clone + 'static> Clone for Held<P> {
+    fn clone(&self) -> Self {
+        Self {
+            group: Rc::clone(&self.group),
+            place: Rc::clone(&self.place),
+            ..*self
+        }
+    }
+}
+
+impl<P: Clone + 'static> Held<P> {
+    /// The item named `id` of `lane`, laid out in the box `node` is told of.
+    pub(crate) fn new<K: RowKey>(
+        group: ReorderGroup<P>,
+        lane: &Lane<K>,
+        id: K,
+        node: RwSignal<Option<NodeId>>,
+    ) -> Self {
+        Self {
+            group: group.0,
+            place: lane.place_of(id),
+            node,
+            axis: lane.axis,
+            wraps: lane.wraps,
+        }
+    }
+
+    /// Makes the box `node`, focused through `control`, the one the item stands in, for as long as the owner asking stands.
+    pub(crate) fn join<K: RowKey>(
+        &self,
+        lane: &Lane<K>,
+        id: &K,
+        node: NodeId,
+        control: Option<FocusId>,
+    ) {
+        let hash = hashed(id);
+        if let Some(rect) = layout_signal(node) {
+            lane.boxes.borrow_mut().insert(hash, rect);
+        }
+        let place = Rc::clone(&self.place);
+        self.group.items.borrow_mut().push((node, place, control));
+        let (group, boxes) = (Rc::downgrade(&self.group), Rc::downgrade(&lane.boxes));
+        on_cleanup(move || {
+            if let Some(boxes) = boxes.upgrade() {
+                boxes.borrow_mut().remove(&hash);
+            }
+            if let Some(group) = group.upgrade() {
+                group.items.borrow_mut().retain(|(at, _, _)| *at != node);
+            }
+        });
+    }
+
+    /// Where it stands now, read reactively.
+    pub(crate) fn slot(&self) -> ZonePlace {
+        (self.place)()
+    }
+
+    pub(crate) fn size(&self) -> ControlSize {
+        self.group.size.get()
+    }
+
+    /// The size it stood at, while it is lifted out of its container, so the container closes over it. Read reactively.
+    pub(crate) fn lifted(&self) -> Option<(f32, f32)> {
+        (self.group.lifted()? == self.slot()).then(|| self.group.lifted_size())
+    }
+
+    /// How far from `laid`, where it is laid out, it is drawn: with the pointer while it is lifted out of its container, and not at all otherwise.
+    pub(crate) fn travel(&self, laid: Rect) -> (f32, f32) {
+        let slot = self.slot();
+        if self.group.lifted() != Some(slot) {
+            return (0.0, 0.0);
+        }
+        self.group.session.travel().map_or((0.0, 0.0), |(dx, dy)| {
+            let was = self.group.measured_item(slot).unwrap_or(laid);
+            (was.x + dx - laid.x, was.y + dy - laid.y)
+        })
+    }
+
+    /// `style`, washed and framed while what the pointer carries would land onto the item.
+    pub(crate) fn framed(&self, style: RectStyle) -> RectStyle {
+        match self.group.target() == Some(DropPlace::Inside(self.slot())) {
+            true => style
+                .with_fill(shared::held_wash())
+                .with_border(Border::uniform(
+                    shared::accent(),
+                    shared::border_width_strong(),
+                )),
+            false => style,
+        }
+    }
+
+    /// The keys it keeps: those that step it, and Enter where the caller takes it.
+    pub(crate) fn keys(&self) -> ConsumedKeys {
+        let steps = Step::chords(self.axis);
+        match self.group.reports.borrow().on_activate {
+            Some(_) => steps | ConsumedKeys::ENTER,
+            None => steps,
+        }
+    }
+
+    pub(crate) fn step_key(&self, key: &Key) -> bool {
+        let direction = self.node.peek().map(use_direction_at).unwrap_or_default();
+        self.group.step_key(self.slot(), self.axis, direction, key)
+    }
+
+    /// What a click or Enter runs, where the caller takes it.
+    pub(crate) fn activation(&self) -> Option<Handler<fn(Press)>> {
+        let on_activate = self.group.reports.borrow().on_activate.clone()?;
+        let place = Rc::clone(&self.place);
+        Some(Handler::from(move |_: Press| on_activate.run(place())))
+    }
+
+    /// Whether the group names what it carries.
+    pub(crate) fn is_named(&self) -> bool {
+        self.group.reports.borrow().label.is_some()
+    }
+
+    /// The name of what is carried, while it is this item. Read reactively.
+    pub(crate) fn label(&self) -> Option<Arc<str>> {
+        (self.group.carried()? == self.slot())
+            .then(|| self.group.session.label())
+            .flatten()
+    }
+
+    /// Where the pointer carrying anything is, read reactively.
+    pub(crate) fn pointer(&self) -> Option<(f32, f32)> {
+        self.group.session.pointer()
+    }
+
+    /// The item as its session carries it.
+    pub(crate) fn carried(&self) -> CarriedItem {
+        let group = &self.group;
+        let mut item = DragItem::new({
+            let held = self.clone();
+            move || {
+                let slot = held.slot();
+                let payload = (held.group.payload)(slot)?;
+                held.group.freeze();
+                held.group.picked.set(Some((held.node.peek()?, slot)));
+                Some(payload)
+            }
+        })
+        .threshold(group.threshold.get());
+        let reports = group.reports.borrow();
+        if let Some(label) = reports.label.clone() {
+            let place = Rc::clone(&self.place);
+            item = item.label(move || label(place()));
+        }
+        if let Some(on_detach) = reports.on_detach.clone() {
+            item = item.on_detach(move |payload, at| on_detach.run(payload, at));
+        }
+        if group.reach.get() == DropReach::OwnZone {
+            let held = self.clone();
+            item = item.within(move || held.group.bounds(held.slot()));
+            if !self.wraps {
+                item = item.along(self.axis);
+            }
+        }
+        CarriedItem::new(group.session.clone(), item)
+    }
+}
+
+/// Where an item stands now, read through the keys of its container.
 type Place = Rc<dyn Fn() -> ZonePlace>;
-
-/// The place of the item named `key` in container `zone`, whose items are `items`.
-fn placed<K: RowKey>(zone: usize, items: &Reactive<Vec<K>>, key: K) -> Place {
-    let items = *items;
-    Rc::new(move || {
-        let at = items.get().iter().position(|item| *item == key);
-        ZonePlace::new(zone, at.unwrap_or_default())
-    })
-}
-
-fn counted<K: RowKey>(items: &Reactive<Vec<K>>) -> Reactive<usize> {
-    let items = *items;
-    Reactive::of(move || items.get().len())
-}
-
-fn hashes<K: RowKey>(items: &Reactive<Vec<K>>) -> Rc<dyn Fn() -> Vec<u64>> {
-    let items = *items;
-    Rc::new(move || untrack(|| items.get()).iter().map(hashed).collect())
-}
-
-/// The box an item of `size` stands in: padded and `height` px tall, or at least as tall as a list's row where none is given, what it holds centered across it.
-fn item_box(size: ControlSize, height: Option<f32>) -> LayoutStyle {
-    let tokens = ListTokens::current();
-    let row = LayoutStyle::row()
-        .align(AlignItems::CENTER)
-        .pad_x(tokens.pad_x(size));
-    match height {
-        Some(height) => row.height(height).shrink(0.0),
-        None => row.min_height(tokens.row_height(size)),
-    }
-}
-
-/// The place of the item at `index` among `count`.
-fn position_in(index: usize, count: usize) -> SetPosition {
-    let count = count.max(index + 1);
-    SetPosition {
-        level: NonZeroU32::MIN,
-        position: NonZeroU32::MIN.saturating_add(u32::try_from(index).unwrap_or(u32::MAX - 1)),
-        size: NonZeroU32::new(u32::try_from(count).unwrap_or(u32::MAX)).unwrap_or(NonZeroU32::MAX),
-    }
-}
 
 impl<P: Clone + 'static> Group<P> {
     fn register(self: &Rc<Self>, index: usize, zone: Rc<Zone>) {
@@ -634,141 +709,6 @@ impl<P: Clone + 'static> Group<P> {
                 })
                 .unwrap_or_default()
         })
-    }
-
-    /// Wraps `child`, the item standing where `place` says, in what makes it an item of the group: the drop highlight, the label beside the pointer, the step, the activation and the pick-up.
-    fn item(
-        self: &Rc<Self>,
-        place: Place,
-        layout: ItemLayout,
-        child: Box<dyn LayoutItem>,
-    ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let ItemLayout {
-            axis,
-            wrap,
-            count,
-            counted,
-            height,
-        } = layout;
-        let label = self.reports.borrow().label.clone();
-        let mut children = vec![child];
-        if label.is_some() {
-            let group = Rc::clone(self);
-            let place = Rc::clone(&place);
-            children.push(drag_label(&self.session, move || {
-                group.carried() == Some(place())
-            })?);
-        }
-        let size = self.size.get();
-        let paint = |group: Rc<Self>, place: Place, wash: Option<Color>| {
-            move |_: Rect| {
-                let style = RectStyle::default()
-                    .with_radius(BorderRadius::all(ListTokens::current().radius()));
-                match group.target() == Some(DropPlace::Inside(place())) {
-                    true => style
-                        .with_fill(shared::held_wash())
-                        .with_border(Border::uniform(
-                            shared::accent(),
-                            shared::border_width_strong(),
-                        )),
-                    false => match wash {
-                        Some(wash) => style.with_fill(wash),
-                        None => style,
-                    },
-                }
-            }
-        };
-        let mut wrapper = StyledContainer::new(
-            item_box(size, height),
-            paint(Rc::clone(self), Rc::clone(&place), None),
-            children,
-        )?
-        .hover_style(paint(
-            Rc::clone(self),
-            Rc::clone(&place),
-            Some(shared::hover_wash()),
-        ));
-        if self.drop_preview.get() == DropPreview::Gap {
-            let group = Rc::clone(self);
-            let place = Rc::clone(&place);
-            // Read only inside the restyle effect: `item` runs inside the list's reconcile effect, and a read here would reconcile the list from inside its own event dispatch.
-            wrapper = wrapper.styled_by(move || match group.lifted() == Some(place()) {
-                true => group.out_of_flow(item_box(size, height)),
-                false => item_box(size, height),
-            });
-        }
-        let mut kept = Step::chords(axis);
-        if let Some(on_activate) = self.reports.borrow().on_activate.clone() {
-            let place = Rc::clone(&place);
-            wrapper = wrapper.on_press(move |_| on_activate.run(place()));
-            kept = kept | ConsumedKeys::ENTER;
-        }
-        wrapper = wrapper.consumes_keys(move || kept);
-        let wrapper = wrapper
-            .transform({
-                let group = Rc::clone(self);
-                let place = Rc::clone(&place);
-                move |laid| {
-                    let slot = place();
-                    if group.lifted() != Some(slot) {
-                        return None;
-                    }
-                    let (dx, dy) = group.session.travel()?;
-                    let was = group.measured_item(slot).unwrap_or(laid);
-                    Some(Transform::translate(
-                        was.x + dx - laid.x,
-                        was.y + dy - laid.y,
-                    ))
-                }
-            })
-            .stop(Role::ListItem);
-        let held = wrapper.layout_node();
-        let wrapper = wrapper.on_key({
-            let group = Rc::clone(self);
-            let place = Rc::clone(&place);
-            move |key: &Key| -> bool { group.step_key(place(), axis, use_direction_at(held), key) }
-        });
-        if counted && let Some(id) = wrapper.focus_id() {
-            let place = Rc::clone(&place);
-            effect(move || focus::set_position(id, position_in(place().index, count.get())));
-        }
-        let node = wrapper.layout_node();
-        self.items
-            .borrow_mut()
-            .push((node, Rc::clone(&place), wrapper.focus_id()));
-        let group = Rc::downgrade(self);
-        on_cleanup(move || {
-            if let Some(group) = group.upgrade() {
-                group.items.borrow_mut().retain(|(at, _, _)| *at != node);
-            }
-        });
-        let mut picked = DragItem::new({
-            let group = Rc::clone(self);
-            let place = Rc::clone(&place);
-            move || {
-                let slot = place();
-                let payload = (group.payload)(slot)?;
-                group.freeze();
-                group.picked.set(Some((node, slot)));
-                Some(payload)
-            }
-        })
-        .threshold(self.threshold.get());
-        if let Some(label) = label {
-            let place = Rc::clone(&place);
-            picked = picked.label(move || label(place()));
-        }
-        if let Some(on_detach) = self.reports.borrow().on_detach.clone() {
-            picked = picked.on_detach(move |payload, at| on_detach.run(payload, at));
-        }
-        if self.reach.get() == DropReach::OwnZone {
-            let group = Rc::clone(self);
-            picked = picked.within(move || group.bounds(place()));
-            if !wrap {
-                picked = picked.along(axis);
-            }
-        }
-        Ok(box_item(self.session.item(wrapper, picked)))
     }
 
     fn freeze(&self) {
@@ -839,10 +779,7 @@ impl<P: Clone + 'static> Group<P> {
     /// Gives focus to the item that stands at `slot`, once the move that put something there has been built.
     /// In a container that builds only what its scroll shows, the item is brought into view first, so that it is built to be given focus.
     fn focus_at(self: &Rc<Self>, slot: ZonePlace) {
-        let rows = self.zone(slot.zone).and_then(|zone| match &zone.extent {
-            Extent::Rows { rows, .. } => Some(rows.clone()),
-            Extent::Built(_) => None,
-        });
+        let rows = self.zone(slot.zone).and_then(|zone| zone.rows.clone());
         if let Some(rows) = rows {
             rows.go_to_index(slot.index, RowAlign::Nearest, 0.0);
         }
@@ -1014,34 +951,10 @@ impl<P: Clone + 'static> Group<P> {
         }
     }
 
-    /// What container `zone` lays out: its `items`, and the room for the item in hand when it stands there.
-    fn laid_out<K>(&self, zone: usize, items: Vec<K>) -> Vec<Laid<K>> {
-        let mut laid: Vec<Laid<K>> = items.into_iter().map(Laid::Item).collect();
-        if let Some(room) = self.room().filter(|room| room.zone == zone) {
-            laid.insert(room.index.min(laid.len()), Laid::Room);
-        }
-        laid
-    }
-
     /// The size of the item in hand as it stood when it was picked up.
     fn lifted_size(&self) -> (f32, f32) {
         untrack(|| self.lifted().and_then(|from| self.measured_item(from)))
             .map_or((0.0, 0.0), |rect| (rect.width, rect.height))
-    }
-
-    /// `base` taken out of its container's flow at the size it stood at, so the container closes over the item lifted out of it.
-    fn out_of_flow(&self, base: LayoutStyle) -> LayoutStyle {
-        let (width, height) = self.lifted_size();
-        base.absolute().width(width).height(height)
-    }
-
-    /// The room the item lifted out of the containers would land in: an empty box of its size, laid out among the items as the item would be.
-    fn room_box(&self, row_height: Option<f32>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let (width, height) = self.lifted_size();
-        let room = LayoutStyle::new()
-            .width(width)
-            .height(row_height.unwrap_or(height));
-        Ok(box_item(Container::new(room, Vec::new())?))
     }
 }
 
@@ -1085,54 +998,6 @@ impl Step {
             None
         }
     }
-}
-
-/// The rule drawn across container `zone` at the gap a payload would land in: for a payload from elsewhere, and for one of the group's own under [`DropPreview::Line`].
-fn insertion_line<P: Clone + 'static>(
-    group: &Rc<Group<P>>,
-    zone: usize,
-    gap: f32,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let rule: Reactive<Option<Rect>> = {
-        let group = Rc::clone(group);
-        Reactive::of(move || {
-            if group.lifted().is_some() {
-                return None;
-            }
-            match group.target()? {
-                DropPlace::Between(to) if to.zone == zone => {
-                    Some(rule_at(&group.measured(zone)?, to.index, gap))
-                }
-                _ => None,
-            }
-        })
-    };
-    let line_box = move || {
-        let (width, height) = rule
-            .get()
-            .map_or((0.0, 0.0), |rule| (rule.width, rule.height));
-        LayoutStyle::new()
-            .absolute()
-            .inset_top(0.0)
-            .inset_start(0.0)
-            .width(width)
-            .height(height)
-    };
-    let line = StyledContainer::new(
-        line_box(),
-        move |_| match rule.get() {
-            Some(_) => RectStyle::default().with_fill(shared::accent()),
-            None => RectStyle::default(),
-        },
-        vec![],
-    )?
-    .styled_by(line_box)
-    .input_transparent()
-    .transform(move |rect| {
-        let rule = rule.get()?;
-        Some(Transform::translate(rule.x - rect.x, rule.y - rect.y))
-    });
-    Ok(box_item(line))
 }
 
 /// Where the rule marking gap `index` of `zone` is drawn: across the line of items the gap is on, midway between the items beside it, or half the container's `gap` past the one it ends the line at, in the direction the line is read.
@@ -1184,86 +1049,10 @@ fn rule_at(zone: &FrozenZone, index: usize, gap: f32) -> Rect {
     }
 }
 
-/// One container of a [`ReorderGroup`].
-#[derive(Props)]
-#[props(former(count = "write what it holds in a `for` with a `key`", item = "write what it holds in a `for` with a `key`", row = orientation))]
-pub struct ReorderZoneProps<P: Clone + 'static, K: RowKey> {
-    /// The group the container belongs to, whose items are dragged within and between its containers.
-    pub group: ReorderGroup<P>,
-    /// This container's number in the group. The keyboard steps through containers in this order.
-    #[props(default)]
-    pub zone: usize,
-    /// The items, written in a `for … key` loop: one per element of what the loop reads, built the first time its key is there and kept under it while it moves. A `virtual` loop, inside a `scroll`, builds only the items its scroll shows, and is then all the container holds.
-    #[props(default)]
-    pub children: ReorderItems<K>,
-    /// What a reader calls the container. `None` (the default) leaves it to whatever is drawn beside it, such as a column's heading.
-    #[props(some, into, default)]
-    pub label: Option<Reactive<String>>,
-    /// The way the items run: one under the other (`vertical`, the default), as they always do around a `virtual` loop, whose rows run down its scroll, or side by side from the inline start (`horizontal`).
-    #[props(default = Axis::Vertical)]
-    pub orientation: Axis,
-    /// The space between two items. A container of a `virtual` loop stacks its items as they come, so the space between them belongs inside what each row builds.
-    #[props(default)]
-    pub gap: f32,
-    /// Whether the items run on into further lines once they reach the end of the container, `gap` apart both ways, rather than staying on one: a row of chips that wraps. An item is carried across the lines, and a drop lands on the line the pointer is on. A `virtual` loop keeps to one line.
-    #[props(default)]
-    pub wrap_items: bool,
-    /// The smallest the container gets on both axes, so an empty one is still somewhere to drop.
-    #[props(default = shared::MIN_TARGET)]
-    pub min_extent: f32,
-}
-
-/// One container of `group`, whose items are the rows of the loop its markup writes.
-///
-/// The container is announced as a list under its `label`, each item as a list item that takes focus and says where it stands. Written around a `virtual` loop inside a `scroll`, it builds only the items the scroll shows: every item is still a drop target and a stop for the keyboard's step, the unbuilt ones standing where the scroll places them, an item in hand stays in hand when it scrolls out of the built window, and Alt+↑ or Alt+↓ steps the focused item past the edge of the view, which follows it.
-pub fn reorder_zone<P: Clone + 'static, K: RowKey>(
-    props: ReorderZoneProps<P, K>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let ReorderZoneProps {
-        group,
-        zone,
-        children,
-        label,
-        orientation,
-        gap,
-        wrap_items,
-        min_extent,
-    } = props;
-    let listed = children.listed()?;
-    let shape = Shape {
-        label,
-        orientation,
-        gap,
-        wrap_items,
-        min_extent,
-    };
-    match listed.window.clone() {
-        None => group.built_zone(zone, listed, shape),
-        Some(_) if orientation == Axis::Horizontal => Err(LayoutError::Engine(
-            "reorder zone: a `virtual` loop runs down its scroll, so its container is `vertical`"
-                .into(),
-        )),
-        Some(_) if wrap_items => Err(LayoutError::Engine(
-            "reorder zone: a `virtual` loop runs down its scroll on one line, so its container does not take `wrap_items`"
-                .into(),
-        )),
-        Some(window) => group.windowed_zone(zone, listed, window, shape),
-    }
-}
-
-/// How a container is drawn and named.
-struct Shape {
-    label: Option<Reactive<String>>,
-    orientation: Axis,
-    gap: f32,
-    wrap_items: bool,
-    min_extent: f32,
-}
-
-/// An item of a loop: its key, and what builds it over a reading of the item, each time it is shown.
+/// An item of a loop: its key, and what it shows, built over a reading of the item each time it is shown.
 struct ItemDecl<K> {
     key: K,
-    build: Box<dyn Fn() -> Result<Box<dyn LayoutItem>, LayoutError>>,
+    content: Children,
 }
 
 /// One loop's items, each kept while its key is there and for as long as it is built.
@@ -1271,7 +1060,7 @@ type Items<K> = Memo<Vec<Leased<ItemDecl<K>>>>;
 
 type Recipe<K> = dyn Fn(&mut ReorderSink<K>) -> Result<(), LayoutError>;
 
-/// The items of a [`reorder_zone`] or a [`reorderable`](crate::reorderable), keyed by `K`, as its markup declares them: the rows of its `for … key` loops, each built only once its key is there and kept under it while it moves.
+/// The items of a [`reorder_zone`](crate::reorder_zone) or a [`reorderable`](crate::reorderable), keyed by `K`, as its markup declares them: the rows of its `for … key` loops, each built only once its key is there and kept under it while it moves.
 ///
 /// Written in a `.rsx`, they are a loop:
 ///
@@ -1331,51 +1120,7 @@ impl<K: RowKey> Markup for ReorderItems<K> {
     }
 }
 
-/// A container's items as its loops read them: their keys, followed reactively, what builds the item of a key, and how a `virtual` loop windows them.
-struct Listed<K: 'static> {
-    items: Reactive<Vec<K>>,
-    item: ItemBuilder<K>,
-    window: Option<RowWindow<K>>,
-}
-
-impl<K: RowKey> ReorderItems<K> {
-    /// The keys of the items as their loops read them, and what builds the item of a key, which it keeps for as long as what it built stands.
-    fn listed(&self) -> Result<Listed<K>, LayoutError> {
-        let mut sink = ReorderSink {
-            loops: Vec::new(),
-            window: None,
-        };
-        if let Some(recipe) = &self.0 {
-            recipe(&mut sink)?;
-        }
-        let ReorderSink { loops, window } = sink;
-        let listed: Rc<RefCell<HashMap<K, Leased<ItemDecl<K>>>>> = Rc::default();
-        let keys = {
-            let listed = Rc::clone(&listed);
-            memo(move || {
-                let items: Vec<_> = loops.iter().flat_map(Memo::get).collect();
-                let keys: Vec<K> = items.iter().map(|item| item.key.clone()).collect();
-                *listed.borrow_mut() = keys.iter().cloned().zip(items).collect();
-                keys
-            })
-        };
-        let item: ItemBuilder<K> = Rc::new(move |key: K| {
-            let item = listed.borrow().get(&key).cloned().ok_or_else(|| {
-                LayoutError::Engine("reorder zone: an item's key is no longer listed".into())
-            })?;
-            let kept = item.clone();
-            on_cleanup(move || drop(kept));
-            (item.build)()
-        });
-        Ok(Listed {
-            items: Reactive::of(move || keys.get()),
-            item,
-            window,
-        })
-    }
-}
-
-/// What the markup of a [`reorder_zone`] or a [`reorderable`](crate::reorderable) declares its items into: the loops that write them. It leaves out [`MarkupVirtualBeside`](telar::__markup::MarkupVirtualBeside), so a `virtual` loop is the only thing it holds.
+/// What the markup of a [`reorder_zone`](crate::reorder_zone) or a [`reorderable`](crate::reorderable) declares its items into: the loops that write them. It leaves out [`MarkupVirtualBeside`](telar::__markup::MarkupVirtualBeside), so a `virtual` loop is the only thing it holds.
 pub struct ReorderSink<K: 'static> {
     loops: Vec<Items<K>>,
     window: Option<RowWindow<K>>,
@@ -1397,7 +1142,7 @@ impl<K: RowKey> ReorderSink<K> {
                 let row = Rc::clone(&row);
                 ItemDecl {
                     key: item.with(|item| named(item)),
-                    build: Box::new(move || ChildrenSink::row_item(|sink| row(sink, item))),
+                    content: Children::one(move || ChildrenSink::row_item(|sink| row(sink, item))),
                 }
             },
         ));
@@ -1435,7 +1180,7 @@ impl<K: RowKey> MarkupVirtual<K> for ReorderSink<K> {
     }
 }
 
-/// What the markup of a [`reorder_zone`] or a [`reorderable`](crate::reorderable) may write outside a loop: nothing, since an item is kept under its key while it moves.
+/// What the markup of a [`reorder_zone`](crate::reorder_zone) or a [`reorderable`](crate::reorderable) may write outside a loop: nothing, since an item is kept under its key while it moves.
 #[diagnostic::on_unimplemented(
     message = "an item of a reorderable list is written outside a `for … key` loop",
     label = "not inside a loop",

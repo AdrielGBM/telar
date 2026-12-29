@@ -4,11 +4,12 @@ use std::rc::Rc;
 use telar::__markup::{MarkupCall, MarkupEach, markup};
 use telar::testing::{Scoped, hold, key_with, lay_out, moved, press, release, route};
 use telar::{
-    Accessible, AlignItems, ComponentList, Container, Direction, Key, LayoutStyle, NamedKey,
-    ReadSignal, Rect, RwSignal, box_item, layout_signal, signal,
+    Accessible, AlignItems, Axis, ComponentList, Container, Direction, Key, LayoutItem,
+    LayoutStyle, NamedKey, ReadSignal, Rect, RwSignal, box_item, layout_signal, signal,
 };
 
 use super::*;
+use crate::collections::reorder_zones::reorder_zones::DropPreview;
 use crate::test_support::{Shown, fresh_layout_runtime, shown, slot_rect, swatch, swatch_slot};
 
 const GAP: f32 = 8.0;

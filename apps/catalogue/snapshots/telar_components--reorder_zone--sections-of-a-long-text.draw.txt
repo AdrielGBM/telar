@@ -37,8 +37,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -50,8 +48,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -63,8 +59,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -76,8 +70,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -89,8 +81,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -102,8 +92,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -127,8 +115,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -140,8 +126,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -153,8 +137,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -166,8 +148,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -179,8 +159,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -192,8 +170,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -205,8 +181,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -218,8 +192,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -231,8 +203,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -244,8 +214,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -257,8 +225,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -270,8 +236,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -283,8 +247,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -296,8 +258,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -309,8 +269,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -322,8 +280,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -335,8 +291,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -348,8 +302,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -361,8 +313,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -374,8 +324,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -387,8 +335,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element listitem
@@ -400,8 +346,6 @@ element group
                           end
                         end
                         element group
-                          element group
-                          end
                         end
                       end
                       element group
