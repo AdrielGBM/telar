@@ -215,7 +215,7 @@ fn every_field_set() -> Semantics {
         required: true,
         readonly: true,
         busy: true,
-        click_through: true,
+        pointer: crate::PointerReach::Closed,
         focusable: Some(Focusable {
             tab_stop: false,
             consumes: ConsumedKeys::SPACE,

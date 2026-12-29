@@ -32,6 +32,7 @@ mod layer;
 mod locale_tag;
 mod location;
 mod outline;
+mod pointer;
 mod reading;
 mod uri;
 pub mod wire;
@@ -56,6 +57,7 @@ pub use layer::{LayerMark, Modal};
 pub use locale_tag::{LocaleTag, LocaleTagError};
 pub use location::Location;
 pub use outline::{HeadingLevel, Positioning, SetPosition};
+pub use pointer::PointerReach;
 pub use reading::{NumericValue, NumericValueError, SortDirection, Value};
 pub use uri::{DEFAULT_URI_SCHEMES, DENIED_URI_SCHEMES, RouteAddress, Uri, UriError, UriSchemes};
 
@@ -691,8 +693,8 @@ pub struct Semantics {
     pub readonly: bool,
     /// Whether the control is at work on what it was last asked and does not take another press until it is done, as a button showing a spinner.
     pub busy: bool,
-    /// Whether the box refuses pointer events, so what is drawn under it takes them instead.
-    pub click_through: bool,
+    /// What the box does with the pointer over it.
+    pub pointer: PointerReach,
     /// How the keyboard reaches the box. `None` for a box that cannot hold focus.
     pub focusable: Option<Focusable>,
     /// The language the box and everything under it is written in, where it differs from the one around it. `None` inherits.
@@ -908,12 +910,6 @@ impl Semantics {
     /// Sets how the keyboard reaches the box.
     pub fn focusable(mut self, focusable: Focusable) -> Self {
         self.focusable = Some(focusable);
-        self
-    }
-
-    /// Makes the box refuse pointer events, so what is drawn under it takes them.
-    pub fn click_through(mut self) -> Self {
-        self.click_through = true;
         self
     }
 

@@ -13,7 +13,7 @@ use platform_core::{
     WindowCommand,
 };
 use reactive_core::{IntoReactive, Reactive, ReactiveSource, ReadSignal, RwSignal, effect, signal};
-use renderer_core::{BackdropBlur, BlendMode, Border, Declared, RectStyle};
+use renderer_core::{BackdropBlur, BlendMode, Border, Declared, PointerReach, RectStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode};
 
@@ -622,7 +622,7 @@ impl StyledContainer {
             self.role.as_ref(),
             self.press.activates(),
         ));
-        semantics.click_through = !self.occludes();
+        semantics.pointer = self.pointer_reach();
         // Read inside `view()`, so what a reader is told and what is drawn are the same frame.
         match self.focusable.id {
             Some(id) => focus::describe(id, &mut semantics),
@@ -703,6 +703,20 @@ impl StyledContainer {
                 .is_some_and(crate::loading::Loading::is_active)
             && (self.when_faded == WhenFaded::Reachable
                 || self.opacity.as_ref().is_none_or(|opacity| opacity() > 0.0))
+    }
+
+    fn pointer_reach(&self) -> PointerReach {
+        let is_taken = || {
+            self.input == InputMode::Opaque
+                || self.holds_stroke
+                || input_region::is_operated(self.node)
+        };
+        match self.input {
+            _ if !self.receives_input() => PointerReach::Closed,
+            InputMode::Transparent => PointerReach::Passed,
+            _ if is_taken() => PointerReach::Taken,
+            _ => PointerReach::Inherited,
+        }
     }
 
     /// What says whether the box is drawn enough to take input, or `None` when its opacity never takes it out.

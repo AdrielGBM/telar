@@ -13,8 +13,8 @@ use crate::{
     Autofill, Characters, ConsumedKeys, CurrentKind, Delivery, Destination, Direction, ElementId,
     Focusable, ForcedColors, HasPopup, HeadingLevel, Key, KeyPosition, KeyPress,
     KeyboardConvention, LayerMark, LetterCase, Link, LocaleTag, Location, Modal, ModifiersState,
-    NamedKey, NumericValue, Role, RouteAddress, Semantics, SetPosition, SortDirection, SurfaceKey,
-    TextKind, Toggled, Uri, UriSchemes, Utterance, Value,
+    NamedKey, NumericValue, PointerReach, Role, RouteAddress, Semantics, SetPosition,
+    SortDirection, SurfaceKey, TextKind, Toggled, Uri, UriSchemes, Utterance, Value,
 };
 
 wire_enum!(NamedKey {
@@ -233,6 +233,12 @@ wire_enum!(Toggled {
 wire_enum!(ForcedColors {
     Adjust = 0,
     Keep = 1
+});
+wire_enum!(PointerReach {
+    Inherited = 0,
+    Taken = 1,
+    Passed = 2,
+    Closed = 3
 });
 wire_enum!(SortDirection {
     Ascending = 0,
@@ -597,7 +603,7 @@ wire_struct!(Semantics {
     required,
     readonly,
     busy,
-    click_through,
+    pointer,
     focusable,
     lang,
     direction,

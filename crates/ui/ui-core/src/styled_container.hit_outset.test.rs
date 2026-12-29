@@ -367,3 +367,63 @@ fn an_outset_on_the_start_side_reaches_right_of_a_box_read_right_to_left() {
         [0, 1]
     );
 }
+
+/// What a document is told `target` does with the pointer over it.
+fn told_of_the_pointer(target: StyledContainer) -> renderer_core::PointerReach {
+    let id = renderer_core::ElementId(target.layout_node().into());
+    lay_out(target.layout_node());
+    ui_tree::ComponentList::new(target)
+        .commands()
+        .iter()
+        .find_map(|command| match command {
+            renderer_core::DrawCommand::PushElement { element } if element.id == id => {
+                Some(element.semantics.pointer)
+            }
+            _ => None,
+        })
+        .expect("the box is an element")
+}
+
+#[test]
+fn a_document_is_told_which_boxes_take_a_press_and_which_let_it_through() {
+    use renderer_core::PointerReach;
+
+    crate::set_surface_conventions(platform_core::SurfaceConventions {
+        reads_elements: true,
+        ..Default::default()
+    });
+    let plain = || {
+        StyledContainer::new(
+            LayoutStyle::new().width(40.0).height(20.0),
+            |_| RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+    };
+    assert_eq!(told_of_the_pointer(plain()), PointerReach::Inherited);
+    assert_eq!(
+        told_of_the_pointer(plain().on_hover(|_| {})),
+        PointerReach::Inherited,
+        "a box that only watches the pointer takes no press"
+    );
+    assert_eq!(
+        told_of_the_pointer(plain().on_press(|_| {})),
+        PointerReach::Taken
+    );
+    assert_eq!(
+        told_of_the_pointer(plain().input_opaque()),
+        PointerReach::Taken
+    );
+    assert_eq!(
+        told_of_the_pointer(plain().holds_stroke()),
+        PointerReach::Taken
+    );
+    assert_eq!(
+        told_of_the_pointer(plain().input_transparent()),
+        PointerReach::Passed
+    );
+    assert_eq!(
+        told_of_the_pointer(plain().on_press(|_| {}).inert(|| true)),
+        PointerReach::Closed
+    );
+}

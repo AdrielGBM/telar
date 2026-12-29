@@ -45,9 +45,9 @@ pub use draw_state::{DrawState, Surface, for_each_with_matrix, transform_clip_re
 pub use element::{
     Annotation, Autofill, Characters, ConsumedKeys, CurrentKind, Destination, EdgeFade, Editing,
     Element, ElementId, FixedAt, Focusable, ForcedColors, HeadingLevel, LayerMark, LetterCase,
-    Link, Modal, Picture, PictureFit, Role, ScrollMotion, ScrollSnap, ScrollTo, Selecting,
-    Semantics, SurfaceKey, TextKind, ToggleKind, Toggled, Utterance, Value, WordLinks, aria_live,
-    decimal_digit,
+    Link, Modal, Picture, PictureFit, PointerReach, Role, ScrollMotion, ScrollSnap, ScrollTo,
+    Selecting, Semantics, SurfaceKey, TextKind, ToggleKind, Toggled, Utterance, Value, WordLinks,
+    aria_live, decimal_digit,
 };
 pub use error::RendererError;
 pub use font_config::{

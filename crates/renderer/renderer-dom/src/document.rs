@@ -20,8 +20,8 @@ use platform_core::{
 };
 use renderer_core::{
     BlendMode, Color, ConsumedKeys, CurrentKind, DrawCommand, Editing, Element, ElementId, FixedAt,
-    Focusable, ForcedColors, ImageData, LayerMark, Modal, Picture, Role, Selecting, SurfaceKey,
-    SurfaceLinks, TextStyle, ToggleKind, Toggled, Utterance, Value,
+    Focusable, ForcedColors, ImageData, LayerMark, Modal, Picture, PointerReach, Role, Selecting,
+    SurfaceKey, SurfaceLinks, TextStyle, ToggleKind, Toggled, Utterance, Value,
 };
 
 use crate::box_key::BoxKey;
@@ -1231,6 +1231,8 @@ struct Open {
     links_consume: ConsumedKeys,
     /// Whether a surface nested in the frame is drawn in this box, which is then what that surface's boxes are placed against.
     holds_surface: bool,
+    /// What the box does with the pointer, in what is around it.
+    pointer: PointerReach,
     /// Set on a box that scrolls and comes to rest at its items: where each of them comes to rest, which the boxes it holds look up as they open.
     snap: Option<renderer_core::ScrollSnap>,
 }
@@ -1254,6 +1256,7 @@ impl Open {
             fixed: None,
             links_consume: ConsumedKeys::EMPTY,
             holds_surface: false,
+            pointer: PointerReach::Inherited,
             snap: None,
         }
     }
@@ -1657,16 +1660,20 @@ impl Walk<'_> {
                 paint::declare(&mut style, "scroll-snap-stop", "always");
             }
         }
-        if self
+        let around = self
             .open
             .last()
-            .is_some_and(|parent| parent.fixed.is_some())
-        {
-            paint::declare(&mut style, "pointer-events", "auto");
-        }
-        if element.semantics.click_through {
-            paint::declare(&mut style, "pointer-events", "none");
-        }
+            .map_or(PointerReach::Inherited, |parent| parent.pointer);
+        let pointer = match fixed.is_some() {
+            true => PointerReach::Passed,
+            false => {
+                let pointer = self.pointer_reach(element, around);
+                if let Some(events) = pointer_events(pointer, around) {
+                    paint::declare(&mut style, "pointer-events", events);
+                }
+                pointer
+            }
+        };
         // A finger on a layer pans what scrolls inside it, which takes the gesture back for itself, and never the page behind.
         if element.semantics.layer.is_some() && !scrolls {
             paint::declare(&mut style, "touch-action", "pinch-zoom");
@@ -1724,8 +1731,32 @@ impl Walk<'_> {
                 .links
                 .map_or(ConsumedKeys::EMPTY, |links| links.consumes),
             holds_surface: false,
+            pointer,
             snap: element.snap.clone().filter(|_| scrolls),
         });
+    }
+
+    /// What `element` does with the pointer inside a box that does `around` with it: one that takes it for itself does so in a layer or a box that lets it through, as does the box a layer holds, and nothing does in one the pointer is kept out of.
+    fn pointer_reach(&self, element: &Element, around: PointerReach) -> PointerReach {
+        let is_held_by_layer = || {
+            self.open
+                .last()
+                .is_some_and(|parent| parent.fixed.is_some())
+        };
+        // What the browser scrolls, edits or selects in it must find itself.
+        let is_the_browser_s =
+            element.scrolls || element.editing.is_some() || element.selecting == Selecting::Text;
+        match (around, element.semantics.pointer) {
+            (PointerReach::Closed, _) => PointerReach::Closed,
+            (_, said @ (PointerReach::Passed | PointerReach::Closed)) => said,
+            (_, PointerReach::Taken) => PointerReach::Taken,
+            (PointerReach::Passed, PointerReach::Inherited)
+                if is_the_browser_s || is_held_by_layer() =>
+            {
+                PointerReach::Taken
+            }
+            (around, PointerReach::Inherited) => around,
+        }
     }
 
     /// Points the box whose cursor rests on `node` at it, if one of the boxes it is inside says so. A cursor on a box the frame never draws, such as a row a long list did not build, points at nothing.
@@ -2400,6 +2431,16 @@ fn blur_backdrop(radius: f32, css: &mut String) {
     let filter = paint::backdrop_filter(radius);
     paint::declare(css, "-webkit-backdrop-filter", &filter);
     paint::declare(css, "backdrop-filter", &filter);
+}
+
+/// What `pointer-events` says of a box that does `pointer` with the pointer inside one that does `around`, or `None` where it inherits what it needs.
+fn pointer_events(pointer: PointerReach, around: PointerReach) -> Option<&'static str> {
+    let is_found = |reach| matches!(reach, PointerReach::Inherited | PointerReach::Taken);
+    match (is_found(around), is_found(pointer)) {
+        (true, false) => Some("none"),
+        (false, true) => Some("auto"),
+        _ => None,
+    }
 }
 
 /// Declares `moved`, a matrix on the surface or in whatever coordinates `rect` is in, as the CSS transform of what is placed at `rect`.

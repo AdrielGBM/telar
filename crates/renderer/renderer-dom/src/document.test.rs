@@ -589,6 +589,69 @@ fn a_layer_is_fixed_over_the_page_and_takes_the_pointer_only_over_its_boxes() {
     );
 }
 
+/// A frame of boxes each inside the one before it, the first in a layer over the page, doing `reaches` with the pointer.
+fn nested_in_a_layer(reaches: &[PointerReach]) -> Vec<DrawCommand> {
+    let mut frame = vec![
+        open(1, Semantics::group()),
+        open(2, Semantics::group()),
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+        layer(10, 2),
+    ];
+    for (at, &pointer) in reaches.iter().enumerate() {
+        let said = Semantics {
+            pointer,
+            ..Semantics::group()
+        };
+        frame.push(open(11 + at as u64, said));
+    }
+    frame.extend((0..=reaches.len()).map(|_| DrawCommand::PopElement));
+    frame
+}
+
+/// What the browser is told of the pointer at each box of `nested_in_a_layer`, one that is told nothing doing as the box around it.
+fn found_by_the_pointer(reaches: &[PointerReach]) -> Vec<bool> {
+    let frame = describe_frame(&nested_in_a_layer(reaches), None, &mut Fixed, false);
+    let mut at = children(only_box(&frame))[0];
+    let mut is_found = false;
+    reaches
+        .iter()
+        .map(|_| {
+            at = children(at)[0];
+            is_found = match (
+                at.style.contains("pointer-events:auto;"),
+                at.style.contains("pointer-events:none;"),
+            ) {
+                (true, false) => true,
+                (false, true) => false,
+                (false, false) => is_found,
+                (true, true) => panic!("told both: {}", at.style),
+            };
+            is_found
+        })
+        .collect()
+}
+
+#[test]
+fn a_box_that_takes_the_pointer_is_found_inside_one_that_lets_it_through() {
+    use PointerReach::{Closed, Inherited, Passed, Taken};
+
+    assert_eq!(
+        found_by_the_pointer(&[Passed, Inherited, Taken, Inherited]),
+        [false, false, true, true],
+        "a press on a menu is the menu's, and one beside it reaches the page"
+    );
+    assert_eq!(
+        found_by_the_pointer(&[Inherited, Passed, Taken]),
+        [true, false, true]
+    );
+    assert_eq!(
+        found_by_the_pointer(&[Passed, Closed, Taken]),
+        [false, false, false],
+        "nothing in a box the pointer is kept out of is found"
+    );
+}
+
 #[test]
 fn a_layer_whose_place_is_missing_still_stands_over_the_surface() {
     let frame = describe_frame(

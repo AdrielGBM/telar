@@ -1107,7 +1107,8 @@ fn outset_of(node: NodeId) -> Option<Insets> {
     Some(crate::painting::painting(node, || by()))
 }
 
-fn is_operated(node: NodeId) -> bool {
+/// Whether a person operates the box `node` with the pointer.
+pub(crate) fn is_operated(node: NodeId) -> bool {
     with_input_ref(|r| {
         r.answers
             .get(&node)

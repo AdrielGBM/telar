@@ -136,7 +136,7 @@ fn semantics() -> Semantics {
         required: true,
         readonly: true,
         busy: true,
-        click_through: true,
+        pointer: semantics_core::PointerReach::Closed,
         focusable: Some(Focusable {
             tab_stop: true,
             consumes: ConsumedKeys::ARROWS.with(ConsumedKeys::ENTER),

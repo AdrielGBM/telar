@@ -4,7 +4,7 @@ use geometry_core::Rect;
 use layout_core::{LayoutError, LayoutStyle, NodeId};
 use platform_core::{Event, PointerButton};
 use reactive_core::{ReadSignal, RwSignal};
-use renderer_core::Declared;
+use renderer_core::{Declared, PointerReach};
 use ui_tree::{Component, EventResult, RenderNode};
 
 use crate::child_host::{ChildSlot, DynHost};
@@ -195,7 +195,12 @@ impl Component for Container {
         let role = crate::element::role_of(self.role.as_ref(), self.press.activates());
         let element = crate::element::for_target(self.node, role.clone(), || {
             let mut semantics = renderer_core::Semantics::of(role);
-            semantics.click_through = !self.occludes();
+            semantics.pointer = match self.input_mode {
+                InputMode::Transparent => PointerReach::Passed,
+                InputMode::Opaque => PointerReach::Taken,
+                InputMode::Auto if self.press.is_set() => PointerReach::Taken,
+                InputMode::Auto => PointerReach::Inherited,
+            };
             crate::element::with_semantics(self.node, semantics)
         });
         crate::element::holding(element, [content])
