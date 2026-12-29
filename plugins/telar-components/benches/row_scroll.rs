@@ -8,8 +8,8 @@ use criterion::{Criterion, criterion_group, criterion_main};
 use telar::__markup::{MarkupCall, MarkupEach, markup};
 use telar::testing::{Scoped, lay_out, scoped};
 use telar::{
-    ComponentList, LayoutItem, Reactive, RowAlign, Size, relayout_if_dirty, reset_layout_runtime,
-    signal,
+    ComponentList, LayoutItem, Reactive, RowAlign, Size, batch, relayout_if_dirty,
+    reset_layout_runtime, signal,
 };
 use telar_components::{
     CellProps, Cells, GroupProps, ItemProps, ListProps, RowsHandle, Selection, TableColumnProps,
@@ -135,11 +135,13 @@ type Build = fn(RowsHandle<usize>) -> Box<dyn LayoutItem>;
 fn opened(build: Build) -> (RowsHandle<usize>, Scoped<ComponentList>) {
     let made = Cell::new(None);
     let tree = scoped(|| {
-        let handle = RowsHandle::new();
-        made.set(Some(handle));
-        let item = build(handle);
-        lay_out(item.layout_node(), SURFACE.width, SURFACE.height);
-        ComponentList::new(item)
+        batch(|| {
+            let handle = RowsHandle::new();
+            made.set(Some(handle));
+            let item = build(handle);
+            lay_out(item.layout_node(), SURFACE.width, SURFACE.height);
+            ComponentList::new(item)
+        })
     });
     relayout_if_dirty();
     black_box(tree.commands().len());

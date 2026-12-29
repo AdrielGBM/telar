@@ -6,7 +6,8 @@ use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_m
 use telar::__markup::{MarkupCall, MarkupEach, markup};
 use telar::testing::{lay_out, scoped};
 use telar::{
-    ComponentList, Container, LayoutItem, LayoutStyle, Reactive, Size, Tone, box_item, signal,
+    ComponentList, Container, LayoutItem, LayoutStyle, Reactive, Size, Tone, batch, box_item,
+    relayout_if_dirty, signal,
 };
 use telar_components::{
     ButtonProps, CellProps, Cells, TableColumnProps, TableContent, TableProps, TableRowProps,
@@ -70,10 +71,13 @@ fn bench_build(c: &mut Criterion, name: &str, build: fn(usize) -> Box<dyn Layout
             telar::reset_layout_runtime();
             b.iter(|| {
                 let tree = scoped(|| {
-                    let item = build(count);
-                    lay_out(item.layout_node(), SURFACE.width, SURFACE.height);
-                    ComponentList::new(item)
+                    batch(|| {
+                        let item = build(count);
+                        lay_out(item.layout_node(), SURFACE.width, SURFACE.height);
+                        ComponentList::new(item)
+                    })
                 });
+                relayout_if_dirty();
                 black_box(tree.commands().len());
             });
         });
