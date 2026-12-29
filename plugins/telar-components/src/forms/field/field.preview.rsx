@@ -1,6 +1,19 @@
 [logic]
+use crate::FieldTokens;
 use telar::preview::by_role;
-use telar::{ControlSize, Key, NamedKey, Role};
+use telar::{ControlSize, Key, NamedKey, Role, ThemeExtensions, ThemeTokens};
+
+/// The built-in theme, saying what is wrong in words alone.
+#[derive(Clone, Copy)]
+struct Unmarked;
+
+impl ThemeTokens for Unmarked {
+    fn register_extensions(&self, extensions: &mut ThemeExtensions) {
+        extensions.insert(FieldTokens {
+            error_mark_hidden: Some(true),
+        });
+    }
+}
 
 const LICENSE_ERROR: &str = "Accept the license to export";
 const UNLICENSED_FONTS: &str = "Two fonts in the file have no license to embed";
@@ -65,3 +78,15 @@ canvas.expect_invalid(fonts.clone(), true)?;
 canvas.expect_described(fonts, format!("{UNLICENSED_FONTS} {PDF_ONLY}").as_str())?;
 canvas.expect_text(UNLICENSED_FONTS)?;
 canvas.expect_text(PDF_ONLY)?;
+
+[preview "Errors with no mark"]
+col theme:Unmarked
+    field error:(vec![String::from(UNLICENSED_FONTS), String::from(PDF_ONLY)])
+        checkbox label:"Embed fonts" selected:(signal(true))
+
+[play]
+canvas.expect_described(
+    by_role(Role::CheckBox).named("Embed fonts"),
+    format!("{UNLICENSED_FONTS} {PDF_ONLY}").as_str(),
+)?;
+canvas.expect_accessible()?;

@@ -365,7 +365,7 @@ pub use forms::captioned::captioned::{CaptionedProps, LabelPlacement, captioned}
 pub use forms::control_card::context::ControlCardContext;
 pub use forms::control_card::control_card::{ControlCardProps, control_card};
 pub use forms::field::context::{FieldContext, MissingValue};
-pub use forms::field::field::{FieldProps, field};
+pub use forms::field::field::{FieldProps, FieldTokens, field};
 pub use forms::field_group::context::FieldGroupContext;
 pub use forms::field_group::field_group::{FieldGroupProps, field_group};
 pub use forms::field_group::label_column::LabelColumn;

@@ -42,7 +42,9 @@ element group
                   end
                 end
               end
-              element status
+              element group
+                element status
+                end
               end
             end
             element namedgroup

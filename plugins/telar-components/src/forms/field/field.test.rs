@@ -141,6 +141,7 @@ fn the_error_is_drawn_in_the_danger_tone_in_a_region_that_is_always_there() {
     };
     assert_eq!(status(&tree), 1, "the region is there with nothing in it");
     error.set(vec![String::from("Turn the grid on to snap")]);
+    telar::relayout_if_dirty();
     assert_eq!(status(&tree), 1);
     drop(document);
     let ink = tree.commands().iter().find_map(|command| match command {
@@ -339,4 +340,32 @@ fn a_control_in_a_slot_of_the_field_s_control_is_no_member_of_the_field() {
     assert!(message.invalid && message.required);
     assert_eq!(checkbox.description, None);
     assert!(!checkbox.invalid && !checkbox.required);
+}
+
+/// The marks drawn before what is wrong with a field, read by the ink they are in.
+fn error_marks(tree: &ComponentList) -> usize {
+    crate::test_support::icon_inks(&tree.commands())
+        .into_iter()
+        .filter(|ink| ink.solid_color() == crate::shared::error_ink())
+        .count()
+}
+
+#[test]
+fn each_error_stands_after_a_mark_unless_the_theme_leaves_it_out() {
+    for (error_mark_hidden, marked) in [(None, true), (Some(true), false)] {
+        crate::test_support::fresh_layout_runtime();
+        telar::set_theme(crate::test_support::TokensTheme {
+            role: 0.0,
+            tokens: Some(crate::FieldTokens { error_mark_hidden }),
+        });
+        let error = "Accept the license";
+        let props = FieldProps::props().error(error).build();
+        let tree = around_checkbox(props, CheckboxProps::props().label("License").build());
+        assert_eq!(error_marks(&tree) > 0, marked, "{error_mark_hidden:?}");
+        assert!(
+            !heard(&tree).iter().any(|node| node.role == Role::Drawing),
+            "a reader hears the words alone"
+        );
+        assert!(crate::test_support::find_text(&tree.commands(), error));
+    }
 }

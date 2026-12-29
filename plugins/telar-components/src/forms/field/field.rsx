@@ -1,7 +1,16 @@
 [logic]
 use crate::forms::field::context::FieldContext;
+use crate::forms::field::error_lines::{ErrorLinesProps, error_lines};
 use crate::shared;
 use telar::{ControlSize, NodeId, SizeDimension};
+
+/// The tokens of what a [`field`](crate::field) says under its control, which an application's theme supplies through a `#[theme(extension)]` field. A [`field_group`](crate::field_group) and a [`step`](crate::step) say what is wrong with them the same way.
+#[derive(Clone, Copy, Debug, Default, PartialEq, telar::ComponentTokens)]
+pub struct FieldTokens {
+    /// Leaves out the mark before each error, [`Mark::Danger`](crate::Mark::Danger) as the theme maps it, which tells an error from the description by more than its color. `None` draws it.
+    #[token(or = || false)]
+    pub error_mark_hidden: Option<bool>,
+}
 
 /// One control with what is said about it: a description under it, and the errors saying why what it holds is wrong.
 ///
@@ -9,7 +18,7 @@ use telar::{ControlSize, NodeId, SizeDimension};
 ///
 /// What is wrong is what the control finds itself, then what `error` says: inside a [`form`](crate::form), a required control that holds nothing says so in the locale's words ("Fill in this field."); anywhere, a text input past its `max_length` says that too. Inside a [`form`](crate::form), none of it shows until the person has left the field or tried to submit the form, so a field nobody has reached yet is not drawn wrong; outside one, it shows at once.
 ///
-/// The description and the errors stand under the control, each error on a line of its own in the danger tone and announced as it appears, without taking focus. Under a control whose label sits beside it, as a checkbox's does, they line up with the label's words rather than with the box. What a control keeps under it of its own, as a text input's count of what was typed, ends their first line, and they wrap in the room it leaves them.
+/// The description and the errors stand under the control, each error on a line of its own in the danger tone, after a mark a theme can leave out ([`FieldTokens`]), and announced as it appears, without taking focus. Under a control whose label sits beside it, as a checkbox's does, they line up with the label's words rather than with the box. What a control keeps under it of its own, as a text input's count of what was typed, ends their first line, and they wrap in the room it leaves them.
 ///
 /// A control that takes a width of its own, as a text input does, hands it to the field: the field is then the box its call places, at that width where what holds it leaves the room and never wider than what holds it, and the control is as wide as the field.
 pub struct Props {
@@ -50,10 +59,7 @@ col track_node_id:node width:(width()) max_width:(width().map(|_| SizeDimension:
                     color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
                 if let Some(description) = $props.description
                     text "{$description}" margin_top:(shared::gap_xs(size))
-                // Always present, so a reader already follows it when an error arrives in it.
-                col role:status
-                    for error in shown()
-                        text "{error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
+                error_lines errors:(shown()) size:size
             col shrink:0 margin_top:(shared::gap_xs(size))
                 children end
     else
@@ -61,7 +67,4 @@ col track_node_id:node width:(width()) max_width:(width().map(|_| SizeDimension:
                 color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))
             if let Some(description) = $props.description
                 text "{$description}" margin_top:(shared::gap_xs(size))
-            // Always present, so a reader already follows it when an error arrives in it.
-            col role:status
-                for error in shown()
-                    text "{error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
+            error_lines errors:(shown()) size:size

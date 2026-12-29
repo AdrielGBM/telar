@@ -1,5 +1,6 @@
 [logic]
 use crate::forms::field::context::said_together;
+use crate::forms::field::error_lines::{ErrorLinesProps, error_lines};
 use crate::forms::form::context::{ErrorsShown, FormContext};
 use crate::forms::steps::context::{Joined, Steps};
 use crate::shared;
@@ -113,7 +114,5 @@ col track_node_id:node track_focus_id:held takes_focus role:namedgroup a11y_labe
                 text "{$description}"
     col gap:(shared::gap_md(size))
         children props.children member_of:form
-    // Always present, so a reader already follows it when an error arrives in it.
-    col role:status font_size:(caption)em
-        for error in shown_errors()
-            text "{error}" margin_top:(shared::gap_xs(size)) color:(shared::error_ink())
+    col font_size:(caption)em
+        error_lines errors:(shown_errors()) size:size

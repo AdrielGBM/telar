@@ -8,22 +8,22 @@ element group
           element group
             element group
               element group
-                matrix 1,0,0,1,250,256
+                matrix 1,0,0,1,250,255
                   text 0,2 30.03x14.28 "Email" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
                 end
               end
               element group
-                matrix 1,0,0,1,282,256
+                matrix 1,0,0,1,282,255
                   text 0,2 6x14.28 "*" size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
                 end
               end
             end
             element group
-              rect 250,279 300x32 fill=#f5f7fcff border=2 border-color=#cc3342ff radius=10
-              rect 252,281 296x28 border=1 border-color=#ffffffff radius=8
+              rect 250,278 300x32 fill=#f5f7fcff border=2 border-color=#cc3342ff radius=10
+              rect 252,280 296x28 border=1 border-color=#ffffffff radius=8
               element group
                 element textbox
-                  matrix 1,0,0,1,262,279
+                  matrix 1,0,0,1,262,278
                     clip 0,0 276x32
                       text 0,8 276x16.8 "ada.example.com" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
                       rect 116.76,8 1.5x16.8 fill=#171a2eff
@@ -35,14 +35,26 @@ element group
           end
           element group
             element group
-              matrix 1,0,0,1,250,313
+              matrix 1,0,0,1,250,312
                 text 0,0 300x14.28 "Only used to send your receipt." size=11.9 family=sans-serif weight=400 color=#171a2eb3 lang=en
               end
             end
             element status
               element group
-                matrix 1,0,0,1,250,329
-                  text 0,0 300x14.28 "Enter an address with an @." size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                element group
+                  element drawing
+                    matrix 1,0,0,1,250,329
+                      matrix 1,0,0,1,0,0
+                        path M13.5,7.5 C13.5,10.81 10.81,13.5 7.5,13.5 C4.19,13.5 1.5,10.81 1.5,7.5 C1.5,4.19 4.19,1.5 7.5,1.5 C10.81,1.5 13.5,4.19 13.5,7.5 Z stroke=1 stroke-color=#cc3342ff cap=round join=round
+                        path M9.3,5.7 L5.7,9.3 M5.7,5.7 L9.3,9.3 stroke=1 stroke-color=#cc3342ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,268,328
+                    text 0,0 157x14.28 "Enter an address with an @." size=11.9 family=sans-serif weight=400 color=#cc3342ff lang=en
+                  end
                 end
               end
             end
