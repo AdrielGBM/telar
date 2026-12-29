@@ -12,11 +12,12 @@ use reactive_core::{
 };
 use rustc_hash::FxHashMap;
 
-use crate::family::{Family, Home};
+use crate::family::{Family, Home, Source};
 use crate::keep::{Shelf, Shelves};
 use crate::mutation::Sender;
+use crate::pages::gather;
 use crate::runs::Runs;
-use crate::{Fetch, Keep, Mutate, RunId};
+use crate::{Fetch, FetchPages, Keep, LocalFuture, Mutate, Page, RunId};
 
 type FamilyOf<K> = Family<K, <K as Fetch>::Data, <K as Fetch>::Error>;
 
@@ -183,8 +184,14 @@ impl RemoteCache {
                 );
             }
         }
+        let source = match policy.gather {
+            Some(gather) => Source::Pages(Rc::new(move |key, extent| {
+                gather(key, extent, policy.at_most)
+            })),
+            None => Source::whole(K::fetch),
+        };
         let kind = Rc::new(Kind::<K> {
-            family: Family::new(kinds.home, name, policy.rules, K::fetch),
+            family: Family::asking(kinds.home, name, policy.rules, source),
             keep: policy.keep,
         });
         let family = kind.family.clone();
@@ -301,7 +308,48 @@ impl RemoteCache {
     where
         F: Future<Output = Result<K::Data, K::Error>> + 'static,
     {
-        self.family::<K>().ask_through(answer);
+        self.family::<K>().ask_through(Source::whole(answer));
+    }
+
+    /// [`answer_with`](Self::answer_with) for a list that arrives a page at a time, in place of its [`FetchPages::fetch_page`]. It is handed the key and what the page is asked for with, `None` for the first.
+    ///
+    /// ```
+    /// # use std::convert::Infallible;
+    /// # use telar_remote_core::{FetchPages, Page, remote_cache};
+    /// # #[derive(Clone, PartialEq, Eq, Hash)]
+    /// # struct Messages { chat: u32 }
+    /// # impl FetchPages for Messages {
+    /// #     type Item = String;
+    /// #     type Cursor = u32;
+    /// #     type Error = Infallible;
+    /// #     async fn fetch_page(self, _: Option<u32>) -> Result<Page<String, u32>, Infallible> {
+    /// #         Ok(Page { items: Vec::new(), next: None, previous: None })
+    /// #     }
+    /// # }
+    /// remote_cache().answer_pages_with(|_: Messages, at| async move {
+    ///     let page = at.unwrap_or(0);
+    ///     Ok(Page {
+    ///         items: vec![format!("The first of page {page}")],
+    ///         next: Some(page + 1),
+    ///         previous: None,
+    ///     })
+    /// });
+    /// ```
+    #[track_caller]
+    pub fn answer_pages_with<P: FetchPages, F>(
+        self,
+        answer: impl Fn(P, Option<P::Cursor>) -> F + 'static,
+    ) where
+        F: Future<Output = Result<Page<P::Item, P::Cursor>, P::Error>> + 'static,
+    {
+        let at_most = <P as Fetch>::policy().at_most;
+        let answer = Rc::new(answer);
+        let ask = move |key: P, extent| {
+            let answer = Rc::clone(&answer);
+            let fetch = move |at| answer(key.clone(), at);
+            Box::pin(gather(extent, at_most, fetch)) as LocalFuture<_>
+        };
+        self.family::<P>().ask_through(Source::Pages(Rc::new(ask)));
     }
 
     /// Has `answer` answer for a mutation in place of its [`Mutate::send`], as [`answer_with`](Self::answer_with) does for a resource. It is handed what was run and which run it is.

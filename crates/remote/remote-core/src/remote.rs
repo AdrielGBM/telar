@@ -7,6 +7,7 @@ use std::rc::Rc;
 use reactive_core::{Memo, RwSignal, memo};
 
 use crate::family::Observed;
+use crate::pages::Wants;
 use crate::{Activity, Fetch, RemoteState, remote_cache};
 
 type Read<K> = Observed<K, <K as Fetch>::Data, <K as Fetch>::Error>;
@@ -88,7 +89,7 @@ pub fn remote_when<K: Fetch>(key: impl Fn() -> Option<K> + 'static) -> Remote<K>
     read(key, Location::caller())
 }
 
-fn read<K: Fetch>(
+pub(crate) fn read<K: Fetch>(
     key: impl Fn() -> Option<K> + 'static,
     at: &'static Location<'static>,
 ) -> Remote<K> {
@@ -209,6 +210,37 @@ impl<K: Fetch> Remote<K> {
     pub fn refresh_error(&self) -> Option<K::Error> {
         self.read
             .with(|read| read.as_ref().and_then(|read| read.refresh_error().get()))
+    }
+
+    /// Whether `is_so` of the data of the key read now, following it.
+    #[track_caller]
+    pub(crate) fn is_held(&self, is_so: impl FnOnce(&K::Data) -> bool) -> bool {
+        let held = self.read.with(state_of).into_ready();
+        held.is_some_and(|data| is_so(&data))
+    }
+
+    /// Asks for more at the `end` of what is held, if `has_more` of it.
+    #[track_caller]
+    pub(crate) fn extend(
+        &self,
+        has_more: impl FnOnce(&K::Data) -> bool,
+        end: impl FnOnce(Wants) -> RwSignal<bool>,
+    ) {
+        self.read.peek_with(|read| {
+            if let Some(read) = read
+                && let RemoteState::Ready(data) = read.state().peek()
+                && has_more(&data)
+            {
+                read.extend(end);
+            }
+        });
+    }
+
+    /// Whether more is wanted at the `end` of what is held, following it.
+    #[track_caller]
+    pub(crate) fn is_wanted(&self, end: impl FnOnce(Wants) -> RwSignal<bool>) -> bool {
+        self.read
+            .with(|read| read.as_ref().is_some_and(|read| end(read.wants()).get()))
     }
 
     /// Asks for it now, fresh or not, without waiting for a retry that is due later. Joins a request already on its way.

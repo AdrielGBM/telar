@@ -57,6 +57,8 @@ pub(crate) enum Event {
     RestOver,
     Unused,
     Refreshed,
+    /// More was asked for beside what is held.
+    Extended,
     Invalidated,
     Landed,
     Failed(Retry),
@@ -161,7 +163,8 @@ impl Life {
                 false => Next::NOTHING,
             },
             Event::Refreshed if self.is_observed && !self.asking.is_running() => self.start(),
-            Event::Refreshed => Next::NOTHING,
+            Event::Extended if self.is_observed && !self.is_asking() => self.start(),
+            Event::Refreshed | Event::Extended => Next::NOTHING,
             Event::Invalidated => {
                 self.is_outdated = true;
                 self.has_failed = false;
@@ -283,6 +286,15 @@ impl Life {
     /// Whether the entry is being asked for, be it a request, the rest before its next try or the wait for a network.
     pub(crate) fn is_asking(&self) -> bool {
         self.asking.is_asking()
+    }
+
+    pub(crate) fn is_running(&self) -> bool {
+        self.asking.is_running()
+    }
+
+    /// Whether the last request came to nothing, and nothing asked again since.
+    pub(crate) fn has_failed(&self) -> bool {
+        self.has_failed
     }
 
     pub(crate) fn is_observed(&self) -> bool {

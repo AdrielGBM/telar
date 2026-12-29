@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use crate::asking::Tries;
 use crate::life::Rules;
-use crate::{Failure, Keep};
+use crate::pages::Extent;
+use crate::{Failure, FetchPages, Keep};
 
 /// A future of the UI thread, which need not be `Send`, boxed for a trait that is used through a `dyn`: `Box::pin(async move { … })` makes one.
 pub type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
@@ -48,6 +49,8 @@ pub type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
 ///     }
 /// }
 /// ```
+///
+/// A list that arrives a page at a time is a [`FetchPages`], which is one of these as well.
 pub trait Fetch: Clone + Eq + Hash + 'static {
     /// What arrives. Compared with what was there, so that nothing is woken by a refresh that changed nothing.
     type Data: PartialEq + 'static;
@@ -68,7 +71,17 @@ pub trait Fetch: Clone + Eq + Hash + 'static {
 pub struct Policy<K: Fetch> {
     pub(crate) rules: Rules,
     pub(crate) keep: Option<Keep<K>>,
+    /// How many pages of a list are held at a time.
+    pub(crate) at_most: Option<usize>,
+    pub(crate) gather: Option<Gather<K>>,
 }
+
+/// Asks for a list that arrives in pages, and holds so many of them at most.
+type Gather<K> = fn(
+    K,
+    Extent<<K as Fetch>::Data>,
+    Option<usize>,
+) -> LocalFuture<Result<<K as Fetch>::Data, <K as Fetch>::Error>>;
 
 // Hand-written, because `#[derive]` would bound these on `K`, which names whose policy it is.
 impl<K: Fetch> fmt::Debug for Policy<K> {
@@ -100,6 +113,8 @@ impl<K: Fetch> Policy<K> {
         Self {
             rules: Rules::default(),
             keep: None,
+            at_most: None,
+            gather: None,
         }
     }
 
@@ -162,6 +177,28 @@ impl<K: Fetch> Policy<K> {
     pub fn keep(self, keep: Keep<K>) -> Self {
         Self {
             keep: Some(keep),
+            ..self
+        }
+    }
+
+    pub(crate) fn in_pages(self, gather: Gather<K>) -> Self {
+        Self {
+            gather: Some(gather),
+            ..self
+        }
+    }
+}
+
+impl<P: FetchPages> Policy<P> {
+    /// How many pages of a list are held at a time. Past them, loading one at an end lets go of one at the other, which is asked for again as it is come back to. One the page beside it names no way back to stays, so both [`Page::next`](crate::Page::next) and [`Page::previous`](crate::Page::previous) have to be answered.
+    ///
+    /// # Panics
+    ///
+    /// For zero.
+    pub fn at_most(self, pages: usize) -> Self {
+        assert!(pages > 0, "a list holds a page at least");
+        Self {
+            at_most: Some(pages),
             ..self
         }
     }

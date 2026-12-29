@@ -258,8 +258,8 @@ pub use reactive_core::{
 };
 #[cfg(feature = "runtime")]
 pub use remote_core::{
-    Fetch, Mutate, Mutation, Remote, RemoteCache, RemoteState, mutation, remote, remote_cache,
-    remote_when,
+    Fetch, FetchPages, Mutate, Mutation, Remote, RemoteCache, RemotePages, RemoteState, mutation,
+    remote, remote_cache, remote_pages, remote_pages_when, remote_when,
 };
 #[cfg(feature = "svg")]
 pub use renderer_assets::{ArtworkStroke, PixelGrid, SvgData, SvgError, VectorCommand};

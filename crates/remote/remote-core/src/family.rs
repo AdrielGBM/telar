@@ -1,6 +1,6 @@
 //! [`Family`]: every entry of one kind of resource, and what carries out the steps of each.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::future::Future;
 use std::hash::Hash;
 use std::panic::Location;
@@ -19,10 +19,35 @@ use reactive_core::{
 use rustc_hash::FxHashMap;
 
 use crate::life::{Event, Life, Next, Rules, Then};
+use crate::pages::{Extent, Wants};
 use crate::{Activity, Failure, LocalFuture, RemoteState};
 
+type Answer<T, E> = LocalFuture<Result<T, E>>;
+
 /// What asks for a key.
-type Source<K, T, E> = Rc<dyn Fn(K) -> LocalFuture<Result<T, E>>>;
+pub(crate) enum Source<K, T, E> {
+    Whole(Rc<dyn Fn(K) -> Answer<T, E>>),
+    /// For a list, over what is held of it.
+    Pages(Rc<dyn Fn(K, Extent<T>) -> Answer<T, E>>),
+}
+
+impl<K, T, E> Clone for Source<K, T, E> {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Whole(ask) => Self::Whole(Rc::clone(ask)),
+            Self::Pages(ask) => Self::Pages(Rc::clone(ask)),
+        }
+    }
+}
+
+impl<K, T, E> Source<K, T, E> {
+    pub(crate) fn whole<F>(ask: impl Fn(K) -> F + 'static) -> Self
+    where
+        F: Future<Output = Result<T, E>> + 'static,
+    {
+        Self::Whole(Rc::new(move |key| Box::pin(ask(key))))
+    }
+}
 
 /// Where a cache does its work: the surface whose clock and held work it follows, `None` for the ambient world, which no closing window ends, and the owner everything it makes goes with.
 #[derive(Clone, Copy, PartialEq)]
@@ -136,6 +161,9 @@ struct Entry<K: 'static, T: 'static, E: 'static> {
     /// Whether what becomes of it once nobody observes it is waiting to be decided.
     is_leaving: Cell<bool>,
     is_prefetched: Cell<bool>,
+    /// Whether what is asked for is only what is wanted at the ends of a list, and what is held of it is left as it is.
+    is_extending: Cell<bool>,
+    wants: OnceCell<Wants>,
     request: Cell<Option<Task>>,
     /// Which request is the one under way, so the end of one before it says nothing.
     turn: Cell<u64>,
@@ -219,10 +247,19 @@ where
     where
         F: Future<Output = Result<T, E>> + 'static,
     {
+        Self::asking(home, name, rules, Source::whole(source))
+    }
+
+    pub(crate) fn asking(
+        home: Home,
+        name: &'static str,
+        rules: Rules,
+        source: Source<K, T, E>,
+    ) -> Self {
         let family = Rc::new(Inner {
             home,
             name,
-            source: RefCell::new(boxed(source)),
+            source: RefCell::new(source),
             rules,
             entries: RefCell::default(),
             clears: home.enter(|| signal(0)),
@@ -242,11 +279,8 @@ where
     }
 
     /// Asks through `source` from the next request on.
-    pub(crate) fn ask_through<F>(&self, source: impl Fn(K) -> F + 'static)
-    where
-        F: Future<Output = Result<T, E>> + 'static,
-    {
-        let before = self.0.source.replace(boxed(source));
+    pub(crate) fn ask_through(&self, source: Source<K, T, E>) {
+        let before = self.0.source.replace(source);
         drop(before);
     }
 
@@ -455,13 +489,6 @@ where
     }
 }
 
-fn boxed<K, T, E, F>(source: impl Fn(K) -> F + 'static) -> Source<K, T, E>
-where
-    F: Future<Output = Result<T, E>> + 'static,
-{
-    Rc::new(move |key| Box::pin(source(key)))
-}
-
 impl<K, T, E> Inner<K, T, E>
 where
     K: Clone + Eq + Hash + 'static,
@@ -506,6 +533,8 @@ where
                 was_glanced_at: Cell::new(false),
                 is_leaving: Cell::new(false),
                 is_prefetched: Cell::new(false),
+                is_extending: Cell::new(false),
+                wants: OnceCell::new(),
                 request: Cell::new(None),
                 turn: Cell::new(0),
                 rest: RefCell::new(None),
@@ -625,10 +654,28 @@ where
             return;
         }
         let mut life = entry.life.get();
+        let event = match event {
+            // It asks for what is held, which the request on its way does not.
+            Event::Refreshed if entry.is_extending.get() => Event::Invalidated,
+            event => event,
+        };
+        if asks_for_what_is_held(event, life) {
+            entry.is_extending.set(false);
+        }
         let next = life.step(event, &self.rules);
         entry.life.set(life);
         self.home
             .enter(|| batch(|| self.carry_out(entry, life, next)));
+    }
+
+    /// Asks for what is wanted at the ends of what is held of `entry`, with whatever else is being asked for of it.
+    fn extend(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>) {
+        let life = entry.life.get();
+        if !life.is_asking() {
+            let is_whole = life.is_due(false) && !entry.is_extending.get();
+            entry.is_extending.set(!is_whole);
+        }
+        self.tell(entry, Event::Extended);
     }
 
     fn carry_out(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, life: Life, next: Next) {
@@ -654,6 +701,10 @@ where
         if next.then != Some(Then::Forget) {
             self.set_timers(entry, life);
             entry.show(life);
+            if !(life.is_asking() || life.has_failed() || life.is_drafted()) {
+                entry.is_extending.set(false);
+                entry.wants.get().inspect(|wants| wants.lower());
+            }
         }
         if !life.is_asking() && entry.is_prefetched.take() {
             self.let_go(entry);
@@ -687,11 +738,17 @@ where
             entry: Rc::downgrade(entry),
             turn: entry.turn.get(),
         };
-        let (family, key) = (Rc::clone(self), entry.key.clone());
+        let (family, asker) = (Rc::clone(self), Rc::clone(entry));
         // The source is read as the future is first polled, so one installed in the turn that asked is the one that answers.
         let asked = async move {
-            let source = Rc::clone(&family.source.borrow());
-            source(key).await
+            let source = family.source.borrow().clone();
+            let key = asker.key.clone();
+            let answer = match source {
+                Source::Whole(ask) => ask(key),
+                Source::Pages(ask) => ask(key, asker.extent()),
+            };
+            drop((family, asker));
+            answer.await
         };
         let task = with_owner(Some(entry.owner), || {
             spawn_future(asked, move |outcome| request.answer(outcome))
@@ -705,7 +762,12 @@ where
         entry.request.take();
         match outcome {
             Ok(data) => {
+                let landed = (entry.landed_at.get(), entry.age_at_landing.get());
                 self.hold(entry, Rc::new(data));
+                if entry.is_extending.get() {
+                    entry.landed_at.set(landed.0);
+                    entry.age_at_landing.set(landed.1);
+                }
                 self.tell(entry, Event::Landed);
             }
             Err(error) => {
@@ -790,6 +852,17 @@ where
     }
 }
 
+/// Whether `event` leaves an entry that stands at `life` with what it holds to be asked for, and not only what is wanted beside it.
+fn asks_for_what_is_held(event: Event, life: Life) -> bool {
+    match event {
+        Event::Refreshed | Event::Invalidated | Event::PollDue | Event::Cleared => true,
+        Event::Observed { is_old } | Event::Returned { is_old } | Event::Connected { is_old } => {
+            is_old && !life.is_running()
+        }
+        _ => false,
+    }
+}
+
 /// Starts the timer in `slot` if `time` says how long and there is none, or stops the one there is.
 fn set_timer(
     slot: &RefCell<Option<Timer>>,
@@ -807,6 +880,21 @@ fn set_timer(
 }
 
 impl<K, T, E: Failure> Entry<K, T, E> {
+    fn wants(&self) -> Wants {
+        let make = || with_owner(Some(self.owner), Wants::none);
+        *self.wants.get_or_init(make)
+    }
+
+    /// What a request for a list starts from.
+    fn extent(&self) -> Extent<T> {
+        let wants = self.wants();
+        Extent {
+            held: self.data.borrow().clone(),
+            is_extension: self.is_extending.get() && wants.is_any(),
+            wants,
+        }
+    }
+
     /// Whether it was read through its state and nothing reads that any more.
     fn is_left(&self) -> bool {
         self.is_read.get()
@@ -849,6 +937,7 @@ impl<K, T, E: Failure> Entry<K, T, E> {
     fn empty(&self) -> Event {
         let held = (self.data.take(), self.shown.take(), self.drafts.take());
         self.error.take();
+        self.wants.get().inspect(|wants| wants.lower());
         self.landed_at.set(None);
         self.settled_at.set(None);
         drop(held);
@@ -979,6 +1068,16 @@ where
 
     pub(crate) fn refresh_error(&self) -> RwSignal<Option<E>> {
         self.entry.refresh_error
+    }
+
+    pub(crate) fn wants(&self) -> Wants {
+        self.entry.wants()
+    }
+
+    /// Asks for more at the `end` of what is held, unless that is being asked for.
+    pub(crate) fn extend(&self, end: impl FnOnce(Wants) -> RwSignal<bool>) {
+        end(self.entry.wants()).set_if_changed(true);
+        self.family.0.extend(&self.entry);
     }
 
     pub(crate) fn refresh(&self) {

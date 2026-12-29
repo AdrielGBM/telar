@@ -17,6 +17,7 @@ enum Happens {
     Network(bool),
     Seen(bool),
     Refreshed,
+    Extended,
     Invalidated,
     Given,
     Cleared,
@@ -45,6 +46,7 @@ fn happenings() -> impl Strategy<Value = Happens> {
         2 => any::<bool>().prop_map(Happens::Network),
         1 => any::<bool>().prop_map(Happens::Seen),
         1 => Just(Happens::Refreshed),
+        1 => Just(Happens::Extended),
         1 => Just(Happens::Invalidated),
         1 => Just(Happens::Given),
         1 => Just(Happens::Cleared),
@@ -213,7 +215,11 @@ impl Around {
                 self.tell(Event::Refreshed);
                 assert_ne!(self.life.is_asking(), self.is_drafted);
             }
-            Happens::Refreshed => {}
+            Happens::Extended if self.is_observed => {
+                self.tell(Event::Extended);
+                assert_ne!(self.life.is_asking(), self.is_drafted);
+            }
+            Happens::Refreshed | Happens::Extended => {}
             Happens::Invalidated => {
                 self.tell(Event::Invalidated);
                 let is_asked_for = self.is_observed && !self.is_drafted;

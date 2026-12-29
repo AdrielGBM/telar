@@ -142,6 +142,7 @@ ErrorBoundary
 Event
 EventResult
 Fetch
+FetchPages
 FileStore
 FillRule
 FirstDay
@@ -349,6 +350,7 @@ RegionalPreferences
 RelayoutHook
 Remote
 RemoteCache
+RemotePages
 RemoteState
 RenderNode
 RendererChoice
@@ -658,6 +660,8 @@ relayout_if_dirty
 released_static
 remote
 remote_cache
+remote_pages
+remote_pages_when
 remote_when
 remove_node
 replace_location

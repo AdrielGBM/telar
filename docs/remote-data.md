@@ -156,6 +156,51 @@ It is off unless asked for: where the key says whose data it is, one person woul
 A part of the data is a `memo` over it, `memo(move || todos.data().map(|todos| todos.len()))`, which wakes nothing while
 it stays the same.
 
+## A list that arrives a page at a time
+
+An endless list is a `FetchPages`, declared as a `Fetch` is. A page is its rows and what the ones beside it are asked for
+with, `None` where there are no more:
+
+```rust
+impl FetchPages for Messages {
+    type Item = Message;
+    type Cursor = MessageId;
+    type Error = ApiError;
+
+    async fn fetch_page(self, at: Option<MessageId>) -> Result<Page<Message, MessageId>, ApiError> {
+        api::messages(self.chat, at).await
+    }
+}
+```
+
+`remote_pages` reads it, and answers every row that has arrived as one list:
+
+```rust
+let messages = remote_pages(move || Messages { chat: chat.get() });
+```
+
+| | |
+| --- | --- |
+| `get()`, `peek()`, `data()` | the rows, as a `Remote` reads its data |
+| `load_next()`, `load_previous()` | asks for the page after the last row, or before the first |
+| `has_next()`, `has_previous()` | whether there is one |
+| `is_loading_next()`, `is_loading_previous()` | whether it is being asked for |
+| `activity()`, `refresh()`, `refresh_error()`, `keep_previous()` | as a `Remote`'s |
+
+A list calls `load_next` whenever its end comes near, as often as it likes: a page being asked for is not asked for twice.
+One that fails is told by `refresh_error()` with the rows left in place, and calling for it again asks for that page
+alone.
+
+A refresh asks for the pages that are held one after another, from the first of them and each with what the one before it
+names *now*, since rows come and go between two. They are shown together once all have arrived, so no row is shown twice
+or missing, and if one fails the old ones stay.
+
+`Policy::new().at_most(pages)` holds so many pages: loading one more at an end lets go of one at the other, which is asked
+for again as it is scrolled back to. It needs a server that names the page before as well as the one after.
+
+The data of such a resource is a `Pages`. It is what `prefetch`, `changes` and the rest of the cache know, and what a
+draft edits, with `iter_mut`, `retain`, `push_front` and `push_back`.
+
 ## When it is asked for again
 
 What arrived is believed for as long as the policy says, 30 seconds by default. Past that it is still shown, and asked
@@ -421,7 +466,8 @@ remote_cache().answer_with(|todos: Todos| async move {
 });
 ```
 
-`answer_mutation_with(|rename: RenameTodo, run| async move { … })` does the same for a mutation's `send`.
+`answer_mutation_with(|rename: RenameTodo, run| async move { … })` does the same for a mutation's `send`, and
+`answer_pages_with(|messages: Messages, at| async move { … })` for one page of a list.
 
 Each canvas of a preview and each application [a visitor](testing.md) opens has a cache of its own, so what one of them
 holds or answers never reaches another. A preview calls it in its `fixture`, and a test of a whole application inside
