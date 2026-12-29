@@ -1,7 +1,4 @@
 [logic]
-use std::cell::Cell;
-use std::rc::Rc;
-
 use crate::controls::date_input::date_parts::{DatePartsProps, date_parts};
 use crate::controls::date_input::parts::{Held, Parts, Typed};
 use crate::controls::date_picker::days::{DatePreset, DateRange, Shown, today};
@@ -11,7 +8,8 @@ use crate::{
     DatePickerProps, InputFrameProps, LabelPlacement, Mark, PopoverProps, TextInputTokens,
     date_picker, input_frame, popover, shared, strings,
 };
-use telar::{Align, CalendarAlgorithm, NodeId};
+use std::cell::Cell;
+use telar::{Align, CalendarAlgorithm, NodeId, OwnerCell};
 use telar_i18n::{Calendar, Date, DateField, Iso};
 
 /// A field a date is typed into, a part at a time, that opens a [`date_picker`](crate::date_picker) to pick one instead: a framed box, as a [`text_input`](crate::text_input)'s, holding its day, month and year in the order and with the marks the active locale writes a date in numbers, and a button that opens the picker in a [`popover`](crate::popover) under it. For a form, where a whole picker standing open would take the room of every field around it. With [`range`](Self::range) it holds a range of days instead, typed as its first and its last date, the first moving on into the last once typed full, and its picker closes once the range's last day is picked.
@@ -95,50 +93,46 @@ let (min, max) = (props.min, props.max);
 let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
-let unavailable = member.disabled(props.disabled.clone());
+let unavailable = member.disabled(props.disabled);
 let out_of_reach: Handler<fn(Date<Iso>) -> bool> = {
-    let blocked = props.unavailable.clone();
+    let blocked = props.unavailable;
     Handler::from(move |date: Date<Iso>| {
         min.is_some_and(|min| date < min)
             || max.is_some_and(|max| date > max)
             || blocked.as_ref().is_some_and(|blocked| blocked.run(date))
     })
 };
-let dates: Rc<[Parts]> = (0..held.count()).map(|_| Parts::new()).collect();
-let typed = {
-    let dates = Rc::clone(&dates);
-    move |calendar: &Calendar| {
-        dates
-            .iter()
-            .map(|date| date.typed(calendar))
-            .collect::<Vec<Typed>>()
-    }
+let dates = OwnerCell::new(
+    (0..held.count())
+        .map(|_| Parts::new())
+        .collect::<Vec<Parts>>(),
+);
+let typed = move |calendar: &Calendar| {
+    dates
+        .get()
+        .iter()
+        .map(|date| date.typed(calendar))
+        .collect::<Vec<Typed>>()
 };
 {
     {
-        let (held, typed) = (held.clone(), typed.clone());
+        let held = held.clone();
         member.holds(move || (held.dates(), typed(&calendar())));
     }
-    let unfinished = {
-        let typed = typed.clone();
-        move || Held::unfinished(&typed(&calendar()))
-    };
+    let unfinished = move || Held::unfinished(&typed(&calendar()));
     let message = match held.count() {
         1 => strings::ENTER_WHOLE_DATE,
         _ => strings::ENTER_WHOLE_RANGE,
     };
-    let (held, begun) = (held.clone(), unfinished.clone());
+    let (held, begun) = (held.clone(), unfinished);
     member.missing_when(MissingValue::Date, move || {
         held.dates().is_none() && !begun()
     });
     member.unfinished_when(move || unfinished().then(|| strings::text(message)));
 }
 let changed: Handler = {
-    let (on_change, on_range_change, held) = (
-        props.on_change.clone(),
-        props.on_range_change.clone(),
-        held.clone(),
-    );
+    let (on_change, on_range_change, held) =
+        (props.on_change, props.on_range_change, held.clone());
     let reported = Cell::new(held.peek());
     Handler::from(move || {
         let now = held.peek();
@@ -160,14 +154,13 @@ let changed: Handler = {
     })
 };
 effect({
-    let (dates, typed, out_of_reach, held) =
-        (Rc::clone(&dates), typed.clone(), out_of_reach, held.clone());
+    let held = held.clone();
     move || {
         let kept = held.dates();
         let calendar = calendar();
         if untrack(|| Held::made(&typed(&calendar), &|date| out_of_reach.run(date))) != kept {
             untrack(|| {
-                for (at, date) in dates.iter().enumerate() {
+                for (at, date) in dates.get().iter().enumerate() {
                     date.write(
                         &calendar,
                         kept.as_ref().and_then(|kept| kept.get(at).copied()),
@@ -178,8 +171,7 @@ effect({
     }
 });
 effect({
-    let (typed, out_of_reach, changed, held) =
-        (typed.clone(), out_of_reach, changed, held.clone());
+    let held = held.clone();
     move || {
         let made = Held::made(&typed(&untrack(calendar)), &|date| out_of_reach.run(date));
         if made != held.peek() {
@@ -189,12 +181,9 @@ effect({
     }
 });
 let field_invalid = member.invalid();
-let fails_at = {
-    let (typed, out_of_reach) = (typed.clone(), out_of_reach);
-    move |at: usize| Held::fails(&typed(&calendar()), at, &|date| out_of_reach.run(date))
-};
+let fails_at =
+    move |at: usize| Held::fails(&typed(&calendar()), at, &|date| out_of_reach.run(date));
 let invalid = {
-    let (field_invalid, fails_at) = (field_invalid.clone(), fails_at.clone());
     let count = held.count();
     move || field_invalid() || (0..count).any(|at| fails_at(at))
 };
@@ -211,16 +200,11 @@ let around = {
     })
 };
 let ringed = signal(None::<telar::focus::FocusId>);
-effect({
-    let dates = Rc::clone(&dates);
-    move || ringed.set(Parts::framed(&calendar(), &dates))
-});
-let walk: Handler<fn(Parts, DateField, isize) -> bool> = {
-    let dates = Rc::clone(&dates);
+effect(move || ringed.set(Parts::framed(&calendar(), &dates.get())));
+let walk: Handler<fn(Parts, DateField, isize) -> bool> =
     Handler::from(move |from: Parts, field, by| {
-        Parts::walk(&calendar(), &dates, &from, field, by)
-    })
-};
+        Parts::walk(&calendar(), &dates.get(), from, field, by)
+    });
 member.prefers_width(move || TextInputTokens::current().width(size));
 let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
@@ -229,7 +213,7 @@ let frame_width = (!member.in_field() && !has_caption).then(preferred);
 let caption_mark = member.caption_mark();
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 let one_date = matches!(held, Held::Date(_));
 let picked_day = move |_: Date<Iso>| {
@@ -243,16 +227,16 @@ let picked_range = move |_: DateRange| {
     open.set(false);
 };
 let date_label = {
-    let label = props.label.clone();
+    let label = props.label;
     move |at: usize| match (one_date, at) {
         (true, _) => label.get(),
         (false, 0) => strings::text(strings::START_DATE),
         (false, _) => strings::text(strings::END_DATE),
     }
 };
-let typed_dates: Vec<(usize, Parts)> = dates.iter().cloned().enumerate().collect();
+let typed_dates: Vec<(usize, Parts)> = dates.get().into_iter().enumerate().collect();
 let months = props.months;
-let presets = props.presets.clone();
+let presets = props.presets;
 let (value, range) = match held {
     Held::Date(date) => (Some(date), None),
     Held::Range(range) => (None, Some(range)),
@@ -262,10 +246,10 @@ let leading = FieldMember::slot(&props.leading);
 let trailing = FieldMember::slot(&props.trailing);
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark preferred_width:caption_width
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note) track_note_id:note required:caption_mark preferred_width:caption_width
     col track_node_id:frame
         input_frame size:size focus:ringed disabled:(unavailable()) invalid:(invalid())
-                preferred_width:frame_width style:props.style leading:(leading.clone())
+                preferred_width:frame_width style:props.style leading:leading
             if range.is_some()
                 row role:namedgroup a11y_label:(props.label.get()) align:center grow:1 min_width:0
                         gap:(shared::gap_xs(size)) font_size:(size.text_scale())em
@@ -274,22 +258,22 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                             text "–" color:(shared::muted()) a11y:hidden
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:around
                                 walk:(walk) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
-                                described_by:(note.get()) required:(required()) tone:(props.tone.clone())
+                                described_by:(note.get()) required:(required()) tone:props.tone
             else
                 row align:center grow:1 min_width:0 font_size:(size.text_scale())em
                     for (at, date) in typed_dates.clone()
                         date_parts label:(date_label(at)) parts:date algorithm:algorithm around:around
                                 walk:(walk) invalid:(field_invalid() || fails_at(at)) described:(described()) size:size
-                                described_by:(note.get()) required:(required()) tone:(props.tone.clone())
+                                described_by:(note.get()) required:(required()) tone:props.tone
             children trailing slot:"trailing"
-            popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(Align::Center) anchor:frame
+            popover slot:"trailing" open:open label:props.label size:size align:(Align::Center) anchor:frame
                 button slot:"trigger" icon:Mark::Calendar label:(strings::text(strings::CHOOSE_DATE)) variant:ghost tone:ink size:size
                         disabled:(unavailable())
                 if let Some(range) = range
-                    date_picker label:(props.label.clone()) range:range min:min max:max calendar:algorithm months:months size:size
-                            unavailable:(props.unavailable.clone()) presets:(presets.get())
+                    date_picker label:props.label range:range min:min max:max calendar:algorithm months:months size:size
+                            unavailable:props.unavailable presets:(presets.get())
                             on_change:(move |date: Date<Iso>| picked_day(date)) on_range_change:(move |range: DateRange| picked_range(range))
                 else if let Some(value) = value
-                    date_picker label:(props.label.clone()) value:value min:min max:max calendar:algorithm months:months size:size
-                            unavailable:(props.unavailable.clone()) presets:(presets.get())
+                    date_picker label:props.label value:value min:min max:max calendar:algorithm months:months size:size
+                            unavailable:props.unavailable presets:(presets.get())
                             on_change:(move |date: Date<Iso>| picked_day(date))

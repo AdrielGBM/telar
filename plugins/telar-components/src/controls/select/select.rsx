@@ -140,11 +140,8 @@ let rows: Reactive<RowCollection<T>> = Reactive::of(move || {
         .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
 });
 let member = FieldMember::find();
-{
-    let (held, chosen) = (value, value);
-    member.holds(move || held.get());
-    member.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
-}
+member.holds(move || value.get());
+member.missing_when(MissingValue::Choice, move || value.with(Option::is_none));
 
 let held = move || {
     value.with(|value| {
@@ -164,7 +161,6 @@ let invalid = member.invalid();
 let described = member.description();
 let required = member.required();
 let name = move || label.get();
-let is_held = held;
 let said = move || held().map(|label| telar::Value::Text(label.into()));
 
 let dropped = Dropped::shut();
@@ -226,7 +222,7 @@ captioned size:size label:caption placement:label_placement note:label_note trac
                     disabled:(unavailable()) described_by:(note.get()) valued:(said()) described:(described()) invalid:(invalid()) required:(required())
                     on_press:(|_| opener.toggle()) on_key:(|key: &Key| opener.on_key(key)) consumes_keys:(opener.keys()) ringed_by_frame:true track_focus_id:focus
                     align:center min_height:(shared::control_height(size)) grow:1 min_width:0
-                    color:(if is_held().is_some() { $text.ink } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) })
+                    color:(if held().is_some() { $text.ink } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) })
                 // The choice is one line, cut at the frame's edge rather than broken to make room.
                 text "{shown()}" min_width:0 clip:(Clip::x()) text_wrap:nowrap font_size:(size.text_scale())em
             dropped_list dropping:dropping dropped:dropped landing:(opener.landing) modal:true control:focus frame:frame

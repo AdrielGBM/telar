@@ -63,17 +63,14 @@ let multiple = props.multiple;
 let value = props.value.unwrap_or_else(|| signal(Vec::new()).into());
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
-let unavailable = member.disabled(props.disabled.clone());
+let unavailable = member.disabled(props.disabled);
 let invalid = member.invalid();
 let described = member.group_description();
 member.prefers_width(move || TextInputTokens::current().width(size));
-{
-    let (held, empty) = (value.clone(), value.clone());
-    member.holds(move || held.get());
-    member.missing_when(MissingValue::File, move || empty.with(Vec::is_empty));
-}
+member.holds(move || value.get());
+member.missing_when(MissingValue::File, move || value.with(Vec::is_empty));
 let changed = {
-    let (on_change, value) = (props.on_change.clone(), value.clone());
+    let on_change = props.on_change;
     move |files: Vec<PickedFile>| {
         value.set(files.clone());
         if let Some(on_change) = &on_change {
@@ -82,15 +79,13 @@ let changed = {
     }
 };
 let choose = {
-    let (label, filters, changed) =
-        (props.label.clone(), props.filters.clone(), changed.clone());
+    let (label, filters) = (props.label, props.filters.clone());
     move |_: Press| {
         let request = FileDialog {
             title: Some(label.get()),
             filters: filters.clone(),
             ..FileDialog::default()
         };
-        let changed = changed.clone();
         let picked = move |files: Vec<PickedFile>| {
             if !files.is_empty() {
                 changed(files);
@@ -102,37 +97,25 @@ let choose = {
         };
     }
 };
-let clear = {
-    let changed = changed.clone();
-    move |_: Press| changed(Vec::new())
-};
-let remove = {
-    let (changed, value) = (changed.clone(), value.clone());
-    move |at: usize| {
-        let mut files = value.get();
-        if at < files.len() {
-            files.remove(at);
-            changed(files);
-        }
+let clear = move |_: Press| changed(Vec::new());
+let remove = move |at: usize| {
+    let mut files = value.get();
+    if at < files.len() {
+        files.remove(at);
+        changed(files);
     }
 };
-let named = {
-    let value = value.clone();
-    move || {
-        value.with(|files| match files.as_slice() {
-            [] => strings::text(strings::NO_FILE_CHOSEN),
-            [file] => file.name().to_string(),
-            many => strings::text_with(
-                strings::FILES_CHOSEN,
-                &[("count", &format_number(many.len() as u64))],
-            ),
-        })
-    }
+let named = move || {
+    value.with(|files| match files.as_slice() {
+        [] => strings::text(strings::NO_FILE_CHOSEN),
+        [file] => file.name().to_string(),
+        many => strings::text_with(
+            strings::FILES_CHOSEN,
+            &[("count", &format_number(many.len() as u64))],
+        ),
+    })
 };
-let holding = {
-    let value = value.clone();
-    move || value.with(|files| !files.is_empty())
-};
+let holding = move || value.with(|files| !files.is_empty());
 let listed = move || value.get().into_iter().enumerate().collect::<Vec<_>>();
 let has_caption = !props.label_hidden;
 let preferred = || Reactive::of(move || TextInputTokens::current().width(size));
@@ -141,7 +124,7 @@ let frame_width = (!member.in_field() && !has_caption).then(preferred);
 let caption_mark = member.caption_mark();
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 let choose_label = match multiple {
     true => strings::CHOOSE_FILES,
@@ -151,10 +134,10 @@ let leading = FieldMember::slot(&props.leading);
 let trailing = FieldMember::slot(&props.trailing);
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark preferred_width:caption_width
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note) track_note_id:note required:caption_mark preferred_width:caption_width
     col role:namedgroup a11y_label:(props.label.get()) described:(described()) described_by:(note.get()) invalid:(invalid())
         input_frame size:size disabled:(unavailable()) invalid:(invalid()) preferred_width:frame_width style:props.style
-                leading:(leading.clone())
+                leading:leading
             row align:center grow:1 min_width:0 height:(shared::control_height(size)) font_size:(size.text_scale())em
                     color:(if holding() { $text.ink } else { shared::muted() })
                 text "{named()}" max_lines:1 ellipsis
@@ -162,8 +145,8 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                 children trailing
                 if holding()
                     button icon:Mark::Close label:(strings::text(strings::CLEAR)) variant:ghost tone:ink size:small
-                            disabled:(unavailable()) on_press:(clear.clone())
-                button label:(strings::text(choose_label)) variant:soft tone:(props.tone.clone()) size:small
+                            disabled:(unavailable()) on_press:clear
+                button label:(strings::text(choose_label)) variant:soft tone:props.tone size:small
                         disabled:(unavailable()) on_press:(choose.clone())
             col slot:"footer" align:stretch
                 if multiple
@@ -171,4 +154,4 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         for (at, file) in listed() key (*at, file.name().to_string(), file.size())
                             let (at, file) = (at.peek(), file.peek())
                             attachment file:file size:small variant:ghost disabled:(unavailable())
-                                    on_remove:({ let remove = remove.clone(); move || remove(at) })
+                                    on_remove:(move || remove(at))

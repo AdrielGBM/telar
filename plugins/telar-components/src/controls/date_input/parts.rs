@@ -1,9 +1,6 @@
-use std::cell::Cell;
 use std::ops::RangeInclusive;
-use std::rc::Rc;
-
 use telar::focus::{self, FocusId};
-use telar::{Binding, RwSignal, decimal_digit, signal};
+use telar::{Binding, OwnerCell, RwSignal, decimal_digit, signal};
 use telar_i18n::{Calendar, Date, DateField, DatePiece, Iso};
 
 use crate::controls::date_picker::days::DateRange;
@@ -12,13 +9,14 @@ use crate::controls::date_picker::days::DateRange;
 const YEARS: RangeInclusive<i32> = 1..=9999;
 
 /// What a date typed one part at a time holds: the text of its day, its month and its year, and the field each is typed into.
-#[derive(Clone)]
-pub(crate) struct Parts(Rc<[Part; 3]>);
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct Parts([Part; 3]);
 
+#[derive(Clone, Copy, PartialEq)]
 struct Part {
     draft: RwSignal<String>,
     held: RwSignal<Option<FocusId>>,
-    set_whole: Cell<bool>,
+    set_whole: OwnerCell<bool>,
 }
 
 /// What the parts typed so far make.
@@ -39,9 +37,9 @@ impl Parts {
         let part = || Part {
             draft: signal(String::new()),
             held: signal(None),
-            set_whole: Cell::new(false),
+            set_whole: OwnerCell::new(false),
         };
-        Self(Rc::new([part(), part(), part()]))
+        Self([part(), part(), part()])
     }
 
     fn part(&self, field: DateField) -> &Part {
@@ -142,7 +140,7 @@ impl Parts {
             return false;
         }
         let part = self.part(field);
-        part.set_whole.set(true);
+        part.set_whole.update(|whole| *whole = true);
         part.draft
             .set(calendar.padded_number(i64::from(number), field.digits()));
         true
@@ -150,7 +148,10 @@ impl Parts {
 
     /// Whether the last change to `field` was set rather than typed, clearing what it says: a part set whole stays where it is, where one typed full moves on to the next.
     pub(crate) fn take_set(&self, field: DateField) -> bool {
-        self.part(field).set_whole.replace(false)
+        let part = self.part(field);
+        let set = part.set_whole.get();
+        part.set_whole.update(|whole| *whole = false);
+        set
     }
 
     /// The parts in the order `calendar` writes a date in numbers.
@@ -169,7 +170,7 @@ impl Parts {
     pub(crate) fn beside(
         calendar: &Calendar,
         dates: &[Parts],
-        from: &Parts,
+        from: Parts,
         field: DateField,
         by: isize,
     ) -> Option<FocusId> {
@@ -180,7 +181,7 @@ impl Parts {
             .collect();
         let at = fields
             .iter()
-            .position(|(date, part)| Rc::ptr_eq(&date.0, &from.0) && *part == field)?;
+            .position(|(date, part)| **date == from && *part == field)?;
         let (date, part) = fields.get(at.checked_add_signed(by)?)?;
         date.held(*part).peek()
     }
@@ -189,7 +190,7 @@ impl Parts {
     pub(crate) fn walk(
         calendar: &Calendar,
         dates: &[Parts],
-        from: &Parts,
+        from: Parts,
         field: DateField,
         by: isize,
     ) -> bool {

@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
 use crate::{LabelPlacement, shared};
@@ -9,26 +7,25 @@ use telar::{
     focus::FocusId,
 };
 
-/// What a [`radio`](crate::radio) learns from the [`radio_group`] it is built in: whether its value is the one chosen, how to choose it, its place among the group's keys, and how the group draws its radios.
-pub(crate) struct Group<T: 'static> {
+/// The membership a [`radio_group`] gives its radios, found by the type of their value, so a radio whose value is not the group's type is no member of it: whether a value is the one chosen, how to choose it, its place among the group's keys, and how the group draws its radios.
+#[derive(Membership)]
+pub(crate) struct RadioGroupContext<T: 'static> {
     value: Binding<Option<T>>,
     roving: RovingGroup,
     on_change: Option<Handler<fn(T)>>,
     pub(crate) size: ControlSize,
     pub(crate) tone: Reactive<Tone>,
-    pub(crate) disabled: Rc<dyn Fn() -> bool>,
-    pub(crate) invalid: Rc<dyn Fn() -> bool>,
+    pub(crate) disabled: Reactive<bool>,
+    pub(crate) invalid: Reactive<bool>,
 }
-
-/// The membership a [`radio_group`] gives its radios, found by the type of their value, so a radio whose value is not the group's type is no member of it.
-#[derive(Membership)]
-pub(crate) struct RadioGroupContext<T: 'static>(pub(crate) Rc<Group<T>>);
 
 impl<T> Clone for RadioGroupContext<T> {
     fn clone(&self) -> Self {
-        Self(Rc::clone(&self.0))
+        *self
     }
 }
+
+impl<T> Copy for RadioGroupContext<T> {}
 
 impl<T: Clone + PartialEq + 'static> RadioGroupContext<T> {
     /// Counts the radio standing for `value`, whose control writes its focus id into `focus`, among the group's until it is cleaned up, answering the group it joins for the keys and the member it is there.
@@ -37,39 +34,30 @@ impl<T: Clone + PartialEq + 'static> RadioGroupContext<T> {
         focus: RwSignal<Option<FocusId>>,
         value: &T,
     ) -> (RovingGroup, MemberId) {
-        let (group, chosen) = (self.clone(), value.clone());
-        let (choosing, reached) = (self.clone(), value.clone());
-        let member = self.0.roving.claim(
+        let (group, chosen, reached) = (*self, value.clone(), value.clone());
+        let member = self.roving.claim(
             focus,
             move || group.chosen(&chosen),
-            move || choosing.choose(reached.clone()),
+            move || group.choose(reached.clone()),
             (),
         );
-        (self.0.roving.clone(), member)
+        (self.roving, member)
     }
 
     /// Whether `value` is the one chosen now.
     pub(crate) fn chosen(&self, value: &T) -> bool {
-        self.0.value.with(|chosen| chosen.as_ref() == Some(value))
+        self.value.with(|chosen| chosen.as_ref() == Some(value))
     }
 
     /// Chooses `value`, reporting it to `on_change` unless it was already the one chosen.
     pub(crate) fn choose(&self, value: T) {
-        choose(&self.0.value, self.0.on_change.as_ref(), value);
-    }
-}
-
-fn choose<T: Clone + PartialEq>(
-    chosen: &Binding<Option<T>>,
-    on_change: Option<&Handler<fn(T)>>,
-    value: T,
-) {
-    if chosen.with(|chosen| chosen.as_ref() == Some(&value)) {
-        return;
-    }
-    chosen.set(Some(value.clone()));
-    if let Some(on_change) = on_change {
-        on_change.run(value);
+        if self.chosen(&value) {
+            return;
+        }
+        self.value.set(Some(value.clone()));
+        if let Some(on_change) = self.on_change {
+            on_change.run(value);
+        }
     }
 }
 
@@ -127,43 +115,36 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 
 let size = props.size;
 let member = FieldMember::find();
-let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
-let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
+let invalid = member.invalid();
 let described = member.group_description();
-let wrong = Rc::clone(&invalid);
 let value = props.value.unwrap_or_else(|| signal(None).into());
-{
-    let (held, chosen) = (value.clone(), value.clone());
-    member.holds(move || held.get());
-    member.missing_when(MissingValue::Choice, move || chosen.with(Option::is_none));
-}
-let on_change = props.on_change.clone();
+member.holds(move || value.get());
+member.missing_when(MissingValue::Choice, move || value.with(Option::is_none));
 let node = signal(None::<NodeId>);
 let note = signal(None::<NodeId>);
-let roving = RovingGroup::new(RovingAxis::Both, move || node.get());
-let context = RadioGroupContext(Rc::new(Group {
+let context = RadioGroupContext {
     value,
-    roving,
-    on_change,
+    roving: RovingGroup::new(RovingAxis::Both, move || node.get()),
+    on_change: props.on_change,
     size,
-    tone: props.tone.clone(),
-    disabled,
-    invalid,
-}));
+    tone: props.tone,
+    disabled: Reactive::of(member.disabled(props.disabled)),
+    invalid: Reactive::of(invalid),
+};
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 let caption_mark = member.caption_mark();
 let orientation = props.orientation;
 let radios = FieldMember::slot(&props.children);
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note) track_note_id:note required:caption_mark
     // Only a horizontal group wraps: lines of wrapped radios are as wide as their widest radio, where one column of them is as wide as the group, so a description wraps in the group's width.
     if orientation == Axis::Horizontal
-        row role:radiogroup track_node_id:node a11y_label:$props.label described:(described()) described_by:(note.get()) invalid:(wrong()) gap:(radio_gap(orientation, size)) wrap
+        row role:radiogroup track_node_id:node a11y_label:$props.label described:(described()) described_by:(note.get()) invalid:(invalid()) gap:(radio_gap(orientation, size)) wrap
             children radios member_of:context
     else
-        col role:radiogroup track_node_id:node a11y_label:$props.label described:(described()) described_by:(note.get()) invalid:(wrong()) gap:(radio_gap(orientation, size))
+        col role:radiogroup track_node_id:node a11y_label:$props.label described:(described()) described_by:(note.get()) invalid:(invalid()) gap:(radio_gap(orientation, size))
             children radios member_of:context

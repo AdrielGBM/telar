@@ -129,13 +129,10 @@ let own_frame = {
         move |height| (body_height(size, pressable).max(height) - height) / 2.0,
     )
 };
-let action_end = {
-    let frame = own_frame;
-    move || {
-        frame
-            .standing_height()
-            .map_or(0.0, |height| frame.inset(height))
-    }
+let action_end = move || {
+    own_frame
+        .standing_height()
+        .map_or(0.0, |height| own_frame.inset(height))
 };
 let press = pressable.then(|| {
     Handler::from(move |_: Press| {

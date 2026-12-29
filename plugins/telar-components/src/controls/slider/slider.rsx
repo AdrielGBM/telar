@@ -1,14 +1,12 @@
 [logic]
 use std::cell::Cell;
 use std::ops::RangeInclusive;
-use std::rc::Rc;
-
 use telar::{
     AlignItems, Axis, Binding, Border, BoxText, Children, Clip, ClippedItem, Container,
     ControlSize, Direction, Handler, Insets, JustifyContent, LayoutError, LayoutItem,
-    LayoutStyle, Look, NodeId, NumericValue, Reactive, RectStyle, RwSignal, ShapeStyle,
-    SizeDimension, StyledContainer, Text, Tone, Transaction, Value, Variant, amend_surface,
-    box_item,
+    LayoutStyle, Look, NodeId, NumericValue, OwnerCell, Reactive, RectStyle, RwSignal,
+    ShapeStyle, SizeDimension, StyledContainer, Text, Tone, Transaction, Value, Variant,
+    amend_surface, box_item,
     focus::{self, FocusId, Role, Step},
     signal, use_direction_at,
 };
@@ -212,11 +210,11 @@ pub struct Props<T: SliderValue> {
 }
 
 /// How the slider is drawn while it reads: its tone, disabled or not, and the ink of the place it sits in, which its colors are worked out from.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 struct Paint {
     solid: ToneLook,
     soft: ToneLook,
-    unavailable: Rc<dyn Fn() -> bool>,
+    unavailable: Reactive<bool>,
     around: RwSignal<BoxText>,
 }
 
@@ -226,21 +224,21 @@ impl Paint {
     }
 
     fn track(&self) -> telar::Color {
-        match (self.unavailable)() {
+        match self.unavailable.get() {
             true => Wash::Held.tint(shared::muted()),
             false => self.soft.fill(self.ink()),
         }
     }
 
     fn fill(&self) -> telar::Color {
-        match (self.unavailable)() {
+        match self.unavailable.get() {
             true => shared::muted(),
             false => self.solid.fill(self.ink()),
         }
     }
 
     fn on_fill(&self) -> telar::Color {
-        match (self.unavailable)() {
+        match self.unavailable.get() {
             true => shared::surface(),
             false => self.solid.ink(self.ink()),
         }
@@ -318,7 +316,7 @@ fn mark_labels(
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let mut placed: Vec<Box<dyn LayoutItem>> = Vec::with_capacity(marks.len());
     for (share, label) in marks {
-        let (share, label) = (*share, label.clone());
+        let (share, label) = (*share, *label);
         let text = Text::declaring(
             move || label.get(),
             LayoutStyle::new().shrink(0.0),
@@ -355,7 +353,7 @@ fn mark_labels(
         Axis::Vertical => {
             let mut sizers: Vec<Box<dyn LayoutItem>> = Vec::with_capacity(marks.len());
             for (_, label) in marks {
-                let label = label.clone();
+                let label = *label;
                 sizers.push(box_item(Text::declaring(
                     move || label.get(),
                     LayoutStyle::new(),
@@ -463,24 +461,18 @@ let step = step
     .transpose()?;
 
 let member = FieldMember::find();
-{
-    let value = value.clone();
-    member.holds(move || value.get());
-}
-let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(disabled));
-let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
-let shown_tone = {
-    let invalid = Rc::clone(&invalid);
-    Reactive::of(move || match invalid() {
-        true => Tone::Danger,
-        false => tone.get(),
-    })
-};
+member.holds(move || value.get());
+let unavailable = member.disabled(disabled);
+let invalid = member.invalid();
+let shown_tone = Reactive::of(move || match invalid() {
+    true => Tone::Danger,
+    false => tone.get(),
+});
 let around = signal(BoxText::initial());
 let paint = Paint {
-    solid: ToneLook::shown(shown_tone.clone(), Variant::Solid),
+    solid: ToneLook::shown(shown_tone, Variant::Solid),
     soft: ToneLook::shown(shown_tone, Variant::Soft),
-    unavailable: Rc::clone(&unavailable),
+    unavailable: Reactive::of(unavailable),
     around,
 };
 
@@ -516,19 +508,16 @@ let commit: Handler<fn(usize, f32, f32) -> bool> =
         let at = step.map_or(at, |step| shared::landed(at, min, step * fineness));
         edits.set(now.with_thumb(index, at))
     });
-let said = {
-    let format = format.clone();
-    move |at: f32| {
-        let reading = NumericValue::new(
-            f64::from(min)..=f64::from(max),
-            f64::from(at.clamp(min, max)),
-        )
-        .ok()?;
-        Some(Value::Number {
-            reading,
-            text: format.as_ref().map(|format| format.run(at).into()),
-        })
-    }
+let said = move |at: f32| {
+    let reading = NumericValue::new(
+        f64::from(min)..=f64::from(max),
+        f64::from(at.clamp(min, max)),
+    )
+    .ok()?;
+    Some(Value::Number {
+        reading,
+        text: format.as_ref().map(|format| format.run(at).into()),
+    })
 };
 
 let has_caption = !label_hidden;
@@ -539,40 +528,27 @@ let required = member.required();
 let part = PartMember::find();
 let mut thumbs: Vec<StyledContainer> = Vec::with_capacity(T::THUMBS);
 for index in 0..T::THUMBS {
-    let at = {
-        let value = value.clone();
-        move || share(value.get().thumb(index))
+    let at = move || share(value.get().thumb(index));
+    let placed = move || spot(orientation, size, at());
+    let shift = move |distance: f32, factor: f32| {
+        let at = value.peek().thumb(index) + distance * factor;
+        commit.run(index, at, factor.min(1.0))
     };
-    let placed = {
-        let at = at.clone();
-        move || spot(orientation, size, at())
-    };
-    let painted = paint.clone();
-    let shift = {
-        let (commit, value) = (commit, value.clone());
-        move |distance: f32, factor: f32| {
-            let at = value.peek().thumb(index) + distance * factor;
-            commit.run(index, at, factor.min(1.0))
-        }
-    };
-    let name = {
-        let label = label.clone();
-        move || match T::THUMBS {
-            1 => label.get(),
-            count => strings::text_with(
-                strings::THUMB_OF,
-                &[
-                    ("label", &label.get()),
-                    ("position", &(index + 1).to_string()),
-                    ("count", &count.to_string()),
-                ],
-            ),
-        }
+    let name = move || match T::THUMBS {
+        1 => label.get(),
+        count => strings::text_with(
+            strings::THUMB_OF,
+            &[
+                ("label", &label.get()),
+                ("position", &(index + 1).to_string()),
+                ("count", &count.to_string()),
+            ],
+        ),
     };
     let thumb = StyledContainer::new(
         placed(),
         move |r| {
-            let fill = painted.fill();
+            let fill = paint.fill();
             RectStyle::default()
                 .with_fill(fill)
                 .with_border(Border::uniform(
@@ -588,16 +564,10 @@ for index in 0..T::THUMBS {
     .oriented(orientation);
     let thumb_node = thumb.layout_node();
     let thumb = telar::Accessible::a11y_label(thumb, name)
-        .valued({
-            let (value, said) = (value.clone(), said.clone());
-            move || said(value.get().thumb(index))
-        })
-        .on_step({
-            let shift = shift.clone();
-            move |step| match step {
-                Step::Increment => shift(stride, 1.0),
-                Step::Decrement => shift(-stride, 1.0),
-            }
+        .valued(move || said(value.get().thumb(index)))
+        .on_step(move |step| match step {
+            Step::Increment => shift(stride, 1.0),
+            Step::Decrement => shift(-stride, 1.0),
         })
         .on_assign(move |assigned| {
             assigned
@@ -624,18 +594,11 @@ for index in 0..T::THUMBS {
             };
             true
         })
-        .disabled({
-            let unavailable = Rc::clone(&unavailable);
-            move || unavailable()
-        })
+        .disabled(unavailable)
         .described_by(move || note.get())
-        .described(described.clone())
-        .invalid({
-            let invalid = Rc::clone(&invalid);
-            move || invalid()
-        })
-        .required(required.clone());
-    let unavailable = Rc::clone(&unavailable);
+        .described(described)
+        .invalid(invalid)
+        .required(required);
     part.entered(
         signal(thumb.focus_id()),
         signal(Some(thumb_node)),
@@ -643,36 +606,30 @@ for index in 0..T::THUMBS {
     );
     thumbs.push(thumb);
 }
-let thumb_ids: Rc<[Option<FocusId>]> = thumbs.iter().map(StyledContainer::focus_id).collect();
+let thumb_ids: Vec<Option<FocusId>> = thumbs.iter().map(StyledContainer::focus_id).collect();
 
-let filled = {
-    let value = value.clone();
-    move || {
-        let now = value.get();
-        let last = share(now.thumb(T::THUMBS - 1));
-        match T::THUMBS {
-            1 => (0.0, last),
-            _ => (share(now.thumb(0)), last),
-        }
+let filled = move || {
+    let now = value.get();
+    let last = share(now.thumb(T::THUMBS - 1));
+    match T::THUMBS {
+        1 => (0.0, last),
+        _ => (share(now.thumb(0)), last),
     }
 };
-let fill_box = {
-    let filled = filled.clone();
-    move || {
-        let (start, end) = filled();
-        let fill = LayoutStyle::new().absolute();
-        let fill = match orientation {
-            Axis::Horizontal => fill
-                .inset_top(0.0)
-                .inset_bottom(0.0)
-                .width(SizeDimension::Percent(end - start)),
-            Axis::Vertical => fill
-                .inset_start(0.0)
-                .inset_end(0.0)
-                .height(SizeDimension::Percent(end - start)),
-        };
-        along(fill, orientation, start)
-    }
+let fill_box = move || {
+    let (start, end) = filled();
+    let fill = LayoutStyle::new().absolute();
+    let fill = match orientation {
+        Axis::Horizontal => fill
+            .inset_top(0.0)
+            .inset_bottom(0.0)
+            .width(SizeDimension::Percent(end - start)),
+        Axis::Vertical => fill
+            .inset_start(0.0)
+            .inset_end(0.0)
+            .height(SizeDimension::Percent(end - start)),
+    };
+    along(fill, orientation, start)
 };
 let track_box = move || {
     let track = LayoutStyle::new().grow(1.0);
@@ -688,7 +645,6 @@ let track: Box<dyn LayoutItem> = match drawn_track.is_handed() {
     )?),
     false => {
         let fill = {
-            let paint = paint.clone();
             StyledContainer::new(
                 fill_box(),
                 move |r| {
@@ -701,7 +657,6 @@ let track: Box<dyn LayoutItem> = match drawn_track.is_handed() {
             )?
             .styled_by(fill_box)
         };
-        let paint = paint.clone();
         box_item(
             StyledContainer::new(
                 track_box(),
@@ -722,8 +677,6 @@ let mut travelling: Vec<Box<dyn LayoutItem>> = Vec::with_capacity(marks.len() + 
 for mark in &marks {
     let at = share(mark.value);
     let placed = move || spot(orientation, size, at);
-    let painted = paint.clone();
-    let reached = filled.clone();
     let tick = move || {
         let side = track_thickness(size) / 2.0;
         LayoutStyle::new().width(side).height(side)
@@ -731,9 +684,9 @@ for mark in &marks {
     let dot = StyledContainer::new(
         tick(),
         move |r| {
-            let (start, end) = reached();
+            let (start, end) = filled();
             let ink = match (start..=end).contains(&at) {
-                true => painted.on_fill(),
+                true => paint.on_fill(),
                 false => shared::muted(),
             };
             RectStyle::default()
@@ -767,78 +720,69 @@ let lane = StyledContainer::new(
 )?;
 let lane_node = lane.layout_node();
 let lane_rect = telar::layout_signal(lane_node).expect("the lane is registered");
-let grabbed: Rc<Cell<Option<Grab>>> = Rc::default();
+let grabbed = OwnerCell::new(None::<Grab>);
 let lane = lane
     .track_text(around)
     .styled_by(lane_box)
     .hit_outset(Reactive::of(move || grab_outset(orientation, size)))
-    .disabled({
-        let unavailable = Rc::clone(&unavailable);
-        move || unavailable()
-    })
-    .on_drag({
-        let grabbed = Rc::clone(&grabbed);
-        move |x, y| {
-            let rect = lane_rect.peek();
-            let thumb = thumb_size(size);
-            let (extent, along) = match (orientation, use_direction_at(lane_node)) {
-                (Axis::Horizontal, Direction::Rtl) => (rect.width, rect.width - x),
-                (Axis::Horizontal, _) => (rect.width, x),
-                (Axis::Vertical, _) => (rect.height, rect.height - y),
-            };
-            let room = (extent - thumb).max(1.0);
-            let at = |along: f32| {
-                let t = ((along - thumb / 2.0) / room).clamp(0.0, 1.0);
-                snap(min + t * (max - min))
-            };
-            let mut grab = grabbed.get().unwrap_or_else(|| {
-                let now = value.peek();
-                let index = nearest(&now, at(along));
-                if let Some(id) = thumb_ids[index] {
-                    focus::request(id);
-                }
-                let found = now.thumb(index);
-                let off_center = along - (share(found) * room + thumb / 2.0);
-                Grab {
-                    index,
-                    on_thumb: (off_center.abs() <= thumb / 2.0).then_some(OnThumb {
-                        found,
-                        pressed: along,
-                        off_center,
-                    }),
-                    moved: false,
-                }
-            });
-            match grab.on_thumb {
-                Some(held) if held.pressed == along => {
-                    edits.set(value.peek().with_thumb(grab.index, held.found));
-                }
-                held => {
-                    let to = at(along - held.map_or(0.0, |held| held.off_center));
-                    let now = value.peek();
-                    if !grab.moved && to != now.thumb(grab.index) {
-                        grab.index = parting(&now, grab.index, to);
-                        grab.moved = true;
-                        if let Some(id) = thumb_ids[grab.index] {
-                            focus::request(id);
-                        }
-                    }
-                    commit.run(grab.index, to, 1.0);
-                }
+    .disabled(unavailable)
+    .on_drag(move |x, y| {
+        let rect = lane_rect.peek();
+        let thumb = thumb_size(size);
+        let (extent, along) = match (orientation, use_direction_at(lane_node)) {
+            (Axis::Horizontal, Direction::Rtl) => (rect.width, rect.width - x),
+            (Axis::Horizontal, _) => (rect.width, x),
+            (Axis::Vertical, _) => (rect.height, rect.height - y),
+        };
+        let room = (extent - thumb).max(1.0);
+        let at = |along: f32| {
+            let t = ((along - thumb / 2.0) / room).clamp(0.0, 1.0);
+            snap(min + t * (max - min))
+        };
+        let mut grab = grabbed.get().unwrap_or_else(|| {
+            let now = value.peek();
+            let index = nearest(&now, at(along));
+            if let Some(id) = thumb_ids[index] {
+                focus::request(id);
             }
-            grabbed.set(Some(grab));
+            let found = now.thumb(index);
+            let off_center = along - (share(found) * room + thumb / 2.0);
+            Grab {
+                index,
+                on_thumb: (off_center.abs() <= thumb / 2.0).then_some(OnThumb {
+                    found,
+                    pressed: along,
+                    off_center,
+                }),
+                moved: false,
+            }
+        });
+        match grab.on_thumb {
+            Some(held) if held.pressed == along => {
+                edits.set(value.peek().with_thumb(grab.index, held.found));
+            }
+            held => {
+                let to = at(along - held.map_or(0.0, |held| held.off_center));
+                let now = value.peek();
+                if !grab.moved && to != now.thumb(grab.index) {
+                    grab.index = parting(&now, grab.index, to);
+                    grab.moved = true;
+                    if let Some(id) = thumb_ids[grab.index] {
+                        focus::request(id);
+                    }
+                }
+                commit.run(grab.index, to, 1.0);
+            }
         }
+        grabbed.update(|held| *held = Some(grab));
     })
-    .on_drag_end({
-        let grabbed = Rc::clone(&grabbed);
-        move |_x, _y| grabbed.set(None)
-    })
+    .on_drag_end(move |_x, _y| grabbed.update(|held| *held = None))
     .drag_transaction(transaction)
-    .on_drag_cancel(move || grabbed.set(None));
+    .on_drag_cancel(move || grabbed.update(|held| *held = None));
 
 let labeled: Vec<(f32, Reactive<String>)> = marks
     .iter()
-    .filter_map(|mark| Some((share(mark.value), mark.label.clone()?)))
+    .filter_map(|mark| Some((share(mark.value), mark.label?)))
     .collect();
 let horizontal = orientation == Axis::Horizontal;
 let preferred = || Reactive::of(move || length(size));
@@ -865,12 +809,10 @@ if !labeled.is_empty() {
 let control = box_item(Container::new(control_box(), parts)?.styled_by(control_box));
 
 let written = readout.then(|| {
-    let value = value.clone();
     let format: Handler<fn(f32) -> String> = format.unwrap_or_else(|| {
         Handler::from(move |at| shared::plain_number(at, step.unwrap_or(1.0)))
     });
     Children::one(move || {
-        let (format, value) = (format, value.clone());
         let text = Text::declaring(
             move || {
                 let now = value.get();

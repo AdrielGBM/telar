@@ -61,12 +61,12 @@ fn the_parts_are_walked_in_the_order_the_locale_writes_them_and_on_into_the_next
             date.held(field).set(Some(FocusId(id)));
         }
     }
-    let dates = [first.clone(), last.clone()];
-    let beside = |from: &Parts, field, by| Parts::beside(&calendar, &dates, from, field, by);
-    assert_eq!(beside(&first, DateField::Month, 1), Some(FocusId(2)));
-    assert_eq!(beside(&first, DateField::Year, 1), Some(FocusId(4)));
-    assert_eq!(beside(&last, DateField::Month, -1), Some(FocusId(3)));
-    assert_eq!(beside(&first, DateField::Month, -1), None);
+    let dates = [first, last];
+    let beside = |from: Parts, field, by| Parts::beside(&calendar, &dates, from, field, by);
+    assert_eq!(beside(first, DateField::Month, 1), Some(FocusId(2)));
+    assert_eq!(beside(first, DateField::Year, 1), Some(FocusId(4)));
+    assert_eq!(beside(last, DateField::Month, -1), Some(FocusId(3)));
+    assert_eq!(beside(first, DateField::Month, -1), None);
 }
 
 #[test]

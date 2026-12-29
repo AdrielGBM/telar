@@ -70,7 +70,7 @@ pub(crate) fn text_indent_beside(size: ControlSize, standing: f32) -> f32 {
 
 let size = props.size;
 let multiline = props.lines.is_some();
-let lines = props.lines.clone();
+let lines = props.lines;
 let line = memo(move || lines.as_ref().map(|text| text.get().line));
 let line_height = move || line.get();
 let edge = || {
@@ -100,22 +100,22 @@ let across_inset =
         true => side(edge),
         false => 0.0,
     };
-let disabled = props.disabled.clone();
+let disabled = props.disabled;
 let edge_ink = {
-    let (disabled, invalid) = (props.disabled.clone(), props.invalid.clone());
+    let (disabled, invalid) = (props.disabled, props.invalid);
     move || match (disabled.get(), invalid.get()) {
         (true, _) => shared::muted(),
         (false, true) => shared::error_ink(),
         (false, false) => shared::control_border(),
     }
 };
-let focus = props.focus.clone();
+let focus = props.focus;
 let held = memo(move || focus.as_ref().and_then(Reactive::get));
 let framed = move || held.get();
 let filling = shared::sheet::filling();
-let preferred = props.preferred_width.clone();
+let preferred = props.preferred_width;
 let bounded = {
-    let (preferred, filling) = (preferred.clone(), filling.clone());
+    let filling = filling.clone();
     move || preferred.is_some() && !filling()
 };
 let width = move || match (&preferred, filling()) {
@@ -130,13 +130,13 @@ if typed_into {
     effect(move || {
         entry.set_if_changed(held.get());
     });
-    let disabled = props.disabled.clone();
+    let disabled = props.disabled;
     PartMember::find().entered(entry, frame_node, move || !disabled.get());
 }
 // What the frame holds is worked once the field's cell of a grid or its place in a toolbar is entered, as the field is, so none of it is a cell or an item of its own; with nothing typed into, a toolbar has no field to enter and its buttons are the items.
 let off_toolbar = |content: &Children| match typed_into {
     true => content.without_membership::<ItemCursor>(),
-    false => content.clone(),
+    false => *content,
 };
 let apart =
     |content: &Children| off_toolbar(&content.without_membership::<ActionCellContext>());

@@ -338,8 +338,7 @@ let week_numbers = props.week_numbers;
 let columns: u16 = if week_numbers { 8 } else { 7 };
 let grid_width = shared::control_height(size) * f32::from(columns)
     + shared::gap_xs(size) * f32::from(columns - 1);
-let day_disabled = disabled;
-let unavailable = move || day_disabled();
+let unavailable = move || disabled();
 
 let widest_month = grid_width * GROWTH;
 

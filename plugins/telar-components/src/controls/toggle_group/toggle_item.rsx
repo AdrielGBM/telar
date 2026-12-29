@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::controls::toggle_group::toggle_group::ToggleGroupContext;
 use crate::{ButtonTokens, IconContent, shared};
 use telar::{Binding, Border, ControlSize, Handler, RectStyle, Variant, use_membership};
@@ -35,52 +33,37 @@ pub struct Props<T: Clone + PartialEq + 'static> {
 }
 
 let icon = match props.children.is_handed() {
-    true => Some(IconContent::drawn(props.children.clone())),
+    true => Some(IconContent::drawn(props.children)),
     false => props.icon.clone(),
 };
 let group = use_membership::<ToggleGroupContext<T>>();
 let size = group
     .as_ref()
-    .map_or(ControlSize::default(), |group| group.0.size);
-let tone = group
-    .as_ref()
-    .map_or_else(Reactive::default, |group| group.0.tone.clone());
+    .map_or(ControlSize::default(), |group| group.size);
+let tone = group.map(|group| group.tone).unwrap_or_default();
 let variant = group
     .as_ref()
-    .map_or(Variant::default(), |group| group.0.variant);
+    .map_or(Variant::default(), |group| group.variant);
 let selected: Binding<bool> = match &group {
     Some(group) => group.binding(props.value.clone()),
     None => signal(false).into(),
 };
-let on_toggle = group.as_ref().and_then(|group| {
-    let on_toggle = group.0.on_toggle.clone()?;
+let on_toggle = group.and_then(|group| {
+    let on_toggle = group.on_toggle?;
     let value = props.value.clone();
     Some(Handler::from(move |on: bool| {
         on_toggle.run(value.clone(), on)
     }))
 });
-let disabled = {
-    let (own, unavailable) = (
-        props.disabled.clone(),
-        group.as_ref().map(|group| Rc::clone(&group.0.disabled)),
-    );
-    move || {
-        own.get()
-            || unavailable
-                .as_ref()
-                .is_some_and(|unavailable| unavailable())
-    }
-};
+let disabled = move || props.disabled.get() || group.is_some_and(|group| group.disabled.get());
 
 let style = {
     let own = props
         .style
-        .clone()
-        .or_else(|| group.as_ref().and_then(|group| group.0.item_style.clone()));
-    let wrong = group.as_ref().map(|group| Rc::clone(&group.0.invalid));
-    let (pressed, disabled) = (selected.clone(), disabled.clone());
-    let marked =
-        move || wrong.as_ref().is_some_and(|wrong| wrong()) && !pressed.get() && !disabled();
+        .or_else(|| group.and_then(|group| group.item_style));
+    let marked = move || {
+        group.is_some_and(|group| group.invalid.get()) && !selected.get() && !disabled()
+    };
     move |paint: RectStyle, rect: Rect| {
         let paint = match marked() {
             true => {
@@ -95,7 +78,7 @@ let style = {
             }
             false => paint,
         };
-        match &own {
+        match own {
             Some(own) => own.run(paint, rect),
             None => paint,
         }
@@ -103,6 +86,6 @@ let style = {
 };
 
 [view]
-button label:(props.label.clone()) icon:icon leading:(props.leading.clone()) trailing:(props.trailing.clone())
+button label:props.label icon:icon leading:props.leading trailing:props.trailing
         size:size tone:tone variant:variant selected:selected on_toggle:on_toggle disabled:(disabled())
         style:style

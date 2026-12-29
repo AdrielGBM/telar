@@ -179,20 +179,19 @@ let across = props.orientation == Axis::Vertical;
 let listed = use_membership::<AttachmentListContext>();
 let keeps_width = listed.as_ref().is_some_and(|list| list.keeps_width);
 let pressed = TriggerMember::find().opens() || props.to.is_some() || props.on_press.is_some();
-let heard = name;
 let acts = props.on_remove.is_some() || props.on_retry.is_some() || props.action.is_handed();
 let uploads = props.progress.is_some();
 let uploaded = props.progress.unwrap_or_default();
 
 [view]
 if listed.is_some()
-    row role:listitem a11y_label:(heard.get()) min_width:0 shrink:(if keeps_width { 0.0 } else { 1.0 })
+    row role:listitem a11y_label:(name.get()) min_width:0 shrink:(if keeps_width { 0.0 } else { 1.0 })
         view reported
 else if pressed
     row min_width:0 shrink:1
         view reported
 else
-    row role:namedgroup a11y_label:(heard.get()) min_width:0 shrink:1
+    row role:namedgroup a11y_label:(name.get()) min_width:0 shrink:1
         view reported
 
 [view "reported"]

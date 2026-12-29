@@ -77,18 +77,14 @@ let value = props.value.unwrap_or_else(|| signal(None).into());
 let (min, max) = (props.min, props.max);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
-let unavailable = member.disabled(props.disabled.clone());
+let unavailable = member.disabled(props.disabled);
 let parts = TimeParts::new(seconds);
 {
-    let begun = {
-        let parts = parts.clone();
-        move || parts.typed(&clock()).unfinished()
-    };
+    let begun = move || parts.typed(&clock()).unfinished();
     {
-        let (value, parts) = (value.clone(), parts.clone());
         member.holds(move || (value.get(), parts.typed(&clock())));
     }
-    let (empty, unfinished) = (value.clone(), begun.clone());
+    let (empty, unfinished) = (value, begun);
     member.missing_when(MissingValue::Text, move || {
         empty.with(Option::is_none) && !unfinished()
     });
@@ -101,7 +97,7 @@ let made = move |typed: TypedTime| match typed {
     _ => None,
 };
 let changed = {
-    let (on_change, value) = (props.on_change.clone(), value.clone());
+    let on_change = props.on_change;
     let reported = Cell::new(value.peek());
     move || {
         let now = value.peek();
@@ -112,49 +108,35 @@ let changed = {
         }
     }
 };
-effect({
-    let (parts, value) = (parts.clone(), value.clone());
-    move || {
-        let kept = value.get();
-        let clock = clock();
-        if untrack(|| made(parts.typed(&clock))) != kept {
-            untrack(|| parts.write(&clock, kept));
-        }
+effect(move || {
+    let kept = value.get();
+    let clock = clock();
+    if untrack(|| made(parts.typed(&clock))) != kept {
+        untrack(|| parts.write(&clock, kept));
     }
 });
-effect({
-    let parts = parts.clone();
-    move || {
-        let now = made(parts.typed(&untrack(clock)));
-        if now != value.peek() {
-            value.set(now);
-            changed();
-        }
+effect(move || {
+    let now = made(parts.typed(&untrack(clock)));
+    if now != value.peek() {
+        value.set(now);
+        changed();
     }
 });
 let field_invalid = member.invalid();
-let invalid = {
-    let (field_invalid, parts) = (field_invalid.clone(), parts.clone());
-    move || {
-        field_invalid()
-            || match parts.typed(&clock()) {
-                TypedTime::NoSuchTime => true,
-                TypedTime::Time(time) => out_of_reach(time),
-                TypedTime::Nothing | TypedTime::Partly => false,
-            }
-    }
+let invalid = move || {
+    field_invalid()
+        || match parts.typed(&clock()) {
+            TypedTime::NoSuchTime => true,
+            TypedTime::Time(time) => out_of_reach(time),
+            TypedTime::Nothing | TypedTime::Partly => false,
+        }
 };
 let described = member.description();
 let required = member.required();
 let ringed = signal(None::<telar::focus::FocusId>);
-effect({
-    let parts = parts.clone();
-    move || ringed.set(parts.framed(&clock()))
-});
-let walk: Handler<fn(TimeField, isize) -> bool> = {
-    let parts = parts.clone();
-    Handler::from(move |from: TimeField, by| parts.walk(&clock(), from, by))
-};
+effect(move || ringed.set(parts.framed(&clock())));
+let walk: Handler<fn(TimeField, isize) -> bool> =
+    Handler::from(move |from: TimeField, by| parts.walk(&clock(), from, by));
 let shape = move || {
     let clock = clock();
     (clock.reads(), clock.layout(seconds).to_vec())
@@ -167,15 +149,15 @@ let frame_width = (!member.in_field() && !has_caption).then(preferred);
 let caption_mark = member.caption_mark();
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 let leading = FieldMember::slot(&props.leading);
 let trailing = FieldMember::slot(&props.trailing);
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark preferred_width:caption_width
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note) track_note_id:note required:caption_mark preferred_width:caption_width
     input_frame size:size focus:ringed disabled:(unavailable()) invalid:(invalid())
-            preferred_width:frame_width style:props.style leading:(leading.clone()) trailing:(trailing.clone())
+            preferred_width:frame_width style:props.style leading:leading trailing:trailing
         row role:namedgroup a11y_label:(props.label.get()) align:center grow:1 min_width:0 font_size:(size.text_scale())em
             match shape() as shown key shown.clone()
                 (reads, pieces)
@@ -183,12 +165,12 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         for piece in pieces.clone()
                             match piece
                                 TimePiece::Field(TimeField::Period)
-                                    time_input_period parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(walk)
+                                    time_input_period parts:parts cycle:cycle from:min reads:reads walk:(walk)
                                             invalid:(invalid()) described:(described()) size:size
-                                            described_by:(note.get()) required:(required()) tone:(props.tone.clone())
+                                            described_by:(note.get()) required:(required()) tone:props.tone
                                 TimePiece::Field(part)
-                                    time_input_part field:part parts:(parts.clone()) cycle:cycle from:min reads:reads walk:(walk)
+                                    time_input_part field:part parts:parts cycle:cycle from:min reads:reads walk:(walk)
                                             invalid:(invalid()) described:(described()) size:size
-                                            described_by:(note.get()) required:(required()) tone:(props.tone.clone())
+                                            described_by:(note.get()) required:(required()) tone:props.tone
                                 TimePiece::Between(between)
                                     text "{between}" color:(shared::muted()) a11y:hidden

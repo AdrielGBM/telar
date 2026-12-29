@@ -68,14 +68,13 @@ let lead = {
 };
 let row_height = MenuTokens::current().row_height(size);
 let paint = menu.config.paint();
-let tallest = on_card;
 
 [view]
 panel_box pad:pad gap:gap floats:(on_card.is_none()) holds_stroke:(!menu.config.stands.follows_width()) track_node_id:body
     if let Some((query, searching)) = search.clone()
         search_field size:size query:query searching:searching matches:matches pointed:pointed list:list keys:(Rc::clone(&keys)) track_focus_id:field
     list_view size:size menu:(holds_keyboard) cursor:cursor paint:paint painted:painted listed:(listed())
-            tallest:tallest track_viewport:view track_focus_id:list
+            tallest:on_card track_viewport:view track_focus_id:list
         menu_rows menu:(Rc::clone(&menu)) panel:(Rc::clone(&panel))
     if let Some((_, searching)) = search
         col shown:(!matches.get())

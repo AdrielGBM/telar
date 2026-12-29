@@ -1,15 +1,13 @@
 [logic]
 use crate::LabelPlacement;
-use std::cell::Cell;
-use std::ops::RangeInclusive;
-use std::rc::Rc;
-
 use crate::forms::form::context::FormContext;
 use crate::layout::control_part::part_button::{PartButtonProps, part_button};
 use crate::shared::edit::Edits;
 use crate::shared::field_member::FieldMember;
 use crate::shared::{self, IconContent, Mark};
 use crate::{ButtonProps, TextInputTokens, strings};
+use std::cell::Cell;
+use std::ops::RangeInclusive;
 use telar::focus::Step;
 use telar::{
     ChordModifiers, ConsumedKeys, Container, ControlSize, FocusId, Key, ModifiersState,
@@ -204,7 +202,7 @@ let (min, max) = shared::ordered(
 )?;
 let size = props.size;
 let label_note: RwSignal<Option<telar::NodeId>> = signal(None);
-let transaction = props.transaction.clone().unwrap_or_else(|| {
+let transaction = props.transaction.unwrap_or_else(|| {
     Transaction::new(
         props
             .value
@@ -214,12 +212,11 @@ let transaction = props.transaction.clone().unwrap_or_else(|| {
 let step = props.step.unwrap_or_else(|| worked_out_step(min, max));
 let format: Handler<fn(f32) -> String> = props
     .format
-    .clone()
     .unwrap_or_else(|| Handler::from(move |value| shared::plain_number(value, step)));
-let parse: Handler<fn(String) -> Option<f32>> = props.parse.clone().unwrap_or_else(|| {
+let parse: Handler<fn(String) -> Option<f32>> = props.parse.unwrap_or_else(|| {
     Handler::from(|text: String| decimal(&text, &strings::text(strings::DECIMAL_SEPARATOR)))
 });
-let unit = props.unit.clone();
+let unit = props.unit;
 let kind = match (min < 0.0, min.fract() == 0.0 && step.fract() == 0.0) {
     (true, _) => TextKind::Number,
     (false, true) => TextKind::Digits,
@@ -227,10 +224,10 @@ let kind = match (min < 0.0, min.fract() == 0.0 && step.fract() == 0.0) {
 };
 let member = FieldMember::find();
 {
-    let value = transaction.target().clone();
+    let value = transaction.target();
     member.holds(move || value.get());
 }
-let disabled = member.disabled(props.disabled.clone());
+let disabled = member.disabled(props.disabled);
 let invalid = member.invalid();
 let described = member.description();
 let required = member.required();
@@ -238,57 +235,42 @@ member.prefers_width(move || NumberInputTokens::current().width(size));
 let has_caption = !props.label_hidden;
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 let preferred = || Reactive::of(move || NumberInputTokens::current().width(size));
 let caption_width = (!member.in_field() && has_caption).then(preferred);
 let frame_width = (!member.in_field() && !has_caption).then(preferred);
 let caption_mark = member.caption_mark();
 let line: RwSignal<Option<FocusId>> = props.track_focus_id.unwrap_or_else(|| signal(None));
-let shown = {
-    let (format, unit) = (format.clone(), unit.clone());
-    move |now: f32| written(format, now, &unit.get())
-};
+let shown = move |now: f32| written(format, now, &unit.get());
 let written_now = OwnerCell::new(shown(transaction.target().peek()));
 let draft = signal(written_now.get());
 let typed = move || draft.peek_with(|draft| written_now.with(|written| draft != written));
 let edits = Edits::new(transaction, props.on_change);
 let set = move |next: f32| edits.set(next.clamp(min, max));
-let show = {
-    let shown = shown.clone();
-    move || {
-        let text = shown(transaction.target().peek());
-        written_now.update(|written| written.clone_from(&text));
-        draft.set_if_changed(text);
+let show = move || {
+    let text = shown(transaction.target().peek());
+    written_now.update(|written| written.clone_from(&text));
+    draft.set_if_changed(text);
+};
+let read = move |typed: &str| {
+    let unit = unit.get();
+    let typed = typed.trim();
+    let number = match unit.is_empty() {
+        true => typed,
+        false => typed.strip_suffix(unit.as_str()).unwrap_or(typed),
+    };
+    parse.run(number.to_owned())
+};
+let number_typed = move || typed().then(|| read(&draft.peek())).flatten();
+let commit_draft: Handler = Handler::from(move || {
+    if let Some(number) = number_typed() {
+        set(number);
     }
-};
-let read = {
-    let (parse, unit) = (parse.clone(), unit.clone());
-    move |typed: &str| {
-        let unit = unit.get();
-        let typed = typed.trim();
-        let number = match unit.is_empty() {
-            true => typed,
-            false => typed.strip_suffix(unit.as_str()).unwrap_or(typed),
-        };
-        parse.run(number.to_owned())
-    }
-};
-let number_typed = {
-    let read = read.clone();
-    move || typed().then(|| read(&draft.peek())).flatten()
-};
-let commit_draft: Handler = {
-    let (number_typed, show) = (number_typed.clone(), show.clone());
-    Handler::from(move || {
-        if let Some(number) = number_typed() {
-            set(number);
-        }
-        show();
-    })
-};
+    show();
+});
 let enter = {
-    let (commit_draft, form) = (commit_draft, use_membership::<FormContext>());
+    let form = use_membership::<FormContext>();
     move || {
         commit_draft.run();
         if let Some(form) = &form {
@@ -296,27 +278,20 @@ let enter = {
         }
     }
 };
-let step_by: Handler<fn(f32, f32) -> bool> = {
-    let show = show.clone();
-    Handler::from(move |steps: f32, factor: f32| {
-        let from = number_typed()
-            .unwrap_or_else(|| transaction.target().peek())
-            .clamp(min, max);
-        let step = step * factor;
-        let changed = set(shared::landed(from + steps * step, from, step));
-        show();
-        changed
-    })
-};
-let go_to: Handler<fn(f32)> = {
-    let show = show.clone();
-    Handler::from(move |end: f32| {
-        set(end);
-        show();
-    })
-};
+let step_by: Handler<fn(f32, f32) -> bool> = Handler::from(move |steps: f32, factor: f32| {
+    let from = number_typed()
+        .unwrap_or_else(|| transaction.target().peek())
+        .clamp(min, max);
+    let step = step * factor;
+    let changed = set(shared::landed(from + steps * step, from, step));
+    show();
+    changed
+});
+let go_to: Handler<fn(f32)> = Handler::from(move |end: f32| {
+    set(end);
+    show();
+});
 {
-    let (shown, show) = (shown.clone(), show.clone());
     let had = Cell::new(false);
     effect(move || {
         let _ = shown(transaction.target().get());
@@ -357,37 +332,29 @@ let keys = move |key: &Key, modifiers: ModifiersState| match key {
     }
     _ => false,
 };
-let reading = {
-    let shown = shown.clone();
-    let unit = unit.clone();
-    move || {
-        let now = transaction.target().get();
-        NumericValue::new(f64::from(min)..=f64::from(max), f64::from(now))
-            .ok()
-            .map(|reading| telar::Value::Number {
-                reading,
-                text: (!unit.get().is_empty()).then(|| shown(now).into()),
-            })
-    }
+let reading = move || {
+    let now = transaction.target().get();
+    NumericValue::new(f64::from(min)..=f64::from(max), f64::from(now))
+        .ok()
+        .map(|reading| telar::Value::Number {
+            reading,
+            text: (!unit.get().is_empty()).then(|| shown(now).into()),
+        })
 };
 let stepped = move |direction: Step| match direction {
     Step::Increment => step_by.run(1.0, 1.0),
     Step::Decrement => step_by.run(-1.0, 1.0),
 };
-let assigned = {
-    let show = show.clone();
-    move |assigned: &telar::Value| {
-        assigned.reading().is_some_and(|reading| {
-            set(reading.now() as f32);
-            show();
-            true
-        })
-    }
+let assigned = move |assigned: &telar::Value| {
+    assigned.reading().is_some_and(|reading| {
+        set(reading.now() as f32);
+        show();
+        true
+    })
 };
 let scrub = {
-    let show = show.clone();
-    let dragged = Rc::new(Cell::new(None::<Dragged>));
-    let gesture = Rc::new(Cell::new(None::<TransactionGesture>));
+    let dragged = OwnerCell::new(None::<Dragged>);
+    let gesture = OwnerCell::new(None::<TransactionGesture>);
     move |event: Scrub| match event {
         Scrub::Moved {
             across,
@@ -395,7 +362,8 @@ let scrub = {
             modifiers,
         } => {
             let mut held = dragged.get().unwrap_or_else(|| {
-                gesture.set(transaction.gesture().ok());
+                let begun = transaction.gesture().ok();
+                gesture.update(|gesture| *gesture = begun);
                 let found = transaction.target().peek();
                 Dragged {
                     base: found,
@@ -427,7 +395,7 @@ let scrub = {
                             }),
                             from: (across, up),
                         };
-                        dragged.set(Some(held));
+                        dragged.update(|dragged| *dragged = Some(held));
                         return;
                     }
                 }
@@ -441,19 +409,21 @@ let scrub = {
                 shared::landed(held.base + delta, held.base, step * step_factor(modifiers))
                     .clamp(min, max);
             held.last = next;
-            dragged.set(Some(held));
+            dragged.update(|dragged| *dragged = Some(held));
             set(next);
             show();
         }
         Scrub::Ended => {
-            dragged.set(None);
-            if let Some(gesture) = gesture.take() {
-                gesture.commit();
+            dragged.update(|dragged| *dragged = None);
+            let mut made = None;
+            gesture.update(|gesture| made = gesture.take());
+            if let Some(made) = made {
+                made.commit();
             }
         }
         Scrub::Canceled => {
-            dragged.set(None);
-            drop(gesture.take());
+            dragged.update(|dragged| *dragged = None);
+            gesture.update(|gesture| *gesture = None);
             show();
         }
     }
@@ -485,12 +455,12 @@ let align = match props.buttons {
     NumberButtons::End | NumberButtons::None => TextAlign::Start,
 };
 let name = {
-    let label = props.label.clone();
+    let label = props.label;
     move || label.get()
 };
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:label_note required:caption_mark preferred_width:caption_width focus:line
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note) track_note_id:label_note required:caption_mark preferred_width:caption_width focus:line
     input_frame size:size focus:line
             disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
         row slot:"leading" handed:(buttons == NumberButtons::Sides) align:center gap:gap

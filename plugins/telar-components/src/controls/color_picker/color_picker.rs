@@ -1,13 +1,11 @@
 //! [`color_picker`]: a color chosen on a saturation and brightness area, hue and opacity sliders, fields in hex, RGB or HSL, and a row of swatches.
 
 use std::cell::Cell;
-use std::rc::Rc;
-
 use telar::__markup::{MarkupCall, markup};
 use telar::{
     Accessible, AlignItems, Binding, Border, BorderRadius, Children, Color, Container, Cursor,
     Direction, Gradient, Handler, Key, LayoutError, LayoutItem, LayoutStyle, ModifiersState,
-    NamedKey, NumericValue, Paint, Point, Props, Reactive, Rect, RectStyle, RovingAxis,
+    NamedKey, NumericValue, OwnerCell, Paint, Point, Props, Reactive, Rect, RectStyle, RovingAxis,
     RovingGroup, RwSignal, ShapeStyle, StyledContainer, Text, Tone, Transaction, Transform,
     Variant, amend_surface, box_item, children, effect,
     focus::{self, FocusId, Role, Step},
@@ -200,15 +198,15 @@ fn same_rgb(a: Color, b: Color) -> bool {
     a.to_rgba8()[..3] == b.to_rgba8()[..3]
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 struct Picker {
     size: ControlSize,
     edits: Edits<Color>,
     value: Binding<Color>,
     hsv: RwSignal<Hsv>,
     /// Whether a part's write changed the color, which a hue moved under a gray does not.
-    recolored: Rc<Cell<bool>>,
-    disabled: Rc<dyn Fn() -> bool>,
+    recolored: OwnerCell<bool>,
+    disabled: Reactive<bool>,
 }
 
 impl Picker {
@@ -249,7 +247,7 @@ impl Picker {
         read: impl Fn(Color, Hsv) -> f32 + 'static,
         write: impl Fn(Color, Hsv, f32) -> (Color, Hsv) + 'static,
     ) -> Transaction<f32> {
-        let (hsv, picker) = (self.hsv, self.clone());
+        let (hsv, picker) = (self.hsv, *self);
         self.edits.transaction().bind(
             move |color| read(*color, hsv.get()),
             move |color, part| {
@@ -257,7 +255,7 @@ impl Picker {
                 hsv.set_if_changed(shown);
                 let next = picker.landing(*color, next);
                 if next != *color {
-                    picker.recolored.set(true);
+                    picker.recolored.update(|recolored| *recolored = true);
                 }
                 *color = next;
             },
@@ -266,7 +264,8 @@ impl Picker {
 
     /// Reports the color a [part](Self::part) wrote.
     fn tell(&self) {
-        if self.recolored.take() {
+        if self.recolored.get() {
+            self.recolored.update(|recolored| *recolored = false);
             self.edits.tell();
         }
     }
@@ -297,7 +296,7 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
         children,
     } = props;
     let member = FieldMember::find();
-    let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(disabled));
+    let unavailable = Reactive::of(member.disabled(disabled));
     let transaction = transaction.unwrap_or_else(|| {
         Transaction::new(value.unwrap_or_else(|| signal(shared::accent()).into()))
     });
@@ -316,8 +315,8 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
         edits: Edits::new(transaction, on_change),
         value,
         hsv,
-        recolored: Rc::default(),
-        disabled: Rc::clone(&unavailable),
+        recolored: OwnerCell::new(false),
+        disabled: unavailable,
     };
     transaction.restore_with(move || {
         let found = hsv.peek();
@@ -326,47 +325,43 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
         }
     });
     {
-        let picker = picker.clone();
         effect(move || picker.follow(value.get()));
     }
 
-    let parts = {
-        let picker = picker.clone();
-        Children::new(move || {
-            let mut rows: Vec<Box<dyn LayoutItem>> = vec![area(&picker, style)?];
-            let mut sliders: Vec<Box<dyn LayoutItem>> = vec![hue_slider(&picker)?];
-            if alpha {
-                sliders.push(alpha_slider(&picker)?);
-            }
-            let channels = sliders.len();
-            let slider_column = Container::new(
-                LayoutStyle::column()
-                    .grow(1.0)
-                    .min_width(0.0)
-                    .gap(channel_gap(size))
-                    .justify(telar::JustifyContent::CENTER),
-                sliders,
-            )?;
-            rows.push(box_item(Container::new(
-                LayoutStyle::row().align(AlignItems::CENTER).gap(gap(size)),
-                vec![
-                    color_chip(
-                        ColorChipProps::props()
-                            .value(picker.value)
-                            .size(size)
-                            .side(chip_size(size, channels))
-                            .build(),
-                    )?,
-                    box_item(slider_column),
-                ],
-            )?));
-            rows.push(fields(&picker, alpha)?);
-            if children.is_handed() {
-                rows.push(swatch_row(&picker, children)?);
-            }
-            Ok(rows)
-        })
-    };
+    let parts = Children::new(move || {
+        let mut rows: Vec<Box<dyn LayoutItem>> = vec![area(&picker, style)?];
+        let mut sliders: Vec<Box<dyn LayoutItem>> = vec![hue_slider(&picker)?];
+        if alpha {
+            sliders.push(alpha_slider(&picker)?);
+        }
+        let channels = sliders.len();
+        let slider_column = Container::new(
+            LayoutStyle::column()
+                .grow(1.0)
+                .min_width(0.0)
+                .gap(channel_gap(size))
+                .justify(telar::JustifyContent::CENTER),
+            sliders,
+        )?;
+        rows.push(box_item(Container::new(
+            LayoutStyle::row().align(AlignItems::CENTER).gap(gap(size)),
+            vec![
+                color_chip(
+                    ColorChipProps::props()
+                        .value(picker.value)
+                        .size(size)
+                        .side(chip_size(size, channels))
+                        .build(),
+                )?,
+                box_item(slider_column),
+            ],
+        )?));
+        rows.push(fields(&picker, alpha)?);
+        if children.is_handed() {
+            rows.push(swatch_row(&picker, children)?);
+        }
+        Ok(rows)
+    });
     let rows = member.parts(&parts).build()?;
 
     let width = move || ColorPickerTokens::current().width(size);
@@ -379,17 +374,15 @@ pub fn color_picker(props: ColorPickerProps) -> Result<Box<dyn LayoutItem>, Layo
             false => shared::preferred_width(column, width()),
         }
     };
-    let named = label;
-    let faded = Rc::clone(&unavailable);
     let note = signal(None::<telar::NodeId>);
     let picker_box = StyledContainer::new(column(), |_| RectStyle::default(), rows)?
         .styled_by(column)
         .role(Role::NamedGroup)
-        .a11y_label(move || named.get())
+        .a11y_label(move || label.get())
         .described(member.group_description())
         .described_by(move || note.get())
         .invalid(member.invalid())
-        .opacity(move || match faded() {
+        .opacity(move || match unavailable.get() {
             true => DISABLED_OPACITY,
             false => 1.0,
         });
@@ -477,13 +470,13 @@ fn axis_control(
     picker: &Picker,
     group: &RovingGroup,
 ) -> StyledContainer {
-    let (announced, stepped) = (picker.clone(), picker.clone());
-    let disabled = Rc::clone(&picker.disabled);
+    let (announced, stepped) = (*picker, *picker);
+    let disabled = picker.disabled;
     let held = telar::signal(None);
     let member = group.claim(held, move || axis.index() == 0, || {}, ());
     let layer = layer
         .stop(Role::Slider)
-        .disabled(move || disabled())
+        .disabled(move || disabled.get())
         .roving(group, member)
         .a11y_label(move || strings::text(axis.name()))
         .oriented(axis.orientation())
@@ -585,15 +578,17 @@ fn area(
     let darken = axis_control(darken, Axis::Brightness, picker, &group);
     let sliders = [whiten.focus_id(), darken.focus_id()];
     {
-        let disabled = Rc::clone(&picker.disabled);
-        PartMember::find().entered(telar::signal(sliders[0]), area_node, move || !disabled());
+        let disabled = picker.disabled;
+        PartMember::find().entered(telar::signal(sliders[0]), area_node, move || {
+            !disabled.get()
+        });
     }
     let whiten = {
-        let keys = picker.clone();
+        let keys = *picker;
         whiten.on_key(move |key: &Key| area_key(&keys, Axis::Saturation, sliders, key))
     };
     let darken = {
-        let keys = picker.clone();
+        let keys = *picker;
         darken.on_key(move |key: &Key| area_key(&keys, Axis::Brightness, sliders, key))
     };
     let size = thumb_size(picker.size);
@@ -618,9 +613,8 @@ fn area(
     })
     .a11y_hidden();
 
-    let drag = picker.clone();
-    let grabbed: Rc<Cell<Option<Grab>>> = Rc::default();
-    let [ended, canceled] = [Rc::clone(&grabbed), Rc::clone(&grabbed)];
+    let drag = *picker;
+    let grabbed = OwnerCell::new(None::<Grab>);
     let area = StyledContainer::new(
         LayoutStyle::new()
             .width(telar::SizeDimension::Percent(1.0))
@@ -646,7 +640,7 @@ fn area(
     .a11y_label(|| strings::text(strings::SATURATION_BRIGHTNESS))
     .cursor(Cursor::Crosshair)
     .on_drag(move |x, y| {
-        if (drag.disabled)() {
+        if drag.disabled.get() {
             return;
         }
         let shown = drag.hsv.peek();
@@ -660,7 +654,7 @@ fn area(
                 found: on_thumb.then_some(shown),
             }
         });
-        grabbed.set(Some(grab));
+        grabbed.update(|held| *held = Some(grab));
         let (across, down) = (x - grab.off_center.0, y - grab.off_center.1);
         drag.set_hsv(match grab.found {
             Some(found) if grab.pressed == (x, y) => found,
@@ -671,9 +665,9 @@ fn area(
             },
         });
     })
-    .on_drag_end(move |_, _| ended.set(None))
+    .on_drag_end(move |_, _| grabbed.update(|held| *held = None))
     .drag_transaction(picker.edits.transaction())
-    .on_drag_cancel(move || canceled.set(None));
+    .on_drag_cancel(move || grabbed.update(|held| *held = None));
     area_node.set(Some(area.layout_node()));
     Ok(box_item(area))
 }
@@ -684,15 +678,15 @@ struct Channel {
     /// The announced range, from zero: degrees for the hue, a percentage for the opacity.
     range: f32,
     /// The colors from its start to its end, each at its share of the range.
-    ramp: Rc<dyn Fn() -> Vec<(f32, Color)>>,
+    ramp: Reactive<Vec<(f32, Color)>>,
     /// The color the track shows under the thumb, which the thumb is drawn in.
-    under: Rc<dyn Fn() -> Color>,
+    under: Reactive<Color>,
     checkered: bool,
     name: &'static str,
 }
 
 fn hue_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let under = picker.clone();
+    let under = *picker;
     channel(
         picker,
         Channel {
@@ -704,7 +698,7 @@ fn hue_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
                 },
             ),
             range: 360.0,
-            ramp: Rc::new(|| {
+            ramp: Reactive::of(|| {
                 (0..=6)
                     .map(|i| {
                         let t = i as f32 / 6.0;
@@ -717,7 +711,7 @@ fn hue_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     })
                     .collect()
             }),
-            under: Rc::new(move || {
+            under: Reactive::of(move || {
                 let h = under.hsv.get().h;
                 from_hsv(Hsv { h, s: 1.0, v: 1.0 }, 1.0)
             }),
@@ -736,17 +730,17 @@ fn with_opacity(color: Color, shown: Hsv, percent: f32) -> (Color, Hsv) {
 }
 
 fn alpha_slider(picker: &Picker) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (ramp, under) = (picker.clone(), picker.clone());
+    let (ramp, under) = (*picker, *picker);
     channel(
         picker,
         Channel {
             value: picker.part(opacity_of, with_opacity),
             range: 100.0,
-            ramp: Rc::new(move || {
+            ramp: Reactive::of(move || {
                 let opaque = ramp.value.get().with_alpha(1.0);
                 vec![(0.0, opaque.with_alpha(0.0)), (1.0, opaque)]
             }),
-            under: Rc::new(move || under.value.get().over(shared::surface())),
+            under: Reactive::of(move || under.value.get().over(shared::surface())),
             checkered: true,
             name: strings::OPACITY,
         },
@@ -789,7 +783,6 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
                     .build(),
             )?);
         }
-        let ramp = Rc::clone(&ramp);
         let painted = signal(None::<telar::NodeId>);
         let track = StyledContainer::new(
             LayoutStyle::new().absolute_fill(),
@@ -798,7 +791,7 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
                 RectStyle::default()
                     .with_fill(track_paint(
                         r,
-                        &ramp(),
+                        &ramp.get(),
                         SliderTokens::current().thumb(size),
                         direction,
                     ))
@@ -816,7 +809,7 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
             Container::new(LayoutStyle::new().height(height), layers)?.color_content(),
         ))
     });
-    let (disabled, written) = (Rc::clone(&picker.disabled), picker.clone());
+    let (disabled, written) = (picker.disabled, *picker);
     let item = slider(
         SliderProps::props()
             .transaction(value)
@@ -825,8 +818,8 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
             .label(Reactive::of(move || strings::text(name)))
             .label_hidden(true)
             .size(size)
-            .tone(Reactive::of(move || Tone::Color(under())))
-            .disabled(Reactive::of(move || disabled()))
+            .tone(Reactive::of(move || Tone::Color(under.get())))
+            .disabled(disabled)
             .on_change(move |_: f32| written.tell())
             .track(track)
             .build(),
@@ -841,14 +834,14 @@ fn channel(picker: &Picker, channel: Channel) -> Result<Box<dyn LayoutItem>, Lay
 fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = picker.size;
     let value = picker.value;
-    let disabled = Rc::clone(&picker.disabled);
+    let disabled = picker.disabled;
     let text = signal(hex_of(value.peek(), alpha));
     effect(move || {
         let shown = hex_of(value.get(), alpha);
         text.set_if_changed(shown);
     });
     let apply = {
-        let picker = picker.clone();
+        let picker = *picker;
         Handler::from(move || {
             let typed = text.peek();
             let now = picker.value.peek();
@@ -887,7 +880,7 @@ fn hex_field(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, Layout
             .maybe_on_submit(Some(apply))
             .on_key(on_key)
             .track_focus_id(held)
-            .disabled(Reactive::of(move || disabled()))
+            .disabled(disabled)
             .build(),
     )?;
     // A part stands outside any field, so it would take the width a lone field prefers: the picker shares its own width among its parts instead.
@@ -944,7 +937,7 @@ fn channel_field(
     } = channel;
     let size = picker.size;
     let part = picker.part(move |color, shown| read(color, shown).round(), write);
-    let (disabled, written) = (Rc::clone(&picker.disabled), picker.clone());
+    let (disabled, written) = (picker.disabled, *picker);
     let field = number_input(
         NumberInputProps::props()
             .transaction(part)
@@ -955,7 +948,7 @@ fn channel_field(
             .step(1.0)
             .buttons(NumberButtons::None)
             .size(size)
-            .disabled(Reactive::of(move || disabled()))
+            .disabled(disabled)
             .on_change(move |_: f32| written.tell())
             .build(),
     )?;
@@ -1048,7 +1041,7 @@ fn alpha_field() -> ChannelField {
 fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let size = picker.size;
     let format = signal(Some(ColorFormat::Hex));
-    let disabled = Rc::clone(&picker.disabled);
+    let disabled = picker.disabled;
     let chooser = select(
         SelectProps::props()
             .value(format)
@@ -1056,7 +1049,7 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
             .label_hidden(true)
             .placeholder(Reactive::of(|| strings::text(strings::COLOR_FORMAT)))
             .size(size)
-            .disabled(Reactive::of(move || disabled()))
+            .disabled(disabled)
             .children(markup(|rows| {
                 let hex = OptionProps::props()
                     .value(ColorFormat::Hex)
@@ -1078,7 +1071,7 @@ fn fields(picker: &Picker, alpha: bool) -> Result<Box<dyn LayoutItem>, LayoutErr
             .shrink(0.0)
     })?;
     let written = {
-        let picker = picker.clone();
+        let picker = *picker;
         telar::Region::when(
             // Beside the fields the select takes a share of the room too small to see; alone on its line, wrapped above them, it takes the line.
             LayoutStyle::row().grow(FIELDS_SHARE).min_width(0.0),
@@ -1121,14 +1114,14 @@ fn swatch_row(picker: &Picker, items: Children) -> Result<Box<dyn LayoutItem>, L
     // Which swatch is pressed is read from the color alone, so pressing one again, which releases it, keeps it pressed, and choosing one goes through the transaction as every other change does.
     let held = picker.value.bind(|color| Some(*color), |_, _| {});
     let choose = {
-        let picker = picker.clone();
+        let picker = *picker;
         move |color: Color, pressed: bool| {
             if pressed {
                 picker.set_color(color);
             }
         }
     };
-    let disabled = Rc::clone(&picker.disabled);
+    let disabled = picker.disabled;
     toggle_group(
         ToggleGroupProps::props()
             .value(Selection::One(held))
@@ -1143,7 +1136,7 @@ fn swatch_row(picker: &Picker, items: Children) -> Result<Box<dyn LayoutItem>, L
                 )))
             })
             .size(picker.size)
-            .disabled(Reactive::of(move || disabled()))
+            .disabled(disabled)
             .on_toggle(choose)
             .children(items)
             .build(),

@@ -262,28 +262,24 @@ let autofill = match (props.autofill, props.secret, kind) {
     (TextAutofill::Own, false, _) => Autofill::Off,
 };
 let shown = signal(false);
-let value: Binding<String> = props
-    .value
-    .clone()
-    .unwrap_or_else(|| signal(String::new()).into());
-let value = match props.on_change.clone() {
+let value: Binding<String> = props.value.unwrap_or_else(|| signal(String::new()).into());
+let value = match props.on_change {
     Some(on_change) => value.on_set(move |text| on_change.run(text)),
     None => value,
 };
 let member = FieldMember::find();
-let disabled = member.disabled(props.disabled.clone());
+let disabled = member.disabled(props.disabled);
 let name = {
-    let label = props.label.clone();
+    let label = props.label;
     move || label.get()
 };
 let hint = {
-    let placeholder = props.placeholder.clone();
+    let placeholder = props.placeholder;
     move || placeholder.get()
 };
 let line: RwSignal<Option<FocusId>> = props.track_focus_id.unwrap_or_else(|| signal(None));
 let lines_text = signal(BoxText::initial());
-let clear = props.on_clear.clone().map(|on_clear| {
-    let value = value.clone();
+let clear = props.on_clear.map(|on_clear| {
     Handler::from(move || {
         value.set(String::new());
         on_clear.run();
@@ -294,15 +290,12 @@ let reveals = props.secret && !props.reveal_button_hidden;
 let trails = props.trailing.is_handed() || clear.is_some() || reveals;
 let slotted = leads || trails;
 let clearable = clear.is_some();
-let clears = {
-    let value = value.clone();
-    move || {
-        if let Some(clear) = clear {
-            clear.run();
-        }
-        if let Some(id) = line.peek() {
-            telar::focus::pass_to(id);
-        }
+let clears = move || {
+    if let Some(clear) = clear {
+        clear.run();
+    }
+    if let Some(id) = line.peek() {
+        telar::focus::pass_to(id);
     }
 };
 let leading = FieldMember::slot(&props.leading);
@@ -311,53 +304,42 @@ let own_trailing = trailing.is_handed();
 let header = FieldMember::slot(&props.header);
 let footer = FieldMember::slot(&props.footer);
 let keys = match &clear {
-    Some(clear) => Some(escape_clears(
-        props.on_key.clone(),
-        value.clone(),
-        clear.clone(),
-    )),
-    None => props.on_key.clone(),
+    Some(clear) => Some(escape_clears(props.on_key, value, *clear)),
+    None => props.on_key,
 };
 let has_caption = !props.label_hidden;
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 let placed = Placed::of(member.in_field(), has_caption, props.counter);
 member.prefers_width(move || TextInputTokens::current().width(size));
-let count = {
-    let value = value.clone();
-    Children::one(move || {
-        character_count(
-            CharacterCountProps::props()
-                .size(size)
-                .value(value.clone())
-                .max(props.max_length)
-                .build(),
-        )
-    })
-};
-{
-    let (held, empty) = (value.clone(), value.clone());
-    member.holds(move || held.get());
-    member.missing_when(MissingValue::Text, move || empty.with(String::is_empty));
-    if let Some(max) = props.max_length {
-        let value = value.clone();
-        member.rejects(move || {
-            (value.with(|text| text.chars().count()) > max)
-                .then(|| strings::text_with(strings::TOO_LONG, &[("max", &max.to_string())]))
-        });
-    }
+let count = Children::one(move || {
+    character_count(
+        CharacterCountProps::props()
+            .size(size)
+            .value(value)
+            .max(props.max_length)
+            .build(),
+    )
+});
+member.holds(move || value.get());
+member.missing_when(MissingValue::Text, move || value.with(String::is_empty));
+if let Some(max) = props.max_length {
+    member.rejects(move || {
+        (value.with(|text| text.chars().count()) > max)
+            .then(|| strings::text_with(strings::TOO_LONG, &[("max", &max.to_string())]))
+    });
 }
 let submit = match multiline && props.enter_key == EnterKey::BreaksLine {
     true => None,
-    false => props.on_submit.clone().or_else(|| {
+    false => props.on_submit.or_else(|| {
         use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()))
     }),
 };
 let counted_under = props.counter && !member.in_field();
 if props.counter {
-    member.ends_line_with(count.clone());
+    member.ends_line_with(count);
 }
 let required = member.required();
 let caption_mark = member.caption_mark();
@@ -366,7 +348,7 @@ let caption_width = (placed == Placed::Captioned)
 let invalid = member.invalid();
 let described = member.description();
 let marked = {
-    let tone = props.tone.clone();
+    let tone = props.tone;
     move || shared::toned(tone.as_ref())
 };
 let filling = shared::sheet::filling();
@@ -403,15 +385,15 @@ else
     view captioned
 
 [view "captioned"]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:label_note required:caption_mark preferred_width:caption_width focus:line
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note) track_note_id:label_note required:caption_mark preferred_width:caption_width focus:line
     view frame
 
 [view "frame"]
-input_frame size:size leading:(leading.clone()) header:(header.clone()) footer:(footer.clone())
+input_frame size:size leading:leading header:header footer:footer
         focus:line lines:frame_lines reads:(kind.direction())
         disabled:(disabled()) invalid:(invalid()) preferred_width:frame_width style:props.style
     if value.with(|text| !text.is_empty())
-        part_button slot:"trailing" handed:clearable label:(strings::text(strings::CLEAR)) icon:Mark::Close on_press:(clears.clone())
+        part_button slot:"trailing" handed:clearable label:(strings::text(strings::CLEAR)) icon:Mark::Close on_press:clears
     // A Tab stop of its own, since nothing typed into the field does what it does.
     button slot:"trailing" handed:reveals label:(strings::text(if $shown { strings::HIDE_PASSWORD } else { strings::SHOW_PASSWORD }))
             icon:(IconContent::changing(move || if shown.get() { Mark::EyeStruck } else { Mark::Eye }))
@@ -423,7 +405,7 @@ input_frame size:size leading:(leading.clone()) header:(header.clone()) footer:(
                     font_size:(size.text_scale())em accent:(marked()) min_height:(rows as f32 * $lines_text.line)
                     track_focus_id:line track_text:lines_text
                     on_submit:submit text_kind:kind autofill:autofill
-                    on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook.run(key.clone(), modifiers)))
+                    on_key:(keys.map(|hook| move |key: &Key, modifiers: ModifiersState| hook.run(key.clone(), modifiers)))
                     consumes_keys:(props.consumes_keys)
                     on_paste:(props.on_paste.map(|hook| move |request: PasteRequest| hook.run(request)))
                     described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
@@ -434,7 +416,7 @@ input_frame size:size leading:(leading.clone()) header:(header.clone()) footer:(
                 font_size:(size.text_scale())em accent:(marked()) track_focus_id:line
                 height:(shared::control_height(size)) grow:1 min_width:0
                 on_submit:submit text_kind:kind autofill:autofill secret:(!$shown)
-                on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook.run(key.clone(), modifiers)))
+                on_key:(keys.map(|hook| move |key: &Key, modifiers: ModifiersState| hook.run(key.clone(), modifiers)))
                 consumes_keys:(props.consumes_keys)
                 on_paste:(props.on_paste.map(|hook| move |request: PasteRequest| hook.run(request)))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())
@@ -446,7 +428,7 @@ input_frame size:size leading:(leading.clone()) header:(header.clone()) footer:(
                 height:(shared::control_height(size)) grow:(if slotted { 1.0 } else { 0.0 }) min_width:(floor(slotted))
                 on_submit:submit
                 text_kind:kind autofill:autofill
-                on_key:(keys.clone().map(|hook| move |key: &Key, modifiers: ModifiersState| hook.run(key.clone(), modifiers)))
+                on_key:(keys.map(|hook| move |key: &Key, modifiers: ModifiersState| hook.run(key.clone(), modifiers)))
                 consumes_keys:(props.consumes_keys)
                 on_paste:(props.on_paste.map(|hook| move |request: PasteRequest| hook.run(request)))
                 described:(described()) described_by:(label_note.get()) invalid:(invalid()) required:(required())

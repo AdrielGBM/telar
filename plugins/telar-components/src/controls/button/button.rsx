@@ -114,15 +114,12 @@ let leading = TriggerMember::slot(&props.leading);
 let trailing = TriggerMember::slot(&props.trailing);
 opener.claim(held);
 let own = match props.to.is_some() {
-    true => props.disabled.clone(),
-    false => Reactive::of(FieldMember::find().disabled(props.disabled.clone())),
+    true => props.disabled,
+    false => Reactive::of(FieldMember::find().disabled(props.disabled)),
 };
 let unavailable = opener.disabled(own);
 let part = PartMember::find();
-let reach = part.reached_by(held, {
-    let unavailable = unavailable.clone();
-    move || !unavailable()
-});
+let reach = part.reached_by(held, move || !unavailable());
 let hint_side = side_beside_items(part.axis().unwrap_or(Axis::Horizontal));
 let open_mark = match square {
     true => Children::default(),
@@ -130,8 +127,7 @@ let open_mark = match square {
 };
 let answer = opener.on_key();
 let kept = opener.consumes();
-if let Some(answer) = answer.clone() {
-    let kept = kept.clone();
+if let Some(answer) = answer {
     part.hears(answer, move || kept().unwrap_or_default());
 }
 let role = opener.role(Role::Button);
@@ -141,14 +137,7 @@ if let Some(frame) = &framed {
 }
 let form = props.submit.then(use_membership::<FormContext>).flatten();
 let press = {
-    let (loading, on_press, on_toggle, toggle, opener, form) = (
-        props.loading.clone(),
-        props.on_press.clone(),
-        props.on_toggle.clone(),
-        toggle.clone(),
-        opener.clone(),
-        form,
-    );
+    let (loading, on_press, on_toggle) = (props.loading, props.on_press, props.on_toggle);
     move |pressed: Press| {
         part.pressed();
         if loading.get() {
@@ -166,20 +155,17 @@ let press = {
         }
     }
 };
-let hint = square.then(|| props.label.clone());
+let hint = square.then(|| props.label);
 let chord = props
     .shortcut
     .as_ref()
     .and_then(KeySequence::chord)
     .cloned();
 let look = ToneLook {
-    tone: props.tone.clone(),
+    tone: props.tone,
     variant,
-    selected: toggle.clone(),
-    held: {
-        let opener = opener.clone();
-        Reactive::of(move || opener.held())
-    },
+    selected: toggle,
+    held: Reactive::of(move || opener.held()),
     interactive: true,
 };
 let leaves = {
@@ -187,15 +173,12 @@ let leaves = {
     move || to.as_ref().is_some_and(LinkTarget::leaves)
 };
 let tokens = memo(ButtonTokens::current);
-let corner = {
-    let framed = framed.clone();
-    move || {
-        corner_in(
-            framed.as_ref(),
-            tokens.get().radius(),
-            shared::control_height(size),
-        )
-    }
+let corner = move || {
+    corner_in(
+        framed.as_ref(),
+        tokens.get().radius(),
+        shared::control_height(size),
+    )
 };
 // Drawn content fills the square as the caller sized it, so its own size sets how far it stands from the edge.
 let face = memo(
@@ -217,7 +200,7 @@ tooltip text:hint shortcut:props.shortcut names_trigger size:size side:hint_side
             look:look radius:(corner()) stroke_width:($tokens.border_width())
             color:(if unavailable() { shared::muted() } else { look.ink($text.ink) })
             disabled_style(fill:(look.disabled_fill()) stroke:(look.disabled_frame()))
-            role:(role.clone()) disabled:(unavailable()) busy:$props.loading toggled:toggle surface:(props.style.clone())
+            role:(role.clone()) disabled:(unavailable()) busy:$props.loading toggled:toggle surface:props.style
             reached_by:reach
             keyboard_shortcut:(chord.clone()) track_focus_id:held a11y_label:(shared::link_name($props.label, leaves()))
             to:props.to on_key:answer consumes_keys:(kept()) on_press:press

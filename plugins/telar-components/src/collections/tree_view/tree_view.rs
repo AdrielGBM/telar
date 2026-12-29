@@ -432,10 +432,9 @@ pub fn tree_view<K: RowKey>(props: TreeViewProps<K>) -> Result<Box<dyn LayoutIte
         expanded.with(|open| shown_rows(&nodes.0, open, draft.as_ref()))
     });
     let checks = checked.map(|checked| {
-        let read = checked;
         let states = memo(move || {
             let nodes = nodes.get();
-            read.with(|set| CheckStates::of(&nodes.0, set))
+            checked.with(|set| CheckStates::of(&nodes.0, set))
         });
         Checks {
             set: checked,

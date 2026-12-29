@@ -101,13 +101,11 @@ let may_run = props
     .constant_value()
     .is_none_or(|status| status.is_running());
 let around_control = (pressable && may_run).then_some(Role::Status);
-{
-    effect(move || {
-        if running() && !ran.peek() {
-            ran.set(true);
-        }
-    });
-}
+effect(move || {
+    if running() && !ran.peek() {
+        ran.set(true);
+    }
+});
 let ink = {
     let status = props.status;
     move |around: Color| match (status.get(), discloses || unavailable()) {

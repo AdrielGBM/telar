@@ -867,7 +867,6 @@ impl<K: RowKey> Options<K> {
         let leaves = to.as_ref().is_some_and(LinkTarget::leaves);
         let acted = action.is_handed();
         let drawn = self.content(&id, item, leaves)?;
-        let named = label;
         let (drawn, press): (_, Handler<fn(Press)>) = match to {
             Some(to) => {
                 let link = self.link(&id, to, leaves, label, drawn)?;
@@ -891,12 +890,11 @@ impl<K: RowKey> Options<K> {
                 .pad_start(pad)
                 .pad_end(if acted { 0.0 } else { pad })
         };
-        let unavailable = disabled;
         let rounded = |_| RectStyle::default().with_radius(ListTokens::current().radius().into());
         let content = StyledContainer::new(content_box(), rounded, vec![drawn])?
             .styled_by(content_box)
             .keyboard_cursor(self.ring(&stop))
-            .disabled(move || unavailable.get())
+            .disabled(move || disabled.get())
             .presented(Role::GridCell, self.reach(&stop))
             .a11y_label(move || label.get())
             .described(move || detail.as_ref().map(Reactive::get))
@@ -925,7 +923,7 @@ impl<K: RowKey> Options<K> {
                 .styled_by(row_box)
                 .hover_style(self.wash(&id, &tint, &disabled, true))
                 .presented(Role::Row, self.reach(&stop))
-                .a11y_label(move || named.get())
+                .a11y_label(move || label.get())
                 .positioned_by(move || grid_place(shown))
                 .toggled(self.selected(&id));
         Ok(box_item(self.follows_pointer(&stop, built)))

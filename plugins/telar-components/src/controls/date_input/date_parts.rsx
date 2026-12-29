@@ -42,7 +42,7 @@ pub(crate) struct Props {
     pub size: ControlSize,
 }
 
-let parts = props.parts.clone();
+let parts = props.parts;
 let algorithm = props.algorithm;
 let size = props.size;
 let calendar = move || Calendar::current(algorithm);
@@ -53,16 +53,12 @@ let shape = move || {
     )
 };
 let walk: Handler<fn(DateField, isize) -> bool> = {
-    let (walk, parts) = (props.walk, parts.clone());
-    Handler::from(move |field, by| walk.is_some_and(|walk| walk.run(parts.clone(), field, by)))
+    let walk = props.walk;
+    Handler::from(move |field, by| walk.is_some_and(|walk| walk.run(parts, field, by)))
 };
 let around = props.around;
-let (invalid, described) = (props.invalid.clone(), props.described.clone());
-let (described_by, required, tone) = (
-    props.described_by.clone(),
-    props.required.clone(),
-    props.tone.clone(),
-);
+let (invalid, described) = (props.invalid, props.described);
+let (described_by, required, tone) = (props.described_by, props.required, props.tone);
 
 [view]
 row role:namedgroup a11y_label:(props.label.get()) align:center
@@ -72,8 +68,8 @@ row role:namedgroup a11y_label:(props.label.get()) align:center
                 for piece in pieces.clone()
                     match piece
                         DatePiece::Field(part)
-                            date_input_part field:part parts:(parts.clone()) algorithm:algorithm around:around
+                            date_input_part field:part parts:parts algorithm:algorithm around:around
                                     reads:reads walk:(walk) invalid:(invalid.get()) described:(described.get()) size:size
-                                    described_by:(described_by.get()) required:(required.get()) tone:(tone.clone())
+                                    described_by:(described_by.get()) required:(required.get()) tone:tone
                         DatePiece::Between(between)
                             text "{between}" color:(shared::muted()) a11y:hidden

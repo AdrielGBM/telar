@@ -6,12 +6,10 @@ use crate::shared;
 use crate::shared::field_member::FieldMember;
 use crate::strings;
 use crate::{LabelPlacement, TextInputTokens, captioned};
-use std::cell::Cell;
-use std::rc::Rc;
 use telar::focus::{AccessAction, TextSelection};
 use telar::{
-    Autofill, BorderRadius, Characters, ControlSize, FocusId, LetterCase, RectStyle, TextKind,
-    Tone, focus, untrack, use_membership,
+    Autofill, BorderRadius, Characters, ControlSize, FocusId, LetterCase, OwnerCell, RectStyle,
+    TextKind, Tone, focus, untrack, use_membership,
 };
 
 /// The bullet a secret cell draws in place of what was typed.
@@ -89,18 +87,15 @@ let cells: Vec<Vec<usize>> = groups
         group
     })
     .collect();
-let value: Binding<String> = props
-    .value
-    .clone()
-    .unwrap_or_else(|| signal(String::new()).into());
+let value: Binding<String> = props.value.unwrap_or_else(|| signal(String::new()).into());
 let completed: RwSignal<Option<String>> = signal(None);
 let value = {
-    let on_change = props.on_change.clone();
-    let changed = Rc::new(Cell::new(false));
-    let differs = Rc::clone(&changed);
+    let on_change = props.on_change;
+    let changed = OwnerCell::new(false);
     value
         .bind(String::clone, move |code: &mut String, typed: String| {
-            differs.set(*code != typed);
+            let differs = *code != typed;
+            changed.update(|changed| *changed = differs);
             *code = typed;
         })
         .on_set(move |code| {
@@ -116,7 +111,7 @@ let value = {
         })
 };
 // Told once the write is over, so a handler may write the code it hears, as one that refuses it clears the cells.
-if let Some(on_complete) = props.on_complete.clone() {
+if let Some(on_complete) = props.on_complete {
     effect(move || {
         if let Some(code) = completed.get() {
             untrack(|| on_complete.run(code));
@@ -126,22 +121,14 @@ if let Some(on_complete) = props.on_complete.clone() {
 let line: RwSignal<Option<FocusId>> = signal(None);
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 let member = FieldMember::find();
-let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
+let disabled = member.disabled(props.disabled);
 let around: RwSignal<Option<telar::NodeId>> = signal(None);
+PartMember::find().entered(line, around, move || !disabled());
+let filled = move || value.with(|code| code.chars().count());
 {
-    let disabled = Rc::clone(&disabled);
-    PartMember::find().entered(line, around, move || !disabled());
-}
-let filled = {
-    let value = value.clone();
-    move || value.with(|code| code.chars().count())
-};
-{
-    let (value, empty) = (value.clone(), filled.clone());
     member.holds(move || value.get());
-    member.missing_when(MissingValue::Text, move || empty() == 0);
+    member.missing_when(MissingValue::Text, move || filled() == 0);
     let characters = props.characters;
-    let filled = filled.clone();
     member.unfinished_when(move || {
         let count = filled();
         (count > 0 && count < length).then(|| {
@@ -156,7 +143,7 @@ let filled = {
     });
 }
 let required = member.required();
-let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
+let invalid = member.invalid();
 let described = member.description();
 let submit = use_membership::<FormContext>().map(|form| Handler::from(move || form.submit()));
 let focused = move || line.get().is_some_and(focus::is_focused);
@@ -173,7 +160,7 @@ let active = move |cell: usize| {
     }
 };
 let shown = {
-    let (secret, value) = (props.secret, value.clone());
+    let secret = props.secret;
     move |cell: usize| {
         value
             .with(|code| code.chars().nth(cell))
@@ -183,29 +170,22 @@ let shown = {
             })
     }
 };
-let pick: Handler<fn(usize)> = {
-    let value = value.clone();
-    Handler::from(move |cell: usize| {
-        let Some(id) = line.peek() else {
-            return;
-        };
-        focus::request_from_pointer(id);
-        let at = cell.min(value.peek_with(|code| code.chars().count()));
-        focus::perform(
-            id,
-            AccessAction::SetSelection(TextSelection {
-                anchor: at,
-                focus: at,
-            }),
-        );
-    })
-};
-let edge_ink = {
-    let (disabled, invalid, tone) = (
-        Rc::clone(&disabled),
-        Rc::clone(&invalid),
-        props.tone.clone(),
+let pick: Handler<fn(usize)> = Handler::from(move |cell: usize| {
+    let Some(id) = line.peek() else {
+        return;
+    };
+    focus::request_from_pointer(id);
+    let at = cell.min(value.peek_with(|code| code.chars().count()));
+    focus::perform(
+        id,
+        AccessAction::SetSelection(TextSelection {
+            anchor: at,
+            focus: at,
+        }),
     );
+});
+let edge_ink = {
+    let tone = props.tone;
     move |cell: usize| match (disabled(), invalid(), focused() && active(cell)) {
         (true, _, _) => shared::muted(),
         (false, true, _) => shared::error_ink(),
@@ -219,7 +199,7 @@ let ring_depth = move || {
     ring.width + ring.hairline_width()
 };
 let ring_corner = {
-    let style = props.style.clone();
+    let style = props.style;
     move |radius: f32| {
         let side = shared::control_height(size);
         let cell = telar::amend_surface(
@@ -247,11 +227,11 @@ let kind = match props.characters {
 let tokens = memo(TextInputTokens::current);
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note) track_note_id:note required:caption_mark
     row align_self:start align:center disabled:(disabled()) track_node_id:around
         input value:value lines:Lines::One a11y_label:$props.label track_focus_id:line content_hidden absolute:fill
                 characters:(props.characters) text_kind:kind max_chars:length overwrites_when_full letter_case:(props.letter_case) autofill:(Autofill::OneTimeCode)

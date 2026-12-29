@@ -78,9 +78,9 @@ fn mark_of(state: Toggled) -> Option<Mark> {
 }
 
 let size = props.size;
-let look = ToneLook::shown(props.tone.clone(), Variant::Solid);
+let look = ToneLook::shown(props.tone, Variant::Solid);
 let lit = {
-    let state = props.state.clone();
+    let state = props.state;
     move || state.get() != Toggled::Off
 };
 let tokens = memo(CheckboxTokens::current);

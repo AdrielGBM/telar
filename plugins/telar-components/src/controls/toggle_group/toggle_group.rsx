@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::forms::field::context::MissingValue;
 use crate::shared::field_member::FieldMember;
 use crate::{LabelPlacement, Selection, shared};
@@ -9,33 +7,32 @@ use telar::{
     StyledContainer, Variant, focus::Role,
 };
 
-/// What an item learns from the [`toggle_group`] it is built in: whether its value is pressed, and how the group draws its items unless the item says otherwise.
-pub(crate) struct Group<T: 'static> {
+/// The membership a [`toggle_group`] gives its items, found by the type of their value, so an item whose value is not the group's type is no member of it: whether its value is pressed, and how the group draws its items unless the item says otherwise.
+#[derive(Membership)]
+pub(crate) struct ToggleGroupContext<T: 'static> {
     pressed: Selection<T>,
     pub(crate) size: ControlSize,
     pub(crate) tone: Reactive<Tone>,
     pub(crate) variant: Variant,
     pub(crate) item_style: Option<Handler<fn(RectStyle, Rect) -> RectStyle>>,
-    pub(crate) disabled: Rc<dyn Fn() -> bool>,
+    pub(crate) disabled: Reactive<bool>,
     /// Whether the group is drawn invalid, which every item not pressed shows in the frame it draws in the danger tone.
-    pub(crate) invalid: Rc<dyn Fn() -> bool>,
+    pub(crate) invalid: Reactive<bool>,
     pub(crate) on_toggle: Option<Handler<fn(T, bool)>>,
 }
 
-/// The membership a [`toggle_group`] gives its items, found by the type of their value, so an item whose value is not the group's type is no member of it.
-#[derive(Membership)]
-pub(crate) struct ToggleGroupContext<T: 'static>(pub(crate) Rc<Group<T>>);
-
 impl<T> Clone for ToggleGroupContext<T> {
     fn clone(&self) -> Self {
-        Self(Rc::clone(&self.0))
+        *self
     }
 }
+
+impl<T> Copy for ToggleGroupContext<T> {}
 
 impl<T: Clone + PartialEq + 'static> ToggleGroupContext<T> {
     /// Whether `value` is pressed, as a state a button reads and writes: writing it presses or releases `value`.
     pub(crate) fn binding(&self, value: T) -> Binding<bool> {
-        self.0.pressed.clone().holds(value)
+        self.pressed.holds(value)
     }
 }
 
@@ -98,43 +95,31 @@ let orientation = props.orientation;
 let spacing = props.gap;
 let distribute = props.distribute && spacing > 0.0 && orientation == Axis::Horizontal;
 let member = FieldMember::find();
-let unavailable: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
-let context = ToggleGroupContext(Rc::new(Group {
-    pressed: props.value.clone().unwrap_or_else(Selection::own),
+let unavailable = member.disabled(props.disabled);
+let pressed = props.value.unwrap_or_else(Selection::own);
+let context = ToggleGroupContext {
+    pressed,
     size,
-    tone: props.tone.clone(),
+    tone: props.tone,
     variant: props.variant,
-    item_style: props.item_style.clone(),
-    disabled: Rc::clone(&unavailable),
-    invalid: Rc::new(member.shows_invalid()),
-    on_toggle: props.on_toggle.clone(),
-}));
-{
-    let (held, pressed) = (context.0.pressed.clone(), context.0.pressed.clone());
-    member.holds(move || held.chosen());
-    member.missing_when(MissingValue::Choice, move || match &pressed {
-        Selection::One(one) => one.with(Option::is_none),
-        Selection::Many { rows, .. } => rows.with(Vec::is_empty),
-    });
-}
+    item_style: props.item_style,
+    disabled: Reactive::of(unavailable),
+    invalid: Reactive::of(member.shows_invalid()),
+    on_toggle: props.on_toggle,
+};
+member.holds(move || pressed.chosen());
+member.missing_when(MissingValue::Choice, move || match pressed {
+    Selection::One(one) => one.with(Option::is_none),
+    Selection::Many { rows, .. } => rows.with(Vec::is_empty),
+});
 let note: RwSignal<Option<NodeId>> = signal(None);
 let toolbar = use_membership::<ItemCursor>();
 let set = {
-    let (children, member, unavailable, label) = (
-        FieldMember::slot(&props.children),
-        member.clone(),
-        Rc::clone(&unavailable),
-        props.label.clone(),
-    );
+    let (children, label) = (FieldMember::slot(&props.children), props.label);
     Children::one(move || {
-        let bar = toolbar
-            .clone()
-            .unwrap_or_else(|| ItemCursor::new(orientation));
-        let items = {
-            let (children, context) = (children.clone(), context.clone());
-            Children::new(move || children.build_with_membership(context.clone()))
-        };
-        let items = items.build_with_membership(bar.clone())?;
+        let bar = toolbar.unwrap_or_else(|| ItemCursor::new(orientation));
+        let items = Children::new(move || children.build_with_membership(context));
+        let items = items.build_with_membership(bar)?;
         let layout = move || {
             if distribute {
                 let column = TemplateTrack::minmax(
@@ -157,12 +142,6 @@ let set = {
                 _ => style.align(AlignItems::STRETCH),
             }
         };
-        let (named, described, invalid, unavailable) = (
-            label.clone(),
-            member.group_description(),
-            member.invalid(),
-            Rc::clone(&unavailable),
-        );
         let stop = StyledContainer::new(layout(), |_| RectStyle::default(), items)?;
         let stop = match spacing <= 0.0 {
             true => stop.joins(Joined::new(orientation)),
@@ -174,20 +153,20 @@ let set = {
         };
         let stop = stop
             .styled_by(layout)
-            .disabled(move || unavailable())
-            .described(described)
+            .disabled(unavailable)
+            .described(member.group_description())
             .described_by(move || note.get())
-            .invalid(invalid)
-            .a11y_label(move || named.get());
+            .invalid(member.invalid())
+            .a11y_label(move || label.get());
         Ok(box_item(stop))
     })
 };
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 let caption_mark = member.caption_mark();
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark
+captioned size:size label:caption placement:(props.label_placement) note:props.label_note track_note_id:note required:caption_mark
     children set

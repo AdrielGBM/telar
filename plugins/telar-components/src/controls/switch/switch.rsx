@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::LabelPlacement;
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::controls::switch::switch_track::{SwitchSize, SwitchTrackProps, switch_track};
@@ -70,28 +68,18 @@ pub struct Props {
 }
 
 let size = props.size;
-let selected: Binding<bool> = props
-    .selected
-    .clone()
-    .unwrap_or_else(|| signal(false).into());
+let selected: Binding<bool> = props.selected.unwrap_or_else(|| signal(false).into());
 let member = FieldMember::find();
-{
-    let selected = selected.clone();
-    member.holds(move || selected.get());
-}
+member.holds(move || selected.get());
 let has_caption = !props.label_hidden && props.label_placement.is_some();
 let placement = props.label_placement.unwrap_or_default();
 let label_follows = !props.label_hidden && !has_caption;
 let caption_mark = member.caption_mark();
-let disabled: Rc<dyn Fn() -> bool> = Rc::new(member.disabled(props.disabled.clone()));
-let invalid: Rc<dyn Fn() -> bool> = Rc::new(member.invalid());
+let unavailable = member.disabled(props.disabled);
+let wrong = member.invalid();
 let card = use_membership::<ControlCardContext>();
 let described = {
-    let (own, field, card) = (
-        props.description.clone(),
-        member.description(),
-        card.clone(),
-    );
+    let (own, field) = (props.description, member.description());
     move || {
         said_together([
             own.get(),
@@ -101,13 +89,8 @@ let described = {
     }
 };
 let required = member.required();
-let unavailable = Rc::clone(&disabled);
-let unavailable = move || unavailable();
-let wrong = Rc::clone(&invalid);
-let wrong = move || wrong();
 if let Some(card) = &card {
-    let (on, off) = (selected.clone(), Rc::clone(&disabled));
-    card.holds(move || on.get(), move || off(), props.tone.clone());
+    card.holds(move || selected.get(), unavailable, props.tone);
     if label_follows {
         card.label_starts_at(move || {
             let SwitchSize { knob, inset } = SwitchSize::control(size);
@@ -120,10 +103,7 @@ let held = card
     .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
 let part = PartMember::find();
-let reach = part.reached_by(held, {
-    let disabled = Rc::clone(&disabled);
-    move || !disabled()
-});
+let reach = part.reached_by(held, move || !unavailable());
 if label_follows {
     member.label_starts_at(move || {
         let SwitchSize { knob, inset } = SwitchSize::control(size);
@@ -131,7 +111,7 @@ if label_follows {
     });
 }
 let press = {
-    let (selected, on_toggle) = (selected.clone(), props.on_toggle.clone());
+    let on_toggle = props.on_toggle;
     move || {
         part.pressed();
         shared::flip(&selected, on_toggle.as_ref());

@@ -1,6 +1,4 @@
 [logic]
-use std::rc::Rc;
-
 use crate::controls::control_label::control_label::{ControlLabelProps, control_label};
 use crate::controls::radio_group::radio_group::RadioGroupContext;
 use crate::forms::control_card::context::ControlCardContext;
@@ -73,44 +71,34 @@ let group = use_membership::<RadioGroupContext<T>>();
 let card = use_membership::<ControlCardContext>();
 let size = group
     .as_ref()
-    .map_or(ControlSize::default(), |group| group.0.size);
-let tone = group
-    .as_ref()
-    .map(|group| group.0.tone.clone())
-    .unwrap_or_default();
+    .map_or(ControlSize::default(), |group| group.size);
+let tone = group.map(|group| group.tone).unwrap_or_default();
 let own = signal(false);
-let chosen: Rc<dyn Fn() -> bool> = match &group {
-    Some(group) => {
-        let (group, value) = (group.clone(), props.value.clone());
-        Rc::new(move || group.chosen(&value))
-    }
-    None => Rc::new(move || own.get()),
-};
+let value = props.value.clone();
+let chosen = memo(move || match group {
+    Some(group) => group.chosen(&value),
+    None => own.get(),
+});
 let press = {
-    let (group, value) = (group.clone(), props.value.clone());
-    move || match &group {
+    let value = props.value.clone();
+    move || match group {
         Some(group) => group.choose(value.clone()),
         None => own.set(true),
     }
 };
-let disabled: Rc<dyn Fn() -> bool> = {
-    let (own, group) = (props.disabled.clone(), group.clone());
-    Rc::new(move || own.get() || group.as_ref().is_some_and(|group| (group.0.disabled)()))
-};
-let invalid = {
-    let group = group.clone();
-    move || group.as_ref().is_some_and(|group| (group.0.invalid)())
-};
+let is_chosen = move || chosen.get();
+let unavailable =
+    move || props.disabled.get() || group.is_some_and(|group| group.disabled.get());
+let invalid = move || group.is_some_and(|group| group.invalid.get());
 let tokens = memo(RadioTokens::current);
 if let Some(card) = &card {
-    let (chosen, disabled) = (Rc::clone(&chosen), Rc::clone(&disabled));
-    card.holds(move || chosen(), move || disabled(), tone.clone());
+    card.holds(is_chosen, unavailable, tone);
     if !props.label_hidden {
         card.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
     }
 }
 let described = {
-    let (description, card) = (props.description.clone(), card.clone());
+    let description = props.description;
     move || {
         said_together([
             description.get(),
@@ -130,22 +118,15 @@ let roving = group
     .map(|group| group.join(held, &props.value));
 let reach = match roving.is_some() {
     true => None,
-    false => {
-        let disabled = Rc::clone(&disabled);
-        part.reached_by(held, move || !disabled())
-    }
+    false => part.reached_by(held, move || !unavailable()),
 };
 let carded = card.is_some();
-let is_chosen = Rc::clone(&chosen);
-let is_chosen = move || is_chosen();
-let unavailable = Rc::clone(&disabled);
-let unavailable = move || unavailable();
 
 [view]
 // Named by the label itself rather than by the text it draws, so a hidden label still names it.
 col font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } else { $text.ink })
         role:radio toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| { part.pressed(); press() })
-        described:(described()) roving:(roving.clone()) reached_by:reach ringed_by_frame:(carded) track_focus_id:held
+        described:(described()) roving:roving reached_by:reach ringed_by_frame:(carded) track_focus_id:held
     control_label label:props.label label_hidden:props.label_hidden description:props.description size:size
         row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
                 fill:(shared::surface()) stroke:(ring_frame(&tone.get(), $text.ink, is_chosen(), unavailable(), invalid()))

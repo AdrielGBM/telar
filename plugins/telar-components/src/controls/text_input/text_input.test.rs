@@ -1068,10 +1068,7 @@ fn what_a_slot_holds_stands_as_far_from_the_side_as_from_the_top() {
         let frame = frame_of(&tree);
         let side = (frame.x + frame.width) - (copy.x + copy.width);
         assert_eq!(side, copy.y - frame.y, "{size:?}");
-        let edge = seen
-            .borrow()
-            .clone()
-            .expect("the button is set into the frame");
+        let edge = (*seen.borrow()).expect("the button is set into the frame");
         assert_eq!(edge.inset(copy.height), side, "{size:?}");
         assert_eq!(
             edge.concentric(copy.height),

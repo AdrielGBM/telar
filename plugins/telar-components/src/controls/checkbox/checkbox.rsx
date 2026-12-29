@@ -75,16 +75,13 @@ pub struct Props {
 }
 
 let size = props.size;
-let selected: Binding<bool> = props
-    .selected
-    .clone()
-    .unwrap_or_else(|| signal(false).into());
+let selected: Binding<bool> = props.selected.unwrap_or_else(|| signal(false).into());
 let lit = {
-    let (selected, indeterminate) = (selected.clone(), props.indeterminate.clone());
+    let indeterminate = props.indeterminate;
     move || indeterminate.get() || selected.get()
 };
 let state = {
-    let (selected, indeterminate) = (selected.clone(), props.indeterminate.clone());
+    let indeterminate = props.indeterminate;
     move || match indeterminate.get() {
         true => Toggled::Mixed,
         false => Toggled::from(selected.get()),
@@ -92,12 +89,7 @@ let state = {
 };
 let part = PartMember::find();
 let press = {
-    let (part, selected, indeterminate, on_toggle) = (
-        part.clone(),
-        selected.clone(),
-        props.indeterminate.clone(),
-        props.on_toggle.clone(),
-    );
+    let (indeterminate, on_toggle) = (props.indeterminate, props.on_toggle);
     move || {
         part.pressed();
         let next = indeterminate.get() || !selected.get();
@@ -112,20 +104,13 @@ let has_caption = !props.label_hidden && props.label_placement.is_some();
 let placement = props.label_placement.unwrap_or_default();
 let label_follows = !props.label_hidden && !has_caption;
 let caption_mark = member.caption_mark();
-{
-    let (held, selected) = (selected.clone(), selected.clone());
-    member.holds(move || held.get());
-    member.missing_when(MissingValue::Check, move || !selected.get());
-}
-let disabled = member.disabled(props.disabled.clone());
+member.holds(move || selected.get());
+member.missing_when(MissingValue::Check, move || !selected.get());
+let disabled = member.disabled(props.disabled);
 let invalid = member.invalid();
 let card = use_membership::<ControlCardContext>();
 let described = {
-    let (own, field, card) = (
-        props.description.clone(),
-        member.description(),
-        card.clone(),
-    );
+    let (own, field) = (props.description, member.description());
     move || {
         said_together([
             own.get(),
@@ -144,8 +129,7 @@ if label_follows {
     member.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
 }
 if let Some(card) = &card {
-    let (lit, disabled) = (lit.clone(), disabled.clone());
-    card.holds(lit, disabled, props.tone.clone());
+    card.holds(lit, disabled, props.tone);
     if label_follows {
         card.label_starts_at(move || tokens.get().size(size) + shared::gap_md(size));
     }
@@ -154,10 +138,7 @@ let held = card
     .as_ref()
     .map_or_else(|| signal(None), ControlCardContext::focus);
 let carded = card.is_some();
-let reach = part.reached_by(held, {
-    let disabled = disabled.clone();
-    move || !disabled()
-});
+let reach = part.reached_by(held, move || !disabled());
 
 [view]
 if has_caption

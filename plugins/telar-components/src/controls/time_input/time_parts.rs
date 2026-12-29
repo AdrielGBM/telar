@@ -1,9 +1,6 @@
-use std::cell::Cell;
 use std::ops::RangeInclusive;
-use std::rc::Rc;
-
 use telar::focus::{self, FocusId};
-use telar::{RwSignal, signal};
+use telar::{OwnerCell, RwSignal, signal};
 use telar_i18n::{Clock, Time, TimeField, TimePiece};
 
 use crate::controls::date_input::parts::number_of;
@@ -12,20 +9,19 @@ use crate::controls::date_input::parts::number_of;
 pub(crate) const DIGITS: usize = 2;
 
 /// What a time typed one part at a time holds: the text of its hour, its minute and its second, the half of the day it falls in, and the field each is typed into.
-#[derive(Clone)]
-pub(crate) struct TimeParts(Rc<Kept>);
-
-struct Kept {
+#[derive(Clone, Copy)]
+pub(crate) struct TimeParts {
     numbers: [Part; 3],
     afternoon: RwSignal<Option<bool>>,
     period_held: RwSignal<Option<FocusId>>,
     seconds: bool,
 }
 
+#[derive(Clone, Copy)]
 struct Part {
     draft: RwSignal<String>,
     held: RwSignal<Option<FocusId>>,
-    set_whole: Cell<bool>,
+    set_whole: OwnerCell<bool>,
 }
 
 /// What the parts typed so far make.
@@ -54,18 +50,18 @@ impl TimeParts {
         let part = || Part {
             draft: signal(String::new()),
             held: signal(None),
-            set_whole: Cell::new(false),
+            set_whole: OwnerCell::new(false),
         };
-        Self(Rc::new(Kept {
+        Self {
             numbers: [part(), part(), part()],
             afternoon: signal(None),
             period_held: signal(None),
             seconds,
-        }))
+        }
     }
 
     fn part(&self, field: TimeField) -> &Part {
-        &self.0.numbers[match field {
+        &self.numbers[match field {
             TimeField::Hour => 0,
             TimeField::Minute => 1,
             TimeField::Second => 2,
@@ -80,13 +76,13 @@ impl TimeParts {
 
     /// Which half of the day the period holds: `None` while it holds neither, `Some(true)` for the afternoon.
     pub(crate) fn afternoon(&self) -> RwSignal<Option<bool>> {
-        self.0.afternoon
+        self.afternoon
     }
 
     /// Where the id of the field `field` is typed into is published.
     pub(crate) fn held(&self, field: TimeField) -> RwSignal<Option<FocusId>> {
         match field {
-            TimeField::Period => self.0.period_held,
+            TimeField::Period => self.period_held,
             field => self.part(field).held,
         }
     }
@@ -99,7 +95,7 @@ impl TimeParts {
     /// The parts `clock` writes a time with, in its order.
     pub(crate) fn order(&self, clock: &Clock) -> Vec<TimeField> {
         clock
-            .layout(self.0.seconds)
+            .layout(self.seconds)
             .iter()
             .filter_map(|piece| match piece {
                 TimePiece::Field(field) => Some(*field),
@@ -222,7 +218,7 @@ impl TimeParts {
             return false;
         }
         let part = self.part(field);
-        part.set_whole.set(true);
+        part.set_whole.update(|whole| *whole = true);
         part.draft
             .set(clock.padded_number(i64::from(number), DIGITS));
         true
@@ -230,7 +226,10 @@ impl TimeParts {
 
     /// Whether the last change to the numeric part `field` was set rather than typed, clearing what it says: a part set whole stays where it is, where one typed full moves on to the next.
     pub(crate) fn take_set(&self, field: TimeField) -> bool {
-        self.part(field).set_whole.replace(false)
+        let part = self.part(field);
+        let set = part.set_whole.get();
+        part.set_whole.update(|whole| *whole = false);
+        set
     }
 
     /// The field `by` places on from `field` in the order `clock` writes a time, `None` past either end.

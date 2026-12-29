@@ -25,7 +25,7 @@ pub(crate) struct Props {
 }
 
 let size = props.size;
-let look = ToneLook::shown(props.tone.clone(), Variant::Soft);
+let look = ToneLook::shown(props.tone, Variant::Soft);
 let tokens = memo(TileTokens::current);
 
 [view]

@@ -99,7 +99,7 @@ let open = signal(false);
 let note: RwSignal<Option<NodeId>> = signal(None);
 let member = FieldMember::find();
 member.holds(move || value.get());
-let unavailable = member.disabled(props.disabled.clone());
+let unavailable = member.disabled(props.disabled);
 let invalid = member.invalid();
 let described = member.description();
 let required = member.required();
@@ -177,14 +177,14 @@ let frame_width = (!member.in_field() && !has_caption).then(preferred);
 let caption_mark = member.caption_mark();
 let caption = match props.label_hidden {
     true => Reactive::default(),
-    false => props.label.clone(),
+    false => props.label,
 };
 let frame: RwSignal<Option<NodeId>> = signal(None);
 let leading = FieldMember::slot(&props.leading);
 let trailing = FieldMember::slot(&props.trailing);
 
 [view]
-captioned size:size label:caption placement:(props.label_placement) note:(props.label_note.clone()) track_note_id:note required:caption_mark preferred_width:caption_width focus:held
+captioned size:size label:caption placement:(props.label_placement) note:(props.label_note) track_note_id:note required:caption_mark preferred_width:caption_width focus:held
     col track_node_id:frame
         input_frame size:size focus:held disabled:(unavailable()) invalid:(invalid())
                 preferred_width:frame_width style:props.style
@@ -200,9 +200,9 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                         accent:(shared::toned(props.tone.as_ref()))
                         described:(described()) described_by:(note.get()) invalid:(invalid()) required:(required())
             children trailing slot:"trailing"
-            popover slot:"trailing" open:open label:(props.label.clone()) size:size align:(Align::Center) anchor:frame
+            popover slot:"trailing" open:open label:props.label size:size align:(Align::Center) anchor:frame
                     on_open:begin_picking on_closing:given_up on_close:(|| keep(picking))
                 button slot:"trigger" icon:Mark::ChevronDown label:(strings::text(strings::CHOOSE_COLOR)) variant:ghost tone:ink size:size
                         disabled:(unavailable())
-                color_picker label:(props.label.clone()) label_hidden transaction:transaction alpha:alpha size:size
-                        on_change:(|_| edits.tell()) children:(props.children.clone())
+                color_picker label:props.label label_hidden transaction:transaction alpha:alpha size:size
+                        on_change:(|_| edits.tell()) children:props.children

@@ -176,9 +176,7 @@ let rows: Reactive<RowCollection<T>> = Reactive::of(move || {
         .unwrap_or_else(|refused| panic!("{}", telar::LayoutError::from(refused)))
 });
 let member = FieldMember::find();
-{
-    member.holds(move || selection.chosen());
-}
+member.holds(move || selection.chosen());
 let note: RwSignal<Option<telar::NodeId>> = signal(None);
 
 let chosen = {
@@ -223,18 +221,16 @@ let open_at = move |at: Landing| {
         dropped.open.set(true);
     }
 };
-{
-    effect(move || {
-        let now = text.get();
-        untrack(|| {
-            let typed = written.with(|written| *written != now);
-            query.set_if_changed(if typed { now } else { String::new() });
-            if typed && !dropped.open.peek() && focused() {
-                open_at(Landing::First);
-            }
-        });
+effect(move || {
+    let now = text.get();
+    untrack(|| {
+        let typed = written.with(|written| *written != now);
+        query.set_if_changed(if typed { now } else { String::new() });
+        if typed && !dropped.open.peek() && focused() {
+            open_at(Landing::First);
+        }
     });
-}
+});
 if let Some(on_query) = props.on_query {
     let first = Cell::new(true);
     effect(move || {

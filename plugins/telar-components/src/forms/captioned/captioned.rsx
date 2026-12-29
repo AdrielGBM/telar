@@ -60,7 +60,7 @@ let size = props.size;
 let noted = props.note.is_handed();
 let note = FieldMember::slot(&props.note);
 let valued = props.value.is_handed();
-let line = props.line.clone();
+let line = props.line;
 let first_line = move || {
     line.as_ref()
         .map_or_else(|| shared::control_height(size), Reactive::get)
@@ -68,19 +68,13 @@ let first_line = move || {
 let note_box = props.track_note_id.unwrap_or_else(|| signal(None));
 let has_caption = shared::is_captioned(&props.label);
 let beside = has_caption && props.placement == LabelPlacement::Beside;
-let required = props.required.clone();
+let required = props.required;
 let marked = required.is_some();
-let mark = {
-    let required = required.clone();
-    move || match required.as_ref().is_some_and(Reactive::get) {
-        true => shared::REQUIRED_MARK,
-        false => "",
-    }
+let mark = move || match required.as_ref().is_some_and(Reactive::get) {
+    true => shared::REQUIRED_MARK,
+    false => "",
 };
-let marking = {
-    let required = required.clone();
-    move || required.as_ref().is_some_and(Reactive::get)
-};
+let marking = move || required.as_ref().is_some_and(Reactive::get);
 let caption_text = signal(BoxText::initial());
 let caption_line = move || {
     telar::single_line_box(caption_text.get().em * size.text_scale() * shared::CAPTION_RATIO)
@@ -99,7 +93,7 @@ if beside {
 }
 let column = member.label_column();
 let whole = signal(None::<NodeId>);
-let named = props.focus.clone().map(|focus| memo(move || focus.get()));
+let named = props.focus.map(|focus| memo(move || focus.get()));
 // The note stands before the control in Tab order and may hold a control of its own, which the caption does not name.
 let reached = move || match named {
     Some(named) => telar::untrack(|| named.get()),
@@ -113,9 +107,9 @@ let reached = move || match named {
     }
 };
 let filling = shared::sheet::filling();
-let preferred = props.preferred_width.clone();
+let preferred = props.preferred_width;
 let bounded = {
-    let (preferred, filling) = (preferred.clone(), filling.clone());
+    let filling = filling.clone();
     move || preferred.is_some() && !filling()
 };
 let width = move || match (&preferred, filling()) {

@@ -47,7 +47,7 @@ pub(crate) struct Props {
 }
 
 let field = props.field;
-let parts = props.parts.clone();
+let parts = props.parts;
 let size = props.size;
 let algorithm = props.algorithm;
 let calendar = move || Calendar::current(algorithm);
@@ -57,56 +57,50 @@ let walk = {
     let walk = props.walk;
     move |by: isize| walk.is_some_and(|walk| walk.run(field, by)) || true
 };
-effect({
-    let (parts, walk) = (parts.clone(), walk.clone());
-    move || {
-        let text = draft.get();
-        let calendar = calendar();
-        let written = localized(&text, |digit| calendar.number(digit));
-        if written != text {
-            draft.set(written);
-            return;
-        }
-        if parts.take_set(field) {
-            return;
-        }
-        let typing = untrack(|| held.get().is_some_and(focus::is_focused));
-        if typing
-            && says_all(
-                field.digits(),
-                &text,
-                &untrack(|| parts.range(&calendar, field)),
-            )
-        {
-            walk(1);
-        }
+effect(move || {
+    let text = draft.get();
+    let calendar = calendar();
+    let written = localized(&text, |digit| calendar.number(digit));
+    if written != text {
+        draft.set(written);
+        return;
+    }
+    if parts.take_set(field) {
+        return;
+    }
+    let typing = untrack(|| held.get().is_some_and(focus::is_focused));
+    if typing
+        && says_all(
+            field.digits(),
+            &text,
+            &untrack(|| parts.range(&calendar, field)),
+        )
+    {
+        walk(1);
     }
 });
 let step = {
-    let (parts, around) = (parts.clone(), props.around);
+    let around = props.around;
     move |by: i32| parts.step(&calendar(), field, by, around.get())
 };
 let (back, on) = match props.reads {
     Direction::Ltr => (NamedKey::ArrowLeft, NamedKey::ArrowRight),
     Direction::Rtl => (NamedKey::ArrowRight, NamedKey::ArrowLeft),
 };
-let keys = {
-    let (step, walk) = (step.clone(), walk.clone());
-    move |key: &Key, modifiers: ModifiersState| match key {
-        _ if shared::walk_chord(key, modifiers) => false,
-        Key::Named(NamedKey::ArrowUp) => step(1) || true,
-        Key::Named(NamedKey::ArrowDown) => step(-1) || true,
-        Key::Named(named) if *named == back => walk(-1),
-        Key::Named(named) if *named == on => walk(1),
-        Key::Named(NamedKey::Backspace) if draft.peek().is_empty() => walk(-1),
-        Key::Char(typed) if decimal_digit(*typed).is_none() && modifiers.is_plain() => {
-            !draft.peek().is_empty() && walk(1)
-        }
-        _ => false,
+let keys = move |key: &Key, modifiers: ModifiersState| match key {
+    _ if shared::walk_chord(key, modifiers) => false,
+    Key::Named(NamedKey::ArrowUp) => step(1) || true,
+    Key::Named(NamedKey::ArrowDown) => step(-1) || true,
+    Key::Named(named) if *named == back => walk(-1),
+    Key::Named(named) if *named == on => walk(1),
+    Key::Named(NamedKey::Backspace) if draft.peek().is_empty() => walk(-1),
+    Key::Char(typed) if decimal_digit(*typed).is_none() && modifiers.is_plain() => {
+        !draft.peek().is_empty() && walk(1)
     }
+    _ => false,
 };
 let reading = {
-    let (parts, around) = (parts.clone(), props.around);
+    let around = props.around;
     move || {
         let calendar = calendar();
         let now = parts.number(field)?;
@@ -130,22 +124,16 @@ let reading = {
         })
     }
 };
-let stepped = {
-    let step = step.clone();
-    move |direction: Step| match direction {
-        Step::Increment => step(1),
-        Step::Decrement => step(-1),
-    }
+let stepped = move |direction: Step| match direction {
+    Step::Increment => step(1),
+    Step::Decrement => step(-1),
 };
-let assigned = {
-    let parts = parts.clone();
-    move |value: &telar::Value| {
-        let number = match value {
-            telar::Value::Number { reading, .. } => Some(reading.now().round() as i32),
-            telar::Value::Text(text) => number_of(text),
-        };
-        number.is_some_and(|number| parts.set(&calendar(), field, number))
-    }
+let assigned = move |value: &telar::Value| {
+    let number = match value {
+        telar::Value::Number { reading, .. } => Some(reading.now().round() as i32),
+        telar::Value::Text(text) => number_of(text),
+    };
+    number.is_some_and(|number| parts.set(&calendar(), field, number))
 };
 let name = move || {
     strings::text(match field {
@@ -157,11 +145,11 @@ let name = move || {
 let placeholder = "\u{2013}".repeat(field.digits());
 let width = (shared::control_height(size) * 0.3 * field.digits() as f32 + shared::gap_xs(size))
     .max(telar::MIN_TARGET);
-let described = props.described.clone();
-let invalid = props.invalid.clone();
-let described_by = props.described_by.clone();
-let required = props.required.clone();
-let tone = props.tone.clone();
+let described = props.described;
+let invalid = props.invalid;
+let described_by = props.described_by;
+let required = props.required;
+let tone = props.tone;
 
 [view]
 input value:draft placeholder:placeholder a11y_label:(name()) track_focus_id:held
