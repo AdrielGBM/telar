@@ -13,6 +13,11 @@ use crate::{
     commands_from, set_surface_size,
 };
 
+#[test]
+fn the_entries_are_sorted_so_every_one_is_found() {
+    CATALOG.assert_sorted();
+}
+
 fn boxed(children: Vec<Box<dyn LayoutItem>>) -> StyledContainer {
     StyledContainer::new(
         LayoutStyle::new().flex_column(),

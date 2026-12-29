@@ -115,19 +115,11 @@ static CATALOG: Catalog = Catalog {
     default_locale: locale_tag!("en"),
     entries: &[
         Entry {
-            key: UNDO,
+            key: COPY,
             messages: &[
-                (locale_tag!("ar"), Message::Plain("تراجع")),
-                (locale_tag!("en"), Message::Plain("Undo")),
-                (locale_tag!("es"), Message::Plain("Deshacer")),
-            ],
-        },
-        Entry {
-            key: REDO,
-            messages: &[
-                (locale_tag!("ar"), Message::Plain("إعادة")),
-                (locale_tag!("en"), Message::Plain("Redo")),
-                (locale_tag!("es"), Message::Plain("Rehacer")),
+                (locale_tag!("ar"), Message::Plain("نسخ")),
+                (locale_tag!("en"), Message::Plain("Copy")),
+                (locale_tag!("es"), Message::Plain("Copiar")),
             ],
         },
         Entry {
@@ -139,14 +131,6 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
-            key: COPY,
-            messages: &[
-                (locale_tag!("ar"), Message::Plain("نسخ")),
-                (locale_tag!("en"), Message::Plain("Copy")),
-                (locale_tag!("es"), Message::Plain("Copiar")),
-            ],
-        },
-        Entry {
             key: PASTE,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("لصق")),
@@ -155,11 +139,27 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: REDO,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إعادة")),
+                (locale_tag!("en"), Message::Plain("Redo")),
+                (locale_tag!("es"), Message::Plain("Rehacer")),
+            ],
+        },
+        Entry {
             key: SELECT_ALL,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("تحديد الكل")),
                 (locale_tag!("en"), Message::Plain("Select all")),
                 (locale_tag!("es"), Message::Plain("Seleccionar todo")),
+            ],
+        },
+        Entry {
+            key: UNDO,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تراجع")),
+                (locale_tag!("en"), Message::Plain("Undo")),
+                (locale_tag!("es"), Message::Plain("Deshacer")),
             ],
         },
     ],
