@@ -265,20 +265,15 @@ impl Painter<'_> {
         let a = t.apply(p1);
         let b = t.apply(p2);
         let color = sample(&paint, (a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
-        self.stroke_segment(a, b, color, Run::of(style));
+        let within = Drawn::over([a, b].iter(), self.cell.width(), self.cell.height());
+        self.stroke_segment(within.place(a), within.place(b), color, Run::of(style));
     }
 
     /// One straight run, walked in cells. The character says which way the run is heading, which is as much direction as a cell can carry.
-    fn stroke_segment(&mut self, a: Point, b: Point, color: Color, run: Run) {
-        let from = (self.cell.col_at(a.x), self.cell.row_at(a.y));
-        let to = (self.cell.col_at(b.x), self.cell.row_at(b.y));
+    fn stroke_segment(&mut self, from: (i32, i32), to: (i32, i32), color: Color, run: Run) {
         let (dc, dr) = (to.0 - from.0, to.1 - from.1);
         let ch = run.char(dc, dr);
-        let steps = dc.abs().max(dr.abs()).max(1);
-        for i in 0..=steps {
-            let k = i as f32 / steps as f32;
-            let col = from.0 + (dc as f32 * k).round() as i32;
-            let row = from.1 + (dr as f32 * k).round() as i32;
+        for (col, row) in cells_between(from, to) {
             if !self.clipped_in(col, row) {
                 continue;
             }
@@ -299,16 +294,55 @@ impl Painter<'_> {
         }
         if let Some(stroke) = &style.stroke {
             let paint = mapped(&stroke.paint, self.grid_matrix());
+            let (width, height) = (self.cell.width(), self.cell.height());
+            let within = Drawn::over(polygons.iter().flatten(), width, height);
+            if stroke.dash.is_none() && within.is_an_icon() {
+                self.dot_strokes(&polygons, &paint);
+                return;
+            }
             let run = Run::of(stroke);
             for polygon in &polygons {
                 for pair in polygon.windows(2) {
                     let mid =
                         Point::new((pair[0].x + pair[1].x) * 0.5, (pair[0].y + pair[1].y) * 0.5);
                     let color = sample(&paint, mid.x, mid.y);
-                    self.stroke_segment(pair[0], pair[1], color, run);
+                    let (from, to) = (within.place(pair[0]), within.place(pair[1]));
+                    self.stroke_segment(from, to, color, run);
                 }
             }
         }
+    }
+
+    /// The strokes of an icon in the dots a cell is divided into, two across and four down, each joining those the strokes before it put in the same cell.
+    fn dot_strokes(&mut self, polygons: &[Vec<Point>], paint: &renderer_core::Paint) {
+        let (across, down) = (self.cell.width() / 2.0, self.cell.height() / 4.0);
+        let within = Drawn::over(polygons.iter().flatten(), across, down);
+        for pair in polygons.iter().flat_map(|polygon| polygon.windows(2)) {
+            let (a, b) = (pair[0], pair[1]);
+            let color = sample(paint, (a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
+            for (x, y) in cells_between(within.place(a), within.place(b)) {
+                let (col, row) = (x.div_euclid(2), y.div_euclid(4));
+                if !self.clipped_in(col, row) {
+                    continue;
+                }
+                let dot = DOTS[y.rem_euclid(4) as usize][x.rem_euclid(2) as usize];
+                let dots = self.dots_at(col, row) | dot;
+                let glyph = char::from_u32(NO_DOTS + u32::from(dots)).expect("a pattern of dots");
+                self.put_glyph(col, row, Grapheme::from(glyph), color, Attrs::NONE);
+            }
+        }
+    }
+
+    /// The dots already in a cell, none where it holds anything else.
+    fn dots_at(&self, col: i32, row: i32) -> u8 {
+        let cell = match (u16::try_from(col), u16::try_from(row)) {
+            (Ok(col), Ok(row)) => self.buf.get(col, row),
+            _ => None,
+        };
+        let glyph = cell.and_then(|cell| cell.glyph.as_str().chars().next());
+        glyph
+            .and_then(|glyph| u8::try_from(u32::from(glyph).checked_sub(NO_DOTS)?).ok())
+            .unwrap_or(0)
     }
 
     /// Scanline fill at cell resolution: a cell belongs to the shape when the shape covers its center.
@@ -470,6 +504,70 @@ fn cubic(a: Point, c1: Point, c2: Point, b: Point, t: f32) -> Point {
         u2 * u * a.x + 3.0 * u2 * t * c1.x + 3.0 * u * t2 * c2.x + t2 * t * b.x,
         u2 * u * a.y + 3.0 * u2 * t * c1.y + 3.0 * u * t2 * c2.y + t2 * t * b.y,
     )
+}
+
+/// The character of the cell none of whose dots is drawn, the first of the 256 patterns.
+const NO_DOTS: u32 = 0x2800;
+/// What each dot of a cell adds to that character, by its row and its column.
+const DOTS: [[u8; 2]; 4] = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
+
+/// The cells of a straight run between two of them, both included.
+fn cells_between(from: (i32, i32), to: (i32, i32)) -> impl Iterator<Item = (i32, i32)> {
+    let (dc, dr) = (to.0 - from.0, to.1 - from.1);
+    let steps = dc.abs().max(dr.abs());
+    (0..=steps).map(move |i| {
+        let k = i as f32 / steps.max(1) as f32;
+        (
+            from.0 + (dc as f32 * k).round() as i32,
+            from.1 + (dr as f32 * k).round() as i32,
+        )
+    })
+}
+
+/// Where a drawing falls on a grid of steps `across` by `down`: the steps it begins in and those it ends in, along each axis.
+struct Drawn {
+    across: f32,
+    down: f32,
+    first: (i32, i32),
+    last: (i32, i32),
+}
+
+impl Drawn {
+    fn over<'a>(points: impl Iterator<Item = &'a Point>, across: f32, down: f32) -> Self {
+        let mut from = Point::new(f32::INFINITY, f32::INFINITY);
+        let mut to = Point::new(f32::NEG_INFINITY, f32::NEG_INFINITY);
+        for point in points {
+            from = Point::new(from.x.min(point.x), from.y.min(point.y));
+            to = Point::new(to.x.max(point.x), to.y.max(point.y));
+        }
+        let first = (step_of(from.x, across), step_of(from.y, down));
+        let last = |to: f32, step: f32, first: i32| ((to / step).ceil() as i32 - 1).max(first);
+        Self {
+            across,
+            down,
+            first,
+            last: (last(to.x, across, first.0), last(to.y, down, first.1)),
+        }
+    }
+
+    /// The step `point` is in. One where the drawing ends and a step begins stays in the step before, so nothing is drawn past the box a drawing fills; the edges of a box itself are rounded instead ([`CellRect::of`]).
+    fn place(&self, point: Point) -> (i32, i32) {
+        (
+            step_of(point.x, self.across).min(self.last.0),
+            step_of(point.y, self.down).min(self.last.1),
+        )
+    }
+
+    /// Whether it takes so few cells that the characters for a line's heading would tell no icon from another.
+    fn is_an_icon(&self) -> bool {
+        const COLS: i32 = 4;
+        const ROWS: i32 = 2;
+        self.last.0 - self.first.0 < COLS && self.last.1 - self.first.1 < ROWS
+    }
+}
+
+fn step_of(at: f32, step: f32) -> i32 {
+    (at / step).floor() as i32
 }
 
 /// The character for a run heading `(dc, dr)` cells. A run within 30° of an axis reads as that axis; the rest are the two diagonals.

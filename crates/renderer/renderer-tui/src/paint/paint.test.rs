@@ -285,9 +285,9 @@ fn line_cmd(stroke: renderer_core::Stroke) -> DrawCommand {
 fn a_dashed_stroke_is_drawn_in_dashed_line_characters() {
     let solid = renderer_core::Stroke::new(Color::WHITE, 1.0);
     for (stroke, expected) in [
-        (solid, "────  "),
-        (solid.with_dash(&[4.0, 4.0], 0.0), "╌╌╌╌  "),
-        (solid.with_dash(&[1.0, 4.0], 0.0), "┈┈┈┈  "),
+        (solid, "───   "),
+        (solid.with_dash(&[4.0, 4.0], 0.0), "╌╌╌   "),
+        (solid.with_dash(&[1.0, 4.0], 0.0), "┈┈┈   "),
     ] {
         let mut buf = grid(6, 1);
         paint(&mut buf, &[line_cmd(stroke)]);
@@ -310,7 +310,7 @@ fn a_dashed_path_runs_vertically_in_dashed_line_characters() {
             )),
         }],
     );
-    assert_eq!((0..3).map(|r| row(&buf, r)).collect::<String>(), "┊┊┊");
+    assert_eq!((0..3).map(|r| row(&buf, r)).collect::<String>(), "┊┊ ");
 }
 
 fn element_linking(id: u64, destination: renderer_core::Destination) -> DrawCommand {
@@ -500,4 +500,86 @@ fn a_reading_is_written_after_its_base_in_parentheses() {
         "{:?}",
         row(&buf, 0)
     );
+}
+
+/// A chevron pointing `down` or up, drawn as an icon is in a square `side` wide whose corner is at `corner`.
+fn chevron(corner: (f32, f32), side: f32, down: bool) -> DrawCommand {
+    let at = |x: f32, y: f32| {
+        let y = if down { y } else { 24.0 - y };
+        geometry_core::Point::new(corner.0 + x * side / 24.0, corner.1 + y * side / 24.0)
+    };
+    let path = renderer_core::PathData::new()
+        .move_to(at(6.0, 9.0))
+        .line_to(at(12.0, 15.0))
+        .line_to(at(18.0, 9.0));
+    DrawCommand::Path {
+        data: Arc::new(path),
+        style: Arc::new(
+            renderer_core::PathStyle::default()
+                .with_stroke(renderer_core::Stroke::new(Color::WHITE, 2.0)),
+        ),
+    }
+}
+
+/// The cells `commands` write in, as `(column, row)`.
+fn written(commands: &[DrawCommand]) -> Vec<(u16, u16)> {
+    let mut buf = grid(12, 6);
+    paint(&mut buf, commands);
+    let cells = (0..6).flat_map(|row| (0..12).map(move |col| (col, row)));
+    let is_written = |&(col, row): &(u16, u16)| buf.get(col, row).unwrap().glyph.as_str() != " ";
+    cells.filter(is_written).collect()
+}
+
+/// A stroke stays in the cells it is drawn through, so an icon never writes over the row under its own, wherever in that row it stands.
+#[test]
+fn a_stroke_stays_in_the_cells_it_passes_through() {
+    for (side, cols, rows) in [(16.0, 2, 1), (24.0, 3, 2), (32.0, 4, 2)] {
+        for down in [true, false] {
+            let cells = written(&[chevron((16.0, 32.0), side, down)]);
+            assert!(!cells.is_empty());
+            for (col, row) in &cells {
+                assert!(
+                    (2..2 + cols).contains(col) && (2..2 + rows).contains(row),
+                    "{side} px, down {down}: {cells:?}"
+                );
+            }
+        }
+    }
+}
+
+/// The size of an icon leaves it one row of a terminal, and what it points at still shows.
+#[test]
+fn a_chevron_one_row_tall_shows_which_way_it_points() {
+    let drawn = |down: bool| {
+        let mut buf = grid(4, 1);
+        paint(&mut buf, &[chevron((0.0, 0.0), 16.0, down)]);
+        row(&buf, 0)
+    };
+    assert_ne!(drawn(true), drawn(false));
+}
+
+/// An icon is several strokes, each adding to what the others drew.
+#[test]
+fn the_strokes_of_an_icon_that_share_a_cell_are_all_drawn() {
+    let bar = |y: f32| {
+        let at = geometry_core::Point::new;
+        DrawCommand::Path {
+            data: Arc::new(
+                renderer_core::PathData::new()
+                    .move_to(at(0.0, y))
+                    .line_to(at(8.0, y)),
+            ),
+            style: Arc::new(
+                renderer_core::PathStyle::default()
+                    .with_stroke(renderer_core::Stroke::new(Color::WHITE, 1.0)),
+            ),
+        }
+    };
+    let drawn = |bars: &[DrawCommand]| {
+        let mut buf = grid(1, 1);
+        paint(&mut buf, bars);
+        row(&buf, 0)
+    };
+    assert_eq!(drawn(&[bar(1.0)]), "⠉");
+    assert_eq!(drawn(&[bar(1.0), bar(13.0)]), "⣉");
 }
