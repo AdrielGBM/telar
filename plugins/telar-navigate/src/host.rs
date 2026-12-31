@@ -1,8 +1,10 @@
 //! [`NavHost`]: the widget that renders whichever page a [`Navigator`](crate::Navigator) names, and keeps the pages behind it alive.
 
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
+use std::fmt::Debug;
 use std::rc::{Rc, Weak};
 
+use telar::panels::{Kept, Log};
 use telar::{
     Children, Component, Container, Event, EventResult, Handler, HoldPlace, LayoutError,
     LayoutItem, LayoutStyle, Movable, NodeId, OwnerId, Props, RenderNode, RwSignal, SizeDimension,
@@ -281,10 +283,11 @@ pub fn nav_host<R: PageIdentity, S: Clone + PartialEq + 'static>(
             on_navigate,
         },
     )?;
-    host.record_in(Moves::in_a_stack(telar::panels::register(|| StackPanel {
+    let log = telar::panels::register(|| StackPanel {
         nav: navigator,
         pages: Rc::downgrade(&host.0),
-    })));
+    });
+    host.record_in(log, None::<&()>);
     Ok(box_item(host))
 }
 
@@ -341,9 +344,9 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> NavHost<R, S> {
         Pages::open(nav, Box::new(factory), settings).map(Self)
     }
 
-    /// Writes the moves it settles from now on in `moves`, which is told once.
-    pub(crate) fn record_in(&self, moves: Moves) {
-        self.0.moves_told.set(moves).ok();
+    /// Writes the moves it settles from now on in `log`, as those of `tab` where it shows one of several.
+    pub(crate) fn record_in<T: Debug>(&self, log: Log, tab: Option<&T>) {
+        self.0.moves_told.tell_in(log, tab);
     }
 
     /// [`Pages::stages`], for the panel of a [`TabHost`](crate::tabs::TabHost) around it.
@@ -390,8 +393,8 @@ pub(crate) struct Pages<R: PageIdentity, S: Clone + PartialEq + 'static> {
     entered_at: Cell<usize>,
     /// Counts the moves settled, for each [`Area`] to render again after them.
     moves: RwSignal<usize>,
-    /// Where they are written down for the devtools, by a host that has a panel there.
-    moves_told: OnceCell<Moves>,
+    /// Where they are written down for the devtools.
+    moves_told: Moves,
     policy: PagePolicy,
     on_navigate: Option<Handler>,
     /// The owner every page is built under: one the host mints for itself, parented to whatever built the host.
@@ -435,7 +438,7 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
             entrance: Entrance::new(settings.transition, Some(owner)),
             entered_at: Cell::new(0),
             moves: with_owner(Some(owner), || signal(0)),
-            moves_told: OnceCell::new(),
+            moves_told: Moves::default(),
             policy: settings.policy,
             on_navigate: settings.on_navigate,
             owner,
@@ -685,8 +688,9 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
                 return false;
             }
         };
-        let (left, is_another, waited) = {
+        let (left, forward, is_another, waited) = {
             let mut seen = self.seen.borrow_mut();
+            let forward = stack.len() >= seen.stack.len();
             let is_another = !key.is_same(&seen.current_key);
             if is_another {
                 let stays = seen
@@ -696,11 +700,12 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
                     .take_while(|(a, b)| a == b);
                 self.entered_at.set(stays.count());
             }
-            let left = std::mem::replace(&mut seen.stack, stack);
+            let left = Kept::new(|| std::mem::take(&mut seen.stack));
+            seen.stack = stack;
             seen.shown_in = shown_in;
             seen.show(key);
             let waited = if waits { None } else { seen.waiting.take() };
-            (left, is_another, waited)
+            (left, forward, is_another, waited)
         };
         if is_another || is_new || waited.is_some() {
             if let Some(waited) = waited {
@@ -719,13 +724,8 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
             return false;
         }
 
-        let forward = {
-            let seen = self.seen.borrow();
-            if let Some(moves) = self.moves_told.get() {
-                moves.record(&left, &seen.stack);
-            }
-            seen.stack.len() >= left.len()
-        };
+        self.moves_told
+            .record(&left, || self.seen.borrow().stack.clone());
         self.entrance.play(forward);
 
         self.prune();

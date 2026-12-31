@@ -1,56 +1,84 @@
 //! What the devtools are told of a host: its stack, or one per tab, with which of their pages are built, how to move them, and every move it settled.
 
 use std::any::type_name;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::cmp::Ordering;
 use std::fmt::Debug;
 use std::rc::Weak;
 
-use telar::panels::{Entry, Log, Panel, PanelCell, PanelTone, View};
+use telar::panels::{Entry, Kept, Log, Panel, PanelCell, PanelTone, View};
 
 use crate::host::Pages;
 use crate::tabs::Shown;
 use crate::{Navigator, PageIdentity, TabStacks};
 
-/// Where a host writes the moves it settles, and which tab it shows where it is one of several.
-#[derive(Clone)]
+/// Where a host writes the moves it settles, once it has a panel to write them in, and which tab it shows where it is one of several.
+#[derive(Default)]
 pub(crate) struct Moves {
-    log: Log,
-    tab: Option<String>,
+    told_in: Kept<OnceCell<(Log, Option<String>)>>,
 }
 
 impl Moves {
-    pub(crate) fn in_a_stack(log: Log) -> Self {
-        Self { log, tab: None }
+    /// Writes them in `log` from now on, as those of `tab` where that is one of several.
+    pub(crate) fn tell_in<T: Debug>(&self, log: Log, tab: Option<&T>) {
+        self.told_in.read(|told_in| {
+            told_in.set((log, tab.map(|tab| format!("{tab:?}")))).ok();
+        });
     }
 
-    pub(crate) fn in_a_tab(log: Log, tab: &impl Debug) -> Self {
-        Self {
-            log,
-            tab: Some(format!("{tab:?}")),
-        }
-    }
-
-    /// Writes down that a stack that was `left` came to `stack`, whose top is another page.
-    pub(crate) fn record<R: Debug>(&self, left: &[R], stack: &[R]) {
-        self.log.record(|| {
-            let what = match stack.len().cmp(&left.len()) {
-                Ordering::Greater => "Pushed",
-                Ordering::Less => "Went back",
-                Ordering::Equal => "Replaced",
-            };
-            let moved = from_to(&left[left.len() - 1], &stack[stack.len() - 1]);
-            Entry::new(what).with(match &self.tab {
-                Some(tab) => format!("{tab}: {moved}"),
-                None => moved,
-            })
+    /// Writes down that a stack that was `left` came to the one `stack` answers, whose top is another page.
+    pub(crate) fn record<R: Debug>(&self, left: &Kept<Vec<R>>, stack: impl FnOnce() -> Vec<R>) {
+        left.read(|left| {
+            self.told_in.read(|told_in| {
+                if let Some((log, tab)) = told_in.get() {
+                    log.record(|| moved(left, &stack(), tab.as_deref()));
+                }
+            });
         });
     }
 }
 
-/// Writes down that the tab on screen went from `from` to `to`.
-pub(crate) fn record_switch<T: Debug>(log: Log, from: &T, to: &T) {
-    log.record(|| Entry::new("Switched tab").with(from_to(from, to)));
+fn moved<R: Debug>(left: &[R], stack: &[R], tab: Option<&str>) -> Entry {
+    let what = match stack.len().cmp(&left.len()) {
+        Ordering::Greater => "Pushed",
+        Ordering::Less => "Went back",
+        Ordering::Equal => "Replaced",
+    };
+    let moved = from_to(&left[left.len() - 1], &stack[stack.len() - 1]);
+    Entry::new(what).with(match tab {
+        Some(tab) => format!("{tab}: {moved}"),
+        None => moved,
+    })
+}
+
+/// Where a host of tabs writes which of them comes on screen, once it has a panel to write it in.
+#[derive(Default)]
+pub(crate) struct Switches {
+    told_in: Kept<OnceCell<Log>>,
+}
+
+impl Switches {
+    pub(crate) fn tell_in(&self, log: Log) {
+        self.told_in.read(|told_in| {
+            told_in.set(log).ok();
+        });
+    }
+
+    /// Hands on where they are written, for what else is told there.
+    pub(crate) fn read(&self, read: impl FnOnce(Log)) {
+        self.told_in.read(|told_in| {
+            if let Some(log) = told_in.get() {
+                read(*log);
+            }
+        });
+    }
+
+    /// Writes down that the tab on screen went from `from` to `to`.
+    pub(crate) fn record<T: Debug>(&self, from: &Kept<T>, to: &T) {
+        from.read(|from| {
+            self.read(|log| log.record(|| Entry::new("Switched tab").with(from_to(from, to))));
+        });
+    }
 }
 
 fn from_to<T: Debug>(from: &T, to: &T) -> String {

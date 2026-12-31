@@ -62,6 +62,7 @@
 
 #[cfg(feature = "panels")]
 mod history;
+mod kept;
 mod log;
 #[cfg(feature = "panels")]
 pub(crate) mod registry;
@@ -71,6 +72,7 @@ pub(crate) mod registry;
 mod value;
 mod view;
 
+pub use kept::Kept;
 pub use log::{Entry, Log, Work};
 pub use ui_tree::{PanelCell, PanelTone};
 pub use view::{Button, Row, Rows, View};

@@ -1,10 +1,10 @@
 //! Tabs: one route stack per tab, and the host that shows whichever tab is active.
 
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::fmt::Debug;
 use std::rc::Rc;
 
-use telar::panels::Log;
+use telar::panels::{Kept, Log};
 use telar::{
     Children, Component, Event, EventResult, Handler, HoldPlace, LayoutError, LayoutItem, NodeId,
     OwnerId, Props, RenderNode, RwSignal, Template, batch, box_item, dispose_owner, mark_dirty,
@@ -18,7 +18,7 @@ use crate::follow::{Stacks, follow};
 use crate::host::{HostSettings, NavHost, filled, filling};
 use crate::navigator::Navigator;
 use crate::page::{PageEntry, PageIdentity, PagePolicy};
-use crate::panel::{Moves, TabsPanel, record_switch};
+use crate::panel::{Switches, TabsPanel};
 use crate::transition::{Entrance, NavTransition};
 
 /// Builds a page inside a given tab. The tab is passed alongside it so an app whose route type is shared between tabs can still tell them apart; an app whose routes already name their tab can ignore it.
@@ -520,8 +520,8 @@ pub(crate) struct TabHost<
     on_navigate: Option<Handler>,
     content_area: NodeId,
     shown: Rc<RefCell<Shown<T, R, S>>>,
-    /// Where the moves it settles are written down for the devtools, once it has a panel there.
-    log: OnceCell<Log>,
+    /// Where the switches it settles are written down for the devtools, and the moves inside its tabs.
+    switches: Switches,
     /// The owner every tab is built under, minted here for the reason [`NavHost`] mints its own: a tab is built during a reconcile, and whatever happens to be running then is no owner for something that lives as long as this host.
     owner: Option<OwnerId>,
 }
@@ -566,7 +566,7 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
                 current: current.clone(),
                 failed_tab: None,
             })),
-            log: OnceCell::new(),
+            switches: Switches::default(),
             owner: Some(mint_owner(None)),
         };
         if let Err(error) = host.ensure_built(&current) {
@@ -596,9 +596,9 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
 
     /// Writes the moves it settles from now on in `log`, those of its tabs among them, which is told once.
     pub(crate) fn record_in(&self, log: Log) {
-        self.log.set(log).ok();
+        self.switches.tell_in(log);
         for built in &self.shown.borrow().tabs {
-            built.host.record_in(Moves::in_a_tab(log, &built.tab));
+            built.host.record_in(log, Some(&built.tab));
         }
     }
 
@@ -630,9 +630,7 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
                 return Err(error);
             }
         };
-        if let Some(log) = self.log.get() {
-            host.record_in(Moves::in_a_tab(*log, tab));
-        }
+        self.switches.read(|log| host.record_in(log, Some(tab)));
         let nodes: Vec<NodeId> = {
             let mut shown = self.shown.borrow_mut();
             shown.tabs.push(BuiltTab {
@@ -714,11 +712,11 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
             let left = {
                 let mut shown = self.shown.borrow_mut();
                 shown.failed_tab = None;
-                std::mem::replace(&mut shown.current, active.clone())
+                let left = Kept::new(|| shown.current.clone());
+                shown.current = active.clone();
+                left
             };
-            if let Some(log) = self.log.get() {
-                record_switch(*log, &left, &active);
-            }
+            self.switches.record(&left, &active);
             self.entrance.play(forward);
             self.refresh_display();
             mark_dirty(self.content_area).ok();
