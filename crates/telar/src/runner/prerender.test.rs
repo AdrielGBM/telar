@@ -105,7 +105,8 @@ fn a_page_animating_as_it_mounts_is_written_where_its_animation_ends() {
     let tree = app.mount();
     let started = reactive_core::thread_clock_now();
 
-    assert!(settle(&mut app, tree.as_ref()), "the page settles");
+    let settled = settle(&mut app, tree.as_ref(), std::time::Duration::ZERO);
+    assert!(settled.is_still, "the page settles");
     assert_eq!(fade.get().expect("mounted").get(), 1.0);
     assert!(reactive_core::thread_clock_now() - started >= FADE);
 }

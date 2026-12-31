@@ -2,7 +2,8 @@
 //!
 //! The tree is built the way the runner builds it on a surface — the same steps, in the same order, from the same inputs — so a client that starts from the inputs the page carries builds the same layout nodes, and so the same element ids. See `docs/prerender.md`.
 
-use std::sync::Arc;
+use std::sync::{Arc, mpsc};
+use std::time::{Duration, Instant};
 
 use platform_core::{Event, Location, SystemPreferences, TextScale};
 use services_core::NoPaths;
@@ -16,6 +17,7 @@ use crate::app_config::AppConfig;
 use crate::app_identity::AppIdentity;
 use crate::app_runtime::{AppRuntime, LocalApp};
 use crate::runner::font_config::{SystemFonts, build_font_config};
+use crate::tree::UiTree;
 
 use super::boot::{StoredChoices, split_config};
 use super::page_links::PageLinks;
@@ -78,6 +80,7 @@ pub fn prerender_page<A: App>(
     identity: AppIdentity,
     request: &PrerenderRequest,
 ) -> PrerenderedPage {
+    remote_core::engine::write_page();
     super::boot::install_app(identity.name(), Arc::new(NoPaths), StoredChoices::Now);
     // The build's own date would write a different page each time it ran.
     reactive_core::advance_clock_to(
@@ -122,7 +125,7 @@ pub fn prerender_page<A: App>(
         height: surface.height,
     });
 
-    let settled = settle(&mut app, tree.as_ref());
+    let settled = settle(&mut app, tree.as_ref(), Duration::from_secs(request.wait));
     let has_address = matches!(request.page, PageRequest::At { .. });
     let commands = tree.frame().to_vec();
     let document = renderer_dom::prerender(&commands, app.clear_color());
@@ -157,33 +160,76 @@ pub fn prerender_page<A: App>(
             .collect(),
         locales: platform_core::location_locales(),
         base_locale: crate::location_locale::location_base_locale(),
-        settled,
+        settled: settled.is_still,
+        unanswered: settled.unanswered,
     };
     drop(tree);
     page
 }
 
-/// Runs frames, letting a frame's budget pass on the clock before each, until two in a row compose the same commands and nothing is animating, and says whether that happened before [`MAX_FRAMES`].
-fn settle(app: &mut LocalApp<impl App>, tree: &dyn crate::tree::UiTree) -> bool {
-    let mut last = None;
-    for _ in 0..MAX_FRAMES {
-        reactive_core::advance_clock(super::FRAME_BUDGET);
-        reactive_core::batch(|| {
-            app.drain_tasks();
-            app.motion_tick();
+/// How the page stood as it was let settle.
+struct Settled {
+    is_still: bool,
+    /// The remote data it was to have and has not, each with why.
+    unanswered: Vec<String>,
+}
+
+/// Wakes the page as something it waits for arrives.
+struct Arrivals(mpsc::Receiver<()>);
+
+impl Arrivals {
+    fn listen() -> Self {
+        let (arrived, arrivals) = mpsc::channel();
+        reactive_core::set_task_waker(move || {
+            // Nobody listens any more once the page has settled.
+            let _ = arrived.send(());
         });
-        app.relayout();
-        let mut redraw_requested = false;
-        app.on_frame(&mut platform_core::AppContext::new(
-            &mut redraw_requested,
-            None,
-            None,
-            None,
-        ));
-        ui_core::end_keyboard_frame();
+        Self(arrivals)
+    }
+
+    /// Waits for the next one, as long as `patience`. A wait of the page's own, such as the rest before a request is tried again, passes on its clock once it has passed on the machine's.
+    fn wait(&self, patience: Duration) {
+        let now = reactive_core::thread_clock_now();
+        let due = reactive_core::next_timer_due().map(|due| due.saturating_duration_since(now));
+        let rest = due.filter(|due| *due < patience);
+        if self.0.recv_timeout(rest.unwrap_or(patience)).is_err()
+            && let Some(rest) = rest
+        {
+            reactive_core::advance_clock(rest);
+        }
+        while self.0.try_recv().is_ok() {}
+    }
+}
+
+/// Runs frames, letting a frame's budget pass on the clock before each, until two in a row compose the same commands and nothing is animating, and says whether that happened before [`MAX_FRAMES`]. While remote data the page is to have is on its way no frame counts, for `patience` in all.
+fn settle(app: &mut LocalApp<impl App>, tree: &dyn UiTree, patience: Duration) -> Settled {
+    let (arrivals, started) = (Arrivals::listen(), Instant::now());
+    let (mut last, mut frames) = (None, 0);
+    while frames < MAX_FRAMES {
+        run_frame(app);
+        let requests = remote_core::engine::page_requests();
+        if !requests.waiting.is_empty() {
+            let left = patience.saturating_sub(started.elapsed());
+            if left.is_zero() {
+                let seconds = patience.as_secs();
+                let late = requests.waiting.into_iter();
+                let late = late.map(|request| format!("{request}: no answer in {seconds} s"));
+                return Settled {
+                    is_still: true,
+                    unanswered: requests.failed.into_iter().chain(late).collect(),
+                };
+            }
+            arrivals.wait(left);
+            last = None;
+            continue;
+        }
+        frames += 1;
         let generation = tree.generation();
         if last == Some(generation) && !app.motion_has_active() {
-            return true;
+            return Settled {
+                is_still: true,
+                unanswered: requests.failed,
+            };
         }
         last = Some(generation);
     }
@@ -191,7 +237,28 @@ fn settle(app: &mut LocalApp<impl App>, tree: &dyn crate::tree::UiTree) -> bool 
         "the page was still changing after {}s of frames; writing the frame it reached",
         (super::FRAME_BUDGET * MAX_FRAMES).as_secs_f32()
     );
-    false
+    Settled {
+        is_still: false,
+        unanswered: remote_core::engine::page_requests().failed,
+    }
+}
+
+fn run_frame(app: &mut LocalApp<impl App>) {
+    reactive_core::advance_clock(super::FRAME_BUDGET);
+    reactive_core::batch(|| {
+        app.fire_timers();
+        app.drain_tasks();
+        app.motion_tick();
+    });
+    app.relayout();
+    let mut redraw_requested = false;
+    app.on_frame(&mut platform_core::AppContext::new(
+        &mut redraw_requested,
+        None,
+        None,
+        None,
+    ));
+    ui_core::end_keyboard_frame();
 }
 
 /// The preferences a reader nobody has asked yet is assumed to have, as the platform would report them. Text is assumed at its designed size: the page writes its type relative to the root font size, so the reader's browser scales it before the app reads the scale it asked for. No date is assumed: the page is written once and read on any day, so it shows what the app shows when the platform cannot say, and the reader's browser reports the date once the app takes the page over.
@@ -235,9 +302,14 @@ fn current_address() -> Option<String> {
     Some(format.format(&current.without_fragment()))
 }
 
-/// Every keyed signal the tree read, and the theme's choices, as the values they had when the page was written.
+/// Every keyed signal the tree read, and the theme's choices, as the values they had when the page was written, with the remote data that is the page's.
 fn keyed_signals() -> std::collections::BTreeMap<String, String> {
-    crate::hot_state::snapshot().into_iter().collect()
+    let held = remote_core::engine::write_page_down();
+    let held = held.map(|held| (crate::hot_state::REMOTE_KEY.to_owned(), held));
+    crate::hot_state::snapshot()
+        .into_iter()
+        .chain(held)
+        .collect()
 }
 
 #[cfg(test)]

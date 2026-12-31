@@ -500,6 +500,17 @@ short of room empties a cache, and a private window forgets it.
 An embedded guest leaves its own in the files of its host, under the names it gives, so two guests of one host name
 theirs apart.
 
+### In a page written ahead of time
+
+`in_pages()` has the pages that [`cargo telar build --prerender`](prerender.md#pages-with-remote-data) writes hold it, for what
+everybody who opens one is to see before the application has loaded:
+
+```rust
+Policy::new().keep(Keep::named("articles", 1).in_pages())
+```
+
+Without it a page is written showing it loading, and the build asks nobody for it.
+
 ## Pictures, icons and other files
 
 What arrives as bytes and is shown as something else, a photograph, an icon, a font, goes through an `AssetLoader`,

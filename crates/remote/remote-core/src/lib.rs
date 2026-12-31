@@ -23,6 +23,7 @@ mod life;
 mod mutation;
 #[cfg(feature = "storage")]
 mod outbox;
+mod page;
 mod pages;
 mod remote;
 mod remote_pages;
@@ -37,10 +38,12 @@ mod test_server;
 /// What a crate below the facade stands on for a kind of resource of its own, whose keys are values and not types.
 pub mod engine {
     pub use crate::asking::Tries;
-    pub use crate::cache::{Leaves, forget_left};
+
+    pub use crate::cache::{Leaves, forget_left, leave_page, take_page_up, take_up};
     pub use crate::family::{Family, Home};
-    pub use crate::keep::{take_up, write_down};
+    pub use crate::keep::{write_down, write_page_down};
     pub use crate::life::Rules;
+    pub use crate::page::{PageRequests, page_requests, write_page};
 }
 
 pub use cache::{

@@ -532,7 +532,7 @@ where
         }
     }
 
-    /// Brings a tree built from a prerendered page's inputs up to this browser: the preferences it really reports and the choices its reader kept (scheme, reduced motion), as any later change would arrive, with every animation at the end the page was written at.
+    /// Brings a tree built from a prerendered page's inputs up to this browser: the preferences it really reports and the choices its reader kept (scheme, reduced motion), as any later change would arrive, and what its data has become since, with every animation at the end the page was written at.
     fn catch_up_with(&mut self, hydration: super::hydration::Hydration) {
         if let Some(reported) = hydration.reported {
             self.apply_system_preferences(reported);
@@ -547,6 +547,7 @@ where
             self.apply_connection(connection);
         }
         crate::user_preferences::follow_stored_choices();
+        remote_core::engine::leave_page();
         super::hydration::settle_motion(self.app.as_ref(), &mut self.loop_batch);
     }
 

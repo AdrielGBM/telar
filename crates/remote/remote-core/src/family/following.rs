@@ -140,6 +140,7 @@ where
         let turn = following.turn.get() + 1;
         following.turn.set(turn);
         let follow = self.follow.borrow().clone();
+        let follow = follow.filter(|_| !crate::page::is_written());
         let opened = follow.and_then(|follow| {
             let channel = self.channel(entry, turn);
             self.home.enter(|| follow(entry.key.clone(), channel))

@@ -14,8 +14,7 @@ pub(super) const HIGH_CONTRAST_OVERRIDE_KEY: &str = "@telar/contrast.high";
 pub(super) const REGIONAL_OVERRIDE_KEY: &str = "@telar/i18n.regional";
 pub(super) const LOCALE_KEY: &str = "@telar/i18n.locale";
 /// What the thread's cache of remote data holds that is kept, in a form of its own.
-#[cfg(any(feature = "dev", feature = "prerender"))]
-pub(super) const REMOTE_KEY: &str = "@telar/remote";
+pub(crate) const REMOTE_KEY: &str = "@telar/remote";
 
 #[cfg(all(feature = "dev", feature = "panels"))]
 const PANELS_KEY: &str = "@telar/panels";

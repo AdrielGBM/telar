@@ -214,6 +214,8 @@ pub struct PrerenderSection {
     pub regional: platform_core::RegionalPreferences,
     /// What a link that leads nowhere does to the build. Default `"warn"`; read through [`Self::dead_links`].
     pub dead_links: Option<DeadLinks>,
+    /// How long a page waits for the remote data it is to have, in seconds. Default 10; read through [`Self::wait`].
+    pub wait: Option<u64>,
 }
 
 /// What a link to an address the app has no page for, or to a place its page does not name, does to a build that writes its pages ahead.
@@ -231,6 +233,11 @@ impl PrerenderSection {
     /// What a link that leads nowhere does to the build.
     pub fn dead_links(&self) -> DeadLinks {
         self.dead_links.unwrap_or_default()
+    }
+
+    /// How long a page waits for the remote data it is to have, in seconds.
+    pub fn wait(&self) -> u64 {
+        self.wait.unwrap_or(telar_protocol::DEFAULT_WAIT)
     }
 
     /// The surface a page is laid out on.
@@ -256,6 +263,7 @@ impl PrerenderSection {
             },
             regional: self.regional.or(base.regional),
             dead_links: self.dead_links.or(base.dead_links),
+            wait: self.wait.or(base.wait),
         }
     }
 

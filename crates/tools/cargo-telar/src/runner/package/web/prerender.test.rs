@@ -40,6 +40,7 @@ fn written(pages: Vec<PageLocation>, locales: &[&str]) -> PrerenderedPage {
             .first()
             .map(|locale| i18n_core::LocaleTag::parse(locale).unwrap()),
         settled: true,
+        unanswered: Vec::new(),
     }
 }
 
@@ -101,6 +102,42 @@ fn base() -> Page {
     );
     page.lang = i18n_core::locale_tag!("en");
     page
+}
+
+#[test]
+fn a_page_without_the_data_it_is_to_have_fails_the_build_and_is_named() {
+    let answered = app(vec![at(&["projects"]), at(&["members"])], &[]);
+    let out = tempfile::tempdir().unwrap();
+    let error = write_site(
+        out.path(),
+        &base(),
+        DEFAULT_TEMPLATE,
+        &site(""),
+        DeadLinks::Warn,
+        NonZeroUsize::MIN,
+        |request| {
+            let mut page = answered(request)?;
+            let is_asked = |name: &str| *request == asking_for(&at(&[name]));
+            if is_asked("projects") || is_asked("members") {
+                page.unanswered = vec!["`posts` 1: Missing".to_string()];
+            }
+            Ok(page)
+        },
+    )
+    .expect_err("the build fails");
+    assert_eq!(
+        error, "1 page(s) could not be written with the data they are to have",
+        "one the app never shows is no loss"
+    );
+    assert!(!out.path().join("projects").exists());
+
+    let mut projects = written(Vec::new(), &[]);
+    projects.unanswered = vec!["`posts` 1: Missing".to_string()];
+    let said = unanswered_of(&[(at(&["projects"]), projects)], &written(Vec::new(), &[]));
+    assert_eq!(
+        said,
+        ["the page at /projects is to have `posts` 1: Missing"]
+    );
 }
 
 #[test]

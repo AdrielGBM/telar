@@ -393,6 +393,9 @@ impl<M: Mutate> Run<M> {
             if let Some(record) = &run.record {
                 record.written().await;
             }
+            if crate::page::is_written() {
+                return std::future::pending().await;
+            }
             let held = senders
                 .upgrade()
                 .and_then(|runs| runs.senders.borrow().get(&TypeId::of::<M>()).cloned());

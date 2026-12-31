@@ -22,6 +22,9 @@ pub const STATE_VERSION: u32 = 2;
 /// The surface a page is built for when the project names none in `[telar.web.prerender]`.
 pub const DEFAULT_SURFACE: (u32, u32) = (1280, 800);
 
+/// How long a page waits for its remote data when the project says nothing in `[telar.web.prerender]`, in seconds.
+pub const DEFAULT_WAIT: u64 = 10;
+
 /// Whether `segment` names one entry inside whatever directory it is joined to, on every platform: a single plain name, never a separator, a drive or UNC prefix, `.` or `..`.
 pub fn is_contained_segment(segment: &str) -> bool {
     let mut components = Path::new(segment).components();
@@ -46,6 +49,13 @@ pub struct PrerenderRequest {
     /// The path the site is served under, with a leading and a closing `/`: what the page's links and the build's files are written under.
     #[serde(default = "root_path")]
     pub base: String,
+    /// How long the page waits for the remote data it is to have, in seconds.
+    #[serde(default = "default_wait")]
+    pub wait: u64,
+}
+
+fn default_wait() -> u64 {
+    DEFAULT_WAIT
 }
 
 fn root_path() -> String {
@@ -179,6 +189,9 @@ pub struct PrerenderedPage {
     pub base_locale: Option<LocaleTag>,
     /// Whether the last two frames were the same, which is when the page is what the app shows rather than a moment on the way there.
     pub settled: bool,
+    /// The remote data the page was to have and could not, each with why.
+    #[serde(default)]
+    pub unanswered: Vec<String>,
 }
 
 /// A link a page draws.
@@ -223,7 +236,7 @@ pub struct PrerenderState {
     pub preferences: Preferences,
     /// The surface the page was laid out on.
     pub surface: Surface,
-    /// The value of every keyed signal the tree read, as JSON by key: the `.rsx` signals of a build that keys them, each `hot_signal`, and the theme's mode and scheme preference.
+    /// The value of every keyed signal the tree read, as JSON by key: the `.rsx` signals of a build that keys them, each `hot_signal`, the theme's mode and scheme preference, and the remote data the page was written with.
     pub signals: BTreeMap<String, String>,
 }
 

@@ -2,18 +2,22 @@
 
 #![cfg(not(target_arch = "wasm32"))]
 
+use std::convert::Infallible;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use platform_headless::HeadlessPlatform;
 use renderer_record::{Recording, RecordingFactory};
 use telar::backend::run_with_platform_and_renderer;
+use telar::remote::{Failure, Keep, Policy, Retry};
 use telar::{
-    Adoption, App, AppConfig, AppPathsProvider, Color, Container, Declared, Destination,
+    Adoption, App, AppConfig, AppPathsProvider, Color, Container, Declared, Destination, Fetch,
     HistoryFollower, LayoutItem, LayoutStyle, Location, LocationFormat, NoPaths, PageAnchor,
     RectStyle, Role, SizeDimension, Span, StyledContainer, SystemPreferences, Text, TextStyle,
     follow_location_history, follow_location_locale, hot_signal, location_history, prerender_page,
-    replace_location, reset_layout_runtime,
+    remote, replace_location, reset_layout_runtime, run_on_worker,
 };
 use telar_protocol::{
     PageLocation, PageRequest, Preferences, PrerenderRequest, PrerenderedPage, Surface,
@@ -97,6 +101,7 @@ fn request(page: PageRequest) -> PrerenderRequest {
             ..Preferences::default()
         },
         base: BASE.to_string(),
+        wait: 10,
     }
 }
 
@@ -267,6 +272,120 @@ fn a_page_says_which_locale_its_address_falls_back_to() {
         "{}",
         page.markup
     );
+}
+
+/// Why an edition may not arrive.
+#[derive(Clone, Debug, PartialEq)]
+enum PressError {
+    Late,
+    Withdrawn,
+}
+
+impl Failure for PressError {
+    fn retry(&self) -> Retry {
+        match self {
+            Self::Late => Retry::After(Duration::from_millis(80)),
+            Self::Withdrawn => Retry::Never,
+        }
+    }
+}
+
+/// An edition of a paper: the first arrives after a while, the second late, the third was withdrawn and the fourth never comes.
+#[derive(Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+struct Edition(u32);
+
+impl Fetch for Edition {
+    type Data = String;
+    type Error = PressError;
+
+    async fn fetch(self) -> Result<String, PressError> {
+        static IS_PRINTED: AtomicBool = AtomicBool::new(false);
+        let printing = |_: &telar::Canceled| std::thread::sleep(Duration::from_millis(40));
+        run_on_worker(printing).await;
+        match self.0 {
+            1 => Ok("Storm in town".to_owned()),
+            2 if IS_PRINTED.swap(true, Ordering::Relaxed) => Ok("Calm again".to_owned()),
+            2 => Err(PressError::Late),
+            3 => Err(PressError::Withdrawn),
+            _ => std::future::pending().await,
+        }
+    }
+
+    fn policy() -> Policy<Self> {
+        Policy::new().keep(Keep::named("edition", 1).in_pages())
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Weather;
+
+impl Fetch for Weather {
+    type Data = String;
+    type Error = Infallible;
+
+    async fn fetch(self) -> Result<String, Infallible> {
+        panic!("a build asks nobody but for what its pages are to have")
+    }
+}
+
+struct Paper(u32);
+
+impl App for Paper {
+    fn root(&self) -> Box<dyn LayoutItem> {
+        reset_layout_runtime();
+        let number = self.0;
+        let (edition, weather) = (remote(move || Edition(number)), remote(|| Weather));
+        let line = move || {
+            let news = edition
+                .data()
+                .map_or("No news".to_owned(), |news| (*news).clone());
+            let sky = weather
+                .data()
+                .map_or("Asking for the weather".to_owned(), |sky| (*sky).clone());
+            format!("{news}. {sky}")
+        };
+        let style = || TextStyle::new(16.0, Color::BLACK);
+        Box::new(Text::new(line, LayoutStyle::new(), style).unwrap())
+    }
+}
+
+fn paper(number: u32, wait: u64) -> PrerenderedPage {
+    let request = PrerenderRequest {
+        wait,
+        ..request(docs())
+    };
+    prerender_page(AppConfig::default(), Paper(number), identity(), &request)
+}
+
+#[test]
+fn a_page_is_written_with_the_data_it_is_to_have_and_shows_the_rest_loading() {
+    let page = paper(1, 10);
+    assert_eq!(page.unanswered, [""; 0]);
+    assert!(
+        page.markup
+            .contains("Storm in town. Asking for the weather"),
+        "{}",
+        page.markup
+    );
+    let held = &page.state.signals["@telar/remote"];
+    assert!(held.contains("Storm in town"), "{held}");
+}
+
+#[test]
+fn a_page_waits_for_what_is_asked_for_again() {
+    let page = paper(2, 10);
+    assert_eq!(page.unanswered, [""; 0]);
+    assert!(page.markup.contains("Calm again"), "{}", page.markup);
+}
+
+#[test]
+fn a_page_says_what_it_could_not_have_and_why() {
+    assert_eq!(paper(3, 10).unanswered, ["`edition` 3: Withdrawn"]);
+}
+
+#[test]
+fn a_page_waits_no_longer_than_it_is_told_to() {
+    assert_eq!(paper(4, 1).unanswered, ["`edition` 4: no answer in 1 s"]);
 }
 
 /// Follows the address with two pages, `/` and `/docs`.

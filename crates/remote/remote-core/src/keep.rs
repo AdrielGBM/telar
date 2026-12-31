@@ -38,10 +38,12 @@ pub struct Keep<K: Fetch> {
     pub(crate) version: u32,
     /// How old what the last run of the application left may be, `None` where it leaves nothing.
     pub(crate) across_runs: Option<Duration>,
+    pub(crate) is_in_pages: bool,
     pub(crate) write_key: fn(&K) -> serde_json::Result<String>,
     pub(crate) read_key: fn(&str) -> serde_json::Result<K>,
     pub(crate) write_data: fn(&K::Data) -> serde_json::Result<String>,
     pub(crate) read_data: fn(&str) -> serde_json::Result<K::Data>,
+    pub(crate) read_shelves: fn(&str) -> Option<Shelves>,
 }
 
 // Hand-written, because `#[derive]` would bound these on `K`, which names what is kept.
@@ -59,6 +61,7 @@ impl<K: Fetch> fmt::Debug for Keep<K> {
             .field("name", &self.name)
             .field("version", &self.version)
             .field("across_runs", &self.across_runs)
+            .field("is_in_pages", &self.is_in_pages)
             .finish()
     }
 }
@@ -81,10 +84,12 @@ impl<K: Fetch> Keep<K> {
             name,
             version,
             across_runs: None,
+            is_in_pages: false,
             write_key: |key| serde_json::to_string(key),
             read_key: |key| serde_json::from_str(key),
             write_data: |data| serde_json::to_string(data),
             read_data: |data| serde_json::from_str(data),
+            read_shelves: read,
         }
     }
 
@@ -111,6 +116,16 @@ impl<K: Fetch> Keep<K> {
     pub fn across_runs(self, max_age: Duration) -> Self {
         Self {
             across_runs: Some(max_age),
+            ..self
+        }
+    }
+
+    /// Has a page that is written ahead of time (`cargo telar build --prerender`) written with it: the build asks for it and waits, the page shows it before the application has loaded, and the application starts from it and asks for it again once it runs. One that does not arrive fails the build.
+    ///
+    /// Without it a page is written showing it loading and nobody is asked, so a build needs a network only where a resource says so. Everybody who opens the page is served the same: leave it out for what is one person's.
+    pub fn in_pages(self) -> Self {
+        Self {
+            is_in_pages: true,
             ..self
         }
     }
@@ -180,6 +195,15 @@ struct Written {
     is_outdated: bool,
 }
 
+impl Shelf {
+    /// Has all of it be asked for again.
+    pub(crate) fn outdate(&mut self) {
+        for entry in &mut self.entries {
+            entry.is_outdated = true;
+        }
+    }
+}
+
 /// What was held of every resource that is [kept](Keep), by name.
 pub(crate) type Shelves = FxHashMap<String, Shelf>;
 
@@ -189,12 +213,16 @@ pub fn write_down() -> Option<String> {
     serde_json::to_string(&shelves).ok()
 }
 
-/// Puts what [`write_down`] wrote in the cache of the thread, as old as it was: each resource as it is first used, or now if it has been. What this program already asked for stays.
-pub fn take_up(written: &str) {
-    match serde_json::from_str(written) {
-        Ok(shelves) => cache::take_up(shelves),
-        Err(error) => tracing::warn!("what was held of remote data cannot be read: {error}"),
-    }
+pub(crate) fn read(written: &str) -> Option<Shelves> {
+    serde_json::from_str(written)
+        .inspect_err(|error| tracing::warn!("what was held of remote data cannot be read: {error}"))
+        .ok()
+}
+
+/// [`write_down`] for a page: what is kept [in pages](Keep::in_pages) alone, to be asked for again by whoever opens it.
+pub fn write_page_down() -> Option<String> {
+    let shelves = cache::write_page_down()?;
+    serde_json::to_string(&shelves).ok()
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

@@ -129,6 +129,10 @@ struct Inner<K: 'static, T: 'static, E: 'static> {
     rules: Rules,
     lasting: Option<Rc<dyn Lasting<K, T>>>,
     entries: RefCell<FxHashMap<K, Rc<Entry<K, T, E>>>>,
+    /// Whether nobody is asked for anything of it.
+    is_silent: Cell<bool>,
+    /// What is out of date and counts as fresh until the page it came in is left.
+    of_page: RefCell<Vec<K>>,
     /// How many times everything was let go of.
     clears: RwSignal<u64>,
     world: Cell<World>,
@@ -310,6 +314,8 @@ where
             rules,
             lasting,
             entries: RefCell::default(),
+            is_silent: Cell::new(false),
+            of_page: RefCell::default(),
             clears: home.enter(|| signal(0)),
             world: Cell::new(home.enter(World::peek)),
             round: RefCell::new(None),
@@ -331,6 +337,11 @@ where
         let before = self.0.source.replace(source);
         drop(before);
         self.follow_through(None);
+    }
+
+    /// Asks nobody from now on, however it is told to: what is read of it goes on loading.
+    pub(crate) fn silence(&self) {
+        self.0.is_silent.set(true);
     }
 
     /// Follows every key through `follow` from now on, or none.
@@ -532,8 +543,8 @@ where
         held.collect()
     }
 
-    /// Holds what another program did, unless something of the same key arrived here.
-    pub(crate) fn take_up(&self, held: Held<K, T>) {
+    /// Holds what another program did, unless something of the same key arrived here. What came in a page counts as fresh until [`leave_page`](Self::leave_page).
+    pub(crate) fn take_up(&self, held: Held<K, T>, is_of_page: bool) {
         let entry = self.0.entry(held.key, Location::caller());
         if entry.data.borrow().is_some() {
             return;
@@ -541,9 +552,33 @@ where
         self.0.hold(&entry, held.data);
         entry.age_at_landing.set(held.age);
         self.0.tell(&entry, Event::Given);
-        if held.is_outdated || self.0.is_old(&entry) {
-            self.0.tell(&entry, Event::Invalidated);
+        if !(held.is_outdated || self.0.is_old(&entry)) {
+            return;
         }
+        match is_of_page {
+            true => self.0.of_page.borrow_mut().push(entry.key.clone()),
+            false => self.0.tell(&entry, Event::Invalidated),
+        }
+    }
+
+    /// Has what came in a page be asked for again.
+    pub(crate) fn leave_page(&self) {
+        for key in self.0.of_page.take() {
+            if let Some(entry) = self.0.found(&key) {
+                self.0.tell(&entry, Event::Invalidated);
+            }
+        }
+    }
+
+    /// Where each key something reads stands.
+    pub(crate) fn read_states(&self) -> Vec<(K, Activity, RemoteState<Rc<T>, E>)> {
+        let all = self.0.all().into_iter();
+        all.filter(|entry| entry.life.get().is_observed())
+            .map(|entry| {
+                let (activity, state) = (entry.activity.peek(), entry.state.peek());
+                (entry.key.clone(), activity, state)
+            })
+            .collect()
     }
 
     pub(crate) fn clear(&self) {
@@ -911,6 +946,10 @@ where
         let (family, asker) = (Rc::clone(self), Rc::clone(entry));
         // The source is read as the future is first polled, so one installed in the turn that asked is the one that answers.
         let asked = async move {
+            if family.is_silent.get() {
+                drop((family, asker));
+                return std::future::pending().await;
+            }
             let source = family.source.borrow().clone();
             let key = asker.key.clone();
             let answer = match source {

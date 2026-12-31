@@ -117,6 +117,113 @@ fn texts(commands: &[renderer_core::DrawCommand]) -> Vec<String> {
         .collect()
 }
 
+/// How many editions were asked for.
+static EDITIONS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+#[derive(Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+struct Edition;
+
+impl remote_core::Fetch for Edition {
+    type Data = u32;
+    type Error = std::convert::Infallible;
+
+    async fn fetch(self) -> Result<u32, std::convert::Infallible> {
+        reactive_core::wait(std::time::Duration::from_millis(20)).await;
+        Ok(EDITIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1)
+    }
+
+    fn policy() -> remote_core::Policy<Self> {
+        remote_core::Policy::new().keep(remote_core::Keep::named("edition", 1).in_pages())
+    }
+}
+
+/// An app with a box more once its edition is there.
+struct Paper;
+
+impl crate::app::App for Paper {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        ui_core::reset_layout_runtime();
+        let edition = remote_core::remote(|| Edition);
+        let mut children: Vec<Box<dyn ui_core::LayoutItem>> = Vec::new();
+        if reactive_core::untrack(|| edition.data()).is_some() {
+            let banner = ui_core::Container::new(layout_core::LayoutStyle::new(), Vec::new());
+            children.push(Box::new(banner.unwrap()));
+        }
+        let line = ui_core::Text::new(
+            move || format!("edition {:?}", edition.data()),
+            layout_core::LayoutStyle::new(),
+            || renderer_core::TextStyle::new(16.0, renderer_core::Color::BLACK),
+        );
+        children.push(Box::new(line.unwrap()));
+        let main = ui_core::Container::new(layout_core::LayoutStyle::new(), children).unwrap();
+        Box::new(main.role(renderer_core::Role::Main))
+    }
+}
+
+fn paper_identity() -> crate::AppIdentity {
+    let name = "telar-hydration-paper-test";
+    crate::AppIdentity::new(name, crate::AppId::for_package(name))
+}
+
+#[test]
+fn the_first_tree_has_the_data_the_page_was_written_with_and_asks_for_it_after() {
+    let state = std::thread::spawn(|| {
+        let request = telar_protocol::PrerenderRequest {
+            out: std::env::temp_dir().join("telar-hydration-paper.json"),
+            page: telar_protocol::PageRequest::At {
+                location: telar_protocol::PageLocation::root(),
+            },
+            surface: Surface {
+                width: WIDTH,
+                height: HEIGHT,
+            },
+            preferences: Preferences::default(),
+            base: "/".to_string(),
+            wait: 10,
+        };
+        let config = crate::app_config::AppConfig::default();
+        let page = crate::runner::prerender_page(config, Paper, paper_identity(), &request);
+        assert!(page.markup.contains("edition Some(1)"), "{}", page.markup);
+        page.state
+    })
+    .join()
+    .expect("the page is written");
+    let hydration = Hydration::new(
+        state.version,
+        platform_core::SystemPreferences::default(),
+        (state.surface.width, state.surface.height),
+        state.locale,
+        state.signals.into_iter().collect(),
+    )
+    .expect("a state this client reads");
+
+    let recording = renderer_record::Recording::new();
+    super::super::generic::run_on_platform::<_, Paper, ()>(
+        platform_headless::HeadlessPlatform::new(WIDTH, HEIGHT)
+            .as_document()
+            .with_location([platform_core::Location::root()])
+            .with_frames(6),
+        crate::app_config::AppConfig::default(),
+        std::sync::Arc::new(services_core::NoPaths),
+        Paper,
+        paper_identity(),
+        super::super::host::SurfaceRenderer::installed(renderer_record::RecordingFactory::new(
+            recording.clone(),
+            std::sync::Arc::new(renderer_text::ShaperMetrics),
+        )),
+        None,
+        Some(hydration),
+    )
+    .expect("headless run failed");
+    let shown: Vec<_> = recording
+        .frames()
+        .iter()
+        .flat_map(|frame| texts(&frame.commands))
+        .collect();
+    assert_eq!(shown.first().map(String::as_str), Some("edition Some(1)"));
+    assert_eq!(shown.last().map(String::as_str), Some("edition Some(2)"));
+}
+
 #[test]
 fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
     let request = telar_protocol::PrerenderRequest {
@@ -133,6 +240,7 @@ fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
             ..Preferences::default()
         },
         base: "/".to_string(),
+        wait: 0,
     };
     let page = crate::runner::prerender_page(
         crate::app_config::AppConfig::default(),

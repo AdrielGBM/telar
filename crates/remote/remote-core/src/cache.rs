@@ -1,7 +1,7 @@
 //! [`RemoteCache`]: every resource a thread holds, or one surface apart from the rest, and which of them is read.
 
 use std::any::{Any, TypeId, type_name};
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell, RefMut};
 use std::future::Future;
 use std::panic::Location;
 use std::rc::Rc;
@@ -17,9 +17,12 @@ use crate::keep::{Shelf, Shelves};
 #[cfg(feature = "storage")]
 use crate::lasting::{Left, Records};
 use crate::mutation::Sender;
+use crate::page::{self, PageRequests};
 use crate::pages::gather;
 use crate::runs::Runs;
-use crate::{Feed, Fetch, FetchPages, Keep, LocalFuture, Mutate, Page, RunId};
+use crate::{
+    Activity, Feed, Fetch, FetchPages, Keep, LocalFuture, Mutate, Page, RemoteState, RunId,
+};
 
 type FamilyOf<K> = Family<K, <K as Fetch>::Data, <K as Fetch>::Error>;
 
@@ -27,8 +30,13 @@ trait AnyFamily {
     fn clear(&self);
     /// What it holds, by the name it is kept under, if it is.
     fn write_down(&self) -> Option<(&'static str, Shelf)>;
+    /// [`write_down`](Self::write_down) for a page.
+    fn write_page_down(&self) -> Option<(&'static str, Shelf)>;
     /// Takes what was written down under its name, if anything was.
-    fn take_up(&self, shelves: &mut Shelves);
+    fn take_up(&self, kinds: &Kinds);
+    fn leave_page(&self);
+    /// Adds where what is read of it stands, if a page is to have it.
+    fn tell_requests(&self, requests: &mut PageRequests);
     fn as_any(&self) -> &dyn Any;
 }
 
@@ -42,13 +50,44 @@ impl<K: Fetch> AnyFamily for Kind<K> {
         Some((keep.name, keep.write_down(self.family.held())))
     }
 
-    fn take_up(&self, shelves: &mut Shelves) {
+    fn write_page_down(&self) -> Option<(&'static str, Shelf)> {
+        self.keep.filter(|keep| keep.is_in_pages)?;
+        let (name, mut shelf) = self.write_down()?;
+        shelf.outdate();
+        Some((name, shelf))
+    }
+
+    fn leave_page(&self) {
+        self.family.leave_page();
+    }
+
+    fn tell_requests(&self, requests: &mut PageRequests) {
+        let Some(keep) = self.keep.filter(|keep| keep.is_in_pages) else {
+            return;
+        };
+        for (key, activity, state) in self.family.read_states() {
+            let named = || {
+                let key = (keep.write_key)(&key).unwrap_or_default();
+                format!("`{}` {key}", keep.name)
+            };
+            match state {
+                RemoteState::Failed(error) => {
+                    requests.failed.push(format!("{}: {error:?}", named()));
+                }
+                _ if activity != Activity::Idle => requests.waiting.push(named()),
+                _ => {}
+            }
+        }
+    }
+
+    fn take_up(&self, kinds: &Kinds) {
         let Some(keep) = self.keep else {
             return;
         };
-        if let Some(shelf) = shelves.remove(keep.name) {
+        let shelf = kinds.shelves(keep.read_shelves).remove(keep.name);
+        if let Some(shelf) = shelf {
             for held in keep.read_back(shelf) {
-                self.family.take_up(held);
+                self.family.take_up(held, kinds.is_of_page.get());
             }
         }
     }
@@ -75,8 +114,33 @@ struct Kinds {
     names: RefCell<FxHashMap<&'static str, &'static str>>,
     /// What was written down by another program of the resources not used yet.
     to_take_up: RefCell<Shelves>,
+    /// The same as it came. It is read for the first resource that is kept, so an application with none links nothing that would.
+    unread: RefCell<Option<String>>,
+    /// Whether that came in a page that has yet to be left.
+    is_of_page: Cell<bool>,
     /// The writes under way, made as the first is run.
     runs: OnceCell<Rc<Runs>>,
+}
+
+impl Kinds {
+    fn all(&self) -> Vec<Rc<dyn AnyFamily>> {
+        self.by_type.borrow().values().cloned().collect()
+    }
+
+    fn take_up(&self, written: &str) {
+        self.unread.replace(Some(written.to_owned()));
+        for kind in self.all() {
+            kind.take_up(self);
+        }
+    }
+
+    /// What was written down and nobody took up yet, through `read` if it was not read.
+    fn shelves(&self, read: fn(&str) -> Option<Shelves>) -> RefMut<'_, Shelves> {
+        if let Some(shelves) = self.unread.take().and_then(|written| read(&written)) {
+            self.to_take_up.replace(shelves);
+        }
+        self.to_take_up.borrow_mut()
+    }
 }
 
 /// What the application holds of its remote data: one entry for each key asked for, shared by every window, so two that read the same share one request.
@@ -121,6 +185,8 @@ impl RemoteCache {
             by_type: RefCell::default(),
             names: RefCell::default(),
             to_take_up: RefCell::default(),
+            unread: RefCell::default(),
+            is_of_page: Cell::new(false),
             runs: OnceCell::new(),
         });
         Self(with_owner(Some(home.owner), || {
@@ -169,7 +235,8 @@ impl RemoteCache {
                 Some(kind.family.clone())
             }
             None => {
-                let waits = |keep: Keep<K>| kinds.to_take_up.borrow().contains_key(keep.name);
+                let waits =
+                    |keep: Keep<K>| kinds.shelves(keep.read_shelves).contains_key(keep.name);
                 <K as Fetch>::policy()
                     .keep
                     .is_some_and(waits)
@@ -248,7 +315,10 @@ impl RemoteCache {
             keep: policy.keep,
         });
         let family = kind.family.clone();
-        kind.take_up(&mut kinds.to_take_up.borrow_mut());
+        if page::is_written() && !policy.keep.is_some_and(|keep| keep.is_in_pages) {
+            family.silence();
+        }
+        kind.take_up(&kinds);
         kinds.by_type.borrow_mut().insert(TypeId::of::<K>(), kind);
         family
     }
@@ -328,8 +398,9 @@ impl RemoteCache {
     #[track_caller]
     pub fn clear(self) {
         let held = self.kinds();
+        held.unread.take();
         held.to_take_up.take();
-        let kinds: Vec<_> = held.by_type.borrow().values().cloned().collect();
+        let kinds = held.all();
         reactive_core::batch(|| {
             match held.runs.get() {
                 #[cfg(feature = "storage")]
@@ -567,7 +638,7 @@ pub(crate) fn write_down() -> Option<Shelves> {
     let shared = SHARED.get().filter(|shared| shared.is_open())?;
     let kinds = shared.kinds();
     // What nothing here has used yet is handed on as it came.
-    let mut shelves = kinds.to_take_up.borrow().clone();
+    let mut shelves = kinds.shelves(crate::keep::read).clone();
     let by_type = kinds.by_type.borrow();
     shelves.extend(
         by_type
@@ -578,13 +649,50 @@ pub(crate) fn write_down() -> Option<Shelves> {
     (!shelves.is_empty()).then_some(shelves)
 }
 
-pub(crate) fn take_up(mut shelves: Shelves) {
-    let kinds = shared_cache().kinds();
-    let used: Vec<_> = kinds.by_type.borrow().values().cloned().collect();
-    for kind in used {
-        kind.take_up(&mut shelves);
+/// [`write_down`] of what a page is to have.
+pub(crate) fn write_page_down() -> Option<Shelves> {
+    let shared = SHARED.get().filter(|shared| shared.is_open())?;
+    let shelves: Shelves = shared
+        .kinds()
+        .all()
+        .iter()
+        .filter_map(|kind| kind.write_page_down())
+        .map(|(name, shelf)| (name.to_owned(), shelf))
+        .collect();
+    (!shelves.is_empty()).then_some(shelves)
+}
+
+pub(crate) fn page_requests() -> PageRequests {
+    let mut requests = PageRequests::default();
+    if let Some(shared) = SHARED.get().filter(|shared| shared.is_open()) {
+        for kind in shared.kinds().all() {
+            kind.tell_requests(&mut requests);
+        }
     }
-    kinds.to_take_up.replace(shelves);
+    requests
+}
+
+/// Puts what [`write_down`](crate::engine::write_down) wrote in the cache of the thread, as old as it was: each resource as it is first used, or now if it has been. What this program already asked for stays.
+pub fn take_up(written: &str) {
+    shared_cache().kinds().take_up(written);
+}
+
+/// Puts what [`write_page_down`](crate::engine::write_page_down) wrote in the cache of the thread, where it counts as fresh until [`leave_page`]: the first tree is the one the page was written from.
+pub fn take_page_up(written: &str) {
+    let kinds = shared_cache().kinds();
+    kinds.is_of_page.set(true);
+    kinds.take_up(written);
+}
+
+/// Has what the page came with be asked for again by whatever reads it, now that the tree built from it stands.
+pub fn leave_page() {
+    let Some(shared) = SHARED.get().filter(|shared| shared.is_open()) else {
+        return;
+    };
+    let kinds = shared.kinds();
+    if kinds.is_of_page.replace(false) {
+        reactive_core::batch(|| kinds.all().iter().for_each(|kind| kind.leave_page()));
+    }
 }
 
 /// Has the next cache asked for be that of another process of the application. Answers what ends the one there was.

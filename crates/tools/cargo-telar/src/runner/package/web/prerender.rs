@@ -95,6 +95,7 @@ pub(super) fn write_pages(
             surface: settings.surface(),
             preferences: settings.preferences(),
             base: site.base().to_string(),
+            wait: settings.wait(),
         };
         prerender(binary, package_root, &request)
     };
@@ -162,6 +163,16 @@ fn write_site(
         }
     }
     note_unsettled(&PageRequest::NotFound, &not_found);
+    let unanswered = unanswered_of(&written, &not_found);
+    for said in &unanswered {
+        eprintln!("[cargo-telar] {said}");
+    }
+    if !unanswered.is_empty() {
+        return Err(format!(
+            "{} page(s) could not be written with the data they are to have",
+            unanswered.len()
+        ));
+    }
     let dead = dead_links_of(&written, &not_found);
     for link in &dead {
         eprintln!("[cargo-telar] {link}");
@@ -197,6 +208,23 @@ fn write_site(
     let filled = page_for(base, &not_found, site, None, &pages);
     write_page(&out.join(NOT_FOUND_FILE), &filled, template, false)?;
     Ok(pages)
+}
+
+/// What is said of each page that was to have remote data and has not: written as it stands, it would show an error to whoever opens it.
+fn unanswered_of(
+    written: &[(PageLocation, PrerenderedPage)],
+    not_found: &PrerenderedPage,
+) -> Vec<String> {
+    written
+        .iter()
+        .map(|(location, page)| (asking_for(location), page))
+        .chain([(PageRequest::NotFound, not_found)])
+        .filter(|(_, page)| !page.unanswered.is_empty())
+        .map(|(request, page)| {
+            let said = page.unanswered.join("; ");
+            format!("{} is to have {said}", describe(&request))
+        })
+        .collect()
 }
 
 /// A link that leads nowhere, by the first page it was seen on.

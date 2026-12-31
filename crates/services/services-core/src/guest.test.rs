@@ -1164,6 +1164,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the remote data a preview or a test gives one of the app's own surfaces in place of the application's",
     ),
     (
+        "crates/remote/remote-core/src/page.rs",
+        "IS_WRITTEN",
+        "a page is written by the application's own program, which loads no guest",
+    ),
+    (
         "crates/remote/remote-core/src/lasting.rs",
         "IN_FILES",
         "this copy's own handle on the directory the host serves it, which only says how much is in it",

@@ -65,6 +65,7 @@ fn a_request_reads_back_as_it_was_written() {
             ..Preferences::default()
         },
         base: "/docs/".to_string(),
+        wait: 10,
     };
     let written = serde_json::to_string(&request).unwrap();
     assert!(written.contains("\"kind\":\"at\""), "{written}");

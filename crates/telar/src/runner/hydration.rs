@@ -89,7 +89,7 @@ impl Hydration {
         })
     }
 
-    /// Puts the page's locale and keyed signals in place, ahead of the tree that reads them.
+    /// Puts the page's locale, keyed signals and remote data in place, ahead of the tree that reads them.
     pub(crate) fn restore(&self) {
         if let Some(locale) = &self.locale {
             i18n_core::set_locale(locale.clone());
@@ -99,7 +99,17 @@ impl Hydration {
             feature = "prerender",
             all(feature = "web-dom", target_arch = "wasm32")
         ))]
-        crate::hot_state::restore(self.signals.iter().cloned());
+        {
+            let (held, signals): (Vec<_>, Vec<_>) = self
+                .signals
+                .iter()
+                .cloned()
+                .partition(|(key, _)| key == crate::hot_state::REMOTE_KEY);
+            for (_, held) in held {
+                remote_core::engine::take_page_up(&held);
+            }
+            crate::hot_state::restore(signals);
+        }
     }
 }
 
@@ -111,6 +121,7 @@ pub(super) fn settle_motion(
     let scale = motion_core::scale();
     motion_core::set_scale(0.0);
     for _ in 0..SETTLE_ROUNDS {
+        app.fire_timers();
         app.drain_tasks();
         app.motion_tick();
         loop_batch.lift(|| app.relayout());

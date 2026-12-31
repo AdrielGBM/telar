@@ -25,6 +25,7 @@ high_contrast = false       # left out, unknown
 locales = ["en"]            # the system locales assumed, most preferred first; left out, none
 regional = "fw-mon-hc-h23"  # what the reader set apart from their language; left out, the page's locale decides
 dead_links = "warn"         # "deny" fails the build on a link that leads nowhere; default shown
+wait = 10                   # how long a page waits for the data it is to have, in seconds; default shown
 ```
 
 Every key is optional. A value left out is one the page is built not knowing, which is what a browser that
@@ -60,6 +61,26 @@ someone signed in may see, is not written: its file would show at that address w
 build names the page and where the app went, and leaves it out of `sitemap.xml`. Mark such a route `unlisted`. Where it
 is the root page itself, the root is left as the plain build writes it. A guard that answers `Passage::Wait` moves
 nowhere, so its page is written as the `waiting` slot; mark that route `unlisted` as well.
+
+### Pages with remote data
+
+A build asks nobody for anything unless a resource says so, so it needs no network and gives the same pages every time.
+A page that reads [remote data](remote-data.md) is written showing it loading, and the browser asks for it as the
+application starts. What everybody is served the same, a list of articles or a price, is written into the page by a
+resource kept in pages:
+
+```rust
+fn policy() -> Policy<Self> {
+    Policy::new().keep(Keep::named("articles", 1).in_pages())
+}
+```
+
+The build then asks for it and waits up to `wait` seconds a page, retries included, and the page shows it before the
+module has loaded. The application starts from it, so the page is taken over as it was written, and asks for it again
+once it runs. Several pages are written at once, so the server hears from several of them at a time.
+
+One that does not arrive fails the build, naming the page, the resource and why: written as it stood, the page would show
+an error to everybody until the next build. Nothing is followed while a page is written, and no mutation is sent.
 
 ### Links that lead nowhere
 
@@ -145,7 +166,7 @@ the same inputs carries the same ids — on the host that wrote the page and in 
 | `locale` | The locale the app was in. |
 | `preferences` | The system preferences assumed (`[telar.web.prerender]`). |
 | `surface` | The size the page was laid out at. |
-| `signals` | The value of every keyed signal the tree read (`hot_signal`), and the theme's mode and scheme preference, as JSON by key. |
+| `signals` | The value of every keyed signal the tree read (`hot_signal`), and the theme's mode and scheme preference, as JSON by key, with the remote data kept in pages. |
 
 **The order** is the runner's. Before the tree is built: the assumed preferences are reported, the surface
 size, the location, and the surface title the window was opened with. Then the app's `root()` is mounted and
@@ -175,8 +196,9 @@ Before the tree is built, the runner reads `telar-state` and starts from what th
 2. the location is the address the page is served at, which is the one it was written for, and the tree is
    mounted;
 3. then the browser catches up, the way any later change arrives: the preferences it really reports, the real
-   surface size, the scheme the reader chose (`telar.scheme` in the preference store) and the keys they gave the
-   commands of an app that [keeps them](keyboard.md#giving-commands-other-keys);
+   surface size, the scheme the reader chose (`telar.scheme` in the preference store), the keys they gave the
+   commands of an app that [keeps them](keyboard.md#giving-commands-other-keys) and what the page's remote data
+   has become since;
 4. every animation the build started is run to its end, because the page was written once the app had
    settled: an entrance has already played for the reader, and playing it again would hide what they are
    reading.
