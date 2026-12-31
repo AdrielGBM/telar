@@ -370,14 +370,13 @@ fn spoken_focus(nodes: &[AccessNode]) -> Option<usize> {
 
 /// Where an item sits, in the numbers its role takes: a reader says the place a virtualized list or grid knows and the screen does not show.
 fn place_words(kind: Positioning, place: SetPosition) -> String {
+    let among = match place.size {
+        Some(size) => format!("{} of {size}", place.position),
+        None => place.position.to_string(),
+    };
     match kind {
-        Positioning::Nested => format!(
-            "level {}, {} of {}",
-            place.level, place.position, place.size
-        ),
-        Positioning::InSet | Positioning::GridRow => {
-            format!("{} of {}", place.position, place.size)
-        }
+        Positioning::Nested => format!("level {}, {among}", place.level),
+        Positioning::InSet | Positioning::GridRow => among,
     }
 }
 

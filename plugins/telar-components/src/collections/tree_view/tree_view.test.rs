@@ -297,7 +297,10 @@ fn the_open_branches_decide_which_rows_show_and_where_each_sits() {
     let ghost = &open[3];
     assert_eq!(ghost.position.level.get(), 3);
     assert_eq!(
-        (ghost.position.position.get(), ghost.position.size.get()),
+        (
+            ghost.position.position.get(),
+            ghost.position.size.unwrap().get()
+        ),
         (2, 2)
     );
     assert_eq!(ghost.parent, Some(1));
@@ -1101,10 +1104,13 @@ fn a_reader_still_hears_the_cursor_s_row_once_the_view_scrolls_far_from_it() {
                 .any(|name| name == "Node 99/98" || name == "Group 99"),
             "wrap {wrap}: neither the rows between nor the branch above it are built"
         );
-        let place = tree
-            .row("Node 99/99")
-            .position
-            .map(|place| (place.level.get(), place.position.get(), place.size.get()));
+        let place = tree.row("Node 99/99").position.map(|place| {
+            (
+                place.level.get(),
+                place.position.get(),
+                place.size.unwrap().get(),
+            )
+        });
         assert_eq!(
             place,
             Some((2, 100, 100)),

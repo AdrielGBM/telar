@@ -402,7 +402,7 @@ fn a_node_not_made_yet_is_named_first_under_its_branch_which_opens() {
     );
     let row = files.tree.row("untitled.md").position.expect("a place");
     assert_eq!(
-        (row.level.get(), row.position.get(), row.size.get()),
+        (row.level.get(), row.position.get(), row.size.unwrap().get()),
         (2, 1, 3)
     );
     assert_eq!(files.text().as_deref(), Some("untitled.md"));

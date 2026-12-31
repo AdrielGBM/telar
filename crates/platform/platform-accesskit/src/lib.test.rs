@@ -449,7 +449,7 @@ fn a_tree_row_says_it_is_chosen_open_and_where_it_sits() {
         position: Some(platform_core::SetPosition {
             level: NonZeroU32::new(2).unwrap(),
             position: NonZeroU32::new(3).unwrap(),
-            size: NonZeroU32::new(5).unwrap(),
+            size: NonZeroU32::new(5),
         }),
         ..node(Some(4), Role::TreeItem, "Buttons")
     };
@@ -1448,7 +1448,7 @@ fn an_item_publishes_only_the_numbers_its_role_takes() {
             position: Some(platform_core::SetPosition {
                 level: NonZeroU32::MIN,
                 position: NonZeroU32::new(3).unwrap(),
-                size: NonZeroU32::new(40).unwrap(),
+                size: NonZeroU32::new(40),
             }),
             ..node(Some(4), role, "Item")
         };
@@ -1490,7 +1490,7 @@ fn a_header_row_with_no_name_is_a_row_with_its_index() {
         position: Some(platform_core::SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::MIN,
-            size: NonZeroU32::new(501).unwrap(),
+            size: NonZeroU32::new(501),
         }),
         ..node(None, Role::Row, "")
     };
@@ -1519,7 +1519,7 @@ fn row_at(id: u64, position: u32, size: u32) -> AccessNode {
         position: Some(platform_core::SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::new(position).unwrap(),
-            size: NonZeroU32::new(size).unwrap(),
+            size: NonZeroU32::new(size),
         }),
         ..node(Some(id), Role::Row, "")
     }
@@ -1563,6 +1563,25 @@ fn each_node_is_a_child_of_the_one_it_sits_in() {
         [control_id(own(6)), control_id(own(7))]
     );
     assert!(update_of(&update, control_id(own(6))).children().is_empty());
+}
+
+/// The rows of a page a server sent and did not count say where they stand and leave out of how many, which counting those built would get wrong.
+#[test]
+fn a_grid_whose_rows_nobody_counted_says_no_count() {
+    let uncounted = |id: u64, position: u32| {
+        let mut row = row_at(id, position, 1);
+        row.position.as_mut().unwrap().size = None;
+        row
+    };
+    let nodes = [
+        node(Some(1), Role::Grid, "Files"),
+        inside(0, uncounted(2, 42)),
+        inside(1, node(Some(3), Role::GridCell, "notes.txt")),
+    ];
+    let update = tree_update(&nodes, window("Explorer"), None);
+    let grid = update_of(&update, control_id(own(1)));
+    assert_eq!(grid.row_count(), None);
+    assert_eq!(update_of(&update, control_id(own(2))).row_index(), Some(41));
 }
 
 /// A grid says how many rows it has from what its rows say, though only some are built, and how many columns from its widest row; each cell says its column and its row's place.
@@ -1639,7 +1658,7 @@ fn a_group_of_options_says_the_size_of_its_own_set() {
         position: Some(platform_core::SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::new(position).unwrap(),
-            size: NonZeroU32::new(2).unwrap(),
+            size: NonZeroU32::new(2),
         }),
         ..node(Some(id), Role::Option, "Item")
     };
@@ -1673,7 +1692,7 @@ fn a_set_says_its_size_where_its_items_agree_on_it() {
         position: Some(platform_core::SetPosition {
             level: NonZeroU32::new(level).unwrap(),
             position: NonZeroU32::new(position).unwrap(),
-            size: NonZeroU32::new(size).unwrap(),
+            size: NonZeroU32::new(size),
         }),
         ..node(Some(id), role, "Item")
     };

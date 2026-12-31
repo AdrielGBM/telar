@@ -865,7 +865,11 @@ fn a_virtual_zone_of_thousands_of_items_builds_only_those_its_scroll_shows() {
         .position
         .expect("a built item says where it stands")
         .size;
-    assert_eq!(size.get() as usize, MANY, "each item counts all of them");
+    assert_eq!(
+        size.unwrap().get() as usize,
+        MANY,
+        "each item counts all of them"
+    );
 }
 
 #[test]

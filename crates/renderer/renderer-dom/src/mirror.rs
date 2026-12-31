@@ -322,8 +322,8 @@ fn pointed_at(nodes: &[AccessNode]) -> (Vec<AccessId>, Vec<AccessId>) {
     )
 }
 
-/// How many rows each grid has, as a row of it that says where it sits says: what a virtualized grid knows and does not build.
-fn row_counts(nodes: &[AccessNode]) -> Vec<Option<NonZeroU32>> {
+/// How many rows each grid has, as a row of it that says where it sits says, which may be that nobody knows: what a virtualized grid knows and does not build.
+fn row_counts(nodes: &[AccessNode]) -> Vec<Option<Option<NonZeroU32>>> {
     let mut counts = vec![None; nodes.len()];
     for node in nodes {
         let Some(place) = node

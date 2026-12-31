@@ -5,7 +5,7 @@ use crate::collections::table::content::TableContent;
 use crate::collections::table::pipeline::ordered;
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
-    ColumnWidths, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
+    ColumnWidths, Counted, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
     grid_keys, heading_of, least_width,
 };
 use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
@@ -51,6 +51,12 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// Whether the table orders its rows by the sort itself. On by default; off for rows the application orders as it hears [`on_sort_change`](Self::on_sort_change), rows fetched sorted, which the table then shows as given.
     #[props(default = true)]
     pub sort_rows: bool,
+    /// How many rows come before those the table holds, for a page of rows a server sends: a reader hears each row's place among them all. 0 (the default) for a table that holds the first.
+    #[props(some, into, default)]
+    pub rows_before: Option<Reactive<usize>>,
+    /// How many rows there are in all, for a table that holds a part of them. `None` (the default) is what the table holds, or, with [`rows_before`](Self::rows_before), a number nobody knows, as where a server only says whether there are more, which a reader is told as one.
+    #[props(some, into, default)]
+    pub rows_total: Option<Reactive<usize>>,
     /// The widths of the columns resized, a signal or a part of a value one holds, which a drag or a key on a splitter sets. `None` (the default) is a table that keeps its own, starting with every column at its own width.
     #[props(some, into, default)]
     pub widths: Option<Binding<ColumnWidths<C>>>,
@@ -95,6 +101,17 @@ let rows = ordered(listed, move || match sort_rows {
     true => sort.get(),
     false => Vec::new(),
 });
+let (rows_before, rows_total) = (props.rows_before, props.rows_total);
+let counted = memo(move || {
+    let held = rows.with(|rows| rows.len());
+    let before = rows_before.map_or(0, |before| before.get());
+    let total = match (rows_before, rows_total) {
+        (_, Some(total)) => Some(total.get().max(before + held)),
+        (Some(_), None) => None,
+        (None, None) => Some(held),
+    };
+    Counted { before, total }
+});
 let wraps = {
     let wrapped = Cell::new(false);
     memo(move || {
@@ -123,6 +140,7 @@ let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
 let table = Table {
     columns,
+    counted,
     heading: heading_of(columns),
     least_width: least_width(columns),
     rows,

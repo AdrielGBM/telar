@@ -931,7 +931,7 @@ pub(crate) fn place(index: usize, count: usize) -> SetPosition {
     SetPosition {
         level: NonZeroU32::MIN,
         position: counted(index + 1),
-        size: counted(count),
+        size: Some(counted(count)),
     }
 }
 

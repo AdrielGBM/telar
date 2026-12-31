@@ -244,7 +244,7 @@ pub(crate) fn place(depth: usize, index: usize, count: usize) -> SetPosition {
     SetPosition {
         level: counted(depth + 1),
         position: counted(index + 1),
-        size: counted(count),
+        size: Some(counted(count)),
     }
 }
 

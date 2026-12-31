@@ -2572,7 +2572,7 @@ fn a_presented_box_is_announced_but_a_tap_leaves_focus_alone() {
     let place = focus::SetPosition {
         level: NonZeroU32::new(2).unwrap(),
         position: NonZeroU32::MIN,
-        size: NonZeroU32::new(3).unwrap(),
+        size: NonZeroU32::new(3),
     };
     let (mut row, _built) = laid_out_box(|card| {
         card.presented(focus::Role::TreeItem, || {})
@@ -2640,7 +2640,7 @@ fn a_box_that_is_no_control_says_where_it_sits() {
     let place = focus::SetPosition {
         level: NonZeroU32::MIN,
         position: NonZeroU32::MIN,
-        size: NonZeroU32::new(41).unwrap(),
+        size: NonZeroU32::new(41),
     };
     let (mut header, built) = laid_out_box(|card| card.role(focus::Role::Row).positioned(place));
     settle(&mut header);
@@ -2655,7 +2655,7 @@ fn a_box_that_is_no_control_says_where_it_sits() {
     let (mut header, _built) = laid_out_box(|card| {
         card.role(focus::Role::Row)
             .positioned_by(move || focus::SetPosition {
-                size: rows.get(),
+                size: Some(rows.get()),
                 ..place
             })
     });
@@ -2663,7 +2663,10 @@ fn a_box_that_is_no_control_says_where_it_sits() {
     assert_eq!(semantics_of(&header).position, Some(place));
     rows.set(NonZeroU32::new(3).unwrap());
     assert_eq!(
-        semantics_of(&header).position.map(|place| place.size.get()),
+        semantics_of(&header)
+            .position
+            .and_then(|place| place.size)
+            .map(|size| size.get()),
         Some(3),
         "re-read as the table's rows change"
     );

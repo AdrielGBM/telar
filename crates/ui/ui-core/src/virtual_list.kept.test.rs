@@ -42,7 +42,7 @@ fn set_position(place: usize, size: usize) -> SetPosition {
     SetPosition {
         level: NonZeroU32::MIN,
         position: counted(place),
-        size: counted(size.saturating_sub(1)),
+        size: Some(counted(size.saturating_sub(1))),
     }
 }
 

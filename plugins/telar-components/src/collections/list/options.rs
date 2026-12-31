@@ -587,7 +587,7 @@ fn counted_place(level: usize, at: Option<(usize, usize)>) -> SetPosition {
     SetPosition {
         level: count(level),
         position: count(position),
-        size: count(size),
+        size: Some(count(size)),
     }
 }
 

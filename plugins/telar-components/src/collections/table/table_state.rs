@@ -109,11 +109,11 @@ pub(crate) fn grid_keys(multiple: bool) -> ConsumedKeys {
 }
 
 /// The row on `line` of a table of `rows` rows under its header, as the table counts its lines: the header first.
-pub(crate) fn line_place(line: usize, rows: usize) -> SetPosition {
+pub(crate) fn line_place(line: usize, rows: Option<usize>) -> SetPosition {
     SetPosition {
         level: NonZeroU32::MIN,
         position: NonZeroU32::MIN.saturating_add(line as u32),
-        size: NonZeroU32::MIN.saturating_add(rows as u32),
+        size: rows.map(|rows| NonZeroU32::MIN.saturating_add(rows as u32)),
     }
 }
 
@@ -334,8 +334,19 @@ pub(crate) fn follow_a_removed_column<K: RowKey, C: RowKey>(
 pub(crate) type Grid<K, C> = CollectionState<Rc<TableLine<K, C>>, GridCell<K, C>>;
 
 /// A table as its rows, its header and its keys use it.
+/// Where the rows a table holds stand among all there are.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct Counted {
+    /// How many come before them.
+    pub(crate) before: usize,
+    /// How many there are, `None` where nobody knows.
+    pub(crate) total: Option<usize>,
+}
+
 pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) columns: Columns<K, C>,
+    /// Where the rows stand among all there are.
+    pub(crate) counted: Memo<Counted>,
     /// The columns whose cells name their rows, by key and in order.
     pub(crate) heading: Memo<Vec<C>>,
     /// The least the header and every row are laid out at.
@@ -432,11 +443,13 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     /// Where the row `id` stands among the rows as they are ordered now, its header counted first: worked out again as the rows change, and heard by the row only where it moved or their number changed. A row no longer among them stays where it last stood.
     pub(crate) fn place_of(&self, id: K) -> Memo<SetPosition> {
         let rows = self.rows;
-        let last = Cell::new(line_place(0, 0));
+        let counted = self.counted;
+        let last = Cell::new(line_place(0, None));
         memo(move || {
             rows.with(|rows| {
                 if let Some(at) = rows.position(&id) {
-                    last.set(line_place(at + 1, rows.len()));
+                    let Counted { before, total } = counted.get();
+                    last.set(line_place(before + at + 1, total));
                 }
             });
             last.get()

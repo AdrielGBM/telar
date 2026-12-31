@@ -1543,7 +1543,7 @@ fn placed(position: u32, size: u32) -> platform_core::SetPosition {
     platform_core::SetPosition {
         level: NonZeroU32::MIN,
         position: NonZeroU32::new(position).unwrap(),
-        size: NonZeroU32::new(size).unwrap(),
+        size: NonZeroU32::new(size),
     }
 }
 
@@ -1806,7 +1806,7 @@ fn a_list_box_holds_its_options() {
                 presented(Role::Option, vec![box_item(words(fruit))]).positioned(SetPosition {
                     level: NonZeroU32::MIN,
                     position: NonZeroU32::new(i as u32 + 1).unwrap(),
-                    size: NonZeroU32::new(2).unwrap(),
+                    size: NonZeroU32::new(2),
                 }),
             )
         })

@@ -621,7 +621,7 @@ fn each_row_built_says_its_index_among_all_the_rows() {
     let sizes: Vec<Option<u32>> = mounted
         .of_role(Role::Row)
         .into_iter()
-        .map(|row| row.position.map(|place| place.size.get()))
+        .map(|row| row.position.map(|place| place.size.unwrap().get()))
         .collect();
     assert!(sizes.iter().all(|size| *size == Some(501)), "{sizes:?}");
     assert_eq!(
@@ -1438,7 +1438,7 @@ fn a_wrapping_table_s_rows_say_their_index_among_all_the_rows() {
         Some(&Some(SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::new(301).unwrap(),
-            size: NonZeroU32::new(301).unwrap(),
+            size: NonZeroU32::new(301),
         }))
     );
 }
@@ -1516,7 +1516,9 @@ fn the_header_row_is_still_read_once_the_rows_have_scrolled_under_it() {
         });
     assert_eq!(nodes[header].id, None, "the header row is no control");
     assert_eq!(
-        nodes[header].position.map(|place| place.size.get()),
+        nodes[header]
+            .position
+            .map(|place| place.size.unwrap().get()),
         Some(501)
     );
     let grid = nodes[header]
@@ -1710,7 +1712,7 @@ fn a_reader_still_hears_the_cursor_s_cell_once_the_view_scrolls_far_from_it() {
             .expect("rows");
         assert_eq!(
             row.position
-                .map(|place| (place.position.get(), place.size.get())),
+                .map(|place| (place.position.get(), place.size.unwrap().get())),
             Some((5_001, 5_001)),
             "wrap {wrap}: the kept row is the last line of the grid, the header counted"
         );
@@ -2053,7 +2055,11 @@ fn placed(table: &Grid) -> Vec<(String, u32, u32)> {
                 .iter()
                 .find(|node| node.parent == Some(at) && node.role != Role::Splitter)?;
             let place = row.position?;
-            Some((first.name.clone(), place.position.get(), place.size.get()))
+            Some((
+                first.name.clone(),
+                place.position.get(),
+                place.size.unwrap().get(),
+            ))
         })
         .collect();
     placed.sort_by_key(|(_, place, _)| *place);
@@ -2971,4 +2977,37 @@ fn a_sort_the_application_writes_is_not_announced() {
     }]);
     mounted.settle();
     assert_eq!(heard_of_the_sort(&mounted.read()).1, "");
+}
+
+/// The rows a server sends are a part of more, and a reader hears where each stands among them all, or, where the server does not count them, only which it is.
+#[test]
+fn a_page_of_rows_says_where_each_stands_among_them_all() {
+    for walked in [true, false] {
+        for (known, expected) in [(Some(312), Some(313)), (None, None)] {
+            let props = TableProps::props()
+                .children(content(columns(), files))
+                .rows_before(40usize)
+                .label("Files");
+            let props = match (walked, known) {
+                (true, Some(total)) => props.rows_total(total).on_activate(|_| ()).build(),
+                (true, None) => props.on_activate(|_| ()).build(),
+                (false, Some(total)) => props.rows_total(total).build(),
+                (false, None) => props.build(),
+            };
+            let table = Grid::mount(props);
+            let rows = table
+                .read()
+                .into_iter()
+                .filter(|node| node.role == Role::Row);
+            let places = rows.map(|row| {
+                let place = row.position.expect("a row says where it stands");
+                (place.position.get(), place.size.map(NonZeroU32::get))
+            });
+            assert_eq!(
+                Vec::from_iter(places),
+                [1, 42, 43, 44].map(|at| (at, expected)),
+                "the header counted before them"
+            );
+        }
+    }
 }

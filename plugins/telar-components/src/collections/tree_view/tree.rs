@@ -541,7 +541,7 @@ fn push_level<K: RowKey>(
             position: SetPosition {
                 level,
                 position: NonZeroU32::MIN.saturating_add(i as u32),
-                size,
+                size: Some(size),
             },
             parent,
             is_new,

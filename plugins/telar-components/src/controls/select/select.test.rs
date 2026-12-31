@@ -257,7 +257,7 @@ fn a_group_heading_is_no_choice_and_names_a_group_around_the_choices_under_it() 
                 .map(|group| group.name.as_str());
             let place = node
                 .position
-                .map(|place| (place.position.get(), place.size.get()));
+                .map(|place| (place.position.get(), place.size.unwrap().get()));
             (node.name.as_str(), group, place)
         })
         .collect();

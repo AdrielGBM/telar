@@ -65,8 +65,8 @@ pub struct SetPosition {
     pub level: NonZeroU32,
     /// Which of its siblings the item is, counted from one.
     pub position: NonZeroU32,
-    /// How many siblings there are, the item included.
-    pub size: NonZeroU32,
+    /// How many siblings there are, the item included, `None` where nobody knows: the rows a server sends a page of and does not count.
+    pub size: Option<NonZeroU32>,
 }
 
 /// Which of a [`SetPosition`]'s numbers an item of a role can say, as ARIA allows them on it: a number a role does not take is one a reader rejects, or one a checker flags.

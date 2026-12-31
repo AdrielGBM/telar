@@ -932,7 +932,7 @@ silent box, a `status` saying the answer is done, still speaks, since the neares
 
 A list or a tree that builds only the rows on screen leaves a reader counting a screenful, so each row it builds
 says where it sits among them all: from Rust `StyledContainer::positioned(SetPosition { level, position, size })`,
-each a `NonZeroU32` counted from one, or `positioned_by(|| …)` for a box that is no control and whose place
+the first two each a `NonZeroU32` counted from one, or `positioned_by(|| …)` for a box that is no control and whose place
 changes, such as the header row of a table; in a view, `positioned:` reads it as it changes, on a row of a `virtual` loop. A target says only the numbers the row's role takes (`Role::positioning`):
 
 | Role | Browser, document (`web-dom`) | Desktop | Terminal reading |
@@ -940,6 +940,10 @@ changes, such as the header row of a table; in a view, `positioned:` reads it as
 | `treeitem`, `listitem`, a `treegrid`'s `row` | `aria-level`, `aria-posinset`, `aria-setsize` | AccessKit level and position in set, from zero | `level 2, 3 of 7` |
 | `option`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `radio`, `tab`, `article` | `aria-posinset`, `aria-setsize` | Position in set, and the set's size on the node holding it | `3 of 7` |
 | `row` of a `grid` or a `table` | `aria-rowindex`, and the `grid` or `table` it is in `aria-rowcount`: the row's `size`, its header row included | Row index, and the grid or table it is in its row count | `1 of 501` |
+
+A `size` of `None` is a set nobody counted, as the rows of a server that only says whether there are more: a document
+writes `-1`, the desktop leaves the count out, and the terminal says the place alone (`42`). A `table` holding a page of
+rows is told so with `rows_before` and `rows_total`.
 
 Any other role says none of them. `tree_view` says it for its rows, `list` for its options or its grid's rows, `table`
 for its rows, its header row first, and `code_view` for its lines, a list whose items are its rows.

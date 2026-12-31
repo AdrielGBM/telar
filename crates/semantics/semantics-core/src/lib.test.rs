@@ -359,7 +359,7 @@ fn a_tree_row_carries_its_openness_and_its_place_beside_its_selection() {
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),
             position: NonZeroU32::new(3).unwrap(),
-            size: NonZeroU32::new(7).unwrap(),
+            size: NonZeroU32::new(7),
         }),
         ..Semantics::of(Role::TreeItem)
     };

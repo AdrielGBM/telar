@@ -539,7 +539,7 @@ fn node() -> AccessNode {
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),
             position: NonZeroU32::MIN,
-            size: NonZeroU32::new(9).unwrap(),
+            size: NonZeroU32::new(9),
         }),
         active_descendant: Some(own(6)),
         controls: Some(AccessId {

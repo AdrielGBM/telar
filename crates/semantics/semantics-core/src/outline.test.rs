@@ -33,7 +33,7 @@ fn a_set_position_of_zero_arriving_as_bytes_is_refused() {
     let place = SetPosition {
         level: NonZeroU32::MIN,
         position: NonZeroU32::MIN,
-        size: NonZeroU32::MIN,
+        size: Some(NonZeroU32::MIN),
     };
     let mut bytes = encode(&place);
     *bytes.last_mut().expect("a place spells its size") = 0;

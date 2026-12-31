@@ -289,7 +289,7 @@ fn an_item_says_where_it_sits() {
         Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),
             position: NonZeroU32::new(position).unwrap(),
-            size: NonZeroU32::new(size).unwrap(),
+            size: NonZeroU32::new(size),
         })
     };
     let mut header = node(Role::Row, "");
@@ -304,6 +304,17 @@ fn an_item_says_where_it_sits() {
         transcript(&[header, src, ada, save]),
         "row, 1 of 501\nsrc, treeitem, level 2, 3 of 4\nAda, option, 1 of 2\nSave, button"
     );
+}
+
+#[test]
+fn an_item_of_a_set_nobody_counted_says_only_which_it_is() {
+    let mut row = node(Role::Row, "notes.txt");
+    row.position = Some(SetPosition {
+        level: NonZeroU32::MIN,
+        position: NonZeroU32::new(42).unwrap(),
+        size: None,
+    });
+    assert_eq!(transcript(&[row]), "notes.txt, row, 42");
 }
 
 /// A node is written under the node it sits in, two spaces further in for every level, so a flat reading keeps the nesting a reader steps through.

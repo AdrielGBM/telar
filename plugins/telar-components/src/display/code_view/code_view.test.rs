@@ -385,7 +385,11 @@ impl Mounted {
                     .map(|inside| inside.name.as_str())
                     .collect();
                 let place = node.position.expect("a row says where it stands");
-                (said.join(" "), place.position.get(), place.size.get())
+                (
+                    said.join(" "),
+                    place.position.get(),
+                    place.size.unwrap().get(),
+                )
             })
             .collect()
     }

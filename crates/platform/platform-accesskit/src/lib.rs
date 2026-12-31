@@ -304,9 +304,15 @@ fn say_what_it_holds(ak: &mut Node, nodes: &[AccessNode], children: &[Vec<usize>
             let rows = || rows_of(nodes, children, index).into_iter();
             let said = rows()
                 .filter_map(|row| nodes[row].position)
-                .map(|place| place.size.get() as usize)
+                .map(|place| place.size)
                 .max();
-            ak.set_row_count(said.unwrap_or(rows().count()));
+            let count = match said {
+                Some(said) => said.map(|said| said.get() as usize),
+                None => Some(rows().count()),
+            };
+            if let Some(count) = count {
+                ak.set_row_count(count);
+            }
             let columns = rows()
                 .map(|row| cells_of(nodes, children, row).count())
                 .max()
@@ -352,8 +358,9 @@ fn say_what_it_holds(ak: &mut Node, nodes: &[AccessNode], children: &[Vec<usize>
     });
     if let Some(first) = sizes.next()
         && sizes.all(|other| other == first)
+        && let Some(size) = first.1
     {
-        ak.set_size_of_set(first.1.get() as usize);
+        ak.set_size_of_set(size.get() as usize);
     }
 }
 

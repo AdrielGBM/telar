@@ -181,7 +181,7 @@ fn an_item_is_heard_at_its_place_and_its_depth() {
         .all(Role::ListItem)
         .into_iter()
         .filter_map(|node| node.position)
-        .map(|at| (at.level.get(), at.position.get(), at.size.get()))
+        .map(|at| (at.level.get(), at.position.get(), at.size.unwrap().get()))
         .collect();
     assert_eq!(places, [(1, 1, 3), (1, 2, 3), (2, 1, 1), (1, 3, 3)]);
 }

@@ -1610,7 +1610,7 @@ fn a_group_s_heading_is_heard_as_the_name_of_a_group_around_its_rows() {
                 .map(|group| group.name.as_str());
             let place = node
                 .position
-                .map(|place| (place.position.get(), place.size.get()));
+                .map(|place| (place.position.get(), place.size.unwrap().get()));
             (node.name.as_str(), group, place)
         })
         .collect();

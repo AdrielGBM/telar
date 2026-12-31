@@ -191,7 +191,7 @@ fn place(mounted: &Mounted, name: &str) -> Option<(u32, u32)> {
     mounted
         .option(name)
         .position
-        .map(|place| (place.position.get(), place.size.get()))
+        .map(|place| (place.position.get(), place.size.unwrap().get()))
 }
 
 /// A reader steps into the list box to find its options, in the order they are declared, and nothing else.
@@ -298,7 +298,7 @@ fn a_rule_is_no_option_and_takes_no_place() {
         .map(|node| {
             let place = node
                 .position
-                .map(|place| (place.position.get(), place.size.get()));
+                .map(|place| (place.position.get(), place.size.unwrap().get()));
             (node.role, node.name, place)
         })
         .collect();
@@ -728,7 +728,7 @@ fn grouped_options(mounted: &Mounted) -> Vec<(String, Option<String>, Option<(u3
                 .map(|group| group.name.clone());
             let place = node
                 .position
-                .map(|place| (place.position.get(), place.size.get()));
+                .map(|place| (place.position.get(), place.size.unwrap().get()));
             (node.name.clone(), group, place)
         })
         .collect()
@@ -1526,7 +1526,9 @@ fn a_list_holding_an_action_is_a_grid_of_a_cell_and_an_action_per_row() {
         .iter()
         .find(|node| node.role == Role::Row && node.name == "Blueberry")
         .expect("a row");
-    let place = row.position.map(|p| (p.position.get(), p.size.get()));
+    let place = row
+        .position
+        .map(|p| (p.position.get(), p.size.unwrap().get()));
     assert_eq!(place, Some((3, 4)));
 }
 
@@ -2382,7 +2384,9 @@ fn a_grid_s_groups_are_groups_of_rows_named_by_their_headings() {
                 .map(|parent| &nodes[parent])
                 .filter(|parent| parent.role == Role::RowGroup)
                 .map(|group| group.name.clone());
-            let place = row.position.map(|p| (p.position.get(), p.size.get()));
+            let place = row
+                .position
+                .map(|p| (p.position.get(), p.size.unwrap().get()));
             (row.name.clone(), group, place)
         })
         .collect();

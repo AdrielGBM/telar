@@ -102,7 +102,7 @@ fn every_reading_value_round_trips() {
     round_trip(SetPosition {
         level: NonZeroU32::new(2).unwrap(),
         position: NonZeroU32::new(3).unwrap(),
-        size: NonZeroU32::new(40).unwrap(),
+        size: NonZeroU32::new(40),
     });
     round_trip(LayerMark::Modal(Modal {
         layer: ElementId(7),
@@ -234,7 +234,7 @@ fn every_field_set() -> Semantics {
         position: Some(SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::new(2).unwrap(),
-            size: NonZeroU32::new(3).unwrap(),
+            size: NonZeroU32::new(3),
         }),
         active_descendant: Some(ElementId(4)),
         controls: Some(ElementId(5)),
@@ -351,7 +351,7 @@ fn the_bytes_of_every_semantic_value_are_pinned_to_the_wire_version() {
     bytes.extend(encode(&SetPosition {
         level: NonZeroU32::new(2).unwrap(),
         position: NonZeroU32::new(3).unwrap(),
-        size: NonZeroU32::new(40).unwrap(),
+        size: NonZeroU32::new(40),
     }));
     for mark in [
         LayerMark::Modal(Modal {

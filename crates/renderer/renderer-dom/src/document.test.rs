@@ -430,7 +430,7 @@ fn a_tree_row_writes_its_selection_its_openness_and_its_place() {
         position: Some(platform_core::SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::new(2).unwrap(),
-            size: NonZeroU32::new(4).unwrap(),
+            size: NonZeroU32::new(4),
         }),
         ..Semantics::of(Role::TreeItem).in_state(false, Some(Toggled::On), false)
     };
@@ -1063,7 +1063,7 @@ fn a_group_of_a_grid_s_rows_is_a_named_rowgroup_inside_the_grid_s_count() {
                     position: Some(SetPosition {
                         level: NonZeroU32::MIN,
                         position: NonZeroU32::new(2).unwrap(),
-                        size: NonZeroU32::new(4).unwrap(),
+                        size: NonZeroU32::new(4),
                     }),
                     ..Semantics::of(Role::Row)
                 },
@@ -1101,7 +1101,7 @@ fn a_tree_grid_writes_its_role_and_rows_that_open() {
                     position: Some(SetPosition {
                         level: NonZeroU32::new(2).unwrap(),
                         position: NonZeroU32::MIN,
-                        size: NonZeroU32::new(3).unwrap(),
+                        size: NonZeroU32::new(3),
                     }),
                     ..Semantics::of(Role::TreeRow)
                 },
@@ -2207,7 +2207,7 @@ fn an_item_writes_only_the_numbers_its_role_takes() {
     let third_of_forty = SetPosition {
         level: NonZeroU32::MIN,
         position: NonZeroU32::new(3).unwrap(),
-        size: NonZeroU32::new(40).unwrap(),
+        size: NonZeroU32::new(40),
     };
     let place = |level: Option<&str>| {
         level
@@ -2261,6 +2261,36 @@ fn an_item_writes_only_the_numbers_its_role_takes() {
     }
 }
 
+/// How many there are of what nobody counted is written as a document says it does not know, which a reader is told as a number of rows, or of items, that is not known.
+#[test]
+fn a_count_nobody_knows_is_written_as_unknown() {
+    let unknown = SetPosition {
+        level: NonZeroU32::MIN,
+        position: NonZeroU32::new(42).unwrap(),
+        size: None,
+    };
+    assert!(placed_attributes(Role::Option, unknown).contains(&("aria-setsize", "-1".into())));
+    let row = Semantics {
+        position: Some(unknown),
+        ..Semantics::of(Role::Row)
+    };
+    let frame = describe_frame(
+        &[
+            open(1, Semantics::of(Role::Grid)),
+            open(2, row),
+            DrawCommand::PopElement,
+            DrawCommand::PopElement,
+        ],
+        None,
+        &mut Fixed,
+        false,
+    );
+    let grid = only_box(&frame);
+    assert_eq!(attribute(grid, "aria-rowcount").as_deref(), Some("-1"));
+    let row = children(grid)[0];
+    assert_eq!(attribute(row, "aria-rowindex").as_deref(), Some("42"));
+}
+
 /// A grid that builds only the rows on screen is told how many it has by the rows it holds, so a reader counts the ones it never built.
 #[test]
 fn a_grid_counts_the_rows_its_built_rows_say_it_has() {
@@ -2271,7 +2301,7 @@ fn a_grid_counts_the_rows_its_built_rows_say_it_has() {
                 position: Some(SetPosition {
                     level: NonZeroU32::MIN,
                     position: NonZeroU32::new(position).unwrap(),
-                    size: NonZeroU32::new(41).unwrap(),
+                    size: NonZeroU32::new(41),
                 }),
                 ..Semantics::of(Role::Row)
             },
@@ -2976,7 +3006,7 @@ fn a_group_of_options_is_a_named_group_holding_them() {
         position: Some(SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::new(position).unwrap(),
-            size: NonZeroU32::new(2).unwrap(),
+            size: NonZeroU32::new(2),
         }),
         ..Semantics::of(Role::Option)
     };

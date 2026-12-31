@@ -346,8 +346,8 @@ pub(crate) struct Described {
     pub role_description: Option<String>,
     /// Where an item sits, and which of those numbers its role takes.
     pub position: Option<(Positioning, SetPosition)>,
-    /// How many rows a grid has, its header's included, as the rows it holds say.
-    pub row_count: Option<NonZeroU32>,
+    /// How many rows a grid has, its header's included, as the rows it holds say, which may be that nobody knows.
+    pub row_count: Option<Option<NonZeroU32>>,
     /// Which way the rows are sorted by the column a header names.
     pub sort: Option<SortDirection>,
     /// Whether a list box, a grid or a tree lets more than one of its items be chosen at once.
@@ -503,11 +503,13 @@ impl Described {
             ),
             (
                 "aria-level",
-                self.placed(&[Positioning::Nested], |p| p.level),
+                self.placed(&[Positioning::Nested], |p| Some(p.level)),
             ),
             (
                 "aria-posinset",
-                self.placed(&[Positioning::Nested, Positioning::InSet], |p| p.position),
+                self.placed(&[Positioning::Nested, Positioning::InSet], |p| {
+                    Some(p.position)
+                }),
             ),
             (
                 "aria-setsize",
@@ -515,12 +517,9 @@ impl Described {
             ),
             (
                 "aria-rowindex",
-                self.placed(&[Positioning::GridRow], |p| p.position),
+                self.placed(&[Positioning::GridRow], |p| Some(p.position)),
             ),
-            (
-                "aria-rowcount",
-                self.row_count.map(|count| count.to_string()),
-            ),
+            ("aria-rowcount", self.row_count.map(count)),
             ("aria-disabled", flag(self.disabled)),
             ("aria-invalid", flag(self.invalid)),
             ("aria-required", flag(self.required)),
@@ -544,11 +543,11 @@ impl Described {
     fn placed(
         &self,
         kinds: &[Positioning],
-        number: impl Fn(SetPosition) -> NonZeroU32,
+        number: impl Fn(SetPosition) -> Option<NonZeroU32>,
     ) -> Option<String> {
         self.position
             .filter(|(kind, _)| kinds.contains(kind))
-            .map(|(_, position)| number(position).to_string())
+            .map(|(_, position)| count(number(position)))
     }
 
     /// The value of the state attribute for `kind`: written only on the role that state belongs to, so a switch never carries `aria-pressed` and a toggle button never `aria-checked`. Only a checked or a pressed state can be `mixed`; a selection or an expansion is there or not.
@@ -569,6 +568,11 @@ impl Described {
         self.state_of(ToggleKind::Checked)
             .or_else(|| self.checked.map(|state| mixable_state(state).to_string()))
     }
+}
+
+/// A count as a document writes it: `-1` for one nobody knows.
+fn count(known: Option<NonZeroU32>) -> String {
+    known.map_or_else(|| "-1".to_string(), |count| count.to_string())
 }
 
 /// The value of a state attribute that can be partly on, as a check or a press can.

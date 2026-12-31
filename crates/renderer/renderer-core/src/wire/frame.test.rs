@@ -155,7 +155,7 @@ fn semantics() -> Semantics {
         position: Some(SetPosition {
             level: NonZeroU32::new(2).unwrap(),
             position: NonZeroU32::new(4).unwrap(),
-            size: NonZeroU32::new(9).unwrap(),
+            size: NonZeroU32::new(9),
         }),
         active_descendant: Some(ElementId(41)),
         controls: Some(ElementId(u64::MAX)),

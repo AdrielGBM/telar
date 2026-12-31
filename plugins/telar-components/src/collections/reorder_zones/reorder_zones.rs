@@ -464,8 +464,7 @@ impl<K: RowKey> Lane<K> {
         SetPosition {
             level: NonZeroU32::MIN,
             position: NonZeroU32::MIN.saturating_add(u32::try_from(index).unwrap_or(u32::MAX - 1)),
-            size: NonZeroU32::new(u32::try_from(count).unwrap_or(u32::MAX))
-                .unwrap_or(NonZeroU32::MAX),
+            size: NonZeroU32::new(u32::try_from(count).unwrap_or(u32::MAX)),
         }
     }
 
