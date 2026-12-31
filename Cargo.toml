@@ -218,21 +218,21 @@ image = { version = "0.25.10", default-features = false }
 js-sys = "0.3"
 libc = "0.2.192"
 libloading = "0.9.1"
-lru = "0.19.2"
+lru = "0.19.4"
 lsp-types = "0.97"
 notify = "9.0.1"
 pollster = "1.0.3"
-proc-macro2 = "1.0.107"
+proc-macro2 = "1.0.113"
 quote = "1"
 raw-window-handle = "0.6"
 rustc-hash = "2.1.5"
 # With `ring`, given to each agent by name: `ureq`'s own choice is a larger C library that needs CMake on some targets.
 rustls = { version = "0.23.49", default-features = false, features = ["ring"] }
 serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
+serde_json = "1.0.158"
 skrifa = "0.50"
-smallvec = { version = "1.16.7", features = ["union"] }
-syn = { version = "3.0.10", features = ["full"] }
+smallvec = { version = "1.16.8", features = ["union"] }
+syn = { version = "3.0.15", features = ["full"] }
 tempfile = "3.27.0"
 thiserror = "2"
 tiny-skia = "0.12.0"
@@ -248,7 +248,7 @@ tracing-subscriber = { version = "0.3.24", default-features = false, features = 
 ] }
 unicode-segmentation = "1.14.0"
 unicode-width = "0.2"
-ureq = { version = "3.6.0", default-features = false }
+ureq = { version = "3.6.1", default-features = false }
 # Pinned: the generated glue must match the `wasm-bindgen` CLI, and the one in the dev shell is this version.
 wasm-bindgen = "=0.2.130"
 wasm-bindgen-futures = "0.4"

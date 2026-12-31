@@ -18,7 +18,7 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Graphic
 
 [target.'cfg(unix)'.dependencies]
 libc = { workspace = true }
-signal-hook = "0.3.18"
+signal-hook = "0.4.7"
 
 [dev-dependencies]
 test-process = { workspace = true }
