@@ -1,26 +1,47 @@
 use crate::Lines;
-use crate::{ComponentList, Container, Input, LayoutItem, Text, WindowRoot, box_item};
+use crate::{
+    ComponentList, Container, Input, LayoutItem, StyledContainer, Text, WindowRoot, box_item,
+};
 use geometry_core::CellSize;
 use geometry_core::{LayoutGrid, Rect, Size};
-use layout_core::LayoutStyle;
+use layout_core::{AlignItems, LayoutStyle};
 use platform_core::{Event, SurfaceConventions};
-use renderer_core::{Color, DrawCommand, TextStyle};
+use renderer_core::{Color, DrawCommand, RectStyle, TextAlign, TextMetrics, TextStyle};
 use renderer_tui::CellMetrics;
 
 const ROW: f32 = 16.0;
 
 fn lines(tree: &ComponentList) -> Vec<Rect> {
-    let mut lines = Vec::new();
+    drawn_where(tree, |command| match command {
+        DrawCommand::Text { rect, .. } => Some(*rect),
+        _ => None,
+    })
+}
+
+fn boxes(tree: &ComponentList) -> Vec<Rect> {
+    drawn_where(tree, |command| match command {
+        DrawCommand::Rect { rect, .. } => Some(*rect),
+        _ => None,
+    })
+}
+
+fn drawn_where(tree: &ComponentList, rect: impl Fn(&DrawCommand) -> Option<Rect>) -> Vec<Rect> {
+    let mut found = Vec::new();
     renderer_core::for_each_with_matrix(&tree.commands(), |command, matrix| {
-        if let DrawCommand::Text { rect, .. } = command {
-            lines.push(Rect {
-                x: matrix.e + rect.x,
-                y: matrix.f + rect.y,
-                ..*rect
-            });
-        }
+        found.extend(rect(command).map(|rect| Rect {
+            x: matrix.e + rect.x,
+            y: matrix.f + rect.y,
+            ..rect
+        }));
     });
-    lines
+    found
+}
+
+/// A box of one cell filled with a color, as an icon beside words is.
+fn icon() -> StyledContainer {
+    on_cells();
+    let one_cell = LayoutStyle::new().width(8.0).height(ROW).shrink(0.0);
+    StyledContainer::new(one_cell, |_| RectStyle::filled(Color::WHITE, 0.0), vec![]).unwrap()
 }
 
 fn on_cells() {
@@ -123,6 +144,57 @@ fn an_odd_spare_row_goes_below_the_line() {
         0.0,
         "the top row of two, the spare one below"
     );
+}
+
+#[test]
+fn an_icon_and_the_words_beside_it_share_one_row_however_tall_the_row_is() {
+    for rows in 1..=6 {
+        for above in 0..=2 {
+            let height = rows as f32 * ROW;
+            let row = Container::new(
+                LayoutStyle::new()
+                    .flex_row()
+                    .align(AlignItems::CENTER)
+                    .margin_top(above as f32 * ROW)
+                    .width(160.0)
+                    .height(height),
+                vec![
+                    box_item(label("Name", LayoutStyle::new())),
+                    box_item(icon()),
+                ],
+            )
+            .unwrap();
+            let tree = drawn(160.0, 160.0, box_item(row));
+            assert_eq!(
+                boxes(&tree)[0].y,
+                lines(&tree)[0].y,
+                "in a row {rows} cells tall, {above} down"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_icon_and_a_letter_centered_in_the_same_columns_share_one() {
+    for columns in 1..=6 {
+        let width = columns as f32 * 8.0;
+        let centered = Container::new(
+            LayoutStyle::new()
+                .flex_column()
+                .align(AlignItems::CENTER)
+                .width(width),
+            vec![box_item(icon())],
+        )
+        .unwrap();
+        let tree = drawn(width, ROW, box_item(centered));
+        let style = TextStyle::new(14.0, Color::WHITE).with_text_align(TextAlign::Center);
+        let letter = CellMetrics::new(CellSize::default()).laid_lines("x", None, width, &style);
+        assert_eq!(
+            boxes(&tree)[0].x,
+            letter[0].clusters[0].x,
+            "across {columns} columns"
+        );
+    }
 }
 
 #[test]

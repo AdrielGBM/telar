@@ -87,6 +87,23 @@ fn a_position_snaps_in_both_directions() {
 }
 
 #[test]
+fn what_is_centered_leaves_the_odd_step_after_it() {
+    let g = LayoutGrid::new(8.0, 16.0).expect("a positive, finite step");
+    for (room, size, before) in [(2.0, 1.0, 0.0), (4.0, 1.0, 1.0), (5.0, 2.0, 1.0)] {
+        for origin in [-3.0, 0.0, 7.0] {
+            let at = origin + (room - size) / 2.0;
+            for noise in [-1.0e-3, 0.0, 1.0e-3] {
+                let edges = [at, at + size].map(|v| g.edge_y(v * 16.0 + noise));
+                let expected = [origin + before, origin + before + size].map(|v| v * 16.0);
+                assert_eq!(edges, expected, "{size} in {room} rows from {origin}");
+                assert_eq!(g.aligned_y(at * 16.0 + noise), edges[0]);
+            }
+            assert_eq!(g.edge_x(at * 8.0), (origin + before) * 8.0);
+        }
+    }
+}
+
+#[test]
 fn a_step_that_is_not_positive_and_finite_is_refused() {
     for (x, y) in [
         (0.0, 16.0),

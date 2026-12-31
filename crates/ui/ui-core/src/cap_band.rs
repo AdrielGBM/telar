@@ -32,16 +32,11 @@ impl CapBandCache {
             0.0
         };
         // Snapped vertically only, to the rows of the layout grid (pixels, or a terminal's cells), since a glyph drawn half a row down is resampled across two rows and goes soft while horizontal subpixel placement keeps letter spacing even; clamped so the nudge never moves the line box, descenders included, out of the box.
-        let row = crate::layout_grid().y();
+        let grid = crate::layout_grid();
         let slack = (height - block).max(0.0);
-        let centered = (slack / 2.0 + nudge).clamp(0.0, slack) / row;
-        // A half, give or take the noise of the sums before it, snaps toward the top, so an odd spare row goes below the band where descenders hang rather than above the capitals.
-        let snapped = (centered - 0.5 - 1.0e-3).ceil();
-        if snapped <= 0.0 {
-            0.0
-        } else {
-            snapped.min((slack / row).floor()) * row
-        }
+        let centered = (slack / 2.0 + nudge).clamp(0.0, slack);
+        let last_row = (slack / grid.y()).floor() * grid.y();
+        grid.aligned_y(centered).clamp(0.0, last_row)
     }
 
     fn band(&self, style: &TextStyle) -> CapBand {

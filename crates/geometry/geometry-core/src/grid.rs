@@ -124,7 +124,17 @@ impl LayoutGrid {
         snap_to(v, self.y)
     }
 
-    /// Where an edge of a laid-out box is drawn along x: on a whole step, which on the unit grid is a whole pixel. Layout puts a box where its lengths and its alignment take it, and a centered box lands between steps; an edge placed here is where the surface can draw it.
+    /// The step along x that what alignment leaves between two of them stands on: the nearest, and the first of two as near, so the odd step around something centered goes after it. The one rule for a line of text and for a box, which a surface of cells draws a whole cell apart where they round their own ways.
+    pub fn aligned_x(self, v: f32) -> f32 {
+        aligned(v, self.x)
+    }
+
+    /// The step along y that what alignment leaves between two of them stands on, as [`aligned_x`](Self::aligned_x) says along x.
+    pub fn aligned_y(self, v: f32) -> f32 {
+        aligned(v, self.y)
+    }
+
+    /// Where an edge of a laid-out box is drawn along x: on a whole step, as [`aligned_x`](Self::aligned_x) puts it, and on the unit grid on the nearest whole pixel. Layout puts a box where its lengths and its alignment take it, and a centered box lands between steps; an edge placed here is where the surface can draw it.
     pub fn edge_x(self, v: f32) -> f32 {
         edge(v, self.x)
     }
@@ -138,8 +148,18 @@ impl LayoutGrid {
 fn edge(v: f32, step: f32) -> f32 {
     match step == 1.0 {
         true => v.round(),
-        false => snap_to(v, step),
+        false => aligned(v, step),
     }
+}
+
+/// How far past the middle of a step still counts as the middle, for the noise of the sums a position comes from.
+const MIDDLE_NOISE: f32 = 1.0e-3;
+
+fn aligned(v: f32, step: f32) -> f32 {
+    if !v.is_finite() {
+        return v;
+    }
+    (v / step - 0.5 - MIDDLE_NOISE).ceil() * step
 }
 
 /// Rounds half **up**, not half away from zero, and that is the whole of why this is not `f32::round`.
