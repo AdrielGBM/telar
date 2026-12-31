@@ -201,8 +201,16 @@ impl Arrivals {
     }
 }
 
-/// Runs frames, letting a frame's budget pass on the clock before each, until two in a row compose the same commands and nothing is animating, and says whether that happened before [`MAX_FRAMES`]. While remote data the page is to have is on its way no frame counts, for `patience` in all.
+/// Lets the page settle with every motion that has no end held where the browser's first tree has it, which is built with no time passing: a spinner that turned would never let it, and would be written at an angle of its own.
 fn settle(app: &mut LocalApp<impl App>, tree: &dyn UiTree, patience: Duration) -> Settled {
+    motion_core::hold_endless(true);
+    let settled = run_until_still(app, tree, patience);
+    motion_core::hold_endless(false);
+    settled
+}
+
+/// Runs frames, letting a frame's budget pass on the clock before each, until two in a row compose the same commands and nothing is animating, and says whether that happened before [`MAX_FRAMES`]. While remote data the page is to have is on its way no frame counts, for `patience` in all.
+fn run_until_still(app: &mut LocalApp<impl App>, tree: &dyn UiTree, patience: Duration) -> Settled {
     let (arrivals, started) = (Arrivals::listen(), Instant::now());
     let (mut last, mut frames) = (None, 0);
     while frames < MAX_FRAMES {

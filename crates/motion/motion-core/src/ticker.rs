@@ -34,6 +34,7 @@ struct Registry {
     // Global time scale: 1.0 normal, 0.0 = jump instantly to targets, in-between = slow motion.
     scale: f32,
     follow_reduced_motion: bool,
+    holds_endless: bool,
     // Here rather than in their own registry: the runner asks the same question of both, and this one already crosses the hot-reload FFI boundary a second registry would have to duplicate.
     continuous: u32,
 }
@@ -45,6 +46,7 @@ impl Registry {
             next_id: 0,
             scale: 1.0,
             follow_reduced_motion: true,
+            holds_endless: false,
             continuous: 0,
         }
     }
@@ -93,15 +95,21 @@ fn should_prune(weak: &Weak<dyn Tickable>) -> bool {
 pub fn tick() {
     let now = reactive_core::thread_clock_now();
     // Snapshot handles under a short borrow, then integrate without holding the registry borrow: each `.set()` may flush effects that re-enter the registry (register new animations).
-    let (scale, follow, entries): (f32, bool, Vec<Weak<dyn Tickable>>) = REGISTRY.with(|r| {
+    let (scale, follow, holds_endless, entries) = REGISTRY.with(|r| {
         let reg = r.borrow();
-        let entries = reg.entries.values().cloned().collect();
-        (reg.scale, reg.follow_reduced_motion, entries)
+        let entries: Vec<Weak<dyn Tickable>> = reg.entries.values().cloned().collect();
+        (
+            reg.scale,
+            reg.follow_reduced_motion,
+            reg.holds_endless,
+            entries,
+        )
     });
     let reduce = follow && preferences_core::reduced_motion() == Some(true);
     // Upgraded one at a time, since an animation's write may run an effect that disposes another's owner, which must then be skipped rather than written into freed storage.
     for anim in entries.iter().filter_map(Weak::upgrade) {
-        let scale = if reduce && anim.reducible() {
+        let is_held = holds_endless && anim.resumable();
+        let scale = if is_held || (reduce && anim.reducible()) {
             0.0
         } else {
             scale
@@ -112,6 +120,11 @@ pub fn tick() {
     REGISTRY.with(|r| {
         r.borrow_mut().entries.retain(|_, weak| !should_prune(weak));
     });
+}
+
+/// Holds every motion that has no end of its own, a spinner or a shimmer, where a time scale of zero would, while the others play on: for whoever waits for what is on screen to settle, which would wait for those for ever. They go on from there once it is `false` again.
+pub fn hold_endless(hold: bool) {
+    REGISTRY.with(|r| r.borrow_mut().holds_endless = hold);
 }
 
 /// Whether any animation is still unsettled; the runner uses this to keep scheduling frames. Non-mutating: a Weak can go dead between `tick` and this call, so it re-tests liveness rather than trusting emptiness.

@@ -19,5 +19,6 @@ pub use keyframes::{Keyframes, KeyframesBuilder, Repeat, Timeline, TimelineBuild
 pub use lerp::Lerp;
 pub use ticker::{
     Continuous, Tickable, follow_reduced_motion, follows_reduced_motion, has_active,
-    has_continuous, next_id, plays_instantly, register, reset, scale, set_scale, tick,
+    has_continuous, hold_endless, next_id, plays_instantly, register, reset, scale, set_scale,
+    tick,
 };

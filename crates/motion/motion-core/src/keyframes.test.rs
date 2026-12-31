@@ -1,6 +1,6 @@
 use super::*;
 use crate::curve::{spring, tween};
-use crate::ticker::{has_active, reset, set_scale, tick_at};
+use crate::ticker::{has_active, hold_endless, reset, set_scale, tick_at};
 use crate::{Animated, Easing};
 
 fn fresh() -> Instant {
@@ -192,6 +192,26 @@ fn zero_scale_settles_pingpong_at_the_edge_in_flight() {
     );
     assert!(!has_active(), "paused PingPong must not stay active");
     set_scale(1.0);
+}
+
+#[test]
+fn what_has_no_end_is_held_while_what_ends_plays_on() {
+    let base = fresh();
+    let steps = || Keyframes::new(0.0f32).then(1.0, Duration::from_millis(100), Easing::Linear);
+    let (turning, once) = (steps().start(Repeat::Loop), steps().start(Repeat::Once));
+    tick_at(base);
+    hold_endless(true);
+    tick_at(base + Duration::from_millis(40));
+    assert_eq!(turning.get(), 1.0);
+    assert!((once.get() - 0.4).abs() < 1e-3 && has_active());
+    tick_at(base + Duration::from_millis(120));
+    assert!(!has_active(), "nothing is on its way to an end");
+
+    hold_endless(false);
+    tick_at(base + Duration::from_millis(130));
+    tick_at(base + Duration::from_millis(170));
+    assert!(has_active());
+    assert!((turning.get() - 0.4).abs() < 1e-3, "{}", turning.get());
 }
 
 #[test]

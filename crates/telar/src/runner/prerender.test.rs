@@ -95,6 +95,55 @@ impl App for FadingIn {
     }
 }
 
+/// A page with something that turns for as long as it is shown beside one that fades in, as a list that is still loading has.
+struct Loading {
+    fading: FadingIn,
+    turning: Cell<Option<motion_core::Keyframes<f32>>>,
+}
+
+impl App for Loading {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        let faded = self.fading.root();
+        let turning = motion_core::Keyframes::new(0.0f32)
+            .then(1.0, FADE * 3, motion_core::Easing::Linear)
+            .start(motion_core::Repeat::Loop);
+        let shown = turning.clone();
+        self.turning.set(Some(turning));
+        let turned = ui_core::Rectangle::new(
+            layout_core::LayoutStyle::new().width(10.0).height(10.0),
+            move || {
+                let shade = renderer_core::Color::rgba(shown.get(), 0.0, 0.0, 1.0);
+                renderer_core::RectStyle::filled(shade, 0.0)
+            },
+        );
+        let children: Vec<Box<dyn ui_core::LayoutItem>> =
+            vec![faded, Box::new(turned.expect("a rectangle builds"))];
+        let both = ui_core::Container::new(layout_core::LayoutStyle::new(), children);
+        Box::new(both.expect("a container builds"))
+    }
+}
+
+/// The browser's first tree has every motion where a time scale of nothing leaves it, so the page is written with one that never ends there too.
+#[test]
+fn a_motion_with_no_end_does_not_keep_a_page_from_settling() {
+    let fade = Rc::new(Cell::new(None));
+    let mut app = LocalApp(Loading {
+        fading: FadingIn(Rc::clone(&fade)),
+        turning: Cell::new(None),
+    });
+    let tree = app.mount();
+    let started = reactive_core::thread_clock_now();
+    let settled = settle(&mut app, tree.as_ref(), std::time::Duration::ZERO);
+    assert!(settled.is_still);
+    let took = reactive_core::thread_clock_now() - started;
+    assert!(
+        took < FADE * 2,
+        "it waits for what ends alone, not {took:?}"
+    );
+    assert_eq!(fade.get().expect("mounted").get(), 1.0);
+    assert_eq!(app.0.turning.take().expect("mounted").get(), 1.0);
+}
+
 const FADE: std::time::Duration = std::time::Duration::from_millis(200);
 
 /// A prerender lets a frame's time pass before each frame, so a page that animates as it mounts is written where its animation ends, however fast the machine composes the frames.
