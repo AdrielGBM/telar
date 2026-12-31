@@ -32,6 +32,9 @@ pub struct GlyphInfo {
 /// The atlas texture's side, in pixels.
 pub const ATLAS_SIZE: u32 = 2048;
 
+/// The empty pixels around each glyph: one drawn off the pixel grid is sampled up to half a pixel past its edge, where another glyph would bleed in.
+const GUTTER: u32 = 1;
+
 /// The shared glyph texture: packing rasterized glyphs in, and evicting when it fills.
 pub struct GlyphAtlas {
     /// The atlas plane as RGBA8, [`ATLAS_SIZE`] pixels square, or empty until the first glyph is packed.
@@ -98,19 +101,26 @@ impl GlyphAtlas {
         placement_top: i32,
         is_color_glyph: bool,
     ) -> Option<AtlasEntry> {
-        let alloc = self.allocator.allocate(size2(w as i32, h as i32))?;
+        let (slot_w, slot_h) = (w + 2 * GUTTER, h + 2 * GUTTER);
+        let alloc = self
+            .allocator
+            .allocate(size2(slot_w as i32, slot_h as i32))?;
         if self.pixels.is_empty() {
             self.pixels = vec![0u8; (ATLAS_SIZE * ATLAS_SIZE * 4) as usize];
         }
         let rect = alloc.rectangle;
         let alloc_id = alloc.id;
-        let ax = rect.min.x as u32;
-        let ay = rect.min.y as u32;
+        let (slot_x, slot_y) = (rect.min.x as u32, rect.min.y as u32);
+        let (ax, ay) = (slot_x + GUTTER, slot_y + GUTTER);
+        let row_at = |x: u32, y: u32| (y * ATLAS_SIZE + x) as usize * 4;
 
-        for row in 0..h as usize {
-            let src = &pixels[row * w as usize * 4..(row + 1) * w as usize * 4];
-            let dst_start = ((ay as usize + row) * ATLAS_SIZE as usize + ax as usize) * 4;
-            self.pixels[dst_start..dst_start + w as usize * 4].copy_from_slice(src);
+        for y in slot_y..slot_y + slot_h {
+            let start = row_at(slot_x, y);
+            self.pixels[start..start + slot_w as usize * 4].fill(0);
+        }
+        for (y, row) in (ay..).zip(pixels.chunks_exact(w as usize * 4)) {
+            let start = row_at(ax, y);
+            self.pixels[start..start + row.len()].copy_from_slice(row);
         }
 
         let entry = AtlasEntry {
@@ -127,7 +137,7 @@ impl GlyphAtlas {
         };
         self.entries.insert(key, entry);
         self.lru_cache.put(key, alloc_id);
-        self.dirty_rects.push([ax, ay, w, h]);
+        self.dirty_rects.push([slot_x, slot_y, slot_w, slot_h]);
         Some(entry)
     }
 
@@ -152,3 +162,7 @@ impl Default for GlyphAtlas {
         Self::new()
     }
 }
+
+#[cfg(test)]
+#[path = "atlas.test.rs"]
+mod tests;
