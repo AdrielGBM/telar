@@ -19,6 +19,9 @@ use crate::family::Home;
 use crate::mutation::{Handle, Mutate, MutationPolicy, sender_of};
 #[cfg(feature = "storage")]
 use crate::outbox::{Queue, clear_left};
+#[cfg(feature = "panels")]
+use crate::told;
+use crate::told::Try;
 use crate::{Activity, Drafts, Failure, Lane, LocalFuture, RemoteCache, RunId};
 
 /// What is run is counted from here, so what another run of the application left comes before all of it.
@@ -41,6 +44,9 @@ pub(crate) trait Recorded {
     /// Waits until it is there for another process to find.
     fn written(&self) -> LocalFuture<()>;
     fn end(&self, how: Ended);
+    /// What the run was given, as it is written.
+    #[cfg(feature = "panels")]
+    fn input(&self) -> Option<String>;
 }
 
 pub(crate) struct Runs {
@@ -65,6 +71,8 @@ trait AnyRun {
     fn at(&self) -> u64;
     fn lane(&self) -> Option<&Lane>;
     fn activity(&self) -> Activity;
+    #[cfg(feature = "panels")]
+    fn told(&self, is_first: bool) -> told::Write;
     #[cfg(feature = "storage")]
     fn drafts(&self) -> &[Box<dyn Draft>];
     /// Sends it unless it was already.
@@ -339,6 +347,16 @@ impl Runs {
         waiting.iter().find(is_ahead).cloned()
     }
 
+    /// How every write stands.
+    #[cfg(feature = "panels")]
+    pub(crate) fn told(&self) -> Vec<told::Write> {
+        let waiting = self.waiting.borrow().clone();
+        let writes = waiting.iter().map(|run| run.told(self.is_first(&**run)));
+        #[cfg(feature = "storage")]
+        let writes = writes.chain(self.queue.get().into_iter().flat_map(|queue| queue.told()));
+        writes.collect()
+    }
+
     fn is_first(&self, run: &dyn AnyRun) -> bool {
         self.first_of(run)
             .is_some_and(|first| first.at() == run.at())
@@ -401,7 +419,16 @@ impl<M: Mutate> Run<M> {
                 .and_then(|runs| runs.senders.borrow().get(&TypeId::of::<M>()).cloned());
             sender_of::<M>(held)(run.input.clone(), run.id).await
         };
-        let request = Request(Some(Rc::clone(self)));
+        let request = Request {
+            run: Some(Rc::clone(self)),
+            told: Some(runs.cache.witnessed().begin("Send", || {
+                #[cfg(feature = "panels")]
+                let name = told::short_name::<M>().to_owned();
+                #[cfg(not(feature = "panels"))]
+                let name = String::new();
+                [name, self.id.to_string()]
+            })),
+        };
         let task = runs
             .home
             .enter(|| spawn_future(sent, move |outcome| request.answer(outcome)));
@@ -515,6 +542,20 @@ impl<M: Mutate> AnyRun for Run<M> {
         self.lane.as_ref()
     }
 
+    #[cfg(feature = "panels")]
+    fn told(&self, is_first: bool) -> told::Write {
+        told::Write {
+            name: told::short_name::<M>().to_owned(),
+            id: self.id,
+            standing: match is_first {
+                true => told::WriteStanding::First(self.activity()),
+                false => told::WriteStanding::Behind,
+            },
+            input: self.record.as_ref().and_then(|record| record.input()),
+            again: None,
+        }
+    }
+
     fn activity(&self) -> Activity {
         let asking = self.asking.get();
         match self.has_begun.get() {
@@ -574,11 +615,17 @@ impl<M: Mutate> AnyRun for Run<M> {
 }
 
 /// One try, held by what hears its answer: it is dropped however the try ends, and says so when that was without an answer.
-struct Request<M: Mutate>(Option<Rc<Run<M>>>);
+struct Request<M: Mutate> {
+    run: Option<Rc<Run<M>>>,
+    told: Option<Try>,
+}
 
 impl<M: Mutate> Request<M> {
     fn answer(mut self, outcome: Result<M::Output, M::Error>) {
-        if let Some(run) = self.0.take() {
+        if let Some(told) = self.told.take() {
+            told.end(outcome.is_ok());
+        }
+        if let Some(run) = self.run.take() {
             run.answer(outcome);
         }
     }
@@ -587,7 +634,7 @@ impl<M: Mutate> Request<M> {
 impl<M: Mutate> Drop for Request<M> {
     fn drop(&mut self) {
         // Everything is being ended, and the cache with the rest.
-        let run = self.0.take().filter(|_| accepts_tasks());
+        let run = self.run.take().filter(|_| accepts_tasks());
         if let Some(run) = run
             && let Some(runs) = run.runs.upgrade()
         {

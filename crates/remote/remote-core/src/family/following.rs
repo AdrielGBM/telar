@@ -160,7 +160,7 @@ where
                 spawn_future(future, move |outcome| open.end(outcome))
             })
         });
-        let task = task.named(self.name).with_origin(entry.asked_at);
+        let task = task.named(self.name).with_origin(entry.asked_at.get());
         following.task.set(Some(task));
         true
     }

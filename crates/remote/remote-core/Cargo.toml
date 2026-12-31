@@ -13,6 +13,9 @@ repository = { workspace = true }
 [features]
 default = []
 
+# Telling a tool what a cache holds and does. Nothing a shipping build is to carry.
+panels = []
+
 # The stores of bytes: in memory, in a directory and in a browser's database. What each is made of is linked only by a build that keeps something.
 storage = [
     "dep:fs-atomic",
@@ -63,7 +66,7 @@ web-time = { workspace = true, optional = true }
 
 [dev-dependencies]
 # Self-referencing so the tests of the stores run without a build that keeps nothing linking them.
-telar-remote-core = { path = ".", features = ["storage"] }
+telar-remote-core = { path = ".", features = ["panels", "storage"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 tempfile = { workspace = true }

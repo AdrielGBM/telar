@@ -71,6 +71,8 @@ struct OwnedTree {
 impl OwnedTree {
     /// Mounts what `build` returns on a [`WindowRoot`], the one way a window's tree is mounted on every target and on either side of a hot-reload boundary. What the build writes is settled once, when all of it stands: settled at each write, a page took time by the square of its length to mount.
     fn mount(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Self {
+        #[cfg(feature = "panels")]
+        crate::remote_panel::watch();
         let (list, built) = OwnedBuild::run(|| {
             crate::batch(|| {
                 let list = ComponentList::new(WindowRoot::new(build()));

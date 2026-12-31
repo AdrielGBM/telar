@@ -67,6 +67,8 @@ pub mod probe;
 mod raster;
 #[cfg(feature = "runtime")]
 pub mod remote;
+#[cfg(feature = "panels")]
+mod remote_panel;
 #[cfg(feature = "runtime")]
 mod runner;
 #[cfg(feature = "runtime")]

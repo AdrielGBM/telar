@@ -34,6 +34,7 @@ mod store;
 #[cfg(test)]
 #[path = "server.test.rs"]
 mod test_server;
+mod told;
 
 /// What a crate below the facade stands on for a kind of resource of its own, whose keys are values and not types.
 pub mod engine {
@@ -44,6 +45,10 @@ pub mod engine {
     pub use crate::keep::{write_down, write_page_down};
     pub use crate::life::Rules;
     pub use crate::page::{PageRequests, page_requests, write_page};
+    #[cfg(feature = "panels")]
+    pub use crate::told::{
+        Held, MakeWitness, Resource, Standing, Told, Witness, Write, WriteStanding, witness_caches,
+    };
 }
 
 pub use cache::{

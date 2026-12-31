@@ -20,6 +20,8 @@ use super::place::{self, Claim, OutboxPlace};
 use crate::cache::Leaves;
 use crate::family::Home;
 use crate::runs::{Ended, Recorded, Runs};
+#[cfg(feature = "panels")]
+use crate::told;
 use crate::{ByteStore, LocalFuture, Mutate, RunId, StoreKey};
 
 /// The kind every record is under.
@@ -340,6 +342,35 @@ impl Queue {
         });
     }
 
+    /// How those that are written down and not sent stand.
+    #[cfg(feature = "panels")]
+    pub(crate) fn told(&self) -> Vec<told::Write> {
+        let told = |written: &Rc<Written>, standing| told::Write {
+            name: written.record.name.clone(),
+            id: written.run,
+            standing,
+            input: Some(written.record.input.clone()),
+            again: (standing == told::WriteStanding::Refused).then(|| {
+                let (again, gone) = (
+                    RefusedRun(Rc::clone(written)),
+                    RefusedRun(Rc::clone(written)),
+                );
+                [
+                    Rc::new(move || again.retry()) as Rc<dyn Fn()>,
+                    Rc::new(move || gone.discard()),
+                ]
+            }),
+        };
+        let (refused, unknown) = (self.refused.peek(), self.unknown.borrow());
+        let refused = refused
+            .iter()
+            .map(|written| told(written, told::WriteStanding::Refused));
+        let unknown = unknown
+            .iter()
+            .map(|written| told(written, told::WriteStanding::Unresumed));
+        refused.chain(unknown).collect()
+    }
+
     fn list_refused(&self, written: Rc<Written>) {
         self.refused.update(|refused| refused.push(written));
     }
@@ -424,6 +455,11 @@ impl Recorded for Rc<Written> {
 
     fn end(&self, how: Ended) {
         Written::end(self, how);
+    }
+
+    #[cfg(feature = "panels")]
+    fn input(&self) -> Option<String> {
+        Some(self.record.input.clone())
     }
 }
 

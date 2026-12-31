@@ -2,14 +2,18 @@
 # Checks that a shipping build carries nothing of the panels the devtools show.
 #
 # `apps/sandbox` is the app checked because it uses `telar-navigate`, which registers a panel wherever a stack is
-# shown. Without `telar-devtools` that registration compiles to nothing: the `panels` feature of `telar` is off, and
-# no word of the panel is in the module. The words are first looked for in a development build, where they have to
-# be, so the check cannot pass by looking for ones that no panel says any more.
+# shown, and remote data, which has one for each cache. Without `telar-devtools` both compile to nothing: the `panels`
+# feature of `telar` is off, and no word of either panel is in the module. The words are first looked for in a
+# development build, where they have to be, so the check cannot pass by looking for ones that no panel says any more.
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 
-WORDS="waiting for the guard"
+# What a panel says and nothing else does, by whose it is.
+declare -A WORDS=(
+  [navigation]="waiting for the guard"
+  ["remote data"]="nothing says how to write it"
+)
 TARGET="wasm32-unknown-unknown"
 failed=0
 
@@ -40,13 +44,17 @@ module() {
   echo "target/$TARGET/$directory/sandbox.wasm"
 }
 WITH=$(module debug --features sandbox/web-dom,sandbox/telar-devtools) || exit 1
-if ! grep -qaF "$WORDS" "$WITH"; then
-  fail "\"$WORDS\" is in no build with the devtools: name here words that navigation's panel says."
-fi
+for panel in "${!WORDS[@]}"; do
+  if ! grep -qaF "${WORDS[$panel]}" "$WITH"; then
+    fail "\"${WORDS[$panel]}\" is in no build with the devtools: name here words that the panel of $panel says."
+  fi
+done
 SHIPPED=$(module web --profile web --features sandbox/web-dom) || exit 1
-if grep -qaF "$WORDS" "$SHIPPED"; then
-  fail "The shipping page carries navigation's panel (\"$WORDS\")."
-fi
+for panel in "${!WORDS[@]}"; do
+  if grep -qaF "${WORDS[$panel]}" "$SHIPPED"; then
+    fail "The shipping page carries the panel of $panel (\"${WORDS[$panel]}\")."
+  fi
+done
 
 ((failed)) && exit 1
 echo "A shipping build carries nothing of the devtools' panels."

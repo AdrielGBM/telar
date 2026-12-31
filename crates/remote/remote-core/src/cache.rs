@@ -3,6 +3,7 @@
 use std::any::{Any, TypeId, type_name};
 use std::cell::{Cell, OnceCell, RefCell, RefMut};
 use std::future::Future;
+use std::marker::PhantomData;
 use std::panic::Location;
 use std::rc::Rc;
 
@@ -20,6 +21,9 @@ use crate::mutation::Sender;
 use crate::page::{self, PageRequests};
 use crate::pages::gather;
 use crate::runs::Runs;
+#[cfg(feature = "panels")]
+use crate::told;
+use crate::told::{Teller, Witnessed};
 use crate::{
     Activity, Feed, Fetch, FetchPages, Keep, LocalFuture, Mutate, Page, RemoteState, RunId,
 };
@@ -37,6 +41,9 @@ trait AnyFamily {
     fn leave_page(&self);
     /// Adds where what is read of it stands, if a page is to have it.
     fn tell_requests(&self, requests: &mut PageRequests);
+    /// How each of its entries stands.
+    #[cfg(feature = "panels")]
+    fn told(&self) -> Vec<told::Resource>;
     fn as_any(&self) -> &dyn Any;
 }
 
@@ -92,6 +99,15 @@ impl<K: Fetch> AnyFamily for Kind<K> {
         }
     }
 
+    #[cfg(feature = "panels")]
+    fn told(&self) -> Vec<told::Resource> {
+        let json = self.keep.map(|keep| {
+            let write = move |data: &K::Data| (keep.write_data)(data).ok();
+            Rc::new(write) as Rc<dyn Fn(&K::Data) -> Option<String>>
+        });
+        self.family.told(json)
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -109,6 +125,7 @@ struct Kinds {
     #[cfg(feature = "storage")]
     records: Rc<Records>,
     leaves: Leaves,
+    witnessed: Witnessed,
     by_type: RefCell<FxHashMap<TypeId, Rc<dyn AnyFamily>>>,
     /// The type kept under each name.
     names: RefCell<FxHashMap<&'static str, &'static str>>,
@@ -180,6 +197,7 @@ impl RemoteCache {
         let kinds = Rc::new(Kinds {
             home,
             leaves,
+            witnessed: Witnessed::default(),
             #[cfg(feature = "storage")]
             records: Records::new(home, leaves),
             by_type: RefCell::default(),
@@ -217,6 +235,7 @@ impl RemoteCache {
     #[track_caller]
     pub(crate) fn runs(self) -> Rc<Runs> {
         let kinds = self.kinds();
+        self.witness();
         Rc::clone(
             kinds
                 .runs
@@ -271,6 +290,47 @@ impl RemoteCache {
         }
     }
 
+    /// Has it have its witness, if whatever keeps panels makes one.
+    fn witness(self) {
+        #[cfg(feature = "panels")]
+        self.kinds().witnessed.begin_with(self);
+    }
+
+    pub(crate) fn witnessed(self) -> Witnessed {
+        self.kinds().witnessed.clone()
+    }
+
+    fn teller<K: Fetch>(self, keep: Option<Keep<K>>) -> Teller<K> {
+        #[cfg(not(feature = "panels"))]
+        let _ = keep;
+        Teller {
+            witnessed: self.witnessed(),
+            #[cfg(feature = "panels")]
+            name: Rc::new(move |key| {
+                let written = keep.and_then(|keep| (keep.write_key)(key).ok());
+                match written {
+                    // A type with nothing in it, which is its own name.
+                    Some(key) if key == "null" => told::short_name::<K>().to_owned(),
+                    Some(key) => format!("{} {key}", told::short_name::<K>()),
+                    None => told::spelled(key),
+                }
+            }),
+            _of: PhantomData,
+        }
+    }
+
+    /// What it holds and what it is sending, for a tool that shows it.
+    #[cfg(feature = "panels")]
+    pub fn told(self) -> told::Told {
+        let kinds = self.kinds();
+        let mut resources: Vec<_> = kinds.all().iter().flat_map(|kind| kind.told()).collect();
+        resources.sort_by(|one, other| one.name.cmp(&other.name));
+        told::Told {
+            resources,
+            writes: kinds.runs.get().map_or_else(Vec::new, |runs| runs.told()),
+        }
+    }
+
     #[cfg(feature = "storage")]
     fn lasting<K: Fetch>(self, keep: Option<Keep<K>>) -> Option<Rc<dyn Lasting<K, K::Data>>> {
         let left = Left::of(keep?, Rc::clone(&self.kinds().records), self)?;
@@ -285,6 +345,7 @@ impl RemoteCache {
     #[track_caller]
     fn make_family<K: Fetch>(self) -> FamilyOf<K> {
         let kinds = self.kinds();
+        self.witness();
         let (policy, name) = (K::policy(), type_name::<K>());
         if let Some(keep) = policy.keep {
             let other = kinds.names.borrow_mut().insert(keep.name, name);
@@ -311,6 +372,7 @@ impl RemoteCache {
                 source,
                 Some(follow),
                 self.lasting(policy.keep),
+                self.teller(policy.keep),
             ),
             keep: policy.keep,
         });
@@ -600,6 +662,17 @@ pub enum Leaves {
     InMemory,
     /// Nowhere: it goes with the cache, as for a preview.
     Nothing,
+}
+
+/// Has the caches made before there was any witness have theirs, those that were used.
+#[cfg(feature = "panels")]
+pub(crate) fn witness_used() {
+    let is_used = |kinds: Rc<Kinds>| kinds.runs.get().is_some() || !kinds.all().is_empty();
+    for cache in SHARED.get().into_iter().chain(surface_cache()) {
+        if cache.0.get().is_some_and(is_used) {
+            cache.witness();
+        }
+    }
 }
 
 /// Lets go of what caches left in memory, so what runs next on the thread finds nothing.

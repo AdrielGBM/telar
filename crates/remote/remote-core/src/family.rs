@@ -25,6 +25,9 @@ use following::Following;
 
 use crate::life::{Event, Life, Next, Rules, Then};
 use crate::pages::{Extent, Wants};
+#[cfg(feature = "panels")]
+use crate::told::{self, Resource, Standing};
+use crate::told::{Teller, Try};
 use crate::{Activity, Failure, LocalFuture, RemoteState};
 
 type Answer<T, E> = LocalFuture<Result<T, E>>;
@@ -127,6 +130,7 @@ struct Inner<K: 'static, T: 'static, E: 'static> {
     /// What tells of a key by itself, `None` where nothing does.
     follow: RefCell<Option<Follow<K, T, E>>>,
     rules: Rules,
+    teller: Teller<K>,
     lasting: Option<Rc<dyn Lasting<K, T>>>,
     entries: RefCell<FxHashMap<K, Rc<Entry<K, T, E>>>>,
     /// Whether nobody is asked for anything of it.
@@ -144,8 +148,8 @@ struct Entry<K: 'static, T: 'static, E: 'static> {
     key: K,
     /// What its signals and its request belong to, disposed as the entry is forgotten.
     owner: OwnerId,
-    /// Who asked first, which is what its requests say started them.
-    asked_at: &'static Location<'static>,
+    /// Who asked first of those that read it, which is what its requests say started them.
+    asked_at: Cell<&'static Location<'static>>,
     state: RwSignal<RemoteState<Rc<T>, E>>,
     activity: RwSignal<Activity>,
     refresh_error: RwSignal<Option<E>>,
@@ -295,7 +299,8 @@ where
     where
         F: Future<Output = Result<T, E>> + 'static,
     {
-        Self::asking(home, name, rules, Source::whole(source), None, None)
+        let source = Source::whole(source);
+        Self::asking(home, name, rules, source, None, None, Teller::silent())
     }
 
     pub(crate) fn asking(
@@ -305,6 +310,7 @@ where
         source: Source<K, T, E>,
         follow: Option<Follow<K, T, E>>,
         lasting: Option<Rc<dyn Lasting<K, T>>>,
+        teller: Teller<K>,
     ) -> Self {
         let family = Rc::new(Inner {
             home,
@@ -312,6 +318,7 @@ where
             source: RefCell::new(source),
             follow: RefCell::new(follow),
             rules,
+            teller,
             lasting,
             entries: RefCell::default(),
             is_silent: Cell::new(false),
@@ -533,6 +540,13 @@ where
         }
     }
 
+    /// How every entry stands, the data of each as `json` writes it.
+    #[cfg(feature = "panels")]
+    pub(crate) fn told(&self, json: Option<Rc<dyn Fn(&T) -> Option<String>>>) -> Vec<Resource> {
+        let all = self.0.all().into_iter();
+        all.map(|entry| self.0.told(entry, json.clone())).collect()
+    }
+
     /// Everything the server said that is still held.
     pub(crate) fn held(&self) -> Vec<Held<K, T>> {
         let held = self
@@ -626,6 +640,9 @@ where
     /// The entry of `key`, made with nothing in it the first time.
     fn entry(&self, key: K, asked_at: &'static Location<'static>) -> Rc<Entry<K, T, E>> {
         if let Some(entry) = self.found(&key) {
+            if !entry.life.get().is_observed() {
+                entry.asked_at.set(asked_at);
+            }
             return entry;
         }
         let world = self.world.get();
@@ -635,7 +652,7 @@ where
             Rc::new(Entry {
                 key: key.clone(),
                 owner: scope.id(),
-                asked_at,
+                asked_at: Cell::new(asked_at),
                 state: signal(RemoteState::Loading),
                 activity: signal(Activity::Idle),
                 refresh_error: signal(None),
@@ -696,6 +713,60 @@ where
             age: self.age(entry)?,
             is_outdated: life.is_due(false) || life.is_drafted(),
         })
+    }
+
+    #[cfg(feature = "panels")]
+    fn told(
+        self: &Rc<Self>,
+        entry: Rc<Entry<K, T, E>>,
+        json: Option<Rc<dyn Fn(&T) -> Option<String>>>,
+    ) -> Resource {
+        let life = entry.life.get();
+        let is_held = entry.shown.borrow().is_some();
+        let does = |event: fn() -> Event| -> Rc<dyn Fn()> {
+            let (family, entry) = (Rc::downgrade(self), Rc::downgrade(&entry));
+            Rc::new(move || {
+                if let (Some(family), Some(entry)) = (family.upgrade(), entry.upgrade()) {
+                    family.tell(&entry, event());
+                }
+            })
+        };
+        let forget = {
+            let (family, key) = (Family(Rc::clone(self)), entry.key.clone());
+            move || family.clear_one(&key)
+        };
+        let held = {
+            let entry = Rc::clone(&entry);
+            move || match (&*entry.shown.borrow(), &json) {
+                (None, _) => told::Held::Nothing,
+                (Some(data), Some(json)) => json(data).map_or(told::Held::Untold, told::Held::Json),
+                (Some(_), None) => told::Held::Untold,
+            }
+        };
+        let reads_its_state = entry.is_read.get() && entry.state.has_subscribers();
+        Resource {
+            name: (self.teller.name)(&entry.key),
+            standing: match is_held {
+                true if self.is_due(&entry) => Standing::Stale,
+                true => Standing::Fresh,
+                false if life.has_failed() => Standing::Failed,
+                false => Standing::Loading,
+            },
+            activity: life.activity(),
+            age: self.age(&entry),
+            readers: entry.observers.get() + usize::from(reads_its_state),
+            edits: entry.drafts.borrow().len(),
+            error: entry
+                .error
+                .borrow()
+                .as_ref()
+                .map(|error| format!("{error:?}")),
+            asked_at: entry.asked_at.get(),
+            held: Rc::new(held),
+            refresh: does(|| Event::Refreshed),
+            invalidate: does(|| Event::Invalidated),
+            forget: Rc::new(forget),
+        }
     }
 
     /// Leaves what `entry` holds for another run of the application, now and then while it goes on changing.
@@ -942,6 +1013,7 @@ where
             family: Rc::downgrade(self),
             entry: Rc::downgrade(entry),
             turn: entry.turn.get(),
+            told: Some(self.teller.begin("Load", &entry.key)),
         };
         let (family, asker) = (Rc::clone(self), Rc::clone(entry));
         // The source is read as the future is first polled, so one installed in the turn that asked is the one that answers.
@@ -962,9 +1034,9 @@ where
         let task = with_owner(Some(entry.owner), || {
             spawn_future(asked, move |outcome| request.answer(outcome))
         });
-        entry
-            .request
-            .set(Some(task.named(self.name).with_origin(entry.asked_at)));
+        entry.request.set(Some(
+            task.named(self.name).with_origin(entry.asked_at.get()),
+        ));
     }
 
     fn settle(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, outcome: Result<T, E>) {
@@ -1245,6 +1317,7 @@ where
     family: Weak<Inner<K, T, E>>,
     entry: Weak<Entry<K, T, E>>,
     turn: u64,
+    told: Option<Try>,
 }
 
 impl<K, T, E> Request<K, T, E>
@@ -1263,7 +1336,10 @@ where
         Some((family, entry))
     }
 
-    fn answer(self, outcome: Result<T, E>) {
+    fn answer(mut self, outcome: Result<T, E>) {
+        if let Some(told) = self.told.take() {
+            told.end(outcome.is_ok());
+        }
         if let Some((family, entry)) = self.take_entry() {
             family.settle(&entry, outcome);
         }

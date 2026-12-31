@@ -75,6 +75,17 @@ fn the_program_that_takes_over_shows_what_is_kept_as_old_as_it_was() {
 }
 
 #[test]
+fn what_was_taken_over_is_asked_for_by_whoever_reads_it_here() {
+    let written = with_a_room_of_age(FRESH);
+    in_a_program(move || {
+        take_up(&written);
+        let _rooms = remote(|| Rooms(1));
+        let told = remote_cache().told().resources;
+        assert_eq!(told[0].asked_at.file(), file!());
+    });
+}
+
+#[test]
 fn what_is_not_kept_is_asked_for_again() {
     let written = with_a_room_of_age(Duration::ZERO);
     in_a_program(move || {
