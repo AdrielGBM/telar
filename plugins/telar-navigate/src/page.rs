@@ -157,12 +157,16 @@ pub(crate) enum PageKey<R> {
 impl<R: PageIdentity> PageKey<R> {
     /// The key of the page on top of `stack`.
     pub(crate) fn of_top(stack: &[R], policy: PagePolicy) -> Self {
-        let top = stack.len() - 1;
-        let route = stack[top].clone();
+        Self::of_entry(stack, stack.len() - 1, policy)
+    }
+
+    /// The key of the page the entry of `stack` at `index` shows.
+    pub(crate) fn of_entry(stack: &[R], index: usize, policy: PagePolicy) -> Self {
+        let route = stack[index].clone();
         match policy {
             PagePolicy::KeepAlive(_) => PageKey::Kept(route),
             PagePolicy::Transient => PageKey::Run {
-                start: run_start(stack, top),
+                start: run_start(stack, index),
                 route,
             },
         }

@@ -30,4 +30,4 @@ serde = { workspace = true }
 tracing = { workspace = true }
 
 [dev-dependencies]
-telar = { workspace = true, features = ["dev", "previews"] }
+telar = { workspace = true, features = ["dev", "panels", "previews"] }

@@ -36,6 +36,7 @@ mod guard;
 mod host;
 mod navigator;
 mod page;
+mod panel;
 mod params;
 mod tabs;
 mod transition;

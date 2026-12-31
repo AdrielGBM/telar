@@ -1,6 +1,6 @@
 //! [`NavHost`]: the widget that renders whichever page a [`Navigator`](crate::Navigator) names, and keeps the pages behind it alive.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
 use telar::{
@@ -14,6 +14,7 @@ use crate::around::{Area, Around, Layer, Path, Sections, Unsectioned};
 use crate::guard::Standing;
 use crate::navigator::{Navigator, Shows};
 use crate::page::{KeptPages, PageEntry, PageIdentity, PageKey, PagePolicy};
+use crate::panel::{Moves, StackPanel, Stage};
 use crate::transition::{Entrance, NavTransition};
 
 /// Builds a page on its first visit, or a [`LayoutError`] if the page's widgets fail to construct.
@@ -280,6 +281,10 @@ pub fn nav_host<R: PageIdentity, S: Clone + PartialEq + 'static>(
             on_navigate,
         },
     )?;
+    host.record_in(Moves::in_a_stack(telar::panels::register(|| StackPanel {
+        nav: navigator,
+        pages: Rc::downgrade(&host.0),
+    })));
     Ok(box_item(host))
 }
 
@@ -336,6 +341,16 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> NavHost<R, S> {
         Pages::open(nav, Box::new(factory), settings).map(Self)
     }
 
+    /// Writes the moves it settles from now on in `moves`, which is told once.
+    pub(crate) fn record_in(&self, moves: Moves) {
+        self.0.moves_told.set(moves).ok();
+    }
+
+    /// [`Pages::stages`], for the panel of a [`TabHost`](crate::tabs::TabHost) around it.
+    pub(crate) fn stages(&self, stack: &[R]) -> Vec<Stage> {
+        self.0.stages(stack)
+    }
+
     /// [`Pages::sync`], for a [`TabHost`](crate::tabs::TabHost) around it.
     pub(crate) fn sync(&self) -> bool {
         self.0.sync()
@@ -375,6 +390,8 @@ pub(crate) struct Pages<R: PageIdentity, S: Clone + PartialEq + 'static> {
     entered_at: Cell<usize>,
     /// Counts the moves settled, for each [`Area`] to render again after them.
     moves: RwSignal<usize>,
+    /// Where they are written down for the devtools, by a host that has a panel there.
+    moves_told: OnceCell<Moves>,
     policy: PagePolicy,
     on_navigate: Option<Handler>,
     /// The owner every page is built under: one the host mints for itself, parented to whatever built the host.
@@ -418,6 +435,7 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
             entrance: Entrance::new(settings.transition, Some(owner)),
             entered_at: Cell::new(0),
             moves: with_owner(Some(owner), || signal(0)),
+            moves_told: OnceCell::new(),
             policy: settings.policy,
             on_navigate: settings.on_navigate,
             owner,
@@ -455,6 +473,25 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
     fn entry_within(&self, path: &[Layer<S>], stack: &[R]) -> Option<usize> {
         let is_within = |route: &R| self.around.of(route.clone()).starts_with(path);
         stack.iter().rposition(is_within)
+    }
+
+    /// What the host has made of each entry of `stack`.
+    pub(crate) fn stages(&self, stack: &[R]) -> Vec<Stage> {
+        let seen = self.seen.borrow();
+        let shown = seen.current_key.entry_in(stack);
+        let stage_of = |index| {
+            let key = PageKey::of_entry(stack, index, self.policy);
+            if seen.waits && index + 1 == stack.len() {
+                Stage::Waiting
+            } else if !seen.waits && shown == Some(index) {
+                Stage::OnScreen
+            } else if seen.pages.iter().any(|page| page.key.is_same(&key)) {
+                Stage::Built
+            } else {
+                Stage::NotBuilt
+            }
+        };
+        (0..stack.len()).map(stage_of).collect()
     }
 
     /// What the page filed under `key` was built inside, or `None` when it has not been built.
@@ -648,9 +685,8 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
                 return false;
             }
         };
-        let (forward, is_another, waited) = {
+        let (left, is_another, waited) = {
             let mut seen = self.seen.borrow_mut();
-            let forward = stack.len() >= seen.stack.len();
             let is_another = !key.is_same(&seen.current_key);
             if is_another {
                 let stays = seen
@@ -660,11 +696,11 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
                     .take_while(|(a, b)| a == b);
                 self.entered_at.set(stays.count());
             }
-            seen.stack = stack;
+            let left = std::mem::replace(&mut seen.stack, stack);
             seen.shown_in = shown_in;
             seen.show(key);
             let waited = if waits { None } else { seen.waiting.take() };
-            (forward, is_another, waited)
+            (left, is_another, waited)
         };
         if is_another || is_new || waited.is_some() {
             if let Some(waited) = waited {
@@ -683,6 +719,13 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
             return false;
         }
 
+        let forward = {
+            let seen = self.seen.borrow();
+            if let Some(moves) = self.moves_told.get() {
+                moves.record(&left, &seen.stack);
+            }
+            seen.stack.len() >= left.len()
+        };
         self.entrance.play(forward);
 
         self.prune();

@@ -1,9 +1,10 @@
 //! Tabs: one route stack per tab, and the host that shows whichever tab is active.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::fmt::Debug;
 use std::rc::Rc;
 
+use telar::panels::Log;
 use telar::{
     Children, Component, Event, EventResult, Handler, HoldPlace, LayoutError, LayoutItem, NodeId,
     OwnerId, Props, RenderNode, RwSignal, Template, batch, box_item, dispose_owner, mark_dirty,
@@ -17,6 +18,7 @@ use crate::follow::{Stacks, follow};
 use crate::host::{HostSettings, NavHost, filled, filling};
 use crate::navigator::Navigator;
 use crate::page::{PageEntry, PageIdentity, PagePolicy};
+use crate::panel::{Moves, TabsPanel, record_switch};
 use crate::transition::{Entrance, NavTransition};
 
 /// Builds a page inside a given tab. The tab is passed alongside it so an app whose route type is shared between tabs can still tell them apart; an app whose routes already name their tab can ignore it.
@@ -105,6 +107,10 @@ pub fn tab_host<
     )?
     .with_tab_transition(tab_transition)
     .on_navigate(on_navigate);
+    host.record_in(telar::panels::register(|| TabsPanel {
+        stacks: host.stacks.clone(),
+        shown: Rc::downgrade(&host.shown),
+    }));
     Ok(box_item(host))
 }
 
@@ -271,7 +277,7 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
     }
 
     /// Puts `tab` on screen as a visit to it, to come back from.
-    fn switch_to(&self, tab: T) {
+    pub(crate) fn switch_to(&self, tab: T) {
         let leaving = self.active.peek();
         if leaving != tab {
             self.went_back.set(false);
@@ -330,7 +336,8 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
         self.step_back()
     }
 
-    fn step_back(&self) -> bool {
+    /// [`back`](Self::back) with no regard for what is open over the pages.
+    pub(crate) fn step_back(&self) -> bool {
         self.navigator().pop() || self.pop_tab_history()
     }
 
@@ -512,18 +519,28 @@ pub(crate) struct TabHost<
     entrance: Entrance,
     on_navigate: Option<Handler>,
     content_area: NodeId,
-    shown: RefCell<Shown<T, R, S>>,
+    shown: Rc<RefCell<Shown<T, R, S>>>,
+    /// Where the moves it settles are written down for the devtools, once it has a panel there.
+    log: OnceCell<Log>,
     /// The owner every tab is built under, minted here for the reason [`NavHost`] mints its own: a tab is built during a reconcile, and whatever happens to be running then is no owner for something that lives as long as this host.
     owner: Option<OwnerId>,
 }
 
 /// Everything a reconcile moves, behind one cell, so the view can settle before it renders. No borrow of it is held while a tab's host runs, since a page is the app's code and may select a tab.
-struct Shown<T, R: PageIdentity, S: Clone + PartialEq + 'static> {
+pub(crate) struct Shown<T, R: PageIdentity, S: Clone + PartialEq + 'static> {
     tabs: Vec<BuiltTab<T, R, S>>,
     /// The tab currently displayed — the shadow reconciled against `stacks.active()`.
     current: T,
     /// The tab whose host failed to build, so the reconcile that follows every event does not retry it until the active tab changes.
     failed_tab: Option<T>,
+}
+
+impl<T: PartialEq, R: PageIdentity, S: Clone + PartialEq + 'static> Shown<T, R, S> {
+    /// `tab`'s host, once it has been built.
+    pub(crate) fn host_of(&self, tab: &T) -> Option<Rc<NavHost<R, S>>> {
+        let built = self.tabs.iter().find(|built| built.tab == *tab)?;
+        Some(built.host.clone())
+    }
 }
 
 impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 'static>
@@ -544,11 +561,12 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
             entrance: Entrance::new(NavTransition::None, None),
             on_navigate: None,
             content_area,
-            shown: RefCell::new(Shown {
+            shown: Rc::new(RefCell::new(Shown {
                 tabs: Vec::new(),
                 current: current.clone(),
                 failed_tab: None,
-            }),
+            })),
+            log: OnceCell::new(),
             owner: Some(mint_owner(None)),
         };
         if let Err(error) = host.ensure_built(&current) {
@@ -573,9 +591,15 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
 
     /// `tab`'s host, handed out on its own so nothing of this host is borrowed while it runs.
     fn host_of(&self, tab: &T) -> Option<Rc<NavHost<R, S>>> {
-        let shown = self.shown.borrow();
-        let built = shown.tabs.iter().find(|built| &built.tab == tab)?;
-        Some(built.host.clone())
+        self.shown.borrow().host_of(tab)
+    }
+
+    /// Writes the moves it settles from now on in `log`, those of its tabs among them, which is told once.
+    pub(crate) fn record_in(&self, log: Log) {
+        self.log.set(log).ok();
+        for built in &self.shown.borrow().tabs {
+            built.host.record_in(Moves::in_a_tab(log, &built.tab));
+        }
     }
 
     fn current_host(&self) -> Option<Rc<NavHost<R, S>>> {
@@ -606,6 +630,9 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
                 return Err(error);
             }
         };
+        if let Some(log) = self.log.get() {
+            host.record_in(Moves::in_a_tab(*log, tab));
+        }
         let nodes: Vec<NodeId> = {
             let mut shown = self.shown.borrow_mut();
             shown.tabs.push(BuiltTab {
@@ -684,10 +711,13 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
                 let shown = self.shown.borrow();
                 self.order_of(&active) >= self.order_of(&shown.current)
             };
-            {
+            let left = {
                 let mut shown = self.shown.borrow_mut();
                 shown.failed_tab = None;
-                shown.current = active.clone();
+                std::mem::replace(&mut shown.current, active.clone())
+            };
+            if let Some(log) = self.log.get() {
+                record_switch(*log, &left, &active);
             }
             self.entrance.play(forward);
             self.refresh_display();
