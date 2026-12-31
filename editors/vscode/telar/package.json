@@ -129,10 +129,10 @@
     "package:platform": "pnpm run compile && pnpx @vscode/vsce@3.9.2 package --no-dependencies --target <target>"
   },
   "devDependencies": {
-    "@types/node": "^26.0.0",
+    "@types/node": "^26.6.12",
     "@types/vscode": "^1.80.0",
-    "esbuild": "^0.28.1",
-    "typescript": "^6.0.3"
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
   },
   "license": "MIT OR Apache-2.0",
   "icon": "icon.png",
