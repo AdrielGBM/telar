@@ -12,7 +12,7 @@ use renderer_core::{Color, TextStyle};
 
 use super::*;
 use crate::test_support::{
-    Ran, bound, boxed, button, ctrl, fresh, keys_of, letter, named, send, taken, warnings_while,
+    Ran, bound, boxed, button, ctrl, fresh, hearing_warnings, keys_of, letter, named, send, taken,
     window,
 };
 use crate::{
@@ -229,23 +229,29 @@ fn nearest_the_focus_a_sequence_hides_a_farther_shortcut_on_its_first_step() {
 
 #[test]
 fn a_shortcut_that_begins_a_sequence_bound_beside_it_runs_at_once_and_is_said() {
-    let ran = fresh();
-    let mut tree = page(
-        vec![],
-        &[("save_all", "Ctrl+K S"), ("find", "Ctrl+K")],
-        &ran,
-    );
-    let said = warnings_while(|| {
-        for _ in 0..2 {
-            send(&mut tree, ctrl('k'));
-        }
-    });
-    assert_eq!(taken(&ran), ["find", "find"]);
-    assert_eq!(pending(), None);
-    assert_eq!(said.len(), 1, "{said:?}");
-    assert!(
-        said[0].contains("find") && said[0].contains("save_all"),
-        "{said:?}"
+    hearing_warnings(
+        module_path!(),
+        "a_shortcut_that_begins_a_sequence_bound_beside_it_runs_at_once_and_is_said",
+        |warnings| {
+            let ran = fresh();
+            let mut tree = page(
+                vec![],
+                &[("save_all", "Ctrl+K S"), ("find", "Ctrl+K")],
+                &ran,
+            );
+            let said = warnings.during(|| {
+                for _ in 0..2 {
+                    send(&mut tree, ctrl('k'));
+                }
+            });
+            assert_eq!(taken(&ran), ["find", "find"]);
+            assert_eq!(pending(), None);
+            assert_eq!(said.len(), 1, "{said:?}");
+            assert!(
+                said[0].contains("find") && said[0].contains("save_all"),
+                "{said:?}"
+            );
+        },
     );
 }
 

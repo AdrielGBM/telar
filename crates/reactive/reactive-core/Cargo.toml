@@ -23,6 +23,8 @@ web-time = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 
 [dev-dependencies]
+test-process = { workspace = true }
+
 criterion = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]

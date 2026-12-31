@@ -126,42 +126,50 @@ impl tracing::Subscriber for WarningLog {
 }
 
 /// The loop that four separate call sites in one downstream project had a paragraph warning about: a signal read inside an effect that later writes it. The version moves on every write, so the effect is scheduled by its own write and arrives back here for ever.
+// Alone in its process: which log lines are on is cached once for all of it, so one another test's thread reached first, with nobody listening there, would stay silent here.
 #[cfg(debug_assertions)]
 #[test]
+#[cfg_attr(miri, ignore = "it starts a process, which the interpreter cannot")]
 fn an_effect_writing_what_it_tracked_is_reported_once_with_where_both_were_made() {
-    let scope = crate::owner_scope();
-    let (signal, signal_line) = (crate::signal(0i32), line!());
-    let seen = std::rc::Rc::new(std::cell::Cell::new(0u32));
+    test_process::OwnProcess::new(
+        module_path!(),
+        "an_effect_writing_what_it_tracked_is_reported_once_with_where_both_were_made",
+    )
+    .run(|| {
+        let scope = crate::owner_scope();
+        let (signal, signal_line) = (crate::signal(0i32), line!());
+        let seen = std::rc::Rc::new(std::cell::Cell::new(0u32));
 
-    let counted = seen.clone();
-    let log = WarningLog::default();
-    let effect_line = tracing::subscriber::with_default(log.clone(), || {
-        let writes_what_it_reads = move || {
-            let held = signal.get();
-            if counted.get() < 3 {
-                counted.set(counted.get() + 1);
-                signal.set(held + 1);
-            }
+        let counted = seen.clone();
+        let log = WarningLog::default();
+        let effect_line = tracing::subscriber::with_default(log.clone(), || {
+            let writes_what_it_reads = move || {
+                let held = signal.get();
+                if counted.get() < 3 {
+                    counted.set(counted.get() + 1);
+                    signal.set(held + 1);
+                }
+            };
+            let (_, line) = (crate::effect(writes_what_it_reads), line!());
+            flush();
+            line
+        });
+
+        assert!(
+            seen.get() > 1,
+            "the effect did wake itself, which is the loop"
+        );
+        let warnings = log.0.lock().unwrap().clone();
+        let [warning] = warnings.as_slice() else {
+            panic!("it is reported once, not once per pass: {warnings:?}");
         };
-        let (_, line) = (crate::effect(writes_what_it_reads), line!());
-        flush();
-        line
+        let file = file!();
+        let effect = format!("the effect made at {file}:{effect_line}:");
+        let signal = format!("the signal made at {file}:{signal_line}:");
+        assert!(warning.contains(&effect), "{warning}");
+        assert!(warning.contains(&signal), "{warning}");
+        drop(scope);
     });
-
-    assert!(
-        seen.get() > 1,
-        "the effect did wake itself, which is the loop"
-    );
-    let warnings = log.0.lock().unwrap().clone();
-    let [warning] = warnings.as_slice() else {
-        panic!("it is reported once, not once per pass: {warnings:?}");
-    };
-    let file = file!();
-    let effect = format!("the effect made at {file}:{effect_line}:");
-    let signal = format!("the signal made at {file}:{signal_line}:");
-    assert!(warning.contains(&effect), "{warning}");
-    assert!(warning.contains(&signal), "{warning}");
-    drop(scope);
 }
 
 fn panic_message(payload: &Box<dyn std::any::Any + Send>) -> String {

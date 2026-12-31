@@ -7,7 +7,7 @@ use renderer_core::{Color, RectStyle, TextStyle};
 use super::*;
 use crate::context::reset_layout_runtime;
 use crate::focus::{self, FocusId, Role};
-use crate::test_support::{install_thread_clipboard, take_copied, warnings_while};
+use crate::test_support::{hearing_warnings, install_thread_clipboard, take_copied};
 use crate::{
     CommandScope, ComponentList, Input, LayoutItem, Lines, StyledContainer, WindowRoot, box_item,
     commands_from, set_surface_size,
@@ -195,7 +195,13 @@ fn a_box_that_binds_an_edit_command_answers_it_while_the_keyboard_is_in_it() {
 
 #[test]
 fn an_edit_command_nothing_answers_is_not_said_to_be_bound_nowhere() {
-    let _page = Page::over(Vec::new);
-    let said = warnings_while(crate::report_unusable_commands);
-    assert_eq!(said, [] as [String; 0]);
+    hearing_warnings(
+        module_path!(),
+        "an_edit_command_nothing_answers_is_not_said_to_be_bound_nowhere",
+        |warnings| {
+            let _page = Page::over(Vec::new);
+            let said = warnings.during(crate::report_unusable_commands);
+            assert_eq!(said, [] as [String; 0]);
+        },
+    );
 }

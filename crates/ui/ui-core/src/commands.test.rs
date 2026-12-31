@@ -15,8 +15,8 @@ use crate::child_host::{Outgoing, fragment_branches};
 use crate::context::set_display;
 use crate::focus::{FocusId, FocusKind, Keyboard, Role};
 use crate::test_support::{
-    Named, Ran, bound, boxed, button, ctrl, fresh, keys_of, letter, named, send, taken,
-    warnings_while, window,
+    Named, Ran, bound, boxed, button, ctrl, fresh, hearing_warnings, keys_of, letter, named, send,
+    taken, window,
 };
 use crate::{
     ComponentList, EventResult, Input, LayoutItem, LayoutScrollArea, Lines, Modality, Overlay,
@@ -618,33 +618,39 @@ fn a_command_on_what_the_key_prints_runs_before_a_nearer_one_on_what_it_stands_f
 #[test]
 fn two_commands_live_in_one_place_on_one_key_are_said_once_and_a_nearer_one_hiding_another_never_is()
  {
-    let ran = fresh();
-    let on = |name, keys| bound(CommandScope::Surface, name, keys, &ran);
-    let first = boxed(vec![]).commands([
-        CommandTable::from(on("files.open", "Ctrl+O")),
-        CommandTable::from(on("files.close", "Ctrl+W")),
-    ]);
-    let second = boxed(vec![]).commands(on("view.outline", "Ctrl+O"));
-    let (control, id) = button();
-    let panel = boxed(vec![control]).commands(on("panel.close", "Ctrl+W"));
-    let mut tree = window(boxed(vec![
-        box_item(first),
-        box_item(second),
-        box_item(panel),
-    ]));
-    let said = warnings_while(|| {
-        focus::request(id);
-        send(&mut tree, ctrl('w'));
-        assert_eq!(taken(&ran), ["panel.close"]);
-        for _ in 0..2 {
-            send(&mut tree, ctrl('o'));
-        }
-    });
-    assert_eq!(taken(&ran), ["files.open", "files.open"]);
-    assert_eq!(said.len(), 1, "{said:?}");
-    assert!(
-        said[0].contains("files.open") && said[0].contains("view.outline"),
-        "{said:?}"
+    hearing_warnings(
+        module_path!(),
+        "two_commands_live_in_one_place_on_one_key_are_said_once_and_a_nearer_one_hiding_another_never_is",
+        |warnings| {
+            let ran = fresh();
+            let on = |name, keys| bound(CommandScope::Surface, name, keys, &ran);
+            let first = boxed(vec![]).commands([
+                CommandTable::from(on("files.open", "Ctrl+O")),
+                CommandTable::from(on("files.close", "Ctrl+W")),
+            ]);
+            let second = boxed(vec![]).commands(on("view.outline", "Ctrl+O"));
+            let (control, id) = button();
+            let panel = boxed(vec![control]).commands(on("panel.close", "Ctrl+W"));
+            let mut tree = window(boxed(vec![
+                box_item(first),
+                box_item(second),
+                box_item(panel),
+            ]));
+            let said = warnings.during(|| {
+                focus::request(id);
+                send(&mut tree, ctrl('w'));
+                assert_eq!(taken(&ran), ["panel.close"]);
+                for _ in 0..2 {
+                    send(&mut tree, ctrl('o'));
+                }
+            });
+            assert_eq!(taken(&ran), ["files.open", "files.open"]);
+            assert_eq!(said.len(), 1, "{said:?}");
+            assert!(
+                said[0].contains("files.open") && said[0].contains("view.outline"),
+                "{said:?}"
+            );
+        },
     );
 }
 
@@ -727,45 +733,51 @@ fn a_control_runs_the_command_a_box_binds_and_is_disabled_while_it_cannot() {
 
 #[test]
 fn a_control_whose_command_nothing_binds_is_disabled_and_said_once() {
-    let ran = fresh();
-    let (control, id) = copy_button();
-    let bound = signal(false);
-    let beside = {
-        let ran = Rc::clone(&ran);
-        fragment_branches(
-            Outgoing::PlayingTheirExits,
-            move || (bound.get(), bound.get()),
-            move |bound| {
-                let anywhere = CommandScope::Surface;
-                let table = bound
-                    .peek()
-                    .then(|| copying(anywhere, "beside", signal(true), &ran));
-                Ok(vec![crate::ChildSlot::stat(box_item(
-                    boxed(vec![]).commands(table),
-                ))])
-            },
-        )
-    };
-    let root = StyledContainer::from_slots(
-        LayoutStyle::new().flex_column(),
-        |_| RectStyle::default(),
-        vec![crate::ChildSlot::stat(control), beside],
-    )
-    .unwrap();
-    let mut tree = window(root);
-    let said = warnings_while(|| {
-        report_unusable_commands();
-        report_unusable_commands();
-    });
-    assert!(!heard(id).enabled);
-    assert_eq!(said.len(), 1, "{said:?}");
-    assert!(said[0].contains("copy"), "{said:?}");
+    hearing_warnings(
+        module_path!(),
+        "a_control_whose_command_nothing_binds_is_disabled_and_said_once",
+        |warnings| {
+            let ran = fresh();
+            let (control, id) = copy_button();
+            let bound = signal(false);
+            let beside = {
+                let ran = Rc::clone(&ran);
+                fragment_branches(
+                    Outgoing::PlayingTheirExits,
+                    move || (bound.get(), bound.get()),
+                    move |bound| {
+                        let anywhere = CommandScope::Surface;
+                        let table = bound
+                            .peek()
+                            .then(|| copying(anywhere, "beside", signal(true), &ran));
+                        Ok(vec![crate::ChildSlot::stat(box_item(
+                            boxed(vec![]).commands(table),
+                        ))])
+                    },
+                )
+            };
+            let root = StyledContainer::from_slots(
+                LayoutStyle::new().flex_column(),
+                |_| RectStyle::default(),
+                vec![crate::ChildSlot::stat(control), beside],
+            )
+            .unwrap();
+            let mut tree = window(root);
+            let said = warnings.during(|| {
+                report_unusable_commands();
+                report_unusable_commands();
+            });
+            assert!(!heard(id).enabled);
+            assert_eq!(said.len(), 1, "{said:?}");
+            assert!(said[0].contains("copy"), "{said:?}");
 
-    bound.set(true);
-    crate::relayout_if_dirty();
-    assert!(heard(id).enabled);
-    click(&mut tree, id);
-    assert_eq!(taken(&ran), ["beside"]);
+            bound.set(true);
+            crate::relayout_if_dirty();
+            assert!(heard(id).enabled);
+            click(&mut tree, id);
+            assert_eq!(taken(&ran), ["beside"]);
+        },
+    );
 }
 
 /// A bar over two panes acts on the one the keyboard was in, and a click on it leaves the keyboard there.
@@ -860,26 +872,32 @@ fn a_control_in_a_modal_reaches_only_what_is_bound_inside_it() {
 
 #[test]
 fn a_command_whose_every_key_the_host_keeps_is_said_once() {
-    let ran = fresh();
-    crate::set_surface_conventions(platform_core::SurfaceConventions {
-        reserved_keys: keys_of("Ctrl+W") | keys_of("Ctrl+T"),
-        ..crate::surface_conventions()
-    });
-    let on = |name, keys| bound(CommandScope::Surface, name, keys, &ran);
-    let _table = boxed(vec![]).commands([
-        on("tab.close", "Ctrl+W"),
-        on("tab.reopen", "Ctrl+Shift+T"),
-        on("tab.pin", "Ctrl+K Ctrl+T"),
-        on("tab.find", "Ctrl+K"),
-    ]);
-    let said = warnings_while(|| {
-        report_unusable_commands();
-        report_unusable_commands();
-    });
-    assert_eq!(said.len(), 2, "{said:?}");
-    assert!(
-        said[0].contains("tab.close") && said[0].contains("Ctrl+W"),
-        "{said:?}"
+    hearing_warnings(
+        module_path!(),
+        "a_command_whose_every_key_the_host_keeps_is_said_once",
+        |warnings| {
+            let ran = fresh();
+            crate::set_surface_conventions(platform_core::SurfaceConventions {
+                reserved_keys: keys_of("Ctrl+W") | keys_of("Ctrl+T"),
+                ..crate::surface_conventions()
+            });
+            let on = |name, keys| bound(CommandScope::Surface, name, keys, &ran);
+            let _table = boxed(vec![]).commands([
+                on("tab.close", "Ctrl+W"),
+                on("tab.reopen", "Ctrl+Shift+T"),
+                on("tab.pin", "Ctrl+K Ctrl+T"),
+                on("tab.find", "Ctrl+K"),
+            ]);
+            let said = warnings.during(|| {
+                report_unusable_commands();
+                report_unusable_commands();
+            });
+            assert_eq!(said.len(), 2, "{said:?}");
+            assert!(
+                said[0].contains("tab.close") && said[0].contains("Ctrl+W"),
+                "{said:?}"
+            );
+            assert!(said[1].contains("tab.pin"), "{said:?}");
+        },
     );
-    assert!(said[1].contains("tab.pin"), "{said:?}");
 }

@@ -35,9 +35,19 @@ impl tracing::Subscriber for WarningLog {
     fn exit(&self, _: &tracing::span::Id) {}
 }
 
-/// What the runtime warns of while `taken_away` runs.
-pub(crate) fn warnings_while(taken_away: impl FnOnce()) -> Vec<String> {
-    let log = WarningLog::default();
-    tracing::subscriber::with_default(log.clone(), taken_away);
-    log.0.lock().unwrap().clone()
+/// Hears what the runtime warns of, in a process of the test's own: which log lines are on is cached once for the whole process, so one another test's thread reached first, with nobody listening there, would stay silent here.
+pub(crate) struct Warnings(());
+
+impl Warnings {
+    /// What the runtime warns of while `taken_away` runs.
+    pub(crate) fn during(&self, taken_away: impl FnOnce()) -> Vec<String> {
+        let log = WarningLog::default();
+        tracing::subscriber::with_default(log.clone(), taken_away);
+        log.0.lock().unwrap().clone()
+    }
+}
+
+/// Runs `body`, the test `test` of `module`, where it can hear every warning.
+pub(crate) fn hearing_warnings(module: &str, test: &str, body: impl FnOnce(&Warnings)) {
+    test_process::OwnProcess::new(module, test).run(|| body(&Warnings(())));
 }

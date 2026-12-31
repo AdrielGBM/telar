@@ -45,9 +45,10 @@ web-time = { workspace = true }
 [dev-dependencies]
 renderer-text = { workspace = true }
 renderer-tui = { workspace = true }
+test-generated = { workspace = true }
+test-process = { workspace = true }
 
 criterion = { workspace = true }
-test-generated = { workspace = true }
 
 [[bench]]
 name = "row_edit"
