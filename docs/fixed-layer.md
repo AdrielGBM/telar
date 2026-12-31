@@ -67,7 +67,9 @@ puts a toolbar at the bottom center. Percentages and `sw`/`sh` resolve against t
   it. A press on a child's own area is the layer's even where no control handles it, so a click on a bar's
   background does not fall through to a link under the bar. A wheel over the layer scrolls the page.
 - **Keyboard.** A layer's focusables are registered where the layer is declared, so Tab reaches them in that
-  order and walks in and out of the layer freely. A layer never holds focus the way a modal does.
+  order and walks in and out of the layer freely. A layer never holds focus the way a modal does. A press on it away from its
+  controls lets go of the keyboard and of the selected text, as one on the page does, so a field is put away by a click on
+  a bar's background too.
 - **Stacking.** A layer is drawn over every box of the page, sticky ones included, and under every overlay
   (a dialog, a menu, a tooltip), whatever order the two were declared in; overlays are hit-tested first for
   the same reason. Layers stack among themselves in the order they are declared. A tooltip opened from a

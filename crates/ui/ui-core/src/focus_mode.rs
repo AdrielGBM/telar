@@ -5,7 +5,7 @@ use ui_tree::EventResult;
 
 use crate::{commands, focus};
 
-/// How a tree takes the keyboard and lets it go: a [`WindowRoot`](crate::WindowRoot) and a [`SurfaceCanvas`](crate::SurfaceCanvas) apply [`Standalone`](Self::Standalone), a [`NestedCanvas`](crate::NestedCanvas) [`Nested`](Self::Nested), to every event that reaches the tree past its overlays.
+/// How a tree takes the keyboard and lets it go: a [`WindowRoot`](crate::WindowRoot) and a [`SurfaceCanvas`](crate::SurfaceCanvas) apply [`Standalone`](Self::Standalone), a [`NestedCanvas`](crate::NestedCanvas) [`Nested`](Self::Nested), to every event that reaches the tree past its overlays, and a [`FixedLayer`](crate::FixedLayer), which stands over the page and is part of it, to what the pointer does on its own boxes ([`point`]).
 ///
 /// Both modes let the keyboard go when a primary press lands on nothing focusable: focus is only ever *taken*, by a press on a focusable or by Tab, so without this a field clicked away from keeps the caret, eats the keys and tells an application asking [`text_entry_focused`](crate::focus::text_entry_focused) that somebody is still typing.
 ///
@@ -36,20 +36,6 @@ impl FocusMode {
     }
 
     fn route(self, event: &Event, dispatch: impl FnOnce(&Event) -> EventResult) -> EventResult {
-        // Before the press goes down the tree, so whatever is pressed takes focus back on the way through and only a press with nothing focusable under it leaves the keyboard unheld.
-        if let Event::PointerPressed {
-            x,
-            y,
-            button: PointerButton::Primary,
-            source,
-            ..
-        } = event
-        {
-            let at = (*x as f32, *y as f32);
-            focus::blur_from_pointer(at.0, at.1);
-            return crate::text_selection::pressing(source, at, || dispatch(event));
-        }
-        crate::text_selection::tap(event);
         match event {
             // Moved from here alone, so no control that takes the keyboard can hold it: one that wants Tab for itself has already taken it.
             Event::KeyPressed(KeyPress {
@@ -67,7 +53,26 @@ impl FocusMode {
                 EventResult::Ignored => crate::text_selection::key(press),
                 handled => handled,
             },
-            _ => dispatch(event),
+            _ => point(event, dispatch),
         }
     }
+}
+
+/// Hands `event` to what it lands on through `dispatch`. A primary press lets go of the keyboard and of the selected text where it lands on nothing that holds them, a finger of the text as it lifts.
+pub(crate) fn point(event: &Event, dispatch: impl FnOnce(&Event) -> EventResult) -> EventResult {
+    let Event::PointerPressed {
+        x,
+        y,
+        button: PointerButton::Primary,
+        source,
+        ..
+    } = event
+    else {
+        crate::text_selection::tap(event);
+        return dispatch(event);
+    };
+    let at = (*x as f32, *y as f32);
+    // Before the press goes down the tree, so whatever is pressed takes focus back on the way through and only a press with nothing focusable under it leaves the keyboard unheld.
+    focus::blur_from_pointer(at.0, at.1);
+    crate::text_selection::pressing(source, at, || dispatch(event))
 }

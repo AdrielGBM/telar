@@ -103,7 +103,9 @@ impl OverlaySink for LayerSink {
 
     fn dispatch(&self, event: &Event) -> EventResult {
         let mark = pointer_trace::mark(event);
-        let result = dispatch_container_event(&mut self.children.borrow_mut(), event);
+        let result = crate::focus_mode::point(event, |event| {
+            dispatch_container_event(&mut self.children.borrow_mut(), event)
+        });
         mark.landed(self.content);
         result
     }

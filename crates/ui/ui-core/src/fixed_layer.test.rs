@@ -204,6 +204,58 @@ fn it_takes_the_pointer_over_its_own_boxes_and_nowhere_else() {
     assert_eq!(taps.get(), 1);
 }
 
+/// Clicking a bar's bare background puts a field away as clicking the page's does.
+#[test]
+fn a_press_on_a_layer_away_from_its_controls_lets_the_keyboard_go() {
+    reset_layout_runtime();
+    set_surface_size(SURFACE);
+    let control = || {
+        StyledContainer::new(
+            LayoutStyle::new().width(50.0).height(20.0),
+            |_r| renderer_core::RectStyle::default(),
+            vec![],
+        )
+        .unwrap()
+        .on_focus(|_| {})
+    };
+    let field = control();
+    let field_id = field.focus_id().unwrap();
+    let on_the_bar = control();
+    let on_the_bar_id = on_the_bar.focus_id();
+    let mut page = ScrollPage::new_with(|_| {
+        let bar = Container::new(
+            LayoutStyle::new()
+                .width(SizeDimension::Percent(1.0))
+                .height(48.0),
+            vec![Box::new(on_the_bar)],
+        )?;
+        let layer = FixedLayer::new(LayoutStyle::new(), || Ok(vec![Box::new(bar)]))?;
+        let content = Container::new(
+            LayoutStyle::new().flex_column(),
+            vec![Box::new(field), Box::new(layer)],
+        )?;
+        Ok(Box::new(content))
+    })
+    .unwrap();
+    page.relayout(SURFACE.width, SURFACE.height);
+    relayout_if_dirty();
+
+    focus::request(field_id);
+    dispatch_overlays(&press(20.0, 10.0));
+    dispatch_overlays(&release(20.0, 10.0));
+    assert_eq!(focus::current(), on_the_bar_id, "a control takes it");
+    focus::request(field_id);
+    dispatch_overlays(&press(400.0, 300.0));
+    dispatch_overlays(&release(400.0, 300.0));
+    assert_eq!(
+        focus::current(),
+        Some(field_id),
+        "a press past the bar is the page's to answer"
+    );
+    dispatch_overlays(&press(400.0, 20.0));
+    assert_eq!(focus::current(), None);
+}
+
 #[test]
 fn its_focusables_keep_their_place_in_the_tab_order_and_do_not_trap_it() {
     reset_layout_runtime();
