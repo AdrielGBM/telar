@@ -55,7 +55,7 @@ pub use font_config::{
     FontWeight, GenericFamilies, WeightRangeError,
 };
 pub use geometry_core::{BorderRadius, Color, Insets};
-pub use hash::{hash_draw_commands, hash_draw_commands_into, hash_pod_slice};
+pub use hash::{hash_draw_commands, hash_draw_commands_into, hash_pod_slice, hash_spans_into};
 pub use image::{ExternalTexture, ImageData, ImageDataError, Linked, premultiply_rgba};
 pub use image_fill::{ImageFill, ImageSlice, SlicePiece};
 pub use metrics::{TextMetrics, TextPlacement};
@@ -73,5 +73,5 @@ pub use style::{
     UnpaintedFrame, WAVY_UNDERLINE_DEPTH, WORD_JOINER, between_boxes, border_inner_shape,
     case_text, css_string, inline_boxes, link_at, links_among, ruby_inline, span_segments,
 };
-pub use style_pool::{hash_declared, hash_path_style};
+pub use style_pool::{hash_declared, hash_path_style, hash_text_style};
 pub use text_lines::{PlacedGlyph, TextCluster, TextLine};

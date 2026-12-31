@@ -1,5 +1,7 @@
 //! One frame: acquiring the surface, planning damage, splitting the command list into passes, and executing them.
 
+use std::borrow::Cow;
+
 use super::*;
 
 use super::pool::{BACKDROP_USAGE, bucket_size, scratch_texture, take_layer_textures};
@@ -7,6 +9,7 @@ use super::shadow::{ShadowCacheKind, ShadowKind};
 use super::steps::{Boundary, LayerAccum, MaskSource, merge_batches};
 use crate::composite::{MaskParams, RoundedArea};
 use crate::primitives::layer::LayerTextures;
+use geometry_core::Transform;
 use renderer_core::{BackdropBlur, LayerMask, Surface};
 
 // Built from the steps every frame; boxing `Boundary` would put a heap allocation on every layer boundary in the hot path.
@@ -163,11 +166,123 @@ fn unpainted_spans(
     )
 }
 
-fn at_scale(style: renderer_core::TextStyle, scale: f32) -> renderer_core::TextStyle {
-    if (scale - 1.0).abs() < f32::EPSILON {
-        return style;
+/// The matrix a text in `rect` is drawn under where `matrix` is in force: at the size it makes the text and from where it takes the box's corner, since glyphs are laid out upright and at one size, neither turned nor stretched.
+fn text_matrix(rect: Rect, matrix: Transform) -> Transform {
+    let scale = matrix.scale();
+    let corner = matrix.apply(Point::new(rect.x, rect.y));
+    Transform::scale_around(scale, scale, 0.0, 0.0).then(Transform::translate(
+        corner.x - rect.x * scale,
+        corner.y - rect.y * scale,
+    ))
+}
+
+/// A text as it is laid out where a matrix is in force: in the box [`text_matrix`] makes of its own, with everything its style and its runs measure at that size.
+struct LaidText<'a> {
+    text: &'a str,
+    rect: Rect,
+    spans: Option<std::sync::Arc<[renderer_core::Span]>>,
+    style: Cow<'a, renderer_core::TextStyle>,
+}
+
+impl<'a> LaidText<'a> {
+    fn under(
+        matrix: Transform,
+        text: &'a str,
+        rect: Rect,
+        spans: &Option<std::sync::Arc<[renderer_core::Span]>>,
+        style: &'a renderer_core::TextStyle,
+    ) -> Self {
+        let scale = matrix.scale();
+        let corner = matrix.apply(Point::new(rect.x, rect.y));
+        Self {
+            text,
+            rect: Rect::new(corner.x, corner.y, rect.width * scale, rect.height * scale),
+            spans: spans_at_scale(spans, scale),
+            style: at_scale(style, scale),
+        }
     }
-    renderer_core::TextStyle {
+
+    /// The shadow it casts, the box of the glyphs that cast it and the texture they are blurred in, which is all that is drawn of it.
+    fn shadow(
+        &self,
+        scale_factor: f32,
+    ) -> Option<(renderer_core::Shadow, Rect, renderer_core::ShadowLayout)> {
+        let shadow = self.style.text_shadow.cast()?;
+        let cast = Rect::new(
+            self.rect.x + shadow.offset_x,
+            self.rect.y + shadow.offset_y,
+            self.rect.width,
+            self.rect.height,
+        );
+        let layout = renderer_core::ShadowLayout::compute(
+            shadow.blur_radius,
+            cast.x,
+            cast.x + cast.width,
+            cast.y,
+            cast.y + cast.height,
+            scale_factor,
+        );
+        Some((shadow, cast, layout))
+    }
+
+    /// What its glyphs and their shadow cover, which may reach past its box.
+    fn covered(&self, scale_factor: f32) -> Option<Rect> {
+        let glyphs = crate::caches::with_shared(|caches| {
+            caches.text_shaper.covered(
+                self.text,
+                self.spans.as_deref(),
+                self.rect,
+                &self.style,
+                scale_factor,
+            )
+        })
+        .flatten()?;
+        Some(match self.shadow(scale_factor) {
+            Some((_, _, layout)) => glyphs.union(Rect::new(
+                layout.origin_x,
+                layout.origin_y,
+                layout.texture_width_logical as f32,
+                layout.texture_height_logical as f32,
+            )),
+            None => glyphs,
+        })
+    }
+}
+
+/// What a command paints on `surface` under `matrix`, `None` for one that paints nothing.
+fn painted_rect(
+    command: &DrawCommand,
+    matrix: Transform,
+    metrics: &renderer_core::FontMetrics,
+    surface: Surface,
+) -> Option<Rect> {
+    let painted = |matrix| renderer_core::culling::command_visual_rect(command, matrix, metrics);
+    match command {
+        DrawCommand::Text {
+            text,
+            spans,
+            rect,
+            style,
+        } => {
+            let boxed = painted(text_matrix(*rect, matrix))?;
+            // Its lines start inside its box, so one above or below the surface needs no shaping to be known to miss it.
+            let beside = Rect::new(0.0, boxed.y, 1.0, boxed.height);
+            if !beside.overlaps(Rect::new(0.0, 0.0, 1.0, surface.height)) {
+                return Some(boxed);
+            }
+            let laid = LaidText::under(matrix, text, *rect, spans, style);
+            laid.covered(surface.scale)
+                .map(|covered| covered.union(boxed))
+        }
+        _ => painted(matrix),
+    }
+}
+
+fn at_scale(style: &renderer_core::TextStyle, scale: f32) -> Cow<'_, renderer_core::TextStyle> {
+    if (scale - 1.0).abs() < f32::EPSILON {
+        return Cow::Borrowed(style);
+    }
+    Cow::Owned(renderer_core::TextStyle {
         font_size: style.font_size * scale,
         text_shadow: match style.text_shadow {
             renderer_core::TextShadow::None => renderer_core::TextShadow::None,
@@ -182,8 +297,8 @@ fn at_scale(style: renderer_core::TextStyle, scale: f32) -> renderer_core::TextS
             }
         },
         decoration: renderer_core::Scale::scale(style.decoration, scale),
-        ..style
-    }
+        ..style.clone()
+    })
 }
 
 fn blurs_its_backdrop(command: &DrawCommand) -> bool {
@@ -621,7 +736,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             commands,
             &self.prev_commands,
             Some(surface),
-            |cmd, matrix| renderer_core::culling::command_visual_rect(cmd, matrix, font_metrics),
+            |cmd, matrix| painted_rect(cmd, matrix, font_metrics, surface),
         );
         let plan = plan_frame(
             &change,
@@ -1030,6 +1145,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         let mut layer_accum_stack: Vec<LayerAccum> = Vec::new();
         // Parallel to the draw-state clip stack, and what each `PopClip` reads to know what it closes.
         let mut clip_stack: Vec<ClipEntry> = Vec::new();
+        let surface = self.on_surface();
         let expanded_commands = expand_fill_layers(commands);
         let commands: &[DrawCommand] = expanded_commands.as_deref().unwrap_or(commands);
 
@@ -1068,10 +1184,11 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             }
 
             // One set of bounds for the whole body. `None` for the state commands, which must never be culled.
-            if let Some(bounds) = renderer_core::culling::command_visual_rect(
+            if let Some(bounds) = painted_rect(
                 cmd,
                 self.draw_state.cumulative_matrix,
                 &self.font_metrics,
+                surface,
             ) {
                 if cull_bounds(bounds, current_scissor, None) {
                     continue;
@@ -1107,11 +1224,20 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     rect,
                     style,
                 } => {
-                    let rect = *rect;
-                    let spans = spans_at_scale(spans, self.draw_state.cumulative_matrix.scale());
-                    // Laid out at the size the matrix makes it. The rect already goes through the matrix below; without this the box grows and the letters do not, so a zoomed subtree comes out with text of the wrong size.
-                    let style =
-                        at_scale((**style).clone(), self.draw_state.cumulative_matrix.scale());
+                    let laid = LaidText::under(
+                        self.draw_state.cumulative_matrix,
+                        text,
+                        *rect,
+                        spans,
+                        style,
+                    );
+                    let shadow = laid.shadow(self.scale_factor);
+                    let LaidText {
+                        rect: translated,
+                        spans,
+                        style,
+                        ..
+                    } = laid;
                     let fill = match style.color {
                         renderer_core::Paint::Gradient(gradient) => Some(
                             gradient
@@ -1128,33 +1254,9 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     self.flush_rect();
                     self.flush_line();
                     self.flush_image();
-                    let (text_tx, text_ty) = self.draw_state.apply_point(rect.x, rect.y);
-                    let (text_tx2, text_ty2) = self
-                        .draw_state
-                        .apply_point(rect.x + rect.width, rect.y + rect.height);
-                    let translated = Rect::new(
-                        text_tx,
-                        text_ty,
-                        (text_tx2 - text_tx).abs(),
-                        (text_ty2 - text_ty).abs(),
-                    );
-                    if let Some(shadow) = style.text_shadow.cast() {
+                    if let Some((shadow, shadow_rect, shadow_layout)) = shadow {
                         self.flush_text();
 
-                        let shadow_rect = Rect::new(
-                            translated.x + shadow.offset_x,
-                            translated.y + shadow.offset_y,
-                            translated.width,
-                            translated.height,
-                        );
-                        let shadow_layout = renderer_core::ShadowLayout::compute(
-                            shadow.blur_radius,
-                            shadow_rect.x,
-                            shadow_rect.x + shadow_rect.width,
-                            shadow_rect.y,
-                            shadow_rect.y + shadow_rect.height,
-                            self.scale_factor,
-                        );
                         let sigma_phys = shadow_layout.sigma;
                         let origin_x = shadow_layout.origin_x;
                         let origin_y = shadow_layout.origin_y;
@@ -1166,7 +1268,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         let shadow_style = renderer_core::TextStyle {
                             color: renderer_core::Paint::Solid(shadow.color),
                             text_shadow: renderer_core::TextShadow::None,
-                            ..style.clone()
+                            ..(*style).clone()
                         };
                         // A shadow is one color: the spans keep the metrics that place each glyph and give up the paint that would punch the text's own colors through it.
                         let shadow_spans = unpainted_spans(&spans);

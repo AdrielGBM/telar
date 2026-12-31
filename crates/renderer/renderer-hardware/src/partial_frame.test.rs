@@ -203,6 +203,25 @@ fn a_layer_keeps_its_place_when_what_masks_a_layer_in_it_is_not_drawn_again() {
 }
 
 #[test]
+fn a_text_leaves_nothing_behind_where_it_ran_past_its_box() {
+    let label =
+        |y, style: TextStyle| vec![text("Overflowing", Rect::new(8.0, y, 9.0, 16.0), style)];
+    let wrapped = TextStyle::new(12.0, INK);
+    let on_one_line = wrapped
+        .clone()
+        .with_text_wrap(renderer_core::TextWrap::NoWrap);
+    for style in [wrapped, on_one_line] {
+        for scale in [1.0, 1.25] {
+            assert_shows_the_same(
+                scale,
+                &label(4.0, style.clone()),
+                &label(34.0, style.clone()),
+            );
+        }
+    }
+}
+
+#[test]
 fn a_box_sharing_a_pixel_with_what_changes_is_drawn_again_with_it() {
     let frame = |lamp| {
         vec![

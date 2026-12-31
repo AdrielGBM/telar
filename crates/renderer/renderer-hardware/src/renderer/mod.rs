@@ -4,7 +4,7 @@ use std::hash::{Hash, Hasher};
 
 use rustc_hash::FxHasher;
 
-use geometry_core::Rect;
+use geometry_core::{Point, Rect};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use renderer_cache::{Cache, Policy};
 use renderer_core::{

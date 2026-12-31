@@ -2,7 +2,8 @@
 
 use super::TextShaper;
 use super::cache::{
-    ShapingCacheKey, hash_text, line_snapped_height, text_style_bits, visible_lines,
+    Placed, Shaped, ShapingCacheKey, hash_spans, hash_text, line_snapped_height, text_style_bits,
+    visible_lines,
 };
 use super::ruby::{Laid, Lift};
 use super::{
@@ -15,7 +16,7 @@ use renderer_core::{
     PlacedGlyph, Raster, Span, TextAlign, TextLine, TextPlacement, TextStyle, TextWrap,
 };
 
-use super::atlas::GlyphInfo;
+use super::atlas::{AtlasEntry, GlyphInfo};
 
 impl TextShaper {
     /// How each line of `laid` moves to give its readings room, with its baseline shifted as `style` draws it; empty for a paragraph without readings, whose lines stay where cosmic-text put them.
@@ -29,8 +30,6 @@ impl TextShaper {
 
 impl TextShaper {
     /// Lays `text` into `rect`, `spans` coloring and restyling the byte ranges that differ from `style`.
-    ///
-    /// A paragraph with spans skips the shaping cache, as the rich path always did: they are few and short, and each glyph carries its own color, which the position-only cache entry has no room for. The glyph atlas still caches every raster either way.
     pub fn layout_glyphs(
         &mut self,
         text: &str,
@@ -40,156 +39,21 @@ impl TextShaper {
         scale_factor: f32,
         out: &mut Vec<GlyphInfo>,
     ) {
-        self.sync_fonts();
         out.clear();
-
-        let font_size = style.font_size;
-        let color = style.color.solid_color();
-        let width = rect.width.ceil() as u32;
-        let height = rect.height.ceil() as u32;
-
-        if width == 0 || height == 0 || text.is_empty() {
+        let Some(shaped) = self.shaped(text, spans, rect, style, scale_factor) else {
             return;
-        }
-        let shift = self.baseline_shift(style) as f32;
-
-        if let Some(spans) = spans.filter(|s| !s.is_empty()) {
-            let laid = make_buffer(
-                &mut self.font_system,
-                &mut self.matcher,
-                text,
-                Some(spans),
-                rect,
-                style,
-            );
-            let glyphs: Vec<(CacheKey, i32, i32, Color)> = laid
-                .placed_glyphs(shift)
-                .iter()
-                .map(|(glyph, baseline)| {
-                    let physical = physical_glyph(
-                        glyph,
-                        (0., baseline * scale_factor),
-                        scale_factor,
-                        style.raster,
-                    );
-                    let glyph_color = glyph.color_opt.map(from_cosmic_color).unwrap_or(color);
-                    (physical.cache_key, physical.x, physical.y, glyph_color)
-                })
-                .collect();
-            drop(laid);
-            out.reserve(glyphs.len());
-            for (cache_key, px, py, glyph_color) in glyphs {
-                self.emit_glyph(
-                    cache_key,
-                    px,
-                    py,
-                    rect,
-                    font_size,
-                    scale_factor,
-                    glyph_color,
-                    style.raster,
-                    out,
-                );
-            }
-            return;
-        }
-
-        let visible_lines = visible_lines(rect.height, style);
-        let shaped_rect = Rect {
-            height: line_snapped_height(visible_lines, style),
-            ..rect
         };
-        let shaping_key = ShapingCacheKey {
-            text_hash: hash_text(text),
-            font_size_bits: font_size.to_bits(),
-            width_bits: rect.width.to_bits(),
-            visible_lines,
-            scale_factor_bits: scale_factor.to_bits(),
-            style_bits: text_style_bits(style),
-        };
-
-        let positions: std::sync::Arc<Vec<(CacheKey, i32, i32)>> =
-            if let Some(cached) = self.shaping_cache.get(&shaping_key) {
-                cached.clone()
-            } else {
-                let buffer = make_buffer(
-                    &mut self.font_system,
-                    &mut self.matcher,
-                    text,
-                    None,
-                    shaped_rect,
-                    style,
-                )
-                .buffer;
-                let mut pos: Vec<(CacheKey, i32, i32)> = Vec::new();
-                for run in buffer.layout_runs() {
-                    for glyph in run.glyphs.iter() {
-                        // cosmic-text's `physical` adds the offset without scaling it, and `screen_y` below divides the whole thing by the scale factor, so `line_y` must be pre-scaled here or every line packs onto the first at high DPI.
-                        let physical = physical_glyph(
-                            glyph,
-                            (0., (run.line_y + shift) * scale_factor),
-                            scale_factor,
-                            style.raster,
-                        );
-                        pos.push((physical.cache_key, physical.x, physical.y));
-                    }
-                }
-                drop(buffer);
-                let arc = std::sync::Arc::new(pos);
-                self.shaping_cache.insert(shaping_key, arc.clone());
-                arc
+        let ink = style.color.solid_color();
+        let (origin_x, origin_y) = glyph_origin(rect, scale_factor, style.raster);
+        out.reserve(shaped.glyphs.len());
+        for glyph in shaped.glyphs.iter() {
+            let color = glyph.color.unwrap_or(ink);
+            let Some(entry) = self.packed(glyph.cache_key, style, scale_factor, color) else {
+                continue;
             };
-
-        out.reserve(positions.len());
-        for &(cache_key, px, py) in positions.iter() {
-            self.emit_glyph(
-                cache_key,
-                px,
-                py,
-                rect,
-                font_size,
-                scale_factor,
-                color,
-                style.raster,
-                out,
-            );
-        }
-    }
-
-    /// Fetches (rasterizing and atlas-caching on a miss) one shaped glyph and appends its quad to `out`, tinted `color`. The atlas stores mask glyphs white and the tint is applied here — the seam that lets a rich paragraph color each run differently while sharing one glyph cache.
-    #[allow(clippy::too_many_arguments)]
-    fn emit_glyph(
-        &mut self,
-        cache_key: CacheKey,
-        px: i32,
-        py: i32,
-        rect: Rect,
-        font_size: f32,
-        scale_factor: f32,
-        color: Color,
-        raster: Raster,
-        out: &mut Vec<GlyphInfo>,
-    ) {
-        let tint = color.to_array();
-        let identity_tint = [1.0, 1.0, 1.0, 1.0];
-        // The placement offsets are whole physical pixels but the text box's own origin is not, and the atlas is sampled with a linear filter, so a quad landing half a texel off smears every glyph edge back into the blend the pixel raster exists to remove. Snapped in physical space, the grid the sampler resolves against.
-        let (origin_x, origin_y) = match raster {
-            Raster::Smooth => (rect.x * scale_factor, rect.y * scale_factor),
-            Raster::Pixel => (
-                (rect.x * scale_factor).round(),
-                (rect.y * scale_factor).round(),
-            ),
-        };
-
-        if let Some(entry) = self.atlas.fetch(&cache_key) {
             // Physical pixels, so divide by the scale factor for the logical coordinates the viewport shader expects.
-            let screen_x = (origin_x + px as f32 + entry.placement_left as f32) / scale_factor;
-            let screen_y = (origin_y + py as f32 - entry.placement_top as f32) / scale_factor;
-            let glyph_color = if entry.is_color_glyph {
-                identity_tint
-            } else {
-                tint
-            };
+            let screen_x = (origin_x + (glyph.x + entry.placement_left) as f32) / scale_factor;
+            let screen_y = (origin_y + (glyph.y - entry.placement_top) as f32) / scale_factor;
             out.push(GlyphInfo {
                 dest_rect: [
                     screen_x,
@@ -199,15 +63,143 @@ impl TextShaper {
                 ],
                 uv_min: entry.uv_min,
                 uv_max: entry.uv_max,
-                color: glyph_color,
+                color: match entry.is_color_glyph {
+                    true => [1.0; 4],
+                    false => color.to_array(),
+                },
             });
-            return;
         }
+    }
 
+    /// What the glyphs [`layout_glyphs`](Self::layout_glyphs) lays into `rect` cover, with the room each advances over, which a line drawn along them runs across. It reaches past `rect` where the text does: a word or a line that never breaks in a box too narrow for it, a letter that leans out of its own room. `None` when there are none.
+    pub fn covered(
+        &mut self,
+        text: &str,
+        spans: Option<&[Span]>,
+        rect: Rect,
+        style: &TextStyle,
+        scale_factor: f32,
+    ) -> Option<Rect> {
+        let shaped = self.shaped(text, spans, rect, style, scale_factor)?;
+        let [left, top, right, bottom] = shaped.covered?.map(|at| at as f32);
+        let (origin_x, origin_y) = glyph_origin(rect, scale_factor, style.raster);
+        Some(Rect::new(
+            (origin_x + left) / scale_factor,
+            (origin_y + top) / scale_factor,
+            (right - left) / scale_factor,
+            (bottom - top) / scale_factor,
+        ))
+    }
+
+    fn shaped(
+        &mut self,
+        text: &str,
+        spans: Option<&[Span]>,
+        rect: Rect,
+        style: &TextStyle,
+        scale_factor: f32,
+    ) -> Option<Shaped> {
+        self.sync_fonts();
+        if rect.width.ceil() as u32 == 0 || rect.height.ceil() as u32 == 0 || text.is_empty() {
+            return None;
+        }
+        let spans = spans.filter(|spans| !spans.is_empty());
+        let visible_lines = visible_lines(rect.height, style);
+        let key = ShapingCacheKey {
+            text_hash: hash_text(text),
+            font_size_bits: style.font_size.to_bits(),
+            width_bits: rect.width.to_bits(),
+            visible_lines,
+            scale_factor_bits: scale_factor.to_bits(),
+            style_bits: text_style_bits(style),
+            spans: spans.map(|spans| hash_spans(spans, style, rect.height)),
+        };
+        if let Some(cached) = self.shaping_cache.get(&key) {
+            return Some(cached.clone());
+        }
+        // A run may set lines of its own height, so how many a box holds is only known of a paragraph in one style.
+        let height = match spans {
+            Some(_) => rect.height,
+            None => line_snapped_height(visible_lines, style),
+        };
+        let laid = make_buffer(
+            &mut self.font_system,
+            &mut self.matcher,
+            text,
+            spans,
+            Rect { height, ..rect },
+            style,
+        );
+        let shift = self.baseline_shift(style) as f32;
+        let placed: Vec<(Placed, [i32; 2])> = laid
+            .placed_glyphs(shift)
+            .iter()
+            .map(|(glyph, baseline)| {
+                // cosmic-text's `physical` adds the offset without scaling it, so the baseline must be pre-scaled here or every line packs onto the first at high DPI.
+                let physical = physical_glyph(
+                    glyph,
+                    (0., baseline * scale_factor),
+                    scale_factor,
+                    style.raster,
+                );
+                let advanced_over = [
+                    (glyph.x * scale_factor).floor() as i32,
+                    ((glyph.x + glyph.w) * scale_factor).ceil() as i32,
+                ];
+                let placed = Placed {
+                    cache_key: physical.cache_key,
+                    x: physical.x,
+                    y: physical.y,
+                    color: glyph.color_opt.map(from_cosmic_color),
+                };
+                (placed, advanced_over)
+            })
+            .collect();
+        drop(laid);
+        let ink = style.color.solid_color();
+        let mut covered: Option<[i32; 4]> = None;
+        for (glyph, [from, to]) in &placed {
+            let color = glyph.color.unwrap_or(ink);
+            let mut area = [*from, glyph.y, *to, glyph.y];
+            if let Some(entry) = self.packed(glyph.cache_key, style, scale_factor, color) {
+                let (left, top) = (
+                    glyph.x + entry.placement_left,
+                    glyph.y - entry.placement_top,
+                );
+                area = around(
+                    area,
+                    [
+                        left,
+                        top,
+                        left + entry.glyph_width as i32,
+                        top + entry.glyph_height as i32,
+                    ],
+                );
+            }
+            covered = Some(covered.map_or(area, |covered| around(covered, area)));
+        }
+        let shaped = Shaped {
+            glyphs: placed.into_iter().map(|(glyph, _)| glyph).collect(),
+            covered,
+        };
+        self.shaping_cache.insert(key, shaped.clone());
+        Some(shaped)
+    }
+
+    /// Where the atlas holds a glyph, rasterized into it on a miss, or `None` for one with nothing to draw. The atlas stores mask glyphs white and the tint is applied by whoever draws them, which lets a paragraph color each run differently while sharing one glyph cache.
+    fn packed(
+        &mut self,
+        cache_key: CacheKey,
+        style: &TextStyle,
+        scale_factor: f32,
+        color: Color,
+    ) -> Option<AtlasEntry> {
+        if let Some(entry) = self.atlas.fetch(&cache_key) {
+            return Some(entry);
+        }
         if self.blank_glyphs.contains(&cache_key) {
-            return;
+            return None;
         }
-
         // swash returns a usable bitmap for normal and color glyphs; for COLR v1 it returns `None` or an empty placement, and skrifa rasterizes instead.
         let raster: Option<(u32, u32, i32, i32, Vec<u8>, bool)> = {
             let img_opt = self.swash_cache.get_image(&mut self.font_system, cache_key);
@@ -224,7 +216,7 @@ impl TextShaper {
                                 out[i * 4] = 255;
                                 out[i * 4 + 1] = 255;
                                 out[i * 4 + 2] = 255;
-                                out[i * 4 + 3] = resolve_coverage(mask, raster);
+                                out[i * 4 + 3] = resolve_coverage(mask, style.raster);
                             }
                             (out, false)
                         }
@@ -237,7 +229,7 @@ impl TextShaper {
                                 out[i * 4] = 255;
                                 out[i * 4 + 1] = 255;
                                 out[i * 4 + 2] = 255;
-                                out[i * 4 + 3] = resolve_coverage(mask, raster);
+                                out[i * 4 + 3] = resolve_coverage(mask, style.raster);
                             }
                             (out, false)
                         }
@@ -253,54 +245,27 @@ impl TextShaper {
             Some(r) => r,
             None => match self.rasterize_colr_atlas_glyph(
                 cache_key,
-                font_size * scale_factor,
+                style.font_size * scale_factor,
                 color.to_rgba8(),
             ) {
                 Some(r) => r,
                 None => {
                     self.blank_glyphs.insert(cache_key);
-                    return;
+                    return None;
                 }
             },
         };
 
-        let entry = if let Some(e) =
-            self.atlas
-                .insert(cache_key, &pixels, w, h, pl, pt, is_color_glyph)
-        {
-            e
-        } else {
-            let mut inserted = None;
-            while let Some(evicted_key) = self.atlas.evict_lru() {
-                self.swash_cache.image_cache.remove(&evicted_key);
-                if let Some(e) = self
-                    .atlas
-                    .insert(cache_key, &pixels, w, h, pl, pt, is_color_glyph)
-                {
-                    inserted = Some(e);
-                    break;
-                }
+        loop {
+            let packed = self
+                .atlas
+                .insert(cache_key, &pixels, w, h, pl, pt, is_color_glyph);
+            if packed.is_some() {
+                return packed;
             }
-            match inserted {
-                Some(e) => e,
-                None => return,
-            }
-        };
-
-        let screen_x = (origin_x + px as f32 + pl as f32) / scale_factor;
-        let screen_y = (origin_y + py as f32 - pt as f32) / scale_factor;
-        let glyph_color = if is_color_glyph { identity_tint } else { tint };
-        out.push(GlyphInfo {
-            dest_rect: [
-                screen_x,
-                screen_y,
-                w as f32 / scale_factor,
-                h as f32 / scale_factor,
-            ],
-            uv_min: entry.uv_min,
-            uv_max: entry.uv_max,
-            color: glyph_color,
-        });
+            let evicted = self.atlas.evict_lru()?;
+            self.swash_cache.image_cache.remove(&evicted);
+        }
     }
 
     /// The `(width, height)` `text` takes when wrapped to `max_width`, in logical pixels; `(0.0, 0.0)` for empty text or a wrapping style given no width.
@@ -322,7 +287,7 @@ impl TextShaper {
             return (0.0, 0.0);
         }
 
-        // Uncached like `layout_glyphs`: the key is the paragraph's own style, which two paragraphs differing only in spans would share.
+        // Uncached: the key is the paragraph's own style, which two paragraphs differing only in spans would share.
         let spans = spans.filter(|s| !s.is_empty());
         let cache_key = (
             hash_text(text),
@@ -628,6 +593,26 @@ impl TextShaper {
         }
         (min_top.is_finite() && max_bottom > min_top).then_some((min_top, max_bottom))
     }
+}
+
+/// The corner of `rect` in physical pixels, where its glyphs are placed from.
+fn glyph_origin(rect: Rect, scale_factor: f32, raster: Raster) -> (f32, f32) {
+    let corner = (rect.x * scale_factor, rect.y * scale_factor);
+    match raster {
+        Raster::Smooth => corner,
+        // The placement offsets are whole physical pixels but the text box's own origin is not, and the atlas is sampled with a linear filter, so a quad landing half a texel off smears every glyph edge back into the blend the pixel raster exists to remove. Snapped in physical space, the grid the sampler resolves against.
+        Raster::Pixel => (corner.0.round(), corner.1.round()),
+    }
+}
+
+/// The least area holding both, each as left, top, right and bottom.
+fn around(a: [i32; 4], b: [i32; 4]) -> [i32; 4] {
+    [
+        a[0].min(b[0]),
+        a[1].min(b[1]),
+        a[2].max(b[2]),
+        a[3].max(b[3]),
+    ]
 }
 
 /// Where a line holding no glyphs starts in a box `width` wide: cosmic-text lays such a line out without placing it, so the alignment it would have is worked out here.

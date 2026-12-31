@@ -42,7 +42,7 @@ use crate::fonts::{self, Fonts};
 use faces::{FaceList, FaceMatcher};
 use ruby::Laid;
 
-use cache::{GlyphPositions, ShapingCacheKey};
+use cache::{Shaped, ShapingCacheKey};
 
 /// Line height as a multiple of font size, applied uniformly at layout time. Exposed so widgets that vertically place text (e.g. centering a button label) center against the exact box the renderer uses.
 pub const LINE_HEIGHT_FACTOR: f32 = 1.2;
@@ -79,11 +79,11 @@ impl Default for TextShaperConfig {
 pub struct TextShaper {
     font_system: FontSystem,
     swash_cache: SwashCache,
-    /// Written only by the hardware backend, the only caller of `layout_glyphs`. Costs nothing until a glyph is packed.
+    /// Written only by the hardware backend, the only caller of `layout_glyphs` and `covered`. Costs nothing until a glyph is packed.
     pub atlas: GlyphAtlas,
     // Composed strings as premultiplied RGBA. Admission-gated: a clock at `%H:%M:%S` mints a string a second no later frame will ask for, and text worth keeping is text something asked for twice.
     raster_cache: Cache<TextCacheKey, Arc<[u8]>>,
-    shaping_cache: Cache<ShapingCacheKey, GlyphPositions>,
+    shaping_cache: Cache<ShapingCacheKey, Shaped>,
     measure_cache: Cache<(u64, u32, u32, u32), (f32, f32)>,
     placement_cache: Cache<(u64, u32, u32, u32), f32>,
     baseline_cache: Cache<(u32, u32), i32>,
@@ -700,11 +700,7 @@ impl TextShaper {
             swash_cache: SwashCache::new(),
             atlas: GlyphAtlas::new(),
             raster_cache: Cache::new(raster, |pixels| pixels.len()),
-            shaping_cache: Cache::new(shaping, |positions| {
-                positions
-                    .len()
-                    .saturating_mul(size_of::<(CacheKey, i32, i32)>())
-            }),
+            shaping_cache: Cache::new(shaping, Shaped::bytes),
             measure_cache: Cache::new(limits::TEXT_MEASURE, |_| limits::SMALL_ENTRY_BYTES),
             placement_cache: Cache::new(limits::TEXT_MEASURE, |_| limits::SMALL_ENTRY_BYTES),
             baseline_cache: Cache::new(limits::TEXT_MEASURE, |_| limits::SMALL_ENTRY_BYTES),

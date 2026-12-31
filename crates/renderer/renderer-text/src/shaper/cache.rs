@@ -1,6 +1,6 @@
 //! The cache keys shaping, rasterization and COLR lookup are all addressed by.
 
-use renderer_core::{Color, FontFamily, LineHeight, Raster, TextCase, TextStyle, TextWrap};
+use renderer_core::{Color, FontFamily, LineHeight, Raster, Span, TextCase, TextStyle, TextWrap};
 use rustc_hash::FxHasher;
 use std::hash::{Hash, Hasher};
 
@@ -104,8 +104,28 @@ pub fn text_style_bits(style: &TextStyle) -> u32 {
     h.finish() as u32
 }
 
-/// One shaped run: every glyph's atlas key and its physical offset within the line box.
-pub(super) type GlyphPositions = std::sync::Arc<Vec<(cosmic_text::CacheKey, i32, i32)>>;
+/// One glyph of a shaped paragraph: its atlas key, its physical offset from the corner of the paragraph's box, and the color a span gives it.
+#[derive(Clone, Copy)]
+pub(super) struct Placed {
+    pub(super) cache_key: cosmic_text::CacheKey,
+    pub(super) x: i32,
+    pub(super) y: i32,
+    pub(super) color: Option<Color>,
+}
+
+/// A paragraph shaped once and drawn from any place.
+#[derive(Clone)]
+pub(super) struct Shaped {
+    pub(super) glyphs: std::sync::Arc<[Placed]>,
+    /// What the glyphs ink and the room each advances over, as left, top, right and bottom in physical pixels from the corner of the paragraph's box.
+    pub(super) covered: Option<[i32; 4]>,
+}
+
+impl Shaped {
+    pub(super) fn bytes(&self) -> usize {
+        size_of_val(&*self.glyphs)
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 /// What a shaped paragraph is addressed by: its text, its style, the exact width it wrapped against and how many lines its height shows.
@@ -116,6 +136,8 @@ pub struct ShapingCacheKey {
     pub visible_lines: u32,
     pub scale_factor_bits: u32,
     pub style_bits: u32,
+    /// The runs a paragraph restyles, the whole of the style they start from and its exact height.
+    pub spans: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -161,6 +183,14 @@ pub fn make_text_cache_key(
         color_packed,
         style_bits,
     }
+}
+
+pub(super) fn hash_spans(spans: &[Span], style: &TextStyle, height: f32) -> u64 {
+    let mut h = FxHasher::default();
+    renderer_core::hash_spans_into(spans, &mut h);
+    renderer_core::hash_text_style(style).hash(&mut h);
+    height.to_bits().hash(&mut h);
+    h.finish()
 }
 
 pub(super) fn visible_lines(height: f32, style: &TextStyle) -> u32 {
