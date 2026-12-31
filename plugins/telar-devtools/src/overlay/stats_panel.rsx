@@ -8,18 +8,18 @@ use crate::DevCommand;
 use crate::strings::{self, DEVTOOLS, FRAME_TIME, NODES, RENDERER, RENDERER_STARTING};
 use crate::workbench::{WORKBENCH_GRID, use_workbench_tokens};
 
-const PANEL_WIDTH: f32 = 248.0;
+const PANEL_WIDTH: f32 = 264.0;
 const FPS_SIZE: f32 = 20.0;
 /// How far a button's fill reaches past what the panel lines up on.
 const ROW_PAD: f32 = WORKBENCH_GRID / 2.0;
 
 fn timing(model: Model) -> String {
-    let millis = format!("{:.1}", model.reading.get().frame_millis);
-    let nodes = model.inspection.nodes.with(|nodes| nodes.len()).to_string();
+    let millis = strings::tenths(model.reading.get().frame_millis.into());
+    let nodes = model.inspection.nodes.with(|nodes| nodes.len());
     format!(
         "{} · {}",
         strings::text_with(FRAME_TIME, &millis),
-        strings::text_with(NODES, &nodes)
+        strings::text_count(NODES, nodes)
     )
 }
 

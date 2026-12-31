@@ -1,5 +1,5 @@
 [logic]
-use telar::backend::{BuildError, NoteKind, SourceSpot};
+use telar::backend::{BuildError, BuildNote, NoteKind, SourceSpot};
 use telar::{
     Announcement, AtDisposal, CommandScope, CommandTable, Commands, Pace, Reactive, Tone,
     commands, copy_to_clipboard,
@@ -52,11 +52,15 @@ fn place(spot: &SourceSpot) -> String {
     }
 }
 
-fn note_kind(kind: NoteKind) -> String {
-    strings::text(match kind {
+/// `note` after what it is, set apart in the order it is read in: the compiler writes it in English whatever the panel is in.
+fn note_said(note: &BuildNote) -> String {
+    const APART: char = '\u{2068}';
+    const TOGETHER: char = '\u{2069}';
+    let kind = strings::text(match note.kind {
         NoteKind::Help => HELP,
         NoteKind::Note => NOTE,
-    })
+    });
+    format!("{kind}: {APART}{}{TOGETHER}", note.message)
 }
 
 /// What the panel answers wherever focus is, while it can be folded.
@@ -121,10 +125,10 @@ col shrink:1 min_height:0
                 if let Some(hint) = props.detail.clone()
                     text "{$hint}" color:$theme.muted
             if count() > 1 && !$raw
-                row align:center gap:(WORKBENCH_GRID / 2.0)
+                row align:center shrink:0 gap:(WORKBENCH_GRID / 2.0)
                     button label:(strings::text(PREVIOUS_ERROR)) icon:"lucide:chevron-left" variant:ghost tone:ink size:small
                             disabled:($at == 0) on_press:(move |_| at.set(at.peek().saturating_sub(1)))
-                    text "{strings::text_args(ERROR_POSITION, &[(\"at\", &($at + 1).to_string()), (\"count\", &count().to_string())])}" color:$theme.muted
+                    text "{strings::text_args(ERROR_POSITION, &[(\"at\", &($at + 1).to_string()), (\"count\", &count().to_string())])}" color:$theme.muted text_wrap:nowrap
                     button label:(strings::text(NEXT_ERROR)) icon:"lucide:chevron-right" variant:ghost tone:ink size:small
                             disabled:($at + 1 >= count()) on_press:(move |_| at.set((at.peek() + 1).min(count().saturating_sub(1))))
             if count() > 0
@@ -150,7 +154,7 @@ col shrink:1 min_height:0
                                 notes:(error.at.iter().filter_map(|spot| spot.columns.clone().map(|columns| CodeNote::new(spot.line, columns))).collect::<Vec<_>>())
                                 line_marks:(error.at.iter().map(|spot| (spot.line, LineMark::Highlight(Tone::Danger))).collect::<Vec<_>>())
                     for note in error.notes.clone()
-                        text "{note_kind(note.kind)}: {note.message}" color:$theme.muted
+                        text "{note_said(&note)}" color:$theme.muted
         if props.action.is_handed()
             row gap:WORKBENCH_GRID pad_x:EDGE
                 children props.action

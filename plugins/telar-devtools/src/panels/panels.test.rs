@@ -209,7 +209,7 @@ fn the_accessibility_panel_lists_what_the_checks_found_over_what_a_reader_is_tol
     });
     let shown = texts(&canvas);
     for expected in [
-        "1 errors · 0 warnings",
+        "1 error · 0 warnings",
         "Problems",
         "\"Save\" is 2.10:1 against its background",
         "error · contrast",
@@ -307,7 +307,7 @@ fn the_summary_wraps_in_its_pane_and_the_pane_closes_cleanly_once_the_audit_is_i
         );
     });
     // A second frame here would settle the rows and hide the failure: the unmount has to follow the very pass that grew their viewport.
-    let counts = text_rect(&frame(&canvas), "1 errors · 0 warnings");
+    let counts = text_rect(&frame(&canvas), "1 error · 0 warnings");
     assert!(
         waiting.height > counts.height,
         "it wraps onto more lines to do it, where the counts fit on one: {waiting:?} against {counts:?}"

@@ -39,7 +39,7 @@ split_pane pane_size:(PaneSize::Px(model.drawer_width.into())) min:(PaneLimit::P
             a11y_label:(strings::text(INSPECTOR))
         row shrink:0 align:center gap:WORKBENCH_GRID pad_x:(WORKBENCH_GRID * 1.5) pad_y:(WORKBENCH_GRID / 2.0)
             text "{strings::text(INSPECTOR)}" font_weight:semibold
-            text @muted "{strings::text_with(NODES, &inspection.nodes().len().to_string())}" grow:1
+            text @muted "{strings::text_count(NODES, inspection.nodes().len())}" grow:1
             button label:(strings::text(CLOSE)) variant:ghost tone:ink on_press:(move |_| model.inspector_open.set(false))
         tabs value:model.drawer_tab label:(strings::text(INSPECTOR)) appearance:TabsAppearance::Line grow:1 min_width:0 min_height:0
             tab value:DrawerTab::Components label:(strings::text(COMPONENTS))

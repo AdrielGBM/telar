@@ -6,8 +6,8 @@ use telar::backend::{BuildError, BuildOutcome, GuestStop};
 use super::Model;
 use crate::build_indicator::BuildState;
 use crate::strings::{
-    self, APP_PANICKED, APP_PANICKED_HINT, APP_UNREADABLE, APP_UNREADABLE_HINT, BUILD_ERRORS,
-    BUILD_FAILED, BUILD_FAILED_HINT, RELOAD_REFUSED, RELOAD_REFUSED_HINT,
+    self, APP_PANICKED, APP_PANICKED_HINT, APP_UNREADABLE, APP_UNREADABLE_HINT, BUILD_FAILED,
+    BUILD_FAILED_HINT, ERRORS, RELOAD_REFUSED, RELOAD_REFUSED_HINT,
 };
 
 /// What failed, as the panel says it.
@@ -114,7 +114,7 @@ pub(crate) fn indicator_state(model: Model) -> BuildState {
     if let Some(failure) = failure(model).filter(|failure| is_folded(model, failure)) {
         return BuildState::Folded(match failure.errors.len() {
             0 => strings::text(failure.title),
-            count => strings::text_args(BUILD_ERRORS, &[("count", &count.to_string())]),
+            count => strings::text_count(ERRORS, count),
         });
     }
     match model.reloaded.get() {

@@ -1,7 +1,7 @@
 //! The text the overlay draws, and the one way it asks for it.
 
 use telar::i18n::{
-    Catalog, Entry, Message, Part, PluralCategory, english, locale_tag, translate_with_override,
+    Catalog, Entry, Message, Part, PluralCategory, locale_tag, translate_with_override,
 };
 
 const NAMESPACE: &str = "telar_devtools";
@@ -14,7 +14,6 @@ pub(crate) const APP_UNREADABLE_HINT: &str = "app_unreadable_hint";
 pub(crate) const AUDIT_CLEAN: &str = "audit_clean";
 pub(crate) const AUDIT_UNAVAILABLE: &str = "audit_unavailable";
 pub(crate) const BORDER: &str = "border";
-pub(crate) const BUILD_ERRORS: &str = "build_errors";
 pub(crate) const BUILD_FAILED: &str = "build_failed";
 pub(crate) const BUILD_FAILED_HINT: &str = "build_failed_hint";
 pub(crate) const BUILDING: &str = "building";
@@ -29,6 +28,7 @@ pub(crate) const CORNER_BOTTOM_LEFT: &str = "corner_bottom_left";
 pub(crate) const CORNER_BOTTOM_RIGHT: &str = "corner_bottom_right";
 pub(crate) const CORNER_TOP_LEFT: &str = "corner_top_left";
 pub(crate) const CORNER_TOP_RIGHT: &str = "corner_top_right";
+pub(crate) const DECIMAL_SEPARATOR: &str = "decimal_separator";
 pub(crate) const DEPTH: &str = "depth";
 pub(crate) const DETAILS: &str = "details";
 pub(crate) const DEV: &str = "dev";
@@ -104,7 +104,7 @@ pub(crate) const WORK_FAILED: &str = "work_failed";
 pub(crate) const WORK_RUNNING: &str = "work_running";
 pub(crate) const WORK_WARNED: &str = "work_warned";
 
-/// One entry in every language the devtools speak, a message with a value in it written as its parts between braces.
+/// One entry in every language the devtools speak: a message with a value in it is written as its parts between braces, and one that counts as its plural forms between brackets, whose value is `count`.
 macro_rules! translated {
     ($key:expr, ar: $ar:tt, en: $en:tt, es: $es:tt $(,)?) => {
         Entry {
@@ -115,6 +115,9 @@ macro_rules! translated {
                 (locale_tag!("es"), translated!(@message $es)),
             ],
         }
+    };
+    (@message [ $($category:ident $form:tt),+ $(,)? ]) => {
+        Message::Plural(&[$((PluralCategory::$category, translated!(@message $form))),+])
     };
     (@message { $($part:tt),+ }) => {
         Message::Format(&[$(translated!(@part $part)),+])
@@ -135,42 +138,72 @@ static CATALOG: Catalog = Catalog {
     default_locale: locale_tag!("en"),
     // Sorted by key: a lookup binary-searches them.
     entries: &[
-        english!(ACCESSIBILITY, "Accessibility"),
-        english!(APP_PANICKED, "App panicked"),
-        english!(
+        translated!(
+            ACCESSIBILITY,
+            ar: "إمكانية الوصول",
+            en: "Accessibility",
+            es: "Accesibilidad",
+        ),
+        translated!(
+            APP_PANICKED,
+            ar: "انهار التطبيق",
+            en: "App panicked",
+            es: "La aplicación entró en pánico",
+        ),
+        translated!(
             APP_PANICKED_HINT,
-            "Nothing more of this build runs; the next build that compiles takes over."
+            ar: "لا يعمل شيء آخر من هذا البناء؛ يحل محله البناء التالي الذي ينجح.",
+            en: "Nothing more of this build runs; the next build that compiles takes over.",
+            es: "Ya no se ejecuta nada de esta compilación; la reemplaza la próxima que compile.",
         ),
-        english!(APP_UNREADABLE, "Out of step with this host"),
-        english!(
+        translated!(
+            APP_UNREADABLE,
+            ar: "غير متوافق مع هذا المضيف",
+            en: "Out of step with this host",
+            es: "No coincide con este anfitrión",
+        ),
+        translated!(
             APP_UNREADABLE_HINT,
-            "This build answers in a way this host cannot read, so nothing of it runs; restart cargo telar to build both from the same sources."
+            ar: "يجيب هذا البناء بطريقة لا يستطيع هذا المضيف قراءتها، فلا يعمل منه شيء؛ أعد تشغيل cargo telar لبناء الاثنين من المصادر نفسها.",
+            en: "This build answers in a way this host cannot read, so nothing of it runs; restart cargo telar to build both from the same sources.",
+            es: "Esta compilación responde de un modo que este anfitrión no puede leer, así que no se ejecuta nada de ella; reinicia cargo telar para compilar ambos con las mismas fuentes.",
         ),
-        english!(AUDIT_CLEAN, "No problems found."),
-        english!(
+        translated!(
+            AUDIT_CLEAN,
+            ar: "لم يُعثر على مشكلات.",
+            en: "No problems found.",
+            es: "No se encontraron problemas.",
+        ),
+        translated!(
             AUDIT_UNAVAILABLE,
-            "Nothing to show: the app has not told a screen reader anything."
+            ar: "لا شيء لعرضه: لم يخبر التطبيق قارئ الشاشة بأي شيء.",
+            en: "Nothing to show: the app has not told a screen reader anything.",
+            es: "No hay nada que mostrar: la aplicación no le ha dicho nada a un lector de pantalla.",
         ),
-        english!(BORDER, "Border"),
-        Entry {
-            key: BUILD_ERRORS,
-            messages: &[(
-                locale_tag!("en"),
-                Message::Plural(&[
-                    (PluralCategory::One, Message::Plain("1 error")),
-                    (
-                        PluralCategory::Other,
-                        Message::Format(&[Part::Arg("count"), Part::Lit(" errors")]),
-                    ),
-                ]),
-            )],
-        },
-        english!(BUILD_FAILED, "Build failed"),
-        english!(
+        translated!(
+            BORDER,
+            ar: "الحد",
+            en: "Border",
+            es: "Borde",
+        ),
+        translated!(
+            BUILD_FAILED,
+            ar: "فشل البناء",
+            en: "Build failed",
+            es: "Falló la compilación",
+        ),
+        translated!(
             BUILD_FAILED_HINT,
-            "The app keeps running the last build that compiled."
+            ar: "يواصل التطبيق تشغيل آخر بناء ناجح.",
+            en: "The app keeps running the last build that compiled.",
+            es: "La aplicación sigue con la última versión que compiló.",
         ),
-        english!(BUILDING, "Building…"),
+        translated!(
+            BUILDING,
+            ar: "جارٍ البناء…",
+            en: "Building…",
+            es: "Compilando…",
+        ),
         translated!(
             BYTES_LEFT_OUT,
             ar: { "بايتات غير معروضة: ", arg },
@@ -183,35 +216,133 @@ static CATALOG: Catalog = Catalog {
             en: "Close",
             es: "Cerrar",
         ),
-        english!(COLLAPSE, "Collapse"),
-        english!(COLLAPSE_ALL, "Collapse all"),
-        english!(COMPONENTS, "Components"),
-        english!(COPIED, "Copied"),
-        english!(COPY_REPORT, "Copy the report"),
-        english!(CORNER_BOTTOM_LEFT, "Bottom left corner"),
-        english!(CORNER_BOTTOM_RIGHT, "Bottom right corner"),
-        english!(CORNER_TOP_LEFT, "Top left corner"),
-        english!(CORNER_TOP_RIGHT, "Top right corner"),
-        english!(DEPTH, "Depth"),
+        translated!(
+            COLLAPSE,
+            ar: "طي",
+            en: "Collapse",
+            es: "Contraer",
+        ),
+        translated!(
+            COLLAPSE_ALL,
+            ar: "طي الكل",
+            en: "Collapse all",
+            es: "Contraer todo",
+        ),
+        translated!(
+            COMPONENTS,
+            ar: "المكونات",
+            en: "Components",
+            es: "Componentes",
+        ),
+        translated!(
+            COPIED,
+            ar: "تم النسخ",
+            en: "Copied",
+            es: "Copiado",
+        ),
+        translated!(
+            COPY_REPORT,
+            ar: "نسخ التقرير",
+            en: "Copy the report",
+            es: "Copiar el informe",
+        ),
+        translated!(
+            CORNER_BOTTOM_LEFT,
+            ar: "الزاوية السفلية اليسرى",
+            en: "Bottom left corner",
+            es: "Esquina inferior izquierda",
+        ),
+        translated!(
+            CORNER_BOTTOM_RIGHT,
+            ar: "الزاوية السفلية اليمنى",
+            en: "Bottom right corner",
+            es: "Esquina inferior derecha",
+        ),
+        translated!(
+            CORNER_TOP_LEFT,
+            ar: "الزاوية العلوية اليسرى",
+            en: "Top left corner",
+            es: "Esquina superior izquierda",
+        ),
+        translated!(
+            CORNER_TOP_RIGHT,
+            ar: "الزاوية العلوية اليمنى",
+            en: "Top right corner",
+            es: "Esquina superior derecha",
+        ),
+        translated!(
+            DECIMAL_SEPARATOR,
+            ar: ".",
+            en: ".",
+            es: ",",
+        ),
+        translated!(
+            DEPTH,
+            ar: "العمق",
+            en: "Depth",
+            es: "Profundidad",
+        ),
         translated!(
             DETAILS,
             ar: "التفاصيل",
             en: "Details",
             es: "Detalles",
         ),
-        english!(DEV, "DEV"),
-        english!(DEVTOOLS, "Telar devtools"),
+        translated!(
+            DEV,
+            ar: "DEV",
+            en: "DEV",
+            es: "DEV",
+        ),
+        translated!(
+            DEVTOOLS,
+            ar: "أدوات تطوير Telar",
+            en: "Telar devtools",
+            es: "Herramientas de Telar",
+        ),
         translated!(
             EARLIER_DROPPED,
             ar: { "أحداث أقدم لم تُحفظ: ", arg },
             en: { "Earlier events let go of: ", arg },
             es: { "Eventos anteriores descartados: ", arg },
         ),
-        english!(ERROR_POSITION, { at }, " of ", { count }),
-        english!(ERROR_SOURCE, "Code at the error"),
-        english!(ERRORS, { arg }, " errors"),
-        english!(EXPAND, "Expand"),
-        english!(EXPAND_ALL, "Expand all"),
+        translated!(
+            ERROR_POSITION,
+            ar: { at, " من ", count },
+            en: { at, " of ", count },
+            es: { at, " de ", count },
+        ),
+        translated!(
+            ERROR_SOURCE,
+            ar: "الشيفرة عند الخطأ",
+            en: "Code at the error",
+            es: "Código en el error",
+        ),
+        translated!(
+            ERRORS,
+            ar: [
+                Zero "لا أخطاء",
+                One "خطأ واحد",
+                Two "خطآن",
+                Few { count, " أخطاء" },
+                Many { count, " خطأً" },
+                Other { count, " خطأ" },
+            ],
+            en: [One "1 error", Other { count, " errors" }],
+            es: [One "1 error", Other { count, " errores" }],
+        ),
+        translated!(
+            EXPAND,
+            ar: "توسيع",
+            en: "Expand",
+            es: "Expandir",
+        ),
+        translated!(
+            EXPAND_ALL,
+            ar: "توسيع الكل",
+            en: "Expand all",
+            es: "Expandir todo",
+        ),
         translated!(
             FLAG_OFF,
             ar: "لا",
@@ -224,35 +355,90 @@ static CATALOG: Catalog = Catalog {
             en: "yes",
             es: "sí",
         ),
-        english!(FOCUSED, "has focus"),
-        english!(FOLD, "Fold away"),
-        english!(FPS, { arg }, " fps"),
-        english!(FRAME_TIME, { arg }, " ms per frame"),
-        english!(GAP, "Gap"),
-        english!(HELP, "Help"),
+        translated!(
+            FOCUSED,
+            ar: "عليه التركيز",
+            en: "has focus",
+            es: "tiene el foco",
+        ),
+        translated!(
+            FOLD,
+            ar: "طي اللوحة",
+            en: "Fold away",
+            es: "Plegar",
+        ),
+        translated!(
+            FPS,
+            ar: { arg, " إطار/ث" },
+            en: { arg, " fps" },
+            es: { arg, " fps" },
+        ),
+        translated!(
+            FRAME_TIME,
+            ar: { arg, " م.ث لكل إطار" },
+            en: { arg, " ms per frame" },
+            es: { arg, " ms/fotograma" },
+        ),
+        translated!(
+            GAP,
+            ar: "التباعد",
+            en: "Gap",
+            es: "Separación",
+        ),
+        translated!(
+            HELP,
+            ar: "مساعدة",
+            en: "Help",
+            es: "Ayuda",
+        ),
         translated!(
             HISTORY,
             ar: "السجل",
             en: "History",
             es: "Historial",
         ),
-        english!(INSPECTOR, "Inspector"),
+        translated!(
+            INSPECTOR,
+            ar: "أداة الفحص",
+            en: "Inspector",
+            es: "Inspector",
+        ),
         translated!(
             LASTED,
             ar: "المدة",
             en: "How long",
             es: "Duración",
         ),
-        english!(MARGIN, "Margin"),
-        english!(MEASURE, "Measure"),
+        translated!(
+            MARGIN,
+            ar: "الهامش",
+            en: "Margin",
+            es: "Margen",
+        ),
+        translated!(
+            MEASURE,
+            ar: "القياس",
+            en: "Measure",
+            es: "Medidas",
+        ),
         translated!(
             MILLISECONDS,
             ar: { arg, " م.ث" },
             en: { arg, " ms" },
             es: { arg, " ms" },
         ),
-        english!(MOVES_WITH_ALT, { arg }, ". Alt with an arrow moves it."),
-        english!(NEXT_ERROR, "Next error"),
+        translated!(
+            MOVES_WITH_ALT,
+            ar: { arg, ". يُنقل بالضغط على Alt مع سهم." },
+            en: { arg, ". Alt with an arrow moves it." },
+            es: { arg, ". Se mueve con Alt y una flecha." },
+        ),
+        translated!(
+            NEXT_ERROR,
+            ar: "الخطأ التالي",
+            en: "Next error",
+            es: "Error siguiente",
+        ),
         translated!(
             NO_PANELS,
             ar: "لا توجد لوحات",
@@ -271,7 +457,19 @@ static CATALOG: Catalog = Catalog {
             en: "No rows",
             es: "No hay filas",
         ),
-        english!(NODES, { arg }, " components"),
+        translated!(
+            NODES,
+            ar: [
+                Zero "لا مكونات",
+                One "مكون واحد",
+                Two "مكونان",
+                Few { count, " مكونات" },
+                Many { count, " مكونًا" },
+                Other { count, " مكون" },
+            ],
+            en: [One "1 component", Other { count, " components" }],
+            es: [One "1 componente", Other { count, " componentes" }],
+        ),
         translated!(
             NOT_RUNNING,
             ar: { arg, " غير قيد التشغيل الآن" },
@@ -290,7 +488,12 @@ static CATALOG: Catalog = Catalog {
             en: "This is not there now.",
             es: "Esto ya no está.",
         ),
-        english!(NOTE, "Note"),
+        translated!(
+            NOTE,
+            ar: "ملاحظة",
+            en: "Note",
+            es: "Nota",
+        ),
         translated!(
             NOTHING_FOUND,
             ar: "لا شيء يطابق البحث",
@@ -309,9 +512,24 @@ static CATALOG: Catalog = Catalog {
             en: "Choose a row or an event to see it whole.",
             es: "Elige una fila o un evento para verlo completo.",
         ),
-        english!(NOTHING_SELECTED, "Select a component to see its box."),
-        english!(OUTLINE, "Outline"),
-        english!(PADDING, "Padding"),
+        translated!(
+            NOTHING_SELECTED,
+            ar: "حدد مكونًا لعرض صندوقه.",
+            en: "Select a component to see its box.",
+            es: "Selecciona un componente para ver su caja.",
+        ),
+        translated!(
+            OUTLINE,
+            ar: "الحدود",
+            en: "Outline",
+            es: "Contornos",
+        ),
+        translated!(
+            PADDING,
+            ar: "الحشوة",
+            en: "Padding",
+            es: "Relleno",
+        ),
         translated!(
             PANEL,
             ar: "اللوحة",
@@ -336,26 +554,78 @@ static CATALOG: Catalog = Catalog {
             en: { "Parts not shown: ", arg },
             es: { "Partes sin mostrar: ", arg },
         ),
-        english!(POSITION, "Position"),
-        english!(PREVIOUS_ERROR, "Previous error"),
-        english!(PROBLEMS, "Problems"),
-        english!(RAW_OUTPUT, "Raw output"),
-        english!(READER, "Screen reader"),
-        english!(RELOAD_REFUSED, "Reload refused"),
-        english!(
-            RELOAD_REFUSED_HINT,
-            "The build compiled, but the app keeps running the last build it loaded."
+        translated!(
+            POSITION,
+            ar: "الموضع",
+            en: "Position",
+            es: "Posición",
         ),
-        english!(RELOADED, "Reloaded"),
-        english!(RENDERER, "Renderer"),
-        english!(RENDERER_STARTING, "Starting"),
+        translated!(
+            PREVIOUS_ERROR,
+            ar: "الخطأ السابق",
+            en: "Previous error",
+            es: "Error anterior",
+        ),
+        translated!(
+            PROBLEMS,
+            ar: "المشكلات",
+            en: "Problems",
+            es: "Problemas",
+        ),
+        translated!(
+            RAW_OUTPUT,
+            ar: "المخرجات الخام",
+            en: "Raw output",
+            es: "Salida original",
+        ),
+        translated!(
+            READER,
+            ar: "قارئ الشاشة",
+            en: "Screen reader",
+            es: "Lector de pantalla",
+        ),
+        translated!(
+            RELOAD_REFUSED,
+            ar: "رُفضت إعادة التحميل",
+            en: "Reload refused",
+            es: "Recarga rechazada",
+        ),
+        translated!(
+            RELOAD_REFUSED_HINT,
+            ar: "نجح البناء، لكن التطبيق يواصل تشغيل آخر بناء حمّله.",
+            en: "The build compiled, but the app keeps running the last build it loaded.",
+            es: "La compilación terminó bien, pero la aplicación sigue con la última que cargó.",
+        ),
+        translated!(
+            RELOADED,
+            ar: "أُعيد التحميل",
+            en: "Reloaded",
+            es: "Recargada",
+        ),
+        translated!(
+            RENDERER,
+            ar: "العارض",
+            en: "Renderer",
+            es: "Renderizador",
+        ),
+        translated!(
+            RENDERER_STARTING,
+            ar: "جارٍ البدء",
+            en: "Starting",
+            es: "Iniciando",
+        ),
         translated!(
             RESIZE_DETAILS,
             ar: "تغيير حجم التفاصيل",
             en: "Resize the details",
             es: "Cambiar el tamaño de los detalles",
         ),
-        english!(RESIZE_INSPECTOR, "Resize the inspector"),
+        translated!(
+            RESIZE_INSPECTOR,
+            ar: "تغيير حجم أداة الفحص",
+            en: "Resize the inspector",
+            es: "Cambiar el tamaño del inspector",
+        ),
         translated!(
             ROWS_LEFT_OUT,
             ar: { "صفوف غير معروضة: ", arg },
@@ -374,25 +644,67 @@ static CATALOG: Catalog = Catalog {
             en: { arg, " s" },
             es: { arg, " s" },
         ),
-        english!(SHOW_INSPECTOR, "Inspector"),
+        translated!(
+            SHOW_INSPECTOR,
+            ar: "أداة الفحص",
+            en: "Inspector",
+            es: "Inspector",
+        ),
         translated!(
             SHOW_ITS_ROW,
             ar: "عرض صفه",
             en: "Show its row",
             es: "Mostrar su fila",
         ),
-        english!(SHOW_PANEL, "This panel"),
-        english!(SIZE, "Size"),
+        translated!(
+            SHOW_PANEL,
+            ar: "هذه اللوحة",
+            en: "This panel",
+            es: "Este panel",
+        ),
+        translated!(
+            SIZE,
+            ar: "الحجم",
+            en: "Size",
+            es: "Tamaño",
+        ),
         translated!(
             STATE,
             ar: "الحالة",
             en: "State",
             es: "Estado",
         ),
-        english!(SWITCH_RENDERER, "Switch renderer"),
-        english!(TOGGLE_PANEL, "Devtools panel"),
-        english!(UNNAMED, "No name"),
-        english!(WARNINGS, { arg }, " warnings"),
+        translated!(
+            SWITCH_RENDERER,
+            ar: "تبديل العارض",
+            en: "Switch renderer",
+            es: "Cambiar renderizador",
+        ),
+        translated!(
+            TOGGLE_PANEL,
+            ar: "لوحة أدوات التطوير",
+            en: "Devtools panel",
+            es: "Panel de herramientas",
+        ),
+        translated!(
+            UNNAMED,
+            ar: "بلا اسم",
+            en: "No name",
+            es: "Sin nombre",
+        ),
+        translated!(
+            WARNINGS,
+            ar: [
+                Zero "لا تحذيرات",
+                One "تحذير واحد",
+                Two "تحذيران",
+                Few { count, " تحذيرات" },
+                Many { count, " تحذيرًا" },
+                Other { count, " تحذير" },
+            ],
+            en: [One "1 warning", Other { count, " warnings" }],
+            es: [One "1 advertencia", Other { count, " advertencias" }],
+        ),
         translated!(
             WHAT,
             ar: "الحدث",
@@ -442,9 +754,19 @@ pub(crate) fn text_args(key: &str, args: &[(&str, &str)]) -> String {
     translate_with_override(NAMESPACE, &CATALOG, key, args)
 }
 
-/// [`text`] for a message with one value in it, as `{arg}`: a count or a duration.
+/// [`text`] for a message with one value in it, as `{arg}`, such as a duration.
 pub(crate) fn text_with(key: &str, arg: &str) -> String {
     translate_with_override(NAMESPACE, &CATALOG, key, &[("arg", arg)])
+}
+
+/// [`text`] for a message that says how many there are, in the form the language gives that number.
+pub(crate) fn text_count(key: &str, count: usize) -> String {
+    translate_with_override(NAMESPACE, &CATALOG, key, &[("count", &count.to_string())])
+}
+
+/// `value` to one decimal, as the language in force writes it.
+pub(crate) fn tenths(value: f64) -> String {
+    format!("{value:.1}").replace('.', &text(DECIMAL_SEPARATOR))
 }
 
 #[cfg(test)]

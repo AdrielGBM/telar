@@ -45,8 +45,8 @@ fn counts(audit: &AccessAudit) -> String {
     }
     format!(
         "{} · {}",
-        strings::text_with(ERRORS, &errors.to_string()),
-        strings::text_with(WARNINGS, &warnings.to_string())
+        strings::text_count(ERRORS, errors),
+        strings::text_count(WARNINGS, warnings)
     )
 }
 

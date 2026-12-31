@@ -25,18 +25,18 @@ let at_top = memo({
 });
 
 [view]
-col absolute max_width:100% inset_top:(place.stand().inset_top()) inset_bottom:(place.stand().inset_bottom())
-        inset_start:(place.stand().inset_start()) inset_end:(place.stand().inset_end()) align:(place.stand().align())
+col absolute input_transparent inset_top:(place.stand().inset_top()) inset_bottom:(place.stand().inset_bottom())
+        inset_start:WORKBENCH_GRID inset_end:WORKBENCH_GRID align:(place.stand().align())
         translate_x:(place.offset().x) translate_y:(place.offset().y)
-    col input_transparent
+    col input_transparent max_width:100%
         if !$at_top
-            col gap:(WORKBENCH_GRID / 2.0) pad_bottom:(WORKBENCH_GRID / 2.0) align:(place.stand().align())
+            col gap:(WORKBENCH_GRID / 2.0) pad_bottom:(WORKBENCH_GRID / 2.0) align:(place.stand().align()) max_width:100%
                 view indicator
                 view panel
     badge model:model place:place node:badge_node
-    col input_transparent
+    col input_transparent max_width:100%
         if $at_top
-            col gap:(WORKBENCH_GRID / 2.0) pad_top:(WORKBENCH_GRID / 2.0) align:(place.stand().align())
+            col gap:(WORKBENCH_GRID / 2.0) pad_top:(WORKBENCH_GRID / 2.0) align:(place.stand().align()) max_width:100%
                 view panel
                 view indicator
     box role:status absolute:fill input_transparent announces:(place.said())
@@ -45,6 +45,6 @@ col absolute max_width:100% inset_top:(place.stand().inset_top()) inset_bottom:(
 build_indicator state:(indicator_state(model)) on_unfold:(move || model.folded.set(None))
 
 [view "panel"]
-box input_transparent
+box input_transparent max_width:100%
     if model.panel_open.get()
         stats_panel model:model

@@ -12,15 +12,21 @@ pub(crate) struct Props {
 
 let model = props.model;
 let kept = memo(use_safe_area_insets);
+let sides = memo(move || {
+    let kept = kept.get();
+    match use_direction().is_rtl() {
+        true => (kept.right, kept.left),
+        false => (kept.left, kept.right),
+    }
+});
 
 [view]
 col width:100% height:100%
     col absolute:fill input_transparent
         if model.inspector_open.get()
             inspection_marks inspection:model.inspection
-    // The overlay always reads left to right, so its start is the window's left.
     col absolute input_transparent inset_top:($kept.top) inset_bottom:($kept.bottom)
-            inset_start:($kept.left) inset_end:($kept.right)
+            inset_start:(sides.get().0) inset_end:(sides.get().1)
         row absolute:fill input_transparent
             if model.inspector_open.get()
                 drawer model:model

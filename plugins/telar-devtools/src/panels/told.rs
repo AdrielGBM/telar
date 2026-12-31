@@ -13,8 +13,9 @@ use telar_components::{CellValue, TreeNode};
 use super::tree_menu::with_any;
 use crate::state::{Kept, Opened, Panels};
 use crate::strings::{
-    self, BYTES_LEFT_OUT, FLAG_OFF, FLAG_ON, LASTED, MILLISECONDS, PARTS_LEFT_OUT, ROWS_LEFT_OUT,
-    SECONDS, WHAT, WHEN, WITH, WORK_FAILED, WORK_RUNNING, WORK_WARNED,
+    self, BYTES_LEFT_OUT, DECIMAL_SEPARATOR, FLAG_OFF, FLAG_ON, LASTED, MILLISECONDS,
+    PARTS_LEFT_OUT, ROWS_LEFT_OUT, SECONDS, WHAT, WHEN, WITH, WORK_FAILED, WORK_RUNNING,
+    WORK_WARNED,
 };
 
 /// The narrowest a column that shares the width stands, under which a table scrolls sideways instead.
@@ -496,14 +497,19 @@ fn told(text: &PanelText) -> String {
 fn lasted(time: Duration) -> String {
     match time.as_millis() {
         millis @ 0..1_000 => strings::text_with(MILLISECONDS, &millis.to_string()),
-        1_000..60_000 => strings::text_with(SECONDS, &format!("{:.1}", time.as_secs_f64())),
+        1_000..60_000 => strings::text_with(SECONDS, &strings::tenths(time.as_secs_f64())),
         _ => minutes(time.as_secs()),
     }
 }
 
 /// When something happened, counted from when the panels began to be kept.
 fn clock(at: Duration) -> String {
-    format!("{}.{}", minutes(at.as_secs()), at.subsec_millis() / 100)
+    format!(
+        "{}{}{}",
+        minutes(at.as_secs()),
+        strings::text(DECIMAL_SEPARATOR),
+        at.subsec_millis() / 100
+    )
 }
 
 fn minutes(seconds: u64) -> String {

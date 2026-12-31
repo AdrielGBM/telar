@@ -9,7 +9,7 @@ use crate::strings::{self, COMPONENTS, DETAILS, NOTHING_SELECTED, RESIZE_DETAILS
 use crate::workbench::WORKBENCH_GRID;
 
 const DETAILS_MAX_FRACTION: f32 = 0.7;
-const LABEL_WIDTH: f32 = 72.0;
+const LABEL_WIDTH: f32 = 88.0;
 
 /// The components of what `inspection` reads, nested as they are mounted, over the selected one's details: its name, depth, position, size and box model.
 pub struct Props {
@@ -44,6 +44,7 @@ col grow:1 min_width:0 min_height:0 track_rect:laid
                             for (label, describe) in FACTS
                                 row align:center gap:WORKBENCH_GRID
                                     text @muted "{strings::text(&label)}" width:LABEL_WIDTH shrink:0
-                                    text @mono "{selected(inspection, describe)}"
+                                    row dir:ltr
+                                        text @mono "{selected(inspection, describe)}"
                     else
                         text @muted "{strings::text(NOTHING_SELECTED)}"

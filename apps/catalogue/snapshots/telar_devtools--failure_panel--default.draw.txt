@@ -11,7 +11,7 @@ element group
               element group
                 element group
                   matrix 1,0,0,1,32,32
-                    text 0,0 314.33x15.6 "Failure panel" size=13 family=sans-serif weight=600 color=#c0262dff lang=en
+                    text 0,0 314.33x15.6 "Build failed" size=13 family=sans-serif weight=600 color=#c0262dff lang=en
                   end
                 end
                 element group
@@ -36,7 +36,7 @@ element group
                 end
                 element group
                   matrix 1,0,0,1,382,37
-                    text 0,4 36x15.6 "2 of 2" size=13 family=sans-serif weight=400 color=#586170ff lang=en
+                    text 0,4 36x15.6 "2 of 2" size=13 family=sans-serif weight=400 color=#586170ff wrap=none lang=en
                   end
                 end
                 element group
@@ -168,7 +168,7 @@ element group
                     end
                     element group
                       matrix 1,0,0,1,16,123
-                        text 0,0 565x15.6 "Help: you can convert a `u32` to an `f32`: `settings.scale as f32`" size=13 family=sans-serif weight=400 color=#586170ff lang=en
+                        text 0,0 565x15.6 "Help: \u{2068}you can convert a `u32` to an `f32`: `settings.scale as f32`\u{2069}" size=13 family=sans-serif weight=400 color=#586170ff lang=en
                       end
                     end
                   end

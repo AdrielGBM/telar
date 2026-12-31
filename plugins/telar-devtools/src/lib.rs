@@ -2,11 +2,11 @@
 //!
 //! The inspection panels are public: an [`Inspection`] reads an [`InspectSource`] — the whole window under the overlay, or a canvas a workshop shows — and [`inspector_panel`], [`accessibility_panel`], [`inspection_toggles`] and [`inspection_marks`] show it, in the overlay and in the workshop alike. So is [`state_panel`], which shows through [`Panels`] what a plugin or the application registers with `telar::panels`.
 //!
-//! The overlay is a widget tree built from `telar-components` in the workbench theme, on a window-sized [`SurfaceCanvas`](telar::SurfaceCanvas) of its own in the host's runtime. The host owns it, so it outlives every hot reload and every failed build, and it never reads the application's theme or direction.
+//! The overlay is a widget tree built from `telar-components` in the workbench theme, on a window-sized [`SurfaceCanvas`](telar::SurfaceCanvas) of its own in the host's runtime. The host owns it, so it outlives every hot reload and every failed build, and it never reads the application's theme or direction: it reads the way the language its text is in does.
 //!
 //! Nothing here is privileged. It implements [`telar::backend::DevOverlay`], which is the whole of what the runner asks of an overlay, and an overlay of your own goes in through the same door — see `telar::run_app_with_devtools`.
 //!
-//! Its text is under the `telar_devtools` namespace, in English but for the state panel, which speaks Arabic and Spanish too; it is what an application translates or overrides from its own catalog with `telar_devtools.<key>`.
+//! Its text is under the `telar_devtools` namespace, in Arabic, English and Spanish, in the language in force where the overlay runs; it is what an application translates or overrides from its own catalog with `telar_devtools.<key>`.
 #![warn(rustdoc::broken_intra_doc_links)]
 #![warn(missing_docs)]
 

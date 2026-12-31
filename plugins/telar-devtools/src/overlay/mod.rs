@@ -17,7 +17,7 @@ use telar::backend::{
 use telar::{
     AtDisposal, ConsumedKeys, Direction, DrawCommand, Event, EventResult, Insets, LayoutError,
     Pace, Paced, PreferenceStore, Rect, RwSignal, Size, SurfaceCanvas, SurfaceEnv, box_item, focus,
-    signal,
+    signal, untrack,
 };
 
 use crate::DevCommand;
@@ -142,7 +142,6 @@ impl Overlay {
                 layers(LayersProps::props().model(model).build())
             })?))
         })?;
-        canvas.set_direction(Some(Direction::Ltr));
         let model = built.expect("the canvas runs its build before it returns");
         Ok(Self {
             canvas,
@@ -296,8 +295,18 @@ impl Overlay {
         });
     }
 
-    /// Lays the canvas out at the window's logical size and keeps it to the window's safe area, whenever either changes.
+    /// Lays the canvas out at the window's logical size, clear of its safe area and the way the language in force reads, whenever any of them changes.
     pub fn fit(&self, size: Size, safe_area: Insets) {
+        let locale = telar::peek_locale();
+        let reads = Some(
+            locale
+                .as_ref()
+                .map(Direction::for_locale)
+                .unwrap_or_default(),
+        );
+        if untrack(|| self.canvas.direction()) != reads {
+            self.canvas.set_direction(reads);
+        }
         if self.canvas.size() != size {
             self.canvas.resize(size);
         }

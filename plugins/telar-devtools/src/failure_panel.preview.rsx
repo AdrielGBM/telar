@@ -3,6 +3,11 @@ use telar::Role;
 use telar::backend::{BuildError, BuildNote, NoteKind, SourceExcerpt, SourceSpot};
 use telar::preview::{by_role, by_text};
 
+use crate::strings::{
+    self, APP_PANICKED, APP_PANICKED_HINT, BUILD_FAILED, BUILD_FAILED_HINT, NEXT_ERROR,
+    RAW_OUTPUT,
+};
+
 const REPORT: &str = "error[E0425]: cannot find value `opacity` in this scope\n --> src/layers/layer_row.rsx:14:29\n   |\n14 |     slider label:\"Opacity\" value:opacity\n   |                             ^^^^^^^ not found in this scope\n\nerror[E0308]: mismatched types\n --> src/export.rs:31:20\n   |\n31 |     let scale: f32 = settings.scale;\n   |                ---   ^^^^^^^^^^^^^^ expected `f32`, found `u32`\n";
 
 fn errors() -> Vec<BuildError> {
@@ -55,20 +60,22 @@ fn errors() -> Vec<BuildError> {
 [previews "Feedback/Failure panel" layout:padded]
 What went wrong with an application or a preview while it is being worked on: each error the build gave with where it is and the code around it, one at a time.
 
-[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
-failure_panel title:"Failure panel" detail:"The app keeps running the last build that compiled." errors:(errors()) text:REPORT on_open_source:(|_| {}) on_fold:(|| {}) max_width:640
+[preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar) (ltr es)])]
+failure_panel title:(strings::text(BUILD_FAILED)) detail:(strings::text(BUILD_FAILED_HINT)) errors:(errors()) text:REPORT on_open_source:(|_| {}) on_fold:(|| {}) max_width:640
 
 [play]
 canvas.expect(by_text("cannot find value `opacity` in this scope"))?;
-canvas.click(by_role(Role::Button).named("Next error"))?;
+let next = canvas.within(|| strings::text(NEXT_ERROR));
+canvas.click(by_role(Role::Button).named(next))?;
 canvas.expect(by_text("mismatched types"))?;
 
 [preview "As the compiler wrote it"]
-failure_panel title:"Build failed" errors:(errors()) text:REPORT max_width:640
+failure_panel title:(strings::text(BUILD_FAILED)) errors:(errors()) text:REPORT max_width:640
 
 [play]
-canvas.click(by_role(Role::Button).named("Raw output"))?;
-canvas.expect_toggled(by_role(Role::Button).named("Raw output"), true)?;
+let raw = canvas.within(|| strings::text(RAW_OUTPUT));
+canvas.click(by_role(Role::Button).named(&raw))?;
+canvas.expect_toggled(by_role(Role::Button).named(&raw), true)?;
 
-[preview "With nothing to point at"]
-failure_panel title:"App panicked" detail:"Nothing more of this build runs; the next build that compiles takes over." text:"panicked at src/layers/stack.rs:88:14:\nindex out of bounds: the len is 3 but the index is 3" max_width:640
+[preview "With nothing to point at" matrix:((dir locale):[(ltr en) (rtl ar) (ltr es)])]
+failure_panel title:(strings::text(APP_PANICKED)) detail:(strings::text(APP_PANICKED_HINT)) text:"panicked at src/layers/stack.rs:88:14:\nindex out of bounds: the len is 3 but the index is 3" max_width:640

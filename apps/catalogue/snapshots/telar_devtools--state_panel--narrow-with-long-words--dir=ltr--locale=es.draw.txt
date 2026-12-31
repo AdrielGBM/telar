@@ -283,7 +283,7 @@ element group
                                                 element group
                                                   element group
                                                     matrix 1,0,0,1,6,33
-                                                      text 0,0 36.3x14.7 "0:52.7" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
+                                                      text 0,0 36.3x14.7 "0:52,7" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
                                                     end
                                                   end
                                                 end
@@ -304,7 +304,7 @@ element group
                                                   end
                                                   element group
                                                     matrix 1,0,0,1,158,33
-                                                      text 0,0 94.05x14.7 "12.3 s · en curso" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
+                                                      text 0,0 94.05x14.7 "12,3 s · en curso" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
                                                     end
                                                   end
                                                 end
@@ -315,7 +315,7 @@ element group
                                                 element group
                                                   element group
                                                     matrix 1,0,0,1,6,60
-                                                      text 0,0 35x14.7 "0:31.8" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
+                                                      text 0,0 35x14.7 "0:31,8" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
                                                     end
                                                   end
                                                 end
@@ -336,7 +336,7 @@ element group
                                                   end
                                                   element group
                                                     matrix 1,0,0,1,158,60
-                                                      text 0,0 61x14.7 "1.6 s · falló" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
+                                                      text 0,0 61x14.7 "1,6 s · falló" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
                                                     end
                                                   end
                                                 end
@@ -347,7 +347,7 @@ element group
                                                 element group
                                                   element group
                                                     matrix 1,0,0,1,6,87
-                                                      text 0,0 34x14.7 "0:04.1" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
+                                                      text 0,0 34x14.7 "0:04,1" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
                                                     end
                                                   end
                                                 end
@@ -376,7 +376,7 @@ element group
                                                 element group
                                                   element group
                                                     matrix 1,0,0,1,6,114
-                                                      text 0,0 37.41x14.7 "0:00.2" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
+                                                      text 0,0 37.41x14.7 "0:00,2" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=es
                                                     end
                                                   end
                                                 end

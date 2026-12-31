@@ -8,7 +8,8 @@ use telar::motion::{Animated, Easing, plays_instantly, tween};
 use telar::{
     AlignItems, Announcement, Chord, ChordModifiers, ConsumedKeys, GestureVelocity, Key, Memo,
     NamedKey, NodeId, Point, PreferenceStore, Rect, RwSignal, Size, chord_pressed, drag_start,
-    effect, layout_signal, memo, pointer_position, signal, untrack, use_theme_tokens,
+    effect, layout_signal, memo, pointer_position, signal, untrack, use_direction,
+    use_theme_tokens,
 };
 
 use super::Model;
@@ -23,7 +24,7 @@ fn corner_key() -> String {
     format!("{}.corner", crate::PREFERENCE_NAMESPACE)
 }
 
-/// A corner of the room the stats are shown in, which the overlay, always written left to right, names as it is drawn.
+/// A corner of the room the stats are shown in, by the sides of the window it is on whichever way the language reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Corner {
     TopLeft,
@@ -151,19 +152,9 @@ impl Stand {
         (!self.corner.top()).then_some(WORKBENCH_GRID + self.lift)
     }
 
-    /// How far they stand from the start, the left of the overlay's left-to-right writing.
-    pub(crate) fn inset_start(self) -> Option<f32> {
-        self.corner.left().then_some(WORKBENCH_GRID)
-    }
-
-    /// How far they stand from the end.
-    pub(crate) fn inset_end(self) -> Option<f32> {
-        (!self.corner.left()).then_some(WORKBENCH_GRID)
-    }
-
-    /// Where the stats line up across the room: along the side of the corner they stand in.
+    /// Where the stats line up across the room: along the side of the corner they stand in, which the language in force starts from or ends at, read reactively.
     pub(crate) fn align(self) -> AlignItems {
-        match self.corner.left() {
+        match self.corner.left() != use_direction().is_rtl() {
             true => AlignItems::FLEX_START,
             false => AlignItems::FLEX_END,
         }

@@ -536,7 +536,7 @@ fn the_accessibility_tab_asks_for_the_windows_audit_and_shows_it() {
     )]);
     let text = texts(&mut dev);
     for expected in [
-        "1 errors · 0 warnings",
+        "1 error · 0 warnings",
         "a button has no name, so a reader announces only its role",
         "No name",
     ] {
@@ -837,6 +837,25 @@ fn the_panel_and_the_inspector_drawer_share_the_window_without_covering_each_oth
         back, alone,
         "closing the inspector gives the panel its place back"
     );
+}
+
+/// What is composed of words and numbers is only in order where the whole surface reads their way, and a corner of the window is the same corner in any language.
+#[test]
+fn it_reads_the_way_its_language_does_and_keeps_the_badge_in_its_corner() {
+    let mut dev = devtools();
+    let badge = |dev: &mut DevTools, name| control(dev, name).expect("the badge is drawn");
+    let english = badge(&mut dev, "Devtools panel");
+    dev.on_event(&chord('i'));
+    let (x, _) = center_of(&mut dev, "Components");
+    assert!(x < WIDTH / 2.0, "the drawer starts at the left");
+    dev.on_event(&chord('i'));
+
+    telar::set_locale(telar::locale_tag!("ar"));
+    let arabic = badge(&mut dev, "لوحة أدوات التطوير");
+    assert_eq!(arabic.x + arabic.width, english.x + english.width);
+    dev.on_event(&chord('i'));
+    let (x, _) = center_of(&mut dev, "المكونات");
+    assert!(x > WIDTH / 2.0, "and at the right in a language that does");
 }
 
 /// The corner says a rebuild is under way, then for a moment that it loaded, and then nothing.
