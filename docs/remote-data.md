@@ -229,8 +229,8 @@ server that says when. The state stays as it was while it is retried, and the er
 returns. A machine that cannot tell whether it has one is taken to have it.
 
 **A request ends with whoever wanted it.** When nothing reads a key any more, its component gone or its page changed,
-the future is dropped where it stands, which is what aborts a request, and what had already arrived is kept for
-`unused_for`. A view that is built again in the same turn keeps its request.
+the future is dropped where it stands, and what had already arrived is kept for `unused_for`. Whether that aborts the
+request is the client's to say: [Background work](background-work.md#work-that-waits) tells what each kind does. A view that is built again in the same turn keeps its request.
 
 ## Data that arrives by itself
 
@@ -413,7 +413,7 @@ impl Mutate for RenameTodo {
 remote_cache().resume::<RenameTodo>();
 ```
 
-It takes `telar`'s `remote-storage`, and goes in the application's data directory, or in the browser's own database.
+It takes `telar`'s `remote-storage`. [Where it goes](#where-it-is-kept) depends on the target.
 
 - **It is the same run to the server.** An application may end after the server applied a write and before it heard so, and
   the write is then sent again. `send` is handed the `RunId` it was handed before: the server has to recognize it, or the
@@ -489,8 +489,7 @@ const WEEK: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 Policy::new().keep(Keep::named("todos", 1).across_runs(WEEK))
 ```
 
-It takes `telar`'s `remote-storage`, and goes in the application's cache directory, or in the browser's own database.
-What is older than `max_age`, or of another version, is removed as it is found. What a write or an `invalidate` put out of
+It takes `telar`'s `remote-storage`. [Where it goes](#where-it-is-kept) depends on the target. What is older than `max_age`, or of another version, is removed as it is found. What a write or an `invalidate` put out of
 date is out of date for the next run as well, whether or not this one held it.
 
 **Those are files that can be read.** Leave it out for what somebody else at the same machine is not to find, and call
@@ -499,6 +498,18 @@ short of room empties a cache, and a private window forgets it.
 
 An embedded guest leaves its own in the files of its host, under the names it gives, so two guests of one host name
 theirs apart.
+
+### Where it is kept
+
+| Target | What was read | What is to be sent |
+| --- | --- | --- |
+| Desktop, terminal, Android | `remote` in the application's cache directory (`paths::cache()`), 64 MiB at most, what was read longest ago going first | `outbox` in its data directory (`paths::data()`), which no system empties |
+| Browser | a database of the site's own, with the same limit | another. A browser may empty either when it is short of room, unless the site is granted persistent storage |
+| Headless, a test | memory: the next application [a visitor](testing.md) opens on the thread finds it | the same |
+| A preview | nowhere: it goes with the canvas | nowhere |
+
+A page served without encryption has no locks to tell its tabs apart by, so two tabs of one may send the same write
+twice, as the same run. Serve it over HTTPS, or from `localhost` as it is built.
 
 ### In a page written ahead of time
 
@@ -568,6 +579,17 @@ asset loader is handed one, and an application may read and write the same one i
 Each has a budget and lets go of what was read longest ago once it is over it. `MemoryCache::new(bytes).over(store)` puts
 one in front of another, so what was read lately is not read from the disk again. None of them is the only copy of
 anything: a full disk or a private window reads as a store with nothing in it, and says so once in the log.
+
+## Seeing it while it runs
+
+The [devtools](plugins.md#a-panel-in-the-devtools) have a **Remote data** panel for each cache something was asked
+through: every resource with its state, its age, how many places read it and how many writes edit it, and every write
+with where it stands, those that were refused among them. A row opens to its data and its last error, and the history
+tells how each load and each try of a write went and how long it took. A resource is loaded again, marked stale or let
+go of from its row, and **No network** has the application go on without one, to see how it copes.
+
+A key and its data are shown as their `Keep` writes them. Without one a key is told by its type and the values it is
+made of, and of the data only that there is some.
 
 ## In a test and in a preview
 

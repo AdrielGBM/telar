@@ -275,7 +275,8 @@ targets one, hand every press to the app, which sends itself to the background a
 ### Permissions
 
 A dependency that opens a connection needs `INTERNET` in the manifest, and [`use_connection`](#what-each-target-says-of-the-app)
-needs `ACCESS_NETWORK_STATE`; without the second it answers `Connection::Unknown`. Neither asks the person anything:
+needs `ACCESS_NETWORK_STATE`; without the second it answers `Connection::Unknown`, and [remote data](remote-data.md) is
+asked for though there is no network, and retried. Neither asks the person anything:
 
 ```toml
 [[package.metadata.android.uses_permission]]

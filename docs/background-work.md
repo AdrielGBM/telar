@@ -394,7 +394,8 @@ detached work.
 Ending a task drops its callback, or its [future](#work-that-waits), and nothing else. A thread cannot be interrupted,
 so the work of `spawn_task` runs to its end whatever happened to the component: a save whose page was left is still
 saved, and only the news of it is lost. Only the application exiting cuts it short, since its threads end with it: a
-save that cannot be lost has to be done before the application is let go. A stream can stop early, by returning once
+save that cannot be lost has to be done before the application is let go. A write to a server that has to outlive the
+application is a [mutation with an `Outbox`](remote-data.md#a-write-that-outlives-the-application). A stream can stop early, by returning once
 `Emitter::is_canceled` says nobody is listening, as `scan` does above.
 
 ## When something fails

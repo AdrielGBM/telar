@@ -1452,7 +1452,21 @@ left.read(|left| log.record(|| Entry::new("Went back").with(format!("{left:?} â†
 ```
 
 [`telar-navigate`](../plugins/telar-navigate) registers one for each host of pages, which is an example to read
-(`plugins/telar-navigate/src/panel.rs`).
+(`plugins/telar-navigate/src/panel.rs`), and `telar` has one for each cache of [remote data](remote-data.md#seeing-it-while-it-runs).
+
+## Data from a server
+
+A plugin that reads or writes a server declares its [resources and mutations](remote-data.md) as an application does,
+and they live in the application's one cache: a component of the plugin and a page of the application that read one key
+share one request. Three things are the plugin's to mind:
+
+- **Names are the whole application's.** What `Keep::named` and `Outbox::named` are given, and the key of a
+  `Stored`, begin with the plugin's: `Keep::named("my-plugin.todos", 1)`. Two types under one name stop the
+  application.
+- **The application says what goes on disk.** `across_runs` and `Outbox` take the `remote-storage` feature, which a
+  plugin turns on only for what does nothing without it, and leaves behind a feature of its own otherwise.
+- **`resume` belongs in the setup block.** A plugin with an `Outbox` exposes a function the application calls from
+  `telar::app!`'s setup, which calls `remote_cache().resume::<â€¦>()` for each of its mutations.
 
 ## Hot reload: what a plugin must not leave behind
 
