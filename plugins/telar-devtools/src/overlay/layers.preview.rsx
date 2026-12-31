@@ -39,6 +39,7 @@ fn over_an_app() -> Model {
         frame_millis: 16.7,
     });
     model.renderer.set(Some("CPU".into()));
+    model.can_switch_renderer.set(true);
     let mut window = WindowSource::default();
     window.set_nodes(&[
         component(1, "app", 0, Rect::new(0.0, 0.0, 720.0, 600.0)),

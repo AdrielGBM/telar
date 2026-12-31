@@ -266,6 +266,10 @@ impl<W: SurfaceWindow> RendererHost<W> for BuiltinHost<W> {
         }
     }
 
+    fn can_switch(&self) -> bool {
+        cfg!(all(feature = "hardware", feature = "software"))
+    }
+
     /// Both renderers shape glyphs, in the faces of the process's font database.
     fn text_metrics(&self) -> Option<std::sync::Arc<dyn renderer_core::TextMetrics>> {
         #[cfg(feature = "shaper")]

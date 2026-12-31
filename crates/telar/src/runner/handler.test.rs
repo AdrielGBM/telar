@@ -3340,7 +3340,7 @@ impl DevOverlay for Labeling {
         std::borrow::Cow::Borrowed(base)
     }
 
-    fn set_renderer_info(&mut self, info: &str) {
+    fn set_renderer_info(&mut self, info: &str, _can_switch: bool) {
         let info = info.to_owned();
         let canvas =
             ui_core::SurfaceCanvas::new(geometry_core::Size::new(120.0, 80.0), move || {

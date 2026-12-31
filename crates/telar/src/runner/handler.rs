@@ -851,7 +851,8 @@ where
             RendererStart::Started { keepalive, label } => {
                 self.pacer.renderer_keepalive = keepalive;
                 self.pacer.presentation_owed = true;
-                self.dev.set_renderer_info(label);
+                self.dev
+                    .set_renderer_info(label, self.renderer_host.can_switch());
                 // A renderer that cannot leave this thread is driven here. `render_thread()` stays empty, which routes the frame to `render_inline`.
                 self.renderer = self.renderer_host.take_inline();
                 true
@@ -872,7 +873,8 @@ where
             RendererStart::Started { keepalive, label } => {
                 self.pacer.renderer_keepalive = keepalive;
                 self.pacer.presentation_owed = true;
-                self.dev.set_renderer_info(label);
+                self.dev
+                    .set_renderer_info(label, self.renderer_host.can_switch());
             }
             RendererStart::Building => {}
             // Every path that builds a renderer arrives here, so an `Auto` app with a missing adapter gets software rather than a window that presents nothing. The backend stays `Auto`, so a later restart retries hardware.

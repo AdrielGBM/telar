@@ -85,6 +85,7 @@ pub struct DevTools {
     keeping: Keeping,
     overlay: Built,
     window: WindowSource,
+    can_switch_renderer: bool,
     /// Kept rather than handed on, since the platform may report it before the overlay is built.
     safe_area: Insets,
 }
@@ -127,9 +128,21 @@ impl DevTools {
         }
     }
 
-    fn shortcut(&mut self, press: &KeyPress) -> Option<DevAction> {
-        let bindings = DevCommand::all()
+    /// The commands that do something here: those of the panels while there are any, and the switch where there is another renderer to switch to.
+    fn offered(&self) -> impl Iterator<Item = DevCommand> {
+        let has_panels = !matches!(self.overlay, Built::Failed);
+        let can_switch = self.can_switch_renderer;
+        DevCommand::all()
             .into_iter()
+            .filter(move |command| match command {
+                DevCommand::SwitchRenderer => can_switch,
+                DevCommand::ShowInspector | DevCommand::ShowPanel => has_panels,
+            })
+    }
+
+    fn shortcut(&mut self, press: &KeyPress) -> Option<DevAction> {
+        let bindings = self
+            .offered()
             .flat_map(|command| command.chords().map(move |chord| (chord, command)));
         let command = press.first_match(bindings, telar::keyboard_convention())?;
         if press.is_repeat && !command.repeats() {
@@ -195,10 +208,8 @@ impl DevOverlay for DevTools {
     }
 
     fn command_keys(&self) -> ConsumedKeys {
-        let has_panels = !matches!(self.overlay, Built::Failed);
-        let chords = DevCommand::all()
-            .into_iter()
-            .filter(|command| has_panels || *command == DevCommand::SwitchRenderer)
+        let chords = self
+            .offered()
             .flat_map(DevCommand::chords)
             .fold(ConsumedKeys::EMPTY, |keys, chord| {
                 keys | chord.consumed_keys(telar::keyboard_convention())
@@ -255,9 +266,10 @@ impl DevOverlay for DevTools {
         self.safe_area = insets;
     }
 
-    fn set_renderer_info(&mut self, info: &str) {
+    fn set_renderer_info(&mut self, info: &str, can_switch: bool) {
+        self.can_switch_renderer = can_switch;
         if let Some(overlay) = self.overlay() {
-            overlay.set_renderer(info);
+            overlay.set_renderer(info, can_switch);
         }
     }
 

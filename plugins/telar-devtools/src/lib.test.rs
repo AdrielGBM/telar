@@ -135,6 +135,7 @@ fn the_badge_shows_the_frame_rate() {
 #[test]
 fn the_chords_toggle_the_overlay_and_still_reach_the_app() {
     let mut dev = devtools();
+    dev.set_renderer_info("software", true);
     drawn(&mut dev);
     assert_eq!(
         dev.on_event(&chord('b')),
@@ -205,6 +206,7 @@ fn the_badge_leads_to_the_inspector_with_presses_alone() {
 #[test]
 fn the_panel_switches_the_renderer_as_its_chord_does() {
     let mut dev = devtools();
+    dev.set_renderer_info("software", true);
     press_control(&mut dev, "Devtools panel");
     assert_eq!(
         press_control(&mut dev, "Switch renderer"),
@@ -230,12 +232,15 @@ fn the_panel_closes_itself_as_its_chord_does() {
 
 #[test]
 fn the_chords_it_answers_are_the_keys_it_keeps_from_the_host() {
-    let dev = devtools();
+    let mut dev = devtools();
     let held = telar::ChordModifiers::CTRL | telar::ChordModifiers::SHIFT;
-    let chords = ConsumedKeys::character('b').chord(held)
-        | ConsumedKeys::character('d').chord(held)
-        | ConsumedKeys::character('i').chord(held);
-    assert_eq!(dev.command_keys(), chords);
+    let panels =
+        ConsumedKeys::character('d').chord(held) | ConsumedKeys::character('i').chord(held);
+    dev.set_renderer_info("document", false);
+    assert_eq!(dev.command_keys(), panels);
+    dev.set_renderer_info("software", true);
+    let switch = ConsumedKeys::character('b').chord(held);
+    assert_eq!(dev.command_keys(), panels | switch);
 }
 
 #[test]
@@ -243,12 +248,26 @@ fn the_panel_names_the_backend_that_is_drawing_and_follows_a_switch() {
     let mut dev = devtools();
     dev.on_event(&chord('d'));
     assert!(shows(&mut dev, "Starting"));
-    dev.set_renderer_info("software");
+    dev.set_renderer_info("software", true);
     assert!(shows(&mut dev, "software"));
-    dev.set_renderer_info("hardware (wgpu)");
+    dev.set_renderer_info("hardware (wgpu)", true);
     let text = texts(&mut dev);
     assert!(text.iter().any(|t| t == "hardware (wgpu)"), "{text:?}");
     assert!(!text.iter().any(|t| t == "software"), "{text:?}");
+}
+
+/// A page and a terminal draw with the one renderer they were installed with.
+#[test]
+fn where_there_is_nothing_to_switch_to_neither_the_panel_nor_a_chord_offers_it() {
+    let mut dev = devtools();
+    dev.set_renderer_info("document", false);
+    dev.on_event(&chord('d'));
+    assert!(shows(&mut dev, "document"));
+    assert!(!shows(&mut dev, "Switch renderer"));
+    assert_ne!(
+        dev.on_event(&chord('b')).action,
+        Some(DevAction::ToggleBackend)
+    );
 }
 
 #[test]

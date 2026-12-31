@@ -80,4 +80,8 @@ impl<W: 'static> RendererFactory<W> for DomRendererFactory {
     fn shapes_text(&self) -> bool {
         false
     }
+
+    fn label(&self) -> &'static str {
+        "document"
+    }
 }

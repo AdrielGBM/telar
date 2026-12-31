@@ -151,6 +151,10 @@ impl<W: 'static> RendererFactory<W> for TuiRendererFactory {
     fn shapes_text(&self) -> bool {
         false
     }
+
+    fn label(&self) -> &'static str {
+        "terminal"
+    }
 }
 
 #[cfg(test)]

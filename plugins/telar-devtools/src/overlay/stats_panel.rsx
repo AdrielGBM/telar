@@ -45,9 +45,10 @@ pub(crate) struct Props {
 }
 
 let model = props.model;
+let can_switch = model.can_switch_renderer;
 let commands: Vec<_> = DevCommand::all()
     .into_iter()
-    .map(|command| (AnyCommand::from(command), shown_by(model, command)))
+    .map(|command| (command, AnyCommand::from(command), shown_by(model, command)))
     .collect();
 let runs = telar::commands(CommandScope::Within, move |command: DevCommand| {
     model.asked.set(Some(command));
@@ -67,10 +68,11 @@ col @card width:PANEL_WIDTH max_width:100% gap:WORKBENCH_GRID pad:(WORKBENCH_GRI
         text @mono "{renderer(model)}"
     box height:1 shrink:0 fill:(use_workbench_tokens().border_subtle)
     col commands:runs
-        for (command, shown) in commands
-            row align:center gap:WORKBENCH_GRID min_height:(control_height(ControlSize::Regular)) pad_x:ROW_PAD margin_start:(-ROW_PAD) margin_end:(-ROW_PAD)
-                    radius:$theme.radius_control
-                    hover_style(fill:$theme.surface_alt) role:button a11y_label:(command.label()) toggled:shown command:(command.clone())
-                for keys in command.keys()
-                    kbd shortcut:keys
-                text @muted "{command.label()}"
+        for (runs, command, shown) in commands
+            if runs != DevCommand::SwitchRenderer || $can_switch
+                row align:center gap:WORKBENCH_GRID min_height:(control_height(ControlSize::Regular)) pad_x:ROW_PAD margin_start:(-ROW_PAD) margin_end:(-ROW_PAD)
+                        radius:$theme.radius_control
+                        hover_style(fill:$theme.surface_alt) role:button a11y_label:(command.label()) toggled:shown command:(command.clone())
+                    for keys in command.keys()
+                        kbd shortcut:keys
+                    text @muted "{command.label()}"

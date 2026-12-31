@@ -126,6 +126,11 @@ pub(super) trait RendererHost<W>: 'static {
         None
     }
 
+    /// Whether it builds another renderer when asked for one, as a person who switches does. An installed one is all there is.
+    fn can_switch(&self) -> bool {
+        false
+    }
+
     /// The thread of the running renderer, or `None` when there is none to leave a frame for.
     fn render_thread(&self) -> Option<&RenderThread>;
 
@@ -221,7 +226,7 @@ where
         }
         RendererStart::Started {
             keepalive: false,
-            label: "installed renderer",
+            label: self.factory.label(),
         }
     }
 

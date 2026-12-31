@@ -184,6 +184,10 @@ impl<W: 'static> RendererFactory<W> for WebGpuRendererFactory {
     fn text_metrics(&self) -> std::sync::Arc<dyn renderer_core::TextMetrics> {
         std::sync::Arc::new(renderer_text::ShaperMetrics)
     }
+
+    fn label(&self) -> &'static str {
+        "canvas (wgpu)"
+    }
 }
 
 /// Puts the reason a frame will never arrive where somebody looking at the page can read it.

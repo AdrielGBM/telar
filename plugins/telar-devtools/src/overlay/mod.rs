@@ -56,6 +56,8 @@ enum PanelsReading {
 pub(crate) struct Model {
     pub reading: RwSignal<Reading>,
     pub renderer: RwSignal<Option<String>>,
+    /// Whether the runner has another renderer to switch to, as a page and a terminal have not.
+    pub can_switch_renderer: RwSignal<bool>,
     pub build: RwSignal<BuildOutcome>,
     pub app_stop: RwSignal<Option<GuestStop>>,
     /// Whether a rebuild is under way.
@@ -86,6 +88,7 @@ impl Model {
         Self {
             reading: signal(Reading::default()),
             renderer: signal(None),
+            can_switch_renderer: signal(false),
             build: signal(BuildOutcome::Loaded),
             app_stop: signal(None),
             building: signal(false),
@@ -170,8 +173,9 @@ impl Overlay {
         })
     }
 
-    pub fn set_renderer(&self, renderer: &str) {
+    pub fn set_renderer(&self, renderer: &str, can_switch: bool) {
         self.canvas.with_entered(|| {
+            self.model.can_switch_renderer.set_if_changed(can_switch);
             self.model
                 .renderer
                 .set_if_changed(Some(renderer.to_owned()));

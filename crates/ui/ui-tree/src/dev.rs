@@ -122,9 +122,9 @@ pub trait DevOverlay: Default + 'static {
         let _ = insets;
     }
 
-    /// Names the backend that is now drawing, so the overlay can say which one `ctrl+shift+b` just switched to.
-    fn set_renderer_info(&mut self, info: &str) {
-        let _ = info;
+    /// Names the renderer that is now drawing, and says whether [`DevAction::ToggleBackend`] has another to switch to, which only a window drawn by either of the built-in ones has.
+    fn set_renderer_info(&mut self, info: &str, can_switch: bool) {
+        let _ = (info, can_switch);
     }
 
     /// Whether the runner should walk the mounted component tree after each frame and hand it to [`on_tree`](Self::on_tree). The walk visits every component, so an overlay with no inspector says no and a frame costs what changed in it.

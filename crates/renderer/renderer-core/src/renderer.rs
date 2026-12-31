@@ -172,4 +172,9 @@ pub trait RendererFactory<W>: 'static {
     fn shapes_text(&self) -> bool {
         true
     }
+
+    /// What a tool drawn over the app calls the renderer: a word or two.
+    fn label(&self) -> &'static str {
+        "installed renderer"
+    }
 }
