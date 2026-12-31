@@ -181,6 +181,7 @@ Handler
 HandlerSignature
 HasPopup
 HeadingLevel
+HeldStroke
 HijriCalendarAlgorithm
 HistoryFollower
 HistoryFollowerId
@@ -188,6 +189,7 @@ HistorySink
 HistoryStep
 HistoryUpdate
 HoldPlace
+HoldStroke
 HoldsParams
 HourCycle
 IconName
@@ -373,6 +375,7 @@ ScopeProvider
 ScopedTheme
 Scrim
 ScrollDelta
+ScrollEdge
 ScrollLinked
 ScrollPage
 ScrollViewport
@@ -394,6 +397,7 @@ Sought
 SourceOpener
 Span
 Stroke
+StrokeEvent
 StyledContainer
 SurfaceCanvas
 SurfaceControl

@@ -4,11 +4,13 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use geometry_core::Rect;
+use layout_core::NodeId;
 use platform_core::{Event, ModifiersState, PointerButton};
 use reactive_core::{SurfaceHandle, TransactionGesture};
 use ui_tree::EventResult;
 
 use crate::KeptHandler;
+use crate::edge_scroll::{EdgeScroll, ScrollEdge};
 use crate::pointer::PointerButtons;
 
 /// What armed a drag: the button pressed, what was held down at that moment, and where it landed.
@@ -40,7 +42,7 @@ reactive_core::dropless_thread_local! {
 /// Begins a drag's gesture on its transaction, with the value type erased so a box is not generic over what it edits: `None` once the transaction is gone.
 pub(crate) type BeginGesture = Rc<dyn Fn() -> Option<TransactionGesture>>;
 
-/// A drag that can still be given up from outside the tree, or a stroke [held](hold_stroke) past the box that started it.
+/// A drag that can still be given up from outside the tree, or a stroke [held](HoldStroke) past the box that started it.
 struct Live {
     id: u64,
     // The surface whose events may cancel it: Escape or a press on one window says nothing about a stroke in another.
@@ -48,12 +50,13 @@ struct Live {
     button: PointerButton,
     cancel: KeptHandler,
     /// What a held stroke is told of the pointer: `None` for a box's own drag, which hears the pointer through the tree.
-    follow: Option<Rc<dyn Fn(Held)>>,
+    follow: Option<Rc<dyn Fn(StrokeEvent)>>,
 }
 
-/// What a [held stroke](hold_stroke) hears of the pointer that carries it, in surface coordinates.
+/// What a [held stroke](HoldStroke) hears of the pointer that carries it, in surface coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum Held {
+pub enum StrokeEvent {
+    /// The pointer is here now: it moved, or what is under it did, scrolled by the stroke itself.
     Moved((f32, f32)),
     /// Let go: the stroke is over, and it hears nothing more.
     Released((f32, f32)),
@@ -62,8 +65,19 @@ pub(crate) enum Held {
 }
 
 /// A stroke that keeps hearing the pointer for as long as this is kept, whatever box started it: dropping it lets the stroke go without telling it anything.
-pub(crate) struct HeldStroke {
+#[must_use = "dropping it lets the stroke go"]
+pub struct HeldStroke {
     id: u64,
+    scroll: Option<Rc<EdgeScroll>>,
+}
+
+impl HeldStroke {
+    /// Scrolls what the stroke may from the pointer at `at`, for one held before the pointer moves, or whose surroundings changed under it.
+    pub(crate) fn scroll_from(&self, at: (f32, f32)) {
+        if let Some(scroll) = &self.scroll {
+            scroll.follow(at);
+        }
+    }
 }
 
 impl Drop for HeldStroke {
@@ -73,32 +87,110 @@ impl Drop for HeldStroke {
     }
 }
 
-/// Holds the stroke `button` is drawing on the active surface, so `follow` hears each move and the release ahead of the tree, and the cancel that Escape, another button or the window losing focus make, until one of those ends it or the guard is dropped.
+/// Holds the stroke a pointer is drawing on the active surface: whoever holds it hears each move and the release ahead of the tree, and the cancel that Escape, another button or the window losing focus make, until one of those ends it or what holding it answers is dropped.
 ///
-/// What lets a stroke outlive the box it began on: a row of a list that builds only the rows on screen is dropped once it scrolls away, and a stroke heard through it would go with it.
-pub(crate) fn hold_stroke(button: PointerButton, follow: impl Fn(Held) + 'static) -> HeldStroke {
-    let follow: Rc<dyn Fn(Held)> = Rc::new(follow);
-    let id = next_live();
-    let cancel = {
-        let follow = Rc::clone(&follow);
-        KeptHandler::from(move || follow(Held::Canceled))
-    };
-    LIVE.with(|l| {
-        l.borrow_mut().push(Live {
-            id,
-            surface: reactive_core::current_surface(),
+/// It lets a stroke outlive the box it began on: a row of a list that builds only the rows on screen is dropped once it scrolls away, and a stroke heard through it would go with it. [`scrolling`](Self::scrolling) makes it scroll what it is held near the edge of, which is how it gets that far.
+///
+/// ```ignore
+/// // From the press of a cell, choosing every cell from it to the pointer, wherever that goes.
+/// let stroke = HoldStroke::of(PointerButton::Primary)
+///     .scrolling(ScrollEdge::Past, move || vec![rows])
+///     .hold(move |heard| match heard {
+///         StrokeEvent::Moved(at) => choose_to(at),
+///         StrokeEvent::Released(_) => done(),
+///         StrokeEvent::Canceled => put_back(),
+///     });
+/// ```
+pub struct HoldStroke {
+    button: PointerButton,
+    confined: Option<Confine>,
+    scrolling: Option<(ScrollEdge, Boxes)>,
+}
+
+type Confine = Rc<dyn Fn((f32, f32)) -> (f32, f32)>;
+type Boxes = Box<dyn Fn() -> Vec<NodeId>>;
+
+impl HoldStroke {
+    /// The stroke `button` is drawing.
+    pub fn of(button: PointerButton) -> Self {
+        Self {
             button,
-            cancel,
-            follow: Some(follow),
-        })
-    });
-    HeldStroke { id }
+            confined: None,
+            scrolling: None,
+        }
+    }
+
+    /// Has the pointer count as standing where `confined` puts it: on the line or inside the box what is dragged keeps to.
+    pub fn confined(self, confined: impl Fn((f32, f32)) -> (f32, f32) + 'static) -> Self {
+        Self {
+            confined: Some(Rc::new(confined)),
+            ..self
+        }
+    }
+
+    /// Scrolls the scroll areas holding the boxes `held` answers, those of the first asked first and the innermost of each before those around it, while the stroke is held at an `edge` of one, telling it where the pointer is as what is under it moves.
+    pub fn scrolling(self, edge: ScrollEdge, held: impl Fn() -> Vec<NodeId> + 'static) -> Self {
+        Self {
+            scrolling: Some((edge, Box::new(held))),
+            ..self
+        }
+    }
+
+    /// Holds it from now on, telling `follow` what becomes of it.
+    pub fn hold(self, follow: impl Fn(StrokeEvent) + 'static) -> HeldStroke {
+        let confined = self.confined.unwrap_or_else(|| Rc::new(|at| at));
+        let follow: Rc<dyn Fn(StrokeEvent)> = Rc::new(follow);
+        let at = Rc::new(Cell::new((0.0, 0.0)));
+        let scroll = self.scrolling.map(|(edge, held)| {
+            let (follow, at) = (Rc::clone(&follow), Rc::clone(&at));
+            EdgeScroll::new(edge, held, move || follow(StrokeEvent::Moved(at.get())))
+        });
+        let heard: Rc<dyn Fn(StrokeEvent)> = {
+            let scroll = scroll.clone();
+            Rc::new(move |heard| {
+                let scroll = scroll.as_ref();
+                let heard = match heard {
+                    StrokeEvent::Moved(to) => {
+                        at.set(confined(to));
+                        StrokeEvent::Moved(at.get())
+                    }
+                    StrokeEvent::Released(to) => {
+                        let _ = scroll.map(|scroll| scroll.stop());
+                        StrokeEvent::Released(confined(to))
+                    }
+                    StrokeEvent::Canceled => {
+                        let _ = scroll.map(|scroll| scroll.stop());
+                        StrokeEvent::Canceled
+                    }
+                };
+                follow(heard);
+                if let (Some(scroll), StrokeEvent::Moved(at)) = (scroll, heard) {
+                    scroll.follow(at);
+                }
+            })
+        };
+        let id = next_live();
+        let cancel = {
+            let heard = Rc::clone(&heard);
+            KeptHandler::from(move || heard(StrokeEvent::Canceled))
+        };
+        LIVE.with(|l| {
+            l.borrow_mut().push(Live {
+                id,
+                surface: reactive_core::current_surface(),
+                button: self.button,
+                cancel,
+                follow: Some(heard),
+            })
+        });
+        HeldStroke { id, scroll }
+    }
 }
 
 /// Tells the held strokes on the active surface what `event` says of their pointer, before anything else sees it: a move, the release of the button that holds one, or the window losing focus, which cancels them.
 pub(crate) fn follow_held(event: &Event) {
     let surface = reactive_core::current_surface();
-    let (told, heard): (Vec<Rc<dyn Fn(Held)>>, Held) = match event {
+    let (told, heard): (Vec<Rc<dyn Fn(StrokeEvent)>>, StrokeEvent) = match event {
         Event::PointerMoved { x, y, .. } => (
             LIVE.with(|l| {
                 l.borrow()
@@ -107,15 +199,16 @@ pub(crate) fn follow_held(event: &Event) {
                     .filter_map(|live| live.follow.clone())
                     .collect()
             }),
-            Held::Moved((*x as f32, *y as f32)),
+            StrokeEvent::Moved((*x as f32, *y as f32)),
         ),
         Event::PointerReleased { x, y, button, .. } => (
             take_held(|live| live.surface == surface && live.button == *button),
-            Held::Released((*x as f32, *y as f32)),
+            StrokeEvent::Released((*x as f32, *y as f32)),
         ),
-        Event::FocusChanged { is_focused: false } => {
-            (take_held(|live| live.surface == surface), Held::Canceled)
-        }
+        Event::FocusChanged { is_focused: false } => (
+            take_held(|live| live.surface == surface),
+            StrokeEvent::Canceled,
+        ),
         _ => return,
     };
     for follow in told {
@@ -124,7 +217,7 @@ pub(crate) fn follow_held(event: &Event) {
 }
 
 /// Withdraws the held strokes `which` picks, handing back what each is told through.
-fn take_held(which: impl Fn(&Live) -> bool) -> Vec<Rc<dyn Fn(Held)>> {
+fn take_held(which: impl Fn(&Live) -> bool) -> Vec<Rc<dyn Fn(StrokeEvent)>> {
     LIVE.with(|l| {
         let mut taken = Vec::new();
         l.borrow_mut()

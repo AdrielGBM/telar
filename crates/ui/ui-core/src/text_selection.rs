@@ -30,7 +30,7 @@ use ui_tree::EventResult;
 use crate::annotation::IntoWords;
 use crate::cap_band::CapBandCache;
 use crate::caret_keys::{CaretKey, Reach};
-use crate::edge_scroll::{EdgeScroll, Holding};
+use crate::edge_scroll::{EdgeScroll, ScrollEdge};
 use crate::input_region::document_position;
 use crate::layout_item::LayoutItem;
 use crate::text_edit::{
@@ -1688,7 +1688,7 @@ impl Dragging {
         let at = Rc::new(Cell::new((0.0, 0.0)));
         let pointed = Rc::clone(&at);
         let scroll = EdgeScroll::new(
-            Holding::Past,
+            ScrollEdge::Past,
             || moving_in().into_iter().collect(),
             move || drag_to(pointed.get(), granularity),
         );

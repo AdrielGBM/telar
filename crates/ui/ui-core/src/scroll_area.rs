@@ -19,7 +19,7 @@ use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode, Segment};
 
 use crate::context::layout_signal;
-use crate::drag::{Held, HeldStroke, hold_stroke};
+use crate::drag::{HeldStroke, HoldStroke, StrokeEvent};
 use crate::focus::{self, FocusId};
 use crate::focus_ring::{FocusRing, ring_of};
 use crate::impl_leaf_widget;
@@ -1230,8 +1230,8 @@ impl ScrollCore {
         let (scroll_x, scroll_y) = (self.scroll_x, self.scroll_y);
         let (commanded, snap) = (Rc::clone(&self.commanded), Rc::clone(&self.snap));
         let told = Rc::clone(&canceled);
-        let held = hold_stroke(PointerButton::Primary, move |heard| {
-            if heard == Held::Canceled {
+        let held = HoldStroke::of(PointerButton::Primary).hold(move |heard| {
+            if heard == StrokeEvent::Canceled {
                 told.set(true);
                 command_offset(
                     scroll_x,

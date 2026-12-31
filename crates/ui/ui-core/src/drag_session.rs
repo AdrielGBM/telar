@@ -20,8 +20,8 @@ use reactive_core::{
 
 use crate::Axis;
 use crate::context::layout_signal;
-use crate::drag::{Held, HeldStroke, drag_start, hold_stroke};
-use crate::edge_scroll::{EdgeScroll, Holding};
+use crate::drag::{HeldStroke, HoldStroke, StrokeEvent, drag_start};
+use crate::edge_scroll::ScrollEdge;
 use crate::handler::KeptHandler;
 use crate::inherit::use_direction_at;
 use crate::input_region::{DRAG_THRESHOLD, from_surface, placed_in, placement_depth, to_surface};
@@ -245,7 +245,7 @@ struct Stroke<P: 'static> {
 
 /// What a session holds while a stroke runs, beyond what the widgets read: the pointer it follows, what watches the areas move, and the item's own say over where the payload goes.
 struct Hand<P: 'static> {
-    _held: HeldStroke,
+    held: HeldStroke,
     watch: OwnerId,
     item: Rc<DragItem<P>>,
 }
@@ -270,7 +270,6 @@ struct Session<P: Clone + 'static> {
     hold_delay: OwnerCell<Duration>,
     resting: Cell<Option<(DropAreaId, usize)>>,
     hold: Paced<(DropAreaId, usize)>,
-    scroll: Rc<EdgeScroll>,
 }
 
 /// Carries a payload of the app's type `P` from an [item](Self::item) to an [area](Self::area), wherever in the app either was built.
@@ -313,21 +312,6 @@ impl<P: Clone + 'static> DragSession<P> {
                     }
                 }
             }),
-            scroll: EdgeScroll::new(
-                Holding::Inside,
-                {
-                    let session = Weak::clone(session);
-                    move || session.upgrade().map_or_else(Vec::new, |s| s.area_nodes())
-                },
-                {
-                    let session = Weak::clone(session);
-                    move || {
-                        if let Some(session) = session.upgrade() {
-                            session.remeasure();
-                        }
-                    }
-                },
-            ),
         }))
     }
 
@@ -448,13 +432,27 @@ impl<P: Clone + 'static> Session<P> {
         self.settle();
         let button = start.map_or(PointerButton::Primary, |start| start.button);
         let session = Rc::downgrade(self);
-        let held = hold_stroke(button, move |heard| {
-            if let Some(session) = session.upgrade() {
-                session.hear(heard);
-            }
-        });
+        let (confining, scrolling) = (Weak::clone(&session), Weak::clone(&session));
+        let held = HoldStroke::of(button)
+            .confined(move |at| {
+                let held = confining.upgrade().and_then(|session| {
+                    let stroke = session.stroke.peek()?;
+                    Some(session.confined(&stroke, at))
+                });
+                held.unwrap_or(at)
+            })
+            .scrolling(ScrollEdge::Inside, move || {
+                scrolling
+                    .upgrade()
+                    .map_or_else(Vec::new, |session| session.area_nodes())
+            })
+            .hold(move |heard| {
+                if let Some(session) = session.upgrade() {
+                    session.hear(heard);
+                }
+            });
         let hand = Hand {
-            _held: held,
+            held,
             watch: self.watch_areas(),
             item: Rc::clone(item),
         };
@@ -474,16 +472,15 @@ impl<P: Clone + 'static> Session<P> {
         self.update(Stroke { at, ..stroke });
     }
 
-    fn hear(self: &Rc<Self>, heard: Held) {
+    fn hear(self: &Rc<Self>, heard: StrokeEvent) {
         match heard {
-            Held::Moved(at) => {
+            StrokeEvent::Moved(at) => {
                 if let Some(stroke) = self.stroke.peek() {
-                    let at = self.confined(&stroke, at);
                     self.update(Stroke { at, ..stroke });
                 }
             }
-            Held::Released(at) => self.land(at),
-            Held::Canceled => self.end(),
+            StrokeEvent::Released(at) => self.land(at),
+            StrokeEvent::Canceled => self.end(),
         }
     }
 
@@ -492,7 +489,6 @@ impl<P: Clone + 'static> Session<P> {
         let Some(stroke) = self.stroke.peek() else {
             return;
         };
-        let at = self.confined(&stroke, at);
         let reading = self.read(&stroke.payload, at);
         self.settle();
         let on_detach = self
@@ -566,7 +562,9 @@ impl<P: Clone + 'static> Session<P> {
             over: reading.over,
             ..stroke
         }));
-        self.scroll.follow(at);
+        if let Some(hand) = self.hand.borrow().as_ref() {
+            hand.held.scroll_from(at);
+        }
     }
 
     /// Measures the stroke again where the pointer already is: for when what is under it moved and the pointer did not.
@@ -604,11 +602,10 @@ impl<P: Clone + 'static> Session<P> {
         scope.id()
     }
 
-    /// Stops what waits on a stroke: the hold and the scroll.
+    /// Stops what waits on the pointer resting where it is.
     fn settle(&self) {
         self.resting.set(None);
         self.hold.cancel();
-        self.scroll.stop();
     }
 
     fn area_of(&self, id: DropAreaId) -> Option<Rc<DropArea<P>>> {

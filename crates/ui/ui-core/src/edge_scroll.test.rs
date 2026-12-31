@@ -9,7 +9,7 @@ fn scrolling(range: f32) -> crate::scroll_area::Travel {
 
 /// How fast a view 200 long, scrolled `offset` down content 300 longer, scrolls with the pointer that far from its top and its bottom.
 fn held(from_edges: (f32, f32), offset: f32) -> f32 {
-    Holding::Inside.speed(from_edges, 200.0, offset, scrolling(300.0))
+    ScrollEdge::Inside.speed(from_edges, 200.0, offset, scrolling(300.0))
 }
 
 #[test]
@@ -29,7 +29,7 @@ fn a_scroll_area_already_at_the_end_it_is_held_against_stays_put() {
 
 #[test]
 fn a_mouse_scrolls_only_from_the_edge_on_and_faster_the_farther_past_it() {
-    let past = |by: f32| Holding::Past.speed((200.0 + by, -by), 200.0, 0.0, scrolling(300.0));
+    let past = |by: f32| ScrollEdge::Past.speed((200.0 + by, -by), 200.0, 0.0, scrolling(300.0));
     assert_eq!(
         past(-10.0),
         0.0,

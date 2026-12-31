@@ -24,9 +24,9 @@ const TICK: Duration = Duration::from_millis(16);
 /// The most time one scroll step makes up for, so a loop that stalled does not jump the content by what the stall would have scrolled.
 const MAX_STEP: Duration = Duration::from_millis(100);
 
-/// Which strokes scroll an area.
+/// Where a [held stroke](crate::HoldStroke) scrolls an area from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Holding {
+pub enum ScrollEdge {
     /// One inside it, near an edge: what is carried may be dropped somewhere else, so one past the edge has left it.
     Inside,
     /// One past an edge too, as fast as at the edge itself: what is dragged belongs to the area wherever the pointer goes.
@@ -35,7 +35,7 @@ pub(crate) enum Holding {
     Past,
 }
 
-impl Holding {
+impl ScrollEdge {
     /// How much of the full speed a stroke `short` of an edge scrolls at, or past it where that is negative, in an area `extent` long.
     fn share(self, short: f32, extent: f32) -> f32 {
         let band = EDGE.min(extent / 4.0);
@@ -67,7 +67,7 @@ impl Holding {
 
 /// A stroke that may scroll what it is over, from where it asks to be [followed](Self::follow) until it is [let go](Self::stop) or this is dropped.
 pub(crate) struct EdgeScroll {
-    holding: Holding,
+    edge: ScrollEdge,
     timer: RefCell<Option<Timer>>,
     at: Cell<(f32, f32)>,
     stepped_at: Cell<Instant>,
@@ -79,12 +79,12 @@ pub(crate) struct EdgeScroll {
 
 impl EdgeScroll {
     pub(crate) fn new(
-        holding: Holding,
+        edge: ScrollEdge,
         within: impl Fn() -> Vec<NodeId> + 'static,
         moved: impl Fn() + 'static,
     ) -> Rc<Self> {
         Rc::new(Self {
-            holding,
+            edge,
             timer: RefCell::new(None),
             at: Cell::new((0.0, 0.0)),
             stepped_at: Cell::new(clock_now()),
@@ -157,20 +157,20 @@ impl EdgeScroll {
                 let Some(rect) = visible_rect(viewport.area()) else {
                     continue;
                 };
-                if self.holding == Holding::Inside && !rect.contains(at.0, at.1) {
+                if self.edge == ScrollEdge::Inside && !rect.contains(at.0, at.1) {
                     continue;
                 }
                 let Some((along_x, along_y)) = viewport.peek_travels() else {
                     continue;
                 };
                 let (x, y) = viewport.peek_offset();
-                let across = self.holding.speed(
+                let across = self.edge.speed(
                     (at.0 - rect.x, rect.x + rect.width - at.0),
                     rect.width,
                     x,
                     along_x,
                 );
-                let down = self.holding.speed(
+                let down = self.edge.speed(
                     (at.1 - rect.y, rect.y + rect.height - at.1),
                     rect.height,
                     y,

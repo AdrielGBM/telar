@@ -27,7 +27,7 @@ use crate::caret_keys::{CaretKey, Reach};
 use crate::composition::{self, Composed, Composition, Step};
 use crate::context::mark_dirty;
 use crate::cursor::CursorId;
-use crate::drag::{Held, HeldStroke, hold_stroke};
+use crate::drag::{HeldStroke, HoldStroke, StrokeEvent};
 use crate::focus::{self, FocusId};
 use crate::input_region::{self, Answering, InputHandle};
 use crate::layout_leaf::LayoutLeaf;
@@ -348,11 +348,11 @@ impl ScrubStroke {
         };
         let held = {
             let end = Rc::clone(&end);
-            hold_stroke(PointerButton::Primary, move |heard| match heard {
+            HoldStroke::of(PointerButton::Primary).hold(move |heard| match heard {
                 // The field reports the moves itself, in the coordinates it was pressed in.
-                Held::Moved(_) => {}
-                Held::Released(_) => end(Scrub::Ended),
-                Held::Canceled => end(Scrub::Canceled),
+                StrokeEvent::Moved(_) => {}
+                StrokeEvent::Released(_) => end(Scrub::Ended),
+                StrokeEvent::Canceled => end(Scrub::Canceled),
             })
         };
         Self {

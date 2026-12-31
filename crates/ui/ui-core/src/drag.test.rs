@@ -184,12 +184,11 @@ fn release_at(x: f32, y: f32) -> Event {
     }
 }
 
-fn holding() -> (HeldStroke, Rc<RefCell<Vec<Held>>>) {
+fn holding() -> (HeldStroke, Rc<RefCell<Vec<StrokeEvent>>>) {
     let heard = Rc::new(RefCell::new(Vec::new()));
     let sink = heard.clone();
-    let held = hold_stroke(PointerButton::Primary, move |event| {
-        sink.borrow_mut().push(event)
-    });
+    let held =
+        HoldStroke::of(PointerButton::Primary).hold(move |event| sink.borrow_mut().push(event));
     (held, heard)
 }
 
@@ -202,7 +201,10 @@ fn a_held_stroke_hears_each_move_and_its_release_then_nothing() {
     follow_held(&move_to(50.0, 60.0));
     assert_eq!(
         *heard.borrow(),
-        [Held::Moved((10.0, 20.0)), Held::Released((30.0, 40.0))]
+        [
+            StrokeEvent::Moved((10.0, 20.0)),
+            StrokeEvent::Released((30.0, 40.0))
+        ]
     );
 }
 
@@ -211,12 +213,12 @@ fn escape_or_the_window_losing_focus_cancels_a_held_stroke() {
     let (_held, heard) = holding();
     assert!(cancel_live(), "Escape finds the stroke");
     follow_held(&move_to(10.0, 20.0));
-    assert_eq!(*heard.borrow(), [Held::Canceled]);
+    assert_eq!(*heard.borrow(), [StrokeEvent::Canceled]);
 
     let (_held, heard) = holding();
     follow_held(&Event::FocusChanged { is_focused: false });
     follow_held(&release_at(10.0, 20.0));
-    assert_eq!(*heard.borrow(), [Held::Canceled]);
+    assert_eq!(*heard.borrow(), [StrokeEvent::Canceled]);
 }
 
 #[test]
@@ -226,6 +228,70 @@ fn a_held_stroke_let_go_of_hears_nothing_more() {
     follow_held(&move_to(10.0, 20.0));
     assert!(!cancel_live(), "nothing is left for Escape to cancel");
     assert!(heard.borrow().is_empty());
+}
+
+/// A stroke held at the edge of what scrolls scrolls it for as long as it is there, and hears where the pointer is each time what is under it moved, though the pointer did not.
+#[test]
+fn a_stroke_held_at_an_edge_scrolls_and_goes_on_hearing_where_it_is() {
+    use crate::layout_item::LayoutItem;
+    use layout_core::{AvailableSpace, LayoutStyle};
+    crate::reset_layout_runtime();
+    let ((scroller, viewport, content), _built) = crate::OwnedBuild::run(|| {
+        let (viewport, content) = (reactive_core::signal(None), reactive_core::signal(None));
+        let style = LayoutStyle::new().width(200.0).height(200.0);
+        let scroller = crate::LayoutScrollArea::new_with(style, |handed| {
+            viewport.set(Some(handed));
+            let tall = LayoutStyle::new().width(200.0).height(1000.0);
+            let tall = crate::Container::new(tall, vec![])?;
+            content.set(Some(tall.layout_node()));
+            Ok(crate::box_item(tall))
+        });
+        (scroller.unwrap(), viewport, content)
+    });
+    let area = scroller.layout_node();
+    let room = AvailableSpace::Definite(200.0);
+    crate::compute_layout(area, room, room).unwrap();
+    crate::relayout_if_dirty();
+    let offset = move || {
+        viewport
+            .peek()
+            .expect("the scroll is built")
+            .peek_offset()
+            .1
+    };
+
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let sink = heard.clone();
+    let _held = HoldStroke::of(PointerButton::Primary)
+        .confined(|(_, y)| (100.0, y))
+        .scrolling(ScrollEdge::Inside, move || {
+            content.peek().into_iter().collect()
+        })
+        .hold(move |event| sink.borrow_mut().push(event));
+    follow_held(&move_to(20.0, 100.0));
+    let wait = || {
+        reactive_core::advance_clock(std::time::Duration::from_millis(50));
+        reactive_core::fire_timers();
+    };
+    wait();
+    assert_eq!(offset(), 0.0, "nothing scrolls from the middle of it");
+    follow_held(&move_to(20.0, 198.0));
+    let told = heard.borrow().len();
+    wait();
+    wait();
+    let scrolled = offset();
+    assert!(scrolled > 0.0);
+    let since = heard.borrow()[told..].to_vec();
+    assert!(!since.is_empty());
+    assert!(
+        since
+            .iter()
+            .all(|heard| *heard == StrokeEvent::Moved((100.0, 198.0))),
+        "{since:?}"
+    );
+    follow_held(&release_at(20.0, 198.0));
+    wait();
+    assert_eq!(offset(), scrolled, "let go, it stays where it got to");
 }
 
 #[test]

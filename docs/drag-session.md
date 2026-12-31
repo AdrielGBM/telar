@@ -296,6 +296,34 @@ runs on timers on the clock rather than on animation frames, so it is not shorte
 preference, and it stops at the end of the content, when the pointer leaves the edge and when the stroke ends.
 After each step the pointer is measured again against what scrolled under it.
 
+## Holding a stroke that carries nothing
+
+A session carries a payload to an area. A stroke that only has to be followed, one that chooses the rows from a press to
+the pointer or stretches what is selected, is held with `HoldStroke`, which the session itself is built on:
+
+```rust
+let stroke = HoldStroke::of(PointerButton::Primary)
+    .scrolling(ScrollEdge::Past, move || vec![rows])
+    .hold(move |heard| match heard {
+        StrokeEvent::Moved(at) => choose_to(at),
+        StrokeEvent::Released(_) => done(),
+        StrokeEvent::Canceled => put_back(),
+    });
+```
+
+What it answers, a `HeldStroke`, is kept for as long as the stroke is wanted: dropped, it lets go. Until then `Moved`,
+`Released` and `Canceled` (Escape, another button, the window losing focus) come from the surface rather than from the box
+pressed, so a row that is scrolled out of view and no longer built does not take the stroke with it. `scrolling` scrolls
+the scroll areas that hold the boxes it is given, and tells `Moved` again as what is under the pointer moves:
+
+| `ScrollEdge` | Scrolls |
+| --- | --- |
+| `Inside` | from 40 px inside an edge, and not once past it: what is carried may be dropped somewhere else |
+| `AndPast` | the same, and past the edge too: a finger stretching what it holds |
+| `Past` | from the edge on, faster the farther past it: a mouse, which points at the last row without asking for the next |
+
+`confined` has the pointer count as standing somewhere else than where it is, on a line or inside a box.
+
 ## Ending a drag
 
 Letting go drops the payload on the area under the pointer, or tells the item it was let go over none. Escape,

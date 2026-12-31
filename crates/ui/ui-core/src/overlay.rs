@@ -14,7 +14,7 @@ use ui_tree::{
 
 use crate::context::layout_signal;
 use crate::dismiss::{CloseCause, CloseRequest, DismissRegistration, Heard};
-use crate::drag::{Held, HeldStroke, hold_stroke};
+use crate::drag::{HeldStroke, HoldStroke, StrokeEvent};
 use crate::focus::Walked;
 use crate::handler::KeptHandler;
 use crate::inherit::use_direction_at;
@@ -586,15 +586,17 @@ impl OverlaySinkImpl {
                 let children = self.children.borrow().clone();
                 let taken_back = Cell::new(false);
                 // The page has the rest of the stroke, so the layer follows it past where events are routed.
-                let stroke = hold_stroke(press.button, move |held| match held {
-                    Held::Moved(at) => taken_back.set(taken_back.get() || !press.holds_at(at)),
-                    Held::Released((x, y)) => {
+                let stroke = HoldStroke::of(press.button).hold(move |held| match held {
+                    StrokeEvent::Moved(at) => {
+                        taken_back.set(taken_back.get() || !press.holds_at(at))
+                    }
+                    StrokeEvent::Released((x, y)) => {
                         let away = off_owner(x, y) && !crate::pointer::covered_by(&children, x, y);
                         if away && !taken_back.get() {
                             dismiss();
                         }
                     }
-                    Held::Canceled => {}
+                    StrokeEvent::Canceled => {}
                 });
                 self.away_press.replace(Some(stroke));
             }

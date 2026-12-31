@@ -181,12 +181,13 @@ pub use dismiss::{
     use_dismiss_depth,
 };
 pub use disposal::OwnedBuild;
-pub use drag::{DragAxis, DragStart, drag_start, drag_travel};
+pub use drag::{DragAxis, DragStart, HeldStroke, HoldStroke, StrokeEvent, drag_start, drag_travel};
 pub use drag_drop::DropTarget;
 pub use drag_session::{
     AreaLayout, CarriedItem, DragItem, DragSession, DropArea, DropAreaId, DropPlace,
     IntoCarriedItem,
 };
+pub use edge_scroll::ScrollEdge;
 pub use edit_command::EditCommand;
 pub use error_boundary::{BuildFailure, ErrorBoundary};
 pub use fixed_layer::FixedLayer;

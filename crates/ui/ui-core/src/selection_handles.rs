@@ -2,7 +2,7 @@
 //!
 //! They stand over a selection a finger made ([`crate::text_selection`]) for as long as it is held. The bar takes no keyboard, so the selection and the focus stay where they are, and a reader finds its two buttons after the block. A document shows the browser's own instead.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use geometry_core::{BorderRadius, Insets, Rect, Transform};
@@ -18,8 +18,8 @@ use ui_tree::{Component, EventResult, RenderNode, Segment};
 use crate::command_set::DeclaredCommand;
 use crate::dismiss::DismissRegistration;
 use crate::disposal::OwnedBuild;
-use crate::drag::{Held, HeldStroke, hold_stroke};
-use crate::edge_scroll::{EdgeScroll, Holding};
+use crate::drag::{HeldStroke, HoldStroke, StrokeEvent};
+use crate::edge_scroll::ScrollEdge;
 use crate::edit_command::EditCommand;
 use crate::focus::ReachedBy;
 use crate::inherit::Inherited;
@@ -168,7 +168,6 @@ fn between(block: NodeId, start: EdgeLine, end: EdgeLine) -> Rect {
 /// A handle being dragged.
 struct Drag {
     before: Selected,
-    _scroll: Rc<EdgeScroll>,
     _held: HeldStroke,
 }
 
@@ -200,28 +199,14 @@ impl Shared {
             (line.top.1 + line.foot.1) / 2.0,
         );
         let grip = (middle.0 - pointer.0, middle.1 - pointer.1);
-        let finger = Rc::new(Cell::new(pointer));
-        let stretch = {
-            let finger = Rc::clone(&finger);
-            move || {
-                let (x, y) = finger.get();
-                text_selection::stretch_to((x + grip.0, y + grip.1));
-            }
-        };
-        let scroll = EdgeScroll::new(
-            Holding::AndPast,
-            || text_selection::moving_in().into_iter().collect(),
-            stretch.clone(),
-        );
-        let (heard, scrolled) = (self.clone(), Rc::clone(&scroll));
-        let held = hold_stroke(PointerButton::Primary, move |held| match held {
-            Held::Moved(at) => {
-                finger.set(at);
-                stretch();
-                scrolled.follow(at);
-            }
-            Held::Released(_) => drop(heard.let_go()),
-            Held::Canceled => {
+        let stroke = HoldStroke::of(PointerButton::Primary).scrolling(ScrollEdge::AndPast, || {
+            text_selection::moving_in().into_iter().collect()
+        });
+        let heard = self.clone();
+        let held = stroke.hold(move |held| match held {
+            StrokeEvent::Moved((x, y)) => text_selection::stretch_to((x + grip.0, y + grip.1)),
+            StrokeEvent::Released(_) => drop(heard.let_go()),
+            StrokeEvent::Canceled => {
                 if let Some(drag) = heard.let_go() {
                     text_selection::put_back(drag.before);
                 }
@@ -229,7 +214,6 @@ impl Shared {
         });
         *self.drag.borrow_mut() = Some(Drag {
             before,
-            _scroll: scroll,
             _held: held,
         });
         self.dragging.set(true);
