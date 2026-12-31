@@ -22,7 +22,7 @@ use reactive_core::{SurfaceHandle, enter_surface_if_alive};
 
 use crate::PressedBy;
 use crate::focus;
-use crate::input_region::{Rank, Targets, document_position, visible_rect};
+use crate::input_region::{Rank, Targets, document_position, uncut_beside, visible_rect};
 use crate::pointer_trace::{Place, Reveal};
 
 /// Whether the snapshot reads `command`, for a runner that keeps the last frame's reading between frames rather than the whole frame.
@@ -337,6 +337,7 @@ fn read_surface(commands: &[DrawCommand]) -> ReadSurface {
                 .map(|i| (i, &controls[i]))
                 .filter(|(i, (control, _))| !holds_what_it_draws(&control.role, named_controls[*i]))
                 .filter(|(_, (_, bounds))| contains(*bounds, piece.rect))
+                .filter(|(_, (control, bounds))| piece.shows_on(control.node, *bounds))
                 // A control called what the application says takes no name from what is drawn over it, so what it does not hold is read beside it rather than lost.
                 .filter(|(i, (control, _))| !named_controls[*i] || control.role.draws_its_value())
                 .filter(|(_, (control, _))| !piece.groups(control.node))
@@ -1252,6 +1253,13 @@ impl Piece {
         self.named_box
             .as_ref()
             .is_some_and(|named| crate::input_region::is_inside(node, named.node))
+    }
+
+    /// Whether this and the part of the control at `node`, of `bounds`, it stands on are ever on screen together: a row scrolled out of its list is where what stands under the list is, and covers none of it.
+    fn shows_on(&self, node: NodeId, bounds: Rect) -> bool {
+        uncut_beside(self.drawn_in, Some(node), self.rect).is_some()
+            && uncut_beside(Some(node), self.drawn_in, bounds)
+                .is_some_and(|shown| contains(shown, self.rect))
     }
 
     /// Whether this is a run of text, or a named box, painted before the control at `node` began, outside it: the control is drawn over it, as a menu is over the page it opens on, so it is covered rather than a label.
@@ -2284,3 +2292,7 @@ mod help_tests;
 #[cfg(test)]
 #[path = "accessibility.direction.test.rs"]
 mod direction_tests;
+
+#[cfg(test)]
+#[path = "accessibility.clip.test.rs"]
+mod clip_tests;

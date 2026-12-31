@@ -947,8 +947,28 @@ fn reachable(node: NodeId, area: Rect) -> Option<Shape> {
 /// What the surface and every clip around `node`, its own included, leave showing of `rect`, given where the surface draws it; the surface's alone for `None`.
 pub(crate) fn uncut(node: Option<NodeId>, rect: Rect) -> Option<Rect> {
     let surface = layout_reactive::peek_surface_size();
-    let mut left = rect.intersect(Rect::new(0.0, 0.0, surface.width, surface.height))?;
-    for at in node.into_iter().flat_map(drawn_within) {
+    let left = rect.intersect(Rect::new(0.0, 0.0, surface.width, surface.height))?;
+    cut_by(node.into_iter().flat_map(drawn_within), left)
+}
+
+/// What the clips around `node` that are not around `beside` leave showing of `rect`, given where the surface draws it: what hides the two alike says nothing of one against the other.
+pub(crate) fn uncut_beside(
+    node: Option<NodeId>,
+    beside: Option<NodeId>,
+    rect: Rect,
+) -> Option<Rect> {
+    let shared = |at: &NodeId| beside.into_iter().flat_map(drawn_within).any(|b| b == *at);
+    let apart = node
+        .into_iter()
+        .flat_map(drawn_within)
+        .take_while(|at| !shared(at));
+    cut_by(apart, rect)
+}
+
+/// What the clips of `boxes` leave showing of `rect`, given where the surface draws it.
+fn cut_by(boxes: impl Iterator<Item = NodeId>, rect: Rect) -> Option<Rect> {
+    let mut left = rect;
+    for at in boxes {
         for index in 0.. {
             let Some(placement) = placement_at(at, index) else {
                 break;
@@ -964,7 +984,7 @@ pub(crate) fn uncut(node: Option<NodeId>, rect: Rect) -> Option<Rect> {
     Some(left)
 }
 
-/// The bounds, in surface coordinates, of what of `node` is drawn once every scroll, transform and clip above it is applied, or `None` when none of it is.
+/// The bounds of `node` in surface coordinates, once every scroll and transform above it is applied, or `None` for one never laid out. No clip cuts them, so a box scrolled out of view has the bounds it would show at.
 pub fn visible_rect(node: NodeId) -> Option<Rect> {
     lift(node, layout_reactive::layout_signal(node)?.peek(), false).map(|shape| shape.bounds())
 }
