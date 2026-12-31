@@ -15,12 +15,12 @@ telar = { workspace = true }
 
 fixed_decimal = { version = "0.7", default-features = false, features = ["ryu"] }
 icu_calendar = { version = "2.4", default-features = false, features = ["compiled_data"] }
+icu_collator = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_datetime = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_decimal = { version = "2.4", default-features = false, features = ["compiled_data"] }
 icu_locale_core = { workspace = true }
 icu_plurals = { version = "2.4", default-features = false, features = ["compiled_data"] }
 writeable = "0.6"
-icu_collator = { version = "2.4", default-features = false, features = ["compiled_data"] }
 
 [dev-dependencies]
 telar = { workspace = true, features = ["runtime"] }
