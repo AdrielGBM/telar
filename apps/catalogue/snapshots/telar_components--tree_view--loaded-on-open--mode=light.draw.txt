@@ -26,10 +26,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 32,10 216x16
-                                    matrix 1,0,0,1,32,10
-                                      text 0,0 216x16.8 "Local components" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,32,10
+                                    text 0,0 216x16.8 "Local components" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -52,10 +50,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 32,46 216x16
-                                    matrix 1,0,0,1,32,46
-                                      text 0,0 216x16.8 "Team library" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,32,46
+                                    text 0,0 216x16.8 "Team library" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -72,10 +68,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 48,82 184x16
-                                    matrix 1,0,0,1,48,82
-                                      text 0,0 184x16.8 "Colors" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,48,82
+                                    text 0,0 184x16.8 "Colors" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -97,10 +91,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 48,118 189x16
-                                    matrix 1,0,0,1,48,118
-                                      text 0,0 189x16.8 "Text styles" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,48,118
+                                    text 0,0 189x16.8 "Text styles" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -122,10 +114,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 48,154 181x16
-                                    matrix 1,0,0,1,48,154
-                                      text 0,0 181x16.8 "Icons" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,48,154
+                                    text 0,0 181x16.8 "Icons" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -151,10 +141,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 32,190 216x16
-                                    matrix 1,0,0,1,32,190
-                                      text 0,0 216x16.8 "Archived library" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,32,190
+                                    text 0,0 216x16.8 "Archived library" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end

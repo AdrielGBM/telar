@@ -566,10 +566,8 @@ element group
                                                   end
                                                   element group
                                                     element group
-                                                      clip 24,6 243x15
-                                                        matrix 1,0,0,1,24,6
-                                                          text 0,0 243x14.7 "Body: Message" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
-                                                        end
+                                                      matrix 1,0,0,1,24,6
+                                                        text 0,0 243x14.7 "Body: Message" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
                                                       end
                                                     end
                                                   end
@@ -586,10 +584,8 @@ element group
                                                   end
                                                   element group
                                                     element group
-                                                      clip 36,33 231x15
-                                                        matrix 1,0,0,1,36,33
-                                                          text 0,0 231x14.7 "id: b" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
-                                                        end
+                                                      matrix 1,0,0,1,36,33
+                                                        text 0,0 231x14.7 "id: b" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
                                                       end
                                                     end
                                                   end
@@ -613,10 +609,8 @@ element group
                                                   end
                                                   element group
                                                     element group
-                                                      clip 36,60 231x15
-                                                        matrix 1,0,0,1,36,60
-                                                          text 0,0 231x14.7 "to: [2]" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
-                                                        end
+                                                      matrix 1,0,0,1,36,60
+                                                        text 0,0 231x14.7 "to: [2]" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
                                                       end
                                                     end
                                                   end
@@ -633,10 +627,8 @@ element group
                                                   end
                                                   element group
                                                     element group
-                                                      clip 36,87 231x15
-                                                        matrix 1,0,0,1,36,87
-                                                          text 0,0 231x14.7 "retries: 0" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
-                                                        end
+                                                      matrix 1,0,0,1,36,87
+                                                        text 0,0 231x14.7 "retries: 0" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
                                                       end
                                                     end
                                                   end

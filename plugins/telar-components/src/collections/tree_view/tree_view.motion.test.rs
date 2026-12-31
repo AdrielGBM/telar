@@ -23,7 +23,7 @@ fn top(tree: &Mounted, name: &str) -> f32 {
     tree.row(name).rect.y
 }
 
-/// How tall a part of the label `label` is drawn: what is left uncut by every clip around it, as much as a resting row shows of its label when whole.
+/// How tall a part of the label `label` is drawn: what is left uncut by every clip around it, as much as a resting row shows of its label when whole, to a hundredth of a pixel.
 fn shown(tree: &Mounted, label: &str) -> f32 {
     look(tree);
     let mut matrices = vec![Transform::IDENTITY];
@@ -49,7 +49,7 @@ fn shown(tree: &Mounted, label: &str) -> f32 {
                 let seen = clips
                     .iter()
                     .try_fold(whole, |seen, clip| seen.intersect(*clip));
-                return seen.map_or(0.0, |seen| seen.height);
+                return seen.map_or(0.0, |seen| (seen.height * 100.0).round() / 100.0);
             }
             _ => {}
         }

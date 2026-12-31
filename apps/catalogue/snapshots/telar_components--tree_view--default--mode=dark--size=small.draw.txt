@@ -26,10 +26,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 24,6 227x15
-                                    matrix 1,0,0,1,24,6
-                                      text 0,0 227x14.7 "Frame 1" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,24,6
+                                    text 0,0 227x14.7 "Frame 1" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -53,10 +51,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 36,33 215x15
-                                    matrix 1,0,0,1,36,33
-                                      text 0,0 215x14.7 "Header" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,36,33
+                                    text 0,0 215x14.7 "Header" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -76,10 +72,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 48,60 164x15
-                                    matrix 1,0,0,1,48,60
-                                      text 0,0 164x14.7 "Logo" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,48,60
+                                    text 0,0 164x14.7 "Logo" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -104,10 +98,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 48,87 203x15
-                                    matrix 1,0,0,1,48,87
-                                      text 0,0 203x14.7 "Navigation" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,48,87
+                                    text 0,0 203x14.7 "Navigation" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -124,10 +116,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 36,114 215x15
-                                    matrix 1,0,0,1,36,114
-                                      text 0,0 215x14.7 "Hero image" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,36,114
+                                    text 0,0 215x14.7 "Hero image" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -145,10 +135,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 36,141 177x15
-                                    matrix 1,0,0,1,36,141
-                                      text 0,0 177x14.7 "Title" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,36,141
+                                    text 0,0 177x14.7 "Title" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -174,10 +162,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 24,168 227x15
-                                    matrix 1,0,0,1,24,168
-                                      text 0,0 227x14.7 "Frame 2" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,24,168
+                                    text 0,0 227x14.7 "Frame 2" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -193,10 +179,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 24,195 227x15
-                                    matrix 1,0,0,1,24,195
-                                      text 0,0 227x14.7 "Background" size=12.25 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,24,195
+                                    text 0,0 227x14.7 "Background" size=12.25 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end

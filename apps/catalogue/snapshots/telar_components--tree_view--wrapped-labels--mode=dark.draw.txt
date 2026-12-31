@@ -26,10 +26,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 32,10 216x16
-                                    matrix 1,0,0,1,32,10
-                                      text 0,0 216x16.8 "Landing page, desktop width" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                                    end
+                                  matrix 1,0,0,1,32,10
+                                    text 0,0 216x16.8 "Landing page, desktop width" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end
                               end
@@ -46,10 +44,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 48,40 200x50
-                                    matrix 1,0,0,1,48,40
-                                      text 0,0 200x50.4 "Hero image, cropped to the frame and masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                                    end
+                                  matrix 1,0,0,1,48,40
+                                    text 0,0 200x50.4 "Hero image, cropped to the frame and masked by a rounded rectangle" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end
                               end
@@ -66,10 +62,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 48,104 172x17
-                                    matrix 1,0,0,1,48,104
-                                      text 0,0 172x16.8 "Headline" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                                    end
+                                  matrix 1,0,0,1,48,104
+                                    text 0,0 172x16.8 "Headline" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end
                                 element group
@@ -92,10 +86,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 48,134 200x51
-                                    matrix 1,0,0,1,48,134
-                                      text 0,0 200x50.4 "Sign-up form with its email field, its button and the note under them" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                                    end
+                                  matrix 1,0,0,1,48,134
+                                    text 0,0 200x50.4 "Sign-up form with its email field, its button and the note under them" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end
                               end
@@ -118,10 +110,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 32,198 216x17
-                                    matrix 1,0,0,1,32,198
-                                      text 0,0 216x16.8 "Footer" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                                    end
+                                  matrix 1,0,0,1,32,198
+                                    text 0,0 216x16.8 "Footer" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end
                               end
@@ -138,10 +128,8 @@ element group
                               end
                               element group
                                 element group
-                                  clip 48,234 200x17
-                                    matrix 1,0,0,1,48,234
-                                      text 0,0 200x16.8 "Legal notice" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                                    end
+                                  matrix 1,0,0,1,48,234
+                                    text 0,0 200x16.8 "Legal notice" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
                                   end
                                 end
                               end

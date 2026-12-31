@@ -27,10 +27,8 @@ element group
                               element group
                                 element group
                                   element group
-                                    clip 40,13 205x19
-                                      matrix 1,0,0,1,40,13
-                                        text 0,0 205x18.9 "docs" size=15.75 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                      end
+                                    matrix 1,0,0,1,40,13
+                                      text 0,0 205x18.9 "docs" size=15.75 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                     end
                                   end
                                 end
@@ -73,10 +71,8 @@ element group
                               element group
                                 element group
                                   element group
-                                    clip 40,103 205x19
-                                      matrix 1,0,0,1,40,103
-                                        text 0,0 205x18.9 "readme.md" size=15.75 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                      end
+                                    matrix 1,0,0,1,40,103
+                                      text 0,0 205x18.9 "readme.md" size=15.75 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                     end
                                   end
                                 end

@@ -273,10 +273,8 @@ element group
                                                     end
                                                     element group
                                                       element group
-                                                        clip 24,6 363x15
-                                                          matrix 1,0,0,1,24,6
-                                                            text 0,0 363x14.7 "Document: [5210]" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
-                                                          end
+                                                        matrix 1,0,0,1,24,6
+                                                          text 0,0 363x14.7 "Document: [5210]" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
                                                         end
                                                       end
                                                     end
@@ -293,10 +291,8 @@ element group
                                                     end
                                                     element group
                                                       element group
-                                                        clip 36,33 351x15
-                                                          matrix 1,0,0,1,36,33
-                                                            text 0,0 351x14.7 "0: Layer" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
-                                                          end
+                                                        matrix 1,0,0,1,36,33
+                                                          text 0,0 351x14.7 "0: Layer" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
                                                         end
                                                       end
                                                     end
@@ -313,10 +309,8 @@ element group
                                                     end
                                                     element group
                                                       element group
-                                                        clip 36,60 351x15
-                                                          matrix 1,0,0,1,36,60
-                                                            text 0,0 351x14.7 "1: Layer" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
-                                                          end
+                                                        matrix 1,0,0,1,36,60
+                                                          text 0,0 351x14.7 "1: Layer" size=12.25 family=sans-serif weight=400 color=#171a2eff lang=en
                                                         end
                                                       end
                                                     end

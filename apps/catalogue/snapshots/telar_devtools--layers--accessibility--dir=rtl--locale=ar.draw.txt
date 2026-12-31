@@ -121,10 +121,8 @@ element group
                                                     end
                                                     element group
                                                       element group
-                                                        clip 21,10 267x15
-                                                          matrix 1,0,0,1,21,10
-                                                            text 0,0 267.5x15.6 "المشكلات" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                                          end
+                                                        matrix 1,0,0,1,21,10
+                                                          text 0,0 267.5x15.6 "المشكلات" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                                         end
                                                       end
                                                       element group
@@ -146,10 +144,8 @@ element group
                                                     end
                                                     element group
                                                       element group
-                                                        clip 94,46 178x15
-                                                          matrix 1,0,0,1,94,46
-                                                            text 0,0 178.16x15.6 "\"Save\" is 2.10:1 against its background" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                                          end
+                                                        matrix 1,0,0,1,94,46
+                                                          text 0,0 178.16x15.6 "\"Save\" is 2.10:1 against its background" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                                         end
                                                       end
                                                       element group
@@ -168,10 +164,8 @@ element group
                                                     end
                                                     element group
                                                       element group
-                                                        clip 23,82 265x15
-                                                          matrix 1,0,0,1,23,82
-                                                            text 0,0 265.02x15.6 "قارئ الشاشة" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                                          end
+                                                        matrix 1,0,0,1,23,82
+                                                          text 0,0 265.02x15.6 "قارئ الشاشة" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                                         end
                                                       end
                                                       element group

@@ -118,10 +118,8 @@ element group
                                               end
                                               element group
                                                 element group
-                                                  clip 32,10 308x15
-                                                    matrix 1,0,0,1,32,10
-                                                      text 0,0 308x15.6 "Problemas" size=13 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                                    end
+                                                  matrix 1,0,0,1,32,10
+                                                    text 0,0 308x15.6 "Problemas" size=13 family=sans-serif weight=400 color=#1b1f24ff clamp=1 ellipsis=true wrap=none lang=es
                                                   end
                                                 end
                                                 element group
@@ -143,10 +141,8 @@ element group
                                               end
                                               element group
                                                 element group
-                                                  clip 48,46 218x15
-                                                    matrix 1,0,0,1,48,46
-                                                      text 0,0 218.16x15.6 "\"Save\" is 2.10:1 against its background" size=13 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                                    end
+                                                  matrix 1,0,0,1,48,46
+                                                    text 0,0 218.16x15.6 "\"Save\" is 2.10:1 against its background" size=13 family=sans-serif weight=400 color=#1b1f24ff clamp=1 ellipsis=true wrap=none lang=es
                                                   end
                                                 end
                                                 element group
@@ -165,10 +161,8 @@ element group
                                               end
                                               element group
                                                 element group
-                                                  clip 32,82 305x15
-                                                    matrix 1,0,0,1,32,82
-                                                      text 0,0 305.02x15.6 "Lector de pantalla" size=13 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                                    end
+                                                  matrix 1,0,0,1,32,82
+                                                    text 0,0 305.02x15.6 "Lector de pantalla" size=13 family=sans-serif weight=400 color=#1b1f24ff clamp=1 ellipsis=true wrap=none lang=es
                                                   end
                                                 end
                                                 element group

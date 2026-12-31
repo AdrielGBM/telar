@@ -43,10 +43,8 @@ element group
                                             element group
                                               element group
                                                 element group
-                                                  clip 12,10 194x16
-                                                    matrix 1,0,0,1,12,10
-                                                      text 0,0 194x16.8 "docs" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
-                                                    end
+                                                  matrix 1,0,0,1,12,10
+                                                    text 0,0 194x16.8 "docs" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                                   end
                                                 end
                                               end
@@ -82,10 +80,8 @@ element group
                                             element group
                                               element group
                                                 element group
-                                                  clip 12,46 194x16
-                                                    matrix 1,0,0,1,12,46
-                                                      text 0,0 194x16.8 "todo.txt" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
-                                                    end
+                                                  matrix 1,0,0,1,12,46
+                                                    text 0,0 194x16.8 "todo.txt" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                                   end
                                                 end
                                               end

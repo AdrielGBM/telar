@@ -173,10 +173,8 @@ element group
                                                               end
                                                               element group
                                                                 element group
-                                                                  clip 12,10 276x16
-                                                                    matrix 1,0,0,1,12,10
-                                                                      text 0,0 276x15.6 "app" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                                                    end
+                                                                  matrix 1,0,0,1,12,10
+                                                                    text 0,0 276x15.6 "app" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                                                   end
                                                                 end
                                                               end
@@ -201,10 +199,8 @@ element group
                                                               end
                                                               element group
                                                                 element group
-                                                                  clip 12,46 260x16
-                                                                    matrix 1,0,0,1,12,46
-                                                                      text 0,0 260x15.6 "toolbar" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                                                    end
+                                                                  matrix 1,0,0,1,12,46
+                                                                    text 0,0 260x15.6 "toolbar" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                                                   end
                                                                 end
                                                               end
@@ -224,10 +220,8 @@ element group
                                                               end
                                                               element group
                                                                 element group
-                                                                  clip 12,82 244x16
-                                                                    matrix 1,0,0,1,12,82
-                                                                      text 0,0 244x15.6 "save_button" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                                                    end
+                                                                  matrix 1,0,0,1,12,82
+                                                                    text 0,0 244x15.6 "save_button" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                                                   end
                                                                 end
                                                               end
