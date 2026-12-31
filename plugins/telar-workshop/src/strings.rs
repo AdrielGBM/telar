@@ -171,6 +171,7 @@ pub(crate) const SNAPSHOT_SWIPE_POSITION: &str = "snapshot_swipe_position";
 pub(crate) const SNAPSHOT_UNREADABLE: &str = "snapshot_unreadable";
 pub(crate) const SNAPSHOT_WRITTEN: &str = "snapshot_written";
 pub(crate) const SOURCE_OF: &str = "source_of";
+pub(crate) const STATE: &str = "state";
 pub(crate) const STEP: &str = "step";
 pub(crate) const STEP_FAILED: &str = "step_failed";
 pub(crate) const STEP_FRAME: &str = "step_frame";
@@ -433,6 +434,7 @@ static CATALOG: Catalog = Catalog {
             "The goldens were written from this snapshot"
         ),
         english!(SOURCE_OF, "Source of ", { arg }),
+        english!(STATE, "State"),
         english!(STEP, "Step ", { step }, ": ", { action }, ", ", { status }),
         english!(STEP_FAILED, "failed"),
         english!(STEP_FRAME, "The canvas after step ", { arg }),

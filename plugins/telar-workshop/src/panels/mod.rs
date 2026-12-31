@@ -1,4 +1,4 @@
-//! The panels along the canvas: a strip of tabs over the panel it shows, Controls, Actions, Interactions, Layout, Accessibility or Snapshot. Layout and Accessibility are the devtools' inspection panels over the mounted canvas, the same ones the overlay shows over a whole window. Source joins the strip as it lands.
+//! The panels along the canvas: a strip of tabs over the panel it shows, Controls, Actions, Interactions, Layout, Accessibility, State or Snapshot. Layout, Accessibility and State are the devtools' own panels over the mounted canvas, the same ones the overlay shows over a whole window. Source joins the strip as it lands.
 
 telar::rsx_modules!();
 
@@ -16,12 +16,13 @@ use telar::{
     Reactive, Rect, RectStyle, Region, RwSignal, box_item, effect, layout_signal, memo, signal,
 };
 use telar_components::{
-    ButtonProps, ItemProps, ItemToggle, Rows, TabProps, TabsAppearance, TabsProps, item, metrics,
-    tab, tabs,
+    ButtonProps, ItemProps, ItemToggle, Rows, TabProps, TabsAppearance, TabsProps, TagProps, item,
+    metrics, tab, tabs, tag,
 };
 use telar_devtools::{
-    AccessibilityPanelProps, InspectionTogglesProps, InspectorPanelProps, WORKBENCH_GRID,
-    accessibility_panel, inspection_toggles, inspector_panel, use_workbench_tokens, workbench_fill,
+    AccessibilityPanelProps, InspectionTogglesProps, InspectorPanelProps, Panels, StatePanelProps,
+    WORKBENCH_GRID, accessibility_panel, inspection_toggles, inspector_panel, state_panel,
+    use_workbench_tokens, workbench_fill,
 };
 use telar_icons::icon;
 
@@ -32,17 +33,18 @@ use crate::state::{PanelPosition, PanelTab, WorkshopState};
 use crate::strings::{
     self, ACCESSIBILITY, ACTIONS, BACK_TO_LIVE, CONTROLS, FOLD_PANELS, HIDE_PANELS, INTERACTIONS,
     LAYOUT, MEASURE, MORE_PANEL_TOOLS, OUTLINE, PANELS, REPLAY, RESET_ALL, RUN_ON_MOUNT, SNAPSHOT,
-    UNFOLD_PANELS,
+    STATE, UNFOLD_PANELS,
 };
 use crate::tool_button::tool_button;
 use crate::{interactions, snapshot};
 
-const TABS: [PanelTab; 6] = [
+const TABS: [PanelTab; 7] = [
     PanelTab::Controls,
     PanelTab::Actions,
     PanelTab::Interactions,
     PanelTab::Layout,
     PanelTab::Accessibility,
+    PanelTab::State,
     PanelTab::Snapshot,
 ];
 
@@ -194,6 +196,7 @@ fn panel_tab(state: &WorkshopState, shown: PanelTab) -> Result<Box<dyn LayoutIte
         PanelTab::Controls => Children::one(move || controls::count_badge(&counted)),
         PanelTab::Actions => Children::one(move || actions::count_badge(counted.actions())),
         PanelTab::Interactions => Children::one(move || interactions::tab_badge(&counted)),
+        PanelTab::State => Children::one(move || state_badge(counted.panels())),
         PanelTab::Snapshot => Children::one(move || snapshot::tab_badge(&counted)),
         PanelTab::Layout | PanelTab::Accessibility => Children::default(),
     };
@@ -221,9 +224,24 @@ fn panel(state: &WorkshopState, shown: PanelTab) -> Result<Box<dyn LayoutItem>, 
                 .inspection(state.inspection())
                 .build(),
         ),
+        PanelTab::State => state_panel(StatePanelProps::props().panels(state.panels()).build()),
         PanelTab::Snapshot => snapshot::panel(state),
     }?;
     Ok(box_item(Container::new(workbench_fill(), vec![panel])?))
+}
+
+/// How many panels the mounted preview registers, and nothing while it registers none.
+fn state_badge(panels: Panels) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let count = Region::when(
+        LayoutStyle::row(),
+        move || (panels.count() > 0).then_some(()),
+        move |()| {
+            tag(TagProps::props()
+                .label(Reactive::of(move || panels.count().to_string()))
+                .build())
+        },
+    )?;
+    Ok(box_item(count))
 }
 
 fn tab_key(tab: PanelTab) -> &'static str {
@@ -233,6 +251,7 @@ fn tab_key(tab: PanelTab) -> &'static str {
         PanelTab::Interactions => INTERACTIONS,
         PanelTab::Layout => LAYOUT,
         PanelTab::Accessibility => ACCESSIBILITY,
+        PanelTab::State => STATE,
         PanelTab::Snapshot => SNAPSHOT,
     }
 }
@@ -283,7 +302,9 @@ fn spread_tools(state: &WorkshopState, tab: PanelTab) -> Result<Box<dyn LayoutIt
                 .inspection(state.inspection())
                 .build(),
         ),
-        PanelTab::Actions | PanelTab::Accessibility | PanelTab::Snapshot => nothing(),
+        PanelTab::Actions | PanelTab::Accessibility | PanelTab::State | PanelTab::Snapshot => {
+            nothing()
+        }
     }
 }
 
@@ -327,7 +348,9 @@ fn tool_rows(state: &WorkshopState, tab: PanelTab) -> Option<Rows<&'static str>>
                 MarkupCall::call(rows, switch_row(MEASURE, inspection.measure()), item)
             })
         }
-        PanelTab::Actions | PanelTab::Accessibility | PanelTab::Snapshot => return None,
+        PanelTab::Actions | PanelTab::Accessibility | PanelTab::State | PanelTab::Snapshot => {
+            return None;
+        }
     };
     Some(rows)
 }

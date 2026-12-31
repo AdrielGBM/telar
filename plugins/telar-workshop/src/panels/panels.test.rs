@@ -23,6 +23,7 @@ const BADGE: &str = "fake--badge--all";
 const LIVE: &str = "fake--badge--live";
 const BARE: &str = "fake--badge--bare";
 const FIRING: &str = "fake--fire--all";
+const TELLING: &str = "fake--socket--telling";
 
 #[derive(Clone, Copy, Debug, PartialEq, telar::PreviewArg)]
 enum Tone {
@@ -158,6 +159,35 @@ fn firing(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     column(vec![fire, pick])
 }
 
+thread_local! {
+    static RECEIVED: Cell<u32> = const { Cell::new(0) };
+}
+
+/// What a widget holds and draws nowhere: how many times it connected, and what it received, which no signal says.
+struct Socket {
+    attempts: telar::RwSignal<u32>,
+}
+
+impl telar::panels::Panel for Socket {
+    fn title(&self) -> String {
+        "Socket".into()
+    }
+
+    fn describe(&self, view: &mut telar::panels::View) {
+        let attempts = self.attempts;
+        view.fact("Attempts", format!("{} so far", attempts.get()));
+        view.fact("Received", format!("{} messages", RECEIVED.get()));
+        view.button("Reconnect", move || attempts.update(|count| *count += 1));
+    }
+}
+
+fn telling(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    telar::panels::register(|| Socket {
+        attempts: telar::signal(1),
+    });
+    line("a socket".to_string())
+}
+
 fn entries() -> Vec<PreviewEntry> {
     vec![
         PreviewEntry::new(BADGE, "badge", "All", badge)
@@ -166,6 +196,7 @@ fn entries() -> Vec<PreviewEntry> {
         PreviewEntry::new(LIVE, "badge", "Live", live),
         PreviewEntry::new(BARE, "badge", "Bare", bare),
         PreviewEntry::new(FIRING, "fire", "All", firing),
+        PreviewEntry::new(TELLING, "socket", "Telling", telling),
     ]
 }
 
@@ -250,6 +281,21 @@ impl Workshop {
         });
         let rect = found.unwrap_or_else(|| panic!("{needle} is not drawn"));
         self.press_at(rect);
+    }
+
+    /// What is drawn on the control `name`.
+    fn texts_in(&self, role: Role, name: &str) -> Vec<String> {
+        let control = self.control(role, name).rect;
+        let mut found = Vec::new();
+        for_each_with_matrix(&self.tree.commands(), |command, matrix| {
+            if let DrawCommand::Text { text, rect, .. } = command {
+                let (x, y) = center(transform_clip_rect(matrix, *rect));
+                if control.contains(x as f32, y as f32) {
+                    found.push(text.to_string());
+                }
+            }
+        });
+        found
     }
 
     fn shows_tab(&self, name: &str) -> bool {
@@ -662,7 +708,13 @@ fn the_arrows_move_along_the_tabs() {
     workshop.click(Role::Tab, "Controls");
     workshop.key(Key::Named(NamedKey::ArrowRight));
     assert!(workshop.shows_tab("Actions"));
-    for tab in ["Interactions", "Layout", "Accessibility", "Snapshot"] {
+    for tab in [
+        "Interactions",
+        "Layout",
+        "Accessibility",
+        "State",
+        "Snapshot",
+    ] {
         workshop.key(Key::Named(NamedKey::ArrowRight));
         assert!(workshop.shows_tab(tab));
     }
@@ -976,4 +1028,47 @@ fn alt_with_an_arrow_steps_a_panel_s_slider_finer_rather_than_change_the_compone
             .any(|drawn| drawn.starts_with("level=")),
         "the component and its preview stay where they were"
     );
+}
+
+#[test]
+fn a_panel_the_preview_registers_is_counted_shown_and_pressed_on_its_tab() {
+    let mut workshop = Workshop::open(entries(), TELLING);
+    assert!(workshop.shows_tab("Controls"));
+    assert_eq!(
+        workshop.texts_in(Role::Tab, "State"),
+        ["State", "1"],
+        "the tab counts it before it is shown"
+    );
+
+    workshop.click(Role::Tab, "State");
+    for text in ["Attempts", "1 so far", "0 messages"] {
+        assert!(workshop.draws(text), "the panel draws {text}");
+    }
+    workshop.click(Role::Button, "Reconnect");
+    assert!(workshop.draws("2 so far"));
+}
+
+/// Nothing on the canvas moves with it, so no layout pass says it is time to read it again.
+#[test]
+fn a_panel_on_show_follows_state_that_draws_nothing() {
+    let mut workshop = Workshop::open(entries(), TELLING);
+    workshop.click(Role::Tab, "State");
+    RECEIVED.set(3);
+    telar::testing::advance_time(std::time::Duration::from_millis(100));
+    settle(&workshop.tree);
+    assert!(workshop.draws("3 messages"));
+}
+
+#[test]
+fn another_preview_drops_the_panels_of_the_last() {
+    let (state, tree) = inspected(TELLING);
+    state.panel_tab().set(crate::state::PanelTab::State);
+    settle(&tree);
+    assert_eq!(state.panels().count(), 1);
+
+    state.select(BARE);
+    settle(&tree);
+    assert_eq!(state.panels().count(), 0);
+    let shown = texts(&tree);
+    assert!(shown.iter().any(|text| text == "No panels"), "{shown:?}");
 }

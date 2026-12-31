@@ -71,6 +71,23 @@ fn lit(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     )?))
 }
 
+/// Says which way the canvas it is registered on reads.
+struct Reading;
+
+impl telar::panels::Panel for Reading {
+    fn title(&self) -> String {
+        format!("Reading {:?}", telar::peek_direction())
+    }
+
+    fn describe(&self, _view: &mut telar::panels::View) {}
+}
+
+/// A widget with a panel of its own in the devtools.
+fn telling(ctx: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    telar::panels::register(|| Reading);
+    widget(ctx)
+}
+
 const CONFIRM: telar::OverlayName = telar::OverlayName::new("confirm");
 
 /// A button that opens the dialog named `confirm`, and the dialog.
@@ -147,6 +164,7 @@ const LONG_FAILING: &str = "kit--badge--long-failing";
 const LIT: &str = "kit--badge--lit";
 const FOCUS_COUNTING: &str = "kit--probe--focus-counting";
 const LIT_BOTH_WAYS: &str = "kit--badge--lit-both-ways";
+const TELLING_BOTH_WAYS: &str = "kit--badge--telling-both-ways";
 
 fn entries() -> Vec<PreviewEntry> {
     vec![
@@ -166,6 +184,9 @@ fn entries() -> Vec<PreviewEntry> {
         PreviewEntry::new(LIT_BOTH_WAYS, "badge", "Lit both ways", lit).matrix(Matrix::Axes(&[
             Axis::Dir(&[Direction::Ltr, Direction::Rtl]),
         ])),
+        PreviewEntry::new(TELLING_BOTH_WAYS, "badge", "Telling both ways", telling).matrix(
+            Matrix::Axes(&[Axis::Dir(&[Direction::Ltr, Direction::Rtl])]),
+        ),
         PreviewEntry::new(FOCUS_COUNTING, "probe", "Focus counting", focus_counting)
             .matrix(Matrix::Axes(&[Axis::Dir(&[Direction::Ltr])])),
         PreviewEntry::new(LONG_FAILING, "badge", "Long failing", widget)
@@ -528,6 +549,20 @@ fn the_first_cell_is_focused_and_a_press_focuses_another_for_the_panels_to_follo
         second.e > first.e,
         "the panels follow the rtl cell, right of the ltr one: {first:?} then {second:?}"
     );
+}
+
+#[test]
+fn the_state_panel_tells_of_the_focused_cell_alone() {
+    let mut workshop = Workshop::open(TELLING_BOTH_WAYS);
+    let state = workshop.state().clone();
+    state.panel_tab().set(PanelTab::State);
+    workshop.settle();
+    assert_eq!(state.panels().title(), "Reading Ltr");
+    assert_eq!(state.panels().count(), 1, "none of its neighbor's");
+
+    workshop.click(Role::Button, "Focus dir: rtl");
+    assert_eq!(state.panels().title(), "Reading Rtl");
+    assert_eq!(state.panels().count(), 1);
 }
 
 #[test]

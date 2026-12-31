@@ -22,8 +22,8 @@ use telar_components::{
     tooltip,
 };
 use telar_devtools::{
-    InspectionMarksProps, WORKBENCH_GRID, WORKBENCH_RADIUS, inspection_marks, use_workbench_tokens,
-    workbench_mono, workbench_muted,
+    CanvasPanels, InspectionMarksProps, WORKBENCH_GRID, WORKBENCH_RADIUS, inspection_marks,
+    use_workbench_tokens, workbench_mono, workbench_muted,
 };
 
 use super::open_cell;
@@ -474,14 +474,17 @@ fn follow_while_focused(
     focused: Memo<bool>,
     canvas: Rc<telar::NestedCanvas>,
 ) {
-    let inspection = state.inspection();
-    let following: Rc<RefCell<Option<RelayoutHook>>> = Rc::default();
+    let (inspection, panels) = (state.inspection(), state.panels());
+    let following: Rc<RefCell<Option<[RelayoutHook; 2]>>> = Rc::default();
     let held = Rc::clone(&following);
     effect(move || {
-        let hook = focused
-            .get()
-            .then(|| inspection.follow(PreviewOnly(Rc::clone(&canvas))));
-        held.replace(hook);
+        let hooks = focused.get().then(|| {
+            [
+                inspection.follow(PreviewOnly(Rc::clone(&canvas))),
+                panels.follow(CanvasPanels::of(&canvas)),
+            ]
+        });
+        held.replace(hooks);
     });
     on_cleanup(move || drop(following.take()));
 }

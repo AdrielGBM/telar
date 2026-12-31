@@ -15,7 +15,7 @@ use telar::{
     batch, box_item, effect, hot_signal, owner_scope, signal, with_owner,
 };
 use telar_components::SidebarContext;
-use telar_devtools::{Inspection, WORKBENCH_SIDEBAR_WIDTH};
+use telar_devtools::{Inspection, Panels, WORKBENCH_SIDEBAR_WIDTH};
 
 use crate::interactions::Interactions;
 use crate::matrix::MatrixAxes;
@@ -113,14 +113,15 @@ pub(crate) enum PanelTab {
     Interactions,
     Layout,
     Accessibility,
+    State,
     Snapshot,
 }
 
 type OpenGroups = RwSignal<HashSet<Arc<str>>>;
 
-/// What the sidebar, the canvas and the panels share: the previews, which one is selected, which groups are open, the pane sizes, the view, the search, the panel shown and the actions filter, each preview's args, the canvas toolbar's settings, the matrix the Matrix view shows and its focused cell, the calls the mounted preview's callbacks received, what the inspection panels read of its canvas and what the last test run found of each snapshot.
+/// What the sidebar, the canvas and the panels share: the previews, which one is selected, which groups are open, the pane sizes, the view, the search, the panel shown and the actions filter, each preview's args, the canvas toolbar's settings, the matrix the Matrix view shows and its focused cell, the calls the mounted preview's callbacks received, what the inspection panels and the state panel read of its canvas and what the last test run found of each snapshot.
 ///
-/// A cheap handle: clones share one state. Everything but the previews, the remount count, the action log, the inspection, the test report and the search field is a `@workshop/…` hot signal, so it is made where the tree is built, after a hot reload has restored the values it carries.
+/// A cheap handle: clones share one state. Everything but the previews, the remount count, the action log, the inspection, the panels, the test report and the search field is a `@workshop/…` hot signal, so it is made where the tree is built, after a hot reload has restored the values it carries.
 #[derive(Clone)]
 pub(crate) struct WorkshopState {
     entries: Rc<[PreviewEntry]>,
@@ -145,6 +146,7 @@ pub(crate) struct WorkshopState {
     sidebar: SidebarContext,
     actions: ActionLog,
     inspection: Inspection,
+    panels: Panels,
     interactions: Interactions,
     snapshots: SnapshotReview,
     search_field: Rc<Cell<Option<FocusId>>>,
@@ -241,6 +243,7 @@ impl WorkshopState {
             sidebar: SidebarContext::new(),
             actions: ActionLog::new(),
             inspection: Inspection::new(),
+            panels: Panels::new(),
             interactions: Interactions::new(keeper.kept(
                 keys::PLAY_AUTO_RUN,
                 store::keys::PLAY_AUTO_RUN,
@@ -564,6 +567,11 @@ impl WorkshopState {
     /// What the Layout and Accessibility panels show of the mounted canvas, or of the focused matrix cell, and the marks they draw over it.
     pub(crate) fn inspection(&self) -> Inspection {
         self.inspection
+    }
+
+    /// The panels the mounted preview registers, as the state panel shows them.
+    pub(crate) fn panels(&self) -> Panels {
+        self.panels
     }
 
     /// The play the canvas runs: the steps of its last run, the one picked to show, and whether it runs as the canvas mounts.

@@ -22,7 +22,7 @@ use telar::{
 };
 use telar::{ReadSignal, preview::host::mount_preview};
 use telar_components::{ContextMenuProps, context_menu};
-use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens, workbench_fill};
+use telar_devtools::{CanvasPanels, WORKBENCH_GRID, use_workbench_tokens, workbench_fill};
 
 use crate::more_menu::more_button;
 use crate::state::WorkshopState;
@@ -102,7 +102,8 @@ fn mount(
     let following = state
         .inspection()
         .follow(inspected::PreviewOnly(Rc::clone(&surface)));
-    on_cleanup(move || drop(following));
+    let telling = state.panels().follow(CanvasPanels::of(&surface));
+    on_cleanup(move || drop((following, telling)));
     let stage = frame::stage(state, entry.layout, globals, surface, custom_room)?;
     let items = match header {
         Header::Shown => {
