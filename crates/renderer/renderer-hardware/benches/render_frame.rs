@@ -98,6 +98,32 @@ fn dense_ui() -> Vec<DrawCommand> {
     cmds
 }
 
+/// A screen of 600 labels in a faded panel with a caret that blinks over one of them: what a frame that changes next to nothing costs.
+fn labels(caret: Color) -> Vec<DrawCommand> {
+    let mut cmds = vec![DrawCommand::PushLayer {
+        opacity: 0.9,
+        backdrop_blur: None,
+        blend: BlendMode::Normal,
+        mask: renderer_core::LayerMask::None,
+    }];
+    let style = Arc::new(TextStyle::new(12.0, Color::WHITE));
+    for i in 0..600 {
+        let (column, row) = ((i % 12) as f32, (i / 12) as f32);
+        cmds.push(DrawCommand::Text {
+            spans: None,
+            text: format!("Label {i}").into(),
+            rect: Rect::new(4.0 + column * 106.0, 2.0 + row * 16.0, 100.0, 15.0),
+            style: style.clone(),
+        });
+    }
+    cmds.push(DrawCommand::PopLayer);
+    cmds.push(DrawCommand::Rect {
+        rect: Rect::new(400.0, 300.0, 2.0, 15.0),
+        style: Arc::new(RectStyle::filled(caret, 0.0)),
+    });
+    cmds
+}
+
 fn bench_render_frame(c: &mut Criterion) {
     let mut renderer = match pollster::block_on(HardwareRenderer::<HeadlessWindow>::new_headless(
         WIDTH,
@@ -130,6 +156,21 @@ fn bench_render_frame(c: &mut Criterion) {
                 .render_frame(black_box(&cmds), black_box(clear))
                 .expect("render_frame failed");
             // Block on the submitted GPU work so the timing reflects real render cost.
+            renderer.wait_idle().expect("wait_idle failed");
+        });
+    });
+
+    let blinking = [labels(Color::WHITE), labels(Color::BLACK)];
+    let mut generation = generation;
+    group.bench_function("caret_over_labels", |b| {
+        b.iter(|| {
+            generation += 1;
+            renderer
+                .begin_frame(WIDTH, HEIGHT, 1.0, generation)
+                .expect("begin_frame failed");
+            renderer
+                .render_frame(black_box(&blinking[generation as usize % 2]), clear)
+                .expect("render_frame failed");
             renderer.wait_idle().expect("wait_idle failed");
         });
     });
