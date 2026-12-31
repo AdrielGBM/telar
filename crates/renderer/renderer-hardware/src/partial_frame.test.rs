@@ -1,0 +1,94 @@
+//! What a frame drawn over the one before it owes each kind of drawing, one case at a time: the law over generated frames says that it holds, these say why it once did not.
+
+use std::sync::Arc;
+
+use geometry_core::Rect;
+use platform_headless::HeadlessWindow;
+use renderer_core::{BorderRadius, Color, DebugSettings, DrawCommand, RectStyle, RenderBackend};
+
+use renderer_text::TextShaperConfig;
+use telar_renderer_hardware::HardwareRenderer;
+use telar_renderer_hardware::testing::skip_without_gpu;
+use test_frames::{SURFACE, differing};
+
+type Frame = Vec<DrawCommand>;
+
+const INK: Color = Color::BLACK;
+
+/// What is shown after each of `frames`, drawn one over another with `scale` pixels to a unit, or `None` on a machine with no adapter.
+fn shown_after_each(scale: f32, frames: &[&Frame]) -> Option<Vec<Vec<u8>>> {
+    let (width, height) = SURFACE;
+    let opened = pollster::block_on(HardwareRenderer::<HeadlessWindow>::new_headless(
+        width,
+        height,
+        None,
+        false,
+        TextShaperConfig::default(),
+        DebugSettings::default(),
+    ));
+    let mut renderer = match opened {
+        Ok(renderer) => renderer,
+        Err(error) => {
+            skip_without_gpu("partial frame test", error);
+            return None;
+        }
+    };
+    let shown = (1..).zip(frames).map(|(generation, frame)| {
+        renderer
+            .begin_frame(width, height, scale, generation)
+            .expect("begin");
+        renderer
+            .render_frame(frame, Some(Color::WHITE))
+            .expect("render");
+        renderer.read_rgba().expect("read")
+    });
+    Some(shown.collect())
+}
+
+fn shown(scale: f32, frame: &Frame) -> Option<Vec<u8>> {
+    shown_after_each(scale, &[frame])?.pop()
+}
+
+/// The columns and rows darkened in a picture, as left, top, right and bottom.
+fn inked(picture: &[u8]) -> Option<[u32; 4]> {
+    let blank = Color::WHITE.to_rgba8().repeat(picture.len() / 4);
+    differing(picture, &blank)
+        .into_iter()
+        .map(|(x, y)| [x, y, x, y])
+        .reduce(|a, b| {
+            [
+                a[0].min(b[0]),
+                a[1].min(b[1]),
+                a[2].max(b[2]),
+                a[3].max(b[3]),
+            ]
+        })
+}
+
+fn filled(rect: Rect, color: Color) -> DrawCommand {
+    DrawCommand::Rect {
+        rect,
+        style: Arc::new(RectStyle::filled(color, 0.0)),
+    }
+}
+
+#[test]
+fn a_clip_away_from_the_one_around_it_shows_nothing() {
+    let clip = |rect, radius| DrawCommand::PushClip {
+        rect,
+        radius: BorderRadius::all(radius),
+    };
+    for radius in [0.0, 3.0] {
+        let scrolled_out_of_view = vec![
+            clip(Rect::new(20.0, 20.0, 30.0, 30.0), 0.0),
+            clip(Rect::new(60.0, 20.0, 20.0, 20.0), radius),
+            filled(Rect::new(10.0, 10.0, 80.0, 50.0), INK),
+            DrawCommand::PopClip,
+            DrawCommand::PopClip,
+        ];
+        let Some(shown) = shown(1.0, &scrolled_out_of_view) else {
+            return;
+        };
+        assert_eq!(inked(&shown), None);
+    }
+}

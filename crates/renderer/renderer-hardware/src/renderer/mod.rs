@@ -324,12 +324,17 @@ fn visible(
     scissor: Option<geometry_core::Rect>,
     dirty_scissor: Option<geometry_core::Rect>,
 ) -> Visible {
-    match (scissor, dirty_scissor) {
-        (None, None) => Visible::Whole,
-        (Some(rect), None) | (None, Some(rect)) => Visible::Within(rect),
-        (Some(clip), Some(dirty)) => clip
-            .intersect(dirty)
-            .map_or(Visible::Nowhere, Visible::Within),
+    let shown = match (scissor, dirty_scissor) {
+        (None, None) => return Visible::Whole,
+        (Some(rect), None) | (None, Some(rect)) => rect,
+        (Some(clip), Some(dirty)) => match clip.intersect(dirty) {
+            Some(rect) => rect,
+            None => return Visible::Nowhere,
+        },
+    };
+    match shown.width > 0.0 && shown.height > 0.0 {
+        true => Visible::Within(shown),
+        false => Visible::Nowhere,
     }
 }
 
@@ -368,9 +373,7 @@ impl Attachment {
         }
     }
 
-    /// The physical scissor of this texture that covers `rect`, a clip planned in the window's logical pixels.
-    ///
-    /// Width and height are at least 1, since wgpu rejects empty scissors.
+    /// The physical scissor of this texture that covers `rect`, a clip planned in the window's logical pixels: empty where the two do not meet.
     fn scissor(self, rect: Rect, scale: f32) -> (u32, u32, u32, u32) {
         // A clip already on whole pixels comes back from its own units a rounding error to either side of them.
         const ROUNDING: f32 = 1.0 / 256.0;
@@ -380,16 +383,11 @@ impl Attachment {
             height,
         } = self;
         let (left, top) = (rect.x - origin.x, rect.y - origin.y);
-        let x = ((left * scale + ROUNDING).max(0.0).floor() as u32).min(width.saturating_sub(1));
-        let y = ((top * scale + ROUNDING).max(0.0).floor() as u32).min(height.saturating_sub(1));
+        let x = ((left * scale + ROUNDING).max(0.0).floor() as u32).min(width);
+        let y = ((top * scale + ROUNDING).max(0.0).floor() as u32).min(height);
         let right = (((left + rect.width) * scale - ROUNDING).ceil() as u32).min(width);
         let bottom = (((top + rect.height) * scale - ROUNDING).ceil() as u32).min(height);
-        let w = right.saturating_sub(x).max(1).min(width.saturating_sub(x));
-        let h = bottom
-            .saturating_sub(y)
-            .max(1)
-            .min(height.saturating_sub(y));
-        (x, y, w, h)
+        (x, y, right.saturating_sub(x), bottom.saturating_sub(y))
     }
 
     fn whole(self) -> (u32, u32, u32, u32) {

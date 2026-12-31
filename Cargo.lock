@@ -6847,6 +6847,7 @@ dependencies = [
  "telar-renderer-hardware",
  "telar-renderer-software",
  "telar-renderer-text",
+ "telar-test-frames",
  "tracing",
  "wasm-bindgen",
  "wasm-bindgen-futures",
