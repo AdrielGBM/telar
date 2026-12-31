@@ -42,3 +42,23 @@ jobs:
             | select(.name == "telar-test-generated" or any(.dependencies[]; .name == "telar-test-generated"))
             | "--package", .name')
           cargo test --no-fail-fast "${packages[@]}" model_tests::
+
+  # The job above has no adapter, so the laws about what the GPU draws skip there and run here, on a software one.
+  drawn:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PROPTEST_RNG_SEED: ${{ github.run_id }}
+      # A software adapter draws these several times slower than the rest of the laws are judged.
+      TELAR_GENERATED_SCALE: 10
+      TELAR_REQUIRE_GPU: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install lavapipe
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers
+      - uses: ./.github/actions/rust
+      - run: cargo test -p telar-renderer-hardware model_tests::

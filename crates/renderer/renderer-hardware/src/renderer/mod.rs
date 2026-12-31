@@ -1213,3 +1213,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         .await
     }
 }
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "renderer.model.test.rs"]
+mod model_tests;
