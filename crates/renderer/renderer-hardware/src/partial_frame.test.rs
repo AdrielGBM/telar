@@ -2,9 +2,12 @@
 
 use std::sync::Arc;
 
-use geometry_core::Rect;
+use geometry_core::{Rect, Transform};
 use platform_headless::HeadlessWindow;
-use renderer_core::{BorderRadius, Color, DebugSettings, DrawCommand, RectStyle, RenderBackend};
+use renderer_core::{
+    BackdropBlur, BlendMode, BorderRadius, Color, DebugSettings, DrawCommand, LayerMask, RectStyle,
+    RenderBackend, TextStyle,
+};
 
 use renderer_text::TextShaperConfig;
 use telar_renderer_hardware::HardwareRenderer;
@@ -82,6 +85,121 @@ fn filled(rect: Rect, color: Color) -> DrawCommand {
         rect,
         style: Arc::new(RectStyle::filled(color, 0.0)),
     }
+}
+
+fn text(words: &str, rect: Rect, style: TextStyle) -> DrawCommand {
+    DrawCommand::Text {
+        text: words.into(),
+        spans: None,
+        rect,
+        style: Arc::new(style),
+    }
+}
+
+fn layer(opacity: f32, blend: BlendMode) -> DrawCommand {
+    DrawCommand::PushLayer {
+        opacity,
+        backdrop_blur: None,
+        blend,
+        mask: LayerMask::None,
+    }
+}
+
+fn under(transform: Transform, content: Frame) -> Frame {
+    let mut frame = vec![DrawCommand::PushMatrix { transform }];
+    frame.extend(content);
+    frame.push(DrawCommand::PopMatrix);
+    frame
+}
+
+/// A lamp that changes color over a text in a layer: drawing the lamp again draws again the part of the layer under it and no more.
+#[test]
+fn a_layer_stays_in_place_however_little_of_it_is_drawn_again() {
+    for blend in [BlendMode::Normal, BlendMode::Multiply] {
+        let frame = |lamp| {
+            vec![
+                layer(0.8, blend),
+                text(
+                    "A layer of words",
+                    Rect::new(3.3, 5.3, 70.0, 40.0),
+                    TextStyle::new(11.0, INK),
+                ),
+                DrawCommand::PopLayer,
+                filled(Rect::new(21.3, 9.7, 5.1, 3.3), lamp),
+            ]
+        };
+        let (off, on) = (
+            Color::from_rgba_u8(0, 200, 0, 90),
+            Color::from_rgba_u8(220, 0, 0, 90),
+        );
+        for scale in [1.0, 1.25, 1.5] {
+            assert_shows_the_same(scale, &frame(off), &frame(on));
+        }
+    }
+}
+
+#[test]
+fn a_layer_moved_by_less_than_a_pixel_is_drawn_where_it_is() {
+    let at = |x| {
+        let content = vec![
+            layer(1.0, BlendMode::Normal),
+            filled(Rect::new(10.0, 10.0, 20.0, 20.0), INK),
+            DrawCommand::PopLayer,
+        ];
+        under(Transform::translate(x, 0.0), content)
+    };
+    assert_shows_the_same(1.0, &at(0.05), &at(0.95));
+}
+
+#[test]
+fn a_layer_around_one_that_blurs_what_is_behind_it_follows_what_changes_there() {
+    let area = Rect::new(20.0, 10.0, 40.0, 40.0);
+    let over = |ground| {
+        vec![
+            filled(Rect::new(0.0, 0.0, 96.0, 64.0), ground),
+            layer(0.9, BlendMode::Normal),
+            DrawCommand::PushLayer {
+                opacity: 1.0,
+                backdrop_blur: Some(BackdropBlur { radius: 4.0, area }),
+                blend: BlendMode::Normal,
+                mask: LayerMask::None,
+            },
+            DrawCommand::PopLayer,
+            DrawCommand::PopLayer,
+        ]
+    };
+    assert_shows_the_same(1.0, &over(INK), &over(Color::from_rgb_u8(240, 220, 40)));
+}
+
+/// A masked layer whose mask lies away from what changes shows nothing there, and what surrounds it is still the layer it was.
+#[test]
+fn a_layer_keeps_its_place_when_what_masks_a_layer_in_it_is_not_drawn_again() {
+    let masked = |mask| DrawCommand::PushLayer {
+        opacity: 1.0,
+        backdrop_blur: None,
+        blend: BlendMode::Normal,
+        mask,
+    };
+    let corner = Rect::new(4.0, 4.0, 20.0, 20.0);
+    let frame = |lamp| {
+        vec![
+            layer(0.6, BlendMode::Normal),
+            filled(Rect::new(50.0, 30.0, 20.0, 20.0), INK),
+            masked(LayerMask::Source),
+            filled(corner, INK),
+            DrawCommand::PopLayer,
+            masked(LayerMask::Apply),
+            filled(corner, INK),
+            DrawCommand::PopLayer,
+            DrawCommand::PopLayer,
+            filled(Rect::new(66.0, 46.0, 12.0, 12.0), lamp),
+        ]
+    };
+    assert_shows_the_same(
+        1.0,
+        &frame(Color::from_rgb_u8(0, 200, 0)),
+        &frame(Color::from_rgb_u8(220, 0, 0)),
+    );
 }
 
 #[test]

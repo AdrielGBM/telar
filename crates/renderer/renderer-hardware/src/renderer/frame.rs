@@ -46,14 +46,52 @@ struct Confined {
     scissor: Option<Rect>,
 }
 
-/// Where an offscreen texture lies in the window, in logical pixels, and its size in both logical and physical pixels.
+/// Where an offscreen texture lies in the window: on its whole pixels, so what is drawn in it lands there pixel for pixel wherever it starts and however much of it there is.
+#[derive(Clone, Copy)]
 struct TexturePlacement {
-    offset_x: f32,
-    offset_y: f32,
-    texture_width: u32,
-    texture_height: u32,
-    texture_width_logical: u32,
-    texture_height_logical: u32,
+    left: u32,
+    top: u32,
+    width: u32,
+    height: u32,
+}
+
+impl TexturePlacement {
+    /// The size of the pooled texture that holds it.
+    fn bucket(self) -> (u32, u32) {
+        (bucket_size(self.width), bucket_size(self.height))
+    }
+
+    fn attachment(self) -> Attachment {
+        let (width, height) = self.bucket();
+        Attachment {
+            left: self.left,
+            top: self.top,
+            width,
+            height,
+        }
+    }
+
+    fn viewport(self, scale: f32) -> Viewport {
+        let (width, height) = self.bucket();
+        Viewport::new(
+            [width as f32, height as f32],
+            [self.left as f32, self.top as f32],
+            scale,
+        )
+    }
+
+    /// How much of the pooled texture it takes.
+    fn uv_scale(self) -> [f32; 2] {
+        let (width, height) = self.bucket();
+        [
+            self.width as f32 / width as f32,
+            self.height as f32 / height as f32,
+        ]
+    }
+
+    fn logical(self, scale: f32) -> [f32; 4] {
+        [self.left, self.top, self.width, self.height].map(|at| at as f32 / scale)
+    }
 }
 
 // One entry of the clip stack, shaped as what its `PopClip` has to undo.
@@ -147,6 +185,17 @@ fn at_scale(style: renderer_core::TextStyle, scale: f32) -> renderer_core::TextS
         ..style
     }
 }
+
+fn blurs_its_backdrop(command: &DrawCommand) -> bool {
+    matches!(
+        command,
+        DrawCommand::PushLayer {
+            backdrop_blur: Some(_),
+            ..
+        }
+    )
+}
+
 // A clear to the application background, or a Load when it asked for none.
 fn frame_load_op(clear_color: Option<Color>) -> wgpu::LoadOp<wgpu::Color> {
     match clear_color {
@@ -369,15 +418,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> RenderBacken
         );
         let _frame_span = renderer_core::perf::span(renderer_core::perf::Phase::Frame);
         // Direct-to-swapchain: when the frame clears and nothing samples the top-level target, render straight into the swapchain and drop the offscreen plus its full-screen copy. MSAA needs the offscreen to resolve, and a backdrop-blur layer needs a sampleable parent, so both fall back.
-        let frame_has_backdrop_blur = commands.iter().any(|c| {
-            matches!(
-                c,
-                DrawCommand::PushLayer {
-                    backdrop_blur: Some(_),
-                    ..
-                }
-            )
-        });
+        let frame_has_backdrop_blur = commands.iter().any(blurs_its_backdrop);
         // A layer blending in shader copies the target it composites into, and a swapchain image is not a texture it can copy.
         let frame_copies_target = commands.iter().any(|c| {
             matches!(c, DrawCommand::PushLayer { blend, .. } if crate::composite::blend_shader_mode(*blend).is_some())
@@ -639,38 +680,35 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         Err(unavailable)
     }
 
-    /// The surface in logical pixels, at the window's corner.
-    fn logical_surface(&self) -> Rect {
-        Rect::new(
-            0.0,
-            0.0,
-            self.width as f32 / self.scale_factor,
-            self.height as f32 / self.scale_factor,
-        )
+    /// The texture an offscreen pass over `area` draws into: the pixels of the surface under it, or `None` when there are none.
+    fn texture_over(&self, area: Rect) -> Option<TexturePlacement> {
+        let shown = self.on_surface().pixels_under(area)?;
+        let pixel = |at: f32| (at * self.scale_factor).round() as u32;
+        let (left, top) = (pixel(shown.x), pixel(shown.y));
+        Some(TexturePlacement {
+            left,
+            top,
+            width: pixel(shown.x + shown.width) - left,
+            height: pixel(shown.y + shown.height) - top,
+        })
     }
 
-    /// The texture an offscreen pass over `area` draws into: the part of `area` on the surface, out to whole logical pixels, or `None` when none of it is. Cut to the surface in both its logical and its physical size, since a texture smaller than the area it stands for is stretched over that area when composited.
-    fn texture_over(&self, area: Rect) -> Option<TexturePlacement> {
-        let shown = area.intersect(self.logical_surface())?;
-        let (left, top) = (shown.x.floor(), shown.y.floor());
-        let logical_width = ((shown.x + shown.width).ceil() - left).max(1.0) as u32;
-        let logical_height = ((shown.y + shown.height).ceil() - top).max(1.0) as u32;
-        let physical = |logical: u32, limit: u32| {
-            ((logical as f32 * self.scale_factor).ceil() as u32).clamp(1, limit.max(1))
-        };
-        Some(TexturePlacement {
-            offset_x: left,
-            offset_y: top,
-            texture_width: physical(logical_width, self.width),
-            texture_height: physical(logical_height, self.height),
-            texture_width_logical: logical_width,
-            texture_height_logical: logical_height,
-        })
+    /// Takes back every step and instance recorded since `accum` was opened.
+    fn rewind_to(&mut self, accum: &LayerAccum) {
+        self.pending_steps.truncate(accum.begin_step_index);
+        self.pending_instances
+            .truncate(accum.instance_start as usize);
+        self.pending_text_instances
+            .truncate(accum.text_instance_start as usize);
+        self.pending_line_instances
+            .truncate(accum.line_instance_start as usize);
+        self.pending_image_instances
+            .truncate(accum.image_instance_start as usize);
     }
 
     /// Closes the layer a `PopLayer` ends, and hands back the scissor now in force.
     ///
-    /// A layer that drew nothing composites nothing and is rewound entirely; one that drew folds its bounds into its parent's; one without a backdrop blur is hashed so an unchanged layer can be re-presented rather than re-rendered. `commands` and `cmd_idx` are what that hash is taken over.
+    /// A layer that drew nothing composites nothing and is rewound entirely; drawn or not, its bounds are folded into its parent's; one that shows nothing of what is behind it is hashed so an unchanged layer can be re-presented rather than re-rendered. `commands` and `cmd_idx` are what that hash is taken over.
     fn close_layer(
         &mut self,
         scissor_layer_stack: &mut Vec<Option<Rect>>,
@@ -681,224 +719,153 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
     ) -> Option<Rect> {
         self.flush_all();
         let current_scissor = scissor_layer_stack.pop().flatten();
-        if let Some(mut accum) = layer_accum_stack.pop() {
-            if matches!(accum.source, Some(MaskSource::Empty)) {
-                self.pending_steps.truncate(accum.begin_step_index);
-                self.pending_instances
-                    .truncate(accum.instance_start as usize);
-                self.pending_text_instances
-                    .truncate(accum.text_instance_start as usize);
-                self.pending_line_instances
-                    .truncate(accum.line_instance_start as usize);
-                self.pending_image_instances
-                    .truncate(accum.image_instance_start as usize);
-                return current_scissor;
-            }
-            // A fully culled opacity layer composites nothing, so emit no layer passes rather than an empty full-screen texture plus render, resolve and composite passes. Emptiness is judged by "produced no draw steps"; backdrop-blur layers are kept, since they sample the framebuffer without content of their own. A layer drawn wholly off the surface composites nothing either.
-            let drew_nothing =
-                self.pending_steps.len() == accum.begin_step_index && accum.backdrop_blur.is_none();
-            let placement = (!drew_nothing)
-                .then(|| self.texture_over(accum.bounds.unwrap_or(self.logical_surface())))
-                .flatten();
-            let Some(placement) = placement else {
-                self.pending_steps.truncate(accum.begin_step_index);
-                self.pending_instances
-                    .truncate(accum.instance_start as usize);
-                self.pending_text_instances
-                    .truncate(accum.text_instance_start as usize);
-                self.pending_line_instances
-                    .truncate(accum.line_instance_start as usize);
-                self.pending_image_instances
-                    .truncate(accum.image_instance_start as usize);
-                if accum.mask == LayerMask::Source {
-                    self.pending_mask = Some(MaskSource::Empty);
-                }
-                return current_scissor;
+        let Some(mut accum) = layer_accum_stack.pop() else {
+            return current_scissor;
+        };
+        let whole = accum.bounds.and_then(|bounds| self.texture_over(bounds));
+        // So nested layers are included in the parent's bounds, and therefore its texture size. Whatever becomes of this one below, since the frame decides that and a layer kept from another is put back by its bounds. A mask source draws nothing into its parent.
+        if accum.mask != LayerMask::Source
+            && let (Some(whole), Some(parent)) = (whole, layer_accum_stack.last_mut())
+        {
+            let [x, y, width, height] = whole.logical(self.scale_factor);
+            parent.extend(Rect::new(x, y, width, height));
+        }
+        if matches!(accum.source, Some(MaskSource::Empty)) {
+            self.rewind_to(&accum);
+            return current_scissor;
+        }
+        // A layer with nothing drawn again, or drawn wholly off the surface, composites nothing, so it costs no texture and no pass. One with a backdrop blur is kept without content of its own, since it shows what is behind it.
+        let drew_nothing =
+            self.pending_steps.len() == accum.begin_step_index && accum.backdrop_blur.is_none();
+        // Only the part of it drawn again needs a texture.
+        let placement = whole.filter(|_| !drew_nothing).and_then(|whole| {
+            let Some(damage) = dirty_scissor else {
+                return Some(whole);
             };
-            let TexturePlacement {
-                offset_x,
-                offset_y,
-                texture_width,
-                texture_height,
-                texture_width_logical,
-                texture_height_logical,
-            } = placement;
-            // So nested layers are included in the parent's bounds, and therefore its texture size. A mask source draws nothing into its parent.
-            if accum.mask != LayerMask::Source
-                && let Some(parent) = layer_accum_stack.last_mut()
-            {
-                let footprint = Rect::new(
-                    offset_x,
-                    offset_y,
-                    texture_width_logical as f32,
-                    texture_height_logical as f32,
-                );
-                parent.bounds = Some(parent.bounds.map_or(footprint, |b| b.union(footprint)));
+            let [x, y, width, height] = whole.logical(self.scale_factor);
+            self.texture_over(Rect::new(x, y, width, height).intersect(damage)?)
+        });
+        let (Some(whole), Some(placement)) = (whole, placement) else {
+            self.rewind_to(&accum);
+            if accum.mask == LayerMask::Source {
+                self.pending_mask = Some(MaskSource::Empty);
             }
-            // Never cached: a backdrop-blur layer reads framebuffer content, and what one layer of a mask shows depends on the other.
-            let layer_hash: Option<u64> =
-                if accum.backdrop_blur.is_none() && accum.mask == LayerMask::None {
-                    use std::hash::{Hash, Hasher};
-                    let base =
-                        renderer_core::hash_draw_commands(&commands[accum.command_start..cmd_idx]);
-                    let mut h = FxHasher::default();
-                    base.hash(&mut h);
-                    // Unclamped floored world bounds, not the offsets max'd to 0, so different scroll positions with the same clamped offset do not alias to one cache entry and produce stale composites.
-                    let (hash_bx, hash_by) = accum
-                        .bounds
-                        .map_or((0.0f32, 0.0f32), |b| (b.x.floor(), b.y.floor()));
-                    hash_bx.to_bits().hash(&mut h);
-                    hash_by.to_bits().hash(&mut h);
-                    texture_width.hash(&mut h);
-                    texture_height.hash(&mut h);
-                    // Text shaping depends on the scale factor, so a scale change without a resize invalidates stale entries.
-                    self.scale_factor.to_bits().hash(&mut h);
-                    Some(h.finish())
-                } else {
-                    None
-                };
-            let resolved = layer_hash
-                .and_then(|hash| self.layer_resolved_cache.get(&hash))
-                .map(|(_, view)| view.clone());
-            let bucket_w = bucket_size(texture_width);
-            let bucket_h = bucket_size(texture_height);
-            if let Some(resolved) = resolved {
-                let uv_scale = [
-                    texture_width as f32 / bucket_w as f32,
-                    texture_height as f32 / bucket_h as f32,
-                ];
-                let bind_group = self.composite_pipeline.create_bind_group(
-                    &self.device,
-                    &self.queue,
-                    &resolved,
-                    CompositeParams {
-                        rect: [
-                            offset_x,
-                            offset_y,
-                            texture_width_logical as f32,
-                            texture_height_logical as f32,
-                        ],
-                        alpha: accum.opacity,
-                        rounded: None,
-                        content_uv_scale: uv_scale,
-                    },
-                );
-                // Dropped so they neither render nor leave dangling instance ranges.
-                self.pending_steps.truncate(accum.begin_step_index);
-                self.pending_instances
-                    .truncate(accum.instance_start as usize);
-                self.pending_text_instances
-                    .truncate(accum.text_instance_start as usize);
-                self.pending_line_instances
-                    .truncate(accum.line_instance_start as usize);
-                self.pending_image_instances
-                    .truncate(accum.image_instance_start as usize);
-                self.pending_steps
-                    .push(DrawStep::Boundary(Boundary::PrerenderedLayer {
-                        bind_group,
-                        scissor: current_scissor,
-                        blend: accum.blend,
-                    }));
-            } else {
-                let LayerTextures {
+            return current_scissor;
+        };
+        // Never cached: a backdrop blur, its own or of a layer in it, reads framebuffer content, and what one layer of a mask shows depends on the other.
+        let commands = &commands[accum.command_start..cmd_idx];
+        let shows_what_is_behind =
+            accum.backdrop_blur.is_some() || commands.iter().any(blurs_its_backdrop);
+        let layer_hash: Option<u64> = (!shows_what_is_behind && accum.mask == LayerMask::None)
+            .then(|| {
+                let mut hasher = FxHasher::default();
+                renderer_core::hash_draw_commands(commands).hash(&mut hasher);
+                // The same commands show something else from another place, in another clip or at another scale.
+                accum.matrix.to_array().map(f32::to_bits).hash(&mut hasher);
+                accum
+                    .clip
+                    .map(|clip| [clip.x, clip.y, clip.width, clip.height].map(f32::to_bits))
+                    .hash(&mut hasher);
+                self.scale_factor.to_bits().hash(&mut hasher);
+                hasher.finish()
+            });
+        let resolved = layer_hash
+            .and_then(|hash| self.layer_resolved_cache.get(&hash))
+            .map(|(_, view)| view.clone());
+        if let Some(resolved) = resolved {
+            let bind_group = self.composite_pipeline.create_bind_group(
+                &self.device,
+                &self.queue,
+                &resolved,
+                CompositeParams {
+                    rect: whole.logical(self.scale_factor),
+                    alpha: accum.opacity,
+                    rounded: None,
+                    content_uv_scale: whole.uv_scale(),
+                },
+            );
+            self.rewind_to(&accum);
+            self.pending_steps
+                .push(DrawStep::Boundary(Boundary::PrerenderedLayer {
+                    bind_group,
+                    scissor: current_scissor,
+                    blend: accum.blend,
+                }));
+        } else {
+            let LayerTextures {
+                msaa_texture,
+                msaa_view,
+                resolve_texture,
+                resolve_view,
+            } = take_layer_textures(
+                &mut self.layer_texture_pool,
+                &self.layer_pipeline,
+                &self.device,
+                placement.bucket(),
+            );
+            let layer_vp_bg =
+                self.take_layer_viewport_bind_group(placement.viewport(self.scale_factor));
+            let rect = placement.logical(self.scale_factor);
+            let uv_scale = placement.uv_scale();
+            let kept = (accum.mask == LayerMask::Source).then(|| resolve_view.clone());
+            let composite_bg = self.composite_pipeline.create_bind_group(
+                &self.device,
+                &self.queue,
+                &resolve_view,
+                CompositeParams {
+                    rect,
+                    alpha: accum.opacity,
+                    rounded: None,
+                    content_uv_scale: uv_scale,
+                },
+            );
+            self.pending_steps.insert(
+                accum.begin_step_index,
+                DrawStep::Boundary(Boundary::BeginLayer {
                     msaa_texture,
                     msaa_view,
                     resolve_texture,
                     resolve_view,
-                } = take_layer_textures(
-                    &mut self.layer_texture_pool,
-                    &self.layer_pipeline,
-                    &self.device,
-                    (bucket_w, bucket_h),
-                );
-                // Physical bucket dimensions: `to_ndc` multiplies logical coords by the scale factor.
-                let layer_vp = Viewport::new(
-                    [bucket_w as f32, bucket_h as f32],
-                    [offset_x * self.scale_factor, offset_y * self.scale_factor],
-                    self.scale_factor,
-                );
-                let layer_vp_bg = self.take_layer_viewport_bind_group(layer_vp);
-                let uv_scale = [
-                    texture_width as f32 / bucket_w as f32,
-                    texture_height as f32 / bucket_h as f32,
-                ];
-                let kept = (accum.mask == LayerMask::Source).then(|| resolve_view.clone());
-                // The composite bind group uses a window-absolute dest rect in logical pixels; the parent viewport converts it to NDC.
-                let composite_bg = self.composite_pipeline.create_bind_group(
-                    &self.device,
-                    &self.queue,
-                    &resolve_view,
-                    CompositeParams {
-                        rect: [
-                            offset_x,
-                            offset_y,
-                            texture_width_logical as f32,
-                            texture_height_logical as f32,
-                        ],
-                        alpha: accum.opacity,
-                        rounded: None,
-                        content_uv_scale: uv_scale,
-                    },
-                );
-                self.pending_steps.insert(
-                    accum.begin_step_index,
-                    DrawStep::Boundary(Boundary::BeginLayer {
-                        msaa_texture,
-                        msaa_view,
-                        resolve_texture,
-                        resolve_view,
-                        viewport_bind_group: layer_vp_bg,
-                        origin: Point::new(offset_x, offset_y),
-                        width: bucket_w,
-                        height: bucket_h,
-                        backdrop_blur: accum.backdrop_blur,
-                    }),
-                );
-                let mask = match accum.source.take() {
-                    Some(MaskSource::Drawn {
-                        view,
-                        rect,
-                        uv_scale,
-                    }) => {
-                        self.composite_pipeline
-                            .prepare_mask(&self.device, accum.blend);
-                        Some(self.composite_pipeline.mask_bind_group(
-                            &self.device,
-                            &view,
-                            MaskParams { rect, uv_scale },
-                        ))
-                    }
-                    _ => None,
-                };
-                if let Some(view) = kept {
-                    self.pending_mask = Some(MaskSource::Drawn {
-                        view,
-                        rect: [
-                            offset_x,
-                            offset_y,
-                            texture_width_logical as f32,
-                            texture_height_logical as f32,
-                        ],
-                        uv_scale,
-                    });
+                    viewport_bind_group: layer_vp_bg,
+                    attachment: placement.attachment(),
+                    backdrop_blur: accum.backdrop_blur,
+                }),
+            );
+            let mask = match accum.source.take() {
+                Some(MaskSource::Drawn {
+                    view,
+                    rect,
+                    uv_scale,
+                }) => {
+                    self.composite_pipeline
+                        .prepare_mask(&self.device, accum.blend);
+                    Some(self.composite_pipeline.mask_bind_group(
+                        &self.device,
+                        &view,
+                        MaskParams { rect, uv_scale },
+                    ))
                 }
-                self.pending_steps
-                    .push(DrawStep::Boundary(Boundary::EndLayerComposite {
-                        bind_group: (accum.mask != LayerMask::Source).then_some(composite_bg),
-                        mask,
-                        // Only when no dirty scissor is active; otherwise the layer's draws may be clipped to the dirty region, leaving a partially rendered texture.
-                        cache_hash: if dirty_scissor.is_none() {
-                            layer_hash
-                        } else {
-                            None
-                        },
-                        scissor: current_scissor,
-                        blend: accum.blend,
-                    }));
+                _ => None,
+            };
+            if let Some(view) = kept {
+                self.pending_mask = Some(MaskSource::Drawn {
+                    view,
+                    rect,
+                    uv_scale,
+                });
             }
-            self.composite_pipeline
-                .prepare_blend(&self.device, accum.blend);
+            self.pending_steps
+                .push(DrawStep::Boundary(Boundary::EndLayerComposite {
+                    bind_group: (accum.mask != LayerMask::Source).then_some(composite_bg),
+                    mask,
+                    // Only a frame drawn whole draws all of it.
+                    cache_hash: layer_hash.filter(|_| dirty_scissor.is_none()),
+                    scissor: current_scissor,
+                    blend: accum.blend,
+                }));
         }
+        self.composite_pipeline
+            .prepare_blend(&self.device, accum.blend);
         current_scissor
     }
 
@@ -940,15 +907,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             return Some(effective);
         }
         // Nested rounded clip: draw into a mini-layer and composite with an SDF mask at `PopClip`.
-        let Some(TexturePlacement {
-            offset_x: ox,
-            offset_y: oy,
-            texture_width,
-            texture_height,
-            texture_width_logical,
-            texture_height_logical,
-        }) = self.texture_over(*rect)
-        else {
+        let Some(placement) = self.texture_over(*rect) else {
             // Wholly off the surface, so nothing inside can show and the corners need no mask.
             let effective = self.draw_state.push_clip(*rect);
             clip_stack.push(ClipEntry::Scissor);
@@ -959,8 +918,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         };
         let outer_scissor = current_scissor;
         self.draw_state.push_clip(*rect);
-        let bucket_w = bucket_size(texture_width);
-        let bucket_h = bucket_size(texture_height);
         let LayerTextures {
             msaa_texture,
             msaa_view,
@@ -970,37 +927,23 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             &mut self.layer_texture_pool,
             &self.layer_pipeline,
             &self.device,
-            (bucket_w, bucket_h),
+            placement.bucket(),
         );
-        // Physical bucket dimensions: `to_ndc` scales logical coords, so the size must be physical to map onto NDC.
-        let layer_vp = Viewport::new(
-            [bucket_w as f32, bucket_h as f32],
-            [ox * self.scale_factor, oy * self.scale_factor],
-            self.scale_factor,
-        );
-        let layer_vp_bg = self.take_layer_viewport_bind_group(layer_vp);
-        let uv_scale = [
-            texture_width as f32 / bucket_w as f32,
-            texture_height as f32 / bucket_h as f32,
-        ];
+        let layer_vp_bg =
+            self.take_layer_viewport_bind_group(placement.viewport(self.scale_factor));
         // `composite_bg` borrows `resolve_view` before it moves into `BeginLayer`.
         let composite_bg = self.composite_pipeline.create_bind_group(
             &self.device,
             &self.queue,
             &resolve_view,
             CompositeParams {
-                rect: [
-                    ox,
-                    oy,
-                    texture_width_logical as f32,
-                    texture_height_logical as f32,
-                ],
+                rect: placement.logical(self.scale_factor),
                 alpha: 1.0,
                 rounded: Some(RoundedArea {
                     rect: [rect.x, rect.y, rect.width, rect.height],
                     radius: radius.top_left,
                 }),
-                content_uv_scale: uv_scale,
+                content_uv_scale: placement.uv_scale(),
             },
         );
         self.pending_steps
@@ -1010,9 +953,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 resolve_texture,
                 resolve_view,
                 viewport_bind_group: layer_vp_bg,
-                origin: Point::new(ox, oy),
-                width: bucket_w,
-                height: bucket_h,
+                attachment: placement.attachment(),
                 backdrop_blur: None,
             }));
         // Pool return for clip layer textures is handled by the `EndLayerComposite` path.
@@ -1132,11 +1073,14 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 self.draw_state.cumulative_matrix,
                 &self.font_metrics,
             ) {
-                if cull_bounds(bounds, current_scissor, dirty_scissor) {
+                if cull_bounds(bounds, current_scissor, None) {
                     continue;
                 }
                 if let Some(accum) = layer_accum_stack.last_mut() {
                     accum.extend(bounds);
+                }
+                if cull_bounds(bounds, current_scissor, dirty_scissor) {
+                    continue;
                 }
             }
 
@@ -1536,6 +1480,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         blend: *blend,
                         begin_step_index: self.pending_steps.len(),
                         bounds: backdrop_blur.map(|blur| blur.area),
+                        matrix: self.draw_state.cumulative_matrix,
+                        clip: self.draw_state.current_clip(),
                         command_start: cmd_idx + 1,
                         instance_start: self.pending_instances.len() as u32,
                         text_instance_start: self.pending_text_instances.len() as u32,
@@ -2644,9 +2590,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     resolve_texture,
                     resolve_view,
                     viewport_bind_group,
-                    origin,
-                    width,
-                    height,
+                    attachment,
                     backdrop_blur,
                 }) => {
                     {
@@ -2689,11 +2633,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         resolve_texture,
                         resolve_view,
                         viewport_bind_group,
-                        attachment: Attachment {
-                            origin,
-                            width,
-                            height,
-                        },
+                        attachment,
                         confined: unconfined.clone(),
                     });
                 }

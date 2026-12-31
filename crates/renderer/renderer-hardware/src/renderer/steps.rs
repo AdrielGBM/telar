@@ -2,9 +2,10 @@
 
 use std::ops::Range;
 
-use geometry_core::{Point, Rect};
+use geometry_core::{Rect, Transform};
 use renderer_core::{BackdropBlur, BlendMode, Raster};
 
+use super::Attachment;
 use crate::primitives::PaintedArea;
 use crate::primitives::image::{ImageInstance, Wrap};
 
@@ -79,10 +80,7 @@ pub(super) enum Boundary {
         resolve_texture: wgpu::Texture,
         resolve_view: wgpu::TextureView,
         viewport_bind_group: wgpu::BindGroup,
-        /// Where the texture's top-left corner lies in the window, in logical pixels: the same offset its viewport draws at.
-        origin: Point,
-        width: u32,
-        height: u32,
+        attachment: Attachment,
         /// Its area already on the surface, in logical pixels.
         backdrop_blur: Option<BackdropBlur>,
     },
@@ -123,7 +121,12 @@ pub(super) struct LayerAccum {
     pub(super) backdrop_blur: Option<BackdropBlur>,
     pub(super) blend: BlendMode,
     pub(super) begin_step_index: usize,
+    /// What all it holds paints, whether or not the frame draws it again.
     pub(super) bounds: Option<Rect>,
+    /// The matrix it was opened under.
+    pub(super) matrix: Transform,
+    /// The clip it was opened in.
+    pub(super) clip: Option<Rect>,
     pub(super) command_start: usize,
     pub(super) instance_start: u32,
     pub(super) text_instance_start: u32,

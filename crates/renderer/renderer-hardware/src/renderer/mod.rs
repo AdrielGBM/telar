@@ -4,7 +4,7 @@ use std::hash::{Hash, Hasher};
 
 use rustc_hash::FxHasher;
 
-use geometry_core::{Point, Rect};
+use geometry_core::Rect;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use renderer_cache::{Cache, Policy};
 use renderer_core::{
@@ -356,10 +356,11 @@ fn bind_place(pass: &mut wgpu::RenderPass<'_>, viewport: &wgpu::BindGroup, clip:
     pass.set_bind_group(CLIP_GROUP, clip, &[]);
 }
 
-/// A texture a pass draws into, as it lies in the window: the frame's target at the window's corner, a layer's at the offset its texture starts from.
+/// A texture a pass draws into, as it lies in the window, in its pixels: the frame's target at the window's corner, a layer's where its texture starts.
 #[derive(Clone, Copy)]
 struct Attachment {
-    origin: Point,
+    left: u32,
+    top: u32,
     width: u32,
     height: u32,
 }
@@ -367,7 +368,8 @@ struct Attachment {
 impl Attachment {
     fn frame(width: u32, height: u32) -> Self {
         Self {
-            origin: Point::new(0.0, 0.0),
+            left: 0,
+            top: 0,
             width,
             height,
         }
@@ -377,16 +379,13 @@ impl Attachment {
     fn scissor(self, rect: Rect, scale: f32) -> (u32, u32, u32, u32) {
         // A clip already on whole pixels comes back from its own units a rounding error to either side of them.
         const ROUNDING: f32 = 1.0 / 256.0;
-        let Self {
-            origin,
-            width,
-            height,
-        } = self;
-        let (left, top) = (rect.x - origin.x, rect.y - origin.y);
-        let x = ((left * scale + ROUNDING).max(0.0).floor() as u32).min(width);
-        let y = ((top * scale + ROUNDING).max(0.0).floor() as u32).min(height);
-        let right = (((left + rect.width) * scale - ROUNDING).ceil() as u32).min(width);
-        let bottom = (((top + rect.height) * scale - ROUNDING).ceil() as u32).min(height);
+        let from = |at: f32| (at * scale + ROUNDING).floor() as u32;
+        let to = |at: f32| (at * scale - ROUNDING).ceil() as u32;
+        let across = |at: u32| at.saturating_sub(self.left).min(self.width);
+        let down = |at: u32| at.saturating_sub(self.top).min(self.height);
+        let (x, y) = (across(from(rect.x)), down(from(rect.y)));
+        let right = across(to(rect.x + rect.width));
+        let bottom = down(to(rect.y + rect.height));
         (x, y, right.saturating_sub(x), bottom.saturating_sub(y))
     }
 
