@@ -2555,6 +2555,26 @@ fn a_modal_layer_in_a_nested_surface_shuts_out_only_that_surface() {
     assert!(!inert(nested[1]));
 }
 
+/// What is drawn over the window from a surface of its own, as a tool's overlay is, stays in reach while a dialog of the window is up, and a layer of its own shuts out nothing of the window's.
+#[test]
+fn a_modal_layer_shuts_out_nothing_of_a_surface_drawn_beside_its_own() {
+    let over = |own: Semantics| {
+        let mut commands = page_under(modal_layer(10, None), Role::Dialog);
+        let surface = framed(vec![
+            open(1, Semantics::group()),
+            DrawCommand::PopElement,
+            open(2, own),
+            DrawCommand::PopElement,
+        ]);
+        // At the window's own level, and not in the box a canvas is drawn in.
+        commands.extend_from_slice(&surface[1..surface.len() - 1]);
+        let frame = describe_frame(&commands, None, &mut Fixed, false);
+        roots(&frame).into_iter().map(inert).collect::<Vec<_>>()
+    };
+    assert_eq!(over(Semantics::group()), [true, false, false, false]);
+    assert_eq!(over(modal_layer(2, None)), [true, false, true, false]);
+}
+
 /// A live region is announced whatever modal layer is up, so a notice arriving behind a dialog is still heard; the buttons on it go inert with the rest of the page.
 #[test]
 fn a_live_region_behind_a_modal_layer_is_still_announced() {

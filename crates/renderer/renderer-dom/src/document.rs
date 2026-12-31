@@ -1024,7 +1024,7 @@ fn controlling(nodes: &[Node], found: &mut Vec<Controlling>) {
     }
 }
 
-/// Makes inert whatever the topmost modal layer of each surface shuts out, as Telar's focus shuts Tab out of it: everything the surface draws but the layer, the control it was opened from and every live region, which stay with every box they are in, the rest taking `inert` as high up as it can; only the controls inside a live region go inert, and what scrolls around any of these [holds still](hold_still). A dialog inside the layer says it is modal.
+/// Makes inert whatever the topmost modal layer of each surface shuts out, as Telar's focus shuts Tab out of it: everything the surface draws itself, and nothing drawn beside it from another, but the layer, the control it was opened from and every live region, which stay with every box they are in, the rest taking `inert` as high up as it can; only the controls inside a live region go inert, and what scrolls around any of these [holds still](hold_still). A dialog inside the layer says it is modal.
 ///
 /// The topmost layer is the last drawn, which is the one the keyboard is held in: a list a field inside a dialog opened shuts the dialog out too.
 fn shut_out_behind_modal_layers(roots: &mut [Node]) {
@@ -1046,7 +1046,9 @@ fn shut_out_behind_modal_layers(roots: &mut [Node]) {
                     && Some(ElementId(node.key.id)) == modal.opened_from)
         };
         if let Some(level) = surface_level(roots, surface) {
-            shut_out(level, &kept, &in_layer);
+            let own = level.iter_mut().filter_map(Node::as_box_mut);
+            let own = own.filter(|node| node.key.surface == surface);
+            shut_out(own, &kept, &in_layer);
         }
     }
 }
@@ -1062,21 +1064,16 @@ fn modal_layers(nodes: &[Node], found: &mut Vec<(Option<SurfaceKey>, Modal)>) {
     }
 }
 
-/// The top level of `surface` among `nodes`: the frame's own for the window, and for a nested surface the children of the box it is drawn in.
+/// The level among `nodes` that `surface` has its outermost boxes at: the frame's own for the window and for a surface drawn over it, and the children of the box it is drawn in for a nested one.
 fn surface_level(nodes: &mut [Node], surface: Option<SurfaceKey>) -> Option<&mut [Node]> {
-    if surface.is_none() {
+    let mut boxes = nodes.iter().filter_map(Node::as_box);
+    if surface.is_none() || boxes.any(|node| node.key.surface == surface) {
         return Some(nodes);
     }
     for node in nodes.iter_mut().filter_map(Node::as_box_mut) {
-        let holds = node.key.surface != surface
-            && matches!(&node.content, Content::Children { children, .. }
-                if children.iter().filter_map(Node::as_box).any(|child| child.key.surface == surface));
         let Content::Children { children, .. } = &mut node.content else {
             continue;
         };
-        if holds {
-            return Some(children);
-        }
         if let Some(level) = surface_level(children, surface) {
             return Some(level);
         }
@@ -1084,12 +1081,12 @@ fn surface_level(nodes: &mut [Node], surface: Option<SurfaceKey>) -> Option<&mut
     None
 }
 
-fn shut_out(
-    nodes: &mut [Node],
+fn shut_out<'a>(
+    nodes: impl Iterator<Item = &'a mut BoxNode>,
     kept: &impl Fn(&BoxNode) -> bool,
     in_layer: &impl Fn(&BoxNode) -> bool,
 ) {
-    for node in nodes.iter_mut().filter_map(Node::as_box_mut) {
+    for node in nodes {
         if in_layer(node) {
             say_dialogs_modal(node);
             continue;
@@ -1103,7 +1100,8 @@ fn shut_out(
         }
         match &mut node.content {
             Content::Children { children, .. } if holds_any(children, kept) => {
-                shut_out(children, kept, in_layer);
+                let inside: Vec<_> = children.iter_mut().filter_map(Node::as_box_mut).collect();
+                shut_out(inside.into_iter(), kept, in_layer);
                 hold_still(node);
             }
             _ => node.described.inert = true,
