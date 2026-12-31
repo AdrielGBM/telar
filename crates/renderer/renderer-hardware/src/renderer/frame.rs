@@ -582,12 +582,19 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             Some(surface),
             |cmd, matrix| renderer_core::culling::command_visual_rect(cmd, matrix, font_metrics),
         );
-        plan_frame(
+        let plan = plan_frame(
             &change,
             reuse,
             self.scale_factor,
             (surface.width, surface.height),
-        )
+        );
+        FramePlan {
+            // Out to whole pixels, since a pixel is drawn over whole: what shares one with the damage has to be drawn again too.
+            dirty_scissor: plan
+                .dirty_scissor
+                .map(|damage| surface.pixels_under(damage).unwrap_or_default()),
+            ..plan
+        }
     }
 
     fn on_surface(&self) -> Surface {

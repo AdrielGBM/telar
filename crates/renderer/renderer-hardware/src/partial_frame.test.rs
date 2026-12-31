@@ -49,6 +49,18 @@ fn shown(scale: f32, frame: &Frame) -> Option<Vec<u8>> {
     shown_after_each(scale, &[frame])?.pop()
 }
 
+#[track_caller]
+fn assert_shows_the_same(scale: f32, before: &Frame, after: &Frame) {
+    let (Some(over), Some(fresh)) = (
+        shown_after_each(scale, &[before, after]),
+        shown(scale, after),
+    ) else {
+        return;
+    };
+    let stale = differing(&over[1], &fresh);
+    assert!(stale.is_empty(), "{} stale: {:?}", stale.len(), stale[0]);
+}
+
 /// The columns and rows darkened in a picture, as left, top, right and bottom.
 fn inked(picture: &[u8]) -> Option<[u32; 4]> {
     let blank = Color::WHITE.to_rgba8().repeat(picture.len() / 4);
@@ -70,6 +82,21 @@ fn filled(rect: Rect, color: Color) -> DrawCommand {
         rect,
         style: Arc::new(RectStyle::filled(color, 0.0)),
     }
+}
+
+#[test]
+fn a_box_sharing_a_pixel_with_what_changes_is_drawn_again_with_it() {
+    let frame = |lamp| {
+        vec![
+            filled(Rect::new(10.0, 10.0, 10.45, 20.0), INK),
+            filled(Rect::new(20.5, 10.0, 10.0, 20.0), lamp),
+        ]
+    };
+    assert_shows_the_same(
+        1.0,
+        &frame(Color::from_rgb_u8(0, 200, 0)),
+        &frame(Color::from_rgb_u8(220, 0, 0)),
+    );
 }
 
 #[test]
