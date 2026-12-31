@@ -60,28 +60,27 @@ fn the_apps_own_regional_preferences_are_brought_back_and_kept_as_they_change() 
     assert_eq!(kept(), None);
 }
 
-/// The tree that takes a prerendered page over is built from the keys the page was written with, and the store keeps the person's in the meantime.
+/// The page was written with the keys the application declares, and its first tree is taken for the one it was written from.
 #[test]
-fn keys_held_back_are_left_in_the_store_until_the_stored_choices_are_brought_back() {
-    const KEY: &str = "test.held.keys";
-    const KEPT: &str = "edit.save\tMod+Alt+S\n";
-    services_core::store_preference(KEY, Some(KEPT));
-    hold_back();
+fn over_a_page_that_is_taken_over_the_keys_a_person_gave_wait_for_its_first_tree() {
+    const KEY: &str = "test.page.keys";
+    services_core::store_preference(KEY, Some("edit.save\tMod+K S\n"));
+    crate::stored::hold_back();
     keep_rebound_keys(KEY);
     assert!(ui_core::peek_rebound_keys().is_empty());
-    assert_eq!(services_core::stored_preference(KEY).as_deref(), Some(KEPT));
-
-    follow_stored_choices();
-    assert_eq!(ui_core::peek_rebound_keys().to_string(), KEPT);
-    ui_core::set_rebound_keys(Default::default());
-    assert_eq!(services_core::stored_preference(KEY), None);
+    crate::stored::take_kept();
+    assert!(ui_core::peek_rebound_keys().get("edit.save").is_some());
 }
 
 #[test]
 fn the_keys_a_person_gave_commands_are_brought_back_and_kept_as_they_change() {
     const KEY: &str = "test.keys";
     const CHARACTERS: &str = "test.keys.characters";
-    let kept = || services_core::stored_preference(KEY);
+    let kept = |key| {
+        reactive_core::advance_clock(std::time::Duration::from_millis(500));
+        reactive_core::fire_timers();
+        services_core::stored_preference(key)
+    };
     services_core::store_preference(KEY, Some("edit.save\tMod+K S\nplugin.run\tAlt+R\n"));
     services_core::store_preference(CHARACTERS, Some("false"));
     keep_rebound_keys(KEY);
@@ -95,15 +94,16 @@ fn the_keys_a_person_gave_commands_are_brought_back_and_kept_as_they_change() {
     assert!(!ui_core::peek_character_shortcuts());
 
     ui_core::rebind_command(&undo, Vec::new());
-    let text = kept().expect("something is kept");
+    let text = kept(KEY).expect("something is kept");
     assert!(
         text.contains(&*undo.name()) && text.contains("plugin.run"),
         "{text}"
     );
     ui_core::set_rebound_keys(Default::default());
     ui_core::set_character_shortcuts(true);
+    assert_eq!(kept(KEY).as_deref(), Some(r#"{"version":1,"value":""}"#));
     assert_eq!(
-        (kept(), services_core::stored_preference(CHARACTERS)),
-        (None, None)
+        kept(CHARACTERS).as_deref(),
+        Some(r#"{"version":1,"value":true}"#)
     );
 }

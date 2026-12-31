@@ -92,7 +92,9 @@ Keys that start with `telar.` are Telar's own, and a `Stored` under one of them 
 | `telar.locale` | The locale a person last read the app in, kept by an app whose address carries it (`follow_location_locale`). Opens an address that names no locale in it. See [docs/location.md](location.md#the-locale-in-the-location). |
 | `telar.reduced_motion` | The reduced-motion override a person chose (`true`, `false`), restored when the app starts and kept as it changes; absent while the app follows the system. See [docs/system-preferences.md](system-preferences.md#choosing-reduced-motion). |
 | `telar.regional` | The regional preferences the app set for itself, as `RegionalPreferences` writes them (`fw-mon-hc-c24`), restored when the app starts and kept as they change; absent while it sets none. See [docs/system-preferences.md](system-preferences.md#choosing-regional-preferences). |
-| `<key>`, `<key>.characters` | The keys a person gave the commands of an application that calls `keep_rebound_keys("<key>")`, and `false` while the shortcuts of a character alone are off; absent while both are as declared. See [docs/keyboard.md](keyboard.md#giving-commands-other-keys). |
+
+An application that calls `keep_rebound_keys("<key>")` has the keys a person gave its commands kept as two `Stored` of its
+own, under `<key>` and `<key>.characters`. See [docs/keyboard.md](keyboard.md#giving-commands-other-keys).
 
 Under `cargo telar dev` the library that reloads carries the scheme, the reduced-motion override and the app's
 regional preferences across each reload, and reads and keeps preferences in the store of the program that hosts it.

@@ -266,18 +266,23 @@ fn keys_kept_by_the_setup_of_an_application_come_back_when_it_is_opened_again() 
         run(root, config, app);
         assert_eq!(save_keys(), None);
         give_save_a_key();
+        reactive_core::tell_leaving();
     };
     let open_again: fn(&Path) = |root| {
         let (config, app) = keeps_its_keys().start();
         run(root, config, app);
         assert_eq!(save_keys(), Some(1), "the keys kept last time are in force");
         ui_core::set_rebound_keys(Default::default());
-        let kept = std::fs::read_to_string(root.join(APP).join("preferences")).expect("the file");
-        assert!(!kept.contains(KEYS), "{kept}");
+        reactive_core::tell_leaving();
+    };
+    let open_once_more: fn(&Path) = |root| {
+        let (config, app) = keeps_its_keys().start();
+        run(root, config, app);
+        assert_eq!(save_keys(), None, "the keys are the ones it declares");
     };
     in_own_processes(
         "keys_kept_by_the_setup_of_an_application_come_back_when_it_is_opened_again",
-        &[open_and_change, open_again],
+        &[open_and_change, open_again, open_once_more],
     );
 }
 

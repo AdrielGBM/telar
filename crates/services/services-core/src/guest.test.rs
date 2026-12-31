@@ -830,13 +830,8 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/telar/src/user_preferences.rs",
-        "KEPT_KEYS",
-        "where this copy's own app keeps the keys its commands were given",
-    ),
-    (
-        "crates/telar/src/user_preferences.rs",
-        "HELD_BACK",
-        "set while a page is taken over, which no app in a library does",
+        "KEEPS_KEYS",
+        "whether this copy's own app keeps the keys its commands were given",
     ),
     (
         "crates/ui/ui-core/src/pending_keys.rs",

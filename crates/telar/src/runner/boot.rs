@@ -38,7 +38,7 @@ pub fn install_application(identity: &AppIdentity, paths: Arc<dyn AppPathsProvid
     install_files(identity.name(), paths);
     #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
     if super::hydration::is_page_served() {
-        crate::user_preferences::hold_back();
+        crate::stored::hold_back();
     }
 }
 
@@ -56,7 +56,7 @@ pub(super) fn install_app(
     install_files(app_name, paths);
     match choices {
         StoredChoices::Now => crate::user_preferences::follow_stored_choices(),
-        StoredChoices::AfterHydration => crate::user_preferences::hold_back(),
+        StoredChoices::AfterHydration => crate::stored::hold_back(),
     }
 }
 
