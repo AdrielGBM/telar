@@ -15,7 +15,7 @@ use telar::{
     follow_location_history, follow_location_locale, hot_signal, location_history, prerender_page,
     replace_location, reset_layout_runtime,
 };
-use telar_project::{
+use telar_protocol::{
     PageLocation, PageRequest, Preferences, PrerenderRequest, PrerenderedPage, Surface,
 };
 

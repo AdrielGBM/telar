@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use telar_project::PageLocation;
+use telar_protocol::PageLocation;
 
 use super::page::Page;
 use super::prerender::{NOT_FOUND_FILE, write_page};

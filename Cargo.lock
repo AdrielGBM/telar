@@ -890,6 +890,7 @@ dependencies = [
  "telar-i18n-core",
  "telar-parser",
  "telar-project",
+ "telar-protocol",
  "telar-renderer-core",
  "telar-renderer-dom",
  "telar-test-process",
@@ -6248,7 +6249,7 @@ dependencies = [
  "telar-platform-tui",
  "telar-platform-web",
  "telar-preferences-core",
- "telar-project",
+ "telar-protocol",
  "telar-reactive-core",
  "telar-reactive-local",
  "telar-renderer-assets",
@@ -6297,6 +6298,7 @@ dependencies = [
  "telar-geometry-core",
  "telar-parser",
  "telar-project",
+ "telar-protocol",
  "telar-transpiler",
  "thiserror 2.0.24",
  "tokio",
@@ -6530,6 +6532,7 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "telar-project",
+ "telar-protocol",
  "telar-semantics-core",
 ]
 
@@ -6754,9 +6757,20 @@ dependencies = [
  "telar-fs-atomic",
  "telar-icons-core",
  "telar-platform-core",
+ "telar-protocol",
  "telar-renderer-core",
  "telar-semantics-core",
  "toml",
+]
+
+[[package]]
+name = "telar-protocol"
+version = "0.2.6"
+dependencies = [
+ "serde",
+ "serde_json",
+ "telar-platform-core",
+ "telar-semantics-core",
 ]
 
 [[package]]

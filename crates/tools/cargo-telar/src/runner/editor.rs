@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use telar_project::protocol::SourceSpot;
+use telar_protocol::SourceSpot;
 
 /// The environment variable that names the editor command, over `[telar.dev] editor`.
 const EDITOR_VAR: &str = "TELAR_EDITOR";

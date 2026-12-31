@@ -7,9 +7,10 @@ use std::fmt;
 use i18n_core::{Direction, LocaleTag, locale_tag};
 use renderer_core::FontWeight;
 use renderer_dom::escape_html;
-use telar_project::{
+use telar_project::FontDeclaration;
+use telar_protocol::{
     ASSETS_META_NAME, FONT_FAMILY_ATTRIBUTE, FONT_STYLE_ATTRIBUTE, FONT_WEIGHT_ATTRIBUTE,
-    FontDeclaration, PageRenderer, STATE_ELEMENT_ID,
+    PageRenderer, STATE_ELEMENT_ID,
 };
 
 use super::fonts::font_face;

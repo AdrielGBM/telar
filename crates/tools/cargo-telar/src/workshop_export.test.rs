@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::process::{Command, Output};
 
-use telar_project::protocol::preview_location;
+use telar_protocol::preview_location;
 
 #[path = "served_site.test.rs"]
 mod served_site;

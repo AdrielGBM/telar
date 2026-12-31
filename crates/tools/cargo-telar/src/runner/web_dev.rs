@@ -539,7 +539,7 @@ fn resolve(root: &Path, base: &str, target: &str) -> Option<PathBuf> {
     let contained = relative
         .split('/')
         .filter(|part| !part.is_empty())
-        .all(telar_project::is_contained_segment);
+        .all(telar_protocol::is_contained_segment);
     if !contained {
         return None;
     }

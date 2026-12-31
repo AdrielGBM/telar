@@ -1,5 +1,5 @@
 use super::*;
-use telar_project::protocol::{
+use telar_protocol::{
     HotEvent, WorkshopChannelFile, WorkshopSession, workshop_channel_file, workshop_server_file,
 };
 use test_process::OwnProcess;

@@ -7,7 +7,8 @@ use std::path::Path;
 
 use i18n_core::{LocaleTag, MessageModel};
 use renderer_dom::escape_html;
-use telar_project::{OgImage, PageLocation, ThemeColor, WebSection, is_absolute_url};
+use telar_project::{OgImage, ThemeColor, WebSection, is_absolute_url};
+use telar_protocol::PageLocation;
 
 use super::page::HeadTag;
 

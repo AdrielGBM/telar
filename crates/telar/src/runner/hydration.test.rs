@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use platform_core::ColorScheme;
-use telar_project::{Preferences, PrerenderState, STATE_VERSION, Surface};
+use telar_protocol::{Preferences, PrerenderState, STATE_VERSION, Surface};
 
 use super::Hydration;
 
@@ -119,10 +119,10 @@ fn texts(commands: &[renderer_core::DrawCommand]) -> Vec<String> {
 
 #[test]
 fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
-    let request = telar_project::PrerenderRequest {
+    let request = telar_protocol::PrerenderRequest {
         out: std::env::temp_dir().join("telar-hydration-flow.json"),
-        page: telar_project::PageRequest::At {
-            location: telar_project::PageLocation::root(),
+        page: telar_protocol::PageRequest::At {
+            location: telar_protocol::PageLocation::root(),
         },
         surface: Surface {
             width: WIDTH,

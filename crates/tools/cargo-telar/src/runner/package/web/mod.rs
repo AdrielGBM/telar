@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use i18n_core::{LocaleTag, locale_tag};
-use telar_project::{FontDeclaration, PageLocation, WebHost, WebSection};
+use telar_project::{FontDeclaration, WebHost, WebSection};
+use telar_protocol::PageLocation;
 
 use super::{package_dist_dir, tool_missing};
 use crate::runner::artifacts::{self, build_with_diagnostics, with_json_messages};

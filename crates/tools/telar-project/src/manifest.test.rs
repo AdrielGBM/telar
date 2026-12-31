@@ -367,9 +367,9 @@ fn a_prerender_table_names_the_reader_pages_are_written_for() {
     let prerender = TelarManifest::load(&root).unwrap().telar.web.prerender;
     assert_eq!(
         prerender.surface(),
-        crate::Surface {
+        Surface {
             width: 390,
-            height: crate::DEFAULT_SURFACE.1
+            height: telar_protocol::DEFAULT_SURFACE.1
         }
     );
     assert_eq!(prerender.dead_links(), crate::DeadLinks::Deny);

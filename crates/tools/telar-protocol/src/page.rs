@@ -1,6 +1,6 @@
 //! The names a packaged page and the app running in it agree on: what the page writes, the browser runtime looks up by the same constant.
 
-use crate::protocol::{UnknownValue, parse_word};
+use crate::{UnknownValue, parse_word};
 
 /// The id of the element the page sets aside for the app to fill.
 pub const HOST_ELEMENT_ID: &str = "telar-root";

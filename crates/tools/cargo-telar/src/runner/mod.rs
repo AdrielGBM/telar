@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::Command;
 
 use clap::{Parser, ValueEnum};
-use telar_project::protocol::{
+use telar_protocol::{
     PREVIEW_COMPONENT_VAR, PREVIEW_ID_VAR, PREVIEW_LIST_VAR, PREVIEW_PNG_VAR,
     workshop_channel_file, workshop_server_file,
 };

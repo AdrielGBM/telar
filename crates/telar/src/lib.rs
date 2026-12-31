@@ -86,7 +86,7 @@ pub mod user_preferences;
 #[cfg(feature = "runtime")]
 pub mod window;
 
-pub use telar_project::protocol::RendererChoice;
+pub use telar_protocol::RendererChoice;
 
 #[cfg(feature = "runtime")]
 pub mod inspect;

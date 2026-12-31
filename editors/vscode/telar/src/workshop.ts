@@ -112,7 +112,7 @@ async function request(channel: string, line: string): Promise<boolean> {
   });
 }
 
-// The wire format of `telar_project::protocol::parse_server_file`: `starting <pid>` while the session builds, the address once it serves.
+// The wire format of `telar_protocol::parse_server_file`: `starting <pid>` while the session builds, the address once it serves.
 const SERVER_STARTING_PREFIX = "starting ";
 
 type ServerFile =

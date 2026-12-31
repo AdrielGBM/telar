@@ -2,9 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use telar_project::protocol::{
-    ListedPreview, PREVIEW_LIST_FILE_VAR, PREVIEW_LIST_VAR, workshop_pages,
-};
+use telar_protocol::{ListedPreview, PREVIEW_LIST_FILE_VAR, PREVIEW_LIST_VAR, workshop_pages};
 
 use super::cli::{CommonArgs, Target};
 use super::config::TelarSection;

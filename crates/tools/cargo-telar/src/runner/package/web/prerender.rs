@@ -8,10 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use telar_project::{
-    DeadLinks, PRERENDER_ENV, PageLocation, PageRequest, PrerenderRequest, PrerenderSection,
-    PrerenderedPage,
-};
+use telar_project::{DeadLinks, PrerenderSection};
+use telar_protocol::{PRERENDER_ENV, PageLocation, PageRequest, PrerenderRequest, PrerenderedPage};
 
 use crate::runner::artifacts::{self, build_with_diagnostics, with_json_messages};
 use crate::runner::config::ResolvedPackage;

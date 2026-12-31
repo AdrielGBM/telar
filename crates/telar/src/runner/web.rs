@@ -7,7 +7,7 @@ use platform_web::{PageNames, WebClipboard, WebFileDialogs, WebPlatform, WebPlat
 #[cfg(feature = "web")]
 use renderer_web::{WebGpuRendererFactory, canvas_in};
 use services_core::{AppPathsProvider, NoPaths};
-use telar_project::{ASSETS_META_NAME, HOST_ELEMENT_ID, PageRenderer, RENDERER_SETTING};
+use telar_protocol::{ASSETS_META_NAME, HOST_ELEMENT_ID, PageRenderer, RENDERER_SETTING};
 
 use crate::app::App;
 use crate::app_config::AppConfig;
@@ -161,9 +161,9 @@ fn start<A: App>(
                 }
             };
             renderer_web::load_page_fonts(&renderer_web::FaceAttributes {
-                family: telar_project::FONT_FAMILY_ATTRIBUTE,
-                weight: telar_project::FONT_WEIGHT_ATTRIBUTE,
-                style: telar_project::FONT_STYLE_ATTRIBUTE,
+                family: telar_protocol::FONT_FAMILY_ATTRIBUTE,
+                weight: telar_protocol::FONT_WEIGHT_ATTRIBUTE,
+                style: telar_protocol::FONT_STYLE_ATTRIBUTE,
             });
             crate::runner::run_with_platform_and_renderer::<_, _, A, ()>(
                 described::DescribedCanvas::new(platform, canvas.clone()),

@@ -24,14 +24,11 @@ mod library;
 mod manifest;
 pub mod naming;
 mod orphan_tests;
-mod page;
 mod paths;
 mod prelude;
-mod prerender;
 mod previews;
 #[cfg(feature = "props")]
 pub mod props;
-pub mod protocol;
 mod relative;
 mod rust_source;
 mod rust_views;
@@ -42,6 +39,7 @@ mod theme;
 pub mod theme_tokens;
 mod vocabulary;
 mod web;
+mod workshop;
 
 pub use assets::{
     ASSET_ARTIFACT_FORMAT, ASSETS_INDEX_FILENAME, ASSETS_MODULE, ASSETS_SOURCE_FILENAME,
@@ -90,13 +88,9 @@ pub use library::{
 };
 pub use manifest::{
     CatalogDir, DeadLinks, DevSection, I18nSection, MANIFEST_FILENAME, ManifestError,
-    PrerenderSection, TelarManifest, TelarSection, WebSection, WindowSection,
+    PrerenderSection, TelarManifest, TelarSection, WebSection,
 };
 pub use orphan_tests::orphan_test_warnings;
-pub use page::{
-    ASSETS_META_NAME, FONT_FAMILY_ATTRIBUTE, FONT_STYLE_ATTRIBUTE, FONT_WEIGHT_ATTRIBUTE,
-    HOST_ELEMENT_ID, PageRenderer, RENDERER_SETTING,
-};
 pub use paths::{
     ResolvedFeatures, cargo_metadata, find_ancestor_dir, find_package_root, find_target_dir,
     find_telar_root, find_workspace_root, is_copied_by_cargo, workspace_member_dirs,
@@ -105,11 +99,6 @@ pub use paths::{
 pub use prelude::{
     PreludeDeclaration, PreludeEntry, PreludeProblem, is_plain_identifier, prelude_declarations,
     prelude_problems, resolve_prelude,
-};
-pub use prerender::{
-    AnchorLink, DEFAULT_SURFACE, PRERENDER_ENV, PageLink, PageLocation, PageRequest, Preferences,
-    PrerenderRequest, PrerenderState, PrerenderedPage, STATE_ELEMENT_ID, STATE_VERSION, Surface,
-    is_contained_segment,
 };
 pub use previews::{
     MATRIX_GLOBAL_AXES, MatrixAxes, MatrixAxis, MatrixDirection, MatrixValue, PreviewsInclude,
@@ -122,3 +111,4 @@ pub use rust_views::{Logic, RustView, RustViews, ViewsSection, rust_views};
 pub use theme::{normalize_theme_path, theme_type_in_config};
 pub use vocabulary::{VOCABULARY, VocabularyAxis, vocabulary_axis, vocabulary_axis_of};
 pub use web::{OgImage, SchemeColors, ThemeColor, WebHost, is_absolute_url};
+pub use workshop::{WorkshopFiles, package_workshop_files};

@@ -159,7 +159,7 @@ impl SnapshotPaths {
     pub fn new(package_dir: &Path, target_dir: &Path) -> Self {
         Self {
             goldens: package_dir.join("snapshots"),
-            out: target_dir.join(telar_project::protocol::TEST_OUT_DIR),
+            out: target_dir.join(telar_protocol::TEST_OUT_DIR),
         }
     }
 

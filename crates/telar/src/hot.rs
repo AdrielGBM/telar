@@ -531,13 +531,13 @@ fn served_fonts() -> Option<std::sync::Arc<dyn renderer_core::FontHost>> {
 }
 
 #[cfg(feature = "dev")]
-pub use telar_project::protocol::HotEvent;
+pub use telar_protocol::HotEvent;
 #[cfg(feature = "desktop-bare")]
-use telar_project::protocol::{HOT_REPLIES_LINE, HOT_TOKEN_VAR};
+use telar_protocol::{HOT_REPLIES_LINE, HOT_TOKEN_VAR};
 #[cfg(feature = "dev")]
-pub(crate) use telar_project::protocol::{HotOutcome, HotReply};
+pub(crate) use telar_protocol::{HotOutcome, HotReply};
 #[cfg(feature = "desktop-bare")]
-use telar_project::protocol::{HotRequest, SourceSpot};
+use telar_protocol::{HotRequest, SourceSpot};
 
 /// Opens a place in a source file by asking the `cargo telar` that runs the app, over its channel.
 #[cfg(feature = "desktop-bare")]
@@ -576,7 +576,7 @@ impl HotReplies {
     }
 }
 
-/// Connects to the cargo-telar TCP loopback channel (it binds the port and passes it via [`HOT_PORT_VAR`](telar_project::protocol::HOT_PORT_VAR), and its secret via [`HOT_TOKEN_VAR`]), forwards line-delimited hot events and writes back what is sent through [`HotLink::replies`]. TCP instead of a unix socket so the same code path works on non-Unix hosts.
+/// Connects to the cargo-telar TCP loopback channel (it binds the port and passes it via [`HOT_PORT_VAR`](telar_protocol::HOT_PORT_VAR), and its secret via [`HOT_TOKEN_VAR`]), forwards line-delimited hot events and writes back what is sent through [`HotLink::replies`]. TCP instead of a unix socket so the same code path works on non-Unix hosts.
 #[cfg(feature = "desktop-bare")]
 pub(crate) fn listen_hot_reload(port: u16) -> HotLink {
     use std::io::BufRead;

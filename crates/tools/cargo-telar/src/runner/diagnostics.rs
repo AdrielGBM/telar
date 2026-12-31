@@ -12,12 +12,12 @@ use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
 
-use telar_project::protocol::{
-    BuildError, BuildNote, BuildReport, NOTHING_WIRED, NoteKind, SourceExcerpt, SourceSpot,
-};
 use telar_project::{
     EntryProblem, PreludeDeclaration, PreludeEntry, PreludeProblem, PreviewsIncludeProblem,
     ResolvedCrates,
+};
+use telar_protocol::{
+    BuildError, BuildNote, BuildReport, NOTHING_WIRED, NoteKind, SourceExcerpt, SourceSpot,
 };
 use telar_transpiler::{GeneratedSite, RsxSpan, SourceMap};
 

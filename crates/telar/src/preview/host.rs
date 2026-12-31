@@ -116,9 +116,9 @@ fn follow_height(placed: &Container, measured: RwSignal<f32>) {
 
 // The page plan `cargo telar` exports a workshop by, reached only so the workshop can check its routes against it.
 #[doc(hidden)]
-pub use telar_project::protocol::{ListedPreview, workshop_pages};
-pub use telar_project::protocol::{PREVIEW_COMPONENT_VAR, PREVIEW_ID_VAR, WORKSPACE_DIR_VAR};
-pub use telar_project::protocol::{docs_key, docs_path, title_path};
+pub use telar_protocol::{ListedPreview, workshop_pages};
+pub use telar_protocol::{PREVIEW_COMPONENT_VAR, PREVIEW_ID_VAR, WORKSPACE_DIR_VAR};
+pub use telar_protocol::{docs_key, docs_path, title_path};
 
 /// Gives the previews the language their text is in when the app's setup chose none: the installed catalog's default. A preview host is what every canvas without a locale of its own follows, so without one a reader is told no language for text that is in one.
 pub fn speak_the_app_language() {
@@ -134,9 +134,9 @@ pub fn workspace_dir() -> Option<std::path::PathBuf> {
         .map(std::path::PathBuf::from)
 }
 
-/// The `report.json` the last `cargo telar test` of the workspace wrote, whether or not it exists: under the target directory [`TEST_TARGET_DIR_VAR`](telar_project::protocol::TEST_TARGET_DIR_VAR) names, which `cargo telar preview` sets, else under `<workspace>/target`. `None` for a preview build started some other way.
+/// The `report.json` the last `cargo telar test` of the workspace wrote, whether or not it exists: under the target directory [`TEST_TARGET_DIR_VAR`](telar_protocol::TEST_TARGET_DIR_VAR) names, which `cargo telar preview` sets, else under `<workspace>/target`. `None` for a preview build started some other way.
 pub fn test_report_path() -> Option<std::path::PathBuf> {
-    use telar_project::protocol::{TEST_OUT_DIR, TEST_REPORT_FILE, TEST_TARGET_DIR_VAR};
+    use telar_protocol::{TEST_OUT_DIR, TEST_REPORT_FILE, TEST_TARGET_DIR_VAR};
     let target = std::env::var_os(TEST_TARGET_DIR_VAR)
         .filter(|dir| !dir.is_empty())
         .map(std::path::PathBuf::from)

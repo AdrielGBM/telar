@@ -2,8 +2,8 @@
 
 use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{Parser, Subcommand, ValueEnum};
-use telar_project::PageRenderer;
-use telar_project::protocol::A11yLevel;
+use telar_protocol::A11yLevel;
+use telar_protocol::PageRenderer;
 
 use crate::runner::config::BackendArg;
 

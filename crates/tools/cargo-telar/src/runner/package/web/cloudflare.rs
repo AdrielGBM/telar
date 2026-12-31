@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use i18n_core::LocaleTag;
-use telar_project::PageLocation;
+use telar_protocol::PageLocation;
 
 use super::MANIFEST_FILE;
 use super::assets::{files_under, write_new};

@@ -1,4 +1,4 @@
-use telar_project::protocol::PREVIEW_ID_VAR;
+use telar_protocol::PREVIEW_ID_VAR;
 
 use super::*;
 
@@ -830,7 +830,7 @@ fn a_place_the_app_asks_to_open_is_opened_with_the_editor() {
     writeln!(app, "{HOT_REPLIES_LINE}").unwrap();
     assert!(adopted_within(&mut channel, Duration::from_secs(5)));
 
-    let request = HotRequest::Open(telar_project::protocol::SourceSpot {
+    let request = HotRequest::Open(telar_protocol::SourceSpot {
         file: opened.to_string_lossy().into_owned(),
         line: 3,
         columns: None,

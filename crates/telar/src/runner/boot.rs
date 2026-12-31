@@ -5,7 +5,7 @@ use std::sync::Arc;
 use platform_core::{UriSchemes, Window, WindowConfig};
 use renderer_core::DebugSettings;
 use services_core::AppPathsProvider;
-use telar_project::protocol::RendererChoice;
+use telar_protocol::RendererChoice;
 use ui_tree::DevOverlay;
 
 use crate::app_config::AppConfig;

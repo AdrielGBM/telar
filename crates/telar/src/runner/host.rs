@@ -10,7 +10,7 @@ mod builtin;
 
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
 use renderer_core::{RenderBackend, RendererError, RendererFactory};
-use telar_project::protocol::RendererChoice;
+use telar_protocol::RendererChoice;
 
 use super::frame_queue::{RenderThread, Waker};
 use super::frame_thread::spawn_render_thread;

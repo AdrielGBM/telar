@@ -1,0 +1,17 @@
+[package]
+name = "telar-protocol"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "What cargo-telar and a Telar application say to each other: environment variables, hot-reload lines, page names and prerender requests."
+keywords = ["telar", "protocol", "build", "gui"]
+categories = ["development-tools::build-utils", "gui"]
+readme = "README.md"
+license = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+platform-core = { workspace = true }
+semantics-core = { workspace = true, features = ["serde"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }

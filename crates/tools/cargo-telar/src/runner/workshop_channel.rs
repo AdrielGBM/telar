@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
-use telar_project::protocol::{
+use telar_protocol::{
     HotEvent, ServerFile, WorkshopChannelFile, WorkshopSession, parse_server_file,
     preview_location, starting_server_line,
 };

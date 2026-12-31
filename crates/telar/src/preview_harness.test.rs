@@ -10,7 +10,7 @@ use telar::{
     AppConfig, Color, Direction, FontAsset, LayoutError, LayoutItem, LayoutStyle, RectStyle,
     StyledContainer, Text, TextStyle, box_item, font_families, font_family_available, try_run_test,
 };
-use telar_project::protocol::{
+use telar_protocol::{
     TEST_A11Y_VAR, TEST_PACKAGE_DIR_VAR, TEST_PREVIEW_VAR, TEST_SNAPSHOTS_VAR, TEST_TARGET_DIR_VAR,
 };
 use test_process::OwnProcess;

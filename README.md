@@ -508,6 +508,7 @@ Keep every plugin on the same version as `telar`: two copies of the kernel resol
 | [`telar-preferences-core`](crates/preferences/preferences-core) | The user's system preferences as reactive state, which theme, motion and plugins follow |
 | [`telar-parser`](crates/tools/telar-parser) · [`telar-transpiler`](crates/tools/telar-transpiler) · [`telar-macros`](crates/tools/telar-macros) | The `.rsx` pipeline |
 | [`telar-project`](crates/tools/telar-project) | What a project *is*: `telar.toml`, source discovery, output paths, and the build artifacts a transpile leaves behind |
+| [`telar-protocol`](crates/tools/telar-protocol) | What `cargo telar` and the application it starts say to each other: environment variables, hot-reload lines, page names, prerender requests |
 | [`telar-i18n-core`](crates/i18n/i18n-core) · [`telar-services-core`](crates/services/services-core) | i18n runtime, platform paths and DI |
 | [`telar-reactive-local`](crates/reactive/reactive-local) | Per-surface thread-local slots, split out so `platform-core` need not link the reactive runtime |
 | [`telar-icons-core`](crates/icons/icons-core) | Iconify ids, sets, sources and license policy, shared by `telar-icons` and the baker |

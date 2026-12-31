@@ -2,7 +2,7 @@
 
 use platform_core::{Destination, Location};
 use renderer_core::{DrawCommand, SurfaceLinks, links_among};
-use telar_project::{AnchorLink, PageLink};
+use telar_protocol::{AnchorLink, PageLink};
 
 use super::prerender::page_at;
 

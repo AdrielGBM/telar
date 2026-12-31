@@ -10,12 +10,12 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use notify::{Config as NotifyConfig, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use telar_project::protocol::{
+use telar_project::{AssetKind, DEVTOOLS_PACKAGE, ManifestError, TelarManifest, WORKSHOP_PACKAGE};
+use telar_protocol::{
     BuildReport, DEVTOOLS_VAR, Frontend, HOT_LIB_VAR, HOT_PORT_VAR, HOT_REPLIES_LINE,
     HOT_TOKEN_VAR, HotEvent, HotOutcome, HotReply, HotRequest, PREVIEW_VAR, RENDERER_BACKEND_VAR,
     TARGET_VAR, TEST_TARGET_DIR_VAR, WORKSPACE_DIR_VAR, dev_window_env, encode_flag,
 };
-use telar_project::{AssetKind, DEVTOOLS_PACKAGE, ManifestError, TelarManifest, WORKSHOP_PACKAGE};
 
 use super::android::{android_install_and_launch, build_apk};
 use super::artifacts::{self, build_with_diagnostics, with_json_messages};

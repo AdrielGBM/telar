@@ -4,8 +4,8 @@ use std::fmt;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-pub use telar_project::protocol::A11yLevel;
-use telar_project::protocol::{
+pub use telar_protocol::A11yLevel;
+use telar_protocol::{
     TEST_A11Y_VAR, TEST_PACKAGE_DIR_VAR, TEST_PREVIEW_VAR, TEST_SNAPSHOTS_VAR, TEST_TARGET_DIR_VAR,
     TEST_TOLERANCE_CHANNEL_VAR, TEST_TOLERANCE_PIXELS_VAR,
 };

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use telar_project::AppId;
-use telar_project::protocol::RENDERER_BACKEND_VAR;
+use telar_protocol::RENDERER_BACKEND_VAR;
 
 use super::artifacts::{build_binary, with_json_messages};
 use super::config::{ResolvedPackage, TelarSection, resolve_package, split_android_flag};

@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use telar_project::protocol::preview_location;
+use telar_protocol::preview_location;
 
 #[path = "served_site.test.rs"]
 mod served_site;

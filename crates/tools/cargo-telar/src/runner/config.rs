@@ -7,8 +7,8 @@ use clap::ValueEnum;
 use serde::Deserialize;
 
 pub(crate) use telar_project::TelarSection;
-use telar_project::protocol::RendererChoice;
 use telar_project::{CargoManifest, TelarManifest};
+use telar_protocol::RendererChoice;
 
 use super::cargo_args::selected_package;
 use super::cli::{Target, WebRenderer};

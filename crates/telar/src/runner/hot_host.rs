@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use platform_core::Platform;
 use platform_desktop::{DesktopPathsProvider, WinitWindow};
-use telar_project::protocol::HOT_PORT_VAR;
+use telar_protocol::HOT_PORT_VAR;
 
 use crate::app_runtime::AppRuntime;
 

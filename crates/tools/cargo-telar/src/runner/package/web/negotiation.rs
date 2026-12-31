@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use i18n_core::LocaleTag;
 use renderer_dom::escape_html;
-use telar_project::PageLocation;
+use telar_protocol::PageLocation;
 
 use super::page::{HeadTag, script_json};
 use super::site::{PageMeta, Site, SitePages};

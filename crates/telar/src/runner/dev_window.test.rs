@@ -140,8 +140,8 @@ fn an_entry_point_written_by_hand_opens_windows_of_the_application_it_names() {
 #[test]
 fn the_window_cargo_telar_dev_encodes_is_the_window_the_app_opens() {
     use platform_core::{FullscreenMode, WindowPosition};
-    use telar_project::WindowSection;
-    use telar_project::protocol::{dev_window_env, dev_window_from_env};
+    use telar_protocol::WindowSection;
+    use telar_protocol::{dev_window_env, dev_window_from_env};
 
     let section = WindowSection {
         title: Some("dev".to_string()),

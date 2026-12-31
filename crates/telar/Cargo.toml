@@ -221,7 +221,7 @@ hot-reload = ["dev", "desktop-bare", "telar-macros/hot-reload"]
 ## terminal application must not acquire a window on the way to being tested. It does carry the shaper,
 ## because laying text out needs a measurer and nothing else in the build is guaranteed to bring one; a
 ## terminal build still measures in cells. It carries `testing` too, because a preview's play drives its canvas with the same events a test does.
-## And `serde_json`, which `telar-project` already links, so a review panel can read a test run's `report.json` and accept a snapshot without the rasterizer.
+## And `serde_json`, which `telar-protocol` already links, so a review panel can read a test run's `report.json` and accept a snapshot without the rasterizer.
 previews = ["runtime", "shaper", "testing", "dep:serde_json"]
 
 ## The preview host that shows those blocks: in a window, or, in a `wasm32` build, on the page it mounts on, which it then does in place of starting the app. Injected by `cargo telar preview`, `--target web` included.
@@ -326,7 +326,7 @@ services-core = { workspace = true }
 telar-macros = { workspace = true }
 telar-parser = { workspace = true, optional = true }
 # Always on: the launch and page names the runtime reads are spelled there once, for `cargo telar` to write.
-telar-project = { workspace = true }
+telar-protocol = { workspace = true }
 theme-core = { workspace = true, optional = true }
 ui-core = { workspace = true, optional = true }
 ui-tree = { workspace = true, optional = true }

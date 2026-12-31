@@ -6,9 +6,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use icons_core::{IconId, IconIdError};
-use platform_core::{AppId, FullscreenMode, WindowPosition};
+use platform_core::AppId;
 use semantics_core::LocaleTag;
 use serde::Deserialize;
+use telar_protocol::{Preferences, RendererChoice, Surface, WindowSection};
 
 use crate::assets::{AssetKind, IdBaking};
 use crate::fonts::FontDeclaration;
@@ -16,7 +17,6 @@ use crate::former_tags::FormerTag;
 use crate::icons::{IconMode, IconsSection};
 use crate::prelude::PreludeEntry;
 use crate::previews::PreviewsSection;
-use crate::protocol::RendererChoice;
 use crate::rust_views::ViewsSection;
 use crate::web::{OgImage, ThemeColor, WebHost};
 
@@ -38,33 +38,11 @@ pub struct DevSection {
     pub editor: Option<String>,
 }
 
-/// The window a dev session opens, overriding what the application configured.
-#[derive(Deserialize, Debug, Clone, Default, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct WindowSection {
-    /// The window title.
-    pub title: Option<String>,
-    /// The inner width in logical pixels.
-    pub width: Option<u32>,
-    /// The inner height in logical pixels.
-    pub height: Option<u32>,
-    /// Whether the window has its native frame.
-    pub decorations: Option<bool>,
-    /// Whether the user may resize the window.
-    pub resizable: Option<bool>,
-    /// Whether the window background may be transparent.
-    pub transparent: Option<bool>,
-    /// Whether, and how, the window opens fullscreen.
-    pub fullscreen: Option<FullscreenMode>,
-    /// Where the window opens on screen.
-    pub position: Option<WindowPosition>,
-}
-
 impl DevSection {
     fn over(self, base: Self) -> Self {
         Self {
             window: match (self.window, base.window) {
-                (Some(own), Some(base)) => Some(own.over(base)),
+                (Some(own), Some(base)) => Some(window_over(own, base)),
                 (own, base) => own.or(base),
             },
             devtools: self.devtools.or(base.devtools),
@@ -73,18 +51,16 @@ impl DevSection {
     }
 }
 
-impl WindowSection {
-    fn over(self, base: Self) -> Self {
-        Self {
-            title: self.title.or(base.title),
-            width: self.width.or(base.width),
-            height: self.height.or(base.height),
-            decorations: self.decorations.or(base.decorations),
-            resizable: self.resizable.or(base.resizable),
-            transparent: self.transparent.or(base.transparent),
-            fullscreen: self.fullscreen.or(base.fullscreen),
-            position: self.position.or(base.position),
-        }
+fn window_over(own: WindowSection, base: WindowSection) -> WindowSection {
+    WindowSection {
+        title: own.title.or(base.title),
+        width: own.width.or(base.width),
+        height: own.height.or(base.height),
+        decorations: own.decorations.or(base.decorations),
+        resizable: own.resizable.or(base.resizable),
+        transparent: own.transparent.or(base.transparent),
+        fullscreen: own.fullscreen.or(base.fullscreen),
+        position: own.position.or(base.position),
     }
 }
 
@@ -258,9 +234,9 @@ impl PrerenderSection {
     }
 
     /// The surface a page is laid out on.
-    pub fn surface(&self) -> crate::Surface {
-        let fallback = crate::Surface::default();
-        crate::Surface {
+    pub fn surface(&self) -> Surface {
+        let fallback = Surface::default();
+        Surface {
             width: self.width.unwrap_or(fallback.width),
             height: self.height.unwrap_or(fallback.height),
         }
@@ -284,8 +260,8 @@ impl PrerenderSection {
     }
 
     /// The preferences a page is built under.
-    pub fn preferences(&self) -> crate::Preferences {
-        crate::Preferences {
+    pub fn preferences(&self) -> Preferences {
+        Preferences {
             color_scheme: self.color_scheme,
             reduced_motion: self.reduced_motion,
             high_contrast: self.high_contrast,

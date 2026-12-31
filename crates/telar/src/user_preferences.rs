@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::sync::Once;
 
-use telar_project::protocol::RendererChoice;
+use telar_protocol::RendererChoice;
 use theme_core::SchemePreference;
 
 /// The key the color scheme a person chose is kept under.

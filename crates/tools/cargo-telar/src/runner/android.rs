@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use telar_project::AppId;
-use telar_project::protocol::RENDERER_BACKEND_VAR;
+use telar_protocol::RENDERER_BACKEND_VAR;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 

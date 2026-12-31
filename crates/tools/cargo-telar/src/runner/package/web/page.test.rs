@@ -1,5 +1,5 @@
 use renderer_core::FontWeight;
-use telar_project::{HOST_ELEMENT_ID, RENDERER_SETTING};
+use telar_protocol::{HOST_ELEMENT_ID, RENDERER_SETTING};
 
 use super::*;
 

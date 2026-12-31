@@ -51,6 +51,7 @@ members = [
     "crates/tools/telar-macros",
     "crates/tools/telar-parser",
     "crates/tools/telar-project",
+    "crates/tools/telar-protocol",
     "crates/tools/telar-transpiler",
     "crates/ui/theme-core",
     "crates/ui/ui-core",
@@ -102,6 +103,7 @@ default-members = [
     "crates/tools/cargo-telar",
     "crates/tools/telar-parser",
     "crates/tools/telar-project",
+    "crates/tools/telar-protocol",
     "crates/tools/telar-transpiler",
     "crates/tools/telar-diagnostics",
     "crates/tools/telar-macros",
@@ -190,6 +192,7 @@ telar-markdown = { path = "plugins/telar-markdown", version = "0.2.6" }
 telar-navigate = { path = "plugins/telar-navigate", version = "0.2.6" }
 telar-parser = { path = "crates/tools/telar-parser", version = "0.2.6" }
 telar-project = { path = "crates/tools/telar-project", version = "0.2.6" }
+telar-protocol = { path = "crates/tools/telar-protocol", version = "0.2.6" }
 telar-transpiler = { path = "crates/tools/telar-transpiler", version = "0.2.6", default-features = false }
 telar-workshop = { path = "plugins/telar-workshop", version = "0.2.6" }
 # No version, so publishing a crate drops this dev-dependency instead of looking for a crate that is never published.

@@ -21,6 +21,7 @@ telar-baker = { workspace = true }
 telar-diagnostics = { workspace = true, features = ["lsp"] }
 telar-parser = { workspace = true }
 telar-project = { workspace = true }
+telar-protocol = { workspace = true }
 telar-transpiler = { workspace = true, features = ["transpile"] }
 
 anyhow = "1.0.105"

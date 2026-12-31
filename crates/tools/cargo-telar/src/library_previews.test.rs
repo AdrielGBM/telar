@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use telar_project::protocol::{TEST_OUT_DIR, TEST_REPORT_FILE};
+use telar_protocol::{TEST_OUT_DIR, TEST_REPORT_FILE};
 
 #[test]
 #[ignore = "builds telar with its previews: run it with `cargo test -p cargo-telar --test library_previews -- --ignored`"]

@@ -3,8 +3,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use telar_project::protocol::RendererChoice;
 use telar_project::{MANIFEST_FILENAME, TelarManifest, TelarSection};
+use telar_protocol::RendererChoice;
 
 use super::android::{android_sdk_root, installed_android_platforms, resolve_ndk_root};
 use super::config::{

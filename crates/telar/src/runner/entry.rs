@@ -45,10 +45,10 @@ pub fn run_app_with_devtools<A: App, D: crate::backend::DevOverlay>(
 ///
 /// # Panics
 ///
-/// When [`TARGET_VAR`](telar_project::protocol::TARGET_VAR) names no [`Frontend`](telar_project::protocol::Frontend).
+/// When [`TARGET_VAR`](telar_protocol::TARGET_VAR) names no [`Frontend`](telar_protocol::Frontend).
 #[cfg(feature = "tui")]
 fn tui_selected() -> bool {
-    use telar_project::protocol::{Frontend, TARGET_VAR};
+    use telar_protocol::{Frontend, TARGET_VAR};
     let asked = std::env::var(TARGET_VAR)
         .ok()
         .map(|word| Frontend::parse(&word).unwrap_or_else(|error| panic!("{TARGET_VAR}: {error}")));

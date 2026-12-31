@@ -1,4 +1,12 @@
-//! The names `cargo telar` and the app it launches agree on: the environment variables it sets and how each value is spelled in them, the lines it sends over the hot-reload channel, and where a running workshop can be reached.
+//! What `cargo telar` and the application it builds and starts say to each other: the environment variables it sets and how each value is spelled in them, the lines it sends over the hot-reload channel, where a running workshop can be reached, the names a packaged page is marked with, and what a prerender is asked and answers.
+//!
+//! Every application links this, so it holds what both sides must spell alike and nothing that only one of them does: reading a project is `telar-project`, which an application never compiles for itself.
+
+#![warn(missing_docs)]
+#![warn(rustdoc::broken_intra_doc_links)]
+
+mod page;
+mod prerender;
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -6,7 +14,15 @@ use std::path::{Path, PathBuf};
 use platform_core::{FullscreenMode, UnknownWindowOption, WindowPosition};
 use serde::{Deserialize, Serialize};
 
-use crate::{PageLocation, WindowSection};
+pub use page::{
+    ASSETS_META_NAME, FONT_FAMILY_ATTRIBUTE, FONT_STYLE_ATTRIBUTE, FONT_WEIGHT_ATTRIBUTE,
+    HOST_ELEMENT_ID, PageRenderer, RENDERER_SETTING,
+};
+pub use prerender::{
+    AnchorLink, DEFAULT_SURFACE, PRERENDER_ENV, PageLink, PageLocation, PageRequest, Preferences,
+    PrerenderRequest, PrerenderState, PrerenderedPage, STATE_ELEMENT_ID, STATE_VERSION, Surface,
+    is_contained_segment,
+};
 
 /// The line every error that leaves a package without its modules ends with: `app!` and `rsx_modules!` wired nothing, so each name the package reaches through them is unresolved too. It tells whoever reads rustc's own output which error to fix, and `cargo telar` which of a package's errors to show.
 pub const NOTHING_WIRED: &str = "None of this package's `.rsx` is compiled until this is fixed, so any other error in it may only follow from this one.";
@@ -250,6 +266,28 @@ impl fmt::Display for EnvError {
 }
 
 impl std::error::Error for EnvError {}
+
+/// The window a dev session opens, overriding what the application configured.
+#[derive(Deserialize, Debug, Clone, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct WindowSection {
+    /// The window title.
+    pub title: Option<String>,
+    /// The inner width in logical pixels.
+    pub width: Option<u32>,
+    /// The inner height in logical pixels.
+    pub height: Option<u32>,
+    /// Whether the window has its native frame.
+    pub decorations: Option<bool>,
+    /// Whether the user may resize the window.
+    pub resizable: Option<bool>,
+    /// Whether the window background may be transparent.
+    pub transparent: Option<bool>,
+    /// Whether, and how, the window opens fullscreen.
+    pub fullscreen: Option<FullscreenMode>,
+    /// Where the window opens on screen.
+    pub position: Option<WindowPosition>,
+}
 
 /// The env vars `[telar.dev.window]` reaches a dev session's app through, one for each key it sets.
 pub fn dev_window_env(window: &WindowSection) -> Vec<(&'static str, String)> {
@@ -727,27 +765,6 @@ fn workshop_dir(workspace_root: &Path) -> PathBuf {
     workspace_root.join(".telar").join("workshop")
 }
 
-/// Where the workshops `cargo telar preview` runs for one package can be reached: the window's channel and the page's server.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WorkshopFiles {
-    /// The file the window's channel is reached through.
-    pub channel: PathBuf,
-    /// The file holding the address the page's server answers at.
-    pub server: PathBuf,
-}
-
-/// The files the workshops of the package at `package_dir` are reached through. `None` when its manifest names no package.
-pub fn package_workshop_files(package_dir: &Path) -> Option<WorkshopFiles> {
-    let manifest = crate::CargoManifest::read(package_dir)?;
-    let package = manifest.package_name()?;
-    let workspace_root =
-        crate::find_workspace_root(package_dir).unwrap_or_else(|| package_dir.to_path_buf());
-    Some(WorkshopFiles {
-        channel: workshop_channel_file(&workspace_root, package),
-        server: workshop_server_file(&workspace_root, package),
-    })
-}
-
 /// The location a workshop opens to show the preview `id`.
 pub fn preview_location(id: &str) -> String {
     let mut location = String::from("/preview/");
@@ -829,5 +846,5 @@ fn page_at<'a>(segments: impl IntoIterator<Item = &'a str>) -> PageLocation {
 }
 
 #[cfg(test)]
-#[path = "protocol.test.rs"]
+#[path = "lib.test.rs"]
 mod tests;

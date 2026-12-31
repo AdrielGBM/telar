@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use telar_project::{AnchorLink, PageLink, Preferences, PrerenderState, STATE_VERSION, Surface};
+use telar_protocol::{AnchorLink, PageLink, Preferences, PrerenderState, STATE_VERSION, Surface};
 
 use super::super::page::{Bootstrap, DEFAULT_TEMPLATE};
 use super::*;

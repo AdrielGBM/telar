@@ -749,8 +749,8 @@ pub fn app(input: TokenStream) -> TokenStream {
                 )
             }
         });
-        let hot_lib_var = telar_project::protocol::HOT_LIB_VAR;
-        let hot_port_var = telar_project::protocol::HOT_PORT_VAR;
+        let hot_lib_var = telar_protocol::HOT_LIB_VAR;
+        let hot_port_var = telar_protocol::HOT_PORT_VAR;
         quote! {
             if let (::std::result::Result::Ok(lib_path), ::std::result::Result::Ok(hot_port)) = (
                 ::std::env::var(#hot_lib_var),
@@ -955,7 +955,7 @@ fn is_primary_package() -> bool {
 
 /// The error a package is refused with before any of it is wired, ending with the sentence `cargo telar` tells it by: rustc goes on to resolve the crate without its modules, and only that sentence says why the errors it adds are no news.
 fn refuse(message: impl std::fmt::Display) -> TokenStream2 {
-    let message = format!("rsx: {message}\n{}", telar_project::protocol::NOTHING_WIRED);
+    let message = format!("rsx: {message}\n{}", telar_protocol::NOTHING_WIRED);
     quote! { compile_error!(#message); }
 }
 
@@ -1559,10 +1559,7 @@ fn previews_table(consts: &[TokenStream2]) -> TokenStream2 {
 
 /// The test `cargo telar test -p <library>` runs under `cargo test`: a library has no binary to start with `TELAR_TEST`, so its previews are tested from a unit test instead, against the faces it declares.
 fn library_previews_test(fonts: TokenStream2) -> TokenStream2 {
-    let name = Ident::new(
-        telar_project::protocol::LIBRARY_TEST_NAME,
-        Span::call_site(),
-    );
+    let name = Ident::new(telar_protocol::LIBRARY_TEST_NAME, Span::call_site());
     quote! {
         ::telar::__previews! {
             #[cfg(test)]

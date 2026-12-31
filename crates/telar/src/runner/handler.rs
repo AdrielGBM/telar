@@ -8,7 +8,7 @@ use reactive_core::{FlushNotifyHandle, set_flush_notify};
 use renderer_core::RenderBackend;
 use services_core::AppPathsProvider;
 use std::sync::Arc;
-use telar_project::protocol::RendererChoice;
+use telar_protocol::RendererChoice;
 use ui_core::EventResult;
 use ui_tree::{DevAction, DevOverlay};
 

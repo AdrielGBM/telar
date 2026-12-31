@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use telar_project::SnapshotSettings;
-use telar_project::protocol::{
+use telar_protocol::{
     A11yLevel, LIBRARY_TEST_NAME, TEST_A11Y_VAR, TEST_OUT_DIR, TEST_PACKAGE_DIR_VAR,
     TEST_PREVIEW_VAR, TEST_REPORT_FILE, TEST_SNAPSHOTS_VAR, TEST_TARGET_DIR_VAR,
     TEST_TOLERANCE_CHANNEL_VAR, TEST_TOLERANCE_PIXELS_VAR, TEST_VAR,

@@ -1,9 +1,9 @@
 //! Starting from a page that was prerendered: the first tree is built from the inputs the page was written from, so it opens the same layout nodes and the document renderer can take the page over element by element. What the browser really reports follows as an ordinary update.
 //!
-//! The state is the [`STATE_ELEMENT_ID`] script `cargo telar build --prerender` writes (`telar_project::PrerenderState`). The browser reads it (`platform_web::served_state`) without the packaging crate or a JSON parser of the app's own; `hydration.test.rs` holds the packager to the format it reads.
+//! The state is the [`STATE_ELEMENT_ID`] script `cargo telar build --prerender` writes (`telar_protocol::PrerenderState`). The browser reads it (`platform_web::served_state`) without the packaging crate or a JSON parser of the app's own; `hydration.test.rs` holds the packager to the format it reads.
 
 use platform_core::{AppAttention, Connection, PointerHover, SystemPreferences};
-use telar_project::{STATE_ELEMENT_ID, STATE_VERSION};
+use telar_protocol::{STATE_ELEMENT_ID, STATE_VERSION};
 
 /// How many rounds of instant motion the first tree is given to reach the frame the page was written from, for an animation that starts another as it ends.
 const SETTLE_ROUNDS: usize = 8;

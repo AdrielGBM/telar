@@ -1,6 +1,6 @@
 //! Where `cargo telar` enters an app: the env vars that choose between running it, previewing it and testing its previews, and, in a browser, the build itself.
 
-use telar_project::protocol::{ListedPreview, PREVIEW_LIST_FILE_VAR, PREVIEW_LIST_VAR, TEST_VAR};
+use telar_protocol::{ListedPreview, PREVIEW_LIST_FILE_VAR, PREVIEW_LIST_VAR, TEST_VAR};
 
 use crate::AppConfig;
 
@@ -42,8 +42,7 @@ pub fn show_previews<A: crate::App + 'static>(
     config: AppConfig,
     shell: impl FnOnce(Vec<PreviewEntry>) -> A,
 ) -> bool {
-    if !cfg!(target_arch = "wasm32") && std::env::var(telar_project::protocol::PREVIEW_VAR).is_err()
-    {
+    if !cfg!(target_arch = "wasm32") && std::env::var(telar_protocol::PREVIEW_VAR).is_err() {
         return false;
     }
     crate::runner::start_clock();
@@ -78,7 +77,7 @@ impl Request {
             return None;
         }
         #[cfg(feature = "preview-headless")]
-        if let Ok(out_dir) = std::env::var(telar_project::protocol::PREVIEW_PNG_VAR) {
+        if let Ok(out_dir) = std::env::var(telar_protocol::PREVIEW_PNG_VAR) {
             return Some(Self::Png(out_dir));
         }
         let set = |var: &str| std::env::var(var).is_ok();

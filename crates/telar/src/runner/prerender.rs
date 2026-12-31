@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use platform_core::{Event, Location, SystemPreferences, TextScale};
 use services_core::NoPaths;
-use telar_project::{
+use telar_protocol::{
     PRERENDER_ENV, PageLocation, PageRequest, Preferences, PrerenderRequest, PrerenderState,
     PrerenderedPage, STATE_VERSION,
 };

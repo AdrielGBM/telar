@@ -6,8 +6,9 @@ use lsp_types::TextDocumentIdentifier;
 use serde::{Deserialize, Serialize};
 use telar_parser::{Preview, RsxDocument, Section, is_preview_header, section_opened_by};
 use telar_project::naming::{preview_id_suffix, preview_slug};
-use telar_project::protocol::{package_workshop_files, preview_location};
+use telar_project::package_workshop_files;
 use telar_project::{ManifestError, NotUtf8Path, preview_hosts};
+use telar_protocol::preview_location;
 
 /// The request answering [`preview_at`] for a text document position, `null` outside a preview.
 pub const PREVIEW_AT: &str = "telar/previewAt";

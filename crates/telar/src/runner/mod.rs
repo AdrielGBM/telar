@@ -89,8 +89,8 @@ fn described_window(
     all(feature = "android-bare", target_os = "android")
 ))]
 pub(crate) fn overlay_disabled() -> bool {
-    std::env::var(telar_project::protocol::DEVTOOLS_VAR)
-        .is_ok_and(|value| telar_project::protocol::decode_flag(&value) == Ok(false))
+    std::env::var(telar_protocol::DEVTOOLS_VAR)
+        .is_ok_and(|value| telar_protocol::decode_flag(&value) == Ok(false))
 }
 
 pub(crate) const FRAME_BUDGET: std::time::Duration =
