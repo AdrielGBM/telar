@@ -1034,9 +1034,14 @@ fn a_reading_that_falls_due_while_the_frame_is_made_is_no_failure_to_read() {
 }
 
 #[test]
-fn a_session_whose_panels_cannot_be_read_says_so() {
+fn an_app_that_stopped_answering_says_so_until_the_next_build() {
     let mut dev = on_the_tab("State");
+    frame_with_a_panel(&mut dev);
+    telar::testing::advance_time(std::time::Duration::from_millis(100));
     assert!(dev.panel_ask().is_some());
-    assert!(shows(&mut dev, "Panels cannot be read here"));
-    assert!(shows(&mut dev, "--no-hot-reload"), "and how to see them");
+    assert!(shows(&mut dev, "Panels cannot be read now"));
+
+    dev.forget_frames();
+    frame_with_a_panel(&mut dev);
+    assert!(draws(&mut dev, "Round trip"), "the panel is back");
 }

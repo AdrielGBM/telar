@@ -1,5 +1,6 @@
 //! A hot-reload guest the `hot_panic` test in `telar` loads into a host with its own copy of std: its tree, with a text field and a button a screen reader reaches through its host, reaches what an app's does (reactive runtime, layout, theme, text measurer, input registries, plugin slots, baked assets) from an allocator of its own, and its pointer events panic, add a face, leave a task running, start a thread with its own std or leave a worker that cannot be stopped, as each test needs.
 
+use telar::panels::{Entry, Log, Panel, View, register};
 use telar::{
     App, AppContext, AtDisposal, Chord, Component, Event, EventResult, FontAsset, Input,
     LayoutItem, LayoutStyle, Lines, NodeId, Pace, Paced, PointerButton, RectStyle, RenderNode,
@@ -129,6 +130,29 @@ impl Component for PanicsOnPress {
     }
 }
 
+/// How often its own button was pressed, each press written in its history as well.
+struct Presses {
+    count: RwSignal<u32>,
+    log: RwSignal<Option<Log>>,
+}
+
+impl Panel for Presses {
+    fn title(&self) -> String {
+        "Presses".into()
+    }
+
+    fn describe(&self, view: &mut View) {
+        let (count, log) = (self.count, self.log);
+        view.fact("Count", count.get());
+        view.button("Press", move || {
+            count.update(|count| *count += 1);
+            if let Some(log) = log.peek() {
+                log.record(|| Entry::new("Pressed"));
+            }
+        });
+    }
+}
+
 fn stop_a_worker_that_will_not() {
     std::panic::panic_any("a worker that will not stop");
 }
@@ -161,6 +185,11 @@ telar::__hot_guest!(|| -> Box<dyn App> {
             store_preference("fixture.app", Some(&started.peek()))
         })
         .call(());
+    let log = signal(None);
+    log.set(Some(register(|| Presses {
+        count: signal(0),
+        log,
+    })));
     Box::new(Fixture)
 });
 

@@ -12,9 +12,10 @@ use reactive_core::OpenBatch;
 use renderer_core::Color;
 use renderer_core::wire::{DrawList, Pixels};
 use services_core::guest::UpperTable;
-use ui_tree::SegmentNodeInfo;
+use ui_tree::{PanelAnswer, PanelAsk, SegmentNodeInfo};
 
 use crate::app::App;
+use crate::panels::registry::{self, PanelActions};
 use crate::tree::hot::HotTree;
 
 /// What a hot-reload library exports, as the `app!` macro writes it: its [`HotEntries`](crate::hot::HotEntries), whose `create` builds the app `make` returns, and the [`HOT_CONTRACT`](crate::hot::HOT_CONTRACT) its host checks before reading them.
@@ -39,7 +40,11 @@ macro_rules! __hot_guest {
 }
 
 /// The app a library built, behind the handle its host holds.
-pub struct GuestApp(Box<dyn App>);
+pub struct GuestApp {
+    app: Box<dyn App>,
+    /// What the controls of the panel its host read last do.
+    panel_actions: RefCell<PanelActions>,
+}
 
 reactive_core::dropless_thread_local! {
     // Never dropped, which costs nothing: `OpenBatch` is zero-sized, so the `Vec` never allocates.
@@ -56,7 +61,10 @@ pub unsafe fn create(
     make: impl FnOnce() -> Box<dyn App>,
 ) -> CallOutcome {
     guest_entry(|| {
-        let made = GuestApp(make());
+        let made = GuestApp {
+            app: make(),
+            panel_actions: RefCell::default(),
+        };
         unsafe { app.write(Handle::new(made)) };
     })
 }
@@ -88,7 +96,7 @@ pub(super) unsafe extern "C" fn window_config(
     config: *mut LentBytes<Option<WindowConfig>>,
 ) -> CallOutcome {
     guest_entry(|| {
-        let configured = unsafe { app.get() }.0.window_config();
+        let configured = unsafe { app.get() }.app.window_config();
         unsafe { config.write(LentBytes::answer(&configured)) };
     })
 }
@@ -98,7 +106,7 @@ pub(super) unsafe extern "C" fn clear_color(
     color: *mut LentBytes<Option<Color>>,
 ) -> CallOutcome {
     guest_entry(|| {
-        let clear: Option<Color> = unsafe { app.get() }.0.clear_color();
+        let clear: Option<Color> = unsafe { app.get() }.app.clear_color();
         unsafe { color.write(LentBytes::answer(&clear)) };
     })
 }
@@ -109,7 +117,7 @@ pub(super) unsafe extern "C" fn on_frame(
 ) -> CallOutcome {
     guest_entry(|| {
         let app = unsafe { app.get() };
-        unsafe { FrameContext::enter(ctx, |ctx| app.0.on_frame(ctx)) };
+        unsafe { FrameContext::enter(ctx, |ctx| app.app.on_frame(ctx)) };
     })
 }
 
@@ -119,7 +127,7 @@ pub(super) unsafe extern "C" fn mount(
     tree: *mut Handle<HotTree>,
 ) -> CallOutcome {
     guest_entry(|| {
-        let mounted = HotTree::mount(unsafe { app.get() }.0.as_ref());
+        let mounted = HotTree::mount(unsafe { app.get() }.app.as_ref());
         unsafe { tree.write(Handle::new(mounted)) };
     })
 }
@@ -223,6 +231,26 @@ pub(super) unsafe extern "C" fn tree_access_audit(
         let background: Option<Color> = unsafe { background.read() };
         let audited = unsafe { tree.get() }.access_audit(background);
         unsafe { audit.write(LentBytes::answer(&audited)) };
+    })
+}
+
+/// The panels registered in this library, none in one built without `panels`. What their controls do stays here, for [`press_panel`] to find by its number.
+pub(super) unsafe extern "C" fn read_panels(
+    app: Handle<GuestApp>,
+    ask: LentBytes<PanelAsk>,
+    answer: *mut LentBytes<PanelAnswer>,
+) -> CallOutcome {
+    guest_entry(|| {
+        let ask: PanelAsk = unsafe { ask.read() };
+        let read = registry::read_panels(&ask);
+        unsafe { answer.write(LentBytes::answer(&read.answer)) };
+        unsafe { app.get() }.panel_actions.replace(read.actions);
+    })
+}
+
+pub(super) unsafe extern "C" fn press_panel(app: Handle<GuestApp>, action: u32) -> CallOutcome {
+    guest_entry(|| {
+        unsafe { app.get() }.panel_actions.borrow().run(action);
     })
 }
 

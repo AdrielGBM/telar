@@ -538,15 +538,15 @@ static CATALOG: Catalog = Catalog {
         ),
         translated!(
             PANELS_UNREADABLE,
-            ar: "لا يمكن قراءة اللوحات هنا",
-            en: "Panels cannot be read here",
-            es: "Aquí no se pueden leer los paneles",
+            ar: "لا يمكن قراءة اللوحات الآن",
+            en: "Panels cannot be read now",
+            es: "Ahora no se pueden leer los paneles",
         ),
         translated!(
             PANELS_UNREADABLE_HINT,
-            ar: "يعمل التطبيق مع إعادة التحميل السريع، ولا تصل لوحاته إلى الأدوات فيها بعد. شغّله بالأمر cargo telar dev --no-hot-reload لرؤيتها.",
-            en: "The application runs under hot reload, where its panels do not reach the devtools yet. Run it with cargo telar dev --no-hot-reload to see them.",
-            es: "La aplicación se ejecuta con recarga en caliente, donde sus paneles todavía no llegan a las herramientas. Ejecútala con cargo telar dev --no-hot-reload para verlos.",
+            ar: "توقف التطبيق عن الاستجابة. تعود لوحاته مع البناء التالي الذي ينجح.",
+            en: "The application no longer answers. Its panels are back with the next build that compiles.",
+            es: "La aplicación ya no responde. Sus paneles vuelven con la próxima compilación correcta.",
         ),
         translated!(
             PARTS_LEFT_OUT,

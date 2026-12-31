@@ -10,7 +10,7 @@ use platform_core::{
 };
 use renderer_core::wire::{DrawList, Pixels};
 use renderer_core::{Color, FontFamily};
-use ui_tree::SegmentNodeInfo;
+use ui_tree::{PanelAnswer, PanelAsk, SegmentNodeInfo};
 
 use super::guest::{self, GuestApp};
 use crate::tree::hot::HotTree;
@@ -41,6 +41,8 @@ platform_core::entry_table! {
         tree_generation: fn(Handle<HotTree>, *mut u64);
         tree_walk: fn(Handle<HotTree>, *mut LentBytes<Vec<SegmentNodeInfo>>);
         tree_access_audit: fn(Handle<HotTree>, LentBytes<Option<Color>>, *mut LentBytes<AccessAudit>);
+        read_panels: fn(Handle<GuestApp>, LentBytes<PanelAsk>, *mut LentBytes<PanelAnswer>);
+        press_panel: fn(Handle<GuestApp>, u32);
         hot_snapshot: fn(*mut LentBytes<String>);
         hot_restore: fn(LentBytes<String>);
         advance_clock: fn(Timestamp, WallTimestamp);

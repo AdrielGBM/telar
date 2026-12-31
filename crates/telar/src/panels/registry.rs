@@ -156,7 +156,7 @@ pub(super) fn end(entry: EntryId, tone: PanelTone) {
     });
 }
 
-/// What a build hands the one swapped in for it: how long the panels have been kept, and what has happened in each.
+/// What a build hands the one swapped in for it: how long the panels have been kept, and what has happened in each, spelled from the types a library lends its answer in, so the contract between them refuses one that spells a history otherwise.
 #[cfg(feature = "dev")]
 type Carried = (Duration, Vec<(PanelKey, PanelHistory)>);
 

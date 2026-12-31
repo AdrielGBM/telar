@@ -8,7 +8,9 @@ mod guest_fixture;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use telar::backend::AppRuntime;
+use telar::backend::{
+    AppRuntime, PanelAnswer, PanelAsk, PanelBlock, PanelCell, PanelControl, PanelReport,
+};
 use telar::hot::{HotApp, load_hot_app};
 use telar::{
     AppContext, Chord, Color, Delivery, Event, EventResult, FontFamily, KeyboardConvention,
@@ -194,6 +196,35 @@ fn reloading_a_hot_guest_again_and_again_keeps_one_mapped() {
         1,
         "only the build in use is mapped, however many came before it"
     );
+}
+
+/// The panel's state goes with the build, and what tells it apart and what happened in it stay: the devtools show the same panel over the next one, with the presses it had.
+#[test]
+#[ignore = "builds a cdylib against this checkout: run it with `cargo test -p telar --features dev --test hot_panic -- --ignored`"]
+fn a_panel_of_a_hot_guest_is_pressed_from_its_host_and_keeps_its_history_across_a_reload() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let library = build_fixture();
+    load_the_host_fonts();
+
+    let first = load(&library).expect("the guest loads");
+    let (before, press) = shown_panel(&first);
+    assert_eq!(presses(&before), PanelCell::Number(0.0));
+    first.press_panel(press, &mut |_| panic!("the host pressed its own"));
+    let (pressed, _) = shown_panel(&first);
+    assert_eq!(presses(&pressed), PanelCell::Number(1.0));
+    assert_eq!(pressed.history.entries.len(), 1);
+
+    let kept = first.hot_snapshot().expect("it snapshots");
+    drop(first);
+    let next = load(&library).expect("the next build loads");
+    next.hot_restore(&kept);
+    let (after, press) = shown_panel(&next);
+    assert_eq!(after.key, before.key, "it is the same panel");
+    assert_eq!(presses(&after), PanelCell::Number(0.0));
+    assert_eq!(after.history, pressed.history);
+    next.press_panel(press, &mut |_| panic!("the host pressed its own"));
+    assert_eq!(shown_panel(&next).0.history.entries.len(), 2);
+    assert_eq!(next.take_stop(), None);
 }
 
 /// What each build held, its reactive runtime, the registries its tree filled and the baked assets its markup read among it, is freed as it is unloaded rather than left in the memory the host keeps: a session is a long run of reloads, and what one leaks every one does. Its two small baked SVGs alone kept about 3 KiB a reload while they were `LazyLock`s, which this bound refuses.
@@ -423,10 +454,39 @@ fn run_a_session(library: &Path) {
     assert!(runs_a_frame(&mut app), "precondition: its frame runs");
     assert!(!tree.frame().is_empty(), "precondition: the tree paints");
     tree.end_frame();
+    app.press_panel(shown_panel(&app).1, &mut |_| ());
     assert_eq!(app.take_stop(), None, "precondition: nothing panicked");
     assert_eq!(mapped_guests(), 1, "precondition: it is mapped");
     drop(tree);
     drop(app);
+}
+
+fn read_panels(app: &HotApp, ask: &PanelAsk) -> PanelAnswer {
+    app.read_panels(ask, &mut |_| panic!("the host read its own panels"))
+        .expect("the guest answers for its panels")
+}
+
+/// The one panel the guest registers, and the number of its button.
+fn shown_panel(app: &HotApp) -> (PanelReport, u32) {
+    let ask = PanelAsk {
+        shown: Some(read_panels(app, &PanelAsk::default()).panels[0].key),
+        open_row: None,
+    };
+    let report = read_panels(app, &ask).shown.expect("it is registered");
+    let PanelBlock::Controls(controls) = &report.blocks[1] else {
+        panic!("its button comes last: {report:?}");
+    };
+    let PanelControl::Button { action, .. } = controls[0] else {
+        panic!("it has a button: {controls:?}");
+    };
+    (report, action)
+}
+
+fn presses(report: &PanelReport) -> PanelCell {
+    let PanelBlock::Facts(facts) = &report.blocks[0] else {
+        panic!("its count comes first: {report:?}");
+    };
+    facts[0].value.clone()
 }
 
 /// What a host has done by the time it loads a guest, since its window built a renderer: loaded the faces it hands over, without which the guest has no measurer to lay its text out with.

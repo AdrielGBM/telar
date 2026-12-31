@@ -9,7 +9,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # `shaper` because the host test binary has it, and the hot contract stamps it: a guest without it would ignore the font database `HostServices` hands it, so it is refused as a contract mismatch.
-telar = { path = "../../crates/telar", default-features = false, features = ["dev", "shaper"] }
+telar = { path = "../../crates/telar", default-features = false, features = ["dev", "panels", "shaper"] }
 telar-components = { version = "0.2.7", path = "../../plugins/telar-components" }
 telar-icons = { version = "0.2.7", path = "../../plugins/telar-icons" }
 # Where a guest registers what joins its threads before its host unmaps it.

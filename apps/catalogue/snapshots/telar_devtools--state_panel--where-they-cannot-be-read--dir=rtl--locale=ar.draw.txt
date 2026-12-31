@@ -9,14 +9,14 @@ element group
             element group
               element group
                 element group
-                  matrix 1,0,0,1,80,180
-                    text 0,0 160x14.7 "لا يمكن قراءة اللوحات هنا" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center dir=rtl lang=ar
+                  matrix 1,0,0,1,80,187
+                    text 0,0 160x14.7 "لا يمكن قراءة اللوحات الآن" size=12.25 family=sans-serif weight=600 color=#171a2eff align=center dir=rtl lang=ar
                   end
                 end
               end
               element group
-                matrix 1,0,0,1,19,196
-                  text 0,0 282x44.1 "يعمل التطبيق مع إعادة التحميل السريع، ولا تصل لوحاته إلى الأدوات فيها بعد. شغ\u{651}له بالأمر cargo telar dev --no-hot-reload لرؤيتها." size=12.25 family=sans-serif weight=400 color=#616680ff align=center dir=rtl lang=ar
+                matrix 1,0,0,1,26,203
+                  text 0,0 268x29.4 "توقف التطبيق عن الاستجابة. تعود لوحاته مع البناء التالي الذي ينجح." size=12.25 family=sans-serif weight=400 color=#616680ff align=center dir=rtl lang=ar
                 end
               end
             end

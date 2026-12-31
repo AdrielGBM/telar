@@ -259,6 +259,68 @@ fn what_a_guest_lends_reads_back_as_what_it_spelled() {
     assert_eq!(app.take_stop(), None);
 }
 
+/// Registers a panel whose button counts its presses, on the surface the library's app is built on.
+#[cfg(feature = "panels")]
+unsafe extern "C" fn build_counting(app: *mut Handle<GuestApp>) -> CallOutcome {
+    use crate::panels::{Panel, View, register};
+    struct Presses(reactive_core::RwSignal<u32>);
+    impl Panel for Presses {
+        fn title(&self) -> String {
+            "Presses".into()
+        }
+
+        fn describe(&self, view: &mut View) {
+            let count = self.0;
+            view.fact("Count", count.get());
+            view.button("Press", move || count.update(|count| *count += 1));
+        }
+    }
+    unsafe {
+        guest::create(app, || {
+            register(|| Presses(reactive_core::signal(0)));
+            Box::new(Blank)
+        })
+    }
+}
+
+/// The host cannot read the panels itself, so a press is told by its number alone and done in the library that answered it.
+#[cfg(feature = "panels")]
+#[test]
+fn a_panel_of_the_library_is_read_and_pressed_from_its_host() {
+    use crate::app_runtime::AppRuntime;
+    use ui_tree::{PanelAnswer, PanelAsk, PanelBlock, PanelCell};
+    let entries = HotEntries {
+        lifecycle: Lifecycle::serving(keep_services),
+        ..HotEntries::serving(build_counting)
+    };
+    let app = HotApp::start(entries, None);
+    let read = |ask: &PanelAsk| {
+        app.read_panels(ask, &mut |_| -> PanelAnswer {
+            panic!("the host reads its own panels")
+        })
+        .expect("the library answers")
+    };
+    let press = |action| app.press_panel(action, &mut |_| panic!("the host presses its own"));
+    let count = |answer: &PanelAnswer| match &answer.shown.as_ref().expect("it is shown").blocks[0]
+    {
+        PanelBlock::Facts(facts) => facts[0].value.clone(),
+        other => panic!("the count comes first: {other:?}"),
+    };
+
+    press(0);
+    let listed = read(&PanelAsk::default()).panels;
+    assert_eq!(listed[0].title, "Presses");
+    let ask = PanelAsk {
+        shown: Some(listed[0].key),
+        open_row: None,
+    };
+    assert_eq!(count(&read(&ask)), PanelCell::Number(0.0));
+    press(0);
+    press(7);
+    assert_eq!(count(&read(&ask)), PanelCell::Number(1.0));
+    assert_eq!(app.take_stop(), None);
+}
+
 unsafe extern "C" fn build_panicking(app: *mut Handle<GuestApp>) -> CallOutcome {
     unsafe { guest::create(app, || panic!("the build could not find its assets")) }
 }
