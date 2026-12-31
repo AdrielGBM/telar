@@ -5635,6 +5635,7 @@ version = "0.2.7"
 dependencies = [
  "criterion",
  "pollster",
+ "serde",
  "telar",
  "telar-components",
  "telar-devtools",

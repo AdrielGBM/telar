@@ -25,5 +25,7 @@ pub const WRITING: Page = Page {
             "draft edits what is held as mutation::run is called. The edits of every write under way are made again over what the server last said, so one that is refused takes away its own and leaves the others.";
         remote_data/writing/waits_for_a_network(WaitsForANetworkProps) "Held back until there is a network" =>
             "With no network a write waits, and goes as it returns. Those with an equal Lane go one at a time and in order, and pending lists the ones that have yet to end.";
+        remote_data/writing/there_the_next_time(ThereTheNextTimeProps) "There the next time" =>
+            "Keep::across_runs leaves what was read for the next run of the application, which shows it before anybody is asked. With an Outbox a write is written down before it is sent: turn the network off, add flour and close the application, and it is sent as this page is opened again.";
     ],
 };

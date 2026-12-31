@@ -54,6 +54,7 @@ telar-workshop = ["dep:telar-workshop"]
 # The frontend is this app's `default` to choose rather than telar's — the workspace turns telar's own off.
 # Everything named here is what the app needs whichever frontend it runs on; the rest is under `[features]`.
 telar = { workspace = true, features = [
+    "remote-storage",
     "runtime",
     "svg",
 ] }
@@ -64,6 +65,8 @@ telar-dynamic = { workspace = true, features = ["svg"] }
 telar-icons = { workspace = true }
 telar-navigate = { workspace = true }
 telar-workshop = { workspace = true, optional = true }
+
+serde = { workspace = true }
 
 # Only `main.rs` initializes a subscriber, and there is no `main.rs` on wasm — left unconditional, this pulled a terminal log formatter, `ansi` included, into every page build.
 
