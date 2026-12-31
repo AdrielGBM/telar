@@ -4,9 +4,6 @@ all-features = true
 [advisories]
 unmaintained = "workspace"
 yanked = "deny"
-ignore = [
-  { id = "RUSTSEC-2026-0724", reason = "fixed only in zbus 6.9, and the accessibility bridge on Linux still requires 5; it lets a program of the same session cut an application off from D-Bus, nothing more" },
-]
 
 [licenses]
 allow = [
