@@ -1,17 +1,19 @@
 //! What a list or a tree walked as a grid, once a row holds an action, shares with a table walked as one: the cells at a row's end, one for each control the caller set there, pressed from the grid's keyboard and reached through its cursor or entered to work a control that keeps the keyboard, the cells of each row the cursor may rest on, and the keys a grid keeps beyond its role's.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use telar::{
-    AlignItems, ChordModifiers, ConsumedKeys, Container, Handler, Key, LayoutError, LayoutItem,
-    LayoutStyle, Membership, NamedKey, NodeId, OwnerCell, Reactive, RectStyle, RwSignal,
-    StyledContainer, box_item, effect,
+    AlignItems, Children, ChordModifiers, ConsumedKeys, Container, Handler, Key, LayoutError,
+    LayoutItem, LayoutStyle, Membership, NamedKey, NodeId, OwnerCell, Reactive, RectStyle,
+    RwSignal, StyledContainer, box_item, dispose_owner, effect,
     focus::{self, AccessAction, FocusId, ReachedBy, Role},
-    on_cleanup, signal, untrack,
+    on_cleanup, owner_scope, signal, untrack,
 };
 
-use crate::shared::collection::{Collection, CollectionState, Ends, Entry, RowCell, RowPart};
+use crate::shared::collection::{Collection, CollectionState, Ends, Entry, RowCell, RowPart, Stop};
+use crate::shared::rows::RowKey;
 
 /// A list or a tree whose rows are walked cell by cell, the state its cursor keeps.
 pub(crate) trait CellRows<E: Entry>: Copy + 'static {
@@ -24,7 +26,7 @@ pub(crate) trait CellRows<E: Entry>: Copy + 'static {
 
 /// A cell of a row's action the cursor rests on: the control a reader is pointed at while it does, and, for a cell holding controls that keep the keyboard of their own, the box entered to work them.
 #[derive(Clone, Copy)]
-struct ActionCell {
+pub(crate) struct ActionCell {
     control: RwSignal<Option<FocusId>>,
     entered: Option<NodeId>,
 }
@@ -39,6 +41,179 @@ impl ActionCell {
                 .peek()
                 .is_some_and(|id| !focus::is_disabled(id)),
         }
+    }
+
+    /// What a press on the cell does: presses its control, or hands the keyboard in to those worked with it.
+    pub(crate) fn press(&self) {
+        match (self.entered, self.control.peek()) {
+            (Some(node), _) => {
+                focus::enter(node);
+            }
+            (None, Some(control)) => {
+                focus::perform(control, AccessAction::Activate);
+            }
+            (None, None) => {}
+        }
+    }
+
+    /// What `key` does with the cursor on the cell, answering whether the cell took it: Enter and Space press the control of a cell the grid presses, Space only while no search typed takes it (`searching`); on a cell entered to work its controls, Enter and F2 hand the keyboard in and Space does nothing.
+    fn act(&self, key: &Key, searching: bool) -> bool {
+        let Key::Named(named) = key else {
+            return false;
+        };
+        match (self.entered, named) {
+            (Some(node), NamedKey::Enter | NamedKey::F2) => {
+                focus::enter(node);
+                true
+            }
+            (Some(_), NamedKey::Space) => !searching,
+            (None, NamedKey::Enter | NamedKey::Space) => {
+                if *named == NamedKey::Space && searching {
+                    return false;
+                }
+                let pressing = match named {
+                    NamedKey::Enter => ConsumedKeys::ENTER,
+                    _ => ConsumedKeys::SPACE,
+                };
+                if let Some(control) = self.control.peek() {
+                    focus::press_with_key(control, pressing);
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The keys the cell keeps on top of the grid's with the cursor on it: F2, on a cell entered to work its controls.
+    fn kept(&self) -> ConsumedKeys {
+        match self.entered {
+            Some(_) => ConsumedKeys::function_key(2),
+            None => ConsumedKeys::EMPTY,
+        }
+    }
+}
+
+/// The cells of a table walked as a grid that hold controls, by where they stand, while they are built.
+pub(crate) struct HeldControls<C: 'static>(RwSignal<HashMap<C, ActionCell>>);
+
+impl<C: 'static> Clone for HeldControls<C> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<C: 'static> Copy for HeldControls<C> {}
+
+impl<C: RowKey> HeldControls<C> {
+    pub(crate) fn new() -> Self {
+        Self(signal(HashMap::new()))
+    }
+
+    /// The controls of the cell the cursor rests `on`, if it holds any.
+    pub(crate) fn at(&self, on: Option<&C>) -> Option<ActionCell> {
+        self.0.with(|held| held.get(on?).copied())
+    }
+
+    /// Whether the cell the cursor rests `on` holds a control, and took `key`.
+    pub(crate) fn act(&self, on: Option<&C>, key: &Key) -> bool {
+        untrack(|| self.at(on)).is_some_and(|cell| cell.act(key, false))
+    }
+
+    /// The keys the cell the cursor rests `on` keeps on top of the grid's.
+    pub(crate) fn kept(&self, on: Option<&C>) -> ConsumedKeys {
+        self.at(on).map_or(ConsumedKeys::EMPTY, |cell| cell.kept())
+    }
+
+    fn record(self, stop: C, cell: ActionCell) {
+        self.0.update(|held| {
+            held.insert(stop.clone(), cell);
+        });
+        on_cleanup(move || {
+            self.0.update(|held| {
+                held.remove(&stop);
+            });
+        });
+    }
+}
+
+/// What a cell of a table walked as a grid draws of the caller's, and the controls it holds.
+pub(crate) struct CellContent {
+    pub(crate) drawn: Children,
+    pub(crate) controls: Option<ActionCell>,
+}
+
+/// Builds `content` in the cell `stop` of a table walked as the grid of `rows`, none of whose controls is a Tab stop: one that joined the grid ([`ActionCellContext`]) is pressed from it, the cursor resting on the control itself, and one that keeps the keyboard, or several of any kind, are worked once the cell is entered. Recorded in `held` while the cell stands.
+pub(crate) fn cell_content<E: Entry + 'static, C: Stop<E::Key>>(
+    rows: CollectionState<E, C>,
+    held: HeldControls<C>,
+    stop: &C,
+    content: &Children,
+) -> Result<CellContent, LayoutError> {
+    let drawn_in = signal(None::<NodeId>);
+    let joined = {
+        let (reached, rested_on) = (stop.clone(), stop.clone());
+        ActionCellContext {
+            claimed: OwnerCell::new(Vec::new()),
+            reach: Handler::from(move |_: usize| rows.reach(&reached)),
+            shown: Reactive::of(move || {
+                let node = drawn_in.get();
+                node.filter(|_| rows.shows_cursor(&rested_on))
+            }),
+        }
+    };
+    let scope = owner_scope();
+    let built = content.build_with_membership(joined)?;
+    let owner = scope.id();
+    drop(scope);
+    let claimed = joined.claimed.get();
+    let inside = || {
+        built
+            .iter()
+            .flat_map(|item| focus::controls_within(item.layout_node()))
+    };
+    let keeps = inside().any(focus::takes_focus);
+    let cell = match (claimed.as_slice(), keeps) {
+        ([], false) => return Ok(drawing(built, None)),
+        ([control], false) => {
+            drawn_in.set(built.first().map(|item| item.layout_node()));
+            rows.built().track(stop.clone(), *control);
+            cursor_drawn_by(rows, stop.clone(), *control);
+            let cell = ActionCell {
+                control: *control,
+                entered: None,
+            };
+            held.record(stop.clone(), cell);
+            return Ok(drawing(built, Some(cell)));
+        }
+        ([], true) => built,
+        // Built again as they are anywhere else, since the grid has one cursor to rest on them with.
+        _ => {
+            drop(built);
+            dispose_owner(owner);
+            content.build()?
+        }
+    };
+    let style = LayoutStyle::row()
+        .align(AlignItems::CENTER)
+        .grow(1.0)
+        .min_width(0.0);
+    let entered = StyledContainer::new(style, |_| RectStyle::default(), cell)?;
+    let control = signal(None);
+    let cell = ActionCell {
+        control,
+        entered: Some(entered.layout_node()),
+    };
+    held.record(stop.clone(), cell);
+    let entered = entered_by(rows, stop.clone(), control, entered);
+    Ok(drawing(vec![box_item(entered)], Some(cell)))
+}
+
+/// `built`, drawn where the cell places it.
+fn drawing(built: Vec<Box<dyn LayoutItem>>, controls: Option<ActionCell>) -> CellContent {
+    let built = RefCell::new(Some(built));
+    CellContent {
+        drawn: Children::new(move || Ok(built.take().unwrap_or_default())),
+        controls,
     }
 }
 
@@ -221,38 +396,13 @@ impl<E: Entry + 'static> ActionColumns<E> {
         let Some(cell) = self.cursor_cell(state) else {
             return false;
         };
-        let Key::Named(named) = key else {
-            return false;
-        };
-        match (cell.entered, named) {
-            (Some(node), NamedKey::Enter | NamedKey::F2) => {
-                focus::enter(node);
-                true
-            }
-            (Some(_), NamedKey::Space) => !searching,
-            (None, NamedKey::Enter | NamedKey::Space) => {
-                if *named == NamedKey::Space && searching {
-                    return false;
-                }
-                let pressing = match named {
-                    NamedKey::Enter => ConsumedKeys::ENTER,
-                    _ => ConsumedKeys::SPACE,
-                };
-                if let Some(control) = cell.control.peek() {
-                    focus::press_with_key(control, pressing);
-                }
-                true
-            }
-            _ => false,
-        }
+        cell.act(key, searching)
     }
 
     /// The keys the cell the cursor rests on in `state` keeps on top of the grid's: F2, on a cell entered to work its controls.
     pub(crate) fn kept(&self, state: CollectionState<E, RowCell<E::Key>>) -> ConsumedKeys {
-        match self.cursor_cell(state).and_then(|cell| cell.entered) {
-            Some(_) => ConsumedKeys::function_key(2),
-            None => ConsumedKeys::EMPTY,
-        }
+        self.cursor_cell(state)
+            .map_or(ConsumedKeys::EMPTY, |cell| cell.kept())
     }
 
     /// Records `cells` as those the row `key` built at its end, until the row is dropped, and moves the cursor resting there onto the nearest of them, for a row it reached before it was built.
@@ -405,7 +555,7 @@ pub(crate) fn action_cells<E: Entry + 'static, H: CellRows<E>>(
                     entered: None,
                 });
                 nodes.push(cell.layout_node());
-                pressed_cell(rows, stop(at), control, cell)
+                pressed_cell(rows.cells(), stop(at), control, cell)
             }
             Held::Kept => {
                 let control = signal(None);
@@ -414,7 +564,10 @@ pub(crate) fn action_cells<E: Entry + 'static, H: CellRows<E>>(
                     entered: Some(cell.layout_node()),
                 });
                 nodes.push(cell.layout_node());
-                entered_cell(rows, stop(at), control, cell)
+                let node = cell.layout_node();
+                entered_by(rows.cells(), stop(at), control, cell).on_press(move |_| {
+                    focus::enter(node);
+                })
             }
         };
         cells.push(box_item(cell));
@@ -455,13 +608,13 @@ fn held_by(
 }
 
 /// `cell` as the cell `stop` of the control whose focus id `held` holds: the control the cursor resting there points a reader at and draws as its own focus ring, followed to a new id when it is built again, a press anywhere on the cell pressing the control.
-fn pressed_cell<E: Entry + 'static, H: CellRows<E>>(
-    rows: H,
-    stop: RowCell<E::Key>,
+fn pressed_cell<E: Entry + 'static, C: Stop<E::Key>>(
+    rows: CollectionState<E, C>,
+    stop: C,
     held: RwSignal<Option<FocusId>>,
     cell: StyledContainer,
 ) -> StyledContainer {
-    rows.cells().built().track(stop.clone(), held);
+    rows.built().track(stop.clone(), held);
     cursor_drawn_by(rows, stop, held);
     cell.on_press(move |_| {
         if let Some(control) = held.peek() {
@@ -471,14 +624,14 @@ fn pressed_cell<E: Entry + 'static, H: CellRows<E>>(
 }
 
 /// `cell` as the cell `stop` entered to work the controls inside it ([`StyledContainer::entered`]): the control the keyboard would enter it at, which `entry` follows, is what the cursor resting there points a reader at and draws as its own focus ring; a press on the cell that no control inside takes hands that control the keyboard, the keyboard arriving inside by any way puts the cursor on the cell, and leaving hands the keyboard back to the grid with the cursor there.
-fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
-    rows: H,
-    stop: RowCell<E::Key>,
+fn entered_by<E: Entry + 'static, C: Stop<E::Key>>(
+    rows: CollectionState<E, C>,
+    stop: C,
     entry: RwSignal<Option<FocusId>>,
     cell: StyledContainer,
 ) -> StyledContainer {
     let node = cell.layout_node();
-    rows.cells().built().track(stop.clone(), entry);
+    rows.built().track(stop.clone(), entry);
     effect(move || {
         let now = focus::entry_of(node);
         if let Some(control) = now {
@@ -489,7 +642,7 @@ fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
         }
     });
     let arrived = {
-        let (rows, stop) = (rows.cells(), stop.clone());
+        let stop = stop.clone();
         move || {
             if focus::holds_focus_within(node) && !untrack(|| rows.is_cursor(&stop)) {
                 rows.put_cursor(&stop);
@@ -498,21 +651,18 @@ fn entered_cell<E: Entry + 'static, H: CellRows<E>>(
     };
     effect(arrived);
     let leave = {
-        let (rows, stop) = (rows.cells(), stop.clone());
+        let stop = stop.clone();
         move || rows.reach(&stop)
     };
     cursor_drawn_by(rows, stop, entry);
-    cell.on_leave(leave).on_press(move |_| {
-        focus::enter(node);
-    })
+    cell.on_leave(leave)
 }
 
 /// Shows the grid's cursor on the control `control` holds while it rests on `stop` and shows, which that control draws as its own focus ring.
-fn cursor_drawn_by<E: Entry + 'static, H: CellRows<E>>(
-    rows: H,
-    stop: RowCell<E::Key>,
+fn cursor_drawn_by<E: Entry + 'static, C: Stop<E::Key>>(
+    rows: CollectionState<E, C>,
+    stop: C,
     control: RwSignal<Option<FocusId>>,
 ) {
-    let rows = rows.cells();
     focus::show_cursor_on(control, move || rows.shows_cursor(&stop));
 }

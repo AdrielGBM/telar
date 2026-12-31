@@ -1088,6 +1088,11 @@ keyboard with the grid, its cursor on the row that took that one's place. One bo
 the grid presses beside one that keeps the keyboard is refused as the row builds, as two pressed controls are, and
 so is a `date_picker`, a whole calendar, which does not fit in a row: a `date_input` does.
 
+The cells of a `table` walked as a grid hold controls the same way, whatever a `cell` draws: its one button, switch or
+link is pressed from the grid with the cursor on it, and a field in it is entered with Enter or F2 and left with Escape.
+A cell holding several controls is entered too, Tab going from one to the next, rather than refused, since a table has a
+cell for each of its columns and no other place for them. In a table that is only read they stay Tab stops of their own.
+
 A toolbar walks its items with a cursor the same way, and a hint around an item shows while that cursor rests on it,
 as in a grid; the cursor moving on hides a hint the pointer raised on another item, as focus moving does. A control
 that keeps the keyboard, a field or a thumb of a `slider`, is an item the toolbar enters as a grid enters such a cell:

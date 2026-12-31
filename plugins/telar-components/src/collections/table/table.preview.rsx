@@ -317,6 +317,29 @@ if first(canvas).as_deref() != Some("file_050.rs") {
 }
 canvas.expect_accessible()?;
 
+[preview "Cells that hold controls" tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Plans" on_activate:(|_| {}) width:520 height:180
+    table_column key:PlanColumn::Plan label:"Plan" heads_rows
+    table_column key:PlanColumn::Storage label:"Offered" fixed:100.0
+    table_column key:PlanColumn::Price label:"Price" fixed:200.0
+    for plan in plans() key plan.name.to_string()
+        table_row
+            cell column:PlanColumn::Plan text:($plan.name)
+            cell column:PlanColumn::Storage text:"Offered"
+                switch label:(format!("Offer {}", $plan.name)) label_hidden:true selected:(signal(plan.peek().price > 0)) size:small
+            cell column:PlanColumn::Price text:(format!("${} a month", $plan.price)) value:($plan.price)
+                button label:"Lower" size:small variant:ghost
+                button label:"Raise" size:small variant:ghost
+
+[play]
+let (on, _) = canvas.line_arrows();
+canvas.click(by_role(Role::RowHeader).named("Team"))?;
+canvas.press(Key::Named(on))?;
+canvas.expect_cursor(by_role(Role::Switch).named("Offer Team"))?;
+canvas.press(Key::Named(NamedKey::Space))?;
+canvas.expect_toggled(by_role(Role::Switch).named("Offer Team"), false)?;
+canvas.expect_accessible()?;
+
 [preview "Read as a table" tags:[stateful] matrix:themes]
 table label:"Plans" width:360 height:160
     table_column key:PlanColumn::Plan label:"Plan" heads_rows sortable

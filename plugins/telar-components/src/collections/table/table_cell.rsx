@@ -1,15 +1,16 @@
 [logic]
 use std::rc::Rc;
 
-use crate::collections::table::content::TableLine;
+use crate::collections::table::content::{DeclaredCell, TableLine};
 use crate::collections::table::table_state::{Column, Table, TableTokens};
 use crate::shared::collection::GridCell;
+use crate::shared::row_cells::{CellContent, cell_content};
 use crate::shared::rows::{Line, RowKey};
 use telar::__markup::Leased;
 use telar::focus::FocusId;
 use telar::{Align, Clip, JustifyContent, Press, Role, TextAlign};
 
-/// A cell of a row of a table, read rather than operated, or of a grid, ringed while the keyboard's cursor is on it and pressed like the row it is in. It draws what its declaration holds, named by its text, as a reader would otherwise hear whatever it draws, or else that text, on as many lines as its width needs where its column wraps; nothing, while the row has no cell in its column.
+/// A cell of a row of a table, read rather than operated, or of a grid, ringed while the keyboard's cursor is on it and pressed like the row it is in. It draws what its declaration holds, named by its text, as a reader would otherwise hear whatever it draws, or else that text, on as many lines as its width needs where its column wraps; nothing, where the row has no cell in its column. A control in it is pressed from the grid with the cursor on it, or worked once the cell is entered, and stays a Tab stop of its own in a table read.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -17,6 +18,8 @@ pub(crate) struct Props<K: RowKey, C: RowKey> {
     pub row: Rc<TableLine<K, C>>,
     /// Its column.
     pub column: Leased<Column<K, C>>,
+    /// The cell as it was declared, `None` where the row has none in the column.
+    pub cell: Option<DeclaredCell<C>>,
 }
 
 let (table, column, row) = (props.table, props.column, props.row);
@@ -26,27 +29,50 @@ let at = Rc::new(GridCell {
     row: Line::Entry(row.id.clone()),
     column: column.key.clone(),
 });
-let shown = row.shown_in(&at.column);
-let said = move || shown.get().map_or_else(String::new, |cell| cell.text.get());
-let name = move || {
-    let drawn = shown.get().filter(|cell| cell.children.is_handed());
-    drawn.map(|cell| cell.text.get())
+let cell = props.cell;
+let text = cell.as_ref().map(|cell| cell.text);
+let said = move || text.map_or_else(String::new, |text| text.get());
+let drawn = cell
+    .as_ref()
+    .map(|cell| cell.children)
+    .filter(Children::is_handed);
+let is_drawn = drawn.is_some();
+let name = move || is_drawn.then(&said);
+let content = match (drawn, table.grid) {
+    (Some(drawn), Some(grid)) => Some(cell_content(grid, table.controls, &at, &drawn)?),
+    (Some(drawn), None) => Some(CellContent {
+        drawn,
+        controls: None,
+    }),
+    (None, _) => None,
 };
+let controls = content.as_ref().and_then(|content| content.controls);
+let content = content.map(|content| content.drawn);
 let held: RwSignal<Option<FocusId>> = signal(None);
-if let Some(grid) = table.grid {
+if let Some(grid) = table.grid.filter(|_| controls.is_none()) {
     grid.built().track((*at).clone(), held);
 }
 let ring = {
     let at = Rc::clone(&at);
-    move || table.ring(&at)
+    move || match controls {
+        Some(_) => None,
+        None => table.ring(&at),
+    }
 };
 let press = {
     let at = Rc::clone(&at);
-    move |press: Press| table.press(&at, press.by)
+    move |press: Press| match controls {
+        Some(controls) => controls.press(),
+        None => table.press(&at, press.by),
+    }
 };
 let double_press = {
     let at = Rc::clone(&at);
-    move || table.grid().double_press(&at)
+    move || {
+        if controls.is_none() {
+            table.grid().double_press(&at)
+        }
+    }
 };
 let reach = move || table.reach(&at);
 let (across, justify) = match column.align {
@@ -82,11 +108,9 @@ else
         view shown
 
 [view "shown"]
-match $shown as cell key cell.as_ref().map(|cell| cell.id())
-    Some(cell) if cell.children.is_handed()
-        let content = cell.peek().children.clone()
-        children content
-    _ if wraps
-        text "{said()}" grow:1 shrink:1 min_width:0 text_wrap:wrap text_align:(across) font_size:(size.text_scale())em
-    _
-        text "{said()}" shrink:1 min_width:0 text_wrap:nowrap clip:(Clip::both()) font_size:(size.text_scale())em
+if let Some(content) = content
+    children content
+else if wraps
+    text "{said()}" grow:1 shrink:1 min_width:0 text_wrap:wrap text_align:(across) font_size:(size.text_scale())em
+else
+    text "{said()}" shrink:1 min_width:0 text_wrap:nowrap clip:(Clip::both()) font_size:(size.text_scale())em

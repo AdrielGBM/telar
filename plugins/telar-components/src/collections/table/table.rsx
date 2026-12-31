@@ -7,11 +7,12 @@ use crate::collections::table::pipeline::ordered;
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
     ColumnWidths, Counted, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
-    follow_the_page, grid_keys, heading_of, least_width,
+    follow_the_page, heading_of, least_width,
 };
 use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
 use crate::shared;
 use crate::shared::collection::{CollectionState, KeyboardOn};
+use crate::shared::row_cells::HeldControls;
 use crate::shared::rows::{RowKey, RowPlaces};
 use crate::shared::selection::{RowSelection, Selection};
 use std::cell::Cell;
@@ -180,6 +181,7 @@ let table = Table {
     wraps,
     places,
     grid,
+    controls: HeldControls::new(),
     sort,
     on_sort_change: props.on_sort_change,
     said,
@@ -202,7 +204,7 @@ let label = props.label;
 rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone()) track_node_id:host
     if let Some(grid) = grid
         scroll grow:1 role:grid reserve_bar multiselectable:(grid.selection().is_multiple()) a11y_label:$label
-                consumes_keys:(grid_keys(grid.selection().is_multiple())) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
+                consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
                 focus_ring:(None) active_descendant:(grid.cursor_control())
                 track_viewport:view track_focus_id:list
             table_lines table:table

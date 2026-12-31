@@ -3178,3 +3178,199 @@ fn a_page_with_no_size_is_refused() {
         .to_string();
     assert!(said.contains("page_size"), "{said}");
 }
+
+/// What the controls of a table's cells did, in order.
+type Pressed = Rc<RefCell<Vec<&'static str>>>;
+
+/// A row whose "size" cell holds `held`, between one named "beta.txt" and one saying "Text", in a table walked as a grid that tells `pressed` of a row activated, or read.
+fn holding(
+    walked: bool,
+    pressed: &Pressed,
+    held: impl Fn() -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> + Clone + 'static,
+) -> Grid {
+    let rows = markup(move |table| {
+        for column in columns() {
+            column.declare(table)?;
+        }
+        let held = held.clone();
+        let cells: Cells<&'static str> = markup(move |cells| {
+            let held = held.clone();
+            for (column, text) in [("name", "beta.txt"), ("size", "Acts"), ("kind", "Text")] {
+                let props = CellProps::props().column(column).text(text);
+                match column {
+                    "size" => {
+                        let held = Children::new(held.clone());
+                        MarkupCall::call(cells, props.children(held).build(), cell)?
+                    }
+                    _ => MarkupCall::call(cells, props.build(), cell)?,
+                };
+            }
+            Ok(())
+        });
+        let row = TableRowProps::props().key(Arc::from("a")).children(cells);
+        MarkupCall::call(table, row.build(), row_decl)
+    });
+    let props = TableProps::props().children(rows).label("Files");
+    let activated = Rc::clone(pressed);
+    Grid::mount(match walked {
+        true => props
+            .on_activate(move |_| activated.borrow_mut().push("row"))
+            .build(),
+        false => props.build(),
+    })
+}
+
+fn button_named(name: &'static str, pressed: &Pressed) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    let pressed = Rc::clone(pressed);
+    crate::button(
+        crate::ButtonProps::props()
+            .label(name)
+            .on_press(move |_| pressed.borrow_mut().push(name))
+            .build(),
+    )
+}
+
+/// The node the grid's cursor points a reader at.
+fn pointed_in(table: &Grid) -> Option<(Role, String)> {
+    let nodes = table.read();
+    let grid = nodes.iter().find(|node| node.role == Role::Grid)?;
+    let at = grid.active_descendant?;
+    let node = nodes.iter().find(|node| node.id == Some(at))?;
+    Some((node.role.clone(), node.name.clone()))
+}
+
+/// A cell's one button is pressed from the grid, which stays the one Tab stop: the cursor rests on the button itself, and neither the keys nor the pointer choose the row by it.
+#[test]
+fn a_button_in_a_cell_is_pressed_from_the_grid() {
+    let pressed = Pressed::default();
+    let mut table = holding(true, &pressed, {
+        let pressed = Rc::clone(&pressed);
+        move || Ok(vec![button_named("Archive", &pressed)?])
+    });
+    table.focus(Role::Grid);
+    table.key(Key::Named(NamedKey::ArrowRight), plain());
+    assert_eq!(
+        pointed_in(&table),
+        Some((Role::Button, "Archive".to_owned()))
+    );
+    table.key(Key::Named(NamedKey::Enter), plain());
+    table.key(Key::Named(NamedKey::Space), plain());
+    table.click(Role::Button, "Archive");
+    assert_eq!(*pressed.borrow(), ["Archive"; 3]);
+    assert!(!table.chosen_rows().contains(&true));
+    assert_eq!(table.focused().map(|node| node.role), Some(Role::Grid));
+    table.key(Key::Named(NamedKey::ArrowRight), plain());
+    table.key(Key::Named(NamedKey::Enter), plain());
+    assert_eq!(pressed.borrow().last(), Some(&"row"), "beside it, the row");
+}
+
+#[test]
+fn a_switch_in_a_cell_is_turned_from_the_grid() {
+    let on = signal(false);
+    let mut table = holding(true, &Pressed::default(), move || {
+        let props = crate::SwitchProps::props().label("Shared").selected(on);
+        Ok(vec![crate::switch(props.build())?])
+    });
+    table.focus(Role::Grid);
+    table.key(Key::Named(NamedKey::ArrowRight), plain());
+    table.key(Key::Named(NamedKey::Space), plain());
+    assert!(on.get());
+}
+
+/// What is typed into keeps the keyboard, so its cell is entered with Enter or F2 and left with Escape, the cursor where it was.
+#[test]
+fn a_field_in_a_cell_is_entered_and_left() {
+    let text = signal(String::new());
+    let mut table = holding(true, &Pressed::default(), move || {
+        let props = crate::TextInputProps::props().value(text).label("Note");
+        Ok(vec![crate::text_input(props.build())?])
+    });
+    table.focus(Role::Grid);
+    table.key(Key::Named(NamedKey::ArrowRight), plain());
+    let grid = |table: &Grid| table.focused().map(|node| node.role) == Some(Role::Grid);
+    assert!(grid(&table), "the cursor passing over it leaves it alone");
+    for enter in [NamedKey::Enter, NamedKey::F2] {
+        table.key(Key::Named(enter), plain());
+        assert_eq!(
+            table.focused().map(|node| node.name).as_deref(),
+            Some("Note")
+        );
+        table.key(Key::Char('x'), plain());
+        table.key(Key::Named(NamedKey::Escape), plain());
+        assert!(grid(&table));
+        assert_eq!(
+            pointed_in(&table),
+            Some((Role::TextInput, "Note".to_owned()))
+        );
+    }
+    assert_eq!(text.get(), "xx");
+}
+
+/// Two buttons in one cell have no one press of the cell to answer, so they are worked inside it, Tab from one to the other.
+#[test]
+fn several_controls_in_a_cell_are_worked_inside_it() {
+    let pressed = Pressed::default();
+    let mut table = holding(true, &pressed, {
+        let pressed = Rc::clone(&pressed);
+        move || {
+            Ok(vec![
+                button_named("Edit", &pressed)?,
+                button_named("Remove", &pressed)?,
+            ])
+        }
+    });
+    table.focus(Role::Grid);
+    table.key(Key::Named(NamedKey::ArrowRight), plain());
+    table.key(Key::Named(NamedKey::Enter), plain());
+    let focused = |table: &Grid| table.focused().map(|node| node.name).unwrap_or_default();
+    assert_eq!(focused(&table), "Edit");
+    telar::focus::focus_next();
+    table.settle();
+    assert_eq!(focused(&table), "Remove");
+    table.key(Key::Named(NamedKey::Enter), plain());
+    assert_eq!(*pressed.borrow(), ["Remove"]);
+    table.key(Key::Named(NamedKey::Escape), plain());
+    assert_eq!(table.focused().map(|node| node.role), Some(Role::Grid));
+}
+
+/// A table read rather than walked has no cursor to press a control with, so each is a Tab stop, as it is anywhere on a page.
+#[test]
+fn the_controls_of_a_table_read_are_tab_stops() {
+    let pressed = Pressed::default();
+    let mut table = holding(false, &pressed, {
+        let pressed = Rc::clone(&pressed);
+        move || Ok(vec![button_named("Archive", &pressed)?])
+    });
+    let mut stops = Vec::new();
+    for _ in telar::focus::tab_order() {
+        telar::focus::focus_next();
+        table.settle();
+        stops.extend(table.focused().map(|node| node.name));
+        if stops.last().is_some_and(|name| name == "Archive") {
+            break;
+        }
+    }
+    assert_eq!(stops, ["Name", "Size", "Archive"]);
+    table.key(Key::Named(NamedKey::Enter), plain());
+    assert_eq!(*pressed.borrow(), ["Archive"]);
+}
+
+/// The height a theme gives a row is the row's own, not what its words stand in once the room above and below them is added.
+#[test]
+fn a_row_stands_at_the_height_of_the_tokens_whether_its_cells_wrap_or_not() {
+    telar::set_theme(crate::test_support::TokensTheme {
+        role: 7.0,
+        tokens: Some(TableTokens {
+            row_height: Some(56.0),
+            ..Default::default()
+        }),
+    });
+    for wrap in [false, true] {
+        let mut columns = columns();
+        columns[0] = columns[0].clone().wrap(wrap);
+        let mounted = Mounted::mount(content(columns, files), 300.0, true);
+        let heights = mounted.of_role(Role::Row).into_iter();
+        let heights = Vec::from_iter(heights.map(|row| row.rect.height));
+        assert_eq!(heights, [56.0; 4], "wrap {wrap}");
+    }
+}

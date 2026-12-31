@@ -21,7 +21,7 @@ use crate::collections::table::paging::Paging;
 use crate::layout::resizable::resize_handle::ResizableTokens;
 use crate::shared;
 use crate::shared::collection::{Collection, CollectionState, GridCell};
-use crate::shared::row_cells::corner_keys;
+use crate::shared::row_cells::{HeldControls, corner_keys};
 use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_fill, selects_all};
 use crate::shared::selection::{Gesture, every_key};
 use crate::strings;
@@ -393,6 +393,8 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) places: RowPlaces,
     /// The cursor, the selection and activation of a table its caller made a grid.
     pub(crate) grid: Option<Grid<K, C>>,
+    /// The cells that hold controls.
+    pub(crate) controls: HeldControls<GridCell<K, C>>,
     pub(crate) sort: Binding<Vec<TableSort<C>>>,
     pub(crate) on_sort_change: Option<Handler<fn(Vec<TableSort<C>>)>>,
     /// What a reader is told of the sort as the person changes it.
@@ -583,6 +585,12 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.press(&at, by);
     }
 
+    /// The keys the grid keeps with its cursor where it is.
+    pub(crate) fn keys(&self) -> ConsumedKeys {
+        let grid = self.grid();
+        grid_keys(grid.selection().is_multiple()) | self.controls.kept(grid.cursor().as_ref())
+    }
+
     /// What a press on the cell `at` of a grid does: anywhere but on the header chooses its row as the modifiers held say, activating it on a double press.
     pub(crate) fn press(&self, at: &GridCell<K, C>, by: PressedBy) {
         let grid = self.grid();
@@ -607,6 +615,10 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             .cursor()
             .and_then(|at| Some((rows.line_of(&at)?, place(&at)?)))
             .unwrap_or((acting, 0));
+        let cursor = grid.cursor();
+        if self.controls.act(cursor.as_ref(), key) {
+            return true;
+        }
         let modifiers = telar::modifiers();
         let multiple = grid.selection().is_multiple();
         let corner = !modifiers.is_alt && (modifiers.is_ctrl || modifiers.is_meta);

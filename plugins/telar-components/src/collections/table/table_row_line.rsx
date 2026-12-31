@@ -61,4 +61,7 @@ else
 
 [view "cells"]
 for column in $columns key column.identity()
-    table_cell table:table row:(Rc::clone(&row)) column:(column.peek())
+    let shown = row.shown_in(&column.peek().key)
+    match $shown as shown key shown.as_ref().map(|cell| cell.id())
+        shown
+            table_cell table:table row:(Rc::clone(&row)) column:(column.peek()) cell:(shown.peek())
