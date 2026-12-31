@@ -1716,22 +1716,28 @@ pub(crate) fn offers(id: FocusId, press: &KeyPress) -> bool {
 
 /// Whether a focused text entry would take this press as text — the guard on a command bound to a key the field types.
 ///
-/// Narrower than [`text_entry_focused`] on purpose: a field claims the letters and the caret keys, and nothing else. `⌘S` still saves while the caret sits in a field, and so do the function keys, because no editor here does anything with them. A caret key or a deletion key is read as the editor reads it under the keyboard convention in force, so a chord the editor leaves, such as Alt with an arrow on a PC, reaches the shortcuts; the rest mirrors what [`crate::Input`] actually consumes, of one line or of several, and its own tests hold it to that.
+/// Narrower than [`text_entry_focused`] on purpose: a field claims the letters, the keys it types or leaves with and the caret keys, and nothing else. `⌘S` still saves and `⌘Enter` still sends while the caret sits in a field, and so do the function keys, because no editor here does anything with them. A caret key or a deletion key is read as the editor reads it under the keyboard convention in force, so a chord the editor leaves, such as Alt with an arrow on a PC, reaches the shortcuts. [`crate::Input`], of one line or of several, does nothing with a press this leaves out but answer the clipboard and select-all chords.
 pub fn text_entry_takes_key(key: &Key, modifiers: ModifiersState) -> bool {
     text_entry_focused() && edits_text(key, modifiers, keyboard_convention())
 }
 
-/// Whether an editor under `convention` takes `key` pressed with `modifiers` as text or as a caret move.
+/// Whether an editor under `convention` takes `key` pressed with `modifiers` as text, as a caret move or to leave the field.
+///
+/// Enter and Space are text as a character is, so with Ctrl or Command held they are a command's, and with Alt still the field's, where Alt+Enter breaks a line and Option+Space types a space. Escape and Tab leave the field, pressed [plain](ModifiersState::is_plain) alone.
 pub(crate) fn edits_text(
     key: &Key,
     modifiers: ModifiersState,
     convention: KeyboardConvention,
 ) -> bool {
     match key {
-        // A chord is a command, not text: the editors ignore it too.
-        Key::Char(_) if modifiers.is_ctrl || modifiers.is_meta => false,
+        Key::Char(_) | Key::Named(NamedKey::Space | NamedKey::Enter)
+            if modifiers.is_ctrl || modifiers.is_meta =>
+        {
+            false
+        }
         Key::Char(c) => !c.is_control(),
-        Key::Named(NamedKey::Space | NamedKey::Enter | NamedKey::Escape | NamedKey::Tab) => true,
+        Key::Named(NamedKey::Space | NamedKey::Enter) => true,
+        Key::Named(NamedKey::Escape | NamedKey::Tab) => modifiers.is_plain(),
         Key::Named(_) => crate::caret_keys::CaretKey::of(key, &modifiers, convention).is_some(),
     }
 }

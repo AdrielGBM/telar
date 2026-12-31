@@ -1191,15 +1191,21 @@ fn sending(initial: &str) -> (Input, RwSignal<String>, Rc<Cell<u32>>, OwnedBuild
     (area, value, sent, built)
 }
 
-/// An area that sends on Enter runs `on_submit` and keeps its text, and Shift+Enter breaks the line, as a message composer does.
+/// An area that sends on Enter runs `on_submit` and keeps its text, and Shift+Enter or Alt+Enter breaks the line, as a message composer does.
 #[test]
-fn enter_submits_an_area_that_sends_and_shift_enter_breaks_its_line() {
+fn enter_submits_an_area_that_sends_and_shift_or_alt_enter_breaks_its_line() {
     let (mut area, value, sent, _built) = sending("hello");
     area.on_event(&key(Key::Named(NamedKey::Enter)));
     assert_eq!((sent.get(), value.get().as_str()), (1, "hello"));
     area.on_event(&shifted(Key::Named(NamedKey::Enter)));
     area.on_event(&key(Key::Char('x')));
-    assert_eq!((sent.get(), value.get().as_str()), (1, "hello\nx"));
+    let alt = ModifiersState {
+        is_alt: true,
+        ..ModifiersState::default()
+    };
+    let enter = KeyPress::typed(Key::Named(NamedKey::Enter)).with_modifiers(alt);
+    area.on_event(&Event::KeyPressed(enter));
+    assert_eq!((sent.get(), value.get().as_str()), (1, "hello\nx\n"));
 }
 
 /// Where a finger is what a person points with, an on-screen keyboard has no Shift+Enter, so Enter breaks the line and the control beside the area sends.

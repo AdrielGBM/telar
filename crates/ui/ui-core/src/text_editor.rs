@@ -167,7 +167,7 @@ pub enum EnterKey {
     /// Enter breaks the line, as in any text box of several lines.
     #[default]
     BreaksLine,
-    /// Enter runs the field's [`on_submit`](crate::Input::on_submit), as a message composer sends, and Shift+Enter breaks the line. Where a finger is what a person points with ([`PointerHover::Unavailable`](platform_core::PointerHover::Unavailable)), Enter breaks the line instead, since an on-screen keyboard has no Shift+Enter, and the control beside the field submits it.
+    /// Enter runs the field's [`on_submit`](crate::Input::on_submit), as a message composer sends, and Shift+Enter or Alt+Enter breaks the line. Where a finger is what a person points with ([`PointerHover::Unavailable`](platform_core::PointerHover::Unavailable)), Enter breaks the line instead, since an on-screen keyboard has no Shift+Enter, and the control beside the field submits it.
     Submits,
 }
 
@@ -877,12 +877,8 @@ impl Editor {
         );
         submits
             && !mods.is_shift
+            && !mods.is_alt
             && crate::pointer::peek_pointer_hover() == platform_core::PointerHover::Available
-    }
-
-    /// Whether Tab pressed with `mods` types the indent rather than moving focus.
-    fn indents_on(&self, mods: &ModifiersState) -> bool {
-        self.tab_key == TabKey::Indents && !mods.is_shift && !mods.is_ctrl
     }
 
     /// Tells the focus order which keys the field keeps, as [`consumed_keys`] reads them under the keyboard convention in force when they are asked about.
@@ -899,7 +895,7 @@ impl Editor {
 
     /// Applies a key while focused, editing the bound signal and/or moving the caret. Returns whether the key was consumed.
     ///
-    /// A caret key or a deletion key does what [`CaretKey::of`] reads it as under the keyboard convention in force, moving by cluster, word, row or to the ends of a row or of the text; a chord of one it reads as nothing is not taken, and stays the host's and the app's shortcuts'.
+    /// A caret key or a deletion key does what [`CaretKey::of`] reads it as under the keyboard convention in force, moving by cluster, word, row or to the ends of a row or of the text; a press [`focus::text_entry_takes_key`] leaves out, but for the clipboard and select-all chords, is not taken, and stays the host's and the app's shortcuts'.
     pub(crate) fn edit(&mut self, press: &KeyPress) -> EventResult {
         let KeyPress {
             key,
@@ -928,10 +924,11 @@ impl Editor {
         if let Some((_, command)) = EDIT_KEYS.into_iter().find(|(key, _)| Some(*key) == letter) {
             return self.run(command);
         }
+        if !focus::edits_text(key, *mods, convention) {
+            return EventResult::Ignored;
+        }
         match key {
-            // Any other chord is a shortcut, not text.
-            Key::Char(_) if mods.is_ctrl || mods.is_meta => return EventResult::Ignored,
-            Key::Char(c) if !c.is_control() => {
+            Key::Char(c) => {
                 caret = replace(&mut text, caret, c.encode_utf8(&mut [0; 4]));
                 edited = true;
             }
@@ -949,7 +946,7 @@ impl Editor {
                 }
                 return EventResult::Handled;
             }
-            Key::Named(NamedKey::Tab) if self.indents_on(mods) => {
+            Key::Named(NamedKey::Tab) if self.tab_key == TabKey::Indents && !mods.is_shift => {
                 caret = replace(&mut text, caret, TAB_INSERT);
                 edited = true;
             }
@@ -970,7 +967,6 @@ impl Editor {
                 }
                 None => return EventResult::Ignored,
             },
-            _ => return EventResult::Ignored,
         }
         if edited {
             self.shape.wrote(&text);

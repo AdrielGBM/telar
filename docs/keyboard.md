@@ -35,7 +35,9 @@ toolbar and a group that is one Tab stop move it only pressed alone or with Shif
 or with Shift for Space: Alt+← on a focused tab bar is the browser's back, and on the desktop an app's
 shortcut, not a step to the previous tab. A text field keeps the chords of its caret keys and Backspace it answers under the keyboard convention in
 force (see [Moving and deleting by word](#moving-and-deleting-by-word)) and leaves every other: on a PC, Alt
-with an arrow is still the browser's back and forward. The chords a role keeps
+with an arrow is still the browser's back and forward. Of the rest it keeps only what it types or leaves with: a character, Space and Enter
+with Shift, Alt or neither, and Escape and Tab alone or with Shift. So `Mod+Enter` sends from the field it is bound around, and a field whose own
+`on_key` answers a press outside those declares it (`consumes_keys:(ctrl+enter)`). The chords a role keeps
 are the ones its controls answer on purpose: Alt with the arrows of a slider or a splitter, which steps it a
 tenth as far (with Shift too, which cancels out), and Alt+↓ and Alt+↑ on a combobox, which open and shut its
 list.
@@ -663,10 +665,10 @@ sets `TuiOptions::quit_on_ctrl_c` to `false` and has to offer another way to lea
 
 `Input` is the editor of every field, of one line or of several as its `Lines` say, so every field edits
 alike. Of `Lines::One`, Enter runs `on_submit`; of `Lines::Several`, Enter breaks the line, or runs `on_submit`
-with Shift+Enter breaking it where its `EnterKey` is `Submits`, and the vertical arrows move by the rows on
+with Shift+Enter and Alt+Enter breaking it where its `EnterKey` is `Submits`, and the vertical arrows move by the rows on
 screen. A field that sends on Enter breaks the line instead where a finger is what a person points with
 (`PointerHover::Unavailable`), since an on-screen keyboard has no Shift+Enter, leaving the sending to a control
-beside it. While an input method composes, Enter is the input method's, confirming what it composed: the field
+beside it. Enter with Ctrl or Command is no field's: bind a command to `Mod+Enter` to send with it. While an input method composes, Enter is the input method's, confirming what it composed: the field
 neither sends nor breaks the line. In both, Tab moves focus on and Shift+Tab back, unless the field indents
 (below). In both, Escape runs `on_cancel` and hands the keyboard to the nearest box around the field marked
 `takes_focus`, such as the catalog's `dialog` and `drawer`, which draws no ring, so a second Escape closes the

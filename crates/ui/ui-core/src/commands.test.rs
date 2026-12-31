@@ -362,7 +362,7 @@ fn a_key_that_ran_a_command_does_nothing_else() {
     assert_eq!(focus::current(), None);
 }
 
-/// A command shares letters with what a person types: `3` picks a mode until a field has the caret, and Ctrl+S saves either way because no field wants it.
+/// A command shares letters with what a person types: `3` picks a mode until a field has the caret, and Ctrl+S saves and Ctrl+Enter sends either way because no field wants them.
 #[test]
 fn a_field_with_the_caret_types_what_it_can_and_leaves_the_rest_to_the_commands() {
     let ran = fresh();
@@ -379,22 +379,28 @@ fn a_field_with_the_caret_types_what_it_can_and_leaves_the_rest_to_the_commands(
     let root = boxed(vec![box_item(field)]).commands([
         on("mode", "3"),
         on("save", "Ctrl+S"),
+        on("send", "Ctrl+Enter"),
         on("reload", "F5"),
     ]);
     let mut tree = window(root);
-    let presses = [letter('3'), ctrl('s'), named(NamedKey::F5)];
+    let presses = [
+        letter('3'),
+        ctrl('s'),
+        named(NamedKey::Enter).with_modifiers(ctrl('s').modifiers),
+        named(NamedKey::F5),
+    ];
     let press_all = |tree: &mut ComponentList| {
         for press in &presses {
             send(tree, press.clone());
         }
         taken(&ran)
     };
-    assert_eq!(press_all(&mut tree), ["mode", "save", "reload"]);
+    assert_eq!(press_all(&mut tree), ["mode", "save", "send", "reload"]);
     focus::request(id);
-    assert_eq!(press_all(&mut tree), ["save", "reload"]);
+    assert_eq!(press_all(&mut tree), ["save", "send", "reload"]);
     assert_eq!(text.get(), "3");
     focus::clear();
-    assert_eq!(press_all(&mut tree), ["mode", "save", "reload"]);
+    assert_eq!(press_all(&mut tree), ["mode", "save", "send", "reload"]);
 }
 
 #[test]

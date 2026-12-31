@@ -1380,6 +1380,80 @@ fn the_shortcut_guard_takes_the_word_chords_of_the_convention() {
     }
 }
 
+/// A press the field keeps and does nothing with is a command that never runs, and one it answers and does not keep is answered twice.
+///
+/// Two keys are the field's and change nothing in it: Tab, which moves the keyboard on from a field it does not indent, and an arrow up or down in a field of one line, which is a caret key wherever the caret can go.
+#[test]
+fn a_field_takes_a_press_exactly_when_it_does_something_with_it() {
+    let several = |tab_key, enter_key| Lines::Several {
+        wrap: TextWrap::Wrap,
+        tab_key,
+        enter_key,
+    };
+    let kinds = [
+        Lines::One,
+        several(TabKey::MovesFocus, EnterKey::BreaksLine),
+        several(TabKey::Indents, EnterKey::Submits),
+    ];
+    for (convention, lines) in CONVENTIONS
+        .into_iter()
+        .flat_map(|convention| kinds.map(|lines| (convention, lines)))
+    {
+        reset_layout_runtime();
+        let value = signal(String::new());
+        let (mut input, _built) = OwnedBuild::run(|| {
+            let style_of = LayoutStyle::new().width(400.0);
+            Input::new(value, lines, style_of, style)
+                .unwrap()
+                .on_submit(|| ())
+        });
+        platform_core::set_keyboard_convention(convention);
+        let id = input.editor.id;
+        for (key, held) in platform_core::member_keys()
+            .flat_map(|key| ModifiersState::every().map(move |held| (key.clone(), held)))
+        {
+            value.set("uno dos".to_owned());
+            input.editor.anchor.set(Some(3));
+            input.editor.caret.set(5);
+            focus::request(id);
+            let press = KeyPress::typed(key.clone()).with_modifiers(held);
+            let taken = focus::text_entry_takes_key(&key, held);
+            let kept = platform_core::consumes(focus::consumed_keys(id), &press, convention);
+            let answered = input.editor.edit(&press) == EventResult::Handled;
+            let said = format!("{key:?} with {held:?} in {lines:?} under {convention:?}");
+            let is_plain = held.is_plain();
+            match key {
+                Key::Named(NamedKey::Tab) => assert_eq!(taken, is_plain, "{said}"),
+                Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown)
+                    if lines == Lines::One && is_plain =>
+                {
+                    assert_eq!((taken, kept, answered), (true, true, false), "{said}")
+                }
+                Key::Char('a' | 'c' | 'v' | 'x') if kept && !taken => assert!(answered, "{said}"),
+                _ => assert_eq!((taken, kept), (answered, answered), "{said}"),
+            }
+        }
+        focus::clear();
+    }
+    platform_core::set_keyboard_convention(KeyboardConvention::native());
+}
+
+/// A command on Enter with the primary modifier sends a message from the field it is written in, so no field takes that press.
+#[test]
+fn enter_with_the_primary_modifier_leaves_the_field_as_it_is() {
+    for convention in CONVENTIONS {
+        let (mut input, value, _built) = field_under(convention, "uno", 3);
+        let primary = ModifiersState {
+            is_ctrl: convention == KeyboardConvention::Pc,
+            is_meta: convention == KeyboardConvention::Mac,
+            ..ModifiersState::default()
+        };
+        let result = holding(&mut input.editor, NamedKey::Enter, primary);
+        assert_eq!(result, EventResult::Ignored, "{convention:?}");
+        assert_eq!(value.get(), "uno");
+    }
+}
+
 /// A focused field declares the chords it answers under the convention in force, so a document keeps them from the browser, whose own editing of the field's text entry would apply them a second time, and hands back the rest.
 #[test]
 fn a_field_declares_the_word_chords_of_the_convention_in_force() {
