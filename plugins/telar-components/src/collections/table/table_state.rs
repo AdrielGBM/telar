@@ -7,9 +7,9 @@ use std::rc::Rc;
 
 use telar::__markup::{Leased, lease_rows};
 use telar::{
-    Align, Color, ConsumedKeys, Direction, FocusRing, Handler, Key, KeyNav, KeyNavMove, Memo,
-    NamedKey, PressedBy, Reactive, ReadSignal, Rect, ScrollbarStyle, SortDirection, Sought, Tone,
-    effect,
+    Align, Announcement, Color, ConsumedKeys, Direction, FocusRing, Handler, Key, KeyNav,
+    KeyNavMove, Memo, NamedKey, PressedBy, Reactive, ReadSignal, Rect, RwSignal, ScrollbarStyle,
+    SortDirection, Sought, Tone, effect,
     focus::{self, SetPosition},
     layout_grid, layout_signal, memo, untrack,
 };
@@ -23,6 +23,7 @@ use crate::shared::collection::{Collection, CollectionState, GridCell};
 use crate::shared::row_cells::corner_keys;
 use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_fill, selects_all};
 use crate::shared::selection::{Gesture, every_key};
+use crate::strings;
 use telar::{Binding, ControlSize};
 
 /// A table's own tokens, which an application's theme supplies through a `#[theme(extension)]` field.
@@ -57,6 +58,49 @@ pub struct TableSort<C> {
     pub column: C,
     /// Which way: ascending, or descending.
     pub direction: SortDirection,
+}
+
+/// How the rows are sorted by a column.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct Sorted {
+    pub(crate) direction: SortDirection,
+    /// Which of the columns they are sorted by it is, counted from one.
+    pub(crate) place: usize,
+    /// How many columns they are sorted by.
+    pub(crate) count: usize,
+}
+
+impl Sorted {
+    /// What a reader is told of it beside the column's name, for a column the rows are sorted by only where others leave them even: which way the first sorts them is a fact of its own.
+    pub(crate) fn described(self) -> Option<String> {
+        let key = match self.direction {
+            SortDirection::Ascending => strings::SORT_PLACE_ASCENDING,
+            SortDirection::Descending => strings::SORT_PLACE_DESCENDING,
+        };
+        let (place, count) = (self.place.to_string(), self.count.to_string());
+        (self.place > 1).then(|| strings::text_with(key, &[("place", &place), ("count", &count)]))
+    }
+}
+
+/// What the rows are sorted by once the header of `column` is pressed while they are sorted by `sort`: by it, then the other way, then as they were listed; by it alone, or `adding` it after the others and leaving them as they are.
+fn next_sort<C: RowKey>(sort: &[TableSort<C>], column: &C, adding: bool) -> Vec<TableSort<C>> {
+    let at = sort.iter().position(|sort| sort.column == *column);
+    let turned = match at.map(|at| sort[at].direction) {
+        None => Some(SortDirection::Ascending),
+        Some(SortDirection::Ascending) => Some(SortDirection::Descending),
+        Some(SortDirection::Descending) => None,
+    };
+    let turned = turned.map(|direction| TableSort {
+        column: column.clone(),
+        direction,
+    });
+    let mut next = match adding {
+        true => sort.to_vec(),
+        false => Vec::new(),
+    };
+    let at = at.filter(|_| adding).unwrap_or(next.len());
+    next.splice(at..(at + 1).min(next.len()), turned);
+    next
 }
 
 /// What a table's grid keeps on top of its role's keys: Home and End with Ctrl or Command, Shift or not, for the first and the last cell, and in a table choosing several rows A with the primary modifier alone held, which chooses every one.
@@ -302,8 +346,10 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) places: RowPlaces,
     /// The cursor, the selection and activation of a table its caller made a grid.
     pub(crate) grid: Option<Grid<K, C>>,
-    pub(crate) sort: Binding<Option<TableSort<C>>>,
-    pub(crate) on_sort_change: Option<Handler<fn(TableSort<C>)>>,
+    pub(crate) sort: Binding<Vec<TableSort<C>>>,
+    pub(crate) on_sort_change: Option<Handler<fn(Vec<TableSort<C>>)>>,
+    /// What a reader is told of the sort as the person changes it.
+    pub(crate) said: RwSignal<Announcement>,
     pub(crate) widths: Binding<ColumnWidths<C>>,
     /// The header's height, and the least a row stands at.
     pub(crate) row_height: f32,
@@ -397,11 +443,14 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         })
     }
 
-    pub(crate) fn sorted_by(&self, column: &C) -> Option<SortDirection> {
+    pub(crate) fn sorted_by(&self, column: &C) -> Option<Sorted> {
         self.sort.with(|sort| {
-            sort.as_ref()
-                .filter(|sort| sort.column == *column)
-                .map(|sort| sort.direction)
+            let at = sort.iter().position(|sort| sort.column == *column)?;
+            Some(Sorted {
+                direction: sort[at].direction,
+                place: at + 1,
+                count: sort.len(),
+            })
         })
     }
 
@@ -432,19 +481,40 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// Sorts the rows by `column`, ascending the first time and the other way each time after.
-    pub(crate) fn sort_by(&self, column: &Column<K, C>) {
+    pub(crate) fn sort_by(&self, column: &Column<K, C>, adding: bool) {
         if !untrack(|| column.is_sortable()) {
             return;
         }
-        let direction = untrack(|| self.sorted_by(&column.key))
-            .map_or(SortDirection::Ascending, SortDirection::reversed);
-        let sort = TableSort {
-            column: column.key.clone(),
-            direction,
-        };
-        self.sort.set(Some(sort.clone()));
+        let sort = self.sort.peek();
+        let next = next_sort(&sort, &column.key, adding);
+        self.said.update(|said| said.say(self.sort_words(&next)));
+        self.sort.set(next.clone());
         if let Some(on_sort_change) = self.on_sort_change {
-            on_sort_change.run(sort);
+            on_sort_change.run(next);
+        }
+    }
+
+    /// What a reader is told the rows are sorted by, the columns by their labels, those no longer shown left out.
+    fn sort_words(&self, sort: &[TableSort<C>]) -> String {
+        let columns = self.columns.peek();
+        let words = sort.iter().filter_map(|TableSort { column, direction }| {
+            let shown = columns.iter().find(|shown| shown.key == *column)?;
+            let label = untrack(|| shown.label());
+            let key = match direction {
+                SortDirection::Ascending => strings::SORTED_ASCENDING,
+                SortDirection::Descending => strings::SORTED_DESCENDING,
+            };
+            Some(strings::text_with(key, &[("label", &label)]))
+        });
+        let words = words.reduce(|columns, next| {
+            strings::text_with(
+                strings::SORTED_THEN,
+                &[("columns", &columns), ("next", &next)],
+            )
+        });
+        match words {
+            Some(columns) => strings::text_with(strings::SORTED_BY, &[("columns", &columns)]),
+            None => strings::text(strings::NOT_SORTED),
         }
     }
 
@@ -455,7 +525,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             column: column.key.clone(),
         };
         self.grid().put_cursor(&at);
-        self.sort_by(column);
+        self.sort_by(column, telar::modifiers().is_shift);
         self.press(&at, by);
     }
 
@@ -493,7 +563,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
                 return true;
             }
             (Key::Named(NamedKey::Enter | NamedKey::Space), Line::Head) => {
-                self.sort_by(&columns[column]);
+                self.sort_by(&columns[column], modifiers.is_shift);
                 return true;
             }
             (Key::Named(NamedKey::Space), Line::Entry(index)) => {

@@ -52,7 +52,8 @@ impl From<SortKey> for SortValue {
 /// The rows as they were listed, with what each one sorts by, reading nothing of any other column: equal while they would sort the same, so an edit that leaves the values as they were sorts nothing again.
 struct Valued<K: RowKey, C: RowKey> {
     rows: Lines<K, C>,
-    by: Option<(Vec<Rc<SortValue>>, SortDirection)>,
+    /// For each column sorted by, the first before the rest, what each row holds in it and which way it sorts them.
+    by: Vec<(Vec<Rc<SortValue>>, SortDirection)>,
 }
 
 impl<K: RowKey, C: RowKey> Clone for Valued<K, C> {
@@ -71,23 +72,29 @@ impl<K: RowKey, C: RowKey> PartialEq for Valued<K, C> {
 }
 
 impl<K: RowKey, C: RowKey> Valued<K, C> {
-    fn of(rows: Lines<K, C>, sort: Option<TableSort<C>>) -> Self {
-        let by = sort.map(|TableSort { column, direction }| {
+    fn of(rows: Lines<K, C>, sort: Vec<TableSort<C>>) -> Self {
+        let by = sort.into_iter().map(|TableSort { column, direction }| {
             let values = rows.iter().map(|row| row.sort_value(&column));
             (values.collect(), direction)
         });
+        let by = by.collect();
         Self { rows, by }
     }
 
     /// The rows in that order, those that sort the same as they were listed.
     fn ordered(&self) -> Lines<K, C> {
-        let Some((values, direction)) = &self.by else {
+        if self.by.is_empty() {
             return self.rows.clone();
-        };
-        let mut places: Vec<usize> = (0..values.len()).collect();
-        places.sort_by(|&a, &b| match direction {
-            SortDirection::Ascending => values[a].compare(&values[b]),
-            SortDirection::Descending => values[b].compare(&values[a]),
+        }
+        let mut places: Vec<usize> = (0..self.rows.len()).collect();
+        places.sort_by(|&a, &b| {
+            let mut columns = self.by.iter().map(|(values, direction)| match direction {
+                SortDirection::Ascending => values[a].compare(&values[b]),
+                SortDirection::Descending => values[b].compare(&values[a]),
+            });
+            columns
+                .find(|order| order.is_ne())
+                .unwrap_or(Ordering::Equal)
         });
         let rows = places.into_iter().map(|at| Rc::clone(&self.rows[at]));
         Collection::new(rows.collect())
@@ -97,7 +104,7 @@ impl<K: RowKey, C: RowKey> Valued<K, C> {
 /// The rows of `listed` in the order `sort` asks for, or as they were listed while it asks for none.
 pub(crate) fn ordered<K: RowKey, C: RowKey>(
     listed: Memo<Declared<K, C>>,
-    sort: impl Fn() -> Option<TableSort<C>> + 'static,
+    sort: impl Fn() -> Vec<TableSort<C>> + 'static,
 ) -> Memo<Lines<K, C>> {
     let valued = memo(move || Valued::of(listed.with(|listed| listed.rows.clone()), sort()));
     memo(move || valued.with(Valued::ordered))

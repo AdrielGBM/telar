@@ -13,14 +13,14 @@ type Named = &'static str;
 /// The rows of a table and what was read of them, as `row column`, since it was last asked.
 struct Watched {
     source: RwSignal<Vec<(Named, [Named; 2])>>,
-    sort: RwSignal<Option<TableSort<Named>>>,
+    sort: RwSignal<Vec<TableSort<Named>>>,
     rows: Memo<Lines<Named, Named>>,
     read: Rc<RefCell<Vec<String>>>,
 }
 
 impl Watched {
     fn new(rows: Vec<(Named, [Named; 2])>) -> Self {
-        let (source, sort) = (signal(rows), signal(None));
+        let (source, sort) = (signal(rows), signal(Vec::new()));
         let read: Rc<RefCell<Vec<String>>> = Rc::default();
         let told = Rc::clone(&read);
         let content: TableContent<Named, Named> = markup(move |table| {
@@ -64,7 +64,7 @@ impl Watched {
     }
 
     fn sort_by(&self, column: Named, direction: SortDirection) {
-        self.sort.set(Some(TableSort { column, direction }));
+        self.sort.set(vec![TableSort { column, direction }]);
     }
 
     fn order(&self) -> Vec<Named> {

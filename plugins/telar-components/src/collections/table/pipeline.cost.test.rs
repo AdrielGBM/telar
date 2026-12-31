@@ -88,7 +88,7 @@ fn one_row_changed_among_thousands() {
         for column in [0, 1] {
             let _held = scoped(|| {
                 let source = signal(records(count));
-                let sort = signal(None);
+                let sort = signal(Vec::new());
                 let started = Instant::now();
                 let content = listed(source);
                 let declared = content.declared().expect("the rows are declared");
@@ -108,10 +108,10 @@ fn one_row_changed_among_thousands() {
                     settle();
                 });
                 let started = Instant::now();
-                sort.set(Some(TableSort {
+                sort.set(vec![TableSort {
                     column,
                     direction: SortDirection::Ascending,
-                }));
+                }]);
                 settle();
                 println!(
                     "{count} rows first sorted by {kind}: {:?}",
@@ -136,7 +136,7 @@ fn one_row_changed_among_thousands() {
                         0 => SortDirection::Ascending,
                         _ => SortDirection::Descending,
                     };
-                    sort.set(Some(TableSort { column, direction }));
+                    sort.set(vec![TableSort { column, direction }]);
                     settle();
                 });
             });

@@ -273,6 +273,8 @@ element group
                   end
                   rect 384,202 6x60.24 fill=#686d828c radius=3
                 end
+                element status
+                end
               end
               element group
                 element status

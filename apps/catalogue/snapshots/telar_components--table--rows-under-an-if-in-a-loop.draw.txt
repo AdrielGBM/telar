@@ -128,6 +128,8 @@ element group
                   end
                 end
               end
+              element status
+              end
             end
             element group
               element status

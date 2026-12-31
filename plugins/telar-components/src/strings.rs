@@ -109,6 +109,13 @@ pub(crate) const REQUIRED: &str = "required";
 pub(crate) const RESET: &str = "reset";
 pub(crate) const RESIZE: &str = "resize";
 pub(crate) const RESIZE_COLUMN: &str = "resize_column";
+pub(crate) const NOT_SORTED: &str = "not_sorted";
+pub(crate) const SORTED_BY: &str = "sorted_by";
+pub(crate) const SORTED_THEN: &str = "sorted_then";
+pub(crate) const SORTED_ASCENDING: &str = "sorted_ascending";
+pub(crate) const SORTED_DESCENDING: &str = "sorted_descending";
+pub(crate) const SORT_PLACE_ASCENDING: &str = "sort_place_ascending";
+pub(crate) const SORT_PLACE_DESCENDING: &str = "sort_place_descending";
 pub(crate) const RESIZE_HEIGHT: &str = "resize_height";
 pub(crate) const RESIZE_WIDTH: &str = "resize_width";
 pub(crate) const RESTORE: &str = "restore";
@@ -1060,6 +1067,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: NOT_SORTED,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("غير مرتب")),
+                (locale_tag!("en"), Message::Plain("Not sorted")),
+                (locale_tag!("es"), Message::Plain("Sin ordenar")),
+            ],
+        },
+        Entry {
             key: NOTHING_TO_SHOW,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("لا يوجد شيء لعرضه")),
@@ -1635,6 +1650,146 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("last"),
                         Part::Lit(" de "),
                         Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: SORT_PLACE_ASCENDING,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("مرتب تصاعديًا، "),
+                        Part::Arg("place"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Sorted ascending, "),
+                        Part::Arg("place"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Orden ascendente, "),
+                        Part::Arg("place"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: SORT_PLACE_DESCENDING,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("مرتب تنازليًا، "),
+                        Part::Arg("place"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Sorted descending, "),
+                        Part::Arg("place"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Orden descendente, "),
+                        Part::Arg("place"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: SORTED_ASCENDING,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("label"), Part::Lit("، تصاعديًا")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("label"), Part::Lit(", ascending")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("label"), Part::Lit(", ascendente")]),
+                ),
+            ],
+        },
+        Entry {
+            key: SORTED_BY,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("مرتب حسب "), Part::Arg("columns")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Sorted by "), Part::Arg("columns")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Ordenado por "), Part::Arg("columns")]),
+                ),
+            ],
+        },
+        Entry {
+            key: SORTED_DESCENDING,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("label"), Part::Lit("، تنازليًا")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("label"), Part::Lit(", descending")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("label"), Part::Lit(", descendente")]),
+                ),
+            ],
+        },
+        Entry {
+            key: SORTED_THEN,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("columns"), Part::Lit("، ثم "), Part::Arg("next")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Arg("columns"),
+                        Part::Lit(", then "),
+                        Part::Arg("next"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Arg("columns"),
+                        Part::Lit(", luego "),
+                        Part::Arg("next"),
                     ]),
                 ),
             ],

@@ -1,7 +1,7 @@
 [logic]
-use crate::{TableProps, strings};
+use crate::{TableProps, TableSort, strings};
 use telar::preview::by_role;
-use telar::{Align, Key, NamedKey, Role};
+use telar::{Align, Key, NamedKey, Role, SortDirection};
 
 /// A file of the project, by its key.
 #[derive(Clone, PartialEq)]
@@ -56,6 +56,20 @@ enum FileColumn {
     Name,
     Kind,
     Size,
+}
+
+/// Sorted by kind, and the files of one kind by size, the largest first.
+fn by_kind_then_size() -> Vec<TableSort<FileColumn>> {
+    vec![
+        TableSort {
+            column: FileColumn::Kind,
+            direction: SortDirection::Ascending,
+        },
+        TableSort {
+            column: FileColumn::Size,
+            direction: SortDirection::Descending,
+        },
+    ]
 }
 
 /// A task on the team's board.
@@ -254,6 +268,17 @@ canvas.press(Key::Named(NamedKey::ArrowDown))?;
 canvas.press(Key::Named(NamedKey::Enter))?;
 canvas.expect_action("on_activate", 1)?;
 canvas.expect_accessible()?;
+
+[preview "Sorted by several columns" matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Table" sort:(signal(by_kind_then_size())) on_activate:(|_| {}) width:420 height:320
+    table_column key:FileColumn::Name label:"Name" flex:2.0 heads_rows sortable
+    table_column key:FileColumn::Kind label:"Kind" sortable
+    table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable
+    for file in files() key file.id.clone()
+        table_row
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:($file.kind)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) sort:($file.bytes)
 
 [preview "Read as a table" tags:[stateful] matrix:themes]
 table label:"Plans" width:360 height:160

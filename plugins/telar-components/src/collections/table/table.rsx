@@ -15,18 +15,21 @@ use crate::shared::rows::{RowKey, RowPlaces};
 use crate::shared::selection::{RowSelection, Selection};
 use std::cell::Cell;
 use telar::focus::FocusId;
-use telar::{Binding, ControlSize, Direction, Key, NodeId, ScrollViewport, use_direction_at};
+use telar::{
+    Announcement, Binding, ControlSize, Direction, Key, NodeId, ScrollViewport,
+    use_direction_at,
+};
 
 /// Rows of data under a header of columns, declared in its markup: [`table_column`](crate::table_column)s, then [`table_row`](crate::table_row)s written by hand or in a `for … key` loop, each holding [`cell`](crate::cell)s.
 ///
 /// `C` names the columns, an enum of them as a rule: each column takes one as its [`key`](crate::TableColumnProps::key), and each cell says which it stands in, whatever order the row writes them in. A column under an `if` comes and goes with its cells, which stay under their own header; a column no cell of a row names is blank there. The view, the cursor and what the other columns' cells hold stay as they were while columns change.
 ///
-/// It fills the height its parent gives it and scrolls within it, header held at the top. A [sortable](crate::TableColumnProps::sortable) column's header sorts the rows by it, and again the other way; a [resizable](crate::TableColumnProps::resizable) one holds a splitter on its inline-end edge, the [`resize_handle`](crate::resize_handle) a reader hears as "Resize Name column" with the column's width as its value: dragged, or focused with Tab and stepped with the arrow keys, Home taking it to its narrowest and Escape putting a drag back. A column resized keeps the width it was given in [`widths`](Self::widths) as though it were fixed, so the flexible columns left share what the fixed ones leave, and columns that add up to more than the table scroll it sideways.
+/// It fills the height its parent gives it and scrolls within it, header held at the top. A [sortable](crate::TableColumnProps::sortable) column's header sorts the rows by it, then the other way, then leaves them as they were listed; with Shift it does so after the columns they are sorted by already, which order them first, and each such header shows its place. A reader is told what the rows are sorted by as it changes. A [resizable](crate::TableColumnProps::resizable) one holds a splitter on its inline-end edge, the [`resize_handle`](crate::resize_handle) a reader hears as "Resize Name column" with the column's width as its value: dragged, or focused with Tab and stepped with the arrow keys, Home taking it to its narrowest and Escape putting a drag back. A column resized keeps the width it was given in [`widths`](Self::widths) as though it were fixed, so the flexible columns left share what the fixed ones leave, and columns that add up to more than the table scroll it sideways.
 ///
 /// What it is to a reader follows what the caller hands it:
 ///
 /// - **A table**, read with a reader's own table commands, while it takes none of [`selection`](Self::selection), [`on_change`](Self::on_change) and [`on_activate`](Self::on_activate). Every row is built, since those commands walk only rows that exist and a reader moving through a table tells the application nothing, so it suits rows of a modest number. A sortable header holds a button that sorts by it, a Tab stop of its own.
-/// - **A grid**, one Tab stop walked cell by cell, once it takes any of them. It builds only the rows on screen and the row of the keyboard's cursor, so thousands of rows cost what a screenful does. The arrows, Home and End move along a row, Ctrl with them to the table's corners, Page Up and Page Down by a screenful; Enter, Space or a press on a row's cell chooses the row, and on a sortable column's header sorts by it. Bound to a [`Selection::Many`], the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter on a row, or a second press on it soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
+/// - **A grid**, one Tab stop walked cell by cell, once it takes any of them. It builds only the rows on screen and the row of the keyboard's cursor, so thousands of rows cost what a screenful does. The arrows, Home and End move along a row, Ctrl with them to the table's corners, Page Up and Page Down by a screenful; Enter, Space or a press on a row's cell chooses the row, and on a sortable column's header sorts by it, after the others with Shift. Bound to a [`Selection::Many`], the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter on a row, or a second press on it soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 ///
 /// Every row stands at [`TableTokens::row_height`](crate::TableTokens::row_height), unless a column [wraps](crate::TableColumnProps::wrap): then each row is as tall as its tallest cell.
 ///
@@ -39,12 +42,12 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// How large the rows and the header are drawn: their height, padding, text and sort marks, and the message shown while there are no rows, as [`ControlSize`] works them out. What a [`cell`](crate::cell) draws of its own is sized where it is written.
     #[props(default)]
     pub size: ControlSize,
-    /// The sort, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a header sets. `None` (the default) is a table that keeps its own, starting unsorted. Rows stay sorted by a column that is no longer shown.
+    /// The columns the rows are sorted by, the first before the rest, a signal or a part of a value one holds ([`RwSignal::bind`](telar::RwSignal::bind)), which a header sets. Rows alike in all of them stay as they were listed, and so do all while it is empty. `None` (the default) is a table that keeps its own, starting unsorted. Rows stay sorted by a column that is no longer shown.
     #[props(some, into, default)]
-    pub sort: Option<Binding<Option<TableSort<C>>>>,
-    /// Fired with the sort a header asked for.
+    pub sort: Option<Binding<Vec<TableSort<C>>>>,
+    /// Fired with the sort a header asked for, empty where it asked for none.
     #[props(some, default)]
-    pub on_sort_change: Option<Handler<fn(TableSort<C>)>>,
+    pub on_sort_change: Option<Handler<fn(Vec<TableSort<C>>)>>,
     /// Whether the table orders its rows by the sort itself. On by default; off for rows the application orders as it hears [`on_sort_change`](Self::on_sort_change), rows fetched sorted, which the table then shows as given.
     #[props(default = true)]
     pub sort_rows: bool,
@@ -79,7 +82,8 @@ let listed = props.children.declared()?;
 let (selection, on_change, on_activate) = (props.selection, props.on_change, props.on_activate);
 let walked = selection.is_some() || on_change.is_some() || on_activate.is_some();
 let (size, sort_rows) = (props.size, props.sort_rows);
-let sort = props.sort.unwrap_or_else(|| signal(None).into());
+let sort = props.sort.unwrap_or_else(|| signal(Vec::new()).into());
+let said = signal(Announcement::default());
 let widths = shared::heard(
     props
         .widths
@@ -87,7 +91,10 @@ let widths = shared::heard(
     props.on_widths_change,
 );
 let columns = columns_of(listed, widths, size);
-let rows = ordered(listed, move || sort_rows.then(|| sort.get()).flatten());
+let rows = ordered(listed, move || match sort_rows {
+    true => sort.get(),
+    false => Vec::new(),
+});
 let wraps = {
     let wrapped = Cell::new(false);
     memo(move || {
@@ -124,6 +131,7 @@ let table = Table {
     grid,
     sort,
     on_sort_change: props.on_sort_change,
+    said,
     widths,
     row_height,
     direction,
@@ -149,3 +157,4 @@ rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone
     else
         scroll grow:1 reserve_bar a11y_label:$label track_viewport:view
             table_lines table:table label:label
+    box role:status absolute announces:$said

@@ -1,5 +1,5 @@
 [logic]
-use crate::collections::table::table_state::{Column, Table, TableTokens};
+use crate::collections::table::table_state::{Column, Sorted, Table, TableTokens};
 use crate::layout::resizable::resize_handle::{
     ResizableTokens, ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
 };
@@ -48,9 +48,19 @@ let sorted = {
     let key = column.key.clone();
     Reactive::of(move || table.sorted_by(&key).filter(|_| sortable.get()))
 };
-let point = Reactive::of(move || match sorted.get() {
+let point = Reactive::of(move || match sorted.get().map(|sorted| sorted.direction) {
     Some(SortDirection::Descending) => Mark::ChevronDown,
     _ => Mark::ChevronUp,
+});
+// A document may say it of one header at a time, the one that orders the rows before the rest.
+let leads = Reactive::of(move || {
+    let first = sorted.get().filter(|sorted| sorted.place == 1);
+    first.map(|sorted| sorted.direction)
+});
+let follows = Reactive::of(move || sorted.get().and_then(Sorted::described));
+let ordinal = Reactive::of(move || {
+    let several = sorted.get().filter(|sorted| sorted.count > 1);
+    several.map(|sorted| sorted.place.to_string())
 });
 let at = GridCell {
     row: Line::Head,
@@ -70,7 +80,7 @@ let press = {
 };
 let sort = {
     let column = column.clone();
-    move || table.sort_by(&column)
+    move || table.sort_by(&column, telar::modifiers().is_shift)
 };
 let double_press = {
     let at = at.clone();
@@ -87,14 +97,14 @@ let edits = {
 
 [view]
 if table.grid.is_some()
-    row role:columnheader reached_by:reach a11y_label:$label sorted:$sorted keyboard_cursor:(ring()) track_focus_id:held track_rect:laid
+    row role:columnheader reached_by:reach a11y_label:$label sorted:$leads described:$follows keyboard_cursor:(ring()) track_focus_id:held track_rect:laid
             on_press:press on_double_press:double_press radius:(TableTokens::current().radius())
             align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
         view words
         view edge
 else
-    row role:columnheader a11y_label:$label sorted:$sorted track_rect:laid
+    row role:columnheader a11y_label:$label sorted:$leads described:$follows track_rect:laid
             align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
         if $sortable
@@ -110,6 +120,8 @@ text "{$label}" shrink:1 min_width:0 text_wrap:nowrap clip:(Clip::both()) font_s
 if $sorted.is_some()
     row align:center shrink:0 pad_start:(shared::gap_sm(size))
         mark name:point size:size
+        if let Some(ordinal) = $ordinal
+            text "{$ordinal}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em font_weight:(shared::strong_weight())
 
 [view "edge"]
 if $resizable

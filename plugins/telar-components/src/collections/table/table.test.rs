@@ -188,7 +188,7 @@ fn many(count: usize) -> Vec<Row> {
 
 struct Mounted {
     tree: Scoped<ComponentList>,
-    sort: RwSignal<Option<TableSort<&'static str>>>,
+    sort: RwSignal<Vec<TableSort<&'static str>>>,
     selected: RwSignal<Option<Arc<str>>>,
     log: Rc<RefCell<Vec<String>>>,
 }
@@ -213,7 +213,7 @@ impl Mounted {
     fn mount(rows: TableContent<Arc<str>, &'static str>, height: f32, sort_rows: bool) -> Self {
         crate::test_support::fresh_layout_runtime();
         telar::focus::clear();
-        let sort = signal(None);
+        let sort = signal(Vec::new());
         let selected = signal(None);
         let log = Rc::new(RefCell::new(Vec::new()));
         let (sorted, chosen) = (log.clone(), log.clone());
@@ -223,13 +223,7 @@ impl Mounted {
                     .children(rows)
                     .sort(sort)
                     .sort_rows(sort_rows)
-                    .on_sort_change(move |sort| {
-                        sorted.borrow_mut().push(format!(
-                            "sort {} {}",
-                            sort.column,
-                            sort.direction.as_str()
-                        ))
-                    })
+                    .on_sort_change(move |sort| sorted.borrow_mut().push(sort_words(&sort)))
                     .selection(selected)
                     .on_activate(move |id| chosen.borrow_mut().push(format!("activate {id}")))
                     .label("Files")
@@ -446,6 +440,14 @@ fn a_table_is_a_named_grid_of_rows_under_its_column_headers() {
     );
 }
 
+/// What the rows are sorted by, as a test reads it: `sort name ascending, size descending`.
+fn sort_words(sort: &[TableSort<&'static str>]) -> String {
+    let columns = sort
+        .iter()
+        .map(|sort| format!("{} {}", sort.column, sort.direction.as_str()));
+    format!("sort {}", Vec::from_iter(columns).join(", "))
+}
+
 #[test]
 fn a_press_on_a_sortable_header_sorts_by_it_and_a_second_turns_it_round() {
     let mut mounted = Mounted::new(files(), 300.0);
@@ -487,7 +489,7 @@ fn figures_sort_as_numbers() {
 fn a_column_that_is_not_sortable_ignores_a_press() {
     let mut mounted = Mounted::new(files(), 300.0);
     mounted.click(mounted.header("Kind").rect);
-    assert_eq!(mounted.sort.get(), None);
+    assert_eq!(mounted.sort.get(), []);
     assert!(mounted.log.borrow().is_empty());
 }
 
@@ -1174,7 +1176,11 @@ fn an_empty_table_keeps_its_header_and_says_so_under_it_until_rows_arrive() {
     grid.key(Key::Named(NamedKey::Space), plain());
     rows.set(files());
     grid.settle();
-    assert!(said(&grid).is_empty(), "{:?}", said(&grid));
+    assert_eq!(
+        said(&grid),
+        ["Sorted by Name, ascending"],
+        "the header sorts with no rows under it too"
+    );
     assert_eq!(grid.names(Role::Row).len(), 4);
 }
 
@@ -1800,15 +1806,15 @@ fn a_table_s_rows_say_where_they_stand_as_they_are_ordered() {
 /// A sortable column's header in a table holds a button named by the column, a Tab stop of its own, which sorts by it as a press, Enter or Space asks; the header says which way, and a column that is not sortable holds none.
 #[test]
 fn a_table_s_sortable_header_holds_a_button_that_sorts_by_its_column() {
-    let sort = signal(None);
+    let sort = signal(Vec::new());
     let sorted = Rc::new(RefCell::new(Vec::new()));
     let heard = sorted.clone();
     let mut table = Grid::mount(
         TableProps::props()
             .children(content(columns(), files))
             .sort(sort)
-            .on_sort_change(move |sort: TableSort<&'static str>| {
-                heard.borrow_mut().push(sort.direction)
+            .on_sort_change(move |sort: Vec<TableSort<&'static str>>| {
+                heard.borrow_mut().push(sort[0].direction)
             })
             .label("Files")
             .build(),
@@ -2057,7 +2063,7 @@ fn placed(table: &Grid) -> Vec<(String, u32, u32)> {
 /// A table over `rows` sorted by `sort`, walked as a grid or only read.
 fn over(
     rows: RwSignal<Vec<Row>>,
-    sort: RwSignal<Option<TableSort<&'static str>>>,
+    sort: RwSignal<Vec<TableSort<&'static str>>>,
     walked: bool,
 ) -> TableProps<Arc<str>, &'static str> {
     let props = TableProps::props()
@@ -2075,7 +2081,7 @@ fn over(
 fn a_text_changed_under_its_row_s_key_is_said_where_it_stands() {
     for walked in [false, true] {
         let rows = signal(files());
-        let mut table = Grid::mount(over(rows, signal(None), walked));
+        let mut table = Grid::mount(over(rows, signal(Vec::new()), walked));
         let role = if walked { Role::GridCell } else { Role::Cell };
         rows.update(|rows| rows[1].1[2] = "Source".into());
         table.settle();
@@ -2108,7 +2114,7 @@ fn a_column_the_markup_labels_anew_is_named_so_in_the_header() {
                 .resizable(true)
                 .declare(table)
         });
-        let mut props = over(signal(files()), signal(None), walked);
+        let mut props = over(signal(files()), signal(Vec::new()), walked);
         props.children = content;
         let mut table = Grid::mount(props);
         assert_eq!(table.names(Role::ColumnHeader), ["Name"]);
@@ -2125,7 +2131,7 @@ fn a_column_the_markup_labels_anew_is_named_so_in_the_header() {
 fn every_row_says_the_new_count_once_one_is_added() {
     for walked in [false, true] {
         let rows = signal(files());
-        let mut table = Grid::mount(over(rows, signal(None), walked));
+        let mut table = Grid::mount(over(rows, signal(Vec::new()), walked));
         rows.update(|rows| rows.insert(0, table_row("d", ["delta.md", "3", "Text"])));
         table.settle();
         let says = |name: &str, place| (name.to_string(), place, 5);
@@ -2148,10 +2154,10 @@ fn every_row_says_the_new_count_once_one_is_added() {
 fn an_edit_in_the_sorted_column_moves_its_row() {
     for walked in [false, true] {
         let rows = signal(files());
-        let sort = signal(Some(TableSort {
+        let sort = signal(vec![TableSort {
             column: "size",
             direction: SortDirection::Ascending,
-        }));
+        }]);
         let mut table = Grid::mount(over(rows, sort, walked));
         let order = |table: &Grid| -> Vec<String> {
             placed(table)
@@ -2204,10 +2210,10 @@ fn an_edit_in_another_column_sorts_nothing_again() {
         }
         Ok(())
     });
-    let sort = signal(Some(TableSort {
+    let sort = signal(vec![TableSort {
         column: "size",
         direction: SortDirection::Ascending,
-    }));
+    }]);
     let mut table = Grid::mount(
         TableProps::props()
             .children(rows)
@@ -2379,7 +2385,7 @@ fn hiding_a_column_leaves_every_other_cell_under_its_own_header() {
     for walked in [false, true] {
         for hidden in 0..FILE_COLUMNS.len() {
             let shown = signal(FILE_COLUMNS.to_vec());
-            let mut props = over(signal(files()), signal(None), walked);
+            let mut props = over(signal(files()), signal(Vec::new()), walked);
             props.children = arranged(shown, files);
             let mut table = Grid::mount(props);
             shown.update(|shown| {
@@ -2603,7 +2609,7 @@ fn a_column_that_starts_to_wrap_grows_its_rows_where_they_stand() {
 #[test]
 fn a_table_shows_what_it_showed_while_its_rows_share_a_key() {
     let rows = signal(files());
-    let mut table = Grid::mount(over(rows, signal(None), true));
+    let mut table = Grid::mount(over(rows, signal(Vec::new()), true));
     let shown = table.names(Role::GridCell);
     rows.update(|rows| rows[1].0 = "b".into());
     table.settle();
@@ -2817,4 +2823,152 @@ fn rows_are_named_while_a_column_that_heads_them_is_shown() {
     shown.set(vec!["size"]);
     table.settle();
     assert_eq!(named(&table), ["", "", ""]);
+}
+
+/// Files that tie in every column but their name, in no order of their own.
+fn tied() -> Vec<Row> {
+    vec![
+        table_row("b", ["beta.txt", "9", "Text"]),
+        table_row("d", ["delta.txt", "12", "Text"]),
+        table_row("a", ["Alpha.rs", "12", "Rust"]),
+        table_row("c", ["gamma.rs", "9", "Rust"]),
+    ]
+}
+
+fn tied_columns() -> Vec<Col> {
+    vec![
+        Col::new("name", "Name").sortable(true).heads_rows(),
+        Col::new("size", "Size").sortable(true),
+        Col::new("kind", "Kind").sortable(true),
+    ]
+}
+
+/// Everything a table says of its sort to a reader: the way its headers say the rows are sorted, what they are described as, and what the status said last.
+fn heard_of_the_sort(
+    nodes: &[AccessNode],
+) -> (Vec<(String, Option<SortDirection>, String)>, String) {
+    let headers = nodes.iter().filter(|node| node.role == Role::ColumnHeader);
+    let headers = headers.map(|node| {
+        let description = node.description.as_deref().unwrap_or_default();
+        (node.name.clone(), node.sort, description.to_owned())
+    });
+    let status = nodes.iter().find(|node| node.role == Role::Status);
+    let status = status.map(|node| node.name.clone()).unwrap_or_default();
+    (headers.collect(), status)
+}
+
+/// The rows by their names, in a table walked as a grid or read, whose headers are pressed on themselves in the first and on the button in them in the second.
+#[test]
+fn shift_sorts_by_one_more_column_and_a_third_press_leaves_it_out() {
+    for walked in [true, false] {
+        let props = TableProps::props()
+            .children(content(tied_columns(), tied))
+            .label("Files");
+        let mut table = Grid::mount(match walked {
+            true => props.on_activate(|_| ()).build(),
+            false => props.build(),
+        });
+        let header = match walked {
+            true => Role::ColumnHeader,
+            false => Role::Button,
+        };
+        let rows = |table: &Grid| table.names(Role::RowHeader);
+        let with_shift = |table: &mut Grid, name: &str| {
+            table.holding(shift(), |table| table.click(header.clone(), name));
+        };
+        table.click(header.clone(), "Kind");
+        assert_eq!(
+            rows(&table),
+            ["Alpha.rs", "gamma.rs", "beta.txt", "delta.txt"],
+            "rows alike in it stay as they were listed"
+        );
+        with_shift(&mut table, "Size");
+        assert_eq!(
+            rows(&table),
+            ["gamma.rs", "Alpha.rs", "beta.txt", "delta.txt"]
+        );
+        with_shift(&mut table, "Size");
+        assert_eq!(
+            rows(&table),
+            ["Alpha.rs", "gamma.rs", "delta.txt", "beta.txt"],
+            "the second column turned round, the first as it was"
+        );
+        let (headers, said) = heard_of_the_sort(&table.read());
+        assert_eq!(
+            headers,
+            [
+                ("Name".into(), None, String::new()),
+                ("Size".into(), None, "Sorted descending, 2 of 2".into()),
+                ("Kind".into(), Some(SortDirection::Ascending), String::new()),
+            ],
+            "only the first column says it as the header's sort"
+        );
+        assert_eq!(said, "Sorted by Kind, ascending, then Size, descending");
+        with_shift(&mut table, "Size");
+        assert_eq!(
+            rows(&table),
+            ["Alpha.rs", "gamma.rs", "beta.txt", "delta.txt"]
+        );
+        table.click(header.clone(), "Kind");
+        table.click(header.clone(), "Kind");
+        assert_eq!(
+            rows(&table),
+            ["beta.txt", "delta.txt", "Alpha.rs", "gamma.rs"],
+            "as they were listed"
+        );
+        assert_eq!(heard_of_the_sort(&table.read()).1, "Not sorted");
+    }
+}
+
+/// A press without Shift sorts by its column alone, whatever the rows were sorted by.
+#[test]
+fn a_press_sorts_by_its_column_alone() {
+    let mut mounted = Mounted::mount(content(tied_columns(), tied), 300.0, true);
+    mounted.sort.set(vec![
+        TableSort {
+            column: "kind",
+            direction: SortDirection::Ascending,
+        },
+        TableSort {
+            column: "size",
+            direction: SortDirection::Ascending,
+        },
+    ]);
+    mounted.settle();
+    mounted.click(mounted.header("Size").rect);
+    assert_eq!(*mounted.log.borrow(), ["sort size descending"]);
+}
+
+/// The keyboard sorts by several columns as the pointer does, from the header its cursor rests on.
+#[test]
+fn enter_and_space_on_a_header_sort_with_shift_after_the_others() {
+    let mut table = Grid::mount(
+        TableProps::props()
+            .children(content(tied_columns(), tied))
+            .on_activate(|_| ())
+            .label("Files")
+            .build(),
+    );
+    table.focus(Role::Grid);
+    table.key(Key::Named(NamedKey::ArrowUp), plain());
+    table.key(Key::Named(NamedKey::End), plain());
+    table.key(Key::Named(NamedKey::Enter), plain());
+    table.key(Key::Named(NamedKey::ArrowLeft), plain());
+    table.key(Key::Named(NamedKey::Space), shift());
+    assert_eq!(
+        table.names(Role::RowHeader),
+        ["gamma.rs", "Alpha.rs", "beta.txt", "delta.txt"]
+    );
+}
+
+/// What a table was sorted by from outside is no news of the person's making, so nothing is announced.
+#[test]
+fn a_sort_the_application_writes_is_not_announced() {
+    let mut mounted = Mounted::mount(content(tied_columns(), tied), 300.0, true);
+    mounted.sort.set(vec![TableSort {
+        column: "size",
+        direction: SortDirection::Ascending,
+    }]);
+    mounted.settle();
+    assert_eq!(heard_of_the_sort(&mounted.read()).1, "");
 }

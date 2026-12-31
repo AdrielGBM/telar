@@ -66,10 +66,10 @@ fn bench_edit(c: &mut Criterion, name: &str, sorted_by: Option<&'static str>) {
             telar::backend::set_surface_size(SURFACE);
             telar::reset_layout_runtime();
             let assets = signal(assets(count));
-            let sort = signal(sorted_by.map(|column| TableSort {
+            let sort = signal(Vec::from_iter(sorted_by.map(|column| TableSort {
                 column,
                 direction: SortDirection::Ascending,
-            }));
+            })));
             let tree = scoped(|| {
                 let props = TableProps::props()
                     .children(listed(assets))
