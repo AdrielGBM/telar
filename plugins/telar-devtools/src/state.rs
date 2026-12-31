@@ -11,7 +11,10 @@ use telar::backend::{
     PanelActions, PanelAnswer, PanelAsk, PanelBlock, PanelHistory, PanelInfo, PanelKey,
     SurfaceHandle, read_panels_in,
 };
-use telar::{Binding, RelayoutHook, RwSignal, SurfaceCanvas, effect, on_relayout, signal, untrack};
+use telar::{
+    AtDisposal, Binding, Pace, Paced, RelayoutHook, RwSignal, SurfaceCanvas, effect, on_relayout,
+    signal, untrack,
+};
 
 /// Somewhere panels are registered that can be read, and whose controls can be pressed.
 pub trait PanelSource {
@@ -139,6 +142,10 @@ pub struct Panels {
     pub(crate) opened: RwSignal<Option<Opened>>,
     pub(crate) search: RwSignal<String>,
     pressed: RwSignal<Option<u32>>,
+    /// What was last asked, until it is due to be read again.
+    read: RwSignal<Option<PanelAsk>>,
+    /// Makes it due, [`READ_EVERY`] after it was read, waking an idle application's loop for it.
+    read_again: Paced<()>,
     /// How many state panels are mounted: panels are read only while one is.
     pub(crate) mounted: RwSignal<u32>,
     pub(crate) details_shut: RwSignal<bool>,
@@ -149,10 +156,13 @@ pub struct Panels {
 
 const DETAILS_HEIGHT: f32 = 240.0;
 const DETAILS_WIDTH: f32 = 320.0;
+/// How often the panel shown is read again while nothing is pressed or chosen in it.
+const READ_EVERY: Duration = Duration::from_millis(100);
 
 impl Panels {
     /// A handle that has read nothing yet, with no panel chosen: the first one read is.
     pub fn new() -> Self {
+        let read = signal(None);
         Self {
             standing: signal(Standing::Unread),
             listed: signal(Vec::new()),
@@ -166,6 +176,9 @@ impl Panels {
             opened: signal(None),
             search: signal(String::new()),
             pressed: signal(None),
+            read,
+            read_again: Pace::debounce(READ_EVERY)
+                .run(AtDisposal::Cancel, move |()| read.set(None)),
             mounted: signal(0),
             details_shut: signal(true),
             details_height: signal(DETAILS_HEIGHT),
@@ -173,15 +186,21 @@ impl Panels {
         }
     }
 
-    /// What to read for the panel to show, following nothing: the panel chosen, open at the row chosen in it. `None` while no [`state_panel`](crate::state_panel) is mounted, when there is no need to read anything.
+    /// What to read now for the panel to show, following nothing: the panel chosen, open at the row chosen in it. `None` while no [`state_panel`](crate::state_panel) is mounted and while what it asks was read less than a tenth of a second ago, or could not be: a change of what is asked, a press and a rebuild are read at once.
     pub fn ask(&self) -> Option<PanelAsk> {
-        (self.mounted.peek() > 0).then(|| PanelAsk {
+        let ask = (self.mounted.peek() > 0).then(|| self.wanted())?;
+        let is_fresh = self.read.peek_with(|read| read.as_ref() == Some(&ask));
+        (!is_fresh).then_some(ask)
+    }
+
+    fn wanted(&self) -> PanelAsk {
+        PanelAsk {
             shown: self.chosen.peek(),
             open_row: match self.opened.peek() {
                 Some(Opened::Row(key)) => Some(key),
                 _ => None,
             },
-        })
+        }
     }
 
     /// Shows what was read for an [`ask`](Self::ask), `None` where panels cannot be read. Only what differs from the last answer reaches the panel, so a row that says what it said keeps its place and its focus.
@@ -189,10 +208,12 @@ impl Panels {
     /// The panel chosen stays so when it is not in the answer, to come back by itself.
     pub fn show(&self, answer: Option<PanelAnswer>) {
         telar::batch(|| {
+            self.read.set(Some(self.wanted()));
             let Some(answer) = answer else {
                 self.standing.set_if_changed(Standing::Unreadable);
                 return;
             };
+            self.read_again.call(());
             self.standing.set_if_changed(Standing::Read);
             self.settle_on_one_of(&answer.panels);
             self.listed.set_if_changed(answer.panels);
@@ -221,25 +242,34 @@ impl Panels {
 
     /// The number of the control a person pressed since this was last called, for whoever reads the panels to run, once.
     pub fn take_pressed(&self) -> Option<u32> {
-        let pressed = self.pressed.peek();
-        self.pressed.set_if_changed(None);
-        pressed
+        let pressed = self.pressed.peek()?;
+        self.pressed.set(None);
+        self.read.set(None);
+        Some(pressed)
     }
 
-    /// Runs in `source` the control pressed since the last refresh, and reads it again. Reads nothing while no [`state_panel`](crate::state_panel) is mounted.
+    /// Runs in `source` the control pressed since the last refresh, and reads it where there is something to [`ask`](Self::ask).
     pub fn refresh(&self, source: &dyn PanelSource) {
         if let Some(action) = self.take_pressed() {
             source.press(action);
         }
         while let Some(ask) = self.ask() {
             self.show(source.read(&ask));
-            if self.ask().as_ref() == Some(&ask) {
-                return;
-            }
         }
     }
 
-    /// Keeps reading `source` for as long as the returned hook lives: after every layout pass of the tree this is called in, and at once after a control or a change of what is asked.
+    /// Lists the panels of `source` by name while no [`state_panel`](crate::state_panel) is there to show one.
+    fn list(&self, source: &dyn PanelSource) {
+        if self.mounted.peek() > 0 {
+            return;
+        }
+        if let Some(answer) = source.read(&PanelAsk::default()) {
+            self.read.set_if_changed(None);
+            self.listed.set_if_changed(answer.panels);
+        }
+    }
+
+    /// Keeps reading `source` for as long as the returned hook lives: ten times a second at most while a [`state_panel`](crate::state_panel) shows it, and at once after a control or a change of what is asked. While none does, only the names of its panels are read, after each layout pass of the tree this is called in, for [`count`](Self::count).
     ///
     /// A panel chosen in the last source stays chosen where `source` has it, and gives way to the first of its own where it has not.
     pub fn follow(self, source: impl PanelSource + 'static) -> RelayoutHook {
@@ -252,11 +282,13 @@ impl Panels {
             self.chosen.get();
             self.opened.get();
             self.mounted.get();
+            self.read.get();
             if let Some(source) = asked.upgrade() {
                 untrack(|| self.refresh(&*source));
             }
         });
-        on_relayout(move || self.refresh(&*source))
+        self.list(&*source);
+        on_relayout(move || self.list(&*source))
     }
 
     /// Chooses the panel shown, or none, with nothing opened in it.
@@ -272,6 +304,7 @@ impl Panels {
     pub(crate) fn forget(&self) {
         self.standing.set_if_changed(Standing::Unread);
         self.pressed.set_if_changed(None);
+        self.read.set_if_changed(None);
     }
 
     /// Presses the control numbered `action` in what was read last, for [`take_pressed`](Self::take_pressed) to hand on; nothing while that is not known to stand, as after a rebuild.
@@ -312,6 +345,11 @@ impl Panels {
             });
         }
         choices
+    }
+
+    /// How many panels there are, whether or not one is shown.
+    pub fn count(&self) -> usize {
+        self.listed.with(Vec::len)
     }
 
     /// What the panel chosen is called.

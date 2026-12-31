@@ -1,5 +1,5 @@
 [logic]
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::time::Duration;
 
 use telar::backend::{
@@ -93,16 +93,13 @@ fn sample(title: &str, say: fn(&Connection) -> Vec<PanelBlock>) -> Panels {
     })
 }
 
-/// Panels of which the first goes once it has been listed, as with the page that registered it.
-#[derive(Default)]
-struct Leaving {
-    is_gone: Cell<bool>,
-}
+/// Panels of which the first goes once it has been chosen, as with the page that registered it.
+struct Leaving;
 
 impl PanelSource for Leaving {
-    fn read(&self, _ask: &PanelAsk) -> Option<PanelAnswer> {
+    fn read(&self, ask: &PanelAsk) -> Option<PanelAnswer> {
         let mut panels = vec![info(1, "Drafts"), info(2, "Router")];
-        if !self.is_gone.replace(true) {
+        if ask.shown.is_none() {
             panels.insert(0, info(0, "Sync"));
         }
         Some(PanelAnswer {
@@ -489,7 +486,7 @@ state_panel panels:panels
 [preview "Nothing registered" args(panels:none()) viewport:320x420 tags:[stateful] matrix:((dir locale):[(ltr en) (rtl ar) (ltr es)])]
 state_panel panels:panels
 
-[preview "Not running now" args(panels:following(Leaving::default())) viewport:320x420 tags:[stateful] matrix:((dir locale):[(ltr en) (rtl ar) (ltr es)])]
+[preview "Not running now" args(panels:following(Leaving)) viewport:320x420 tags:[stateful] matrix:((dir locale):[(ltr en) (rtl ar) (ltr es)])]
 state_panel panels:panels
 
 [preview "Where they cannot be read" args(panels:following(Unread)) viewport:320x420 tags:[stateful] matrix:((dir locale):[(ltr en) (rtl ar) (ltr es)])]

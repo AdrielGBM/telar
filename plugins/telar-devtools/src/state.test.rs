@@ -51,6 +51,12 @@ fn mounted() -> Panels {
     panels
 }
 
+/// Reads `source` again once it is due.
+fn read_later(panels: Panels, source: &dyn PanelSource) {
+    telar::testing::advance_time(READ_EVERY);
+    panels.refresh(source);
+}
+
 fn titles(panels: Panels) -> Vec<String> {
     let choices = panels.choices().into_iter();
     choices.map(|panel| panel.title).collect()
@@ -108,7 +114,7 @@ fn a_control_runs_in_the_canvas_it_was_read_from() {
     panels.press(action(panels));
     panels.refresh(&source);
     assert_eq!(facts(panels)[0].value, 1.into(), "pressed, and read again");
-    panels.refresh(&source);
+    read_later(panels, &source);
     assert_eq!(facts(panels)[0].value, 1.into(), "once");
 }
 
@@ -131,13 +137,13 @@ fn a_choice_stands_while_its_panel_is_gone_and_shows_it_again_when_it_is_back() 
     panels.opened.set(Some(Opened::Row("7".into())));
 
     canvas.with_entered(|| telar::dispose_owner(first));
-    panels.refresh(&source);
+    read_later(panels, &source);
     assert_eq!(panels.shown(), Shown::Gone);
     assert_eq!(panels.title(), "Sync", "it is still said which it was");
     assert_eq!(titles(panels), ["Router", "Sync"], "and still a choice");
 
     page();
-    panels.refresh(&source);
+    read_later(panels, &source);
     assert_eq!(panels.shown(), Shown::Panel);
     assert_eq!(panels.title(), "Sync");
     assert_eq!(
@@ -200,12 +206,39 @@ fn nothing_is_read_while_no_panel_shows_it() {
 }
 
 #[test]
+fn a_source_followed_is_read_ten_times_a_second_while_a_panel_shows_it() {
+    let source = Rc::new(Given::default());
+    source.answer.replace(Some(answer(Vec::new())));
+    let panels = Panels::new();
+    let _following = panels.follow(Rc::clone(&source));
+    assert_eq!(panels.count(), 1, "its panels are listed all the same");
+    let listed = source.reads.get();
+    telar::testing::advance_time(Duration::from_secs(1));
+    assert_eq!(source.reads.get(), listed, "and none is read again");
+
+    panels.mounted.set(1);
+    let opened = source.reads.get();
+    assert!(opened > listed, "it is read as it is shown");
+    for _ in 0..10 {
+        telar::testing::advance_time(READ_EVERY);
+    }
+    assert_eq!(source.reads.get(), opened + 10);
+
+    panels.mounted.set(0);
+    telar::testing::advance_time(READ_EVERY);
+    let closed = source.reads.get();
+    telar::testing::advance_time(Duration::from_secs(1));
+    assert_eq!(source.reads.get(), closed);
+}
+
+#[test]
 fn panels_that_cannot_be_read_are_told_from_there_being_none() {
     let source = Rc::new(Given::default());
     let panels = mounted();
     panels.refresh(&source);
     assert_eq!(panels.shown(), Shown::Unreadable);
     source.answer.replace(Some(PanelAnswer::default()));
+    panels.forget();
     panels.refresh(&source);
     assert_eq!(panels.shown(), Shown::NoPanels);
 }
@@ -226,7 +259,7 @@ fn only_the_part_that_changed_reaches_whoever_draws_it() {
     let history = panels.history.get();
 
     source.answer.replace(Some(told("full")));
-    panels.refresh(&source);
+    read_later(panels, &source);
     let after = panels.blocks.get();
     assert!(before[0] == after[0], "the heading is the one there was");
     assert!(before[1] != after[1]);
