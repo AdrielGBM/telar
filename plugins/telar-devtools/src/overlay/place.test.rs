@@ -1,56 +1,42 @@
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::Arc;
 use std::time::Duration;
 
 use telar::backend::DevOverlay;
 use telar::testing::{advance_time, hold, key_with, moved, press, release, settle_motion};
 use telar::{
     AccessNode, Children, ChordModifiers, ConsumedKeys, Container, DrawCommand, Insets,
-    JustifyContent, Key, LayoutError, LayoutItem, LayoutStyle, MemoryStore, NamedKey, NestedCanvas,
-    PreferenceStore, Reactive, Rect, Role, RwSignal, Side, Size, SizeDimension, SurfaceCanvas,
-    SurfaceFrame, Text, box_item, signal,
+    JustifyContent, Key, LayoutError, LayoutItem, LayoutStyle, NamedKey, NestedCanvas, Reactive,
+    Rect, Role, RwSignal, Side, Size, SizeDimension, SurfaceCanvas, SurfaceFrame, Text, box_item,
+    preference_store, signal,
 };
 use telar_components::{DrawerProps, Toast, ToasterProps, Toasts, drawer, toaster};
 use web_time::Instant;
 
 use crate::DevTools;
 use crate::meter::Clock;
-use crate::overlay::Keeping;
 use crate::workbench::WORKBENCH_GRID;
 
 const WIDTH: f32 = 1000.0;
 const HEIGHT: f32 = 700.0;
 const BADGE: &str = "Devtools panel";
+const KEPT_UNDER: &str = "telar_devtools.corner";
 /// How far from the two edges of its corner the badge may stand and still be in it.
 const NEAR: f32 = WORKBENCH_GRID * 2.0;
 
 thread_local! {
     static NOW: Cell<Option<Instant>> = const { Cell::new(None) };
-    static KEPT: RefCell<Arc<dyn PreferenceStore>> = RefCell::new(Arc::new(MemoryStore::default()));
 }
 
 fn frozen_now() -> Instant {
     NOW.with(|now| *now.get().get_or_insert_with(Instant::now))
 }
 
-/// The store this test's overlays keep the corner in, which no other test reaches.
-fn kept() -> Arc<dyn PreferenceStore> {
-    KEPT.with(|kept| Arc::clone(&kept.borrow()))
-}
-
-/// The overlay over an app in a 1000×700 window, keeping the corner in a store of this test's own.
+/// The overlay over an app in a 1000×700 window.
 fn devtools() -> DevTools {
-    KEPT.with(|kept| *kept.borrow_mut() = Arc::new(MemoryStore::default()));
-    next_run()
-}
-
-/// The overlay of the app's next run, which finds what the last run kept.
-fn next_run() -> DevTools {
     telar::testing::install_test_face();
     let mut dev = DevTools {
         clock: Clock::reading(frozen_now),
-        keeping: Keeping::in_store(kept),
         ..DevTools::default()
     };
     settled(&mut dev);
@@ -334,15 +320,23 @@ fn in_a_corner_at_the_top_the_panel_opens_below_the_badge() {
 }
 
 #[test]
-fn the_corner_chosen_is_where_the_badge_stands_in_the_next_run() {
+fn the_corner_chosen_is_kept_for_the_next_run() {
     let mut dev = devtools();
     let from = center(badge(&mut dev).rect);
     drag(&mut dev, from, (WIDTH * 0.2, HEIGHT * 0.2), SLOW);
     assert!(stands_in(&mut dev, true, true));
-    drop(dev);
+    advance_time(Duration::from_millis(500));
+    settled(&mut dev);
+    assert_eq!(
+        preference_store().get(KEPT_UNDER).as_deref(),
+        Some(r#"{"version":1,"value":"top-left"}"#)
+    );
+}
 
-    let mut next = next_run();
-    assert!(stands_in(&mut next, true, true));
+#[test]
+fn a_corner_kept_before_it_had_a_version_is_where_the_badge_stands() {
+    preference_store().set(KEPT_UNDER, Some("top-left"));
+    assert!(stands_in(&mut devtools(), true, true));
 }
 
 /// An app in the window, drawn on a canvas of its own as the window's surface draws it.

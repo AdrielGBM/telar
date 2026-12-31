@@ -2,14 +2,13 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
 use telar::motion::{Animated, Easing, plays_instantly, tween};
 use telar::{
     AlignItems, Announcement, Chord, ChordModifiers, ConsumedKeys, GestureVelocity, Key, Memo,
-    NamedKey, NodeId, Point, PreferenceStore, Rect, RwSignal, Size, chord_pressed, drag_start,
-    effect, layout_signal, memo, pointer_position, signal, untrack, use_direction,
-    use_theme_tokens,
+    NamedKey, NodeId, Point, Rect, RwSignal, Size, Stored, chord_pressed, drag_start, effect,
+    layout_signal, memo, pointer_position, signal, untrack, use_direction, use_theme_tokens,
 };
 
 use super::Model;
@@ -19,13 +18,13 @@ use crate::strings::{
 };
 use crate::workbench::WORKBENCH_GRID;
 
-/// The key the corner the person chose is kept under, in the preference store of the process the overlay runs in.
-fn corner_key() -> String {
-    format!("{}.corner", crate::PREFERENCE_NAMESPACE)
-}
+/// The corner the person last chose, kept for the app across runs. Kept as its bare name before it had a version.
+pub(crate) const CORNER: Stored<Corner> = Stored::new("telar_devtools.corner", 1)
+    .migrate(|version, name| version.is_none().then(|| Corner::named(name)).flatten());
 
 /// A corner of the room the stats are shown in, by the sides of the window it is on whichever way the language reads.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub(crate) enum Corner {
     TopLeft,
     TopRight,
@@ -57,34 +56,14 @@ impl Corner {
         Self::new(self.top(), !self.left())
     }
 
-    /// How it is kept in the preference store.
-    fn word(self) -> &'static str {
-        match self {
-            Self::TopLeft => "top-left",
-            Self::TopRight => "top-right",
-            Self::BottomLeft => "bottom-left",
-            Self::BottomRight => "bottom-right",
+    fn named(name: &str) -> Option<Self> {
+        match name {
+            "top-left" => Some(Self::TopLeft),
+            "top-right" => Some(Self::TopRight),
+            "bottom-left" => Some(Self::BottomLeft),
+            "bottom-right" => Some(Self::BottomRight),
+            _ => None,
         }
-    }
-
-    fn from_word(word: &str) -> Option<Self> {
-        [
-            Self::TopLeft,
-            Self::TopRight,
-            Self::BottomLeft,
-            Self::BottomRight,
-        ]
-        .into_iter()
-        .find(|corner| corner.word() == word)
-    }
-
-    /// The corner the person last chose for this app in `store`, or the bottom right where none was kept.
-    pub(crate) fn kept_in(store: &dyn PreferenceStore) -> Self {
-        store
-            .get(&corner_key())
-            .as_deref()
-            .and_then(Self::from_word)
-            .unwrap_or_default()
     }
 
     /// What a reader is told of it.
@@ -95,38 +74,6 @@ impl Corner {
             Self::BottomLeft => CORNER_BOTTOM_LEFT,
             Self::BottomRight => CORNER_BOTTOM_RIGHT,
         })
-    }
-}
-
-/// Keeps each corner `chosen` changes to in `store`, for the app's next run: under `cargo telar dev` the overlay outlives every reload, and the store outlives the session.
-pub(crate) fn keep_corner(chosen: RwSignal<Corner>, store: Arc<dyn PreferenceStore>) {
-    let kept = Cell::new(chosen.peek());
-    effect(move || {
-        let corner = chosen.get();
-        if kept.replace(corner) != corner {
-            store.set(&corner_key(), Some(corner.word()));
-        }
-    });
-}
-
-/// Where the overlay keeps the corner the person chose: the preference store the process installed, unless a test hands it one of its own.
-#[derive(Clone, Copy)]
-pub(crate) struct Keeping(fn() -> Arc<dyn PreferenceStore>);
-
-impl Keeping {
-    #[cfg(test)]
-    pub(crate) fn in_store(store: fn() -> Arc<dyn PreferenceStore>) -> Self {
-        Self(store)
-    }
-
-    pub(crate) fn store(self) -> Arc<dyn PreferenceStore> {
-        (self.0)()
-    }
-}
-
-impl Default for Keeping {
-    fn default() -> Self {
-        Self(telar::preference_store)
     }
 }
 

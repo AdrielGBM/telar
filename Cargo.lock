@@ -6392,6 +6392,7 @@ dependencies = [
 name = "telar-devtools"
 version = "0.2.7"
 dependencies = [
+ "serde",
  "telar",
  "telar-components",
  "tracing",

@@ -28,6 +28,7 @@ include = [
 telar = { workspace = true, features = ["panels", "runtime"] }
 telar-components = { workspace = true }
 
+serde = { workspace = true }
 tracing = { workspace = true }
 web-time = { workspace = true }
 

@@ -33,7 +33,7 @@ fn violation() -> AccessViolation {
 
 /// The overlay over an application of three components, drawn by the processor at sixty frames a second.
 fn over_an_app() -> Model {
-    let model = Model::new(Corner::default());
+    let model = Model::new(signal(Corner::default()));
     model.reading.set(Reading {
         fps: 60,
         frame_millis: 16.7,

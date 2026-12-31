@@ -8,7 +8,6 @@ mod build;
 mod place;
 
 use std::cell::{Cell, Ref};
-use std::sync::Arc;
 use std::time::Duration;
 
 use telar::backend::{
@@ -16,8 +15,7 @@ use telar::backend::{
 };
 use telar::{
     AtDisposal, ConsumedKeys, Direction, DrawCommand, Event, EventResult, Insets, LayoutError,
-    Pace, Paced, PreferenceStore, Rect, RwSignal, Size, SurfaceCanvas, SurfaceEnv, box_item, focus,
-    signal, untrack,
+    Pace, Paced, Rect, RwSignal, Size, SurfaceCanvas, SurfaceEnv, box_item, focus, signal, untrack,
 };
 
 use crate::DevCommand;
@@ -27,8 +25,7 @@ use crate::state::Panels;
 use crate::strings::{self, FPS};
 use crate::workbench::workbench_scope;
 use layers::{LayersProps, layers};
-use place::Corner;
-pub(crate) use place::Keeping;
+use place::{CORNER, Corner};
 
 const DRAWER_WIDTH: f32 = 320.0;
 /// How long the indicator says a rebuild loaded.
@@ -83,7 +80,7 @@ pub(crate) struct Model {
 }
 
 impl Model {
-    fn new(corner: Corner) -> Self {
+    fn new(corner: RwSignal<Corner>) -> Self {
         let reloaded = signal(false);
         Self {
             reading: signal(Reading::default()),
@@ -103,7 +100,7 @@ impl Model {
             inspection: Inspection::new(),
             panels: Panels::new(),
             drawer_width: signal(DRAWER_WIDTH),
-            corner: signal(corner),
+            corner,
             overlaid: signal(Vec::new()),
         }
     }
@@ -119,17 +116,14 @@ pub(crate) struct Overlay {
 }
 
 impl Overlay {
-    /// The overlay, in the corner the person last chose in `store`, where it keeps the next one they choose.
-    pub fn new(store: Arc<dyn PreferenceStore>) -> Result<Self, LayoutError> {
-        let corner = Corner::kept_in(&*store);
+    pub fn new() -> Result<Self, LayoutError> {
         let mut built = None;
         let env = SurfaceEnv {
             conventions: telar::surface_conventions(),
             ..SurfaceEnv::default()
         };
         let canvas = SurfaceCanvas::new_in(Size::ZERO, &env, || {
-            let model = Model::new(corner);
-            place::keep_corner(model.corner, store);
+            let model = Model::new(CORNER.signal(Corner::default()));
             built = Some(model);
             Ok(box_item(workbench_scope(move || {
                 layers(LayersProps::props().model(model).build())

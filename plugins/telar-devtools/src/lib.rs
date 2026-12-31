@@ -47,7 +47,7 @@ use telar::{
 
 use inspect::WindowSource;
 use meter::{Clock, FrameMeter};
-use overlay::{Keeping, Overlay};
+use overlay::Overlay;
 use strings::{SHOW_INSPECTOR, SHOW_PANEL, SWITCH_RENDERER};
 
 /// What the overlay does on a chord, wherever focus is, and on a press of its row in the panel, listed there in this order. The chords take Ctrl rather than the primary modifier, so they never meet a Command shortcut of the application or the browser.
@@ -82,7 +82,6 @@ pub const PREFERENCE_NAMESPACE: &str = "telar_devtools";
 pub struct DevTools {
     meter: FrameMeter,
     clock: Clock,
-    keeping: Keeping,
     overlay: Built,
     window: WindowSource,
     can_switch_renderer: bool,
@@ -100,9 +99,9 @@ enum Built {
 }
 
 impl Built {
-    fn ready(&mut self, keeping: Keeping) -> Option<&mut Overlay> {
+    fn ready(&mut self) -> Option<&mut Overlay> {
         if matches!(self, Built::Pending) {
-            *self = match Overlay::new(keeping.store()) {
+            *self = match Overlay::new() {
                 Ok(overlay) => Built::Ready(Box::new(overlay)),
                 Err(error) => {
                     tracing::error!("the devtools overlay could not be built: {error}");
@@ -119,11 +118,11 @@ impl Built {
 
 impl DevTools {
     fn overlay(&mut self) -> Option<&mut Overlay> {
-        self.overlay.ready(self.keeping)
+        self.overlay.ready()
     }
 
     fn show_window(&mut self) {
-        if let Some(overlay) = self.overlay.ready(self.keeping) {
+        if let Some(overlay) = self.overlay.ready() {
             overlay.refresh(&self.window);
         }
     }
@@ -176,7 +175,7 @@ impl DevOverlay for DevTools {
         tree_dirty: bool,
     ) -> Cow<'a, [DrawCommand]> {
         let reading = self.meter.sample(self.clock.now(), tree_dirty);
-        let Some(overlay) = self.overlay.ready(self.keeping) else {
+        let Some(overlay) = self.overlay.ready() else {
             return Cow::Borrowed(base);
         };
         overlay.show_reading(reading);
