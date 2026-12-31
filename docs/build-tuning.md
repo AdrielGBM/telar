@@ -81,7 +81,7 @@ whatever copy of the crates.io index the machine last fetched, so after a `telar
 can fail with `failed to select a version for the requirement …` until something refreshes that
 copy. `cargo telar` warns when no member of the workspace names them. The preview features are `check`'s `telar/previews`, `preview`'s `telar/preview`, `preview --png`'s `telar/preview-headless` and `test`'s `telar/preview-snapshots`, which it turns on whether or not the run takes snapshots.
 
-`cargo telar dev` also turns on `telar-devtools`, the overlay, a feature of your app's own, and `cargo telar preview`
+`cargo telar dev`, for every target, also turns on `telar-devtools`, the overlay, a feature of your app's own, and `cargo telar preview`
 turns on that one and `telar-workshop`, the component workshop. Neither needs an entry here. The app declares each as
 an optional dependency, which `cargo telar new` writes:
 
@@ -100,6 +100,12 @@ Cargo.lock pins an optional dependency a member declares whether or not a build 
 Without the devtools declaration a dev session runs without the overlay and says so; without the workshop's,
 `cargo telar preview` stops before building and gives the `cargo add` line that adds it. `cargo telar dev --devtools off`
 leaves the overlay out of the build even when it is declared.
+
+The overlay is also the only thing that turns on `telar`'s `panels` feature, which keeps the
+[panels](plugins.md#a-panel-in-the-devtools) an app and its plugins register: without it what they hand over is never called, so a
+`cargo telar build` carries none. `.github/scripts/check-shipping-build.sh` holds this repository to it: it fails when a
+shipping build of `apps/sandbox`, for the page or the desktop, has the feature on, or when a page's module holds the words of
+a panel.
 
 An app that lists the crate's previews in `[telar.previews] include`, as `apps/catalogue` lists the devtools', needs it
 in every build that carries previews, `cargo telar test` included, so it requires it and keeps an empty feature of the

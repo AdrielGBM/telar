@@ -5,6 +5,9 @@ is one stack shown as a page; `TabStacks` shown by `tab_host` is one stack per t
 tab you left several screens deep until you come back to it. How a stack follows the app's address is in
 [docs/location.md](location.md).
 
+Each host has a [panel in the devtools](plugins.md#a-panel-in-the-devtools), named by the type of its routes: its stack, or one per tab, with which pages
+are built and which are kept, buttons to go back or back to a page of it, and every move it made.
+
 ## One stack
 
 <!-- rsx

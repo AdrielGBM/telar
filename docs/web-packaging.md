@@ -338,6 +338,8 @@ original; those that do not ignore them.
 there, when the site names one) with `cache-control: no-store` and reloads the page after each rebuild. It rebuilds on what the desktop loop rebuilds on, the sources, assets, catalogs and `telar.toml` of every workspace member and of every library taken by path, and on
 changes to the template and the public directory.
 
+A dev session of the page also carries the [devtools overlay](build-tuning.md), as every `cargo telar dev` does, so its module is larger than the one `cargo telar build` writes; `--devtools off` leaves it out.
+
 `cargo telar preview --target web` is the same server and loop, building the workshop instead of the app.
 
 - **The app's addresses** are pages: a browser asking for a page (`Accept: text/html`) at a path under `base` that

@@ -1387,6 +1387,73 @@ once as a dependency, with the same features, keeps whichever expansion ran firs
 changes. `cargo telar transpile` writes every flavor for a workspace member, so the practical effect is a
 stale build to clear by editing a source, not a wrong one.
 
+## A panel in the devtools
+
+Some of what a plugin holds is on no screen: the connection it keeps open, the entries it has cached and until when,
+the requests waiting to be sent again, why it moved where it did. A panel shows that while the app runs, in the
+**State** tab of the devtools' inspector, with buttons to act on it: drop the connection to see what the app does
+without it, empty the cache, send one again. An app's own state goes in one the same way.
+
+A panel is a type of the plugin's that says how things stand now, registered where the state lives:
+
+```rust
+use telar::panels::{self, Entry, Panel, PanelCell, PanelTone, View};
+
+struct Connection {
+    socket: Socket,
+}
+
+impl Panel for Connection {
+    fn title(&self) -> String {
+        "Connection".into()
+    }
+
+    fn describe(&self, view: &mut View) {
+        let socket = self.socket;
+        view.fact("State", PanelCell::state("open", PanelTone::Success));
+        view.fact("Attempts", socket.attempts());
+        view.switch("Offline", socket.is_cut(), move |on| socket.cut(on));
+        view.table(["Message", "Size"], |rows| {
+            for message in socket.last_messages() {
+                let id = message.id;
+                let mut row = rows.row(id, [message.name.into(), message.size.into()]);
+                row.button("Send again", move || socket.resend(id));
+                row.detail(move |view| view.data("Body", &socket.body(id)));
+            }
+        });
+    }
+}
+
+let log = panels::register(|| Connection { socket });
+```
+
+- **`describe` says what, never how.** Headings, facts, tables with a row to open, texts, values and buttons; no
+  size, no color and no component. Whoever shows it draws it in its own look: the overlay over a window, a page, a
+  terminal or a phone, and the component workshop. The plugin depends on `telar` alone.
+- **It runs only while its panel is on screen,** a few times a second at most and again after a press, and untracked:
+  a signal read in it subscribes nothing. With the inspector closed nothing of it runs.
+- **It goes with where it was registered:** a component's panel with the component, one registered outside every
+  component with the app. The panel's type is its identity, so the one open stays open across a rebuild, and two of
+  a type tell each other apart in `title`.
+- **History.** What `register` answers is a `Log`: `log.record(|| Entry::new("Received").with("hello").about(id))`
+  writes down what happened, and `log.begin(…)` something that takes a while, until its `finish(tone)`. The last of them are kept
+  from the start, so a panel opened late still tells what led there, and `about` ties one to the row of that key.
+- **Its words are plain English, written where they are said.** In a catalog they would ship with every app.
+
+A shipping build keeps none of it, and there is no flag to put around it: the feature behind it, `telar`'s `panels`,
+is turned on by the devtools and by nothing else. Without it `register` never calls what makes the panel, a `Log` holds
+nothing, and what is handed to `record` and `begin` is never called. What a panel has to have put by before it is asked,
+such as the page a move left, goes in a `Kept`, which is empty there and never makes its value:
+
+```rust
+let left = Kept::new(|| stack.clone());
+stack.pop();
+left.read(|left| log.record(|| Entry::new("Went back").with(format!("{left:?} → {stack:?}"))));
+```
+
+[`telar-navigate`](../plugins/telar-navigate) registers one for each host of pages, which is an example to read
+(`plugins/telar-navigate/src/panel.rs`).
+
 ## Hot reload: what a plugin must not leave behind
 
 `cargo telar dev` builds the application as a `cdylib` and swaps it on every change. A plugin is linked into
@@ -1433,6 +1500,9 @@ that dylib, so these rules follow from the old copy being unmapped (`dlclose`):
   load of the dylib, as [`telar-i18n`](../plugins/telar-i18n)'s `install()` is. What it installs is a `&'static`
   item of the plugin's own, compiled into the same image as the slot, so the two are unmapped together.
 
+- **A panel needs no cleanup.** It is dropped with what it was registered in before its dylib goes, and what was
+  recorded in it is handed on to the panel of the same type the new one registers.
+
 ## Checklist
 
 - Depends on `telar` by that name, at the exact version it is released with; documented as such.
@@ -1444,5 +1514,6 @@ that dylib, so these rules follow from the old copy being unmapped (`dlclose`):
 - Thread-locals through `telar::dropless_thread_local!`, none with a destructor; no stored `&'static Catalog`.
 - Threads started with `telar::threads::spawn`, never `std::thread::spawn`.
 - Anything installed process-wide behind a function the application calls from `telar::app!`'s setup block.
+- State that is on no screen is told in a panel (`telar::panels::register`), what only it reads held in a `Kept`.
 - What a release renames or removes is named by `#[props(former(…))]` and `[telar.former_tags]`.
 - For a `.rsx` library: `cargo telar package --check` passes, and `cargo telar publish --dry-run` succeeds.

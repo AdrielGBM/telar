@@ -584,7 +584,8 @@ line that adds it, `cargo add -p <package> telar-workshop --optional`; `--list` 
   at the start of the top bar shows and hides it; below 900 px it opens as a drawer.
 - **Canvas.** One preview, mounted alone on a surface of its own, with its size, device frame, zoom, rulers, grid,
   outline and measure.
-- **Panels,** along the bottom or the right: Controls, Actions, Interactions, Layout, Accessibility, State, Snapshot.
+- **Panels,** along the bottom or the right: Controls, Actions, Interactions, Layout, Accessibility, State (what the [panels](plugins.md#a-panel-in-the-devtools)
+  registered in the preview say), Snapshot.
 
 Its chords hold Alt, so they never meet the devtools' Ctrl+Shift ones. A key reaches the focused control first, in
 the canvas or in a panel, and a chord runs only when that control does not keep it, so a list stepped with Alt and

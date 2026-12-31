@@ -141,6 +141,9 @@ high contrast are unknown here, a terminal keeps those to itself, and text is un
 [docs/system-preferences.md](system-preferences.md)). Its surface size is the terminal's columns and rows,
 snapped to whole cells (see [docs/surface-size.md](surface-size.md)).
 
+Under `cargo telar dev` the devtools overlay is drawn in cells too: a click on its badge opens the panel, and from there the
+inspector, which takes the whole terminal below 80 columns. Its Ctrl+Shift chords work where the terminal reports them.
+
 ## Browser
 
 ```toml
