@@ -538,6 +538,10 @@ name = "system_preferences_flow"
 path = "src/system_preferences_flow.test.rs"
 
 [[test]]
+name = "stored_web"
+path = "src/stored_web.test.rs"
+
+[[test]]
 name = "surface_size_flow"
 path = "src/surface_size_flow.test.rs"
 
