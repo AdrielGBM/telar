@@ -316,6 +316,17 @@ fn a_line_is_as_thick_as_its_matrix_makes_it() {
 }
 
 #[test]
+fn letters_set_apart_stand_as_far_apart_as_their_matrix_makes_them() {
+    let spaced = TextStyle {
+        letter_spacing: 8.0,
+        ..TextStyle::new(8.0, INK)
+    };
+    let label = text("iii", Rect::new(4.0, 4.0, 44.0, 14.0), spaced);
+    let grown = Transform::scale_around(2.0, 2.0, 4.0, 4.0);
+    assert_reaches_as_far_as_in_software(&under(grown, vec![label]));
+}
+
+#[test]
 fn a_shadow_turns_and_grows_with_what_casts_it() {
     let shadow = Shadow::new(12.0, 0.0, 0.0, INK);
     let card = DrawCommand::Rect {

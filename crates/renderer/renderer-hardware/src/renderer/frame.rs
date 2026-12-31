@@ -328,21 +328,9 @@ fn at_scale(style: &renderer_core::TextStyle, scale: f32) -> Cow<'_, renderer_co
         return Cow::Borrowed(style);
     }
     Cow::Owned(renderer_core::TextStyle {
-        font_size: style.font_size * scale,
-        text_shadow: match style.text_shadow {
-            renderer_core::TextShadow::None => renderer_core::TextShadow::None,
-            renderer_core::TextShadow::Cast(shadow) => {
-                renderer_core::TextShadow::Cast(renderer_core::Shadow {
-                    offset_x: shadow.offset_x * scale,
-                    offset_y: shadow.offset_y * scale,
-                    blur_radius: shadow.blur_radius * scale,
-                    spread: shadow.spread * scale,
-                    ..shadow
-                })
-            }
-        },
-        decoration: renderer_core::Scale::scale(style.decoration, scale),
-        ..style.clone()
+        // Placed by the whole matrix where it is drawn, not by its size alone.
+        color: style.color,
+        ..renderer_core::Scale::scale(style.clone(), scale)
     })
 }
 
