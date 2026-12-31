@@ -95,6 +95,10 @@ col theme:(workbench_theme()) width:100% height:100%
 col theme:(workbench_theme()) width:100% height:100%
     layers model:model
 
+[preview "Narrow" args(model:audited()) viewport:360x640 tags:[stateful] matrix:((dir locale):[(ltr en) (rtl ar) (ltr es)])]
+col theme:(workbench_theme()) width:100% height:100%
+    layers model:model
+
 [preview "Refused" args(model:stopped()) viewport:720x420 tags:[stateful] matrix:((dir locale):[(ltr en) (rtl ar) (ltr es)])]
 col theme:(workbench_theme()) width:100% height:100%
     layers model:model

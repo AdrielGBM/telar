@@ -423,7 +423,7 @@ fn devtools() -> DevTools {
 
 #[test]
 fn the_stats_and_the_inspector_drawer_share_the_window_without_covering_each_other() {
-    const NARROW: f32 = 560.0;
+    const NARROW: f32 = 680.0;
     let mut dev = devtools();
     dev.on_tree(&walk());
     dev.on_event(&chord('d'));
@@ -837,6 +837,31 @@ fn the_panel_and_the_inspector_drawer_share_the_window_without_covering_each_oth
         back, alone,
         "closing the inspector gives the panel its place back"
     );
+}
+
+/// A phone's window has no room for the app beside the drawer.
+#[test]
+fn in_a_narrow_window_the_drawer_takes_the_width_until_it_is_closed() {
+    const PHONE: f32 = 360.0;
+    let mut dev = devtools();
+    let frame = |dev: &mut DevTools| dev.on_frame(&[], PHONE, HEIGHT, false).into_owned();
+    let named = |frame: &[DrawCommand], name: &str| {
+        let nodes = telar::inspect::snapshot(frame);
+        nodes.into_iter().find(|node| node.name == name)
+    };
+    dev.on_event(&chord('i'));
+    let shown = frame(&mut dev);
+    let drawer = named(&shown, "Inspector").expect("the drawer");
+    assert_eq!((drawer.rect.x, drawer.rect.width), (0.0, PHONE));
+    assert!(named(&shown, "Devtools panel").is_none(), "nothing over it");
+
+    let close = named(&shown, "Close").expect("a way to close it").rect;
+    let (x, y) = (close.x + close.width / 2.0, close.y + close.height / 2.0);
+    dev.on_event(&press(x, y));
+    dev.on_event(&release(x, y));
+    let shown = frame(&mut dev);
+    assert!(named(&shown, "Inspector").is_none());
+    assert!(named(&shown, "Devtools panel").is_some());
 }
 
 /// What is composed of words and numbers is only in order where the whole surface reads their way, and a corner of the window is the same corner in any language.

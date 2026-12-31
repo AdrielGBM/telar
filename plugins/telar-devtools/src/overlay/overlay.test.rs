@@ -69,7 +69,11 @@ fn assert_passes(dev: &mut DevTools, window: Size, shown: &str) {
     for background in APP_BACKGROUNDS {
         let audit = audit(dev, window, background);
         assert!(
-            audit.nodes.iter().any(|node| node.name == "Devtools panel"),
+            // Where the drawer takes the whole window, the badge is under it.
+            audit
+                .nodes
+                .iter()
+                .any(|node| ["Devtools panel", "Inspector"].contains(&node.name.as_str())),
             "the audit reads the overlay: {:#?}",
             audit.nodes
         );
