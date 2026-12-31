@@ -6885,6 +6885,7 @@ dependencies = [
  "telar-renderer-cache",
  "telar-renderer-core",
  "telar-renderer-text",
+ "telar-test-frames",
  "telar-test-generated",
  "telar-ui-core",
  "telar-ui-tree",
@@ -6988,6 +6989,15 @@ dependencies = [
  "toml",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "telar-test-frames"
+version = "0.2.6"
+dependencies = [
+ "telar-geometry-core",
+ "telar-renderer-core",
+ "telar-test-generated",
 ]
 
 [[package]]

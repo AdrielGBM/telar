@@ -1,0 +1,16 @@
+[package]
+name = "telar-test-frames"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Frames to draw one over another, for the tests that hold each renderer's partial repaint to a whole one."
+readme = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+# Only this workspace's own tests use it.
+publish = false
+
+[dependencies]
+geometry-core = { workspace = true }
+renderer-core = { workspace = true }
+test-generated = { workspace = true }

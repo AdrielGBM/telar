@@ -47,12 +47,13 @@ platform-core = { workspace = true }
 platform-headless = { workspace = true }
 reactive-core = { workspace = true }
 renderer-core = { workspace = true, features = ["test-support"] }
+test-frames = { workspace = true }
+test-generated = { workspace = true }
 ui-core = { workspace = true }
 ui-tree = { workspace = true }
 
 criterion = { workspace = true }
 image = { workspace = true, features = ["png"] }
-test-generated = { workspace = true }
 
 [[test]]
 name = "border_sides"
