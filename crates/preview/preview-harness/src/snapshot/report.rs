@@ -159,7 +159,7 @@ pub struct SnapshotResult {
 
 impl SnapshotResult {
     /// The snapshot `key` names, at `status`, with nothing captured or compared yet.
-    #[cfg(feature = "preview-snapshots")]
+    #[cfg(feature = "snapshots")]
     pub(crate) fn of(key: &super::SnapshotKey, status: SnapshotStatus) -> Self {
         Self {
             id: key.id.clone(),

@@ -1,6 +1,6 @@
 //! A snapshot's result as a test run reports it, beside the full result in the snapshot report.
 
-use crate::preview::snapshot::{FileStatus, Moment, SnapshotResult, SnapshotStatus};
+use crate::snapshot::{FileStatus, Moment, SnapshotResult, SnapshotStatus};
 
 use super::report::{CheckStatus, SnapshotCheck};
 use super::shown;

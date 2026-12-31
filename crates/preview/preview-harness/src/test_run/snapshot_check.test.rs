@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::*;
-use crate::preview::snapshot::{DrawCheck, PngCheck};
+use crate::snapshot::{DrawCheck, PngCheck};
 
 fn one(result: &SnapshotResult) -> SnapshotCheck {
     describe([result])

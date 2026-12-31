@@ -510,6 +510,7 @@ Keep every plugin on the same version as `telar`: two copies of the kernel resol
 | [`telar-project`](crates/tools/telar-project) | What a project *is*: `telar.toml`, source discovery, output paths, and the build artifacts a transpile leaves behind |
 | [`telar-protocol`](crates/tools/telar-protocol) | What `cargo telar` and the application it starts say to each other: environment variables, hot-reload lines, page names, prerender requests |
 | [`telar-i18n-core`](crates/i18n/i18n-core) · [`telar-services-core`](crates/services/services-core) | i18n runtime, platform paths and DI |
+| [`telar-preview-harness`](crates/preview/preview-harness) | Testing previews: playing and checking each, comparing it with its snapshots, and the report of the run; only the `preview*` features bring it |
 | [`telar-reactive-local`](crates/reactive/reactive-local) | Per-surface thread-local slots, split out so `platform-core` need not link the reactive runtime |
 | [`telar-icons-core`](crates/icons/icons-core) | Iconify ids, sets, sources and license policy, shared by `telar-icons` and the baker |
 | [`telar-fs-atomic`](crates/fs/fs-atomic) | Replacing a file's contents all at once, shared by the runtime, the renderers and the tools |

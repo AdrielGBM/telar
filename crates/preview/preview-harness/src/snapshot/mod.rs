@@ -6,7 +6,7 @@
 //!
 //! The goldens live in `<package>/snapshots/`, beside the sources they describe. A run writes nothing there unless it was asked to [update](SnapshotMode::Update); what does not match is written to `target/telar-snapshots/` instead — the picture and text captured, a diff picture, a line diff — with a [`SnapshotReport`] of the whole run as `report.json`.
 //!
-//! Taking and comparing snapshots, `Snapshots`, needs the `preview-snapshots` feature and the rasterizer it brings. Reading a report and [accepting](SnapshotReport::accept) what it found does not: a review panel writes the goldens through [`SnapshotPaths::write_goldens`], the same path an update run takes.
+//! Taking and comparing snapshots, `Snapshots`, needs the `snapshots` feature, which `telar/preview-snapshots` turns on, and the rasterizer it brings. Reading a report and [accepting](SnapshotReport::accept) what it found does not: a review panel writes the goldens through [`SnapshotPaths::write_goldens`], the same path an update run takes.
 //!
 //! ```ignore
 //! let paths = SnapshotPaths::new(package_dir, target_dir);
@@ -17,12 +17,12 @@
 //! let report = snapshots.finish()?;
 //! ```
 
-#[cfg(feature = "preview-snapshots")]
+#[cfg(feature = "snapshots")]
 mod capture;
-#[cfg(feature = "preview-snapshots")]
+#[cfg(feature = "snapshots")]
 mod compare;
 mod report;
-#[cfg(feature = "preview-snapshots")]
+#[cfg(feature = "snapshots")]
 mod run;
 mod tolerance;
 
@@ -32,16 +32,15 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use super::{MatrixCell, PlayError, PreviewEntry};
+use crate::{PreviewCell, Previewed};
 
-pub use super::host::file_stem;
-#[cfg(feature = "preview-snapshots")]
+#[cfg(feature = "snapshots")]
 pub use capture::Snapshot;
 pub use report::{
     DrawCheck, FileStatus, PngCheck, SnapshotReport, SnapshotResult, SnapshotStatus,
     SnapshotSummary,
 };
-#[cfg(feature = "preview-snapshots")]
+#[cfg(feature = "snapshots")]
 pub use run::Snapshots;
 pub use tolerance::Tolerance;
 
@@ -121,13 +120,13 @@ impl SnapshotKey {
         }
     }
 
-    /// Every snapshot `entry` keeps of its canvas, or of its matrix `cell`, in the order the canvas reaches them, as its [`SnapshotAt`] asks.
-    pub fn of(entry: &PreviewEntry, cell: Option<&MatrixCell>) -> Vec<Self> {
-        let subject = cell.map_or(entry.id, |cell| &cell.id);
-        let moments: &[Moment] = match (entry.play.is_some(), entry.snapshot) {
-            (false, _) | (true, SnapshotAt::Start) => &[Moment::Start],
-            (true, SnapshotAt::End) => &[Moment::End],
-            (true, SnapshotAt::Both) => &[Moment::Start, Moment::End],
+    /// Every snapshot `preview` keeps of its canvas, or of its matrix `cell`, in the order the canvas reaches them, as its [`SnapshotAt`] asks.
+    pub fn of<P: Previewed>(preview: &P, cell: Option<&P::Cell>) -> Vec<Self> {
+        let subject = cell.map_or(preview.id(), PreviewCell::id);
+        let moments: &[Moment] = match preview.played() {
+            None | Some(SnapshotAt::Start) => &[Moment::Start],
+            Some(SnapshotAt::End) => &[Moment::End],
+            Some(SnapshotAt::Both) => &[Moment::Start, Moment::End],
         };
         moments
             .iter()
@@ -136,9 +135,9 @@ impl SnapshotKey {
                     (Moment::Start, 2) => format!("{subject}{}", Self::START_SUFFIX),
                     _ => subject.to_string(),
                 },
-                preview: entry.id.to_string(),
+                preview: preview.id().to_string(),
                 subject: subject.to_string(),
-                cell: MatrixCell::owned_coordinates(cell),
+                cell: cell.map_or_else(Vec::new, PreviewCell::coordinates),
                 moment,
             })
             .collect()
@@ -202,6 +201,19 @@ impl SnapshotPaths {
     }
 }
 
+/// `id` as a file name: letters, digits and `-_.=+` kept, anything else made `-`, so a cell id such as `button--primary--mode=dark` is its own name. What a snapshot and a rendered picture of a preview or a matrix cell are named by.
+pub fn file_stem(id: &str) -> String {
+    id.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '=' | '+') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect()
+}
+
 const OUT_SUFFIXES: [&str; 4] = [".png", ".draw.txt", ".diff.png", ".draw.diff"];
 
 fn write(path: &Path, bytes: &[u8]) -> Result<(), SnapshotError> {
@@ -214,12 +226,12 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), SnapshotError> {
 pub enum SnapshotError {
     /// The declared faces could not be made the only ones text sets in.
     Fonts(renderer_text::fonts::ExclusiveFontsError),
-    /// A matrix cell could not be expanded or set up.
+    /// A matrix could not be expanded into its cells.
     Cell(String),
     /// The preview did not mount, or failed as it did.
-    Mount(PlayError),
+    Mount(String),
     /// The play stopped before its end, so the canvas it leaves was not snapshotted.
-    Play(PlayError),
+    Play(String),
     /// The rasterizer could not draw the frame or encode the picture.
     Render(String),
     /// Capturing panicked.
@@ -282,7 +294,6 @@ impl std::error::Error for SnapshotError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Fonts(error) => Some(error),
-            Self::Mount(error) | Self::Play(error) => Some(error),
             Self::Io { error, .. } => Some(error),
             _ => None,
         }

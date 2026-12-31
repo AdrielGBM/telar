@@ -1,28 +1,27 @@
-//! The snapshot half of a test run, in a build without `preview-snapshots`: it can take none and write no report.
+//! The snapshot half of a test run, in a build without `snapshots`: it can take none and write no report.
 
 use std::path::PathBuf;
 
-use crate::AppConfig;
-use crate::preview::snapshot::SnapshotKey;
-use crate::preview::{Frame, PlayError};
+use crate::snapshot::SnapshotKey;
+use crate::{CanvasFrame, DeclaredFaces};
 
 use super::options::TestOptions;
 use super::report::{SnapshotCheck, TestRun};
 
 pub(super) enum SnapshotRun {}
 
-pub(super) fn start(_: &AppConfig, _: &TestOptions) -> Result<SnapshotRun, String> {
+pub(super) fn start(_: DeclaredFaces, _: &TestOptions) -> Result<SnapshotRun, String> {
     Err(String::from(
         "this build cannot take snapshots: it was built without telar's `preview-snapshots` feature, which `cargo telar test` turns on",
     ))
 }
 
 impl SnapshotRun {
-    pub(super) fn check(
+    pub(super) fn check<F: CanvasFrame>(
         &mut self,
         _: &[SnapshotKey],
-        _: &Frame,
-        _: Result<&Frame, &PlayError>,
+        _: &F,
+        _: Result<&F, &str>,
     ) -> SnapshotCheck {
         match *self {}
     }

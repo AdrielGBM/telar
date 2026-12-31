@@ -5,10 +5,9 @@ use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
-use crate::AppConfig;
-use crate::preview::{Frame, Matrices, MatrixCell, PlayError, PreviewEntry};
+use crate::{CanvasFrame, DeclaredFaces, PreviewCanvas, Previewed};
 
-use super::capture::{self, Snapshot};
+use super::capture::Snapshot;
 use super::compare::{self, Image, line_diff};
 use super::{
     DrawCheck, FileStatus, Moment, PngCheck, SnapshotError, SnapshotKey, SnapshotMode,
@@ -18,7 +17,7 @@ use super::{
 
 /// One snapshot run: every preview and matrix cell checked against its goldens, then a report.
 ///
-/// Making one makes the faces `config` declares the only ones text sets in for the rest of the process, so it is made before anything measures text: a process that already loaded the platform's fonts cannot forget them, and is refused rather than allowed to set a snapshot in a face that only one machine has. It also shows every shortcut as a PC does, for the same reason.
+/// Making one makes the faces the package declares the only ones text sets in for the rest of the process, so it is made before anything measures text: a process that already loaded the platform's fonts cannot forget them, and is refused rather than allowed to set a snapshot in a face that only one machine has. It also shows every shortcut as a PC does, for the same reason.
 pub struct Snapshots {
     paths: SnapshotPaths,
     mode: SnapshotMode,
@@ -29,22 +28,14 @@ pub struct Snapshots {
 }
 
 impl Snapshots {
-    /// Starts a run over `paths` in `mode`, installing the faces `config` declares as the only ones text sets in, or says why it cannot.
+    /// Starts a run over `paths` in `mode`, installing `faces` as the only ones text sets in, or says why it cannot.
     pub fn new(
         paths: SnapshotPaths,
         mode: SnapshotMode,
-        config: &AppConfig,
+        faces: impl Into<DeclaredFaces>,
     ) -> Result<Self, SnapshotError> {
-        renderer_text::fonts::install_only(
-            config.fonts.clone(),
-            config
-                .font_family
-                .iter()
-                .flat_map(renderer_core::FontFamily::named_faces)
-                .map(str::to_string)
-                .collect(),
-        )
-        .map_err(SnapshotError::Fonts)?;
+        let DeclaredFaces { fonts, families } = faces.into();
+        renderer_text::fonts::install_only(fonts, families).map_err(SnapshotError::Fonts)?;
         Ok(Self {
             paths,
             mode,
@@ -80,40 +71,43 @@ impl Snapshots {
     }
 
     /// Snapshots `entry`, then each cell of its matrix, at each moment it keeps, and checks each against its goldens. A preview or cell that cannot be mounted or drawn is a failed result, a matrix that cannot be expanded is one failed result named `<preview-id>--matrix`, and the run goes on.
-    pub fn check_entry(&mut self, entry: &PreviewEntry, matrices: &Matrices) -> &[SnapshotResult] {
+    pub fn check_entry<P: Previewed>(
+        &mut self,
+        entry: &P,
+        matrices: &P::Matrices,
+    ) -> &[SnapshotResult] {
         let start = self.results.len();
         self.check_canvas(entry, None);
-        if let Some(matrix) = entry.matrix {
-            match matrix.cells(entry, matrices) {
-                Ok(cells) => {
-                    for cell in &cells {
-                        self.check_canvas(entry, Some(cell));
-                    }
+        match entry.cells(matrices) {
+            None => {}
+            Some(Ok(cells)) => {
+                for cell in &cells {
+                    self.check_canvas(entry, Some(cell));
                 }
-                Err(error) => {
-                    let key = SnapshotKey {
-                        preview: entry.id.to_string(),
-                        ..SnapshotKey::named(format!("{}--matrix", entry.id))
-                    };
-                    self.record_failure(&key, &SnapshotError::Cell(error.to_string()));
-                }
+            }
+            Some(Err(error)) => {
+                let key = SnapshotKey {
+                    preview: entry.id().to_string(),
+                    ..SnapshotKey::named(format!("{}--matrix", entry.id()))
+                };
+                self.record_failure(&key, &SnapshotError::Cell(error));
             }
         }
         &self.results[start..]
     }
 
     /// Checks each snapshot `keys` names against its goldens: the start against `opened`, the canvas as it opened, and the end against `ended`, the canvas as the play left it, or records why the play left none. What a run that already mounted the canvas and ran its play snapshots it with, instead of mounting it again.
-    pub fn check_moments(
+    pub fn check_moments<F: CanvasFrame>(
         &mut self,
         keys: &[SnapshotKey],
-        opened: &Frame,
-        ended: Result<&Frame, &PlayError>,
+        opened: &F,
+        ended: Result<&F, &str>,
     ) -> &[SnapshotResult] {
         let start = self.results.len();
         for key in keys {
             let frame = match key.moment {
                 Moment::Start => Ok(opened),
-                Moment::End => ended.map_err(|error| SnapshotError::Play(error.clone())),
+                Moment::End => ended.map_err(|error| SnapshotError::Play(error.to_string())),
             };
             match frame.and_then(|frame| Snapshot::of_frame(key.clone(), frame)) {
                 Ok(snapshot) => self.check(&snapshot),
@@ -160,11 +154,11 @@ impl Snapshots {
         Ok(report)
     }
 
-    fn check_canvas(&mut self, entry: &PreviewEntry, cell: Option<&MatrixCell>) {
+    fn check_canvas<P: Previewed>(&mut self, entry: &P, cell: Option<&P::Cell>) {
         let keys = SnapshotKey::of(entry, cell);
-        match catch_unwind(AssertUnwindSafe(|| capture::open_and_play(entry, cell))) {
+        match catch_unwind(AssertUnwindSafe(|| open_and_play(entry, cell))) {
             Ok(Ok((opened, ended))) => {
-                self.check_moments(&keys, &opened, ended.as_ref());
+                self.check_moments(&keys, &opened, ended.as_ref().map_err(String::as_str));
             }
             Ok(Err(error)) => self.record_failures(&keys, &error),
             Err(_) => self.record_failures(&keys, &SnapshotError::Panicked),
@@ -310,6 +304,19 @@ impl Snapshots {
             ..SnapshotResult::of(&snapshot.key, status)
         }
     }
+}
+
+/// The frame a canvas opened on, and the one its play left, or why the play stopped before its end.
+type Moments<F> = (F, Result<F, String>);
+
+fn open_and_play<P: Previewed>(
+    entry: &P,
+    cell: Option<&P::Cell>,
+) -> Result<Moments<<P::Canvas as PreviewCanvas>::Frame>, SnapshotError> {
+    let mut canvas = entry.mount(cell).map_err(SnapshotError::Mount)?;
+    let opened = canvas.frame();
+    let ended = canvas.play().map(|()| canvas.frame());
+    Ok((opened, ended))
 }
 
 /// The goldens of one snapshot, where they exist.

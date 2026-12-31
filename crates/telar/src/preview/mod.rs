@@ -44,7 +44,6 @@ mod matrix;
 mod mount;
 mod play;
 mod props;
-pub mod snapshot;
 mod value;
 
 #[cfg(all(feature = "preview-headless", not(target_os = "android")))]
@@ -52,6 +51,8 @@ mod png;
 #[cfg(not(target_os = "android"))]
 mod runner;
 pub mod test_run;
+
+pub use preview_harness::snapshot;
 
 pub use crate::testing::{
     CaughtFailures, DRAG_SPEED, ExpectedValue, FLING_SPEED, POINT_SPEED, PlayError, PlayResult,

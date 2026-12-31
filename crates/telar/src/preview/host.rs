@@ -14,6 +14,7 @@ use super::{Layout, PreviewContext, PreviewEntry};
 
 pub use super::args::{ArgError, ArgState, Args};
 pub use super::mount::{preview_nodes, remounting};
+pub use preview_harness::snapshot::file_stem;
 
 #[cfg(all(feature = "preview-headless", not(target_os = "android")))]
 pub use super::png::run_preview_png;
@@ -229,19 +230,6 @@ pub(crate) fn fail_duplicate_ids(entries: &[PreviewEntry]) -> usize {
         .lines()
         .inspect(|line| println!("  FAIL  {line}"))
         .count()
-}
-
-/// `id` as a file name: letters, digits and `-_.=+` kept, anything else made `-`, so a cell id such as `button--primary--mode=dark` is its own name. What a snapshot and a rendered picture of a preview or a matrix cell are named by.
-pub fn file_stem(id: &str) -> String {
-    id.chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '=' | '+') {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect()
 }
 
 fn place(entry: &PreviewEntry) -> String {

@@ -642,18 +642,6 @@ impl MatrixCell {
         }
     }
 
-    #[cfg(any(feature = "preview-snapshots", not(target_os = "android")))]
-    /// The axis and value pairs a report records for `cell`, in axis order; none for the preview itself.
-    pub(crate) fn owned_coordinates(cell: Option<&Self>) -> Vec<(String, String)> {
-        cell.map_or_else(Vec::new, |cell| {
-            cell.coordinates
-                .iter()
-                .flatten()
-                .map(|(axis, value)| (axis.to_string(), value.clone()))
-                .collect()
-        })
-    }
-
     /// Sets each global the cell names, and leaves the ones it does not.
     pub fn seed(&self, globals: &Globals) {
         let CellGlobals {

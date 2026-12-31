@@ -6229,7 +6229,6 @@ dependencies = [
  "raw-window-handle",
  "serde",
  "serde_json",
- "similar",
  "syn 3.0.10",
  "telar",
  "telar-embed",
@@ -6249,6 +6248,7 @@ dependencies = [
  "telar-platform-tui",
  "telar-platform-web",
  "telar-preferences-core",
+ "telar-preview-harness",
  "telar-protocol",
  "telar-reactive-core",
  "telar-reactive-local",
@@ -6742,6 +6742,24 @@ version = "0.2.6"
 dependencies = [
  "telar-platform-core",
  "telar-reactive-core",
+]
+
+[[package]]
+name = "telar-preview-harness"
+version = "0.2.6"
+dependencies = [
+ "serde",
+ "serde_json",
+ "similar",
+ "telar-fs-atomic",
+ "telar-geometry-core",
+ "telar-platform-core",
+ "telar-protocol",
+ "telar-renderer-core",
+ "telar-renderer-record",
+ "telar-renderer-text",
+ "telar-semantics-core",
+ "tiny-skia 0.12.0",
 ]
 
 [[package]]

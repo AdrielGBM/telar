@@ -3,12 +3,13 @@
 use std::io;
 use std::path::Path;
 
+use platform_core::AccessViolation;
 use serde::{Deserialize, Serialize};
+use telar_protocol::A11yLevel;
 
-use super::options::{A11yLevel, SnapshotSetting};
+use super::options::SnapshotSetting;
 use super::snapshot_check::describe;
-use crate::preview::a11y;
-use crate::preview::snapshot::{SnapshotError, SnapshotReport};
+use crate::snapshot::{SnapshotError, SnapshotReport};
 
 /// A whole test run: what it was asked to do, each preview and cell it checked, and what failed outside any of them.
 #[non_exhaustive]
@@ -92,6 +93,33 @@ pub struct PreviewReport {
     pub cells: Vec<CellReport>,
 }
 
+impl PreviewReport {
+    /// The preview `id`, listed under `title` as the state `name` of `component`, with no cell checked yet.
+    pub fn new(
+        id: impl Into<String>,
+        title: impl Into<String>,
+        component: impl Into<String>,
+        name: impl Into<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            title: title.into(),
+            component: component.into(),
+            name: name.into(),
+            ..Self::default()
+        }
+    }
+
+    /// This report of a preview written in `file` on `line`.
+    pub fn written_at(self, file: impl Into<String>, line: u32) -> Self {
+        Self {
+            file: file.into(),
+            line,
+            ..self
+        }
+    }
+}
+
 /// The preview as it opens, or one cell of its matrix, through each check in the order they ran.
 #[non_exhaustive]
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -115,7 +143,6 @@ pub struct CellReport {
 }
 
 impl CellReport {
-    #[cfg(not(target_os = "android"))]
     pub(super) fn new(id: String, cell: Vec<(String, String)>) -> Self {
         Self {
             id,
@@ -216,6 +243,16 @@ pub struct PlayStepReport {
     pub error: Option<String>,
 }
 
+impl PlayStepReport {
+    /// The step `action`, with why it failed when it did.
+    pub fn new(action: impl Into<String>, error: Option<String>) -> Self {
+        Self {
+            action: action.into(),
+            error,
+        }
+    }
+}
+
 /// The accessibility checks, on the canvas as the play left it.
 #[non_exhaustive]
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -242,8 +279,8 @@ pub struct A11yFinding {
     pub rect: Option<[f32; 4]>,
 }
 
-impl From<&a11y::Violation> for A11yFinding {
-    fn from(violation: &a11y::Violation) -> Self {
+impl From<&AccessViolation> for A11yFinding {
+    fn from(violation: &AccessViolation) -> Self {
         Self {
             rule: violation.rule.id().to_string(),
             severity: violation.severity.as_str().to_string(),

@@ -24,6 +24,7 @@ members = [
     "crates/platform/platform-web",
     "crates/platform/platform-winit",
     "crates/preferences/preferences-core",
+    "crates/preview/preview-harness",
     "crates/reactive/reactive-core",
     "crates/reactive/reactive-local",
     "crates/renderer/renderer-assets",
@@ -115,6 +116,7 @@ default-members = [
     "crates/embed/telar-embed",
     "crates/fs/fs-atomic",
     "crates/preferences/preferences-core",
+    "crates/preview/preview-harness",
     "plugins/telar-expression",
     "plugins/telar-grammars",
     "plugins/telar-markdown",
@@ -161,6 +163,7 @@ platform-tui = { package = "telar-platform-tui", path = "crates/platform/platfor
 platform-web = { package = "telar-platform-web", path = "crates/platform/platform-web", version = "0.2.6" }
 platform-winit = { package = "telar-platform-winit", path = "crates/platform/platform-winit", version = "0.2.6" }
 preferences-core = { package = "telar-preferences-core", path = "crates/preferences/preferences-core", version = "0.2.6" }
+preview-harness = { package = "telar-preview-harness", path = "crates/preview/preview-harness", version = "0.2.6" }
 reactive-core = { package = "telar-reactive-core", path = "crates/reactive/reactive-core", version = "0.2.6" }
 reactive-local = { package = "telar-reactive-local", path = "crates/reactive/reactive-local", version = "0.2.6" }
 renderer-assets = { package = "telar-renderer-assets", path = "crates/renderer/renderer-assets", version = "0.2.6" }

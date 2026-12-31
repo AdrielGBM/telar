@@ -1,6 +1,7 @@
+use geometry_core::Rect;
+use platform_core::{AccessRule, AccessViolation};
+
 use super::*;
-use crate::Rect;
-use crate::preview::a11y::{Rule, Violation};
 
 use CheckStatus::{Failed, Passed, Skipped, Warned};
 
@@ -54,8 +55,8 @@ fn the_summary_counts_cells_and_every_error_outside_them() {
 fn the_details_name_the_check_each_line_comes_from() {
     let mut cell = CellReport::new(String::from("demo--card--a"), Vec::new());
     cell.play.error = Some(String::from("found no button \"Save\""));
-    cell.a11y.violations = vec![A11yFinding::from(&Violation::new(
-        Rule::Contrast,
+    cell.a11y.violations = vec![A11yFinding::from(&AccessViolation::new(
+        AccessRule::Contrast,
         "text at 2.1:1",
         Some(Rect::new(1.0, 2.0, 30.0, 12.0)),
     ))];
@@ -76,7 +77,7 @@ fn the_details_name_the_check_each_line_comes_from() {
 
 #[test]
 fn the_written_report_still_reads_as_a_snapshot_report() {
-    use crate::preview::snapshot::{SnapshotMode, SnapshotPaths, SnapshotReport, Tolerance};
+    use crate::snapshot::{SnapshotMode, SnapshotPaths, SnapshotReport, Tolerance};
 
     let root = std::env::temp_dir().join(format!("telar_test_report_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
@@ -115,7 +116,7 @@ fn the_written_report_still_reads_as_a_snapshot_report() {
 
 #[test]
 fn accepting_a_drift_writes_both_goldens_and_passes_its_cell() {
-    use crate::preview::snapshot::{
+    use crate::snapshot::{
         DrawCheck, FileStatus, Moment, PngCheck, SnapshotError, SnapshotMode, SnapshotPaths,
         SnapshotReport, SnapshotResult, SnapshotStatus, SnapshotSummary, Tolerance,
     };

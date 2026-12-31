@@ -10,12 +10,12 @@ and no row below that pays for another:
 
 | Your app runs in | `default = [...]` | Crates compiled |
 | --- | --- | --- |
-| A desktop window (Linux, macOS, Windows) | `["desktop"]` | 433 |
-| The terminal it was launched from | `["tui"]` | 157 |
-| A browser, drawing as a document | `["web-dom"]` | 121 |
-| A browser, document **and** WebGPU canvas | `["web"]` | 261 |
-| Android | `["android"]` | 362 |
-| Nothing — draw commands in, pixels out | `["headless"]` | 209 |
+| A desktop window (Linux, macOS, Windows) | `["desktop"]` | 436 |
+| The terminal it was launched from | `["tui"]` | 159 |
+| A browser, drawing as a document | `["web-dom"]` | 122 |
+| A browser, document **and** WebGPU canvas | `["web"]` | 262 |
+| Android | `["android"]` | 363 |
+| Nothing — draw commands in, pixels out | `["headless"]` | 210 |
 
 Counted with `cargo tree -p telar --no-default-features --features "<target>" -e normal --target all --prefix none`,
 so every platform's dependencies are in the figure at once. The figure is the number of distinct lines of that

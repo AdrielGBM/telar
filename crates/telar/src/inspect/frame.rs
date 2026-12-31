@@ -133,7 +133,7 @@ impl Frame {
 }
 
 /// A logical length as whole device pixels at one pixel per logical pixel, never less than one.
-#[cfg(feature = "headless")]
+#[cfg(any(feature = "headless", feature = "previews"))]
 pub(crate) fn pixels(logical: f32) -> u32 {
     if logical.is_finite() {
         logical.round().max(1.0) as u32

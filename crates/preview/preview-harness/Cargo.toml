@@ -1,0 +1,30 @@
+[package]
+name = "telar-preview-harness"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Tests the previews of a Telar package: mounts, plays and checks each one, compares it against its snapshots, and reports the run."
+keywords = ["telar", "preview", "snapshot", "testing", "gui"]
+categories = ["gui", "development-tools::testing"]
+readme = "README.md"
+license = { workspace = true }
+repository = { workspace = true }
+
+[features]
+## Taking snapshots and comparing them, with the draw text and the picture comparison that needs. Without it a run still checks everything else, and a report an earlier run wrote is still read and accepted.
+snapshots = ["dep:renderer-record", "dep:similar", "dep:tiny-skia"]
+
+[dependencies]
+fs-atomic = { workspace = true }
+geometry-core = { workspace = true }
+platform-core = { workspace = true }
+renderer-core = { workspace = true }
+renderer-record = { workspace = true, optional = true }
+renderer-text = { workspace = true }
+semantics-core = { workspace = true, features = ["serde"] }
+telar-protocol = { workspace = true }
+
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+similar = { version = "3.3.0", optional = true }
+tiny-skia = { workspace = true, optional = true }

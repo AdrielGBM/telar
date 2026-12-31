@@ -2,12 +2,11 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::AppConfig;
-use crate::preview::snapshot::{
+use crate::snapshot::{
     SnapshotError, SnapshotKey, SnapshotMode, SnapshotPaths, SnapshotReport, SnapshotSummary,
     Snapshots, Tolerance,
 };
-use crate::preview::{Frame, PlayError};
+use crate::{CanvasFrame, DeclaredFaces};
 
 use super::options::{SnapshotSetting, TestOptions};
 use super::report::{SnapshotCheck, TestReport, TestRun};
@@ -16,14 +15,14 @@ use super::snapshot_check::describe;
 pub(super) struct SnapshotRun(Snapshots);
 
 /// The snapshot run `options` asks for, with the declared faces made the only ones in the process.
-pub(super) fn start(config: &AppConfig, options: &TestOptions) -> Result<SnapshotRun, String> {
+pub(super) fn start(faces: DeclaredFaces, options: &TestOptions) -> Result<SnapshotRun, String> {
     let (Some(package_dir), Some(target_dir)) = (&options.package_dir, &options.target_dir) else {
         return Err(String::from(
             "snapshots need to know where the package and the target directory are, which `cargo telar test` passes; run them through it",
         ));
     };
     let paths = SnapshotPaths::new(package_dir, target_dir);
-    Snapshots::new(paths, mode(options.snapshots), config)
+    Snapshots::new(paths, mode(options.snapshots), faces)
         .map(|snapshots| SnapshotRun(snapshots.with_tolerance(tolerance(options))))
         .map_err(|error| match error {
             SnapshotError::Fonts(renderer_text::fonts::ExclusiveFontsError::NoFaces) => {
@@ -36,18 +35,18 @@ pub(super) fn start(config: &AppConfig, options: &TestOptions) -> Result<Snapsho
 }
 
 impl SnapshotRun {
-    pub(super) fn check(
+    pub(super) fn check<F: CanvasFrame>(
         &mut self,
         keys: &[SnapshotKey],
-        opened: &Frame,
-        ended: Result<&Frame, &PlayError>,
+        opened: &F,
+        ended: Result<&F, &str>,
     ) -> SnapshotCheck {
         describe(self.0.check_moments(keys, opened, ended))
     }
 
     /// Records that the snapshots `keys` name could not be taken because the preview did not build.
     pub(super) fn unbuilt(&mut self, keys: &[SnapshotKey], error: &str) {
-        let error = SnapshotError::Mount(PlayError::new(error));
+        let error = SnapshotError::Mount(error.to_string());
         for key in keys {
             self.0.record_failure(key, &error);
         }
