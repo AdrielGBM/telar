@@ -442,8 +442,9 @@ where
         }
     }
 
-    /// Opens on this surface the measurer its renderer lays text out with, before anything is built on it: the app's tree, and what a dev overlay builds as soon as it hears the renderer is up, which for a renderer started in place is before the tree.
-    fn open_text_metrics(&self) {
+    /// Puts this surface on what its platform says about it and opens the measurer its renderer lays text out with, before anything is built on it: the app's tree, and what a dev overlay builds as soon as it hears the renderer is up, which for a renderer started in place is before the tree.
+    fn open_surface(&self) {
+        ui_core::set_surface_conventions(self.conventions);
         if let Some(metrics) = self.renderer_host.text_metrics() {
             ui_core::init_surface_text_metrics(metrics);
         }
@@ -1400,7 +1401,7 @@ where
         }
         let mounting = self.tree.is_none();
         if mounting {
-            self.open_text_metrics();
+            self.open_surface();
         }
         // Offscreen windows have no surface for a windowed renderer to create, so they rasterize into a CPU pixmap regardless of the configured backend and need no GPU adapter.
         let renderer_ok = if window.is_offscreen() {

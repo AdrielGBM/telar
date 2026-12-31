@@ -3389,6 +3389,48 @@ fn an_overlay_built_as_the_renderer_starts_measures_its_text() {
     handler.on_suspend();
 }
 
+/// An overlay that notes what it is told of the surface it would build its own on.
+#[derive(Default)]
+struct Standing(Option<platform_core::SurfaceConventions>);
+
+impl DevOverlay for Standing {
+    fn on_frame<'a>(
+        &mut self,
+        base: &'a [renderer_core::DrawCommand],
+        _window_w: f32,
+        _window_h: f32,
+        _tree_dirty: bool,
+    ) -> std::borrow::Cow<'a, [renderer_core::DrawCommand]> {
+        std::borrow::Cow::Borrowed(base)
+    }
+
+    fn set_renderer_info(&mut self, _info: &str, _can_switch: bool) {
+        self.0 = Some(ui_core::surface_conventions());
+    }
+}
+
+/// On a page its boxes are elements the browser lays out, and in a terminal they take whole cells, only where its surface knows it stands there.
+#[test]
+fn an_overlay_built_as_the_renderer_starts_knows_what_its_surface_is() {
+    let mut handler = build_app_handler::<OnScreen, Standing>(
+        Box::new(LocalApp(Unchanging)),
+        Arc::new(services_core::NoPaths),
+        crate::runner::font_config::FontSetup::default(),
+        RendererChoice::Software,
+        renderer_core::DebugSettings::default(),
+        "overlay-conventions-test".to_string(),
+        SurfaceRenderer::installed(renderer_record::RecordingFactory::new(
+            renderer_record::Recording::new(),
+            Arc::new(renderer_text::ShaperMetrics),
+        )),
+    );
+    handler.conventions = platform_core::SurfaceConventions::default().as_document();
+    handler.new_events();
+    assert!(handler.on_resume(&OnScreen::default()));
+    assert_eq!(handler.dev.0, Some(handler.conventions));
+    handler.on_suspend();
+}
+
 /// A run in a headless window shows the dates one with no window does.
 #[test]
 fn a_headless_run_starts_at_the_date_an_undriven_clock_stands_at() {
