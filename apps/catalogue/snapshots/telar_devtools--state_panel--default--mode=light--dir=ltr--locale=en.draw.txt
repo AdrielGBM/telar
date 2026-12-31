@@ -361,6 +361,8 @@ element group
                                       end
                                     end
                                   end
+                                  element status
+                                  end
                                 end
                                 element group
                                   element status
@@ -621,6 +623,8 @@ element group
                                       end
                                     end
                                   end
+                                end
+                                element status
                                 end
                               end
                               element group
