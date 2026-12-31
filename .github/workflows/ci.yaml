@@ -221,7 +221,7 @@ jobs:
   # `apps/landing` ships to production as what `--profile web` plus `wasm-opt` produce, so this job builds it that way and holds its compressed size to `.github/size-budget/landing-web-dom.json`; see `docs/build-tuning.md`.
   web-size-budget:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -233,6 +233,8 @@ jobs:
       - uses: ./.github/actions/wasm-bindgen
       - uses: ./.github/actions/binaryen
       - run: .github/scripts/check-web-size.sh
+      # Beside the size, what is in it: nothing of the panels that only the devtools show.
+      - run: .github/scripts/check-shipping-build.sh
 
   # `cargo telar new` is the first command a new user runs, and what it writes lives as string constants inside `cargo-telar`, so nothing else compiles it; the generated projects take telar from this checkout so a break lands here.
   scaffold:
