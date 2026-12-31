@@ -592,7 +592,7 @@ dependencies = [
 [[package]]
 name = "base-db"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "cfg",
  "dashmap",
@@ -961,7 +961,7 @@ dependencies = [
 [[package]]
 name = "cfg"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "intern",
  "rustc-hash 2.1.5",
@@ -1575,7 +1575,7 @@ checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
 [[package]]
 name = "edition"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 
 [[package]]
 name = "either"
@@ -2244,7 +2244,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 [[package]]
 name = "hir"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "arrayvec",
  "base-db",
@@ -2272,7 +2272,7 @@ dependencies = [
 [[package]]
 name = "hir-analysis"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "base-db",
  "hir-def",
@@ -2291,7 +2291,7 @@ dependencies = [
 [[package]]
 name = "hir-def"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "arrayvec",
  "base-db",
@@ -2326,7 +2326,7 @@ dependencies = [
 [[package]]
 name = "hir-expand"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "base-db",
  "cfg",
@@ -2352,7 +2352,7 @@ dependencies = [
 [[package]]
 name = "hir-ide"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "base-db",
  "cov-mark",
@@ -2384,7 +2384,7 @@ dependencies = [
 [[package]]
 name = "hir-ty"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "arrayvec",
  "base-db",
@@ -2736,7 +2736,7 @@ checksum = "a6d7d711f44237fa9300406ab6e521148594056862343370b5df265a0d15c088"
 [[package]]
 name = "ide"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "arrayvec",
  "cfg",
@@ -2770,7 +2770,7 @@ dependencies = [
 [[package]]
 name = "ide-assists"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "cov-mark",
  "either",
@@ -2786,7 +2786,7 @@ dependencies = [
 [[package]]
 name = "ide-completion"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "base-db",
  "cov-mark",
@@ -2803,7 +2803,7 @@ dependencies = [
 [[package]]
 name = "ide-db"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "arrayvec",
  "base-db",
@@ -2837,7 +2837,7 @@ dependencies = [
 [[package]]
 name = "ide-diagnostics"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "cfg",
  "cov-mark",
@@ -2856,7 +2856,7 @@ dependencies = [
 [[package]]
 name = "ide-ssr"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "cov-mark",
  "hir",
@@ -2967,7 +2967,7 @@ dependencies = [
 [[package]]
 name = "intern"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "arrayvec",
  "dashmap",
@@ -3369,7 +3369,7 @@ checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 [[package]]
 name = "load-cargo"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "anyhow",
  "crossbeam-channel",
@@ -3525,7 +3525,7 @@ checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
 [[package]]
 name = "macros"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3554,7 +3554,7 @@ dependencies = [
 [[package]]
 name = "mbe"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.4",
@@ -4430,7 +4430,7 @@ dependencies = [
 [[package]]
 name = "parser"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "drop_bomb",
  "edition",
@@ -4462,7 +4462,7 @@ checksum = "7a28d003a040eac4d70a6c40185593e79451f27a6e870dcdfb90b53fa7b2083b"
 [[package]]
 name = "paths"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "camino",
 ]
@@ -4715,7 +4715,7 @@ dependencies = [
 [[package]]
 name = "proc-macro-api"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "indexmap",
  "intern",
@@ -4767,7 +4767,7 @@ dependencies = [
 [[package]]
 name = "profile"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "libc",
  "perf-event",
@@ -4796,7 +4796,7 @@ dependencies = [
 [[package]]
 name = "project-model"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "anyhow",
  "base-db",
@@ -5405,7 +5405,7 @@ dependencies = [
 [[package]]
 name = "rust-analyzer"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -6039,7 +6039,7 @@ dependencies = [
 [[package]]
 name = "span"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "hashbrown 0.17.2",
  "la-arena",
@@ -6075,7 +6075,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 [[package]]
 name = "stdx"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "crossbeam-channel",
  "crossbeam-utils",
@@ -6178,7 +6178,7 @@ dependencies = [
 [[package]]
 name = "syntax"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "either",
  "itertools 0.15.0",
@@ -6199,7 +6199,7 @@ dependencies = [
 [[package]]
 name = "syntax-bridge"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "intern",
  "parser",
@@ -7257,7 +7257,7 @@ dependencies = [
 [[package]]
 name = "test-fixture"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "base-db",
  "cfg",
@@ -7274,7 +7274,7 @@ dependencies = [
 [[package]]
 name = "test-utils"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "dissimilar",
  "paths",
@@ -7564,7 +7564,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 [[package]]
 name = "toolchain"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "camino",
  "rustc-hash 2.1.5",
@@ -7669,7 +7669,7 @@ dependencies = [
 [[package]]
 name = "tt"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "arrayvec",
  "intern",
@@ -7937,7 +7937,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vfs"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "crossbeam-channel",
  "fst",
@@ -7953,7 +7953,7 @@ dependencies = [
 [[package]]
 name = "vfs-notify"
 version = "0.0.0"
-source = "git+https://github.com/rust-lang/rust-analyzer?rev=93f48034d8e96a3428438ad77da548025550bf84#93f48034d8e96a3428438ad77da548025550bf84"
+source = "git+https://github.com/rust-lang/rust-analyzer?rev=28ea28964d5e8630bceedf6edb1bc86b325add4a#28ea28964d5e8630bceedf6edb1bc86b325add4a"
 dependencies = [
  "crossbeam-channel",
  "notify 8.2.2",

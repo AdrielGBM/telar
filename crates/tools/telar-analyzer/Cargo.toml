@@ -14,7 +14,7 @@ repository = { workspace = true }
 
 [dependencies]
 geometry-core = { workspace = true }
-paths = { git = "https://github.com/rust-lang/rust-analyzer", rev = "93f48034d8e96a3428438ad77da548025550bf84", version = "0.0.0" }
+paths = { git = "https://github.com/rust-lang/rust-analyzer", rev = "28ea28964d5e8630bceedf6edb1bc86b325add4a", version = "0.0.0" }
 # The same baker `cargo telar bake` runs. The editor has to answer for a `src:"…"` before any build has,
 # so it bakes for itself rather than showing an error the user cannot act on from where they are.
 telar-baker = { workspace = true }
@@ -29,7 +29,7 @@ crossbeam-channel = "0.5.17"
 # Held at 0.7 rather than 0.10 because `rust-analyzer` pins that, and its main loop takes that release's `Connection`.
 lsp-server = "0.7"
 lsp-types = { workspace = true }
-rust-analyzer = { git = "https://github.com/rust-lang/rust-analyzer", rev = "93f48034d8e96a3428438ad77da548025550bf84", version = "0.0.0" }
+rust-analyzer = { git = "https://github.com/rust-lang/rust-analyzer", rev = "28ea28964d5e8630bceedf6edb1bc86b325add4a", version = "0.0.0" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
