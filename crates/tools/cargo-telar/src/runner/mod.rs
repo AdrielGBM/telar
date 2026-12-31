@@ -220,7 +220,7 @@ fn run_dev_cmd(args: DevArgs) {
     }
     if plan.target == Target::Web {
         run_web_dev(
-            with_web_features(&HotMode::Dev, plan.cargo_args),
+            with_web_features(&HotMode::Dev, &plan.config, plan.cargo_args),
             plan.config,
             port,
             plan.renderer,
@@ -287,7 +287,7 @@ fn run_preview_cmd(args: PreviewArgs, workshop: HeldWorkshop) {
         }
         let opening = preview.as_deref().map(workshop_channel::location_of);
         run_web_dev(
-            with_web_features(&HotMode::Preview, plan.cargo_args),
+            with_web_features(&HotMode::Preview, &plan.config, plan.cargo_args),
             plan.config,
             port,
             plan.renderer,

@@ -279,11 +279,12 @@ fn the_workshop_is_turned_on_by_a_preview_and_never_by_a_dev_session() {
     );
 }
 
-/// A page loads no dylib, so `telar/dev` would only fail to build for wasm; and it draws no overlay, so the devtools would be dead weight.
+/// A page loads no dylib, so `telar/dev` would only fail to build for wasm.
 #[test]
 fn a_web_preview_builds_the_preview_host_and_the_workshop_alone() {
     let args = with_web_features(
         &HotMode::Preview,
+        &TelarSection::default(),
         ["-p", "catalogue"].map(str::to_string).to_vec(),
     );
     assert_eq!(
@@ -297,8 +298,21 @@ fn a_web_preview_builds_the_preview_host_and_the_workshop_alone() {
             "catalogue/telar-workshop"
         ]
     );
-    let dev = ["-p", "catalogue"].map(str::to_string).to_vec();
-    assert_eq!(with_web_features(&HotMode::Dev, dev.clone()), dev);
+}
+
+#[test]
+fn a_page_s_dev_session_turns_on_the_devtools_the_app_declares() {
+    let dev = |devtools| {
+        let mut config = TelarSection::default();
+        config.dev.devtools = devtools;
+        let args = ["-p", "sandbox"].map(str::to_string).to_vec();
+        with_web_features(&HotMode::Dev, &config, args)
+    };
+    assert_eq!(
+        dev(None),
+        ["-p", "sandbox", "--features", "sandbox/telar-devtools"]
+    );
+    assert_eq!(dev(Some(false)), ["-p", "sandbox"]);
 }
 
 /// `prelude` and `theme` change the Rust every `.rsx` becomes, and the loop used to watch neither file: an edit there did nothing until some unrelated source was saved.

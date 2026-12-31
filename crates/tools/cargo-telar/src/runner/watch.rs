@@ -884,17 +884,24 @@ fn with_tooling<'a>(features: &[&'a str], tooling: &[&'a str]) -> Vec<&'a str> {
     features.iter().chain(tooling).copied().collect()
 }
 
-/// `args` with what a browser build of `mode` turns on: [`HotMode::web_features`] and, for a preview, the package's workshop. Not its devtools: a page draws no overlay, and the workshop brings the panels it reuses itself.
-pub(crate) fn with_web_features(mode: &HotMode, mut args: Vec<String>) -> Vec<String> {
+/// `args` with what a browser build of `mode` turns on: [`HotMode::web_features`], the package's devtools in a dev session and its workshop in a preview, which an export publishes and so draws no overlay.
+pub(crate) fn with_web_features(
+    mode: &HotMode,
+    config: &TelarSection,
+    mut args: Vec<String>,
+) -> Vec<String> {
     warn_if_tooling_unlocked(&args, mode.web_features());
-    let workshop = workshop_feature(
-        mode,
-        &resolve_package(&args).unwrap_or_else(|error| error.exit()),
-    );
+    let resolved = resolve_package(&args).unwrap_or_else(|error| error.exit());
+    let devtools = match mode {
+        HotMode::Dev => devtools_feature(&resolved, config),
+        HotMode::Preview => None,
+    };
+    let workshop = workshop_feature(mode, &resolved);
     for feature in mode
         .web_features()
         .iter()
         .copied()
+        .chain(devtools.as_deref())
         .chain(workshop.as_deref())
     {
         inject_feature(&mut args, feature);

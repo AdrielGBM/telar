@@ -34,7 +34,11 @@ let height = move || {
         0 => LINES_WHEN_EMPTY,
         count => count.min(MOST_LINES),
     };
-    TableTokens::current().row_height(SIZE) * (shown + 1) as f32
+    // Each row takes whole cells on a surface of them, so the rows are taller together than their heights added up.
+    let row = telar::surface_conventions()
+        .grid
+        .snap_size_y(TableTokens::current().row_height(SIZE));
+    row * (shown + 1) as f32
 };
 let nothing = move || match panels.search.with(|search| search.trim().is_empty()) {
     true => strings::text(NO_ROWS),

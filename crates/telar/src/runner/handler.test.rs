@@ -3431,6 +3431,57 @@ fn an_overlay_built_as_the_renderer_starts_knows_what_its_surface_is() {
     handler.on_suspend();
 }
 
+/// An overlay that notes the boxes it hears focus move to.
+#[derive(Default)]
+struct Hearing(Vec<platform_core::ElementId>);
+
+impl DevOverlay for Hearing {
+    fn on_frame<'a>(
+        &mut self,
+        base: &'a [renderer_core::DrawCommand],
+        _window_w: f32,
+        _window_h: f32,
+        _tree_dirty: bool,
+    ) -> std::borrow::Cow<'a, [renderer_core::DrawCommand]> {
+        std::borrow::Cow::Borrowed(base)
+    }
+
+    fn on_event(&mut self, event: &Event) -> ui_tree::OverlayResponse {
+        if let Event::BoxFocused { box_id } = event {
+            self.0.push(*box_id);
+        }
+        ui_tree::OverlayResponse::IGNORED
+    }
+}
+
+/// A document has one focus for the app and what is drawn over it, so an overlay that held the keyboard has to hear the app has it back.
+#[test]
+fn an_overlay_hears_a_document_move_focus_to_the_app_s_own_boxes() {
+    let mut handler = build_app_handler::<OnScreen, Hearing>(
+        Box::new(LocalApp(Unchanging)),
+        Arc::new(services_core::NoPaths),
+        crate::runner::font_config::FontSetup::default(),
+        RendererChoice::Software,
+        renderer_core::DebugSettings::default(),
+        "overlay-focus-test".to_string(),
+        SurfaceRenderer::installed(renderer_record::RecordingFactory::new(
+            renderer_record::Recording::new(),
+            Arc::new(renderer_text::ShaperMetrics),
+        )),
+    );
+    handler.new_events();
+    let window = OnScreen::default();
+    assert!(handler.on_resume(&window));
+    let box_id = platform_core::ElementId(1);
+    handler.on_event(
+        Event::BoxFocused { box_id },
+        web_time::Instant::now(),
+        &window,
+    );
+    assert_eq!(handler.dev.0, [box_id]);
+    handler.on_suspend();
+}
+
 /// A run in a headless window shows the dates one with no window does.
 #[test]
 fn a_headless_run_starts_at_the_date_an_undriven_clock_stands_at() {

@@ -23,7 +23,7 @@ pub fn run_app<A: App>(config: AppConfig, app: A, identity: AppIdentity) {
 ///
 /// The seam is [`DevOverlay`](crate::backend::DevOverlay), and it was reachable only by building a platform by hand: the frame loop has always been generic over the overlay, but every entry point that opens a window for you named the built-in one. This is that entry point with the choice left open.
 ///
-/// Only a window has an overlay. A terminal run ignores `D`, because the frame it composes is a grid of cells with nothing to draw chrome on.
+/// Every frontend draws it: over a window's pixels, beside a document's boxes, over a canvas and in a terminal's cells.
 pub fn run_app_with_devtools<A: App, D: crate::backend::DevOverlay>(
     config: AppConfig,
     app: A,
@@ -35,7 +35,12 @@ pub fn run_app_with_devtools<A: App, D: crate::backend::DevOverlay>(
     }
     #[cfg(feature = "tui")]
     if tui_selected() {
-        super::run_tui_app(config, super::TuiOptions::default(), app, identity);
+        super::tui::run_tui_app_with_devtools::<A, D>(
+            config,
+            super::TuiOptions::default(),
+            app,
+            identity,
+        );
         return;
     }
     run_default_frontend::<A, D>(config, app, identity)
@@ -81,9 +86,19 @@ fn tui_selected() -> bool {
     !has_window && !has_page || asked == Some(Frontend::Tui)
 }
 
-#[allow(
-    clippy::extra_unused_type_parameters,
-    reason = "only a window draws an overlay, but `run_app_with_devtools` names `D` on every target"
+#[cfg_attr(
+    not(any(
+        all(
+            feature = "desktop-bare",
+            not(target_os = "android"),
+            not(target_arch = "wasm32")
+        ),
+        all(feature = "web-dom", target_arch = "wasm32")
+    )),
+    allow(
+        clippy::extra_unused_type_parameters,
+        reason = "a build with no frontend has nothing to hand the overlay to"
+    )
 )]
 fn run_default_frontend<A: App, D: crate::backend::DevOverlay>(
     config: AppConfig,
@@ -105,7 +120,7 @@ fn run_default_frontend<A: App, D: crate::backend::DevOverlay>(
             not(target_arch = "wasm32")
         ))
     ))]
-    super::run_web_app(config, super::WebOptions::default(), app, identity);
+    super::run_web_app::<A, D>(config, super::WebOptions::default(), app, identity);
     #[cfg(not(any(
         all(
             feature = "desktop-bare",

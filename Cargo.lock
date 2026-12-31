@@ -942,6 +942,7 @@ dependencies = [
  "telar-navigate",
  "telar-project",
  "telar-renderer-core",
+ "telar-renderer-tui",
  "telar-workshop",
  "web-time",
 ]

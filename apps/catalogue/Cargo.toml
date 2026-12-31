@@ -47,10 +47,15 @@ web-time = { workspace = true }
 
 [dev-dependencies]
 renderer-core = { workspace = true }
+renderer-tui = { workspace = true }
 telar = { workspace = true, features = ["previews"] }
 telar-project = { workspace = true }
 
 criterion = { workspace = true }
+
+[[test]]
+name = "devtools_in_cells"
+path = "src/devtools_in_cells.test.rs"
 
 [[test]]
 name = "naming"

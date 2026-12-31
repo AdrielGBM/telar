@@ -380,6 +380,37 @@ fn the_keyboard_reaches_the_overlay_only_while_a_panel_holds_focus() {
     );
 }
 
+/// Focus moved by the browser's own Tab to the overlay's button named `name`: a document draws it as an element of its own, which it tells apart from the app's by the surface around it.
+fn tabbed_to(dev: &mut DevTools, name: &str) -> Event {
+    let frame = dev.on_frame(&[], WIDTH, HEIGHT, false);
+    let button = telar::inspect::snapshot(&frame)
+        .into_iter()
+        .find(|node| node.name == name && node.role == telar::Role::Button)
+        .unwrap_or_else(|| panic!("a {name} button"));
+    Event::InSurface {
+        surface: button.origin.surface.expect("the overlay is a surface"),
+        event: Box::new(Event::BoxFocused {
+            box_id: button.origin.element.expect("the button is a box"),
+        }),
+    }
+}
+
+#[test]
+fn a_document_tabbing_to_the_overlay_hands_it_the_keyboard_until_it_tabs_to_the_app() {
+    let mut dev = devtools();
+    let enter = named(telar::NamedKey::Enter);
+    let tabbed = tabbed_to(&mut dev, "Devtools panel");
+    dev.on_event(&tabbed);
+    assert!(dev.on_event(&enter).consumed);
+    assert!(shows(&mut dev, "Inspector"), "the badge opened its panel");
+
+    let on_the_app = Event::BoxFocused {
+        box_id: telar::ElementId(1),
+    };
+    assert!(!dev.on_event(&on_the_app).consumed);
+    assert!(!dev.on_event(&enter).consumed, "the keyboard is the app's");
+}
+
 #[test]
 fn a_change_to_the_overlay_asks_for_a_frame_of_its_own() {
     let mut dev = devtools();

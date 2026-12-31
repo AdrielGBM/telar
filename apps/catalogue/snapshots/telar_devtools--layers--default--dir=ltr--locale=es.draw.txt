@@ -5,202 +5,204 @@ element group
     element group
       element group
         element group
-          element group
-          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+  end
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
           element group
             element group
+              element status
+                element group
+                end
+              end
             end
             element group
-              element group
+              element section
+                rect 248,144 264x232 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
+                element group
+                  matrix 1,0,0,1,260,156
+                    text 0,0 240x15.6 "Herramientas de Telar" size=13 family=sans-serif weight=600 color=#1b1f24ff lang=es
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,260,180
+                    text 0,0 240x24 "60 fps" size=20 family=sans-serif weight=600 color=#1a7f37ff lang=es
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,260,212
+                    text 0,0 240x15.6 "16,7 ms/fotograma · 3 componentes" size=13 family=sans-serif weight=400 color=#586170ff lang=es
+                  end
+                end
                 element group
                   element group
-                    element group
-                      element status
-                        element group
-                        end
-                      end
+                    matrix 1,0,0,1,260,235
+                      text 0,0 82.28x15.6 "Renderizador" size=13 family=sans-serif weight=400 color=#586170ff lang=es
                     end
-                    element group
-                      element section
-                        rect 248,144 264x232 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
-                        element group
-                          matrix 1,0,0,1,260,156
-                            text 0,0 240x15.6 "Herramientas de Telar" size=13 family=sans-serif weight=600 color=#1b1f24ff lang=es
-                          end
-                        end
-                        element group
-                          matrix 1,0,0,1,260,180
-                            text 0,0 240x24 "60 fps" size=20 family=sans-serif weight=600 color=#1a7f37ff lang=es
-                          end
-                        end
-                        element group
-                          matrix 1,0,0,1,260,212
-                            text 0,0 240x15.6 "16,7 ms/fotograma · 3 componentes" size=13 family=sans-serif weight=400 color=#586170ff lang=es
-                          end
-                        end
-                        element group
-                          element group
-                            matrix 1,0,0,1,260,235
-                              text 0,0 82.28x15.6 "Renderizador" size=13 family=sans-serif weight=400 color=#586170ff lang=es
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,350,235
-                              text 0,1 22x14.4 "CPU" size=12 family=monospace weight=400 color=#1b1f24ff lang=es
-                            end
-                          end
-                        end
-                        element group
-                          rect 260,259 240x1 fill=#e3e6eaff
-                        end
-                        element group
-                          element button
-                            element keyboardinput
-                              element group
-                                element group
-                                  element group
-                                    rect 260,275 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,264,277
-                                        text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 289,275 31x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,293,277
-                                        text 0,0 23.64x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 322,275 20x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,328,277
-                                        text 0,0 8x13.26 "B" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                      end
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element group
-                              matrix 1,0,0,1,350,268
-                                text 0,8 134x15.6 "Cambiar renderizador" size=13 family=sans-serif weight=400 color=#586170ff lang=es
-                              end
-                            end
-                          end
-                          element button
-                            element keyboardinput
-                              element group
-                                element group
-                                  element group
-                                    rect 260,307 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,264,309
-                                        text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 289,307 31x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,293,309
-                                        text 0,0 23.64x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 322,307 20x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,331,309
-                                        text 0,0 3x13.26 "I" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                      end
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element group
-                              matrix 1,0,0,1,350,300
-                                text 0,8 58x15.6 "Inspector" size=13 family=sans-serif weight=400 color=#586170ff lang=es
-                              end
-                            end
-                          end
-                          element button
-                            element keyboardinput
-                              element group
-                                element group
-                                  element group
-                                    rect 260,339 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,264,341
-                                        text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 289,339 31x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,293,341
-                                        text 0,0 23.64x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 322,339 20x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,328,341
-                                        text 0,0 8x13.26 "D" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
-                                      end
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element group
-                              matrix 1,0,0,1,350,332
-                                text 0,8 64x15.6 "Este panel" size=13 family=sans-serif weight=400 color=#586170ff lang=es
-                              end
-                            end
-                          end
-                        end
-                      end
+                  end
+                  element group
+                    matrix 1,0,0,1,350,235
+                      text 0,1 22x14.4 "CPU" size=12 family=monospace weight=400 color=#1b1f24ff lang=es
                     end
                   end
                 end
-                element button
-                  rect 412,380 100x32 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
-                  element group
-                    rect 418,384 39x24 fill=#1a7f37ff border=1 border-color=#00000000 radius=4
-                    element group
+                element group
+                  rect 260,259 240x1 fill=#e3e6eaff
+                end
+                element group
+                  element button
+                    element keyboardinput
                       element group
-                        matrix 1,0,0,1,426,384
-                          text 0,6 23x13.26 "DEV" size=11.05 family=sans-serif weight=400 color=#ffffffff wrap=none lang=es
+                        element group
+                          element group
+                            rect 260,275 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,264,277
+                                text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
+                              end
+                            end
+                          end
+                          element group
+                            rect 289,275 31x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,293,277
+                                text 0,0 23.64x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
+                              end
+                            end
+                          end
+                          element group
+                            rect 322,275 20x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,328,277
+                                text 0,0 8x13.26 "B" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
+                              end
+                            end
+                          end
                         end
                       end
                     end
                     element group
+                      matrix 1,0,0,1,350,268
+                        text 0,8 134x15.6 "Cambiar renderizador" size=13 family=sans-serif weight=400 color=#586170ff lang=es
+                      end
                     end
                   end
-                  element group
-                    matrix 1,0,0,1,463,384
-                      text 0,5 43.36x14.4 "60 fps" size=12 family=monospace weight=600 color=#1b1f24ff lang=es
+                  element button
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 260,307 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,264,309
+                                text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
+                              end
+                            end
+                          end
+                          element group
+                            rect 289,307 31x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,293,309
+                                text 0,0 23.64x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
+                              end
+                            end
+                          end
+                          element group
+                            rect 322,307 20x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,331,309
+                                text 0,0 3x13.26 "I" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,350,300
+                        text 0,8 58x15.6 "Inspector" size=13 family=sans-serif weight=400 color=#586170ff lang=es
+                      end
+                    end
+                  end
+                  element button
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 260,339 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,264,341
+                                text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
+                              end
+                            end
+                          end
+                          element group
+                            rect 289,339 31x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,293,341
+                                text 0,0 23.64x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
+                              end
+                            end
+                          end
+                          element group
+                            rect 322,339 20x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,328,341
+                                text 0,0 8x13.26 "D" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=es
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,350,332
+                        text 0,8 64x15.6 "Este panel" size=13 family=sans-serif weight=400 color=#586170ff lang=es
+                      end
                     end
                   end
                 end
-                element group
-                end
-                element status
+              end
+            end
+          end
+        end
+        element button
+          rect 412,380 100x32 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
+          element group
+            rect 418,384 39x24 fill=#1a7f37ff border=1 border-color=#00000000 radius=4
+            element group
+              element group
+                matrix 1,0,0,1,426,384
+                  text 0,6 23x13.26 "DEV" size=11.05 family=sans-serif weight=400 color=#ffffffff wrap=none lang=es
                 end
               end
             end
             element group
             end
           end
+          element group
+            matrix 1,0,0,1,463,384
+              text 0,5 43.36x14.4 "60 fps" size=12 family=monospace weight=600 color=#1b1f24ff lang=es
+            end
+          end
+        end
+        element group
+        end
+        element status
         end
       end
+    end
+    element group
     end
   end
 end

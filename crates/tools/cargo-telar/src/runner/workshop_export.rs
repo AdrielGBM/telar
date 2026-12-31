@@ -35,7 +35,7 @@ fn export(mut common: CommonArgs, out: &Path, base: Option<&str>) -> Result<Path
         );
     }
     build_web_site(
-        with_web_features(&HotMode::Preview, plan.cargo_args),
+        with_web_features(&HotMode::Preview, &config, plan.cargo_args),
         config,
         &WebBuild {
             release: true,

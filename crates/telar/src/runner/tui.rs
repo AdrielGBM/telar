@@ -6,6 +6,7 @@ use geometry_core::CellSize;
 use platform_tui::{OscClipboard, TuiPlatform, TuiPlatformConfig};
 use renderer_tui::{CellMetrics, ColorDepth, TuiConfig, TuiRendererFactory};
 use services_core::{AppPathsProvider, SystemPaths};
+use ui_tree::DevOverlay;
 
 use crate::app::App;
 use crate::app_config::AppConfig;
@@ -44,6 +45,29 @@ pub(super) fn install_cell_measure(cell: CellSize) {
 ///
 /// The one thing that has to happen before anything else is the measurer: layout asks how wide a string is while the tree is being built, and the answer here is a count of cells rather than a shaped advance.
 pub fn run_tui_app<A: App>(config: AppConfig, options: TuiOptions, app: A, identity: AppIdentity) {
+    run_tui_app_with_devtools::<A, ()>(config, options, app, identity);
+}
+
+/// The same, drawing `D` over the application in cells. `TELAR_DEVTOOLS=0` turns it off, as it does over a window.
+pub(super) fn run_tui_app_with_devtools<A: App, D: DevOverlay>(
+    config: AppConfig,
+    options: TuiOptions,
+    app: A,
+    identity: AppIdentity,
+) {
+    if super::overlay_disabled() {
+        run_tui_with_overlay::<A, ()>(config, options, app, identity);
+    } else {
+        run_tui_with_overlay::<A, D>(config, options, app, identity);
+    }
+}
+
+fn run_tui_with_overlay<A: App, D: DevOverlay>(
+    config: AppConfig,
+    options: TuiOptions,
+    app: A,
+    identity: AppIdentity,
+) {
     super::logging::install_file(&SystemPaths, identity.name());
     install_cell_measure(options.cell);
     services_core::set_clipboard(Arc::new(OscClipboard::new(std::io::stdout())));
@@ -63,7 +87,7 @@ pub fn run_tui_app<A: App>(config: AppConfig, options: TuiOptions, app: A, ident
         ..TuiConfig::default()
     });
 
-    if let Err(e) = super::generic::run_on_platform::<_, A, ()>(
+    if let Err(e) = super::generic::run_on_platform::<_, A, D>(
         platform,
         config,
         paths,

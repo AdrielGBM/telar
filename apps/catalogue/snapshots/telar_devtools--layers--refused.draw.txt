@@ -5,134 +5,136 @@ element group
     element group
       element group
         element group
-          element group
-          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+  end
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
           element group
             element group
+              element status
+                element group
+                end
+              end
             end
             element group
+            end
+          end
+        end
+        element button
+          rect 612,380 100x32 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
+          element group
+            rect 618,384 39x24 fill=#1a7f37ff border=1 border-color=#00000000 radius=4
+            element group
               element group
-                element group
-                  element group
-                    element group
-                      element status
-                        element group
-                        end
-                      end
-                    end
-                    element group
-                    end
-                  end
+                matrix 1,0,0,1,626,384
+                  text 0,6 23x13.26 "DEV" size=11.05 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
                 end
-                element button
-                  rect 612,380 100x32 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
-                  element group
-                    rect 618,384 39x24 fill=#1a7f37ff border=1 border-color=#00000000 radius=4
-                    element group
-                      element group
-                        matrix 1,0,0,1,626,384
-                          text 0,6 23x13.26 "DEV" size=11.05 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                        end
-                      end
-                    end
-                    element group
-                    end
-                  end
-                  element group
-                    matrix 1,0,0,1,663,384
-                      text 0,5 43.36x14.4 "60 fps" size=12 family=monospace weight=600 color=#1b1f24ff lang=en
-                    end
-                  end
+              end
+            end
+            element group
+            end
+          end
+          element group
+            matrix 1,0,0,1,663,384
+              text 0,5 43.36x14.4 "60 fps" size=12 family=monospace weight=600 color=#1b1f24ff lang=en
+            end
+          end
+        end
+        element group
+        end
+        element status
+        end
+      end
+    end
+    element group
+      element group
+        element dialog
+          rect 40,158 640x104 fill=#ffffffff border=1 border-color=#e3e6eaff radius=8
+          element group
+            element group
+              element group
+                matrix 1,0,0,1,56,174
+                  text 0,0 544x15.6 "Reload refused" size=13 family=sans-serif weight=600 color=#c0262dff lang=en
                 end
-                element group
-                end
-                element status
+              end
+              element group
+                matrix 1,0,0,1,56,192
+                  text 0,0 544x15.6 "The build compiled, but the app keeps running the last build it loaded." size=13 family=sans-serif weight=400 color=#586170ff lang=en
                 end
               end
             end
             element group
               element group
-                element dialog
-                  rect 40,158 640x104 fill=#ffffffff border=1 border-color=#e3e6eaff radius=8
+                element button
                   element group
-                    element group
-                      element group
-                        matrix 1,0,0,1,56,174
-                          text 0,0 544x15.6 "Reload refused" size=13 family=sans-serif weight=600 color=#c0262dff lang=en
-                        end
-                      end
-                      element group
-                        matrix 1,0,0,1,56,192
-                          text 0,0 544x15.6 "The build compiled, but the app keeps running the last build it loaded." size=13 family=sans-serif weight=400 color=#586170ff lang=en
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element button
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,614,185
-                                path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#1b1f24ff cap=round join=round
-                                path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#1b1f24ff cap=round join=round
-                              end
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element button
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,646,185
-                                path M2.5,6 L9.5,6 stroke=1 stroke-color=#1b1f24ff cap=round join=round
-                              end
-                            end
-                          end
-                        end
+                    element drawing
+                      matrix 1,0,0,1,614,185
+                        path M5,4 L10,4 C10.55,4 11,4.45 11,5 L11,10 C11,10.55 10.55,11 10,11 L5,11 C4.45,11 4,10.55 4,10 L4,5 C4,4.45 4.45,4 5,4 Z stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                        path M2,8 C1.45,8 1,7.55 1,7 L1,2 C1,1.45 1.45,1 2,1 L7,1 C7.55,1 8,1.45 8,2 stroke=1 stroke-color=#1b1f24ff cap=round join=round
                       end
                     end
                   end
-                  element scrollarea
-                    clip 40,215 640x31
-                      matrix 1,0,0,1,40,215
-                        element group
-                          element section
-                            clip 16,0 608x31 radius=8
-                              rect 16,0 608x31 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
-                              element scrollarea
-                                clip 16,0 608x31
-                                  matrix 1,0,0,1,16,0
-                                    element list
-                                      element group
-                                        element listitem
-                                          element group
-                                            matrix 1,0,0,1,8,8
-                                              text 0,0 588x14.35 "the contract changed" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
-                                            end
-                                          end
-                                        end
-                                      end
+                end
+              end
+            end
+            element group
+              element group
+                element button
+                  element group
+                    element drawing
+                      matrix 1,0,0,1,646,185
+                        path M2.5,6 L9.5,6 stroke=1 stroke-color=#1b1f24ff cap=round join=round
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element scrollarea
+            clip 40,215 640x31
+              matrix 1,0,0,1,40,215
+                element group
+                  element section
+                    clip 16,0 608x31 radius=8
+                      rect 16,0 608x31 fill=#eef0f3ff border=1 border-color=#d8dce1ff radius=8
+                      element scrollarea
+                        clip 16,0 608x31
+                          matrix 1,0,0,1,16,0
+                            element list
+                              element group
+                                element listitem
+                                  element group
+                                    matrix 1,0,0,1,8,8
+                                      text 0,0 588x14.35 "the contract changed" size=11.96 family=monospace weight=400 color=#1b1f24ff lang=en
                                     end
                                   end
                                 end
                               end
-                              element status
-                              end
                             end
                           end
                         end
                       end
+                      element status
+                      end
                     end
                   end
-                end
-                element status
                 end
               end
             end
           end
+        end
+        element status
         end
       end
     end

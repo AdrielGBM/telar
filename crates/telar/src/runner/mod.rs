@@ -86,7 +86,8 @@ fn described_window(
         not(target_os = "android"),
         not(target_arch = "wasm32")
     ),
-    all(feature = "android-bare", target_os = "android")
+    all(feature = "android-bare", target_os = "android"),
+    feature = "tui"
 ))]
 pub(crate) fn overlay_disabled() -> bool {
     std::env::var(telar_protocol::DEVTOOLS_VAR)

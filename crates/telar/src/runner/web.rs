@@ -8,6 +8,7 @@ use platform_web::{PageNames, WebClipboard, WebFileDialogs, WebPlatform, WebPlat
 use renderer_web::{WebGpuRendererFactory, canvas_in};
 use services_core::{AppPathsProvider, NoPaths};
 use telar_protocol::{ASSETS_META_NAME, HOST_ELEMENT_ID, PageRenderer, RENDERER_SETTING};
+use ui_tree::DevOverlay;
 
 use crate::app::App;
 use crate::app_config::AppConfig;
@@ -36,10 +37,15 @@ fn page_names() -> PageNames {
     }
 }
 
-/// Mounts an app on the page and returns, leaving it running on the browser's animation-frame loop.
+/// Mounts an app on the page and returns, leaving it running on the browser's animation-frame loop, with `D` drawn over it: beside its boxes in a document, over its pixels in a canvas.
 ///
 /// There is no filesystem behind [`NoPaths`], which is deliberate rather than a stub: the preferences file and the font directories a desktop build reads have no browser equivalent, and a provider that answered with paths nothing can open would only move the failure later.
-pub fn run_web_app<A: App>(config: AppConfig, options: WebOptions, app: A, identity: AppIdentity) {
+pub fn run_web_app<A: App, D: DevOverlay>(
+    config: AppConfig,
+    options: WebOptions,
+    app: A,
+    identity: AppIdentity,
+) {
     platform_web::install_console_logging();
     let host = match platform_web::host_element(options.host.as_deref(), page_names().host_id) {
         Ok(host) => host,
@@ -54,7 +60,7 @@ pub fn run_web_app<A: App>(config: AppConfig, options: WebOptions, app: A, ident
     services_core::set_uri_opener(Arc::new(platform_web::WebUriOpener));
 
     let document = draws_as_document(page_renderer(&host));
-    start(config, options, host, document, app, identity);
+    start::<A, D>(config, options, host, document, app, identity);
 }
 
 /// How the page asks the app to draw: a document unless its renderer setting names the canvas, which a link can set with `?telar-renderer=canvas` as the page can with an attribute.
@@ -109,7 +115,7 @@ fn served_page() -> Option<super::hydration::Hydration> {
     super::hydration::Hydration::served()
 }
 
-fn start<A: App>(
+fn start<A: App, D: DevOverlay>(
     config: AppConfig,
     options: WebOptions,
     host: web_sys::HtmlElement,
@@ -140,7 +146,7 @@ fn start<A: App>(
 
     let result = if document {
         renderer_dom::remeasure_on_font_load();
-        super::generic::run_on_platform::<_, A, ()>(
+        super::generic::run_on_platform::<_, A, D>(
             platform,
             config,
             paths,
@@ -165,7 +171,7 @@ fn start<A: App>(
                 weight: telar_protocol::FONT_WEIGHT_ATTRIBUTE,
                 style: telar_protocol::FONT_STYLE_ATTRIBUTE,
             });
-            crate::runner::run_with_platform_and_renderer::<_, _, A, ()>(
+            crate::runner::run_with_platform_and_renderer::<_, _, A, D>(
                 described::DescribedCanvas::new(platform, canvas.clone()),
                 WebGpuRendererFactory::new(canvas),
                 config,

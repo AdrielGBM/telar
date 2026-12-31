@@ -1302,8 +1302,10 @@ where
             }
             _ => {}
         }
+        // What a document tells of the app's own boxes: the overlay only learns that focus is the app's again.
         if let Some(followed) = self.follow_box_event(&event) {
-            if followed {
+            let let_go = self.dev.on_event(&event).action == Some(DevAction::Redraw);
+            if followed || let_go {
                 window.request_redraw();
             }
             return;

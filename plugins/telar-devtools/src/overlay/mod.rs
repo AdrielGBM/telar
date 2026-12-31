@@ -329,6 +329,10 @@ impl Overlay {
                 self.dispatch(event);
                 REDRAWN
             }
+            Event::InSurface { .. } => self.in_surface(event),
+            Event::BoxFocused { .. } | Event::RunFocused { .. } | Event::FocusLeftBoxes => {
+                self.hand_back_keyboard()
+            }
             Event::KeyPressed(_) | Event::KeyReleased { .. } if self.holds_keyboard() => {
                 match self.dispatch(event) {
                     EventResult::Handled => CONSUMED,
@@ -341,19 +345,34 @@ impl Overlay {
 
     fn press(&mut self, event: &Event, x: f32, y: f32) -> OverlayResponse {
         if !self.claims(x, y) {
-            self.keyboard = false;
-            return self.canvas.with_entered(|| {
-                if focus::current().is_none() {
-                    return OverlayResponse::IGNORED;
-                }
-                focus::clear();
-                REDRAWN
-            });
+            return self.hand_back_keyboard();
         }
         self.captured = true;
         self.hovered = true;
         self.keyboard = true;
         self.dispatch(event);
+        CONSUMED
+    }
+
+    /// Lets go of the keyboard, which the app has from here on.
+    fn hand_back_keyboard(&mut self) -> OverlayResponse {
+        self.keyboard = false;
+        self.canvas.with_entered(|| {
+            if focus::current().is_none() {
+                return OverlayResponse::IGNORED;
+            }
+            focus::clear();
+            REDRAWN
+        })
+    }
+
+    /// What a document says one of its boxes did: a control pressed, focus moved to it by the browser's own Tab. One of the app's surfaces is the app's to hear.
+    fn in_surface(&mut self, event: &Event) -> OverlayResponse {
+        let handled = telar::batch(|| self.canvas.dispatch_in_surface(event));
+        if handled == EventResult::Ignored {
+            return OverlayResponse::IGNORED;
+        }
+        self.keyboard |= self.canvas.holds_focus();
         CONSUMED
     }
 

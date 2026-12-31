@@ -5,202 +5,204 @@ element group
     element group
       element group
         element group
-          element group
-          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+  end
+  element group
+    element group
+    end
+    element group
+      element group
+        element group
           element group
             element group
+              element status
+                element group
+                end
+              end
             end
             element group
-              element group
+              element section
+                rect 248,144 264x232 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
+                element group
+                  matrix 1,0,0,1,260,156
+                    text 0,0 240x15.6 "أدوات تطوير Telar" size=13 family=sans-serif weight=600 color=#1b1f24ff dir=rtl lang=ar
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,260,180
+                    text 0,0 240x24 "60 إطار/ث" size=20 family=sans-serif weight=600 color=#1a7f37ff dir=rtl lang=ar
+                  end
+                end
+                element group
+                  matrix 1,0,0,1,260,212
+                    text 0,0 240x15.6 "16.7 م.ث لكل إطار · 3 مكونات" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                  end
+                end
                 element group
                   element group
-                    element group
-                      element status
-                        element group
-                        end
-                      end
+                    matrix 1,0,0,1,453,235
+                      text 0,0 47x15.6 "العارض" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
                     end
-                    element group
-                      element section
-                        rect 248,144 264x232 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
-                        element group
-                          matrix 1,0,0,1,260,156
-                            text 0,0 240x15.6 "أدوات تطوير Telar" size=13 family=sans-serif weight=600 color=#1b1f24ff dir=rtl lang=ar
-                          end
-                        end
-                        element group
-                          matrix 1,0,0,1,260,180
-                            text 0,0 240x24 "60 إطار/ث" size=20 family=sans-serif weight=600 color=#1a7f37ff dir=rtl lang=ar
-                          end
-                        end
-                        element group
-                          matrix 1,0,0,1,260,212
-                            text 0,0 240x15.6 "16.7 م.ث لكل إطار · 3 مكونات" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                          end
-                        end
-                        element group
-                          element group
-                            matrix 1,0,0,1,453,235
-                              text 0,0 47x15.6 "العارض" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,423,235
-                              text 0,1 22x14.4 "CPU" size=12 family=monospace weight=400 color=#1b1f24ff dir=rtl lang=ar
-                            end
-                          end
-                        end
-                        element group
-                          rect 260,259 240x1 fill=#e3e6eaff
-                        end
-                        element group
-                          element button
-                            element keyboardinput
-                              element group
-                                element group
-                                  element group
-                                    rect 418,275 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,422,277
-                                        text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 447,275 32x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,451,277
-                                        text 0,0 24x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 481,275 19x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,487,277
-                                        text 0,0 7.23x13.26 "B" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element group
-                              matrix 1,0,0,1,320,268
-                                text 0,8 90x15.6 "تبديل العارض" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                              end
-                            end
-                          end
-                          element button
-                            element keyboardinput
-                              element group
-                                element group
-                                  element group
-                                    rect 418,307 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,422,309
-                                        text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 447,307 32x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,451,309
-                                        text 0,0 24x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 481,307 19x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,489,309
-                                        text 0,0 3x13.26 "I" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element group
-                              matrix 1,0,0,1,336,300
-                                text 0,8 74.11x15.6 "أداة الفحص" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                              end
-                            end
-                          end
-                          element button
-                            element keyboardinput
-                              element group
-                                element group
-                                  element group
-                                    rect 418,339 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,422,341
-                                        text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 447,339 32x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,451,341
-                                        text 0,0 24x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                  element group
-                                    rect 481,339 19x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
-                                    element group
-                                      matrix 1,0,0,1,486,341
-                                        text 0,0 8x13.26 "D" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
-                                      end
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element group
-                              matrix 1,0,0,1,336,332
-                                text 0,8 74.11x15.6 "هذه اللوحة" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                              end
-                            end
-                          end
-                        end
-                      end
+                  end
+                  element group
+                    matrix 1,0,0,1,423,235
+                      text 0,1 22x14.4 "CPU" size=12 family=monospace weight=400 color=#1b1f24ff dir=rtl lang=ar
                     end
                   end
                 end
-                element button
-                  rect 391,380 121x32 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
-                  element group
-                    rect 468,384 38x24 fill=#1a7f37ff border=1 border-color=#00000000 radius=4
-                    element group
+                element group
+                  rect 260,259 240x1 fill=#e3e6eaff
+                end
+                element group
+                  element button
+                    element keyboardinput
                       element group
-                        matrix 1,0,0,1,476,384
-                          text 0,6 22.25x13.26 "DEV" size=11.05 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                        element group
+                          element group
+                            rect 418,275 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,422,277
+                                text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                              end
+                            end
+                          end
+                          element group
+                            rect 447,275 32x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,451,277
+                                text 0,0 24x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                              end
+                            end
+                          end
+                          element group
+                            rect 481,275 19x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,487,277
+                                text 0,0 7.23x13.26 "B" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                              end
+                            end
+                          end
                         end
                       end
                     end
                     element group
+                      matrix 1,0,0,1,320,268
+                        text 0,8 90x15.6 "تبديل العارض" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                      end
                     end
                   end
-                  element group
-                    matrix 1,0,0,1,397,384
-                      text 0,5 65.03x14.4 "60 إطار/ث" size=12 family=monospace weight=600 color=#1b1f24ff dir=rtl lang=ar
+                  element button
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 418,307 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,422,309
+                                text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                              end
+                            end
+                          end
+                          element group
+                            rect 447,307 32x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,451,309
+                                text 0,0 24x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                              end
+                            end
+                          end
+                          element group
+                            rect 481,307 19x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,489,309
+                                text 0,0 3x13.26 "I" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,336,300
+                        text 0,8 74.11x15.6 "أداة الفحص" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                      end
+                    end
+                  end
+                  element button
+                    element keyboardinput
+                      element group
+                        element group
+                          element group
+                            rect 418,339 27x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,422,341
+                                text 0,0 19x13.26 "Ctrl" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                              end
+                            end
+                          end
+                          element group
+                            rect 447,339 32x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,451,341
+                                text 0,0 24x13.26 "Shift" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                              end
+                            end
+                          end
+                          element group
+                            rect 481,339 19x18 fill=#1b1f2421 border=1 border-color=#00000000 radius=4
+                            element group
+                              matrix 1,0,0,1,486,341
+                                text 0,0 8x13.26 "D" size=11.05 family=sans-serif weight=400 color=#1b1f24ff wrap=none lang=ar
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,336,332
+                        text 0,8 74.11x15.6 "هذه اللوحة" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                      end
                     end
                   end
                 end
-                element group
-                end
-                element status
+              end
+            end
+          end
+        end
+        element button
+          rect 391,380 121x32 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
+          element group
+            rect 468,384 38x24 fill=#1a7f37ff border=1 border-color=#00000000 radius=4
+            element group
+              element group
+                matrix 1,0,0,1,476,384
+                  text 0,6 22.25x13.26 "DEV" size=11.05 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
                 end
               end
             end
             element group
             end
           end
+          element group
+            matrix 1,0,0,1,397,384
+              text 0,5 65.03x14.4 "60 إطار/ث" size=12 family=monospace weight=600 color=#1b1f24ff dir=rtl lang=ar
+            end
+          end
+        end
+        element group
+        end
+        element status
         end
       end
+    end
+    element group
     end
   end
 end

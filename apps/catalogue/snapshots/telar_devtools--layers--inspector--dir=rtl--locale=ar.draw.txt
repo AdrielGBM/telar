@@ -5,81 +5,137 @@ element group
     element group
       element group
         element group
-          element group
-            element group
-              element drawing
-                matrix 1,0,0,1,0,0
-                  clip 0,0 720x600
-                    rect 360,40 320x8 fill=#1a7f3738
-                    rect 360,80 320x8 fill=#1a7f3738
-                    rect 360,48 12x32 fill=#1a7f3738
-                    rect 668,48 12x32 fill=#1a7f3738
-                    rect 372,48 296x32 fill=#2257c81f
-                    rect 360,40 320x48 border=1.5 border-color=#2257c8ff
-                  end
-                end
-              end
-            end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      element drawing
+        matrix 1,0,0,1,0,0
+          clip 0,0 720x600
+            rect 360,40 320x8 fill=#1a7f3738
+            rect 360,80 320x8 fill=#1a7f3738
+            rect 360,48 12x32 fill=#1a7f3738
+            rect 668,48 12x32 fill=#1a7f3738
+            rect 372,48 296x32 fill=#2257c81f
+            rect 360,40 320x48 border=1.5 border-color=#2257c8ff
           end
+        end
+      end
+    end
+  end
+  element group
+    element group
+      element group
+        element group
           element group
-            element group
-              element group
+            clip 400,0 320x600
+              element complementary
+                rect 400,0 320x600 fill=#ffffffff border=1 border-color=#e3e6eaff
                 element group
                   element group
-                    clip 400,0 320x600
-                      element complementary
-                        rect 400,0 320x600 fill=#ffffffff border=1 border-color=#e3e6eaff
-                        element group
-                          element group
-                            matrix 1,0,0,1,634,4
-                              text 0,8 74x15.6 "أداة الفحص" size=13 family=sans-serif weight=600 color=#1b1f24ff dir=rtl lang=ar
-                            end
-                          end
-                          element group
-                            matrix 1,0,0,1,475,4
-                              text 0,8 151x15.6 "3 مكونات" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                            end
-                          end
-                          element button
-                            element group
-                              matrix 1,0,0,1,424,4
-                                text 0,8 31.31x15.6 "إغلاق" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
+                    matrix 1,0,0,1,634,4
+                      text 0,8 74x15.6 "أداة الفحص" size=13 family=sans-serif weight=600 color=#1b1f24ff dir=rtl lang=ar
+                    end
+                  end
+                  element group
+                    matrix 1,0,0,1,475,4
+                      text 0,8 151x15.6 "3 مكونات" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                    end
+                  end
+                  element button
+                    element group
+                      matrix 1,0,0,1,424,4
+                        text 0,8 31.31x15.6 "إغلاق" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
+                      end
+                    end
+                  end
+                end
+                element group
+                  element group
+                    rect 400,40 320x32 border=0,0,1,0 border-color=#d8dce1ff
+                    element tablist
+                      element group
+                        element scrollarea
+                          clip 425,40 295x32
+                            matrix 1,0,0,1,425,40
+                              element group
+                                element group
+                                  element tab
+                                    rect 208,0 87x32 fill=#00000000 border=0,0,1.5,0 border-color=#2257c8ff
+                                    element group
+                                      matrix 1,0,0,1,220,0
+                                        text 0,8 63x15.6 "المكونات" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                  element tab
+                                    element group
+                                      matrix 1,0,0,1,87,0
+                                        text 0,8 105.41x15.6 "إمكانية الوصول" size=13 family=sans-serif weight=400 color=#1b1f24b3 dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                  element tab
+                                    element group
+                                      matrix 1,0,0,1,12,0
+                                        text 0,8 47x15.6 "الحالة" size=13 family=sans-serif weight=400 color=#1b1f24b3 dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
                               end
                             end
                           end
                         end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element tabpanel
                         element group
                           element group
-                            rect 400,40 320x32 border=0,0,1,0 border-color=#d8dce1ff
-                            element tablist
-                              element group
-                                element scrollarea
-                                  clip 425,40 295x32
-                                    matrix 1,0,0,1,425,40
+                            element group
+                              element switch
+                                element group
+                                  element group
+                                    element group
+                                      rect 672,90 36x20 fill=#80858f38 border=1.5 border-color=#777e8bff radius=10
                                       element group
-                                        element group
-                                          element tab
-                                            rect 208,0 87x32 fill=#00000000 border=0,0,1.5,0 border-color=#2257c8ff
-                                            element group
-                                              matrix 1,0,0,1,220,0
-                                                text 0,8 63x15.6 "المكونات" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                              end
-                                            end
-                                          end
-                                          element tab
-                                            element group
-                                              matrix 1,0,0,1,87,0
-                                                text 0,8 105.41x15.6 "إمكانية الوصول" size=13 family=sans-serif weight=400 color=#1b1f24b3 dir=rtl wrap=none lang=ar
-                                              end
-                                            end
-                                          end
-                                          element tab
-                                            element group
-                                              matrix 1,0,0,1,12,0
-                                                text 0,8 47x15.6 "الحالة" size=13 family=sans-serif weight=400 color=#1b1f24b3 dir=rtl wrap=none lang=ar
-                                              end
-                                            end
-                                          end
+                                        rect 690,92 16x16 fill=#1b1f24ff radius=8
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,617,84
+                                          text 0,8 47x15.6 "الحدود" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl lang=ar
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element switch
+                                element group
+                                  element group
+                                    element group
+                                      rect 565,90 36x20 fill=#80858f38 border=1.5 border-color=#777e8bff radius=10
+                                      element group
+                                        rect 583,92 16x16 fill=#1b1f24ff radius=8
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,510,84
+                                          text 0,8 47x15.6 "القياس" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl lang=ar
                                         end
                                       end
                                     end
@@ -90,141 +146,87 @@ element group
                           end
                           element group
                             element group
-                              element tabpanel
+                              element group
                                 element group
-                                  element group
-                                    element group
-                                      element switch
-                                        element group
-                                          element group
-                                            element group
-                                              rect 672,90 36x20 fill=#80858f38 border=1.5 border-color=#777e8bff radius=10
-                                              element group
-                                                rect 690,92 16x16 fill=#1b1f24ff radius=8
-                                              end
-                                            end
-                                          end
-                                          element group
-                                            element group
-                                              element group
-                                                matrix 1,0,0,1,617,84
-                                                  text 0,8 47x15.6 "الحدود" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl lang=ar
-                                                end
-                                              end
-                                            end
-                                          end
-                                        end
-                                      end
-                                      element switch
-                                        element group
-                                          element group
-                                            element group
-                                              rect 565,90 36x20 fill=#80858f38 border=1.5 border-color=#777e8bff radius=10
-                                              element group
-                                                rect 583,92 16x16 fill=#1b1f24ff radius=8
-                                              end
-                                            end
-                                          end
-                                          element group
-                                            element group
-                                              element group
-                                                matrix 1,0,0,1,510,84
-                                                  text 0,8 47x15.6 "القياس" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl lang=ar
-                                                end
-                                              end
-                                            end
-                                          end
-                                        end
-                                      end
-                                    end
-                                  end
-                                  element group
+                                  clip 400,120 320x256
                                     element group
                                       element group
                                         element group
-                                          clip 400,120 320x256
-                                            element group
-                                              element group
-                                                element group
+                                          element group
+                                            element tree
+                                              clip 400,120 320x256
+                                                matrix 1,0,0,1,400,120
                                                   element group
-                                                    element tree
-                                                      clip 400,120 320x256
-                                                        matrix 1,0,0,1,400,120
+                                                    element group
+                                                      element group
+                                                        element group
                                                           element group
-                                                            element group
+                                                            element treeitem
+                                                              element group
+                                                                element drawing
+                                                                  matrix 1,0,0,1,292,10
+                                                                    matrix 1,0,0,1,0,0
+                                                                      path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#1b1f24b3 cap=round join=round
+                                                                    end
+                                                                  end
+                                                                end
+                                                              end
                                                               element group
                                                                 element group
-                                                                  element group
-                                                                    element treeitem
-                                                                      element group
-                                                                        element drawing
-                                                                          matrix 1,0,0,1,292,10
-                                                                            matrix 1,0,0,1,0,0
-                                                                              path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#1b1f24b3 cap=round join=round
-                                                                            end
-                                                                          end
-                                                                        end
-                                                                      end
-                                                                      element group
-                                                                        element group
-                                                                          clip 12,10 276x16
-                                                                            matrix 1,0,0,1,12,10
-                                                                              text 0,0 276x15.6 "app" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                                                            end
-                                                                          end
-                                                                        end
-                                                                      end
+                                                                  clip 12,10 276x16
+                                                                    matrix 1,0,0,1,12,10
+                                                                      text 0,0 276x15.6 "app" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
                                                                     end
                                                                   end
                                                                 end
-                                                                element group
-                                                                  element group
-                                                                    element treeitem
-                                                                      rect 4,36 312x36 fill=#80858f21 radius=4
-                                                                      element group
-                                                                        rect 300,36 1x36 fill=#d8dce1ff
-                                                                      end
-                                                                      element group
-                                                                        element drawing
-                                                                          matrix 1,0,0,1,276,46
-                                                                            matrix 1,0,0,1,0,0
-                                                                              path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#1b1f24b3 cap=round join=round
-                                                                            end
-                                                                          end
-                                                                        end
-                                                                      end
-                                                                      element group
-                                                                        element group
-                                                                          clip 12,46 260x16
-                                                                            matrix 1,0,0,1,12,46
-                                                                              text 0,0 260x15.6 "toolbar" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                                                            end
-                                                                          end
-                                                                        end
-                                                                      end
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                        element group
+                                                          element group
+                                                            element treeitem
+                                                              rect 4,36 312x36 fill=#80858f21 radius=4
+                                                              element group
+                                                                rect 300,36 1x36 fill=#d8dce1ff
+                                                              end
+                                                              element group
+                                                                element drawing
+                                                                  matrix 1,0,0,1,276,46
+                                                                    matrix 1,0,0,1,0,0
+                                                                      path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#1b1f24b3 cap=round join=round
                                                                     end
                                                                   end
                                                                 end
+                                                              end
+                                                              element group
                                                                 element group
-                                                                  element group
-                                                                    element treeitem
-                                                                      element group
-                                                                        rect 300,72 1x36 fill=#d8dce1ff
-                                                                      end
-                                                                      element group
-                                                                        rect 284,72 1x36 fill=#d8dce1ff
-                                                                      end
-                                                                      element group
-                                                                      end
-                                                                      element group
-                                                                        element group
-                                                                          clip 12,82 244x16
-                                                                            matrix 1,0,0,1,12,82
-                                                                              text 0,0 244x15.6 "save_button" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
-                                                                            end
-                                                                          end
-                                                                        end
-                                                                      end
+                                                                  clip 12,46 260x16
+                                                                    matrix 1,0,0,1,12,46
+                                                                      text 0,0 260x15.6 "toolbar" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
+                                                                    end
+                                                                  end
+                                                                end
+                                                              end
+                                                            end
+                                                          end
+                                                        end
+                                                        element group
+                                                          element group
+                                                            element treeitem
+                                                              element group
+                                                                rect 300,72 1x36 fill=#d8dce1ff
+                                                              end
+                                                              element group
+                                                                rect 284,72 1x36 fill=#d8dce1ff
+                                                              end
+                                                              element group
+                                                              end
+                                                              element group
+                                                                element group
+                                                                  clip 12,82 244x16
+                                                                    matrix 1,0,0,1,12,82
+                                                                      text 0,0 244x15.6 "save_button" size=13 family=sans-serif weight=400 color=#1b1f24ff dir=rtl wrap=none lang=ar
                                                                     end
                                                                   end
                                                                 end
@@ -235,128 +237,12 @@ element group
                                                       end
                                                     end
                                                   end
-                                                  element group
-                                                    element status
-                                                    end
-                                                  end
                                                 end
                                               end
                                             end
                                           end
-                                        end
-                                        element splitter
                                           element group
-                                            rect 400,377 320x2 fill=#e3e6eaff radius=1
-                                          end
-                                        end
-                                      end
-                                      element group
-                                        clip 400,380 320x220
-                                          element section
-                                            element group
-                                              element group
-                                                matrix 1,0,0,1,412,392
-                                                  text 0,0 296x14.4 "toolbar" size=12 family=monospace weight=600 color=#1b1f24ff dir=rtl lang=ar
-                                                end
-                                              end
-                                              element group
-                                                element group
-                                                  matrix 1,0,0,1,620,410
-                                                    text 0,0 88x15.6 "العمق" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                                                  end
-                                                end
-                                                element group
-                                                  element group
-                                                    matrix 1,0,0,1,569,411
-                                                      text 0,0 43.36x14.4 "1 · #2" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
-                                                    end
-                                                  end
-                                                end
-                                              end
-                                              element group
-                                                element group
-                                                  matrix 1,0,0,1,620,430
-                                                    text 0,0 88x15.6 "الموضع" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                                                  end
-                                                end
-                                                element group
-                                                  element group
-                                                    matrix 1,0,0,1,561,431
-                                                      text 0,0 51x14.4 "360, 40" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
-                                                    end
-                                                  end
-                                                end
-                                              end
-                                              element group
-                                                element group
-                                                  matrix 1,0,0,1,620,450
-                                                    text 0,0 88x15.6 "الحجم" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                                                  end
-                                                end
-                                                element group
-                                                  element group
-                                                    matrix 1,0,0,1,554,450
-                                                      text 0,0 58x14.4 "320 × 48" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
-                                                    end
-                                                  end
-                                                end
-                                              end
-                                              element group
-                                                element group
-                                                  matrix 1,0,0,1,620,469
-                                                    text 0,0 88x15.6 "الحشوة" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                                                  end
-                                                end
-                                                element group
-                                                  element group
-                                                    matrix 1,0,0,1,547,470
-                                                      text 0,0 65.03x14.4 "8 12 8 12" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
-                                                    end
-                                                  end
-                                                end
-                                              end
-                                              element group
-                                                element group
-                                                  matrix 1,0,0,1,620,489
-                                                    text 0,0 88x15.6 "الهامش" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                                                  end
-                                                end
-                                                element group
-                                                  element group
-                                                    matrix 1,0,0,1,605,489
-                                                      text 0,0 7.23x14.4 "0" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
-                                                    end
-                                                  end
-                                                end
-                                              end
-                                              element group
-                                                element group
-                                                  matrix 1,0,0,1,620,508
-                                                    text 0,0 88x15.6 "الحد" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                                                  end
-                                                end
-                                                element group
-                                                  element group
-                                                    matrix 1,0,0,1,605,509
-                                                      text 0,0 7.23x14.4 "0" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
-                                                    end
-                                                  end
-                                                end
-                                              end
-                                              element group
-                                                element group
-                                                  matrix 1,0,0,1,620,528
-                                                    text 0,0 88x15.6 "التباعد" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
-                                                  end
-                                                end
-                                                element group
-                                                  element group
-                                                    matrix 1,0,0,1,576,529
-                                                      text 0,0 36.13x14.4 "8 × 8" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
-                                                    end
-                                                  end
-                                                end
-                                              end
+                                            element status
                                             end
                                           end
                                         end
@@ -364,61 +250,122 @@ element group
                                     end
                                   end
                                 end
-                              end
-                            end
-                          end
-                        end
-                      end
-                    end
-                  end
-                  element group
-                    element splitter
-                      element group
-                        rect 397,0 2x600 fill=#e3e6eaff radius=1
-                      end
-                    end
-                    element group
-                      clip 0,0 396x600
-                        element group
-                          element group
-                          end
-                          element group
-                            element group
-                              element group
-                                element group
+                                element splitter
                                   element group
-                                    element status
-                                      element group
-                                      end
-                                    end
-                                  end
-                                  element group
+                                    rect 400,377 320x2 fill=#e3e6eaff radius=1
                                   end
                                 end
                               end
-                              element button
-                                rect 267,560 121x32 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
-                                element group
-                                  rect 344,564 38x24 fill=#1a7f37ff border=1 border-color=#00000000 radius=4
-                                  element group
+                              element group
+                                clip 400,380 320x220
+                                  element section
                                     element group
-                                      matrix 1,0,0,1,352,564
-                                        text 0,6 22.25x13.26 "DEV" size=11.05 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                                      element group
+                                        matrix 1,0,0,1,412,392
+                                          text 0,0 296x14.4 "toolbar" size=12 family=monospace weight=600 color=#1b1f24ff dir=rtl lang=ar
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,620,410
+                                            text 0,0 88x15.6 "العمق" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,569,411
+                                              text 0,0 43.36x14.4 "1 · #2" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,620,430
+                                            text 0,0 88x15.6 "الموضع" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,561,431
+                                              text 0,0 51x14.4 "360, 40" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,620,450
+                                            text 0,0 88x15.6 "الحجم" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,554,450
+                                              text 0,0 58x14.4 "320 × 48" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,620,469
+                                            text 0,0 88x15.6 "الحشوة" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,547,470
+                                              text 0,0 65.03x14.4 "8 12 8 12" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,620,489
+                                            text 0,0 88x15.6 "الهامش" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,605,489
+                                              text 0,0 7.23x14.4 "0" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,620,508
+                                            text 0,0 88x15.6 "الحد" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,605,509
+                                              text 0,0 7.23x14.4 "0" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
+                                            end
+                                          end
+                                        end
+                                      end
+                                      element group
+                                        element group
+                                          matrix 1,0,0,1,620,528
+                                            text 0,0 88x15.6 "التباعد" size=13 family=sans-serif weight=400 color=#586170ff dir=rtl lang=ar
+                                          end
+                                        end
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,576,529
+                                              text 0,0 36.13x14.4 "8 × 8" size=12 family=monospace weight=400 color=#1b1f24ff lang=ar
+                                            end
+                                          end
+                                        end
                                       end
                                     end
                                   end
-                                  element group
-                                  end
                                 end
-                                element group
-                                  matrix 1,0,0,1,273,564
-                                    text 0,5 65.03x14.4 "60 إطار/ث" size=12 family=monospace weight=600 color=#1b1f24ff dir=rtl lang=ar
-                                  end
-                                end
-                              end
-                              element group
-                              end
-                              element status
                               end
                             end
                           end
@@ -429,13 +376,68 @@ element group
                 end
               end
             end
-            element group
+          end
+          element group
+            element splitter
+              element group
+                rect 397,0 2x600 fill=#e3e6eaff radius=1
+              end
             end
             element group
+              clip 0,0 396x600
+                element group
+                  element group
+                  end
+                  element group
+                    element group
+                      element group
+                        element group
+                          element group
+                            element status
+                              element group
+                              end
+                            end
+                          end
+                          element group
+                          end
+                        end
+                      end
+                      element button
+                        rect 267,560 121x32 fill=#ffffffff border=1 border-color=#e3e6eaff radius=6
+                        element group
+                          rect 344,564 38x24 fill=#1a7f37ff border=1 border-color=#00000000 radius=4
+                          element group
+                            element group
+                              matrix 1,0,0,1,352,564
+                                text 0,6 22.25x13.26 "DEV" size=11.05 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                              end
+                            end
+                          end
+                          element group
+                          end
+                        end
+                        element group
+                          matrix 1,0,0,1,273,564
+                            text 0,5 65.03x14.4 "60 إطار/ث" size=12 family=monospace weight=600 color=#1b1f24ff dir=rtl lang=ar
+                          end
+                        end
+                      end
+                      element group
+                      end
+                      element status
+                      end
+                    end
+                  end
+                end
+              end
             end
           end
         end
       end
+    end
+    element group
+    end
+    element group
     end
   end
 end
