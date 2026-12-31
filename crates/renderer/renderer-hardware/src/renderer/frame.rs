@@ -1337,24 +1337,27 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             inst.dest_rect[1] -= origin_y;
                         }
 
-                        self.pending_shadows.push(ShadowOp {
-                            kind: ShadowKind::Text {
-                                instance_start,
-                                instance_end,
-                            },
-                            sigma: sigma_phys,
-                            texture_width,
-                            texture_height,
-                            dest: [
-                                origin_x,
-                                origin_y,
-                                texture_width_logical as f32,
-                                texture_height_logical as f32,
-                            ],
-                        });
-                        self.pending_steps.push(DrawStep::ShadowPlaceholder {
-                            op_index: self.pending_shadows.len() - 1,
-                        });
+                        // A text with no glyphs to draw casts nothing.
+                        if instance_end > instance_start {
+                            self.pending_shadows.push(ShadowOp {
+                                kind: ShadowKind::Text {
+                                    instance_start,
+                                    instance_end,
+                                },
+                                sigma: sigma_phys,
+                                texture_width,
+                                texture_height,
+                                dest: [
+                                    origin_x,
+                                    origin_y,
+                                    texture_width_logical as f32,
+                                    texture_height_logical as f32,
+                                ],
+                            });
+                            self.pending_steps.push(DrawStep::ShadowPlaceholder {
+                                op_index: self.pending_shadows.len() - 1,
+                            });
+                        }
                     }
                     let underlines = crate::caches::with_shared(|caches| {
                         caches.text_shaper.decorations(
@@ -1752,8 +1755,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         let has_text_shadows = self
             .pending_shadows
             .iter()
-            .any(|op| matches!(op.kind, ShadowKind::Text { .. }))
-            && !self.pending_shadow_instances.is_empty();
+            .any(|op| matches!(op.kind, ShadowKind::Text { .. }));
         let has_path_shadows = self
             .pending_shadows
             .iter()

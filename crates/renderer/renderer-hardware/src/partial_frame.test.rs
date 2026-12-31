@@ -6,7 +6,7 @@ use geometry_core::{Point, Rect, Transform};
 use platform_headless::HeadlessWindow;
 use renderer_core::{
     BackdropBlur, BlendMode, BorderRadius, Color, DebugSettings, DrawCommand, LayerMask, PathData,
-    PathStyle, RectStyle, RenderBackend, Shadow, ShapeStyle, Stroke, TextStyle,
+    PathStyle, RectStyle, RenderBackend, Shadow, ShapeStyle, Stroke, TextShadow, TextStyle,
 };
 use renderer_software::{SoftwareRenderer, SoftwareRendererConfig};
 use renderer_text::TextShaperConfig;
@@ -363,4 +363,19 @@ fn a_path_whose_shadow_changes_color_casts_the_new_one() {
     assert_ne!(in_the_shadow(&shown[0]), in_the_shadow(&shown[1]));
     let [red, lit, blue] = in_the_shadow(&shown[1]);
     assert!(lit > red && lit > blue, "{:?}", [red, lit, blue]);
+}
+
+#[test]
+fn a_text_with_nothing_to_draw_casts_no_shadow() {
+    let shadow = Shadow::new(2.0, 2.0, 2.0, INK);
+    let empty = text(
+        "",
+        Rect::new(4.0, 4.0, 20.0, 12.0),
+        TextStyle {
+            text_shadow: TextShadow::Cast(shadow),
+            ..TextStyle::new(12.0, INK)
+        },
+    );
+    let with = shown(1.0, &vec![empty, arrow(shadow)]);
+    assert_eq!(with, shown(1.0, &vec![arrow(shadow)]));
 }
