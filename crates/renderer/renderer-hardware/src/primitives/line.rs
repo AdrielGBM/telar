@@ -29,22 +29,35 @@ pub(crate) struct LineInstance {
 // The anti-aliasing fringe `vs_main` in line.wgsl widens the quad by on every side.
 const AA: f32 = 1.0;
 
+/// What the quad of a line `width` wide from `p1` to `p2` covers.
+fn quad_area(p1: Point, p2: Point, width: f32) -> Rect {
+    let (dx, dy) = (p2.x - p1.x, p2.y - p1.y);
+    let len = (dx * dx + dy * dy).sqrt();
+    let (ux, uy) = if len < 0.0001 {
+        (1.0, 0.0)
+    } else {
+        (dx / len, dy / len)
+    };
+    // A corner of the quad lies `half` along the segment and `half` across it, so on either axis it reaches `half * (|ux| + |uy|)` past the endpoints.
+    let reach = (width * 0.5 + AA) * (ux.abs() + uy.abs());
+    let (left, top) = (p1.x.min(p2.x) - reach, p1.y.min(p2.y) - reach);
+    let (right, bottom) = (p1.x.max(p2.x) + reach, p1.y.max(p2.y) + reach);
+    Rect::new(left, top, right - left, bottom - top)
+}
+
+/// What a line from `p1` to `p2` paints under `matrix`, whole or in dashes.
+pub(crate) fn line_area(p1: Point, p2: Point, style: &Stroke, matrix: Transform) -> Rect {
+    quad_area(
+        matrix.apply(p1),
+        matrix.apply(p2),
+        style.width * matrix.scale(),
+    )
+}
+
 impl PaintedArea for LineInstance {
     fn painted_area(&self) -> Rect {
-        let [x1, y1] = self.p1;
-        let [x2, y2] = self.p2;
-        let (dx, dy) = (x2 - x1, y2 - y1);
-        let len = (dx * dx + dy * dy).sqrt();
-        let (ux, uy) = if len < 0.0001 {
-            (1.0, 0.0)
-        } else {
-            (dx / len, dy / len)
-        };
-        // A corner of the quad lies `half` along the segment and `half` across it, so on either axis it reaches `half * (|ux| + |uy|)` past the endpoints.
-        let reach = (self.width * 0.5 + AA) * (ux.abs() + uy.abs());
-        let (left, top) = (x1.min(x2) - reach, y1.min(y2) - reach);
-        let (right, bottom) = (x1.max(x2) + reach, y1.max(y2) + reach);
-        Rect::new(left, top, right - left, bottom - top)
+        let [p1, p2] = [self.p1, self.p2].map(|[x, y]| Point::new(x, y));
+        quad_area(p1, p2, self.width)
     }
 }
 
@@ -88,7 +101,7 @@ impl LinePipeline {
 }
 
 #[inline]
-/// `p1`/`p2` arrive already transformed into world space; `matrix` is that same transform, needed here to place a gradient's endpoints in the space the fragment shader samples in.
+/// `p1`/`p2` arrive already transformed into world space; `matrix` is that same transform, needed here to place a gradient's endpoints in the space the fragment shader samples in and for the size it makes the width.
 pub(crate) fn prepare_line(p1: Point, p2: Point, style: Stroke, matrix: Transform) -> LineInstance {
     let cap = match style.cap {
         LineCap::Butt => 0.0f32,
@@ -100,7 +113,7 @@ pub(crate) fn prepare_line(p1: Point, p2: Point, style: Stroke, matrix: Transfor
         p1: [p1.x, p1.y],
         p2: [p2.x, p2.y],
         color: paint.fill_color,
-        width: style.width,
+        width: style.width * matrix.scale(),
         cap,
         _pad: [0.0; 2],
         paint_type: paint.fill_type,

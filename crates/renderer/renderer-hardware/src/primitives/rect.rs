@@ -1,7 +1,7 @@
 //! The rect pipeline: rounded, bordered and shadowed boxes drawn by an SDF in one instanced pass.
 
 use geometry_core::{Rect, Transform};
-use renderer_core::RectStyle;
+use renderer_core::{Color, RectStyle, Shadow, transform_clip_rect};
 use wgpu::Device;
 
 use super::{InstancePipeline, PaintedArea, STOPS, encode_fill_style};
@@ -41,28 +41,40 @@ pub(crate) struct RectInstance {
     pub stroke_grad_colors: [[f32; 4]; STOPS],
 }
 
-// The quad `vs_main` in rect.wgsl draws: the transformed rect's bounds widened by the shadow, with the border and the anti-aliased edge both inside it.
+/// What a box casting `shadow` paints under `matrix`: the quad `vs_main` in rect.wgsl draws, which holds the border and the anti-aliased edge.
+pub(crate) fn rect_area(rect: Rect, shadow: Option<Shadow>, matrix: Transform) -> Rect {
+    let shadow = shadow.filter(|shadow| shadow.color.a > 0.0);
+    let own = shadow.map_or(rect, |shadow| {
+        let reach = (shadow.blur_radius * 2.0 + shadow.spread).max(0.0);
+        let (left, top) = (shadow.offset_x.min(0.0), shadow.offset_y.min(0.0));
+        let (right, bottom) = (shadow.offset_x.max(0.0), shadow.offset_y.max(0.0));
+        Rect::new(
+            rect.x + left - reach,
+            rect.y + top - reach,
+            rect.width + right - left + reach * 2.0,
+            rect.height + bottom - top + reach * 2.0,
+        )
+    });
+    transform_clip_rect(matrix, own)
+}
+
 impl PaintedArea for RectInstance {
     fn painted_area(&self) -> Rect {
+        let [x, y, width, height] = self.rect;
         let [a, b, c, d, e, f] = self.transform;
-        let [x0, y0, width, height] = self.rect;
-        let (x1, y1) = (x0 + width, y0 + height);
-        let (mut left, mut top, mut right, mut bottom) = [(x0, y0), (x1, y0), (x0, y1), (x1, y1)]
-            .into_iter()
-            .map(|(x, y)| (a * x + c * y + e, b * x + d * y + f))
-            .fold(
-                (f32::MAX, f32::MAX, f32::MIN, f32::MIN),
-                |(l, t, r, btm), (x, y)| (l.min(x), t.min(y), r.max(x), btm.max(y)),
-            );
-        if self.shadow_color[3] > 0.0 {
-            let reach = self.shadow_blur * 2.0 + self.shadow_spread;
-            let [sx, sy] = self.shadow_offset;
-            left = left.min(left + sx) - reach;
-            top = top.min(top + sy) - reach;
-            right = right.max(right + sx) + reach;
-            bottom = bottom.max(bottom + sy) + reach;
-        }
-        Rect::new(left, top, right - left, bottom - top)
+        let [red, green, blue, alpha] = self.shadow_color;
+        let shadow = Shadow {
+            offset_x: self.shadow_offset[0],
+            offset_y: self.shadow_offset[1],
+            blur_radius: self.shadow_blur,
+            spread: self.shadow_spread,
+            color: Color::rgba(red, green, blue, alpha),
+        };
+        rect_area(
+            Rect::new(x, y, width, height),
+            Some(shadow),
+            Transform { a, b, c, d, e, f },
+        )
     }
 }
 

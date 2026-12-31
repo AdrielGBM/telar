@@ -214,14 +214,7 @@ impl<'a> LaidText<'a> {
             self.rect.width,
             self.rect.height,
         );
-        let layout = renderer_core::ShadowLayout::compute(
-            shadow.blur_radius,
-            cast.x,
-            cast.x + cast.width,
-            cast.y,
-            cast.y + cast.height,
-            scale_factor,
-        );
+        let layout = shadow_layout(self.rect, &shadow, scale_factor);
         Some((shadow, cast, layout))
     }
 
@@ -249,6 +242,33 @@ impl<'a> LaidText<'a> {
     }
 }
 
+/// `shadow` as `matrix` makes that of a path, which turns and scales with what casts it.
+fn shadow_under(matrix: Transform, shadow: renderer_core::Shadow) -> renderer_core::Shadow {
+    let (x, y) = (shadow.offset_x, shadow.offset_y);
+    renderer_core::Shadow {
+        offset_x: matrix.a * x + matrix.c * y,
+        offset_y: matrix.b * x + matrix.d * y,
+        blur_radius: shadow.blur_radius * matrix.scale(),
+        ..shadow
+    }
+}
+
+/// The texture `shadow` is blurred in when `caster` casts it.
+fn shadow_layout(
+    caster: Rect,
+    shadow: &renderer_core::Shadow,
+    scale_factor: f32,
+) -> renderer_core::ShadowLayout {
+    renderer_core::ShadowLayout::compute(
+        shadow.blur_radius,
+        caster.x + shadow.offset_x,
+        caster.x + shadow.offset_x + caster.width,
+        caster.y + shadow.offset_y,
+        caster.y + shadow.offset_y + caster.height,
+        scale_factor,
+    )
+}
+
 /// What a command paints on `surface` under `matrix`, `None` for one that paints nothing.
 fn painted_rect(
     command: &DrawCommand,
@@ -273,6 +293,31 @@ fn painted_rect(
             let laid = LaidText::under(matrix, text, *rect, spans, style);
             laid.covered(surface.scale)
                 .map(|covered| covered.union(boxed))
+        }
+        DrawCommand::Path { data, style } => {
+            let drawn = painted(matrix)?;
+            let Some(shadow) = style.shadow else {
+                return Some(drawn);
+            };
+            let shadow = shadow_under(matrix, shadow);
+            let outline = renderer_core::culling::path_outline(data, style)?;
+            let cast = renderer_core::transform_clip_rect(matrix, outline);
+            let layout = shadow_layout(cast, &shadow, surface.scale);
+            // A unit longer, since the outline only bounds what is blurred and the texture is rounded up from that.
+            Some(drawn.union(Rect::new(
+                layout.origin_x,
+                layout.origin_y,
+                layout.texture_width_logical as f32 + 1.0,
+                layout.texture_height_logical as f32 + 1.0,
+            )))
+        }
+        DrawCommand::Rect { rect, style } => Some(crate::primitives::rect::rect_area(
+            *rect,
+            style.shadow,
+            matrix,
+        )),
+        DrawCommand::Line { p1, p2, style } => {
+            Some(crate::primitives::line::line_area(*p1, *p2, style, matrix))
         }
         _ => painted(matrix),
     }
@@ -1423,6 +1468,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     self.flush_all();
 
                     if let Some(shadow) = style.shadow {
+                        let shadow = shadow_under(self.draw_state.cumulative_matrix, shadow);
                         let shadow_fill = style
                             .fill
                             .map(|_| renderer_core::Paint::Solid(shadow.color));
@@ -1455,28 +1501,15 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         if si_end > si_start {
                             let (mut min_x, mut min_y, mut max_x, mut max_y) =
                                 (f32::MAX, f32::MAX, f32::NEG_INFINITY, f32::NEG_INFINITY);
-                            for v in &self.pending_shadow_path_vertices[sv_start..] {
-                                min_x = min_x.min(v.position[0]);
-                                min_y = min_y.min(v.position[1]);
-                                max_x = max_x.max(v.position[0]);
-                                max_y = max_y.max(v.position[1]);
+                            for v in &mut self.pending_shadow_path_vertices[sv_start..] {
+                                let (x, y) =
+                                    self.draw_state.apply_point(v.position[0], v.position[1]);
+                                v.position = [x, y];
+                                (min_x, min_y) = (min_x.min(x), min_y.min(y));
+                                (max_x, max_y) = (max_x.max(x), max_y.max(y));
                             }
-
-                            let (wmin_x, wmin_y) = self.draw_state.apply_point(min_x, min_y);
-                            let (wmax_x, wmax_y) = self.draw_state.apply_point(max_x, max_y);
-                            let world_min_x = wmin_x.min(wmax_x) + shadow.offset_x;
-                            let world_min_y = wmin_y.min(wmax_y) + shadow.offset_y;
-                            let world_max_x = wmin_x.max(wmax_x) + shadow.offset_x;
-                            let world_max_y = wmin_y.max(wmax_y) + shadow.offset_y;
-
-                            let shadow_layout = renderer_core::ShadowLayout::compute(
-                                shadow.blur_radius,
-                                world_min_x,
-                                world_max_x,
-                                world_min_y,
-                                world_max_y,
-                                self.scale_factor,
-                            );
+                            let cast = Rect::new(min_x, min_y, max_x - min_x, max_y - min_y);
+                            let shadow_layout = shadow_layout(cast, &shadow, self.scale_factor);
                             let sigma_phys = shadow_layout.sigma;
                             let origin_x = shadow_layout.origin_x;
                             let origin_y = shadow_layout.origin_y;
@@ -1486,10 +1519,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             let texture_height = shadow_layout.texture_height;
 
                             for v in &mut self.pending_shadow_path_vertices[sv_start..] {
-                                let (wx, wy) =
-                                    self.draw_state.apply_point(v.position[0], v.position[1]);
-                                v.position[0] = wx + shadow.offset_x - origin_x;
-                                v.position[1] = wy + shadow.offset_y - origin_y;
+                                v.position[0] += shadow.offset_x - origin_x;
+                                v.position[1] += shadow.offset_y - origin_y;
                             }
 
                             self.pending_shadows.push(ShadowOp {

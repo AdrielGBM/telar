@@ -4,8 +4,8 @@ use geometry_core::{Rect, Transform};
 
 use crate::transform_clip_rect;
 use crate::{
-    BorderRadius, DecorationStyle, DrawCommand, LineCap, LineJoin, MITER_LIMIT, Shadow, Span,
-    Stroke, TextStyle, WAVY_UNDERLINE_DEPTH,
+    BorderRadius, DecorationStyle, DrawCommand, LineCap, LineJoin, MITER_LIMIT, PathData,
+    PathStyle, Shadow, Span, Stroke, TextStyle, WAVY_UNDERLINE_DEPTH,
 };
 
 /// Font ascender/line-height metrics expressed as ratios relative to `font_size`. Default values are conservative approximations that hold for most common fonts.
@@ -149,13 +149,12 @@ pub fn command_visual_rect(
             Some(straddled(painted, style, matrix))
         }
         DrawCommand::Path { data, style } => {
-            let base = data.bounds()?;
-            let Some(stroke) = style.stroke else {
-                return Some(transform_clip_rect(matrix, shadowed(base, style.shadow)));
-            };
-            let outline = stroked(base, &stroke, data.turns());
+            let outline = path_outline(data, style)?;
             let painted = transform_clip_rect(matrix, shadowed(outline, style.shadow));
-            Some(straddled(painted, &stroke, matrix))
+            Some(match &style.stroke {
+                Some(stroke) => straddled(painted, stroke, matrix),
+                None => painted,
+            })
         }
         DrawCommand::PushClip { .. }
         | DrawCommand::PopClip
@@ -168,6 +167,15 @@ pub fn command_visual_rect(
         | DrawCommand::PushSurface { .. }
         | DrawCommand::PopSurface => None,
     }
+}
+
+/// What a path fills and strokes, without its shadow, before any transform.
+pub fn path_outline(data: &PathData, style: &PathStyle) -> Option<Rect> {
+    let base = data.bounds()?;
+    Some(match &style.stroke {
+        Some(stroke) => stroked(base, stroke, data.turns()),
+        None => base,
+    })
 }
 
 /// Unions `new_rect` into `current`, starting the accumulation when it is `None`.

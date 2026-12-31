@@ -73,10 +73,15 @@ fn vs_main(
     let e = inst.transform_ef.x;
     let f = inst.transform_ef.y;
 
-    let x0 = inst.rect.x;
-    let y0 = inst.rect.y;
-    let x1 = inst.rect.x + inst.rect.z;
-    let y1 = inst.rect.y + inst.rect.w;
+    // The shadow lies in the box's own space, so a turned or scaled box turns and scales it too.
+    let has_shadow = inst.shadow_color.a > 0.0;
+    let reach = select(0.0, max(inst.shadow_blur * 2.0 + inst.shadow_spread, 0.0), has_shadow);
+    let offset = select(vec2<f32>(0.0), inst.shadow_offset, has_shadow);
+
+    let x0 = inst.rect.x + min(offset.x, 0.0) - reach;
+    let y0 = inst.rect.y + min(offset.y, 0.0) - reach;
+    let x1 = inst.rect.x + inst.rect.z + max(offset.x, 0.0) + reach;
+    let y1 = inst.rect.y + inst.rect.w + max(offset.y, 0.0) + reach;
 
     let wx0 = a * x0 + c * y0 + e;
     let wy0 = b * x0 + d * y0 + f;
@@ -92,20 +97,8 @@ fn vs_main(
     let min_wy = min(min(wy0, wy1), min(wy2, wy3));
     let max_wy = max(max(wy0, wy1), max(wy2, wy3));
 
-    let has_shadow = inst.shadow_color.a > 0.0;
-    let shadow_ext = select(0.0, inst.shadow_blur * 2.0 + inst.shadow_spread, has_shadow);
-    let sx = select(0.0, inst.shadow_offset.x, has_shadow);
-    let sy = select(0.0, inst.shadow_offset.y, has_shadow);
-
-    let ext_left   = min(min_wx, min_wx + sx) - shadow_ext;
-    let ext_top    = min(min_wy, min_wy + sy) - shadow_ext;
-    let ext_right  = max(max_wx, max_wx + sx) + shadow_ext;
-    let ext_bottom = max(max_wy, max_wy + sy) + shadow_ext;
-    let ext_w = ext_right - ext_left;
-    let ext_h = ext_bottom - ext_top;
-
-    let px = ext_left + uv.x * ext_w;
-    let py = ext_top  + uv.y * ext_h;
+    let px = min_wx + uv.x * (max_wx - min_wx);
+    let py = min_wy + uv.y * (max_wy - min_wy);
     let ndc = to_ndc(px, py);
 
     var out: VertexOutput;
@@ -249,10 +242,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     var shadow_a = 0.0;
     var shadow_rgb = vec3<f32>(0.0);
     if inst.shadow_color.a > 0.0 {
-        let sw = in.world_pos - inst.shadow_offset;
-        let slx = inv_a * sw.x + inv_c * sw.y + inv_e;
-        let sly = inv_b * sw.x + inv_d * sw.y + inv_f;
-        let shadow_local = vec2<f32>(slx - local_cx, sly - local_cy);
+        let shadow_local = local_pos - inst.shadow_offset;
 
         let spread = inst.shadow_spread;
         let shadow_half = max(in.half_size + spread, vec2<f32>(0.0));

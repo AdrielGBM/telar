@@ -4,6 +4,7 @@
 //!
 //! - A text is never turned or stretched. Under a matrix that does, it stays upright, starts where the matrix takes the corner of its box and is laid out at the size the matrix makes it on average, as [`Transform::scale`](geometry_core::Transform::scale) answers it.
 //! - A picture fills the bounds of the box a matrix that turns or skews makes of its own.
+//! - A line and the shadow of a path are as thick and as blurred along one axis as along the other, by that same average, under a matrix that stretches one more than the other.
 
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]

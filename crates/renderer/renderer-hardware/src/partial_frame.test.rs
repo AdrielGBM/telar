@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 
-use geometry_core::{Rect, Transform};
+use geometry_core::{Point, Rect, Transform};
 use platform_headless::HeadlessWindow;
 use renderer_core::{
-    BackdropBlur, BlendMode, BorderRadius, Color, DebugSettings, DrawCommand, LayerMask, RectStyle,
-    RenderBackend, TextStyle,
+    BackdropBlur, BlendMode, BorderRadius, Color, DebugSettings, DrawCommand, LayerMask, PathData,
+    PathStyle, RectStyle, RenderBackend, Shadow, ShapeStyle, Stroke, TextStyle,
 };
-
+use renderer_software::{SoftwareRenderer, SoftwareRendererConfig};
 use renderer_text::TextShaperConfig;
 use telar_renderer_hardware::HardwareRenderer;
 use telar_renderer_hardware::testing::skip_without_gpu;
@@ -52,6 +52,21 @@ fn shown(scale: f32, frame: &Frame) -> Option<Vec<u8>> {
     shown_after_each(scale, &[frame])?.pop()
 }
 
+fn shown_in_software(frame: &Frame) -> Vec<u8> {
+    let (width, height) = SURFACE;
+    let config = SoftwareRendererConfig {
+        synchronous_shadows: true,
+        ..SoftwareRendererConfig::default()
+    };
+    let mut renderer: SoftwareRenderer<HeadlessWindow, HeadlessWindow> =
+        SoftwareRenderer::new_headless(width, height, config);
+    renderer.begin_frame(width, height, 1.0, 1).expect("begin");
+    renderer
+        .render_frame(frame, Some(Color::WHITE))
+        .expect("render");
+    renderer.read_rgba().expect("read").to_vec()
+}
+
 #[track_caller]
 fn assert_shows_the_same(scale: f32, before: &Frame, after: &Frame) {
     let (Some(over), Some(fresh)) = (
@@ -78,6 +93,19 @@ fn inked(picture: &[u8]) -> Option<[u32; 4]> {
                 a[3].max(b[3]),
             ]
         })
+}
+
+#[track_caller]
+fn assert_reaches_as_far_as_in_software(frame: &Frame) {
+    let Some(shown) = shown(1.0, frame) else {
+        return;
+    };
+    let (gpu, software) = (inked(&shown), inked(&shown_in_software(frame)));
+    let near = |(a, b): ([u32; 4], [u32; 4])| a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 1);
+    assert!(
+        gpu.zip(software).is_some_and(near),
+        "{gpu:?} on the GPU and {software:?} in software"
+    );
 }
 
 fn filled(rect: Rect, color: Color) -> DrawCommand {
@@ -110,6 +138,21 @@ fn under(transform: Transform, content: Frame) -> Frame {
     frame.extend(content);
     frame.push(DrawCommand::PopMatrix);
     frame
+}
+
+fn arrow(shadow: Shadow) -> DrawCommand {
+    let path = PathData::new()
+        .move_to(Point::new(40.0, 20.0))
+        .line_to(Point::new(64.0, 20.0))
+        .line_to(Point::new(40.0, 36.0))
+        .close();
+    DrawCommand::Path {
+        data: Arc::new(path),
+        style: Arc::new(PathStyle {
+            shadow: Some(shadow),
+            ..PathStyle::default().with_fill(Color::from_rgb_u8(200, 60, 60))
+        }),
+    }
 }
 
 /// A lamp that changes color over a text in a layer: drawing the lamp again draws again the part of the layer under it and no more.
@@ -255,4 +298,53 @@ fn a_clip_away_from_the_one_around_it_shows_nothing() {
         };
         assert_eq!(inked(&shown), None);
     }
+}
+
+#[test]
+fn a_line_is_as_thick_as_its_matrix_makes_it() {
+    let line = |cap| DrawCommand::Line {
+        p1: Point::new(30.0, 32.0),
+        p2: Point::new(60.0, 32.0),
+        style: Arc::new(Stroke::new(INK, 6.0).with_cap(cap)),
+    };
+    for cap in [renderer_core::LineCap::Butt, renderer_core::LineCap::Square] {
+        for scale in [0.5, 1.5, 2.0] {
+            let grown = Transform::scale_around(scale, scale, 45.0, 32.0);
+            assert_reaches_as_far_as_in_software(&under(grown, vec![line(cap)]));
+        }
+    }
+}
+
+#[test]
+fn a_shadow_turns_and_grows_with_what_casts_it() {
+    let shadow = Shadow::new(12.0, 0.0, 0.0, INK);
+    let card = DrawCommand::Rect {
+        rect: Rect::new(40.0, 24.0, 16.0, 16.0),
+        style: Arc::new(
+            RectStyle::filled(Color::from_rgb_u8(200, 60, 60), 0.0).with_shadow(shadow),
+        ),
+    };
+    for caster in [card, arrow(shadow)] {
+        for transform in [
+            Transform::rotate_around(90.0, 48.0, 32.0),
+            Transform::scale_around(0.5, 0.5, 48.0, 32.0),
+            Transform::scale_around(1.5, 1.5, 48.0, 32.0),
+        ] {
+            assert_reaches_as_far_as_in_software(&under(transform, vec![caster.clone()]));
+        }
+    }
+}
+
+#[test]
+fn a_shadow_smaller_than_what_casts_it_leaves_it_whole() {
+    let shadow = Shadow {
+        spread: -6.0,
+        ..Shadow::new(0.0, 0.0, 1.0, INK)
+    };
+    assert_reaches_as_far_as_in_software(&vec![DrawCommand::Rect {
+        rect: Rect::new(30.0, 16.0, 32.0, 32.0),
+        style: Arc::new(
+            RectStyle::filled(Color::from_rgb_u8(200, 60, 60), 0.0).with_shadow(shadow),
+        ),
+    }]);
 }
