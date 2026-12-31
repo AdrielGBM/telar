@@ -227,6 +227,22 @@ fn a_panel_of_a_hot_guest_is_pressed_from_its_host_and_keeps_its_history_across_
     assert_eq!(next.take_stop(), None);
 }
 
+/// The language is chosen in the guest's own copy, and what the host draws over it, or tells a reader of the window, is in the host's.
+#[test]
+#[ignore = "builds a cdylib against this checkout: run it with `cargo test -p telar --features dev --test hot_panic -- --ignored`"]
+fn the_language_a_hot_guest_chooses_as_it_runs_is_its_host_s_too() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let library = build_fixture();
+    load_the_host_fonts();
+    let guest = load(&library).expect("the guest loads");
+    guest.relayout();
+    assert_eq!(telar::peek_locale(), None, "precondition: it chose none");
+    let (_, press) = shown_panel(&guest);
+    guest.press_panel(press + 1, &mut |_| panic!("the host pressed its own"));
+    guest.relayout();
+    assert_eq!(telar::peek_locale(), Some(telar::locale_tag!("es")));
+}
+
 /// What each build held, its reactive runtime, the registries its tree filled and the baked assets its markup read among it, is freed as it is unloaded rather than left in the memory the host keeps: a session is a long run of reloads, and what one leaks every one does. Its two small baked SVGs alone kept about 3 KiB a reload while they were `LazyLock`s, which this bound refuses.
 #[test]
 #[ignore = "builds a cdylib against this checkout: run it with `cargo test -p telar --features dev --test hot_panic -- --ignored`"]

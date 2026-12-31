@@ -150,6 +150,9 @@ impl Panel for Presses {
                 log.record(|| Entry::new("Pressed"));
             }
         });
+        view.button("Speak Spanish", || {
+            telar::set_locale(telar::locale_tag!("es"))
+        });
     }
 }
 

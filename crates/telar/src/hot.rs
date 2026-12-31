@@ -330,9 +330,19 @@ impl crate::app_runtime::AppRuntime for HotApp {
         dispatch();
     }
 
+    // The app chooses its language in the dylib's i18n-core copy; the host's is what the devtools are written in and what the window tells a reader it is in.
     fn relayout(&self) {
         self.library()
             .call(|entries| unsafe { (entries.relayout)() });
+        let chosen = self
+            .library()
+            .read(|entries, locale| unsafe { (entries.locale)(locale) })
+            .flatten();
+        if let Some(chosen) = chosen
+            && i18n_core::peek_locale().as_ref() != Some(&chosen)
+        {
+            i18n_core::set_locale(chosen);
+        }
     }
 
     // `overlay` widgets register in the dylib where the view is built, so a modal's priority routing must be driven across this boundary.

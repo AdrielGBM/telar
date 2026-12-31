@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 
+use i18n_core::LocaleTag;
 use platform_core::guest::{
     CWaker, CallOutcome, FrameContext, Handle, HostServices, LentBytes, Timestamp, WallTimestamp,
     guest_entry, host_epoch,
@@ -301,6 +302,11 @@ pub(super) extern "C" fn end_batch() -> CallOutcome {
 
 pub(super) extern "C" fn relayout() -> CallOutcome {
     guest_entry(crate::relayout_if_dirty)
+}
+
+/// The language in force, which the app chooses in this library's own copy.
+pub(super) unsafe extern "C" fn locale(locale: *mut LentBytes<Option<LocaleTag>>) -> CallOutcome {
+    guest_entry(|| unsafe { locale.write(LentBytes::answer(&i18n_core::peek_locale())) })
 }
 
 pub(super) unsafe extern "C" fn dispatch_overlays(

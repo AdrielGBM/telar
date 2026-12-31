@@ -4,6 +4,7 @@ use platform_core::guest::{
     CWaker, ContractStamp, Entries, FrameContext, Handle, LentBytes, Timestamp, WallTimestamp,
 };
 
+use i18n_core::LocaleTag;
 use platform_core::{
     AccessAudit, AppAttention, Connection, Event, Location, PointerHover, SurfaceConventions,
     SystemPreferences, UriSchemes, WindowCommand, WindowConfig,
@@ -52,6 +53,7 @@ platform_core::entry_table! {
         begin_batch: fn();
         end_batch: fn();
         relayout: fn();
+        locale: fn(*mut LentBytes<Option<LocaleTag>>);
         dispatch_overlays: fn(LentBytes<Event>, Timestamp, *mut bool);
         set_system_preferences: fn(LentBytes<SystemPreferences>);
         set_surface_size: fn(f32, f32);
