@@ -316,7 +316,8 @@ pub(crate) fn prepare_path(
                 .with_start_cap(line_cap)
                 .with_end_cap(line_cap)
                 .with_line_join(line_join)
-                .with_miter_limit(renderer_core::MITER_LIMIT);
+                // The tessellator measures a corner from the middle of the line, half of what the limit counts.
+                .with_miter_limit(renderer_core::MITER_LIMIT / 2.0);
             // lyon strokes solid lines only, so a dashed stroke tessellates the path already cut into its dashes.
             let dashed;
             let stroked = match s.dash {

@@ -1311,6 +1311,37 @@ fn a_rounded_clip_cuts_everything_along_a_smooth_edge() {
     }
 }
 
+/// A corner sharper than a stroke's limit is cut off flat, and one within it runs to its tip, where the software backend does either.
+#[test]
+fn a_sharp_corner_reaches_as_far_as_the_software_backend_s() {
+    const W: u32 = 200;
+    const H: u32 = 80;
+    let clear = Color::WHITE;
+    for spread in [8.0, 16.0, 30.0, 60.0] {
+        let corner = DrawCommand::Path {
+            data: Arc::new(
+                PathData::new()
+                    .move_to(Point::new(10.0, 40.0 - spread / 2.0))
+                    .line_to(Point::new(100.0, 40.0))
+                    .line_to(Point::new(10.0, 40.0 + spread / 2.0)),
+            ),
+            style: Arc::new(
+                PathStyle::default().with_stroke(Stroke::new(Color::from_rgb_u8(40, 60, 220), 8.0)),
+            ),
+        };
+        let Some(gpu) = drawn_on_the_gpu(W, H, std::slice::from_ref(&corner), clear) else {
+            return;
+        };
+        let software = drawn_in_software(W, H, &[corner], clear);
+        let reach = |drawn: &Drawn| (0..W).rev().find(|&x| drawn.rgb(x, 40)[0] < 200);
+        let (gpu, software) = (reach(&gpu), reach(&software));
+        assert!(
+            gpu.zip(software).is_some_and(|(a, b)| a.abs_diff(b) <= 1),
+            "legs {spread} apart: {gpu:?} on the GPU and {software:?} in software"
+        );
+    }
+}
+
 /// `PushLayer::backdrop_blur` is a CSS blur radius and the blur pass takes a sigma, so the backdrop path has to convert between them — as the shadow path already does inside `ShadowLayout::compute`, and as the damage padding around a backdrop layer does in `renderer-core`. Painting the raw radius as a sigma spread the blur twice as far as the region repainted for it.
 ///
 /// An empty backdrop layer over the whole surface blurs the whole framebuffer and composites it back at full opacity, so the frame becomes its own blur and a hard white/black edge turns into the blur's step response. The thresholds bracket a sigma of 12 — radius 24 converted — against the 24 a raw radius would give: a Gaussian step edge reads `0.5 * erfc(d / (sigma * sqrt(2)))` at distance `d`, which is ~94/255 four pixels in either way, and ~0/255 thirty-six pixels in at sigma 12 against ~17/255 at sigma 24.
