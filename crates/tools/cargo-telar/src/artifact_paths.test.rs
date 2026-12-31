@@ -41,11 +41,7 @@ fn a_package_whose_lib_and_bin_are_named_otherwise_packages_the_binary_cargo_bui
     let built = build(&root, &[]);
     let stderr = String::from_utf8_lossy(&built.stderr);
     assert!(built.status.success(), "{stderr}");
-    assert!(
-        root.join("target/telar-dist/renamed-targets/renamed-targets")
-            .is_file(),
-        "{stderr}"
-    );
+    assert!(packaged(&root, "renamed-targets").is_file(), "{stderr}");
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -61,12 +57,15 @@ fn a_target_passed_through_to_cargo_is_where_the_binary_is_found() {
         root.join("target").join(&host).join("release").is_dir(),
         "{stderr}"
     );
-    assert!(
-        root.join("target/telar-dist/explicit-target/explicit-target")
-            .is_file(),
-        "{stderr}"
-    );
+    assert!(packaged(&root, "explicit-target").is_file(), "{stderr}");
     let _ = std::fs::remove_dir_all(&root);
+}
+
+fn packaged(root: &Path, package: &str) -> PathBuf {
+    let executable = format!("{package}{}", std::env::consts::EXE_SUFFIX);
+    root.join("target/telar-dist")
+        .join(package)
+        .join(executable)
 }
 
 fn host_triple() -> String {

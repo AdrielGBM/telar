@@ -112,6 +112,17 @@ fn a_raw_binary_ships_the_icon_notice_beside_it() {
 }
 
 #[test]
+fn a_raw_binary_keeps_the_extension_its_system_runs_it_by() {
+    let staging = Staging::new("dir_exe", false);
+    let bin_path = staging.bin_path.with_extension("exe");
+    std::fs::rename(&staging.bin_path, &bin_path).unwrap();
+    stage_desktop_dir(&staging.out, &bin_path, &staging.package_dir, "demo");
+    let shipped = std::fs::read_dir(&staging.out).unwrap();
+    let shipped: Vec<_> = shipped.map(|entry| entry.unwrap().file_name()).collect();
+    assert_eq!(shipped, ["demo.exe"]);
+}
+
+#[test]
 fn a_package_that_baked_no_icon_ships_no_notice() {
     let staging = Staging::new("dir_plain", false);
     stage_desktop_dir(

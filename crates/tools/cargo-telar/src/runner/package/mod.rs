@@ -138,10 +138,14 @@ pub(crate) fn build_desktop_dir(cargo_args: Vec<String>, config: TelarSection) -
     std::process::exit(0);
 }
 
-/// The executable, with the icon license notice beside it. Assets are embedded in the binary, so nothing else ships.
+/// The executable, named for the package with the extension its system runs it by, and the icon license notice beside it. Assets are embedded in the binary, so nothing else ships.
 fn stage_desktop_dir(dist_dir: &Path, bin_path: &Path, package_dir: &Path, package_name: &str) {
     create_dir_or_exit(dist_dir);
-    stage_binary(bin_path, &dist_dir.join(package_name));
+    let executable = match bin_path.extension() {
+        Some(extension) => Path::new(package_name).with_added_extension(extension),
+        None => PathBuf::from(package_name),
+    };
+    stage_binary(bin_path, &dist_dir.join(executable));
     stage_icon_notice(package_dir, dist_dir);
 }
 
