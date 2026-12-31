@@ -60,6 +60,10 @@ pub(crate) enum Event {
     /// More was asked for beside what is held.
     Extended,
     Invalidated,
+    /// What another run of the application left has been looked for. `is_old` says of what was found whether it is past the time it is fresh for or was out of date already, `None` where there was nothing.
+    Looked {
+        is_old: Option<bool>,
+    },
     Landed,
     Failed(Retry),
     /// The request ended with no answer: it panicked, or its task was ended by somebody else.
@@ -82,6 +86,8 @@ pub(crate) struct Next {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Then {
+    /// To look for what another run of the application left, before the request.
+    LookUp,
     Start,
     Rest(Duration),
     Forget,
@@ -101,6 +107,15 @@ impl Next {
     }
 }
 
+/// Whether what another run of the application left is looked for before anybody is asked.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum LookUp {
+    Ahead,
+    UnderWay,
+    #[default]
+    Over,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Life {
     is_observed: bool,
@@ -112,14 +127,19 @@ pub(crate) struct Life {
     is_hidden: bool,
     /// Whether it is not to be asked for yet: an answer that already holds a write under way would have it shown twice.
     is_drafted: bool,
+    look_up: LookUp,
     asking: Asking,
 }
 
 impl Life {
-    pub(crate) fn new(is_offline: bool, is_hidden: bool) -> Self {
+    pub(crate) fn new(is_offline: bool, is_hidden: bool, looks_first: bool) -> Self {
         Self {
             asking: Asking::new(is_offline),
             is_hidden,
+            look_up: match looks_first {
+                true => LookUp::Ahead,
+                false => LookUp::Over,
+            },
             ..Self::default()
         }
     }
@@ -162,6 +182,10 @@ impl Life {
                 true => Next::with(Then::Start),
                 false => Next::NOTHING,
             },
+            Event::Refreshed if self.is_looking() => {
+                self.is_outdated = true;
+                Next::NOTHING
+            }
             Event::Refreshed if self.is_observed && !self.asking.is_running() => self.start(),
             Event::Extended if self.is_observed && !self.is_asking() => self.start(),
             Event::Refreshed | Event::Extended => Next::NOTHING,
@@ -173,6 +197,12 @@ impl Life {
                     true => self.start(),
                     false => Next::NOTHING,
                 }
+            }
+            Event::Looked { .. } if !self.is_looking() => Next::NOTHING,
+            Event::Looked { is_old } => {
+                self.look_up = LookUp::Over;
+                self.has_data = is_old.is_some();
+                self.ask_if_due(is_old.unwrap_or(false))
             }
             Event::Landed => {
                 self.hold_data();
@@ -194,6 +224,9 @@ impl Life {
             }
             Event::Released => {
                 self.is_observed = false;
+                if self.is_looking() {
+                    self.look_up = LookUp::Ahead;
+                }
                 let gives_up = self.asking.is_under_way();
                 self.asking.end();
                 Next {
@@ -207,6 +240,7 @@ impl Life {
                 self.is_drafted = false;
                 self.has_data = false;
                 self.has_failed = false;
+                self.look_up = LookUp::Over;
                 match self.is_observed {
                     true => self.start(),
                     false => Next::with(Then::Forget),
@@ -230,6 +264,7 @@ impl Life {
     }
 
     fn hold_data(&mut self) {
+        self.look_up = LookUp::Over;
         self.has_data = true;
         self.is_outdated = false;
         self.has_failed = false;
@@ -265,6 +300,14 @@ impl Life {
             self.is_outdated = true;
             return Next::NOTHING;
         }
+        match self.look_up {
+            LookUp::Ahead => {
+                self.look_up = LookUp::UnderWay;
+                return Next::with(Then::LookUp);
+            }
+            LookUp::UnderWay => return Next::NOTHING,
+            LookUp::Over => {}
+        }
         Next {
             gives_up: self.asking.is_under_way(),
             then: self.asking.start().then_some(Then::Start),
@@ -283,9 +326,14 @@ impl Life {
         Next::NOTHING
     }
 
-    /// Whether the entry is being asked for, be it a request, the rest before its next try or the wait for a network.
+    /// Whether the entry is being asked for, be it a request, the rest before its next try or the wait for a network, or is about to be once what another run left has been looked for.
     pub(crate) fn is_asking(&self) -> bool {
-        self.asking.is_asking()
+        self.is_looking() || self.asking.is_asking()
+    }
+
+    /// Whether what another run of the application left is being looked for.
+    pub(crate) fn is_looking(&self) -> bool {
+        self.look_up == LookUp::UnderWay
     }
 
     pub(crate) fn is_running(&self) -> bool {
@@ -326,7 +374,10 @@ impl Life {
     }
 
     pub(crate) fn activity(&self) -> Activity {
-        self.asking.activity()
+        match self.is_looking() {
+            true => Activity::Fetching,
+            false => self.asking.activity(),
+        }
     }
 }
 

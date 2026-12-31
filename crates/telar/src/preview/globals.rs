@@ -146,7 +146,7 @@ impl Globals {
         build: impl FnOnce() -> Result<Box<dyn LayoutItem>, LayoutError>,
     ) -> Result<Rc<NestedCanvas>, LayoutError> {
         let canvas = Rc::new(NestedCanvas::new_in(size, &self.env(links), || {
-            remote_core::open_surface_cache();
+            remote_core::open_surface_cache(remote_core::engine::Leaves::Nothing);
             build()
         })?);
         self.bind(&canvas);

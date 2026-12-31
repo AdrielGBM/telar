@@ -13,6 +13,8 @@ use reactive_core::{
     owner_in_force, owner_is_alive, signal, with_owner,
 };
 
+#[cfg(feature = "storage")]
+use crate::Outbox;
 use crate::asking::Tries;
 use crate::changed::Changed;
 use crate::runs::Run;
@@ -86,42 +88,49 @@ pub trait Mutate: Clone + 'static {
 }
 
 /// How a mutation is sent.
-pub struct MutationPolicy<M> {
+pub struct MutationPolicy<M: Mutate> {
     pub(crate) tries: Tries,
     pub(crate) needs_network: bool,
+    #[cfg(feature = "storage")]
+    pub(crate) outbox: Option<Outbox<M>>,
     _of: PhantomData<fn(M)>,
 }
 
 // Hand-written, because `#[derive]` would bound these on `M`, which names whose policy it is.
-impl<M> fmt::Debug for MutationPolicy<M> {
+impl<M: Mutate> fmt::Debug for MutationPolicy<M> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("MutationPolicy")
+        let mut policy = f.debug_struct("MutationPolicy");
+        policy
             .field("tries", &self.tries)
-            .field("needs_network", &self.needs_network)
-            .finish()
+            .field("needs_network", &self.needs_network);
+        #[cfg(feature = "storage")]
+        policy.field("outbox", &self.outbox);
+        policy.finish()
     }
 }
 
-impl<M> Clone for MutationPolicy<M> {
+impl<M: Mutate> Clone for MutationPolicy<M> {
     fn clone(&self) -> Self {
         *self
     }
 }
 
-impl<M> Copy for MutationPolicy<M> {}
+impl<M: Mutate> Copy for MutationPolicy<M> {}
 
-impl<M> Default for MutationPolicy<M> {
+impl<M: Mutate> Default for MutationPolicy<M> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<M> MutationPolicy<M> {
+impl<M: Mutate> MutationPolicy<M> {
     /// Sent once, as soon as there is a network. One that fails is not sent again, since it may have been applied and may not be safe to repeat.
     pub const fn new() -> Self {
         Self {
             tries: Tries::at_most(0),
             needs_network: true,
+            #[cfg(feature = "storage")]
+            outbox: None,
             _of: PhantomData,
         }
     }
@@ -135,6 +144,15 @@ impl<M> MutationPolicy<M> {
     /// It is sent with no network as well, as to a server on the same machine.
     pub const fn answers_offline(mut self) -> Self {
         self.needs_network = false;
+        self
+    }
+
+    /// Has a run outlive the application: it is written down before it is sent, and sent by the next one if this ends before the server answers, as the same [`RunId`]. So the server has to recognize a run it was handed before, or the write come to the same done twice.
+    ///
+    /// It is sent until it is answered: one that [may be answered later](crate::Retry) is tried again for as long as it takes, whatever [`retries`](Self::retries) says. One the server refuses is told of as any other, and kept among [those refused](RemoteCache::refused_runs) until somebody runs it again or lets go of it. An application says as it starts what it [resumes](RemoteCache::resume).
+    #[cfg(feature = "storage")]
+    pub const fn outbox(mut self, outbox: Outbox<M>) -> Self {
+        self.outbox = Some(outbox);
         self
     }
 }

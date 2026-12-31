@@ -12,8 +12,10 @@ use reactive_core::{
 };
 use rustc_hash::FxHashMap;
 
-use crate::family::{Family, Follow, Home, Source};
+use crate::family::{Family, Follow, Home, Lasting, Source};
 use crate::keep::{Shelf, Shelves};
+#[cfg(feature = "storage")]
+use crate::lasting::{Left, Records};
 use crate::mutation::Sender;
 use crate::pages::gather;
 use crate::runs::Runs;
@@ -64,6 +66,10 @@ struct Kind<K: Fetch> {
 
 struct Kinds {
     home: Home,
+    /// What it leaves for another run of the application, and finds of the last.
+    #[cfg(feature = "storage")]
+    records: Rc<Records>,
+    leaves: Leaves,
     by_type: RefCell<FxHashMap<TypeId, Rc<dyn AnyFamily>>>,
     /// The type kept under each name.
     names: RefCell<FxHashMap<&'static str, &'static str>>,
@@ -106,9 +112,12 @@ struct Kinds {
 pub struct RemoteCache(Kept<Kinds>);
 
 impl RemoteCache {
-    fn make(home: Home) -> Self {
+    fn make(home: Home, leaves: Leaves) -> Self {
         let kinds = Rc::new(Kinds {
             home,
+            leaves,
+            #[cfg(feature = "storage")]
+            records: Records::new(home, leaves),
             by_type: RefCell::default(),
             names: RefCell::default(),
             to_take_up: RefCell::default(),
@@ -142,7 +151,11 @@ impl RemoteCache {
     #[track_caller]
     pub(crate) fn runs(self) -> Rc<Runs> {
         let kinds = self.kinds();
-        Rc::clone(kinds.runs.get_or_init(|| Runs::new(self, kinds.home)))
+        Rc::clone(
+            kinds
+                .runs
+                .get_or_init(|| Runs::new(self, kinds.home, kinds.leaves)),
+        )
     }
 
     /// The entries of `K` if anything is known of one, here or in what another program wrote down.
@@ -165,10 +178,41 @@ impl RemoteCache {
         }
     }
 
+    /// The entries of `K` if anything may be known of one, here, in what another program wrote down or in what another run left.
+    #[track_caller]
+    pub(crate) fn known<K: Fetch>(self) -> Option<FamilyOf<K>> {
+        self.found::<K>().or_else(|| {
+            let keep = <K as Fetch>::policy().keep;
+            let is_left = keep.is_some_and(|keep| keep.across_runs.is_some());
+            is_left.then(|| self.make_family())
+        })
+    }
+
     /// The entries of `K`, made with its policy the first time they are asked for.
     #[track_caller]
     pub(crate) fn family<K: Fetch>(self) -> FamilyOf<K> {
         self.found::<K>().unwrap_or_else(|| self.make_family())
+    }
+
+    #[cfg(feature = "storage")]
+    /// Shows what the writes under way draft of `key`, which holds since they were run what was there before them.
+    pub(crate) fn redraft<K: Fetch>(self, key: &K) {
+        if let Some(kinds) = self.0.get()
+            && let Some(runs) = kinds.runs.get()
+        {
+            runs.redraft(key);
+        }
+    }
+
+    #[cfg(feature = "storage")]
+    fn lasting<K: Fetch>(self, keep: Option<Keep<K>>) -> Option<Rc<dyn Lasting<K, K::Data>>> {
+        let left = Left::of(keep?, Rc::clone(&self.kinds().records), self)?;
+        Some(Rc::new(left))
+    }
+
+    #[cfg(not(feature = "storage"))]
+    fn lasting<K: Fetch>(self, _: Option<Keep<K>>) -> Option<Rc<dyn Lasting<K, K::Data>>> {
+        None
     }
 
     #[track_caller]
@@ -193,7 +237,14 @@ impl RemoteCache {
         let follow: Follow<K, K::Data, K::Error> =
             Rc::new(|key, channel| key.follow(Feed(channel)));
         let kind = Rc::new(Kind::<K> {
-            family: Family::asking(kinds.home, name, policy.rules, source, Some(follow)),
+            family: Family::asking(
+                kinds.home,
+                name,
+                policy.rules,
+                source,
+                Some(follow),
+                self.lasting(policy.keep),
+            ),
             keep: policy.keep,
         });
         let family = kind.family.clone();
@@ -205,7 +256,7 @@ impl RemoteCache {
     /// Says that what is held of `key` may no longer be true. It is asked for again at once if something reads it, in place of a request already on its way, and otherwise the next time something does.
     #[track_caller]
     pub fn invalidate<K: Fetch>(self, key: &K) {
-        if let Some(family) = self.found::<K>() {
+        if let Some(family) = self.known::<K>() {
             family.invalidate(key);
         }
     }
@@ -218,8 +269,8 @@ impl RemoteCache {
 
     /// [Invalidates](Self::invalidate) the keys of a type that `chosen` picks.
     #[track_caller]
-    pub fn invalidate_where<K: Fetch>(self, chosen: impl Fn(&K) -> bool) {
-        if let Some(family) = self.found::<K>() {
+    pub fn invalidate_where<K: Fetch>(self, chosen: impl Fn(&K) -> bool + 'static) {
+        if let Some(family) = self.known::<K>() {
             family.invalidate_where(chosen);
         }
     }
@@ -273,20 +324,29 @@ impl RemoteCache {
         self.family::<K>().load(key, Location::caller())
     }
 
-    /// Lets go of everything held, as when somebody signs out. What something still reads goes back to loading and is asked for again, and every write that has yet to end is given up on, sent or not.
+    /// Lets go of everything held, as when somebody signs out, what is [kept across runs](Keep) and what waits [to be sent](crate::Outbox) with it. What something still reads goes back to loading and is asked for again, and every write that has yet to end is given up on, sent or not.
     #[track_caller]
     pub fn clear(self) {
         let held = self.kinds();
         held.to_take_up.take();
         let kinds: Vec<_> = held.by_type.borrow().values().cloned().collect();
         reactive_core::batch(|| {
-            if let Some(runs) = held.runs.get() {
-                runs.clear();
+            match held.runs.get() {
+                #[cfg(feature = "storage")]
+                Some(runs) => runs.clear_all(),
+                #[cfg(not(feature = "storage"))]
+                Some(runs) => runs.clear(),
+                None => {
+                    #[cfg(feature = "storage")]
+                    crate::outbox::clear_left(held.home, held.leaves);
+                }
             }
             for kind in kinds {
                 kind.clear();
             }
         });
+        #[cfg(feature = "storage")]
+        held.records.clear();
     }
 
     /// Has `answer` answer for a type in place of its [`Fetch::fetch`], in this cache alone and from the next request on. Everything around it is what ships, retries and ages included, so a test, a preview or an application shown with no server runs the same code. Nothing is [followed](Fetch::follow) from then on but through [`follow_with`](Self::follow_with).
@@ -406,6 +466,32 @@ impl RemoteCache {
         let sender: Sender<M> = Rc::new(move |input, run| Box::pin(answer(input, run)));
         self.runs().send_through(TypeId::of::<M>(), Rc::new(sender));
     }
+
+    /// Sends the runs of `M` that the application ended before the server answered, in the order they were made and before those made since, and shows what they [draft](Mutate::draft) meanwhile. An application says it as it starts, of each mutation with an [`Outbox`](crate::Outbox): what nobody resumes is kept, and named in the log.
+    ///
+    /// Nothing of what one of them was given is lost where two of the application's processes run at once: each sends what it ran, and takes over what one that is gone left.
+    ///
+    /// # Panics
+    ///
+    /// If the policy of `M` has no outbox.
+    #[cfg(feature = "storage")]
+    #[track_caller]
+    pub fn resume<M: Mutate>(self) {
+        let outbox = M::policy().outbox.unwrap_or_else(|| {
+            panic!(
+                "{} has no outbox to resume: its policy says `.outbox(Outbox::named(…))`",
+                type_name::<M>()
+            )
+        });
+        self.runs().queue().know(outbox, Location::caller());
+    }
+
+    /// The runs the server refused, or that no version of the application reads, following them: those of mutations with an [`Outbox`](crate::Outbox) alone. Each stays, from one run of the application to the next, until it is run again or let go of.
+    #[cfg(feature = "storage")]
+    #[track_caller]
+    pub fn refused_runs(self) -> Vec<crate::RefusedRun> {
+        crate::RefusedRun::all_of(self.runs().queue())
+    }
 }
 
 reactive_core::dropless_thread_local! {
@@ -434,11 +520,31 @@ pub fn share_surface_cache(cache: RemoteCache) {
     with_own(|own| *own = Some(cache));
 }
 
+/// Where a cache leaves what another run of the application is to find: what is [kept across runs](Keep), and the writes that [outlive it](crate::Outbox).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Leaves {
+    /// In the application's files, or the browser's own storage. In memory where it has none.
+    InFiles,
+    /// In the memory of the thread, for an application in a test: the next one started there finds it.
+    InMemory,
+    /// Nowhere: it goes with the cache, as for a preview.
+    Nothing,
+}
+
+/// Lets go of what caches left in memory, so what runs next on the thread finds nothing.
+pub fn forget_left() {
+    #[cfg(feature = "storage")]
+    {
+        crate::lasting::forget();
+        crate::outbox::forget();
+    }
+}
+
 /// Gives the active surface a cache of its own, which goes with it, so what it shows shares neither data nor requests with anything else on the thread, and follows the surface's own clock, connection and held work.
-pub fn open_surface_cache() {
+pub fn open_surface_cache(leaves: Leaves) {
     let surface = current_surface();
     let owner = in_surface_world(|| owner_scope().id());
-    share_surface_cache(RemoteCache::make(Home { surface, owner }));
+    share_surface_cache(RemoteCache::make(Home { surface, owner }, leaves));
 }
 
 fn shared_cache() -> RemoteCache {
@@ -447,10 +553,11 @@ fn shared_cache() -> RemoteCache {
     }
     // In the ambient world, which no window that closes ends.
     let owner = enter_surface(None, || detached(|| root_scope().id()));
-    let shared = RemoteCache::make(Home {
+    let home = Home {
         surface: None,
         owner,
-    });
+    };
+    let shared = RemoteCache::make(home, Leaves::InFiles);
     SHARED.set(Some(shared));
     shared
 }
@@ -478,6 +585,23 @@ pub(crate) fn take_up(mut shelves: Shelves) {
         kind.take_up(&mut shelves);
     }
     kinds.to_take_up.replace(shelves);
+}
+
+/// Has the next cache asked for be that of another process of the application. Answers what ends the one there was.
+#[cfg(test)]
+pub(crate) fn set_shared_aside() -> impl FnOnce() {
+    let shared = SHARED.take().filter(|shared| shared.is_open());
+    move || {
+        if let Some(shared) = shared {
+            shared.home().end();
+        }
+    }
+}
+
+/// Ends the thread's cache as the application that made it does, so the next one asked for is that of another run.
+#[cfg(test)]
+pub(crate) fn end_shared() {
+    set_shared_aside()();
 }
 
 #[cfg(test)]

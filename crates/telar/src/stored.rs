@@ -322,6 +322,7 @@ pub(crate) fn start_run() {
 pub(crate) fn start_afresh() {
     start_run();
     services_core::forget_in_memory();
+    remote_core::engine::forget_left();
 }
 
 /// Leaves what is kept where it is until [`take_kept`], so the tree that takes a prerendered page over is built from what the page was.

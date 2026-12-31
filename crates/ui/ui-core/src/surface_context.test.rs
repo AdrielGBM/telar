@@ -714,7 +714,7 @@ fn windows_share_the_remote_data_of_the_application_and_one_closing_leaves_it() 
 fn a_surface_with_remote_data_of_its_own_shares_it_with_those_shown_in_it_alone() {
     let canvas = Surface::new();
     let shown_in_it = canvas.with_entered(|| {
-        remote_core::open_surface_cache();
+        remote_core::open_surface_cache(remote_core::engine::Leaves::Nothing);
         Surface::new()
     });
     shown_in_it.with_entered(|| remote_core::remote_cache().set(Names, "Ada"));
@@ -739,7 +739,7 @@ fn a_surface_with_remote_data_of_its_own_ends_its_requests_as_it_goes() {
     let asked = Rc::clone(&request);
     let canvas = Surface::new();
     canvas.with_entered(|| {
-        remote_core::open_surface_cache();
+        remote_core::open_surface_cache(remote_core::engine::Leaves::Nothing);
         remote_core::remote_cache().answer_with(move |_: Names| {
             let open = Rc::new(());
             asked.replace(Rc::downgrade(&open));

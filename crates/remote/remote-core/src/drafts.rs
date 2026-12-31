@@ -1,5 +1,9 @@
 //! [`Drafts`]: what a write shows before the server answers.
 
+#[cfg(feature = "storage")]
+use std::any::Any;
+use std::rc::Rc;
+
 use crate::family::Edit;
 use crate::{Fetch, RemoteCache};
 
@@ -16,6 +20,9 @@ pub struct Drafts {
 pub(crate) trait Draft {
     /// Shows it.
     fn make(&self, cache: RemoteCache, run: u64);
+    #[cfg(feature = "storage")]
+    /// Shows it on `key` alone, if that is one of those it edits.
+    fn make_on(&self, cache: RemoteCache, run: u64, key: &dyn Any);
     /// Takes it away, or leaves it until the data is asked for again if the write was accepted.
     fn settle(&self, cache: RemoteCache, run: u64, is_accepted: bool);
     /// Has the data nothing edits any more asked for again.
@@ -23,19 +30,29 @@ pub(crate) trait Draft {
 }
 
 struct Edited<K: Fetch> {
-    chosen: Box<dyn Fn(&K) -> bool>,
+    chosen: Rc<dyn Fn(&K) -> bool>,
     edit: Edit<K::Data>,
 }
 
 impl<K: Fetch> Draft for Edited<K> {
     fn make(&self, cache: RemoteCache, run: u64) {
         if let Some(family) = cache.found::<K>() {
-            family.draft(&self.chosen, run, &self.edit);
+            family.draft(&*self.chosen, run, &self.edit);
+        }
+    }
+
+    #[cfg(feature = "storage")]
+    fn make_on(&self, cache: RemoteCache, run: u64, key: &dyn Any) {
+        if let Some(key) = key.downcast_ref::<K>()
+            && let Some(family) = cache.found::<K>()
+        {
+            let chosen = |other: &K| other == key && (self.chosen)(other);
+            family.draft(&chosen, run, &self.edit);
         }
     }
 
     fn settle(&self, cache: RemoteCache, run: u64, is_accepted: bool) {
-        if let Some(family) = cache.found::<K>() {
+        if let Some(family) = cache.known::<K>() {
             family.settle_draft(&self.chosen, run, is_accepted);
         }
     }
@@ -60,7 +77,7 @@ impl Drafts {
         edit: impl Fn(&mut K::Data) + 'static,
     ) {
         self.made.push(Box::new(Edited {
-            chosen: Box::new(chosen),
+            chosen: Rc::new(chosen),
             edit: Edit::new(edit),
         }));
     }

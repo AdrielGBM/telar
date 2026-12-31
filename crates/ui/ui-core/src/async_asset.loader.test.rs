@@ -6,6 +6,7 @@ use reactive_core::{
     effect, hold_tasks, live_signal_count, next_timer_due, owner_scope, run_held_tasks,
     running_tasks,
 };
+use remote_core::engine::Leaves;
 use remote_core::{MemoryCache, open_surface_cache};
 
 use super::*;
@@ -128,7 +129,7 @@ fn in_window(test: impl FnOnce(Rc<Server>)) {
     let window = Surface::new();
     hold_tasks(window.handle());
     window.with_entered(|| {
-        open_surface_cache();
+        open_surface_cache(Leaves::Nothing);
         test(Rc::default());
     });
 }
@@ -572,7 +573,7 @@ fn a_surface_with_a_cache_of_its_own_has_assets_of_its_own() {
         let preview = Surface::new();
         hold_tasks(preview.handle());
         preview.with_entered(|| {
-            open_surface_cache();
+            open_surface_cache(Leaves::Nothing);
             show(&loader, "logo");
         });
         assert_eq!(server.asked(), ["logo", "logo"]);

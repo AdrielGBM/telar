@@ -11,8 +11,6 @@ use serde::{Deserialize, Serialize};
 use crate::family::Held;
 use crate::{Fetch, cache};
 
-type Read<K> = (K, <K as Fetch>::Data);
-
 /// That a resource is written down, and how: under a name, as JSON, with a version. [`Policy::keep`](crate::Policy::keep) takes it.
 ///
 /// ```
@@ -38,8 +36,12 @@ type Read<K> = (K, <K as Fetch>::Data);
 pub struct Keep<K: Fetch> {
     pub(crate) name: &'static str,
     pub(crate) version: u32,
-    write: fn(&K, &K::Data) -> serde_json::Result<Record>,
-    read: fn(&Record) -> serde_json::Result<Read<K>>,
+    /// How old what the last run of the application left may be, `None` where it leaves nothing.
+    pub(crate) across_runs: Option<Duration>,
+    pub(crate) write_key: fn(&K) -> serde_json::Result<String>,
+    pub(crate) read_key: fn(&str) -> serde_json::Result<K>,
+    pub(crate) write_data: fn(&K::Data) -> serde_json::Result<String>,
+    pub(crate) read_data: fn(&str) -> serde_json::Result<K::Data>,
 }
 
 // Hand-written, because `#[derive]` would bound these on `K`, which names what is kept.
@@ -56,6 +58,7 @@ impl<K: Fetch> fmt::Debug for Keep<K> {
         f.debug_struct("Keep")
             .field("name", &self.name)
             .field("version", &self.version)
+            .field("across_runs", &self.across_runs)
             .finish()
     }
 }
@@ -77,25 +80,48 @@ impl<K: Fetch> Keep<K> {
         Self {
             name,
             version,
-            write: |key, data| {
-                Ok(Record {
-                    key: serde_json::to_string(key)?,
-                    data: serde_json::to_string(data)?,
-                })
-            },
-            read: |record| {
-                Ok((
-                    serde_json::from_str(&record.key)?,
-                    serde_json::from_str(&record.data)?,
-                ))
-            },
+            across_runs: None,
+            write_key: |key| serde_json::to_string(key),
+            read_key: |key| serde_json::from_str(key),
+            write_data: |data| serde_json::to_string(data),
+            read_data: |data| serde_json::from_str(data),
+        }
+    }
+
+    /// Has another run of the application find it, up to `max_age` after it arrived: it is shown at once, as old as it is, and asked for if that is more than it is fresh for. With no network it is what there is to show.
+    ///
+    /// It is written to a file, or to the browser's own storage, where whoever can read the person's files can read it: leave it out for what they would not want found there. [`RemoteCache::clear`](crate::RemoteCache::clear) removes all of it, and a system short of room may as well.
+    ///
+    /// ```
+    /// # use std::convert::Infallible;
+    /// # use serde::{Deserialize, Serialize};
+    /// # use telar_remote_core::{Fetch, Keep, Policy};
+    /// # #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    /// # struct Todos { page: u32 }
+    /// # impl Fetch for Todos {
+    /// #     type Data = Vec<String>;
+    /// #     type Error = Infallible;
+    /// #     async fn fetch(self) -> Result<Vec<String>, Infallible> { Ok(Vec::new()) }
+    /// # }
+    /// const WEEK: std::time::Duration = std::time::Duration::from_secs(7 * 24 * 60 * 60);
+    ///
+    /// let policy = Policy::<Todos>::new().keep(Keep::named("todos", 1).across_runs(WEEK));
+    /// ```
+    #[cfg(feature = "storage")]
+    pub fn across_runs(self, max_age: Duration) -> Self {
+        Self {
+            across_runs: Some(max_age),
+            ..self
         }
     }
 
     pub(crate) fn write_down(&self, held: Vec<Held<K, K::Data>>) -> Shelf {
         let written = held.iter().map(|held| {
             Ok(Written {
-                record: (self.write)(&held.key, &held.data)?,
+                record: Record {
+                    key: (self.write_key)(&held.key)?,
+                    data: (self.write_data)(&held.data)?,
+                },
                 age_ms: held.age.as_millis().try_into().unwrap_or(u64::MAX),
                 is_outdated: held.is_outdated,
             })
@@ -121,10 +147,9 @@ impl<K: Fetch> Keep<K> {
             return Vec::new();
         }
         let read = shelf.entries.into_iter().map(|written| {
-            let (key, data) = (self.read)(&written.record)?;
             Ok(Held {
-                key,
-                data: data.into(),
+                key: (self.read_key)(&written.record.key)?,
+                data: (self.read_data)(&written.record.data)?.into(),
                 age: Duration::from_millis(written.age_ms),
                 is_outdated: written.is_outdated,
             })

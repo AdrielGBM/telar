@@ -14,9 +14,9 @@ use lifecycle_core::{
     use_app_returns, use_connection,
 };
 use reactive_core::{
-    AnswerSender, Moment, OwnerId, RwSignal, SurfaceHandle, Task, Timer, accepts_tasks,
-    after_settle, answer, batch, dispose_owner, effect, enter_surface, owner_is_alive, owner_scope,
-    run_after, signal, spawn_future, untrack, with_owner,
+    AnswerSender, AtDisposal, Moment, OwnerId, Pace, Paced, RwSignal, SurfaceHandle, Task, Timer,
+    accepts_tasks, after_settle, answer, batch, dispose_owner, effect, enter_surface,
+    owner_is_alive, owner_scope, run_after, signal, spawn_future, untrack, with_owner,
 };
 use rustc_hash::FxHashMap;
 
@@ -127,6 +127,7 @@ struct Inner<K: 'static, T: 'static, E: 'static> {
     /// What tells of a key by itself, `None` where nothing does.
     follow: RefCell<Option<Follow<K, T, E>>>,
     rules: Rules,
+    lasting: Option<Rc<dyn Lasting<K, T>>>,
     entries: RefCell<FxHashMap<K, Rc<Entry<K, T, E>>>>,
     /// How many times everything was let go of.
     clears: RwSignal<u64>,
@@ -172,6 +173,8 @@ struct Entry<K: 'static, T: 'static, E: 'static> {
     /// Whether what is asked for is only what is wanted at the ends of a list, and what is held of it is left as it is.
     is_extending: Cell<bool>,
     wants: OnceCell<Wants>,
+    /// Leaves what it holds for another run of the application.
+    leave: OnceCell<Paced<()>>,
     request: Cell<Option<Task>>,
     /// Which request is the one under way, so the end of one before it says nothing.
     turn: Cell<u64>,
@@ -189,6 +192,27 @@ pub(crate) struct Held<K, T> {
     /// Whether it is to be asked for again whatever its age.
     pub(crate) is_outdated: bool,
 }
+
+/// Where what a family holds is found again by another run of the application.
+pub(crate) trait Lasting<K, T> {
+    /// What another run left of `key`.
+    fn look_up(&self, key: &K) -> LocalFuture<Option<Held<K, T>>>;
+
+    /// Leaves `held` for another run.
+    fn keep(&self, held: Held<K, T>);
+
+    /// Has what is left of the keys `chosen` picks be asked for again whatever its age.
+    fn outdate(&self, chosen: Rc<dyn Fn(&K) -> bool>);
+
+    /// Lets go of what is left of `key`.
+    fn forget(&self, key: &K);
+
+    /// Told as the family holds what it found here of `key`, and before it is shown.
+    fn found(&self, key: &K);
+}
+
+/// How long passes between two times one entry is left for another run, however often it changes.
+const LEFT_EVERY: Duration = Duration::from_secs(1);
 
 /// What a write does to the data of an entry before the server has answered it.
 pub(crate) struct Edit<T> {
@@ -267,7 +291,7 @@ where
     where
         F: Future<Output = Result<T, E>> + 'static,
     {
-        Self::asking(home, name, rules, Source::whole(source), None)
+        Self::asking(home, name, rules, Source::whole(source), None, None)
     }
 
     pub(crate) fn asking(
@@ -276,6 +300,7 @@ where
         rules: Rules,
         source: Source<K, T, E>,
         follow: Option<Follow<K, T, E>>,
+        lasting: Option<Rc<dyn Lasting<K, T>>>,
     ) -> Self {
         let family = Rc::new(Inner {
             home,
@@ -283,6 +308,7 @@ where
             source: RefCell::new(source),
             follow: RefCell::new(follow),
             rules,
+            lasting,
             entries: RefCell::default(),
             clears: home.enter(|| signal(0)),
             world: Cell::new(home.enter(World::peek)),
@@ -338,7 +364,8 @@ where
         let is_new = self.0.follow(&entry);
         let mut observed = self.observe(key, at);
         observed.is_follower = true;
-        if is_new && !entry.life.get().is_asking() {
+        let life = entry.life.get();
+        if is_new && (life.is_looking() || !life.is_asking()) {
             self.0.tell(&entry, Event::Invalidated);
         }
         observed
@@ -423,6 +450,7 @@ where
         let entry = self.0.entry(key, at);
         entry.following.forget_heard();
         self.0.hold(&entry, Rc::new(data));
+        self.0.leave(&entry);
         // Both count from what is written now.
         entry.forgetting.take();
         entry.poll.take();
@@ -435,33 +463,39 @@ where
             self.0.look_at(&entry);
             self.0.tell(&entry, Event::Invalidated);
         }
+        if self.0.lasting.is_some() {
+            let key = key.clone();
+            self.0.outdate_left(Rc::new(move |other| *other == key));
+        }
     }
 
-    pub(crate) fn invalidate_where(&self, chosen: impl Fn(&K) -> bool) {
+    pub(crate) fn invalidate_where(&self, chosen: impl Fn(&K) -> bool + 'static) {
         self.0.tell_each(|entry| {
             let is_chosen = chosen(&entry.key);
             is_chosen.then_some(Event::Invalidated)
         });
+        self.0.outdate_left(Rc::new(chosen));
     }
 
     /// Shows what is held of the keys `chosen` picks with `edit` made to it, until [`settle_draft`](Self::settle_draft) says how `run` ended. They are not asked for meanwhile.
-    pub(crate) fn draft(&self, chosen: impl Fn(&K) -> bool, run: u64, edit: &Edit<T>) {
+    pub(crate) fn draft(&self, chosen: &dyn Fn(&K) -> bool, run: u64, edit: &Edit<T>) {
         for entry in self.0.all() {
-            if !chosen(&entry.key) || entry.data.borrow().is_none() {
+            if !chosen(&entry.key) || entry.data.borrow().is_none() || !entry.add_draft(run, edit) {
                 continue;
             }
-            entry.drafts.borrow_mut().push(Drafted {
-                run,
-                is_accepted: false,
-                edit: edit.clone(),
-            });
             entry.make_drafts();
             self.0.tell(&entry, Event::Drafted);
+            self.0.leave(&entry);
         }
     }
 
     /// Takes away what `run` edited if it was refused, and otherwise leaves it until what the server holds arrives. Either way the keys it chose are out of date.
-    pub(crate) fn settle_draft(&self, chosen: impl Fn(&K) -> bool, run: u64, is_accepted: bool) {
+    pub(crate) fn settle_draft(
+        &self,
+        chosen: &Rc<dyn Fn(&K) -> bool>,
+        run: u64,
+        is_accepted: bool,
+    ) {
         for entry in self.0.all() {
             let is_drafted = entry.drafts.borrow().iter().any(|draft| draft.run == run);
             if is_drafted {
@@ -475,6 +509,7 @@ where
                 self.0.tell(&entry, Event::Invalidated);
             }
         }
+        self.0.outdate_left(Rc::clone(chosen));
     }
 
     /// Asks for what was edited and no write under way edits any more.
@@ -489,17 +524,11 @@ where
 
     /// Everything the server said that is still held.
     pub(crate) fn held(&self) -> Vec<Held<K, T>> {
-        let held = self.0.all().into_iter().filter_map(|entry| {
-            Some(Held {
-                key: entry.key.clone(),
-                data: entry.data.borrow().clone()?,
-                age: self.0.age(&entry)?,
-                is_outdated: {
-                    let life = entry.life.get();
-                    life.is_due(false) || life.is_drafted()
-                },
-            })
-        });
+        let held = self
+            .0
+            .all()
+            .into_iter()
+            .filter_map(|entry| self.0.held(&entry));
         held.collect()
     }
 
@@ -539,6 +568,9 @@ where
             self.0.follow_anew(&entry);
             self.0.tell(&entry, entry.empty());
         }
+        if let Some(lasting) = &self.0.lasting {
+            lasting.forget(key);
+        }
     }
 }
 
@@ -572,7 +604,11 @@ where
                 state: signal(RemoteState::Loading),
                 activity: signal(Activity::Idle),
                 refresh_error: signal(None),
-                life: Cell::new(Life::new(is_offline, world.is_hidden)),
+                life: Cell::new(Life::new(
+                    is_offline,
+                    world.is_hidden,
+                    self.lasting.is_some(),
+                )),
                 data: RefCell::new(None),
                 drafts: RefCell::default(),
                 shown: RefCell::new(None),
@@ -589,6 +625,7 @@ where
                 is_prefetched: Cell::new(false),
                 is_extending: Cell::new(false),
                 wants: OnceCell::new(),
+                leave: OnceCell::new(),
                 request: Cell::new(None),
                 turn: Cell::new(0),
                 rest: RefCell::new(None),
@@ -613,6 +650,78 @@ where
         let landed_at = entry.landed_at.get()?;
         let since = self.home.enter(|| landed_at.elapsed());
         Some(entry.age_at_landing.get().saturating_add(since))
+    }
+
+    /// What the server said that `entry` holds, `None` where it said nothing yet.
+    fn held(&self, entry: &Entry<K, T, E>) -> Option<Held<K, T>> {
+        let life = entry.life.get();
+        Some(Held {
+            key: entry.key.clone(),
+            data: entry.data.borrow().clone()?,
+            age: self.age(entry)?,
+            is_outdated: life.is_due(false) || life.is_drafted(),
+        })
+    }
+
+    /// Leaves what `entry` holds for another run of the application, now and then while it goes on changing.
+    fn leave(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>) {
+        if self.lasting.is_none() {
+            return;
+        }
+        let make = || {
+            let (family, entry) = (Rc::downgrade(self), Rc::downgrade(entry));
+            let leave = move |()| {
+                if let (Some(family), Some(entry)) = (family.upgrade(), entry.upgrade())
+                    && let (Some(lasting), Some(held)) = (&family.lasting, family.held(&entry))
+                {
+                    lasting.keep(held);
+                }
+            };
+            self.home
+                .enter(|| Pace::throttle(LEFT_EVERY).run(AtDisposal::Run, leave))
+        };
+        with_owner(Some(entry.owner), || entry.leave.get_or_init(make).call(()));
+    }
+
+    /// Has what is left of the keys `chosen` picks be out of date for another run too.
+    fn outdate_left(self: &Rc<Self>, chosen: Rc<dyn Fn(&K) -> bool>) {
+        if let Some(lasting) = &self.lasting {
+            lasting.outdate(chosen);
+        }
+    }
+
+    /// Looks for what another run of the application left of `entry`.
+    fn look_up(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>) {
+        let lasting = self.lasting.as_ref();
+        let found = lasting
+            .expect("only what lasts is looked for")
+            .look_up(&entry.key);
+        let mut search = LookUp {
+            family: Rc::downgrade(self),
+            entry: Rc::downgrade(entry),
+            is_over: false,
+        };
+        with_owner(Some(entry.owner), || {
+            spawn_future(found, move |found| search.end(found)).named(self.name)
+        });
+    }
+
+    /// Takes in what was found of `entry`, unless it arrived some other way meanwhile.
+    fn take_found(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, found: Option<Held<K, T>>) {
+        if !entry.life.get().is_looking() {
+            return;
+        }
+        batch(|| {
+            let is_old = found.map(|found| {
+                self.hold(entry, found.data);
+                entry.age_at_landing.set(found.age);
+                if let Some(lasting) = &self.lasting {
+                    lasting.found(&entry.key);
+                }
+                found.is_outdated || self.is_old(entry)
+            });
+            self.tell(entry, Event::Looked { is_old });
+        });
     }
 
     fn is_due(&self, entry: &Entry<K, T, E>) -> bool {
@@ -741,6 +850,7 @@ where
     fn carry_out(self: &Rc<Self>, entry: &Rc<Entry<K, T, E>>, life: Life, next: Next) {
         let given_up = next.gives_up.then(|| entry.end_request()).flatten();
         match next.then {
+            Some(Then::LookUp) => self.look_up(entry),
             Some(Then::Start) => self.start(entry),
             Some(Then::Rest(time)) => {
                 let (family, rested) = (Rc::downgrade(self), Rc::downgrade(entry));
@@ -830,6 +940,7 @@ where
                     entry.age_at_landing.set(landed.1);
                 }
                 self.tell(entry, Event::Landed);
+                self.leave(entry);
             }
             Err(error) => {
                 let mut life = entry.life.get();
@@ -966,6 +1077,28 @@ impl<K, T, E: Failure> Entry<K, T, E> {
             && self.observers.get() == 0
             && !self.was_glanced_at.get()
             && !self.state.has_subscribers()
+    }
+
+    /// Has `edit` made by `run`, after those of the runs before it. Answers whether it was not already.
+    fn add_draft(&self, run: u64, edit: &Edit<T>) -> bool {
+        let mut drafts = self.drafts.borrow_mut();
+        if drafts
+            .iter()
+            .any(|draft| Rc::ptr_eq(&draft.edit.make, &edit.make))
+        {
+            return false;
+        }
+        let at = drafts.partition_point(|draft| draft.run <= run);
+        let edit = edit.clone();
+        drafts.insert(
+            at,
+            Drafted {
+                run,
+                is_accepted: false,
+                edit,
+            },
+        );
+        true
     }
 
     /// Has `data` be what the server says, keeping what was there if it is equal.
@@ -1115,6 +1248,46 @@ where
             let unanswered = entry.loads.take();
             drop(unanswered);
             family.tell(&entry, Event::Broke);
+        }
+    }
+}
+
+/// Looking for what another run left of an entry, held by what hears how it ends: it is dropped however that comes, and says so when nothing was answered.
+struct LookUp<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    family: Weak<Inner<K, T, E>>,
+    entry: Weak<Entry<K, T, E>>,
+    is_over: bool,
+}
+
+impl<K, T, E> LookUp<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    fn end(&mut self, found: Option<Held<K, T>>) {
+        if !std::mem::replace(&mut self.is_over, true)
+            && let (Some(family), Some(entry)) = (self.family.upgrade(), self.entry.upgrade())
+        {
+            family.take_found(&entry, found);
+        }
+    }
+}
+
+impl<K, T, E> Drop for LookUp<K, T, E>
+where
+    K: Clone + Eq + Hash + 'static,
+    T: PartialEq + 'static,
+    E: Failure,
+{
+    fn drop(&mut self) {
+        if accepts_tasks() {
+            self.end(None);
         }
     }
 }

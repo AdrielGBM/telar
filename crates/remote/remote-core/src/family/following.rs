@@ -195,6 +195,7 @@ where
                 entry.put(Rc::new(edited));
                 let life = entry.life.get();
                 self.home.enter(|| batch(|| entry.show(life)));
+                self.leave(entry);
             }
         }
         if is_drafted || entry.life.get().is_asking() {

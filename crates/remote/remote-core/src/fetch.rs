@@ -222,7 +222,7 @@ impl<K: Fetch> Policy<K> {
         })
     }
 
-    /// Has what is held of it written down, so it is not asked for again as a build takes the place of another under `cargo telar dev`: see [`Keep`].
+    /// Has what is held of it written down, so it is not asked for again as a build takes the place of another under `cargo telar dev`, and is there the next time the application runs if it [says so](Keep): see [`Keep`].
     pub fn keep(self, keep: Keep<K>) -> Self {
         Self {
             keep: Some(keep),

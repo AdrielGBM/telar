@@ -6870,6 +6870,7 @@ dependencies = [
  "telar-reactive-core",
  "telar-remote-core",
  "telar-renderer-cache",
+ "telar-services-core",
  "telar-test-generated",
  "tempfile",
  "tracing",

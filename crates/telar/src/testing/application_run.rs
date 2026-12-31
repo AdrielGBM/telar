@@ -110,7 +110,7 @@ impl ApplicationRun {
         surface
             .with_entered(|| {
                 reactive_core::hold_tasks(surface.handle());
-                remote_core::open_surface_cache();
+                remote_core::open_surface_cache(remote_core::engine::Leaves::InMemory);
                 crate::stored::start_run();
                 let identity = application.identity().clone();
                 // Another run on the thread may have left the date somewhere else, and the setup may ask what day it is.

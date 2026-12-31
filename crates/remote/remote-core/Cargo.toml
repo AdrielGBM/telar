@@ -18,6 +18,7 @@ storage = [
     "dep:fs-atomic",
     "dep:js-sys",
     "dep:renderer-cache",
+    "dep:services-core",
     "dep:sha2",
     "dep:wasm-bindgen",
     "dep:wasm-bindgen-futures",
@@ -28,6 +29,7 @@ storage = [
 lifecycle-core = { workspace = true }
 reactive-core = { workspace = true }
 renderer-cache = { workspace = true, optional = true }
+services-core = { workspace = true, optional = true }
 
 rustc-hash = { workspace = true }
 serde = { workspace = true }
@@ -69,3 +71,7 @@ test-generated = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = { workspace = true }
+
+[[test]]
+name = "across_runs_flow"
+path = "src/across_runs_flow.test.rs"

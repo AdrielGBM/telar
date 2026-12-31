@@ -1,25 +1,59 @@
 //! [`Runs`]: the writes of a cache, from when they are run until they end, whichever component ran them.
 
 use std::any::{Any, TypeId, type_name};
+#[cfg(feature = "storage")]
+use std::cell::OnceCell;
 use std::cell::{Cell, RefCell};
 use std::panic::{AssertUnwindSafe, Location, catch_unwind, resume_unwind};
 use std::rc::{Rc, Weak};
 
-use lifecycle_core::{peek_connection, use_connection};
+use lifecycle_core::{peek_connection, use_app_returns, use_connection};
 use reactive_core::{Task, Timer, accepts_tasks, batch, effect, run_after, spawn_future, untrack};
 use rustc_hash::FxHashMap;
 
-use crate::asking::Asking;
+use crate::asking::{Asking, Tries};
+use crate::cache::Leaves;
 use crate::changed::Changed;
 use crate::drafts::Draft;
 use crate::family::Home;
 use crate::mutation::{Handle, Mutate, MutationPolicy, sender_of};
-use crate::{Activity, Drafts, Failure, Lane, RemoteCache, RunId};
+#[cfg(feature = "storage")]
+use crate::outbox::{Queue, clear_left};
+use crate::{Activity, Drafts, Failure, Lane, LocalFuture, RemoteCache, RunId};
+
+/// What is run is counted from here, so what another run of the application left comes before all of it.
+const FIRST_RUN: u64 = 1 << 32;
+
+/// How a run that was written down ended.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Ended {
+    Accepted,
+    /// The server said no, or what sends it is broken.
+    Refused,
+    /// Nobody is to hear of it again.
+    LetGo,
+}
+
+/// What is written down of a run that is to outlive the application.
+pub(crate) trait Recorded {
+    /// Whether what goes before it is known.
+    fn may_be_sent(&self) -> bool;
+    /// Waits until it is there for another process to find.
+    fn written(&self) -> LocalFuture<()>;
+    fn end(&self, how: Ended);
+}
 
 pub(crate) struct Runs {
     cache: RemoteCache,
     home: Home,
     count: Cell<u64>,
+    #[cfg(feature = "storage")]
+    /// How many of those another run left were taken over.
+    resumed: Cell<u64>,
+    #[cfg(feature = "storage")]
+    queue: OnceCell<Rc<Queue>>,
+    #[cfg(feature = "storage")]
+    leaves: Leaves,
     /// Those that have yet to end, in the order they were run. The first of a lane is the one being sent.
     waiting: RefCell<Vec<Rc<dyn AnyRun>>>,
     /// What answers for a type in place of its own `send`.
@@ -31,6 +65,8 @@ trait AnyRun {
     fn at(&self) -> u64;
     fn lane(&self) -> Option<&Lane>;
     fn activity(&self) -> Activity;
+    #[cfg(feature = "storage")]
+    fn drafts(&self) -> &[Box<dyn Draft>];
     /// Sends it unless it was already.
     fn go(self: Rc<Self>);
     fn hear(self: Rc<Self>, is_offline: bool);
@@ -43,6 +79,7 @@ pub(crate) struct Run<M: Mutate> {
     pub(crate) at: u64,
     id: RunId,
     pub(crate) input: M,
+    record: Option<Box<dyn Recorded>>,
     lane: Option<Lane>,
     policy: MutationPolicy<M>,
     runs: Weak<Runs>,
@@ -61,11 +98,19 @@ fn is_offline() -> bool {
 }
 
 impl Runs {
-    pub(crate) fn new(cache: RemoteCache, home: Home) -> Rc<Self> {
+    pub(crate) fn new(cache: RemoteCache, home: Home, leaves: Leaves) -> Rc<Self> {
+        #[cfg(not(feature = "storage"))]
+        let _ = leaves;
         let runs = Rc::new(Self {
             cache,
             home,
-            count: Cell::new(0),
+            count: Cell::new(FIRST_RUN),
+            #[cfg(feature = "storage")]
+            resumed: Cell::new(0),
+            #[cfg(feature = "storage")]
+            queue: OnceCell::new(),
+            #[cfg(feature = "storage")]
+            leaves,
             waiting: RefCell::default(),
             senders: RefCell::default(),
         });
@@ -73,8 +118,16 @@ impl Runs {
         home.enter(|| {
             effect(move || {
                 let is_offline = !use_connection().may_answer();
+                // Another process of the application may have ended meanwhile, and left what it was to send.
+                use_app_returns();
                 if let Some(runs) = followed.upgrade() {
-                    untrack(|| runs.each(|run| run.hear(is_offline)));
+                    untrack(|| {
+                        runs.each(|run| run.hear(is_offline));
+                        #[cfg(feature = "storage")]
+                        if let Some(queue) = runs.queue.get() {
+                            queue.look();
+                        }
+                    });
                 }
             });
         });
@@ -92,35 +145,123 @@ impl Runs {
         handle: Weak<Handle<M>>,
         asked_at: &'static Location<'static>,
     ) {
-        let policy = M::policy();
-        let at = self.count.get() + 1;
-        self.count.set(at);
+        self.count.set(self.count.get() + 1);
+        let at = self.count.get();
+        // Before it is written down, since an edit that panics has it not run at all.
         let drafts = self.drafted(&input, at);
-        let run = Rc::new(Run {
+        let (id, record) = self.record(&input, asked_at);
+        self.add(Run {
+            handle,
+            record,
+            ..self.made(input, id, at, drafts, asked_at)
+        });
+    }
+
+    /// Writes `input` down if its runs are to outlive the application.
+    #[cfg(feature = "storage")]
+    fn record<M: Mutate>(
+        self: &Rc<Self>,
+        input: &M,
+        at: &'static Location<'static>,
+    ) -> (RunId, Option<Box<dyn Recorded>>) {
+        let written = M::policy().outbox.and_then(|outbox| {
+            let queue = self.queue();
+            queue.know(outbox, at);
+            queue.write(outbox, input)
+        });
+        match written {
+            Some((id, written)) => (id, Some(Box::new(written))),
+            None => (RunId::random(), None),
+        }
+    }
+
+    #[cfg(not(feature = "storage"))]
+    fn record<M: Mutate>(
+        self: &Rc<Self>,
+        _: &M,
+        _: &'static Location<'static>,
+    ) -> (RunId, Option<Box<dyn Recorded>>) {
+        (RunId::random(), None)
+    }
+
+    #[cfg(feature = "storage")]
+    pub(crate) fn queue(self: &Rc<Self>) -> &Rc<Queue> {
+        self.queue
+            .get_or_init(|| Queue::new(self, self.home, self.leaves))
+    }
+
+    /// Sends what another run of the application left as `record`, before all that was run since.
+    #[cfg(feature = "storage")]
+    pub(crate) fn resume<M: Mutate>(
+        self: &Rc<Self>,
+        input: M,
+        id: RunId,
+        record: Box<dyn Recorded>,
+        asked_at: &'static Location<'static>,
+    ) {
+        self.resumed.set(self.resumed.get() + 1);
+        let at = self.resumed.get();
+        let drafts = self.drafted(&input, at);
+        self.add(Run {
+            record: Some(record),
+            ..self.made(input, id, at, drafts, asked_at)
+        });
+    }
+
+    fn made<M: Mutate>(
+        self: &Rc<Self>,
+        input: M,
+        id: RunId,
+        at: u64,
+        drafts: Vec<Box<dyn Draft>>,
+        asked_at: &'static Location<'static>,
+    ) -> Run<M> {
+        let policy = M::policy();
+        Run {
             at,
-            id: RunId::random(),
+            id,
             lane: input.lane(),
             input,
+            record: None,
             asking: Cell::new(Asking::new(
                 policy.needs_network && self.home.enter(is_offline),
             )),
             policy,
             runs: Rc::downgrade(self),
-            handle: Weak::clone(&handle),
+            handle: Weak::new(),
             asked_at,
             drafts,
             has_begun: Cell::new(false),
             is_over: Cell::new(false),
             request: Cell::new(None),
             rest: RefCell::new(None),
-        });
-        self.waiting.borrow_mut().push(Rc::clone(&run) as _);
+        }
+    }
+
+    /// Puts `run` in its place among those that wait, and sends it if nothing goes before it.
+    fn add<M: Mutate>(self: &Rc<Self>, run: Run<M>) {
+        let run = Rc::new(run);
+        {
+            let mut waiting = self.waiting.borrow_mut();
+            let place = waiting.partition_point(|other| other.at() < run.at);
+            waiting.insert(place, Rc::clone(&run) as _);
+        }
         batch(|| {
             if self.is_first(&*run) {
                 Rc::clone(&run).go();
             }
-            if let Some(handle) = handle.upgrade() {
+            if let Some(handle) = run.handle.upgrade() {
                 handle.began(run);
+            }
+        });
+    }
+
+    /// Sends the first of every lane that is not being sent.
+    #[cfg(feature = "storage")]
+    pub(crate) fn go_on(&self) {
+        self.each(|run| {
+            if self.is_first(&*run) {
+                run.go();
             }
         });
     }
@@ -143,6 +284,16 @@ impl Runs {
         made
     }
 
+    #[cfg(feature = "storage")]
+    /// Shows what those that have yet to end draft of `key`, which was not held as they were run and holds now what was there before them.
+    pub(crate) fn redraft<K: crate::Fetch>(&self, key: &K) {
+        self.each(|run| {
+            for draft in run.drafts() {
+                draft.make_on(self.cache, run.at(), key);
+            }
+        });
+    }
+
     fn settle_drafts(&self, drafts: &[Box<dyn Draft>], at: u64, is_accepted: bool) {
         for draft in drafts {
             draft.settle(self.cache, at, is_accepted);
@@ -160,6 +311,16 @@ impl Runs {
         let waiting = self.waiting.take();
         for run in waiting {
             run.abandon();
+        }
+    }
+
+    /// [`clear`](Self::clear), with what other runs of the application left to be sent.
+    #[cfg(feature = "storage")]
+    pub(crate) fn clear_all(self: &Rc<Self>) {
+        self.clear();
+        match self.queue.get() {
+            Some(queue) => queue.clear(),
+            None => clear_left(self.home, self.leaves),
         }
     }
 
@@ -229,6 +390,9 @@ impl<M: Mutate> Run<M> {
         self.rest.take();
         let (run, senders) = (Rc::clone(self), Rc::downgrade(&runs));
         let sent = async move {
+            if let Some(record) = &run.record {
+                record.written().await;
+            }
             let held = senders
                 .upgrade()
                 .and_then(|runs| runs.senders.borrow().get(&TypeId::of::<M>()).cloned());
@@ -249,7 +413,7 @@ impl<M: Mutate> Run<M> {
         };
         if let Err(error) = &outcome {
             let retry = error.retry();
-            if let Some(rest) = self.step(|asking| asking.fail(retry, &self.policy.tries)) {
+            if let Some(rest) = self.step(|asking| asking.fail(retry, &self.tries())) {
                 let run = Rc::downgrade(self);
                 let over = move || {
                     if let Some(run) = run.upgrade()
@@ -264,16 +428,36 @@ impl<M: Mutate> Run<M> {
                 return;
             }
         }
-        self.end(&runs, Some(outcome.map(Rc::new)));
+        let how = match outcome {
+            Ok(_) => Ended::Accepted,
+            Err(_) => Ended::Refused,
+        };
+        self.end(&runs, Some(outcome.map(Rc::new)), how);
+    }
+
+    /// One that outlives the application is tried for as long as it takes.
+    fn tries(&self) -> Tries {
+        Tries {
+            limit: self.policy.tries.limit.filter(|_| self.record.is_none()),
+            ..self.policy.tries
+        }
     }
 
     /// Ends the run, telling what it changed before anybody hears of it. With no answer nobody knows whether it was applied: what it drafted is asked for again, and nothing else is said of it.
-    fn end(self: &Rc<Self>, runs: &Rc<Runs>, outcome: Option<Result<Rc<M::Output>, M::Error>>) {
+    fn end(
+        self: &Rc<Self>,
+        runs: &Rc<Runs>,
+        outcome: Option<Result<Rc<M::Output>, M::Error>>,
+        how: Ended,
+    ) {
         // The surface the cache was of may be going, with everything in it.
         if self.is_over.replace(true) || !runs.home.is_alive() {
             return;
         }
         let changed = batch(|| {
+            if let Some(record) = &self.record {
+                record.end(how);
+            }
             // Before what the write says of the data, which may put the server's own in place of it.
             runs.settle_drafts(&self.drafts, self.at, matches!(outcome, Some(Ok(_))));
             let changed = outcome.as_ref().map(|outcome| {
@@ -329,11 +513,26 @@ impl<M: Mutate> AnyRun for Run<M> {
     }
 
     fn activity(&self) -> Activity {
-        self.asking.get().activity()
+        let asking = self.asking.get();
+        match self.has_begun.get() {
+            true => asking.activity(),
+            // It is about to be, once what goes before it is known.
+            false if asking.rest_is_paused() => Activity::Waiting,
+            false => Activity::Fetching,
+        }
+    }
+
+    #[cfg(feature = "storage")]
+    fn drafts(&self) -> &[Box<dyn Draft>] {
+        &self.drafts
     }
 
     fn go(self: Rc<Self>) {
-        if !self.has_begun.replace(true) && self.step(Asking::start) {
+        let may_be_sent = self
+            .record
+            .as_ref()
+            .is_none_or(|record| record.may_be_sent());
+        if may_be_sent && !self.has_begun.replace(true) && self.step(Asking::start) {
             self.send();
         }
     }
@@ -362,7 +561,7 @@ impl<M: Mutate> AnyRun for Run<M> {
     fn abandon(self: Rc<Self>) {
         let (request, rest) = (self.request.take(), self.rest.take());
         if let Some(runs) = self.runs.upgrade() {
-            self.end(&runs, None);
+            self.end(&runs, None, Ended::LetGo);
         }
         drop(rest);
         if let Some(request) = request {
@@ -390,7 +589,7 @@ impl<M: Mutate> Drop for Request<M> {
             && let Some(runs) = run.runs.upgrade()
         {
             run.request.take();
-            run.end(&runs, None);
+            run.end(&runs, None, Ended::Refused);
         }
     }
 }

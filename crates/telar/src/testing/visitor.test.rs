@@ -691,6 +691,90 @@ mod in_a_window {
         next.expect_text("Counted 2")
     }
 
+    #[cfg(feature = "remote-storage")]
+    mod left_for_the_next {
+        use std::convert::Infallible;
+
+        use serde::{Deserialize, Serialize};
+
+        use super::*;
+        use crate::remote::{
+            Changed, Connection, Drafts, Keep, MutationPolicy, Outbox, Policy, RunId,
+        };
+        use crate::{Fetch, Mutate, mutation, remote, remote_cache};
+
+        #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+        struct Rows;
+
+        impl Fetch for Rows {
+            type Data = Vec<String>;
+            type Error = Infallible;
+
+            async fn fetch(self) -> Result<Vec<String>, Infallible> {
+                Ok(vec!["Milk".to_owned()])
+            }
+
+            fn policy() -> Policy<Self> {
+                let day = Duration::from_secs(24 * 60 * 60);
+                Policy::new().keep(Keep::named("visitor-test-rows", 1).across_runs(day))
+            }
+        }
+
+        #[derive(Clone, Serialize, Deserialize)]
+        struct Add(String);
+
+        impl Mutate for Add {
+            type Output = ();
+            type Error = Infallible;
+
+            async fn send(self, _: RunId) -> Result<(), Infallible> {
+                Ok(())
+            }
+
+            fn changes(&self, _: Result<&(), &Infallible>, _: &mut Changed) {}
+
+            fn draft(&self, drafts: &mut Drafts) {
+                let row = format!("{}, on its way", self.0);
+                drafts.edit(Rows, move |rows| rows.push(row.clone()));
+            }
+
+            fn policy() -> MutationPolicy<Self> {
+                MutationPolicy::new().outbox(Outbox::named("visitor-test-add", 1))
+            }
+        }
+
+        fn list() -> Box<dyn LayoutItem> {
+            remote_cache().resume::<Add>();
+            let (rows, add) = (remote(|| Rows), mutation::<Add>());
+            let said = move || {
+                rows.data()
+                    .map_or("Loading".to_owned(), |rows| rows.join("; "))
+            };
+            let press = button("Add", move || add.run(Add("Bread".to_owned())));
+            box_item(Container::new(LayoutStyle::new(), vec![press, label(said)]).unwrap())
+        }
+
+        #[test]
+        fn an_application_opened_again_shows_what_arrived_and_sends_what_was_not() -> PlayResult {
+            let mut first = of(list)?;
+            first.expect_text("Loading")?;
+            first.finish_tasks()?;
+            first.expect_text("Milk")?;
+            first.set_connection(Connection::Offline)?;
+            first.click(named("Add"))?;
+            first.finish_tasks()?;
+            drop(first);
+
+            let mut next = of(list)?;
+            next.set_connection(Connection::Offline)?;
+            next.finish_tasks()?;
+            next.expect_text("Milk; Bread, on its way")?;
+            next.set_connection(Connection::Online)?;
+            next.finish_tasks()?;
+            next.expect_no_text("on its way")
+        }
+    }
+
     #[test]
     fn a_seat_two_windows_wait_on_each_other_at_fails_the_step() -> PlayResult {
         let seat = HeadlessSeat::new();

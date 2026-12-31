@@ -1164,6 +1164,26 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the remote data a preview or a test gives one of the app's own surfaces in place of the application's",
     ),
     (
+        "crates/remote/remote-core/src/lasting.rs",
+        "IN_FILES",
+        "this copy's own handle on the directory the host serves it, which only says how much is in it",
+    ),
+    (
+        "crates/remote/remote-core/src/lasting.rs",
+        "IN_MEMORY",
+        "what stands in for a directory where the host serves none",
+    ),
+    (
+        "crates/remote/remote-core/src/outbox/place.rs",
+        "IN_FILES",
+        "this copy's own handle on the directory the host serves it, whose locks tell it from the host",
+    ),
+    (
+        "crates/remote/remote-core/src/outbox/place.rs",
+        "IN_MEMORY",
+        "what stands in for a directory where the host serves none",
+    ),
+    (
         "crates/telar/src/raster.rs",
         "RASTERIZER",
         "an off-screen software renderer cached per thread of this copy, which draws on no surface of the host's and is freed through thread exit",

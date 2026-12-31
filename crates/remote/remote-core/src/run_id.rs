@@ -22,6 +22,14 @@ impl RunId {
         let bits = random_bits() & !(VERSION | VARIANT);
         Self(bits | 0x4 << 76 | 0b10 << 62)
     }
+
+    /// The one `text` is written as.
+    #[cfg(feature = "storage")]
+    pub(crate) fn parse(text: &str) -> Option<Self> {
+        let digits = text.replace('-', "");
+        let run = Self(u128::from_str_radix(&digits, 16).ok()?);
+        (run.to_string() == text).then_some(run)
+    }
 }
 
 impl fmt::Display for RunId {

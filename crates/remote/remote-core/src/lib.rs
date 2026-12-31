@@ -17,8 +17,12 @@ mod feed;
 mod fetch;
 mod keep;
 mod lane;
+#[cfg(feature = "storage")]
+mod lasting;
 mod life;
 mod mutation;
+#[cfg(feature = "storage")]
+mod outbox;
 mod pages;
 mod remote;
 mod remote_pages;
@@ -33,6 +37,7 @@ mod test_server;
 /// What a crate below the facade stands on for a kind of resource of its own, whose keys are values and not types.
 pub mod engine {
     pub use crate::asking::Tries;
+    pub use crate::cache::{Leaves, forget_left};
     pub use crate::family::{Family, Home};
     pub use crate::keep::{take_up, write_down};
     pub use crate::life::Rules;
@@ -50,6 +55,8 @@ pub use fetch::{Fetch, LocalFuture, Policy};
 pub use keep::Keep;
 pub use lane::Lane;
 pub use mutation::{Mutate, Mutation, MutationPolicy, mutation};
+#[cfg(feature = "storage")]
+pub use outbox::{Outbox, RefusedRun};
 pub use pages::{FetchPages, Page, Pages};
 pub use remote::{Remote, remote, remote_when};
 pub use remote_pages::{RemotePages, remote_pages, remote_pages_when};

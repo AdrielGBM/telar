@@ -22,7 +22,7 @@ impl Changed {
     }
 
     /// The keys of a type that `chosen` picks may no longer be true.
-    pub fn matching<K: Fetch>(&mut self, chosen: impl Fn(&K) -> bool) {
+    pub fn matching<K: Fetch>(&mut self, chosen: impl Fn(&K) -> bool + 'static) {
         self.cache.invalidate_where(chosen);
     }
 
@@ -33,7 +33,7 @@ impl Changed {
 
     /// `key` is no longer there. What is held of it is let go of, and asked for again if something still reads it.
     pub fn forget<K: Fetch>(&mut self, key: K) {
-        if let Some(family) = self.cache.found::<K>() {
+        if let Some(family) = self.cache.known::<K>() {
             family.clear_one(&key);
         }
     }

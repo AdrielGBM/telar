@@ -390,6 +390,56 @@ makes.
 What is edited is not asked for until the last write that edits it has ended, and is then asked for once, whether or
 not `changes` names it. What had not arrived is not edited.
 
+### A write that outlives the application
+
+A write that waits for a network is lost if the application closes first, unless its policy has an `Outbox`. It is then
+written down before it is sent, and sent by the next run if this one ends before the server answers:
+
+```rust
+#[derive(Clone, Serialize, Deserialize)]
+struct RenameTodo {
+    id: u32,
+    title: String,
+}
+
+impl Mutate for RenameTodo {
+    // …
+    fn policy() -> MutationPolicy<Self> {
+        MutationPolicy::new().outbox(Outbox::named("rename-todo", 1))
+    }
+}
+
+// As the application starts:
+remote_cache().resume::<RenameTodo>();
+```
+
+It takes `telar`'s `remote-storage`, and goes in the application's data directory, or in the browser's own database.
+
+- **It is the same run to the server.** An application may end after the server applied a write and before it heard so, and
+  the write is then sent again. `send` is handed the `RunId` it was handed before: the server has to recognize it, or the
+  write come to the same done twice.
+- **What it drafts comes back with it**, over what the last run left or what is asked for meanwhile.
+- **It is sent until it is answered.** An error that may pass is tried again for as long as it takes, however few
+  `retries` the policy says.
+- **What was left goes first**, in the order it was run and before what is run since, each in its lane.
+- **Two windows of a browser, or two processes, send each their own**, and one takes over what another that is gone left.
+- What no type resumes is kept, and named in the log.
+
+One the server refuses ends as any other, with its error in `outcome()`, and is kept for somebody to decide:
+
+```rust
+for refused in remote_cache().refused_runs() {
+    if let Some(rename) = refused.input::<RenameTodo>() {
+        // Say so, with a button for `refused.retry()` and another for `refused.discard()`.
+    }
+}
+```
+
+`retry()` runs it anew, as another run to the server. The version works as a [stored choice](user-preferences.md)'s does:
+raise it when what is given changes shape and read the one before with
+`Outbox::named("rename-todo", 2).migrate(|version, json| …)`. What nothing can read is not sent, and is listed among those
+refused rather than lost. `remote_cache().clear()` lets go of all of it, sent or not.
+
 ## Saying what changed
 
 What changed for another reason, a message from the server or somebody signing out, is said to `remote_cache()`, which
@@ -402,7 +452,7 @@ is what the application holds:
 | `peek(&key)` | what is held, however old, asking for nothing |
 | `prefetch(key)` | asks for it ahead of whatever will read it |
 | `load(key).await` | what is held if it is fresh, or what the request answers, for code that waits for it |
-| `clear()` | lets go of everything, the writes that have yet to end included, as when somebody signs out |
+| `clear()` | lets go of everything, the writes that have yet to end and what was left for the next run included, as when somebody signs out |
 
 ## Keeping it across a hot reload
 
@@ -427,6 +477,28 @@ impl Fetch for Todos {
 The key and the data are written with `serde`, and one that cannot be does not compile. A resource that is not kept needs
 none of it. The number is a version: raise it when either is written as something else, and what the build before wrote
 is asked for again. Two types under one name stop the application as the second is first used.
+
+### From one run to the next
+
+`across_runs(max_age)` leaves it for the next time the application runs too. It is shown before anybody is asked, as old
+as it is, and asked for if that is more than it is fresh for; with no network it is what there is to show:
+
+```rust
+const WEEK: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+
+Policy::new().keep(Keep::named("todos", 1).across_runs(WEEK))
+```
+
+It takes `telar`'s `remote-storage`, and goes in the application's cache directory, or in the browser's own database.
+What is older than `max_age`, or of another version, is removed as it is found. What a write or an `invalidate` put out of
+date is out of date for the next run as well, whether or not this one held it.
+
+**Those are files that can be read.** Leave it out for what somebody else at the same machine is not to find, and call
+`remote_cache().clear()` as somebody signs out, which removes all of it. Nothing says it will still be there: a system
+short of room empties a cache, and a private window forgets it.
+
+An embedded guest leaves its own in the files of its host, under the names it gives, so two guests of one host name
+theirs apart.
 
 ## Pictures, icons and other files
 
