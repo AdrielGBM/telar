@@ -204,7 +204,7 @@ impl TextLinks {
                 line.width + 2.0 * reach,
                 line.height + 2.0 * reach,
             );
-            ring.nodes(outside, BorderRadius::all(reach), 0.0)
+            ring.nodes(outside, outside, BorderRadius::all(reach), 0.0)
         });
         Some((RenderNode::group([]), RenderNode::group(around)))
     }

@@ -129,9 +129,15 @@ impl FocusRing {
             .fold(0.0, f32::max)
     }
 
-    /// The ring as rects of its own, for a widget that draws it over its content rather than as its own frame.
-    pub(crate) fn nodes(self, rect: Rect, radius: BorderRadius, offset: f32) -> Vec<RenderNode> {
-        let (edge, inside) = self.place(rect, radius, offset, None);
+    /// The ring as rects of its own, for a widget that draws it over its content rather than as its own frame: the band on the edge of `rect`, and those inside it where the widget paints what stands `within` it.
+    pub(crate) fn nodes(
+        self,
+        rect: Rect,
+        within: Rect,
+        radius: BorderRadius,
+        offset: f32,
+    ) -> Vec<RenderNode> {
+        let (edge, inside) = self.place(within, radius, offset, None);
         edge.map(|border| {
             RenderNode::rect(
                 rect,

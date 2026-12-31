@@ -2846,7 +2846,8 @@ impl Drop for StyledContainer {
 /// The box's paint with `ring` worn over it, and the bands of the ring that stand inside the box's edge.
 fn wear_ring(rect: Rect, base: RectStyle, ring: FocusRing) -> (RectStyle, Vec<RenderNode>) {
     let offset = use_theme_tokens().focus_ring_offset();
-    let (edge, inside) = ring.place(rect, base.radius, offset, base.fill.as_ref());
+    let within = crate::element::painted_within(rect);
+    let (edge, inside) = ring.place(within, base.radius, offset, base.fill.as_ref());
     let painted = RectStyle {
         fill: base.fill.or_else(|| ring.cell_tint()),
         border: edge.or(base.border),
@@ -2865,7 +2866,10 @@ fn wear_drawn_ring(rect: Rect, base: RectStyle, ring: RectStyle) -> (RectStyle, 
     let inside: Vec<RenderNode> = ring
         .border
         .filter(|_| offset > 0.0)
-        .and_then(|border| band_inside(rect, base.radius, border, offset))
+        .and_then(|border| {
+            let within = crate::element::painted_within(rect);
+            band_inside(within, base.radius, border, offset)
+        })
         .into_iter()
         .collect();
     let painted = RectStyle {

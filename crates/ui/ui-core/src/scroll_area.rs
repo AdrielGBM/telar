@@ -1033,6 +1033,15 @@ impl ScrollCore {
         }
     }
 
+    /// Where what is drawn over the content at `rect` goes so that it stays put: where the surface scrolls, the content moves under it and takes it along, so it is drawn at the content's offset and comes out standing still.
+    fn standing_still(&self, rect: Rect) -> Rect {
+        if !crate::conventions::scrolls_content() {
+            return rect;
+        }
+        let (across, down) = (self.scroll_x.get(), self.scroll_y.get());
+        Rect::new(rect.x + across, rect.y + down, rect.width, rect.height)
+    }
+
     /// What the area draws over `viewport`, the keyboard's ring standing `ring` in from its edges while it shows, and how the area fades toward its edges: drawn into the content here, or, where the surface scrolls the content itself, left to the surface to apply.
     fn drawn(&self, viewport: Rect, ring: Option<f32>) -> (RenderNode, Option<EdgeFade>) {
         let scroll_x = self.scroll_x.get();
@@ -1054,12 +1063,8 @@ impl ScrollCore {
                 [self.content_segment.boundary()],
             )],
         );
-        // Telar's bar on every target: a native one takes width out of the box and layout never reserved it. Where the surface scrolls, the content moves under a bar that must not, so it is drawn at the content's offset and comes out standing still.
-        let bar_viewport = if owns_scroll {
-            Rect::new(scroll_x, scroll_y, viewport.width, viewport.height)
-        } else {
-            viewport
-        };
+        // Telar's bar on every target: a native one takes width out of the box and layout never reserved it.
+        let bar_viewport = self.standing_still(crate::element::painted_within(viewport));
         let shown = match self.draws_bars() {
             true => self.bars.shown(),
             false => 0.0,
@@ -2466,9 +2471,12 @@ impl Component for LayoutScrollArea {
                     .sideways_by_wheel(self.core.wheel_scrolls_sideways)
             })
         });
+        let within = self
+            .core
+            .standing_still(crate::element::painted_within(rect));
         let ring = ring
             .into_iter()
-            .flat_map(|ring| ring.nodes(rect, BorderRadius::zero(), ring_offset));
+            .flat_map(|ring| ring.nodes(rect, within, BorderRadius::zero(), ring_offset));
         crate::element::holding(element, std::iter::once(content).chain(ring))
     }
 

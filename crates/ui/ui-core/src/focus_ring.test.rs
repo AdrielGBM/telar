@@ -46,8 +46,9 @@ fn the_ring_drawn_over_content_is_the_band_and_the_hairline_inside_it() {
         hairline: Color::WHITE,
         width: 2.0,
     };
+    let on = Rect::new(0.0, 0.0, 80.0, 30.0);
     let borders: Vec<Option<Border>> = ring
-        .nodes(Rect::new(0.0, 0.0, 80.0, 30.0), BorderRadius::zero(), 0.0)
+        .nodes(on, on, BorderRadius::zero(), 0.0)
         .into_iter()
         .map(|node| match node {
             RenderNode::Primitive(renderer_core::DrawCommand::Rect { style, .. }) => style.border,

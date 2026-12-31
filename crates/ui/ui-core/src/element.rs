@@ -57,6 +57,14 @@ pub(crate) fn identity_as(node: NodeId, semantics: Semantics) -> Arc<Element> {
     ))
 }
 
+/// Where a box laid out at `rect` paints what stands inside its edge: there on the surface, or, on a target that places it against the box's element, from that element's corner, as a leaf paints its content.
+pub(crate) fn painted_within(rect: Rect) -> Rect {
+    match crate::conventions::reads_elements() {
+        true => Rect::new(0.0, 0.0, rect.width, rect.height),
+        false => rect,
+    }
+}
+
 /// [`identity`], for a box that is a link to `destination`, and the current one of its set when `current` says so.
 pub(crate) fn identity_linking(
     node: NodeId,

@@ -119,6 +119,10 @@ name = "fixed_layer"
 path = "src/fixed_layer.test.rs"
 
 [[test]]
+name = "focus_ring"
+path = "src/focus_ring.test.rs"
+
+[[test]]
 name = "dash"
 path = "src/dash.test.rs"
 
