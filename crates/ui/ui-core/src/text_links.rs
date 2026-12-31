@@ -144,11 +144,10 @@ impl TextLinks {
         }
     }
 
-    /// What a key does while one of the links holds the keyboard: Enter follows it and Tab moves on, as on a link that is a box. A document's own `<a>` answers the Enter that reached it first, and reports it back.
+    /// What a key does while one of the links holds the keyboard: Enter follows it, as on a link that is a box. A document's own `<a>` answers the Enter that reached it first, and reports it back.
     pub(crate) fn key(&self, event: &Event) -> EventResult {
         let Event::KeyPressed(KeyPress {
-            key: Key::Named(key @ (NamedKey::Enter | NamedKey::Tab)),
-            modifiers,
+            key: Key::Named(NamedKey::Enter),
             delivery,
             ..
         }) = event
@@ -159,14 +158,12 @@ impl TextLinks {
         let Some(id) = ids.into_iter().find(|&id| focus::is_key_target(id)) else {
             return EventResult::Ignored;
         };
-        match key {
-            NamedKey::Tab if modifiers.is_shift => focus::focus_previous(),
-            NamedKey::Tab => focus::focus_next(),
-            _ if *delivery == Delivery::Document => {}
-            _ if focus::perform_by(id, AccessAction::Activate, PressedBy::Key) => {}
-            _ => return EventResult::Ignored,
+        let is_followed = *delivery == Delivery::Document
+            || focus::perform_by(id, AccessAction::Activate, PressedBy::Key);
+        match is_followed {
+            true => EventResult::Handled,
+            false => EventResult::Ignored,
         }
-        EventResult::Handled
     }
 
     /// What a document is told of the links among `spans`: which holds the keyboard, and the keys the app keeps from them. `None` where there is none.

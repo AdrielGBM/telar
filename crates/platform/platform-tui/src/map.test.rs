@@ -217,3 +217,22 @@ fn a_key_the_terminal_repeats_says_so_and_the_first_press_does_not() {
         ]
     );
 }
+
+/// A terminal sends Shift+Tab as a key of its own, a back tab, which reaches the app as what was pressed.
+#[test]
+fn a_back_tab_is_tab_with_shift_held() {
+    let back_tab = KeyEvent::new(KeyCode::BackTab, KeyModifiers::SHIFT);
+    let out = events(&mut mapper(), TermEvent::Key(back_tab));
+    let shift = ModifiersState {
+        is_shift: true,
+        ..Default::default()
+    };
+    let press = KeyPress::typed(Key::Named(NamedKey::Tab)).with_modifiers(shift);
+    assert_eq!(
+        out,
+        [
+            Event::ModifiersChanged { modifiers: shift },
+            Event::KeyPressed(press)
+        ]
+    );
+}

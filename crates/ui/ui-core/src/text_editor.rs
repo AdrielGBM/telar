@@ -885,17 +885,6 @@ impl Editor {
         self.tab_key == TabKey::Indents && !mods.is_shift && !mods.is_ctrl
     }
 
-    /// What a key the field does not keep does: Tab still moves focus out of it, the one key every focusable answers whatever it keeps, and any other is left to the host and the app's shortcuts.
-    fn leave(&self, key: &Key, mods: &ModifiersState) -> EventResult {
-        match key {
-            Key::Named(NamedKey::Tab) => {
-                focus::step_toward(mods.is_shift);
-                EventResult::Handled
-            }
-            _ => EventResult::Ignored,
-        }
-    }
-
     /// Tells the focus order which keys the field keeps, as [`consumed_keys`] reads them under the keyboard convention in force when they are asked about.
     pub(crate) fn declare_kept(&self) {
         let (tab_key, heard) = (self.tab_key, self.heard.clone());
@@ -963,10 +952,6 @@ impl Editor {
             Key::Named(NamedKey::Tab) if self.indents_on(mods) => {
                 caret = replace(&mut text, caret, TAB_INSERT);
                 edited = true;
-            }
-            Key::Named(NamedKey::Tab) => {
-                focus::step_toward(mods.is_shift);
-                return EventResult::Handled;
             }
             Key::Named(NamedKey::Escape) => {
                 // Before the keyboard goes back, so a caller watching focus reads what follows as the consequence.
@@ -1391,11 +1376,14 @@ impl Editor {
                 EventResult::Handled
             }
             Event::KeyPressed(press) if focus::is_key_target(self.id) => {
-                let KeyPress { key, modifiers, .. } = press;
                 if !focus::offers(self.id, press) {
-                    return self.leave(key, modifiers);
+                    return EventResult::Ignored;
                 }
-                if self.on_key.as_ref().is_some_and(|f| f(key, *modifiers)) {
+                if self
+                    .on_key
+                    .as_ref()
+                    .is_some_and(|f| f(&press.key, press.modifiers))
+                {
                     return EventResult::Handled;
                 }
                 self.edit(press)

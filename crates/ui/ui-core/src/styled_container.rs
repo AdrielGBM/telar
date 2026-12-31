@@ -403,7 +403,7 @@ enum WhenFaded {
 /// The box's place in the focus order, when it has one.
 #[derive(Default)]
 struct Focusable {
-    // When set, the box joins the tab order, takes focus on tap, and handles Tab while focused.
+    // When set, the box joins the tab order and takes focus on tap.
     id: Option<FocusId>,
     // Whether Enter and Space fire the press the way a tap does. Set by `control`, because a control that answers a mouse and not a keyboard is the failure this path exists to make unspellable.
     activates: bool,
@@ -2782,17 +2782,6 @@ impl StyledContainer {
                 if let Some(id) = self.focusable.id
                     && self.answers_focused_key(id, press)
                 {
-                    return EventResult::Handled;
-                }
-                if let Some(id) = self.focusable.id
-                    && focus::is_key_target(id)
-                    && matches!(key, Key::Named(NamedKey::Tab))
-                {
-                    if modifiers.is_shift {
-                        focus::focus_previous();
-                    } else {
-                        focus::focus_next();
-                    }
                     return EventResult::Handled;
                 }
                 if let Some((group, member)) = &self.focusable.roving

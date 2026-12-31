@@ -329,6 +329,9 @@ of the keys it declares.
 
 ## Scroll areas
 
+Tab leaves whatever holds focus unless that keeps the key, as an editor that indents does: the window moves focus
+itself, so no control has to answer Tab to let a person out.
+
 A scroll area that is not a control is a Tab stop while its content overflows and no Tab stop inside it is
 reachable, and for as long as it holds focus (see [accessibility.md](accessibility.md#regions-that-scroll)).
 Focused, it scrolls the way a page does, by a line for an arrow and by the view less a line for a page:

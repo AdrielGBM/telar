@@ -825,7 +825,7 @@ fn mixed_bar() -> (Scoped<ComponentList>, Mixed) {
         )
         .unwrap();
         telar::testing::lay_out(root.layout_node(), 1000.0, 600.0);
-        ComponentList::new(box_item(root))
+        ComponentList::new(WindowRoot::new(box_item(root)))
     });
     settled(&tree);
     (tree, bound)
@@ -1013,7 +1013,7 @@ fn bar_around(
         )
         .unwrap();
         telar::testing::lay_out(root.layout_node(), 1600.0, 900.0);
-        ComponentList::new(box_item(root))
+        ComponentList::new(WindowRoot::new(box_item(root)))
     });
     settled(&tree);
     tree

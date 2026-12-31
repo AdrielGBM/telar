@@ -12,9 +12,9 @@ use crate::{commands, focus};
 /// Both also hand the surface's text selection ([`crate::text_selection`]) what the tree leaves: a primary press that lands on no selectable text lets it go, a finger's as it lifts where it landed, and a key nothing took may copy, stretch or widen it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FocusMode {
-    /// The tree holds a keyboard of its own, as a window's does: Tab with nothing focused moves to the first focusable, or Shift+Tab to the last, unless the tree takes the key itself.
+    /// The tree holds a keyboard of its own, as a window's does: Tab moves focus on, or Shift+Tab back, unless what holds it takes the key itself, and to the first focusable, or the last, where nothing does.
     Standalone,
-    /// The tree is one focus stop of a tree around it, which carries the keyboard in and out through [`arrive`](crate::NestedCanvas::arrive) and [`tab`](crate::NestedCanvas::tab): Tab with nothing focused is the tree around's to move.
+    /// The tree is one focus stop of a tree around it, which carries the keyboard in and out through [`arrive`](crate::NestedCanvas::arrive) and [`tab`](crate::NestedCanvas::tab): a Tab nothing takes is the tree around's to move.
     Nested,
 }
 
@@ -51,12 +51,12 @@ impl FocusMode {
         }
         crate::text_selection::tap(event);
         match event {
-            // Tab is answered by the box that holds focus, which leaves the first one: with nothing focused the key reaches nobody. Asked last, so a control that wants Tab for itself has already taken it.
+            // Moved from here alone, so no control that takes the keyboard can hold it: one that wants Tab for itself has already taken it.
             Event::KeyPressed(KeyPress {
                 key: Key::Named(NamedKey::Tab),
                 modifiers,
                 ..
-            }) if self == Self::Standalone && focus::current().is_none() => {
+            }) if self == Self::Standalone => {
                 if dispatch(event) != EventResult::Handled {
                     focus::step_toward(modifiers.is_shift);
                 }

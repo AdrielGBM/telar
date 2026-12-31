@@ -237,7 +237,7 @@ fn bar_of_panels(product: RwSignal<bool>, content: Children) -> ComponentList {
         AvailableSpace::Definite(400.0),
     )
     .unwrap();
-    let tree = ComponentList::new(menu);
+    let tree = ComponentList::new(telar::WindowRoot::new(menu));
     settle(&tree);
     tree
 }
@@ -372,7 +372,7 @@ fn tab_walks_a_submenu_s_panel_right_after_its_item_inside_the_outer_panel() {
         AvailableSpace::Definite(400.0),
     )
     .unwrap();
-    let mut tree = ComponentList::new(menu);
+    let mut tree = ComponentList::new(telar::WindowRoot::new(menu));
     settle(&tree);
 
     telar::focus::focus_next();

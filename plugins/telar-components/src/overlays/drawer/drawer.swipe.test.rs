@@ -48,7 +48,7 @@ pub(super) fn opened(
             AvailableSpace::Definite(WINDOW),
         )
         .unwrap();
-        ComponentList::new(drawer)
+        ComponentList::new(telar::WindowRoot::new(drawer))
     });
     relayout_if_dirty();
     settle_motion();

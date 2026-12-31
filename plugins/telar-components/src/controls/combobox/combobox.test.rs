@@ -41,7 +41,7 @@ fn mounted(props: ComboboxProps<&'static str>) -> Scoped<ComponentList> {
             AvailableSpace::Definite(300.0),
         )
         .unwrap();
-        ComponentList::new(root)
+        ComponentList::new(telar::WindowRoot::new(telar::box_item(root)))
     });
     settle(&tree);
     tree

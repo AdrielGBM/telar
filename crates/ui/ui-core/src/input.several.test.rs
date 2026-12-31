@@ -1049,6 +1049,13 @@ fn form(tab: TabKey) -> Form {
     }
 }
 
+impl Form {
+    /// `press` as the window around the form hands it to the area, which holds the keyboard.
+    fn send(&mut self, press: &Event) {
+        crate::focus_mode::FocusMode::Standalone.dispatch(press, |press| self.area.on_event(press));
+    }
+}
+
 fn focused_role() -> Option<renderer_core::Role> {
     let current = focus::current()?;
     focus::tab_order()
@@ -1072,7 +1079,7 @@ fn tab_moves_focus_on_from_an_area_and_types_nothing() {
         focused_role(),
         Some(renderer_core::Role::MultilineTextInput)
     );
-    form.area.on_event(&key(Key::Named(NamedKey::Tab)));
+    form.send(&key(Key::Named(NamedKey::Tab)));
     assert!(focus::is_focused(form.after.focus_id()));
     assert_eq!(form.value.get(), "one");
     focus::clear();
@@ -1081,7 +1088,7 @@ fn tab_moves_focus_on_from_an_area_and_types_nothing() {
 #[test]
 fn shift_tab_moves_focus_back_from_an_area() {
     let mut form = form(TabKey::MovesFocus);
-    form.area.on_event(&with(Key::Named(NamedKey::Tab), SHIFT));
+    form.send(&with(Key::Named(NamedKey::Tab), SHIFT));
     assert!(focus::is_focused(form.before.focus_id()));
     assert_eq!(form.value.get(), "one");
     focus::clear();
@@ -1091,10 +1098,10 @@ fn shift_tab_moves_focus_back_from_an_area() {
 fn an_area_that_indents_types_tab_and_ctrl_tab_moves_on() {
     let mut form = form(TabKey::Indents);
     form.area.caret().set(0);
-    form.area.on_event(&key(Key::Named(NamedKey::Tab)));
+    form.send(&key(Key::Named(NamedKey::Tab)));
     assert_eq!(form.value.get(), "    one");
     assert!(form.area.focused());
-    form.area.on_event(&with(Key::Named(NamedKey::Tab), CTRL));
+    form.send(&with(Key::Named(NamedKey::Tab), CTRL));
     assert!(focus::is_focused(form.after.focus_id()));
     assert_eq!(form.value.get(), "    one");
     focus::clear();
@@ -1110,8 +1117,7 @@ fn an_area_that_indents_steps_back_on_shift_tab_and_ctrl_shift_tab() {
         },
     ] {
         let mut form = form(TabKey::Indents);
-        form.area
-            .on_event(&with(Key::Named(NamedKey::Tab), modifiers));
+        form.send(&with(Key::Named(NamedKey::Tab), modifiers));
         assert!(focus::is_focused(form.before.focus_id()), "{modifiers:?}");
         assert_eq!(form.value.get(), "one");
         focus::clear();
