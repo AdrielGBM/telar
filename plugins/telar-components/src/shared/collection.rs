@@ -469,6 +469,9 @@ type Holds<E, C> = OwnerCell<
     >,
 >;
 
+/// Reads what the entries are a part of, `None` for those that are all there are.
+type Whole<E> = OwnerCell<Option<Rc<dyn Fn() -> Collection<E>>>>;
+
 /// Where across an entry the cursor rests before it has been sent anywhere across one: `None` while there is nowhere, as in a table with no columns.
 type Start<E, C> = OwnerCell<Rc<dyn Fn() -> Option<<C as Stop<<E as Entry>::Key>>::Across>>>;
 
@@ -497,6 +500,7 @@ pub(crate) struct CollectionState<E: Entry + 'static, C: Stop<E::Key> = <E as En
     built: BuiltRows<C>,
     start: Start<E, C>,
     holds: Holds<E, C>,
+    whole: Whole<E>,
     keyboard: OwnerCell<Option<KeyboardOn>>,
     open: RwSignal<Vec<E::Key>>,
     query: Option<RwSignal<String>>,
@@ -551,11 +555,18 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             built: BuiltRows::new(),
             start: OwnerCell::new(Rc::new(start)),
             holds,
+            whole: OwnerCell::new(None),
             keyboard: OwnerCell::new(None),
             open: signal(Vec::new()),
             query: None,
             found: None,
         }
+    }
+
+    /// The same state, its entries a part of what `whole` reads: choosing every entry, or those from one to another, reaches the rest too.
+    pub(crate) fn part_of(self, whole: impl Fn() -> Collection<E> + 'static) -> Self {
+        self.whole.update(|held| *held = Some(Rc::new(whole)));
+        self
     }
 
     /// The same state with its cursor resting only on the cells of an entry that `holds` gives it: sent across an entry, it rests where `holds` says the entry has the cell nearest the one it was sent to.
@@ -633,7 +644,11 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
     }
 
     fn choosable(&self, entries: &Collection<E>) -> Vec<E::Key> {
-        entries.choosable(&*self.choosable.get())
+        let choosable = self.choosable.get();
+        match self.whole.get() {
+            Some(whole) => telar::untrack(|| whole()).choosable(&*choosable),
+            None => entries.choosable(&*choosable),
+        }
     }
 
     fn first_selected(&self, entries: &Collection<E>) -> Option<usize> {

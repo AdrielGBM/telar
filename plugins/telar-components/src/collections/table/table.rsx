@@ -2,11 +2,12 @@
 use crate::EmptyContent;
 use crate::collections::rows_handle::RowsHandle;
 use crate::collections::table::content::TableContent;
+use crate::collections::table::paging::Paging;
 use crate::collections::table::pipeline::ordered;
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
     ColumnWidths, Counted, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
-    grid_keys, heading_of, least_width,
+    follow_the_page, grid_keys, heading_of, least_width,
 };
 use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
 use crate::shared;
@@ -51,11 +52,20 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// Whether the table orders its rows by the sort itself. On by default; off for rows the application orders as it hears [`on_sort_change`](Self::on_sort_change), rows fetched sorted, which the table then shows as given.
     #[props(default = true)]
     pub sort_rows: bool,
-    /// How many rows come before those the table holds, for a page of rows a server sends: a reader hears each row's place among them all. 0 (the default) for a table that holds the first.
+    /// How many rows are shown at a time, one at least, the rest on pages of their own, turned to by [`page`](Self::page). The rows are sorted before they are parted, choosing them all or from one to another reaches every page, and a reader hears each row's place among them all. `None` (the default) shows every row.
     #[props(some, into, default)]
+    pub page_size: Option<Reactive<usize>>,
+    /// The page shown, counted from 1, a signal or a part of a value one holds, which a [`pagination`](crate::pagination) handed the same one turns; needs [`page_size`](Self::page_size). A page past the last shows the last, and the value is left as it is. A page turned to shows from its top, the keyboard's cursor on its first row. `None` (the default) is the first.
+    #[props(some, into, default)]
+    pub page: Option<Binding<usize>>,
+    /// Keeps the signal at how many pages the rows take, one at least, what a `pagination` takes as its `pages`.
+    #[props(some, default)]
+    pub track_pages: Option<RwSignal<usize>>,
+    /// How many rows come before those the table holds, for a page of rows a server sends: a reader hears each row's place among them all. 0 (the default) for a table that holds the first.
+    #[props(some, into, default, excludes(page_size))]
     pub rows_before: Option<Reactive<usize>>,
     /// How many rows there are in all, for a table that holds a part of them. `None` (the default) is what the table holds, or, with [`rows_before`](Self::rows_before), a number nobody knows, as where a server only says whether there are more, which a reader is told as one.
-    #[props(some, into, default)]
+    #[props(some, into, default, excludes(page_size))]
     pub rows_total: Option<Reactive<usize>>,
     /// The widths of the columns resized, a signal or a part of a value one holds, which a drag or a key on a splitter sets. `None` (the default) is a table that keeps its own, starting with every column at its own width.
     #[props(some, into, default)]
@@ -84,6 +94,11 @@ pub struct Props<K: RowKey, C: RowKey> {
 }
 
 props.empty.check()?;
+if props.page_size.is_none() && (props.page.is_some() || props.track_pages.is_some()) {
+    return Err(LayoutError::Engine(
+        "a `table` that shows a `page` is told how many rows one holds, its `page_size`".into(),
+    ));
+}
 let listed = props.children.declared()?;
 let (selection, on_change, on_activate) = (props.selection, props.on_change, props.on_activate);
 let walked = selection.is_some() || on_change.is_some() || on_activate.is_some();
@@ -97,20 +112,35 @@ let widths = shared::heard(
     props.on_widths_change,
 );
 let columns = columns_of(listed, widths, size);
-let rows = ordered(listed, move || match sort_rows {
+let all = ordered(listed, move || match sort_rows {
     true => sort.get(),
     false => Vec::new(),
 });
+let paging = props
+    .page_size
+    .map(|size| Paging::new(props.page, size, all));
+let rows = paging.map_or(all, |paging| paging.rows(all));
+if let Some((pages, paging)) = props.track_pages.zip(paging) {
+    effect(move || pages.set(paging.pages.get()));
+}
 let (rows_before, rows_total) = (props.rows_before, props.rows_total);
 let counted = memo(move || {
-    let held = rows.with(|rows| rows.len());
-    let before = rows_before.map_or(0, |before| before.get());
-    let total = match (rows_before, rows_total) {
-        (_, Some(total)) => Some(total.get().max(before + held)),
-        (Some(_), None) => None,
-        (None, None) => Some(held),
+    let rows = rows.get();
+    let before = match (paging, rows_before) {
+        (Some(paging), _) => paging.before(),
+        (None, Some(before)) => before.get(),
+        (None, None) => 0,
     };
-    Counted { before, total }
+    let total = match (paging, rows_total) {
+        (Some(_), _) => Some(all.with(|rows| rows.len())),
+        (None, Some(total)) => Some(total.get().max(before + rows.len())),
+        (None, None) => rows_before.is_none().then(|| rows.len()),
+    };
+    Counted {
+        rows,
+        before,
+        total,
+    }
 });
 let wraps = {
     let wrapped = Cell::new(false);
@@ -135,6 +165,7 @@ let grid = walked.then(|| {
         on_activate,
         move || columns.with(|columns| columns.first().map(|column| column.key.clone())),
     )
+    .part_of(move || all.get())
 });
 let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
@@ -144,6 +175,8 @@ let table = Table {
     heading: heading_of(columns),
     least_width: least_width(columns),
     rows,
+    all,
+    paging,
     wraps,
     places,
     grid,
@@ -154,6 +187,7 @@ let table = Table {
     row_height,
     direction,
 };
+follow_the_page(table);
 places.led_by(props.handle, move |key| table.sought(key));
 let list: RwSignal<Option<FocusId>> = signal(None);
 if let Some(grid) = grid {

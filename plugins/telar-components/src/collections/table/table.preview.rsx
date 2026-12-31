@@ -280,6 +280,43 @@ table label:"Table" sort:(signal(by_kind_then_size())) on_activate:(|_| {}) widt
             cell column:FileColumn::Kind text:($file.kind)
             cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
 
+[preview "A page at a time" signals(page:1, pages:1) layout:padded tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+col gap:12 align:center width:420
+    table label:"Table" on_activate:(|_| {}) page:page page_size:50 track_pages:pages width:420 height:320
+        table_column key:FileColumn::Name label:"Name" flex:2.0 heads_rows sortable
+        table_column key:FileColumn::Kind label:"Kind" sortable
+        table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable
+        for file in files() key file.id.clone()
+            table_row
+                cell column:FileColumn::Name text:($file.name.clone())
+                cell column:FileColumn::Kind text:($file.kind)
+                cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
+    pagination value:page pages:$pages
+
+[play]
+let first = |canvas: &mut telar::preview::Play| {
+    canvas
+        .find_all(&by_role(Role::RowHeader))
+        .first()
+        .map(|cell| cell.name.clone())
+};
+canvas.click(by_role(Role::ColumnHeader).named("Name"))?;
+if first(canvas).as_deref() != Some("file_000.rs") {
+    return Err(telar::preview::PlayError::new(format!(
+        "the first page starts at {:?}",
+        first(canvas)
+    )));
+}
+let next = canvas.within(|| strings::text(strings::GO_TO_NEXT_PAGE));
+canvas.click(by_role(Role::Button).named(next))?;
+if first(canvas).as_deref() != Some("file_050.rs") {
+    return Err(telar::preview::PlayError::new(format!(
+        "the second page starts at {:?}",
+        first(canvas)
+    )));
+}
+canvas.expect_accessible()?;
+
 [preview "Read as a table" tags:[stateful] matrix:themes]
 table label:"Plans" width:360 height:160
     table_column key:PlanColumn::Plan label:"Plan" heads_rows sortable

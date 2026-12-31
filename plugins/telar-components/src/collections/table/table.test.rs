@@ -11,6 +11,7 @@ use telar::{
 };
 
 use super::*;
+use crate::collections::rows_handle::RowsHandle;
 use crate::collections::table::content::{
     CellProps, CellValue, Cells, MIN_COLUMN_WIDTH, TableColumnProps, TableContent, TableRowProps,
     TableSink, cell, table_column, table_row as row_decl,
@@ -3010,4 +3011,170 @@ fn a_page_of_rows_says_where_each_stands_among_them_all() {
             );
         }
     }
+}
+
+/// A table of rows counted from 1 to `count`, three to a page, the page shown in `page`.
+fn paged(
+    count: RwSignal<usize>,
+    page: RwSignal<usize>,
+    pages: RwSignal<usize>,
+    chosen: RwSignal<Vec<Arc<str>>>,
+) -> Grid {
+    let rows = move || {
+        let row = |at: usize| {
+            table_row(
+                at.to_string(),
+                [format!("Row {at}"), "1".into(), "x".into()],
+            )
+        };
+        (1..=count.get()).map(row).collect()
+    };
+    let props = TableProps::props()
+        .children(content(tied_columns(), rows))
+        .selection(chosen)
+        .page_size(3usize)
+        .page(page)
+        .track_pages(pages)
+        .label("Files");
+    Grid::mount(props.build())
+}
+
+/// The rows a page shows, by name, and where each says it stands, the header first.
+fn page_shown(table: &Grid) -> (Vec<String>, Vec<u32>) {
+    let nodes = table.read();
+    let rows = nodes.iter().filter(|node| node.role == Role::Row);
+    let places = rows.map(|row| {
+        let place = row.position.expect("a row says where it stands");
+        assert_eq!(place.size.map(NonZeroU32::get), Some(8), "of them all");
+        place.position.get()
+    });
+    (table.names(Role::RowHeader), places.collect())
+}
+
+#[test]
+fn a_page_shows_its_rows_and_says_where_they_stand_among_them_all() {
+    let (count, page, pages) = (signal(7), signal(1), signal(0));
+    let mut table = paged(count, page, pages, signal(Vec::new()));
+    assert_eq!(pages.get(), 3);
+    let shown = |names: &[&str], places: &[u32]| {
+        (
+            names.iter().map(|name| (*name).to_owned()).collect(),
+            places.to_vec(),
+        )
+    };
+    assert_eq!(
+        page_shown(&table),
+        shown(&["Row 1", "Row 2", "Row 3"], &[1, 2, 3, 4])
+    );
+    page.set(3);
+    table.settle();
+    assert_eq!(page_shown(&table), shown(&["Row 7"], &[1, 8]));
+    table.click(Role::ColumnHeader, "Name");
+    table.click(Role::ColumnHeader, "Name");
+    assert_eq!(
+        page_shown(&table),
+        shown(&["Row 1"], &[1, 8]),
+        "the rows are sorted, then parted, and the page stays"
+    );
+}
+
+/// Fewer rows than the page asked for needs show the last page there is, and the page asked for is there again as they come back.
+#[test]
+fn a_page_past_the_last_shows_the_last_and_is_not_forgotten() {
+    let (count, page, pages) = (signal(7), signal(3), signal(0));
+    let mut table = paged(count, page, pages, signal(Vec::new()));
+    count.set(2);
+    table.settle();
+    assert_eq!(table.names(Role::RowHeader), ["Row 1", "Row 2"]);
+    assert_eq!((page.get(), pages.get()), (3, 1));
+    count.set(0);
+    table.settle();
+    assert_eq!(pages.get(), 1, "a page with nothing on it");
+    count.set(7);
+    table.settle();
+    assert_eq!(table.names(Role::RowHeader), ["Row 7"]);
+}
+
+/// What is chosen stays chosen on a page not shown, and choosing all, or from one row to another, reaches every page.
+#[test]
+fn choosing_reaches_every_page() {
+    let (page, chosen) = (signal(1), signal(Vec::new()));
+    let mut table = paged(signal(7), page, signal(0), chosen);
+    let keys = || {
+        let mut keys = Vec::from_iter(chosen.get().iter().map(|key| key.to_string()));
+        keys.sort();
+        keys.concat()
+    };
+    table.click(Role::RowHeader, "Row 2");
+    page.set(2);
+    table.settle();
+    assert_eq!(keys(), "2");
+    table.holding(shift(), |table| table.click(Role::RowHeader, "Row 5"));
+    assert_eq!(keys(), "2345");
+    table.focus(Role::Grid);
+    table.key(Key::Char('a'), ctrl());
+    assert_eq!(keys(), "1234567");
+}
+
+/// A page turned to is read from its first row, where the cursor waits in the column it was in.
+#[test]
+fn turning_the_page_rests_the_cursor_on_its_first_row() {
+    let page = signal(1);
+    let mut table = paged(signal(7), page, signal(0), signal(Vec::new()));
+    table.focus(Role::Grid);
+    table.key(Key::Named(NamedKey::ArrowDown), plain());
+    table.key(Key::Named(NamedKey::ArrowRight), plain());
+    page.set(2);
+    table.settle();
+    table.key(Key::Named(NamedKey::ArrowLeft), plain());
+    let pointed = |table: &Grid| {
+        let nodes = table.read();
+        let grid = nodes.iter().find(|node| node.role == Role::Grid);
+        let at = grid.and_then(|grid| grid.active_descendant);
+        let cell = nodes.iter().find(|node| node.id.is_some() && node.id == at);
+        cell.map(|cell| cell.name.clone())
+    };
+    assert_eq!(pointed(&table).as_deref(), Some("Row 4"));
+}
+
+/// A row gone to by its key is shown wherever it is, its page turned to first.
+#[test]
+fn going_to_a_row_turns_to_its_page() {
+    let (page, handle) = (signal(1), RowsHandle::new());
+    let rows =
+        || Vec::from_iter((1..=60).map(|at| table_row(at.to_string(), [format!("Row {at}")])));
+    let mut table = Grid::mount(
+        TableProps::props()
+            .children(content(tied_columns()[..1].to_vec(), rows))
+            .on_activate(|_| ())
+            .page_size(20usize)
+            .page(page)
+            .handle(handle)
+            .label("Files")
+            .build(),
+    );
+    handle.go_to(&Arc::from("57"), telar::RowAlign::End, 0.0);
+    table.settle();
+    assert_eq!(page.get(), 3);
+    let view = table.find(Role::Grid, "Files").rect;
+    let row = table.find(Role::RowHeader, "Row 57").rect;
+    assert!(
+        row.y >= view.y && row.y + row.height <= view.y + view.height + 0.5,
+        "{row:?} in {view:?}"
+    );
+}
+
+#[test]
+fn a_page_with_no_size_is_refused() {
+    let refused = telar::testing::scoped(|| {
+        let props = TableProps::props()
+            .children(content(columns(), files))
+            .page(signal(1));
+        table(props.label("Files").build()).err()
+    });
+    let said = refused
+        .as_ref()
+        .expect("a page of how many rows?")
+        .to_string();
+    assert!(said.contains("page_size"), "{said}");
 }

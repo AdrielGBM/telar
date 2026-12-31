@@ -36,7 +36,7 @@ let ruled = Handler::from(|style: RectStyle, _: Rect| {
 
 [view]
 col role:(label.map(|_| Role::Table)) a11y_label:(label.map(|label| label.get())) min_width:(table.least_width.get())
-    row role:row positioned:(line_place(0, table.counted.get().total)) sticky inset_top:0 align:center shrink:0 height:(table.row_height)
+    row role:row positioned:(line_place(0, table.counted.with(|counted| counted.total))) sticky inset_top:0 align:center shrink:0 height:(table.row_height)
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end) fill:(shared::surface()) surface:(Some(ruled))
         for column in $columns key column.identity()
             column_header table:table column:(column.peek())

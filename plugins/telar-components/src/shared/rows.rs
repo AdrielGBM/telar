@@ -272,6 +272,13 @@ impl RowPlaces {
         self.rows().rekeyed()
     }
 
+    /// Scrolls the rows back to where they start, once they are built.
+    pub(crate) fn go_to_top(&self) {
+        if telar::untrack(|| self.is_built()) {
+            self.rows().go_to_index(0, RowAlign::Start, 0.0);
+        }
+    }
+
     /// Goes to each row `handle` is asked for, wherever `seek` finds it in what the list shows its rows from.
     pub(crate) fn led_by<K: RowKey, Key: Hash + 'static>(
         &self,

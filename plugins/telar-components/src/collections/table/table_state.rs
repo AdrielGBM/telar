@@ -17,6 +17,7 @@ use telar::{
 use crate::collections::table::content::{
     ColumnDecl, ColumnWidth, Declared, ListedColumn, TableLine,
 };
+use crate::collections::table::paging::Paging;
 use crate::layout::resizable::resize_handle::ResizableTokens;
 use crate::shared;
 use crate::shared::collection::{Collection, CollectionState, GridCell};
@@ -331,12 +332,44 @@ pub(crate) fn follow_a_removed_column<K: RowKey, C: RowKey>(
     });
 }
 
+/// Shows each page turned to from its top, and rests the cursor of `grid` on its first row where it was on one of the last page, in the column it was in.
+pub(crate) fn follow_the_page<K: RowKey, C: RowKey>(table: Table<K, C>) {
+    let Some(paging) = table.paging else {
+        return;
+    };
+    let last = Cell::new(paging.shown.peek());
+    effect(move || {
+        if last.replace(paging.shown.get()) == paging.shown.peek() {
+            return;
+        }
+        if !paging.take_lead() {
+            table.places.go_to_top();
+        }
+        let Some(grid) = table.grid else {
+            return;
+        };
+        let first = table
+            .rows
+            .peek_with(|rows| rows.first().map(|at| rows[at].id.clone()));
+        let resting = grid
+            .cursor()
+            .filter(|cursor| cursor.row.as_ref().entry().is_some());
+        if let (Some(cursor), Some(first)) = (resting, first) {
+            grid.put_cursor(&GridCell {
+                row: Line::Entry(first),
+                column: cursor.column,
+            });
+        }
+    });
+}
+
 pub(crate) type Grid<K, C> = CollectionState<Rc<TableLine<K, C>>, GridCell<K, C>>;
 
 /// A table as its rows, its header and its keys use it.
-/// Where the rows a table holds stand among all there are.
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) struct Counted {
+/// The rows a table shows and where they stand among all there are, one value for each row to follow its place by.
+#[derive(PartialEq)]
+pub(crate) struct Counted<K: RowKey, C: RowKey> {
+    pub(crate) rows: Collection<Rc<TableLine<K, C>>>,
     /// How many come before them.
     pub(crate) before: usize,
     /// How many there are, `None` where nobody knows.
@@ -345,13 +378,16 @@ pub(crate) struct Counted {
 
 pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) columns: Columns<K, C>,
-    /// Where the rows stand among all there are.
-    pub(crate) counted: Memo<Counted>,
+    pub(crate) counted: Memo<Counted<K, C>>,
     /// The columns whose cells name their rows, by key and in order.
     pub(crate) heading: Memo<Vec<C>>,
     /// The least the header and every row are laid out at.
     pub(crate) least_width: Memo<f32>,
+    /// The rows shown, those of a page where the table shows one.
     pub(crate) rows: Memo<Collection<Rc<TableLine<K, C>>>>,
+    /// Every row, on whatever page.
+    pub(crate) all: Memo<Collection<Rc<TableLine<K, C>>>>,
+    pub(crate) paging: Option<Paging>,
     /// Whether a column's cells may run onto more lines than one, or one's have while the table stood: rows once measured stay so.
     pub(crate) wraps: Memo<bool>,
     pub(crate) places: RowPlaces,
@@ -418,10 +454,17 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// The row the application keyed `key`, by what it is built under now.
     pub(crate) fn sought(&self, key: &K) -> Sought<(K, usize)> {
-        self.rows.with(|rows| match rows.position(key) {
-            Some(at) => Sought::Row(rows[at].built_under()),
+        if let Some(row) = self
+            .rows
+            .with(|rows| Some(rows[rows.position(key)?].built_under()))
+        {
+            return Sought::Row(row);
+        }
+        let elsewhere = self.paging.zip(self.all.with(|rows| rows.position(key)));
+        match elsewhere {
+            Some((paging, at)) => Sought::Shut(Rc::new(move || paging.turn_to_row(at))),
             None => Sought::Gone,
-        })
+        }
     }
 
     /// What the row `id` of a grid is washed with, at the theme's strengths: the selection's wash while it is chosen, else the pointer's while `hovered`.
@@ -442,14 +485,12 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// Where the row `id` stands among the rows as they are ordered now, its header counted first: worked out again as the rows change, and heard by the row only where it moved or their number changed. A row no longer among them stays where it last stood.
     pub(crate) fn place_of(&self, id: K) -> Memo<SetPosition> {
-        let rows = self.rows;
         let counted = self.counted;
         let last = Cell::new(line_place(0, None));
         memo(move || {
-            rows.with(|rows| {
-                if let Some(at) = rows.position(&id) {
-                    let Counted { before, total } = counted.get();
-                    last.set(line_place(before + at + 1, total));
+            counted.with(|counted| {
+                if let Some(at) = counted.rows.position(&id) {
+                    last.set(line_place(counted.before + at + 1, counted.total));
                 }
             });
             last.get()
