@@ -61,6 +61,23 @@ fn the_apps_own_regional_preferences_are_brought_back_and_kept_as_they_change() 
     assert_eq!(kept(), None);
 }
 
+/// The tree that takes a prerendered page over is built from the keys the page was written with, and the store keeps the person's in the meantime.
+#[test]
+fn keys_held_back_are_left_in_the_store_until_the_stored_choices_are_brought_back() {
+    const KEY: &str = "test.held.keys";
+    const KEPT: &str = "edit.save\tMod+Alt+S\n";
+    services_core::store_preference(KEY, Some(KEPT));
+    hold_back();
+    keep_rebound_keys(KEY);
+    assert!(ui_core::peek_rebound_keys().is_empty());
+    assert_eq!(services_core::stored_preference(KEY).as_deref(), Some(KEPT));
+
+    follow_stored_choices();
+    assert_eq!(ui_core::peek_rebound_keys().to_string(), KEPT);
+    ui_core::set_rebound_keys(Default::default());
+    assert_eq!(services_core::stored_preference(KEY), None);
+}
+
 #[test]
 fn the_keys_a_person_gave_commands_are_brought_back_and_kept_as_they_change() {
     const KEY: &str = "test.keys";

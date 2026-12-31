@@ -107,13 +107,15 @@ const COMMAND_BUF_POOL_CAP: usize = 3;
 
 #[cfg(all(feature = "android-bare", target_os = "android"))]
 pub use android::{run_android_app, run_android_app_with_devtools};
-pub use boot::start_clock;
+pub use boot::{install_application, start_clock};
 #[cfg(all(
     feature = "desktop-bare",
     not(target_os = "android"),
     not(target_arch = "wasm32")
 ))]
 pub use desktop::{open_window, run_desktop_app, run_multi_window_app};
+#[cfg(not(target_os = "android"))]
+pub use entry::frontend_paths;
 #[cfg(all(feature = "previews", not(target_os = "android")))]
 pub(crate) use entry::{
     install_preview_text_metrics, preview_conventions, previews_measure_in_cells,

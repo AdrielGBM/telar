@@ -566,7 +566,7 @@ key. It refuses a character typed with `AltGr` and [a chord the host never gives
 `telar::keep_rebound_keys("editor.keys")` keeps the map between runs under that [preference](user-preferences.md), only what
 differs from the declarations, a line for each command: its name, then each shortcut after a tab, written portably (`Chord` and
 `KeySequence` implement `Display`: `Mod+Shift+Z`, `Mod+K S`). The keys of a command nothing declares are kept, since a plugin
-that does may load later. `ReboundKeys` reads and writes the same text for a file of settings of the application's own.
+that does may load later. Call it in the setup block of `app!` or as the application builds. `ReboundKeys` reads and writes the same text for a file of settings of the application's own.
 
 `set_character_shortcuts(false)` turns off every shortcut that begins with a character alone, `/` or `G I`. Offer it as a
 setting where the application has any: a person who dictates runs one with each word said outside a field.

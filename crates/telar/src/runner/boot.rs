@@ -9,6 +9,7 @@ use telar_protocol::RendererChoice;
 use ui_tree::DevOverlay;
 
 use crate::app_config::AppConfig;
+use crate::app_identity::AppIdentity;
 use crate::app_runtime::AppRuntime;
 use crate::config;
 
@@ -30,16 +31,32 @@ pub fn start_clock() {
     reactive_core::advance_clock_to(web_time::Instant::now(), web_time::SystemTime::now());
 }
 
+/// Puts the directories and the preference store of the application `identity` names in place, for the setup that reads or keeps something there. `app!` calls it ahead of the setup block; a `main` written by hand calls it before a setup of its own, with the `paths` it hands its runner, which are [`frontend_paths`](super::frontend_paths) where that is [`run_app`](crate::run_app).
+///
+/// The first call in a process decides, so a runner started afterwards goes on with what this put in place.
+pub fn install_application(identity: &AppIdentity, paths: Arc<dyn AppPathsProvider>) {
+    install_files(identity.name(), paths);
+    #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
+    if super::hydration::is_page_served() {
+        crate::user_preferences::hold_back();
+    }
+}
+
+fn install_files(app_name: &str, paths: Arc<dyn AppPathsProvider>) {
+    services_core::app_paths::install(app_name, paths);
+    crate::user_preferences::install_store(app_name);
+}
+
 /// Installs `app_name`'s directories and preference store, which the first boot in a process keeps, and brings back the choices kept there on this thread.
 pub(super) fn install_app(
     app_name: &str,
     paths: Arc<dyn AppPathsProvider>,
     choices: StoredChoices,
 ) {
-    services_core::app_paths::install(app_name, paths);
-    crate::user_preferences::install_store(app_name);
-    if choices == StoredChoices::Now {
-        crate::user_preferences::follow_stored_choices();
+    install_files(app_name, paths);
+    match choices {
+        StoredChoices::Now => crate::user_preferences::follow_stored_choices(),
+        StoredChoices::AfterHydration => crate::user_preferences::hold_back(),
     }
 }
 

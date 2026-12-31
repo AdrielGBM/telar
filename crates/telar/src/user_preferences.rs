@@ -26,7 +26,15 @@ pub const HISTORY_KEY: &str = "telar.history";
 
 reactive_core::dropless_thread_local! {
     static FOLLOWING: Cell<bool> = const { Cell::new(false) };
-    static KEEPS_KEYS: Cell<bool> = const { Cell::new(false) };
+    static KEPT_KEYS: Cell<Option<KeptKeys>> = const { Cell::new(None) };
+    static HELD_BACK: Cell<bool> = const { Cell::new(false) };
+}
+
+/// The keys of its commands an application said it keeps.
+#[derive(Clone, Copy)]
+struct KeptKeys {
+    under: &'static str,
+    is_followed: bool,
 }
 
 /// Installs the target's preference store for `app_name`, once per process: a store opened again for a later surface would hold only what its file held when read, and write that back over whatever another thread kept since.
@@ -77,7 +85,12 @@ pub(crate) fn store_history(history: &[String]) {
     services_core::store_preference(HISTORY_KEY, (!history.is_empty()).then_some(text.as_str()));
 }
 
-/// Restores every choice Telar keeps in the installed store, then keeps each as it changes, once per thread: the choices live in the thread's reactive runtime, and a second follower there would write every change again.
+/// Leaves the keys an application keeps where they are until [`follow_stored_choices`], so the tree that takes a prerendered page over is built from what the page was.
+pub(crate) fn hold_back() {
+    HELD_BACK.set(true);
+}
+
+/// Restores every choice Telar keeps in the installed store and the keys the application [keeps](keep_rebound_keys) there, then keeps each as it changes, once per thread: the choices live in the thread's reactive runtime, and a second follower there would write every change again.
 pub(crate) fn follow_stored_choices() {
     if FOLLOWING.replace(true) {
         return;
@@ -85,6 +98,8 @@ pub(crate) fn follow_stored_choices() {
     follow_stored_scheme();
     follow_stored_reduced_motion();
     follow_stored_regional_preferences();
+    HELD_BACK.set(false);
+    take_kept_keys();
 }
 
 /// Restores the scheme a person chose, then keeps it as they change it.
@@ -141,20 +156,52 @@ pub(crate) fn follow_stored_regional_preferences() {
 
 /// Restores the keys a person gave the application's commands ([`rebind_command`](crate::rebind_command)) from what is kept under `key`, and keeps them there as they change, and so whether shortcuts of characters alone run ([`set_character_shortcuts`](crate::set_character_shortcuts)) under `key` followed by `.characters`. Neither is kept while it is as the application declares it.
 ///
-/// An application that lets its keys be changed calls it as it builds, with a key of its own such as `editor.keys`. The keys are one map for the whole of it, so only the first call counts.
+/// An application that lets its keys be changed calls it in its setup block or as it builds, with a key of its own such as `editor.keys`. The keys are one map for the whole of it, so only the first call counts.
 pub fn keep_rebound_keys(key: &'static str) {
-    if KEEPS_KEYS.replace(true) {
+    if KEPT_KEYS.get().is_some() {
         return;
     }
-    let characters = format!("{key}.characters");
+    KEPT_KEYS.set(Some(KeptKeys {
+        under: key,
+        is_followed: false,
+    }));
+    if !HELD_BACK.get() {
+        take_kept_keys();
+    }
+}
+
+/// Takes what the store in force holds for the keys the application said it keeps, again where it said so before that store was installed.
+fn take_kept_keys() {
+    let Some(kept) = KEPT_KEYS.get() else {
+        return;
+    };
+    restore_rebound_keys(kept.under);
+    if !kept.is_followed {
+        KEPT_KEYS.set(Some(KeptKeys {
+            is_followed: true,
+            ..kept
+        }));
+        follow_rebound_keys(kept.under);
+    }
+}
+
+fn characters_key(key: &str) -> String {
+    format!("{key}.characters")
+}
+
+fn restore_rebound_keys(key: &str) {
     if let Some(kept) = services_core::stored_preference(key) {
         ui_core::set_rebound_keys(ui_core::ReboundKeys::parse(&kept));
     }
     if let Some(on) =
-        services_core::stored_preference(&characters).and_then(|word| word.parse().ok())
+        services_core::stored_preference(&characters_key(key)).and_then(|word| word.parse().ok())
     {
         ui_core::set_character_shortcuts(on);
     }
+}
+
+fn follow_rebound_keys(key: &'static str) {
+    let characters = characters_key(key);
     let _scope = reactive_core::detached(reactive_core::owner_scope);
     reactive_core::effect(move || {
         let keys = ui_core::use_rebound_keys();

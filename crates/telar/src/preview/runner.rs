@@ -46,12 +46,14 @@ pub fn show_previews<A: crate::App + 'static>(
         return false;
     }
     crate::runner::start_clock();
+    let workshop = workshop();
+    crate::runner::install_application(&workshop, crate::runner::frontend_paths());
     let entries = entries();
     super::host::speak_the_app_language();
     if let Some(duplicates) = duplicate_ids(&entries) {
         refuse(&duplicates);
     }
-    crate::run_app(config, shell(entries), workshop());
+    crate::run_app(config, shell(entries), workshop);
     true
 }
 

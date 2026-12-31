@@ -13,7 +13,7 @@ use renderer_core::{
 use ui_core::Surface;
 use ui_core::accessibility::{Located, located};
 
-use crate::runner::{resolved_window, run_with_platform_and_renderer};
+use crate::runner::{install_application, resolved_window, run_with_platform_and_renderer};
 use crate::{AccessNode, App, Application, Color, DrawCommand, NoPaths, Size, focus, motion};
 
 use super::stage::{Stage, without_motion};
@@ -116,6 +116,7 @@ impl ApplicationRun {
                     reactive_core::thread_clock_now(),
                     reactive_core::scripted_date(),
                 );
+                install_application(&identity, Arc::new(NoPaths));
                 let (config, app) = application.start();
                 let clock = HeadlessClock::starting_at(reactive_core::thread_clock_now());
                 let platform = platform.unwrap_or_else(|| {

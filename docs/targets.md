@@ -83,6 +83,19 @@ fn main() {
 }
 ```
 
+A setup of its own, such as a theme or a preference it reads, goes after two calls that `app!` makes by itself: one puts
+the clock at today and the other the app's directories and [preferences](user-preferences.md) in place.
+
+```rust
+fn main() {
+    let identity = telar::identity!();
+    telar::backend::start_clock();
+    telar::backend::install_application(&identity, telar::backend::frontend_paths());
+    telar::keep_rebound_keys("notes.keys");
+    telar::run_multi_window_app(telar::AppConfig::default(), app::Root, identity);
+}
+```
+
 `AppIdentity::new` names an application other than the package. A window can belong to another one too, with
 `WindowConfig::app_id`; the installers know nothing of either.
 

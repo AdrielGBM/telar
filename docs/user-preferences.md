@@ -21,6 +21,11 @@ A store that cannot keep something — a private window, storage turned off, a q
 cannot be written — keeps it for the run and does not fail: a preference that does not survive is a lesser app,
 not a broken one. An application or an embedding can install its own with `set_preference_store`.
 
+The store and the app's directories are in place before the setup block of `app!` runs, so the block can read what the
+last run kept. A `main` written by hand puts them there with
+[`telar::backend::install_application`](targets.md#desktop) before a setup of its own. What Telar keeps for itself comes back
+as the surface opens, and on a prerendered page once the page was taken over (see [docs/prerender.md](prerender.md)).
+
 ## What Telar keeps
 
 | Key | What |
@@ -33,4 +38,4 @@ not a broken one. An application or an embedding can install its own with `set_p
 | `<key>.open`, `<key>.width` | Whether a `sidebar` given `preference_key:"<key>"` is open beside the page (`true`, `false`), and how wide it is, in px. What is kept wins over what the application binds as the sidebar is built. |
 
 Under `cargo telar dev` the library that reloads carries the scheme, the reduced-motion override and the app's
-regional preferences across each reload, and keeps preferences for the session in memory.
+regional preferences across each reload, and reads and keeps preferences in the store of the program that hosts it.

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Once};
 
 /// Where preferences are kept, as text under keys the application and Telar name.
 ///
@@ -77,24 +77,30 @@ pub fn read_if_present(path: &Path) -> std::io::Result<Option<String>> {
 pub struct FileStore {
     path: PathBuf,
     values: Mutex<BTreeMap<String, String>>,
-    writable: bool,
+    unread: Option<Unread>,
+}
+
+/// Why a file was not read, said once as a preference is not saved: the store is opened before an application had the chance to install what logs.
+struct Unread {
+    error: std::io::Error,
+    said: Once,
 }
 
 impl FileStore {
-    /// The store kept at `path`, with what it already holds. A file that does not exist is an empty store; one that cannot be read or is not text is logged and kept for the run only.
+    /// The store kept at `path`, with what it already holds. A file that does not exist is an empty store; one that cannot be read or is not text is left as it is, what is set held for the run only, and the first preference that is not saved for it says so in the log.
     pub fn open(path: impl Into<PathBuf>) -> Self {
         let path = path.into();
-        let (values, writable) = match read_if_present(&path) {
-            Ok(text) => (text.map_or_else(BTreeMap::new, |text| parse(&text)), true),
+        let (values, unread) = match read_if_present(&path) {
+            Ok(text) => (text.map_or_else(BTreeMap::new, |text| parse(&text)), None),
             Err(error) => {
-                tracing::error!(path = %path.display(), %error, "preferences could not be read; they will not be saved over the file");
-                (BTreeMap::new(), false)
+                let said = Once::new();
+                (BTreeMap::new(), Some(Unread { error, said }))
             }
         };
         Self {
             path,
             values: Mutex::new(values),
-            writable,
+            unread,
         }
     }
 
@@ -120,11 +126,19 @@ impl PreferenceStore for FileStore {
             }
             None => values.remove(key).is_some(),
         };
-        if changed
-            && self.writable
-            && let Err(error) = self.write(&values)
-        {
-            tracing::warn!(path = %self.path.display(), %error, "preferences were not saved");
+        if !changed {
+            return;
+        }
+        let path = self.path.display();
+        match &self.unread {
+            Some(Unread { error, said }) => said.call_once(|| {
+                tracing::error!(%path, %error, "preferences could not be read; they will not be saved over the file");
+            }),
+            None => {
+                if let Err(error) = self.write(&values) {
+                    tracing::warn!(%path, %error, "preferences were not saved");
+                }
+            }
         }
     }
 }

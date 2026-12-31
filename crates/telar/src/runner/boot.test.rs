@@ -228,6 +228,85 @@ fn surfaces_on_one_thread_follow_the_stored_choices_once_and_each_thread_follows
     );
 }
 
+const KEYS: &str = "probe.keys";
+
+fn save_keys() -> Option<usize> {
+    ui_core::peek_rebound_keys()
+        .get("edit.save")
+        .map(<[_]>::len)
+}
+
+fn give_save_a_key() {
+    ui_core::set_rebound_keys(ui_core::ReboundKeys::parse("edit.save\tMod+Alt+S\n"));
+}
+
+/// An application that keeps its keys in its setup, where `app!` runs its setup block.
+fn keeps_its_keys() -> crate::Application<Probe> {
+    crate::Application::new(probe(), || {
+        crate::keep_rebound_keys(KEYS);
+        (AppConfig::default(), Probe)
+    })
+}
+
+fn run(root: &Path, config: AppConfig, app: Probe) {
+    crate::backend::run_with_platform::<_, _, ()>(
+        HeadlessPlatform::new(16, 16),
+        config,
+        Arc::new(Rooted(root.to_owned())),
+        app,
+        probe(),
+    )
+    .expect("the run completes");
+}
+
+#[test]
+fn keys_kept_by_the_setup_of_an_application_come_back_when_it_is_opened_again() {
+    let open_and_change: fn(&Path) = |root| {
+        let (config, app) = keeps_its_keys().start();
+        run(root, config, app);
+        assert_eq!(save_keys(), None);
+        give_save_a_key();
+    };
+    let open_again: fn(&Path) = |root| {
+        let (config, app) = keeps_its_keys().start();
+        run(root, config, app);
+        assert_eq!(save_keys(), Some(1), "the keys kept last time are in force");
+        ui_core::set_rebound_keys(Default::default());
+        let kept = std::fs::read_to_string(root.join(APP).join("preferences")).expect("the file");
+        assert!(!kept.contains(KEYS), "{kept}");
+    };
+    in_own_processes(
+        "keys_kept_by_the_setup_of_an_application_come_back_when_it_is_opened_again",
+        &[open_and_change, open_again],
+    );
+}
+
+/// The setup block of `app!` runs before there is a surface, on whatever frontend: what it reads of the application's own is there already.
+#[test]
+fn the_setup_of_an_application_finds_its_directories_and_what_it_kept() {
+    in_own_process(
+        "the_setup_of_an_application_finds_its_directories_and_what_it_kept",
+        |root| {
+            install_application(&probe(), Arc::new(Rooted(root.to_owned())));
+            assert_eq!(services_core::app_paths::config(), Some(root.join(APP)));
+            assert_eq!(
+                services_core::stored_preference(SCHEME_KEY).as_deref(),
+                Some("dark")
+            );
+            assert_eq!(
+                theme_core::peek_scheme_preference(),
+                SchemePreference::System,
+                "what Telar keeps for itself comes back with the surface"
+            );
+            services_core::store_preference("probe.seen", Some("yes"));
+            run(root, AppConfig::default(), Probe);
+            assert_booted_as_the_app(root);
+            let kept = services_core::stored_preference("probe.seen");
+            assert_eq!(kept.as_deref(), Some("yes"));
+        },
+    );
+}
+
 fn boot_under(root: &Path) -> SurfaceBoot {
     SurfaceBoot::new(
         APP,

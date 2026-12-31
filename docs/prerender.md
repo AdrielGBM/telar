@@ -155,9 +155,9 @@ prerender, given the same inputs, open the same element ids in the same order, a
 are identical.
 
 **What the app owes it:** a tree built from those inputs alone. Anything else the first build reads — the
-clock, a random number, the machine's environment, a file — gives the client a different tree. State that
-does not come from the source has to be keyed (`hot_signal("…", init)`) to travel in the page; a `.rsx`
-signal starts from its declared value on both sides, so it needs nothing.
+clock, a random number, the machine's environment, a file, a preference the app kept for itself — gives the
+client a different tree. State that does not come from the source has to be keyed (`hot_signal("…", init)`)
+to travel in the page; a `.rsx` signal starts from its declared value on both sides, so it needs nothing.
 
 ## Taking the page over
 
@@ -175,7 +175,8 @@ Before the tree is built, the runner reads `telar-state` and starts from what th
 2. the location is the address the page is served at, which is the one it was written for, and the tree is
    mounted;
 3. then the browser catches up, the way any later change arrives: the preferences it really reports, the real
-   surface size and the scheme the reader chose (`telar.scheme` in the preference store);
+   surface size, the scheme the reader chose (`telar.scheme` in the preference store) and the keys they gave the
+   commands of an app that [keeps them](keyboard.md#giving-commands-other-keys);
 4. every animation the build started is run to its end, because the page was written once the app had
    settled: an entrance has already played for the reader, and playing it again would hide what they are
    reading.

@@ -45,13 +45,15 @@ pub use crate::runner::font_config::FontSetup;
     not(target_arch = "wasm32")
 ))]
 pub use crate::runner::run_hot_reload_host;
-pub use crate::runner::start_clock;
 #[cfg(not(target_os = "android"))]
 pub use crate::runner::{
-    SurfaceWindow, build_surface_handler, run_multi_with_platform, run_with_platform,
-    run_with_platform_and_renderer,
+    SurfaceWindow, build_surface_handler, frontend_paths, run_multi_with_platform,
+    run_with_platform, run_with_platform_and_renderer,
 };
+pub use crate::runner::{install_application, start_clock};
 pub use crate::tree::{Frame, LocalTree, UiTree};
+#[cfg(all(feature = "android-bare", target_os = "android"))]
+pub use platform_android::AndroidPathsProvider;
 
 /// Gives the active surface the glyph-shaping text measurer, for code that lays out text with no runner behind it — a layout test, or a tool that composes a tree only to measure it.
 ///

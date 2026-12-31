@@ -39,6 +39,12 @@ pub(crate) struct Hydration {
     pub(crate) reported_connection: Option<Connection>,
 }
 
+/// Whether the document was served with the state of a prerendered page, which whatever draws the app may still leave aside.
+#[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
+pub(super) fn is_page_served() -> bool {
+    platform_web::served_state(STATE_ELEMENT_ID).is_some()
+}
+
 #[cfg_attr(
     not(all(feature = "web-dom", target_arch = "wasm32")),
     allow(dead_code)

@@ -388,7 +388,7 @@ tokio = { workspace = true, features = ["io-util", "net", "rt-multi-thread"] }
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 wasm-bindgen-test = { workspace = true }
-web-sys = { workspace = true, features = ["History", "Location", "Window"] }
+web-sys = { workspace = true, features = ["Document", "Element", "History", "HtmlElement", "Location", "Storage", "Window"] }
 
 [[test]]
 name = "async_runtime"
@@ -491,6 +491,10 @@ path = "src/prerender_flow.test.rs"
 [[test]]
 name = "location_locale_flow"
 path = "src/location_locale_flow.test.rs"
+
+[[test]]
+name = "kept_keys_web"
+path = "src/kept_keys_web.test.rs"
 
 [[test]]
 name = "location_locale_web"

@@ -41,6 +41,26 @@ pub fn run_app_with_devtools<A: App, D: crate::backend::DevOverlay>(
     run_default_frontend::<A, D>(config, app, identity)
 }
 
+/// Where the frontend [`run_app`] starts keeps an application's files, for [`install_application`](super::install_application): the system's own directories for a window and a terminal, and nowhere for a browser, which keeps preferences by itself, or for a build that writes a page.
+#[cfg(not(target_os = "android"))]
+pub fn frontend_paths() -> std::sync::Arc<dyn services_core::AppPathsProvider> {
+    #[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
+    if super::prerender::requested().is_some() {
+        return std::sync::Arc::new(services_core::NoPaths);
+    }
+    #[cfg(all(
+        any(feature = "desktop-bare", feature = "tui"),
+        not(target_arch = "wasm32")
+    ))]
+    let paths = services_core::SystemPaths;
+    #[cfg(not(all(
+        any(feature = "desktop-bare", feature = "tui"),
+        not(target_arch = "wasm32")
+    )))]
+    let paths = services_core::NoPaths;
+    std::sync::Arc::new(paths)
+}
+
 /// Whether this run should go to the terminal: because it is the only frontend compiled in, or because it was asked for.
 ///
 /// # Panics

@@ -731,9 +731,13 @@ pub fn app(input: TokenStream) -> TokenStream {
             ::telar::run_app_with_devtools::<_, #overlay>(config, app, #identity)
         }
     });
+    let install = quote! {
+        ::telar::backend::start_clock();
+        ::telar::backend::install_application(&#identity, ::telar::backend::frontend_paths());
+    };
     let run_tail = quote! {
         #dev_entry_call
-        ::telar::backend::start_clock();
+        #install
         let (config, app) = application().start();
         #run_app
     };
@@ -756,7 +760,7 @@ pub fn app(input: TokenStream) -> TokenStream {
                 ::std::env::var(#hot_lib_var),
                 ::std::env::var(#hot_port_var),
             ) {
-                ::telar::backend::start_clock();
+                #install
                 #setup
                 #run_host
                 return;
@@ -835,6 +839,10 @@ pub fn app(input: TokenStream) -> TokenStream {
         #[unsafe(no_mangle)]
         fn android_main(android_app: ::telar::AndroidApp) {
             ::telar::backend::start_clock();
+            ::telar::backend::install_application(
+                &#identity,
+                ::std::sync::Arc::new(::telar::backend::AndroidPathsProvider::new(android_app.clone())),
+            );
             let (config, app) = application().start();
             #run_android
         }
