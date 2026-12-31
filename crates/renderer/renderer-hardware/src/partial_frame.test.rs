@@ -348,3 +348,19 @@ fn a_shadow_smaller_than_what_casts_it_leaves_it_whole() {
         ),
     }]);
 }
+
+#[test]
+fn a_path_whose_shadow_changes_color_casts_the_new_one() {
+    let casting = |color| vec![arrow(Shadow::new(6.0, 6.0, 1.0, color))];
+    let green = Color::from_rgb_u8(40, 200, 80);
+    let Some(shown) = shown_after_each(1.0, &[&casting(INK), &casting(green)]) else {
+        return;
+    };
+    let in_the_shadow = |picture: &[u8]| {
+        let at = ((36 * SURFACE.0 + 48) * 4) as usize;
+        [picture[at], picture[at + 1], picture[at + 2]]
+    };
+    assert_ne!(in_the_shadow(&shown[0]), in_the_shadow(&shown[1]));
+    let [red, lit, blue] = in_the_shadow(&shown[1]);
+    assert!(lit > red && lit > blue, "{:?}", [red, lit, blue]);
+}

@@ -1885,6 +1885,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         let mut hasher = FxHasher::default();
                         h.hash(&mut hasher);
                         hash_pod_slice(idxs).hash(&mut hasher);
+                        hash_pod_slice(&self.pending_shadow_path_fill_data).hash(&mut hasher);
                         hasher.finish()
                     };
                     ShadowCacheKey {
