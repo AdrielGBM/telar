@@ -1,14 +1,13 @@
 //! Content hashing for draw commands, used to tell an unchanged frame from a new one.
 
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
 
 use rustc_hash::FxHasher;
 
-use crate::DrawCommand;
 use crate::style_pool::{
     hash_declared, hash_path_style, hash_rect_style, hash_stroke, hash_text_style,
 };
+use crate::{DrawCommand, Span};
 
 /// Feeds a command list into `h`, hashing by content so a rebuilt but identical frame hashes the same.
 pub fn hash_draw_commands_into<H: Hasher>(cmds: &[DrawCommand], h: &mut H) {
@@ -34,16 +33,7 @@ pub fn hash_draw_commands_into<H: Hasher>(cmds: &[DrawCommand], h: &mut H) {
                 // Uniform text hashes exactly as it did before spans existed, keeping the frame hash stable.
                 if let Some(spans) = spans {
                     10u8.hash(h);
-                    for span in spans.iter() {
-                        span.range.hash(h);
-                        hash_declared(&span.over).hash(h);
-                        if let Some(fill) = span.fill {
-                            11u8.hash(h);
-                            [fill.r, fill.g, fill.b, fill.a].map(f32::to_bits).hash(h);
-                        }
-                        span.link.hash(h);
-                        span.ruby.hash(h);
-                    }
+                    hash_spans_into(spans, h);
                 }
                 rect.x.to_bits().hash(h);
                 rect.y.to_bits().hash(h);
@@ -76,7 +66,7 @@ pub fn hash_draw_commands_into<H: Hasher>(cmds: &[DrawCommand], h: &mut H) {
             }
             DrawCommand::Path { data, style } => {
                 4u8.hash(h);
-                (Arc::as_ptr(data) as usize).hash(h);
+                data.id().hash(h);
                 hash_path_style(style).hash(h);
             }
             DrawCommand::PushClip { rect, radius } => {
@@ -131,6 +121,27 @@ pub fn hash_draw_commands_into<H: Hasher>(cmds: &[DrawCommand], h: &mut H) {
                 links.hash(h);
             }
             DrawCommand::PopSurface => 15u8.hash(h),
+        }
+    }
+}
+
+/// Feeds what the runs of a paragraph restyle into `h`.
+pub fn hash_spans_into<H: Hasher>(spans: &[Span], h: &mut H) {
+    for span in spans {
+        span.range.hash(h);
+        hash_declared(&span.over).hash(h);
+        if let Some(fill) = span.fill {
+            11u8.hash(h);
+            [fill.r, fill.g, fill.b, fill.a].map(f32::to_bits).hash(h);
+        }
+        span.link.hash(h);
+        span.ruby.hash(h);
+        if let Some(held) = span.inline {
+            12u8.hash(h);
+            [held.width, held.height, held.baseline]
+                .map(f32::to_bits)
+                .hash(h);
+            held.kept_with_word.hash(h);
         }
     }
 }
