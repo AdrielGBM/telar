@@ -121,13 +121,18 @@ fn a_column_under_an_if_is_listed_while_its_condition_holds() {
 
 #[test]
 fn a_cell_sorts_by_the_number_its_text_reads_as_unless_it_states_its_own() {
-    assert_eq!(SortKey::of_text(" 12 "), SortKey::Number(12.0));
-    assert_eq!(SortKey::of_text("1.2 MB"), SortKey::Text("1.2 MB".into()));
+    assert_eq!(CellValue::of_text(" 12 "), CellValue::Number(12.0));
+    assert_eq!(
+        CellValue::of_text("1.2 MB"),
+        CellValue::Text("1.2 MB".into())
+    );
+    assert_eq!(CellValue::of_text("  "), CellValue::Empty);
+    assert_eq!(CellValue::of_text("nan"), CellValue::Text("nan".into()));
     let content: TableContent<&'static str, Named> = markup(|table| {
         MarkupCall::call(table, column("size"), table_column)?;
         let sized = markup(|cells| {
             let props = CellProps::props().column("size").text("1.2 MB");
-            MarkupCall::call(cells, props.sort(1_200_000u32).build(), cell)
+            MarkupCall::call(cells, props.value(1_200_000u32).build(), cell)
         });
         MarkupCall::call(
             table,

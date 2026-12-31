@@ -18,6 +18,8 @@
 //!
 //! An application calls [`install`] once, from `telar::app!`'s setup block rather than from `main`: the block runs as the application starts and again in every hot-reload dylib, which carries its own copy of the catalog runtime and would otherwise keep selecting plurals by the built-in table. It is a call rather than something that happens on linking the crate, so a binary that only formats keeps the built-in plural table until it asks.
 //!
+//! [`install_collation`] does the same for the order words are sorted in, as a table sorts its names.
+//!
 //! The data is ICU4X's compiled CLDR data, linked per component, so a binary carries plural rules, number symbols, and the date patterns and calendars a locale may prefer, and nothing else ICU4X has. Relative time ("3 days ago") is not here: ICU4X ships it only in `icu_experimental`, whose API is unstable across minor releases.
 //!
 //! **Keep this crate on the same version as `telar`.** The rules it installs implement a trait reached through the facade, so a mismatch resolves two copies of the catalog runtime and the rules land in the one the application's catalog does not read. It is the same lockstep `telar` and `telar-macros` already have, and for the same reason.
@@ -27,6 +29,7 @@
 
 mod calendar;
 mod clock;
+mod collation;
 mod format;
 mod locale;
 mod pieces;
@@ -34,6 +37,7 @@ mod plural;
 
 pub use calendar::{Calendar, DateField, DatePiece, DateStep, WeekdayName};
 pub use clock::{Clock, TimeField, TimePiece};
+pub use collation::{CldrCollation, install_collation};
 pub use fixed_decimal::{Decimal, FloatPrecision};
 pub use format::{format_date, format_number};
 pub use icu_calendar::{Date, Iso};

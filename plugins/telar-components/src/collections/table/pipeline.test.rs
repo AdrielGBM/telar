@@ -158,3 +158,47 @@ fn rows_that_sort_the_same_stay_as_they_were_listed_either_way() {
         assert_eq!(watched.order(), ["x", "y", "z"]);
     });
 }
+
+/// A cell with nothing in it tells nothing of its row, so it is out of the way of those that do, whichever way they are read.
+#[test]
+fn what_holds_nothing_comes_last_either_way() {
+    let _held = scoped(|| {
+        let watched = Watched::new(vec![
+            ("blank", ["", ""]),
+            ("words", ["b", ""]),
+            ("spaces", ["  ", ""]),
+            ("figure", ["3", ""]),
+        ]);
+        watched.sort_by("name", SortDirection::Ascending);
+        assert_eq!(watched.order(), ["figure", "words", "blank", "spaces"]);
+        watched.sort_by("name", SortDirection::Descending);
+        assert_eq!(watched.order(), ["words", "figure", "blank", "spaces"]);
+    });
+}
+
+#[test]
+fn a_number_that_is_none_and_an_option_with_nothing_are_empty() {
+    let empty = |value: CellValue| SortValue::from(value) == SortValue::Empty;
+    assert!(empty(f64::NAN.into()) && empty(None::<u32>.into()) && empty(None::<String>.into()));
+    assert!(!empty(Some(0u32).into()) && !empty("a".into()));
+}
+
+/// Words stand where a reader of the language looks for them, and move as it changes.
+#[test]
+fn words_are_in_the_order_of_the_language_in_force() {
+    let _held = scoped(|| {
+        telar::set_locale(telar::locale_tag!("en"));
+        let watched = Watched::new(vec![
+            ("oso", ["oso", ""]),
+            ("ñandú", ["ñandú", ""]),
+            ("nz", ["nz", ""]),
+            ("file 10", ["file 10", ""]),
+            ("file 9", ["file 9", ""]),
+        ]);
+        watched.sort_by("name", SortDirection::Ascending);
+        assert_eq!(watched.order(), ["file 9", "file 10", "ñandú", "nz", "oso"]);
+        telar::set_locale(telar::locale_tag!("es"));
+        assert_eq!(watched.order(), ["file 9", "file 10", "nz", "ñandú", "oso"]);
+        telar::set_locale(telar::locale_tag!("en"));
+    });
+}

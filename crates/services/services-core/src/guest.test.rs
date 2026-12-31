@@ -784,6 +784,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "a per-thread cache over this copy's database",
     ),
     (
+        "crates/i18n/i18n-core/src/collation.rs",
+        "INSTALLED",
+        "the order words are sorted in, installed from the setup block each image runs, as its plural rules are",
+    ),
+    (
         "crates/i18n/i18n-core/src/installed.rs",
         "INSTALLED",
         "each image installs the catalog baked into it, which a host's would outlive",

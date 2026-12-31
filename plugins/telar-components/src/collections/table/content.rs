@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::ops::Deref;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use telar::__markup::{Leased, Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
@@ -31,66 +32,63 @@ pub enum ColumnWidth {
     Flex(f32),
 }
 
-/// What a column sorts a cell by: a number, compared as one, or words, compared as a reader expects them, case aside. Numbers come before words.
+/// What a cell holds, apart from how it says it: what its column sorts it by.
+///
+/// Made from any number, from words, and from an `Option` of either, whose `None` is a cell with nothing in it. Numbers come before words, and what holds nothing comes last whichever way the rows are sorted, a number that is none, such as a division by zero, included.
 #[derive(Clone, Debug, PartialEq)]
-pub enum SortKey {
+pub enum CellValue {
+    /// Nothing.
+    Empty,
     /// A figure, a size, a date written as a count.
     Number(f64),
-    /// Words.
-    Text(String),
+    /// Words, put in the order a reader of the language in force expects ([`collation_key`](telar::i18n::collation_key)).
+    Text(Arc<str>),
 }
 
-impl SortKey {
-    /// What a cell saying `text` sorts by when it states nothing else: the number it reads as, else its words.
+impl CellValue {
+    /// What a cell saying `text` holds when it states nothing else: nothing where it is blank, else the number it reads as, else its words.
     pub(crate) fn of_text(text: &str) -> Self {
-        match text.trim().parse::<f64>() {
-            Ok(number) => Self::Number(number),
-            Err(_) => Self::Text(text.to_string()),
+        let said = text.trim();
+        match said.parse::<f64>() {
+            _ if said.is_empty() => Self::Empty,
+            Ok(number) if number.is_finite() => Self::Number(number),
+            _ => Self::Text(text.into()),
         }
     }
 }
 
-macro_rules! sorted_as_numbers {
-    ($($number:ty),*) => {$(
-        impl From<$number> for SortKey {
-            fn from(number: $number) -> Self {
-                Self::Number(number as f64)
+macro_rules! values {
+    ($($held:ty),* => $made:expr) => {$(
+        impl From<$held> for CellValue {
+            fn from(held: $held) -> Self {
+                $made(held)
             }
         }
 
-        impl IntoReactive<SortKey> for $number {
-            fn into_source(self) -> ReactiveSource<SortKey> {
+        impl From<Option<$held>> for CellValue {
+            fn from(held: Option<$held>) -> Self {
+                held.map_or(Self::Empty, Self::from)
+            }
+        }
+
+        impl IntoReactive<CellValue> for $held {
+            fn into_source(self) -> ReactiveSource<CellValue> {
+                ReactiveSource::Constant(self.into())
+            }
+        }
+
+        impl IntoReactive<CellValue> for Option<$held> {
+            fn into_source(self) -> ReactiveSource<CellValue> {
                 ReactiveSource::Constant(self.into())
             }
         }
     )*};
 }
 
-sorted_as_numbers!(f64, f32, i8, i16, i32, i64, u8, u16, u32, u64, usize, isize);
-
-impl From<String> for SortKey {
-    fn from(text: String) -> Self {
-        Self::Text(text)
-    }
-}
-
-impl From<&str> for SortKey {
-    fn from(text: &str) -> Self {
-        Self::Text(text.to_string())
-    }
-}
-
-impl IntoReactive<SortKey> for String {
-    fn into_source(self) -> ReactiveSource<SortKey> {
-        ReactiveSource::Constant(self.into())
-    }
-}
-
-impl IntoReactive<SortKey> for &'static str {
-    fn into_source(self) -> ReactiveSource<SortKey> {
-        ReactiveSource::Constant(self.into())
-    }
-}
+values!(f64 => CellValue::Number);
+values!(f32, i8, i16, i32, i64, u8, u16, u32, u64, usize, isize => |number| CellValue::Number(number as f64));
+values!(Arc<str> => CellValue::Text);
+values!(String, &'static str => |text| CellValue::Text(Arc::from(text)));
 
 /// One column of a [`table`](crate::table): its header, its width, where its cells sit, and whether it sorts the rows and is resized.
 ///
@@ -154,15 +152,16 @@ pub fn table_row<C: RowKey, K: Clone + 'static>(
 
 /// One cell of a [`table_row`]: the column it stands in, what it says, what that column sorts it by, and what it draws.
 #[derive(Props)]
+#[props(former(sort = value))]
 pub struct CellProps<C: RowKey> {
     /// The column it stands in, by its [`key`](TableColumnProps::key).
     pub column: C,
-    /// What the cell says: what it draws unless it holds something else, what a reader hears it called, and what its column sorts it by unless `sort` says otherwise.
+    /// What the cell says: what it draws unless it holds something else, what a reader hears it called, and what it holds unless `value` says otherwise.
     #[props(into)]
     pub text: Reactive<String>,
-    /// What its column sorts it by, in place of its `text`: the bytes of a size shown as "1.2 MB", the instant of a date shown as "Yesterday". `None` (the default) sorts by the number `text` reads as, else by its words.
+    /// What it holds, which its column sorts it by, in place of its `text`: the bytes of a size shown as "1.2 MB", the instant of a date shown as "Yesterday". `None` (the default) is the number `text` reads as, else its words, and nothing where it is blank.
     #[props(some, into, default)]
-    pub sort: Option<Reactive<SortKey>>,
+    pub value: Option<Reactive<CellValue>>,
     /// What the cell draws in place of its `text`: a tag, an icon beside a name, a button that acts on the row. Built only while its row is shown. Nothing (the default) draws the text.
     #[props(default)]
     pub children: Children,
@@ -410,14 +409,14 @@ impl<C: RowKey> RowCells<C> {
         })
     }
 
-    /// What the cell in `column` sorts by now.
-    fn sort_key(&self, column: &C) -> SortKey {
+    /// What the cell in `column` holds now, nothing where there is none.
+    fn value(&self, column: &C) -> CellValue {
         match self.cell(column) {
-            Some(cell) => match &cell.sort {
-                Some(sort) => sort.get(),
-                None => SortKey::of_text(&cell.text.get()),
+            Some(cell) => match &cell.value {
+                Some(value) => value.get(),
+                None => CellValue::of_text(&cell.text.get()),
             },
-            None => SortKey::Text(String::new()),
+            None => CellValue::Empty,
         }
     }
 
@@ -618,7 +617,7 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
         (!said.is_empty()).then(|| said.join(" "))
     }
 
-    /// What the cell in `column` sorts the row by now: no words, where the row has no cell there.
+    /// What the cell in `column` sorts the row by now.
     pub(crate) fn sort_value(&self, column: &C) -> Rc<SortValue> {
         let declared = &self.declared;
         let kept = declared.values.borrow().get(column).copied();
@@ -626,7 +625,7 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
             let (cells, column) = (Rc::clone(&declared.cells), column.clone());
             let named = column.clone();
             let value = with_owner(declared.owner, || {
-                memo(move || Rc::new(cells.sort_key(&named).into()))
+                memo(move || Rc::new(cells.value(&named).into()))
             });
             declared.values.borrow_mut().insert(column, value);
             value

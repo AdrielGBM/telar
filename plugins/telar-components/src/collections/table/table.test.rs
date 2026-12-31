@@ -12,7 +12,7 @@ use telar::{
 
 use super::*;
 use crate::collections::table::content::{
-    CellProps, Cells, MIN_COLUMN_WIDTH, SortKey, TableColumnProps, TableContent, TableRowProps,
+    CellProps, CellValue, Cells, MIN_COLUMN_WIDTH, TableColumnProps, TableContent, TableRowProps,
     TableSink, cell, table_column, table_row as row_decl,
 };
 use crate::collections::table::table::{TableProps, table};
@@ -1870,7 +1870,7 @@ fn a_cell_drawing_something_of_its_own_is_read_by_its_text_and_sorted_by_what_it
                 let props = CellProps::props()
                     .column("size")
                     .text(shown)
-                    .sort(bytes)
+                    .value(bytes)
                     .children(drawn)
                     .build();
                 MarkupCall::call(cells, props, cell)
@@ -2199,10 +2199,10 @@ fn an_edit_in_another_column_sorts_nothing_again() {
                 let asked = asked.clone();
                 let sort = Reactive::of(move || {
                     asked.set(asked.get() + 1);
-                    SortKey::from(bytes)
+                    CellValue::from(bytes)
                 });
                 let said = format!("{bytes} B");
-                let sized = CellProps::props().column("size").text(said).sort(sort);
+                let sized = CellProps::props().column("size").text(said).value(sort);
                 MarkupCall::call(cells, sized.build(), cell)
             });
             let row = TableRowProps::props().key(Arc::from(key)).children(cells);

@@ -3,9 +3,10 @@
 use std::cmp::Ordering;
 use std::rc::Rc;
 
+use telar::i18n::{CollationKey, collation_key};
 use telar::{Memo, SortDirection, memo};
 
-use crate::collections::table::content::{Declared, SortKey, TableLine};
+use crate::collections::table::content::{CellValue, Declared, TableLine};
 use crate::collections::table::table_state::TableSort;
 use crate::shared::collection::Collection;
 use crate::shared::rows::RowKey;
@@ -15,36 +16,37 @@ pub(crate) type Lines<K, C> = Collection<Rc<TableLine<K, C>>>;
 /// What one cell sorts its row by, made ready to be compared with every other's.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum SortValue {
+    Empty,
     Number(f64),
-    Text { folded: String, said: String },
+    Text(CollationKey),
 }
 
 impl SortValue {
-    /// `self` against `other`, ascending.
-    pub(crate) fn compare(&self, other: &Self) -> Ordering {
-        match (self, other) {
+    /// `self` against `other` in rows sorted in `direction`, which what holds nothing ends either way.
+    pub(crate) fn compare(&self, other: &Self, direction: SortDirection) -> Ordering {
+        let ascending = match (self, other) {
+            (Self::Empty, _) | (_, Self::Empty) => {
+                return (*self == Self::Empty).cmp(&(*other == Self::Empty));
+            }
             (Self::Number(a), Self::Number(b)) => a.total_cmp(b),
-            (Self::Number(_), Self::Text { .. }) => Ordering::Less,
-            (Self::Text { .. }, Self::Number(_)) => Ordering::Greater,
-            (
-                Self::Text { folded, said },
-                Self::Text {
-                    folded: other_folded,
-                    said: other_said,
-                },
-            ) => folded.cmp(other_folded).then_with(|| said.cmp(other_said)),
+            (Self::Number(_), Self::Text(_)) => Ordering::Less,
+            (Self::Text(_), Self::Number(_)) => Ordering::Greater,
+            (Self::Text(a), Self::Text(b)) => a.cmp(b),
+        };
+        match direction {
+            SortDirection::Ascending => ascending,
+            SortDirection::Descending => ascending.reverse(),
         }
     }
 }
 
-impl From<SortKey> for SortValue {
-    fn from(key: SortKey) -> Self {
-        match key {
-            SortKey::Number(number) => Self::Number(number),
-            SortKey::Text(said) => Self::Text {
-                folded: said.to_lowercase(),
-                said,
-            },
+impl From<CellValue> for SortValue {
+    /// Reads the language in force for words, which are put in its order.
+    fn from(value: CellValue) -> Self {
+        match value {
+            CellValue::Number(number) if !number.is_nan() => Self::Number(number),
+            CellValue::Text(text) if !text.trim().is_empty() => Self::Text(collation_key(&text)),
+            _ => Self::Empty,
         }
     }
 }
@@ -88,10 +90,10 @@ impl<K: RowKey, C: RowKey> Valued<K, C> {
         }
         let mut places: Vec<usize> = (0..self.rows.len()).collect();
         places.sort_by(|&a, &b| {
-            let mut columns = self.by.iter().map(|(values, direction)| match direction {
-                SortDirection::Ascending => values[a].compare(&values[b]),
-                SortDirection::Descending => values[b].compare(&values[a]),
-            });
+            let mut columns = self
+                .by
+                .iter()
+                .map(|(values, direction)| values[a].compare(&values[b], *direction));
             columns
                 .find(|order| order.is_ne())
                 .unwrap_or(Ordering::Equal)

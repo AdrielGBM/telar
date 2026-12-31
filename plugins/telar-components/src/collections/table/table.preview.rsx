@@ -177,7 +177,7 @@ table on_sort_change:(|_| {}) on_change:(|_| {}) on_activate:(|_| {}) on_widths_
         table_row
             cell column:FileColumn::Name text:($file.name.clone())
             cell column:FileColumn::Kind text:($file.kind)
-            cell column:FileColumn::Size text:(size_text($file.bytes)) sort:($file.bytes)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
 
 [play]
 let (wider, _) = canvas.line_arrows();
@@ -227,7 +227,7 @@ table selection:chosen label:"Files" width:420 height:320
         table_row
             cell column:FileColumn::Name text:($file.name.clone())
             cell column:FileColumn::Kind text:($file.kind)
-            cell column:FileColumn::Size text:(size_text($file.bytes)) sort:($file.bytes)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
 
 [play]
 let row = |n: usize| by_role(Role::Row).nth(n);
@@ -278,7 +278,7 @@ table label:"Table" sort:(signal(by_kind_then_size())) on_activate:(|_| {}) widt
         table_row
             cell column:FileColumn::Name text:($file.name.clone())
             cell column:FileColumn::Kind text:($file.kind)
-            cell column:FileColumn::Size text:(size_text($file.bytes)) sort:($file.bytes)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
 
 [preview "Read as a table" tags:[stateful] matrix:themes]
 table label:"Plans" width:360 height:160
@@ -288,8 +288,8 @@ table label:"Plans" width:360 height:160
     for plan in plans() key plan.name.to_string()
         table_row
             cell column:PlanColumn::Plan text:($plan.name)
-            cell column:PlanColumn::Storage text:($plan.storage) sort:($plan.gigabytes)
-            cell column:PlanColumn::Price text:(format!("${} a month", $plan.price)) sort:($plan.price)
+            cell column:PlanColumn::Storage text:($plan.storage) value:($plan.gigabytes)
+            cell column:PlanColumn::Price text:(format!("${} a month", $plan.price)) value:($plan.price)
 
 [play]
 canvas.expect(by_role(Role::Table).named("Plans"))?;
@@ -355,7 +355,7 @@ table label:"Files" width:420 height:320
         table_row
             cell column:FileColumn::Name text:($file.name.clone())
             cell column:FileColumn::Kind text:($file.kind)
-            cell column:FileColumn::Size text:(size_text($file.bytes)) sort:($file.bytes)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
     empty_state slot:"empty" title:"No files match"
 
 [play]

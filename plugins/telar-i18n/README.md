@@ -41,6 +41,13 @@ everything else like English. With this crate installed, a count of `21` is `one
 Polish, `11` is `many` in Arabic, and a fractional count such as `1.5` (`one` in French, `other` in Russian) is
 read as CLDR defines it, trailing zeros included: English says "1 file" but "1.0 files".
 
+## The order of words
+
+`install_collation()`, called in the same place, puts words in the order of every language, as a table does that sorts
+its rows by a name. Without it they follow the order built into `telar`, which is right where an accented letter is
+taken as the plain one, as in English, Spanish, French or Arabic, and not where it is a letter of its own, as in Swedish
+or Czech, nor for Chinese. It is a call of its own for its weight: some 330 KB of a compressed browser build.
+
 ## Formatting
 
 ```rust

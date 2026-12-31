@@ -24,6 +24,10 @@ semantics-core = { workspace = true }
 toml = { workspace = true, optional = true }
 
 [[test]]
+name = "installed_collation"
+path = "src/installed_collation.test.rs"
+
+[[test]]
 name = "installed_if_unset"
 path = "src/installed_if_unset.test.rs"
 

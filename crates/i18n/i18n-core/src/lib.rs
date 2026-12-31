@@ -7,6 +7,7 @@
 
 #[cfg(feature = "runtime-catalog")]
 mod catalog;
+mod collation;
 mod english;
 mod installed;
 mod locale;
@@ -19,6 +20,7 @@ pub use catalog::{
     CatalogError, CatalogModel, MessageModel, PartModel, SourceProblem, flatten, is_plural_table,
     parse_message,
 };
+pub use collation::{BuiltinCollation, Collation, CollationKey, collation_key, set_collation};
 pub use installed::{catalog, default_locale, set_catalog, set_catalog_if_unset, t};
 pub use locale::{
     LocaleContext, peek_locale, set_locale, set_surface_locale, use_locale, use_surface_locale,
