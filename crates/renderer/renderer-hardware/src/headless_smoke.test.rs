@@ -1625,6 +1625,41 @@ fn a_layer_in_a_clip_beside_the_damage_composites_nothing() {
     );
 }
 
+/// What is drawn after a layer is confined to the damage as what is drawn before it: a panel after a notice that fades, under a veil, and only the caret in the panel changes. Drawn whole again, the veil would darken what it already covers and the panel would hide the title it carries, which lies outside the damage and is not drawn again.
+#[test]
+fn what_follows_a_layer_stays_in_the_damage() {
+    let clear = Some(Color::from_rgb_u8(20, 20, 28));
+    let scene = |caret| {
+        vec![
+            DrawCommand::PushLayer {
+                opacity: 0.5,
+                backdrop_blur: None,
+                blend: BlendMode::Normal,
+                mask: renderer_core::LayerMask::None,
+            },
+            filled(500.0, 350.0, 200.0, 150.0, Color::from_rgb_u8(40, 160, 80)),
+            DrawCommand::PopLayer,
+            filled(0.0, 0.0, 800.0, 600.0, Color::from_rgba_u8(0, 0, 0, 128)),
+            filled(250.0, 200.0, 300.0, 250.0, Color::from_rgb_u8(60, 70, 120)),
+            filled(270.0, 220.0, 200.0, 40.0, Color::from_rgb_u8(230, 230, 230)),
+            indicator(caret),
+        ]
+    };
+    let Some((incremental, fresh)) = after_and_from_scratch(
+        (&scene(Color::from_rgb_u8(40, 160, 80)), clear),
+        (&scene(Color::from_rgb_u8(240, 200, 60)), clear),
+        "after-a-layer test",
+    ) else {
+        return;
+    };
+    let frac = diverging_fraction(&incremental, &fresh);
+    assert!(
+        frac < 0.003,
+        "the frame diverged from a full repaint over {:.3}% of the surface",
+        frac * 100.0
+    );
+}
+
 /// A radial gradient twice as wide as it is tall, filling the 80×40 box it is centered in.
 fn wide_radial() -> Paint {
     Paint::Gradient(Gradient::elliptical(

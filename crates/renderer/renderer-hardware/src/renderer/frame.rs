@@ -27,7 +27,7 @@ struct Composite<'a> {
     label: &'static str,
 }
 
-// A layer currently being rendered into: its two textures and views, the viewport bind group its draws bind, where in the window its textures lie, at the bucket size they were allocated at, and the rounded clip in force in it.
+// A layer currently being rendered into: its two textures and views, the viewport bind group its draws bind, where in the window its textures lie, at the bucket size they were allocated at, and what confines its draws.
 struct LayerTarget {
     msaa_texture: wgpu::Texture,
     msaa_view: wgpu::TextureView,
@@ -35,7 +35,15 @@ struct LayerTarget {
     resolve_view: wgpu::TextureView,
     viewport_bind_group: wgpu::BindGroup,
     attachment: Attachment,
+    confined: Confined,
+}
+
+/// What confines the draws into a target, which outlasts the pass that set it: a layer composited into the target ends one pass, and what follows it is drawn in another.
+#[derive(Clone)]
+struct Confined {
+    /// The rounded clip.
     clip: wgpu::BindGroup,
+    scissor: Option<Rect>,
 }
 
 /// Where an offscreen texture lies in the window, in logical pixels, and its size in both logical and physical pixels.
@@ -784,11 +792,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         scissor: current_scissor,
                         blend: accum.blend,
                     }));
-                // Skip when `None`: emitting (0,0,w,h) inside the nested layer pass would use window dimensions on a smaller texture and fail validation.
-                if let Some(s) = current_scissor {
-                    self.pending_steps
-                        .push(DrawStep::SetScissor { rect: Some(s) });
-                }
             } else {
                 let LayerTextures {
                     msaa_texture,
@@ -885,11 +888,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         scissor: current_scissor,
                         blend: accum.blend,
                     }));
-                // Skip when `None`: emitting (0,0,w,h) inside the nested layer pass would use window dimensions on a smaller texture and fail validation.
-                if let Some(s) = current_scissor {
-                    self.pending_steps
-                        .push(DrawStep::SetScissor { rect: Some(s) });
-                }
             }
             self.composite_pipeline
                 .prepare_blend(&self.device, accum.blend);
@@ -1042,9 +1040,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         scissor: outer_scissor,
                         blend: BlendMode::Normal,
                     }));
-                self.pending_steps.push(DrawStep::SetScissor {
-                    rect: outer_scissor,
-                });
                 outer_scissor
             }
             // The matching `PopClip` for the in-shader rounded clip: restore the unclipped draws and the outer scissor.
@@ -1092,7 +1087,6 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
 
         // The init pass seeded the whole target with the previous frame, so confine the main pass to the dirty scissor and repaint the app background there, erasing ghosts before the changed commands redraw on top.
         if let Some((dirty_rect, clear_col)) = damage_bg {
-            self.pending_steps.push(DrawStep::SetScissor { rect: None });
             // Inflate 1px so the physical scissor, which floors and ceils, is fully covered by the fill.
             let bg_rect = Rect::new(
                 dirty_rect.x - 1.0,
@@ -2057,15 +2051,17 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         Ok((steps, segments))
     }
 
-    /// Runs one segment's draw steps into `render_pass`, the same way for every kind of pass — the main one, a layer's, a capture's — and hands back the rounded clip it left in force, if it set one.
-    fn run_draw_steps<'a, 's>(
-        &'a self,
-        render_pass: &mut wgpu::RenderPass<'a>,
-        draw_steps: &'s [DrawStep],
+    /// Runs one segment's draw steps into `render_pass`, the same way for every kind of pass — the main one, a layer's, a capture's — from what `confined` the draws into its target when the pass before it ended, and leaves there what confines them now.
+    fn run_draw_steps(
+        &self,
+        render_pass: &mut wgpu::RenderPass<'_>,
+        draw_steps: &[DrawStep],
         dirty_scissor: Option<Rect>,
         attachment: Attachment,
-    ) -> Option<&'s wgpu::BindGroup> {
-        let mut clip_set = None;
+        confined: &mut Confined,
+    ) {
+        render_pass.set_bind_group(CLIP_GROUP, &confined.clip, &[]);
+        self.set_scissor(render_pass, confined.scissor, dirty_scissor, attachment);
         for step in draw_steps {
             match step {
                 DrawStep::RectBatch(batch) => {
@@ -2123,21 +2119,13 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     );
                     render_pass.draw_indexed(*index_start..*index_end, 0, 0..1);
                 }
-                DrawStep::SetScissor { rect } => match visible(*rect, dirty_scissor) {
-                    Visible::Whole => {
-                        let (x, y, w, h) = attachment.whole();
-                        render_pass.set_scissor_rect(x, y, w, h);
-                    }
-                    Visible::Within(r) => {
-                        let (x, y, w, h) = attachment.scissor(r, self.scale_factor);
-                        render_pass.set_scissor_rect(x, y, w, h);
-                    }
-                    // Culling already dropped every draw under a clip beside the damage; an empty scissor holds the same for any step it could not.
-                    Visible::Nowhere => render_pass.set_scissor_rect(0, 0, 0, 0),
-                },
+                DrawStep::SetScissor { rect } => {
+                    self.set_scissor(render_pass, *rect, dirty_scissor, attachment);
+                    confined.scissor = *rect;
+                }
                 DrawStep::SetShaderClip { clip } => {
                     render_pass.set_bind_group(CLIP_GROUP, clip, &[]);
-                    clip_set = Some(clip);
+                    confined.clip = clip.clone();
                 }
                 DrawStep::CompositeShadow { bind_group } => {
                     render_pass.set_pipeline(&self.composite_pipeline.pipeline);
@@ -2150,7 +2138,22 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 }
             }
         }
-        clip_set
+    }
+
+    fn set_scissor(
+        &self,
+        render_pass: &mut wgpu::RenderPass<'_>,
+        scissor: Option<Rect>,
+        dirty_scissor: Option<Rect>,
+        attachment: Attachment,
+    ) {
+        let (x, y, w, h) = match visible(scissor, dirty_scissor) {
+            Visible::Whole => attachment.whole(),
+            Visible::Within(rect) => attachment.scissor(rect, self.scale_factor),
+            // Culling already dropped every draw under a clip beside the damage; an empty scissor holds the same for any step it could not.
+            Visible::Nowhere => (0, 0, 0, 0),
+        };
+        render_pass.set_scissor_rect(x, y, w, h);
     }
 
     /// Fills the part of a layer's texture under its backdrop blur's area with the framebuffer behind that area blurred, before the layer's own content draws over it.
@@ -2532,7 +2535,11 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         }
 
         let mut layer_stack: Vec<LayerTarget> = Vec::new();
-        let mut frame_clip = self.unclipped.clone();
+        let unconfined = Confined {
+            clip: self.unclipped.clone(),
+            scissor: None,
+        };
+        let mut frame_confined = unconfined.clone();
         // Marks draw segments preceding `EndLayerComposite` to inline the MSAA resolve into the drawing pass.
         let mut inline_resolve_targets: Vec<bool> = vec![false; segments.len()];
         for i in 0..segments.len() {
@@ -2590,7 +2597,11 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     } else {
                         wgpu::LoadOp::Load
                     };
-                    let left_in_force = {
+                    let (viewport, mut confined) = match layer_stack.last() {
+                        Some(layer) => (&layer.viewport_bind_group, layer.confined.clone()),
+                        None => (&self.viewport_bind_group, frame_confined.clone()),
+                    };
+                    {
                         let mut render_pass = crate::pass::color_pass(
                             encoder,
                             "telar-render-pass",
@@ -2605,19 +2616,18 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                                 },
                             },
                         );
-                        let (viewport, clip) = match layer_stack.last() {
-                            Some(layer) => (&layer.viewport_bind_group, &layer.clip),
-                            None => (&self.viewport_bind_group, &frame_clip),
-                        };
-                        bind_place(&mut render_pass, viewport, clip);
-                        self.run_draw_steps(&mut render_pass, draw_steps, dirty_scissor, attachment)
-                            .cloned()
-                    };
-                    if let Some(clip) = left_in_force {
-                        match layer_stack.last_mut() {
-                            Some(layer) => layer.clip = clip,
-                            None => frame_clip = clip,
-                        }
+                        render_pass.set_bind_group(0, viewport, &[]);
+                        self.run_draw_steps(
+                            &mut render_pass,
+                            draw_steps,
+                            dirty_scissor,
+                            attachment,
+                            &mut confined,
+                        );
+                    }
+                    match layer_stack.last_mut() {
+                        Some(layer) => layer.confined = confined,
+                        None => frame_confined = confined,
                     }
                 }
 
@@ -2677,7 +2687,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             width,
                             height,
                         },
-                        clip: self.unclipped.clone(),
+                        confined: unconfined.clone(),
                     });
                 }
 
@@ -2718,7 +2728,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                                 mask: mask.as_ref(),
                                 clip: layer_stack
                                     .last()
-                                    .map_or(&frame_clip, |parent| &parent.clip),
+                                    .map_or(&frame_confined.clip, |parent| &parent.confined.clip),
                                 scissor,
                                 blend,
                                 label: "telar-layer-blit",
@@ -2758,7 +2768,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             mask: None,
                             clip: layer_stack
                                 .last()
-                                .map_or(&frame_clip, |parent| &parent.clip),
+                                .map_or(&frame_confined.clip, |parent| &parent.confined.clip),
                             scissor,
                             blend,
                             label: "telar-prerendered-layer-blit",
