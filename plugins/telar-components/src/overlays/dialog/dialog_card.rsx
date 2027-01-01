@@ -155,15 +155,19 @@ if let Some(whole) = props.whole {
     let (pad, clear) = (props.pad, props.clear);
     effect(move || {
         let clear = clear.get();
-        let laid = around_body.get() + held.get().height + pad.get() * 2.0 + clear.top + clear.bottom;
+        let laid =
+            around_body.get() + held.get().height + pad.get() * 2.0 + clear.top + clear.bottom;
         if top.get().height > 0.0 && whole.peek() != laid {
             whole.set(laid);
         }
     });
 }
 let least = memo(move || {
-    let body = held.get().height.min(BODY_LINES * shared::control_height(size));
-    around_body.get() + body
+    let body = held
+        .get()
+        .height
+        .min(BODY_LINES * shared::control_height(size));
+    around_body.get() + body + room.get() * 2.0
 });
 let close_pressed = props
     .on_close
@@ -193,8 +197,9 @@ if props.handle.is_handed() && !props.handle_last
 if props.rests_short
     view parts
 else
-    scroll shrink:1 pad_y:$room margin_top:(-$room) margin_bottom:(-$room) a11y_label:$props.title
-        col height:100% min_height:$least gap:(shared::gap_lg(size))
+    // The room is inside what scrolls, not around it: the scroll of the body runs into it, and would otherwise run past it.
+    scroll shrink:1 margin_top:(-$room) margin_bottom:(-$room) a11y_label:$props.title
+        col pad_y:$room height:100% min_height:$least gap:(shared::gap_lg(size))
             view parts
 if props.handle.is_handed() && props.handle_last
     children props.handle

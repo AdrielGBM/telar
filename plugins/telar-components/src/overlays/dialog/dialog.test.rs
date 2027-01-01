@@ -1,3 +1,6 @@
+use std::cell::Cell;
+use std::rc::Rc;
+
 use crate::test_support::{find_text, tall_body, text_body};
 use crate::{DialogKind, DialogProps, DialogTokens, IconContent, dialog};
 use telar::{
@@ -509,6 +512,29 @@ fn a_body_that_fits_says_nothing_of_its_own() {
         [],
         "the dialog's name is not said a second time on the way in"
     );
+}
+
+/// A bar over what has nowhere to go says there is more to see where there is none.
+#[test]
+fn a_dialog_with_room_for_all_it_holds_scrolls_nowhere() {
+    plain_theme(None);
+    let held = Rc::new(Cell::new(None));
+    let body = {
+        let held = Rc::clone(&held);
+        Children::new(move || {
+            let body = Container::new(LayoutStyle::new().height(200.0), vec![])?;
+            held.set(Some(body.layout_node()));
+            Ok(vec![box_item(body)])
+        })
+    };
+    let _tree = open_dialog_with(body, (600.0, 400.0));
+    let held = held.get().expect("the dialog built its body");
+    let reach: Vec<_> = telar::scroll_viewports_of(held)
+        .iter()
+        .map(telar::ScrollViewport::max_offset_y)
+        .collect();
+    assert!(!reach.is_empty(), "the body stands in what would scroll it");
+    assert!(reach.iter().all(|reach| *reach == Some(0.0)), "{reach:?}");
 }
 
 fn ok_button() -> Children {

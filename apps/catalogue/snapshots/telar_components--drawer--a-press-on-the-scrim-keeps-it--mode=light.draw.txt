@@ -27,77 +27,85 @@ element group
   element group
     element dialog
       rect 520,0 280x600 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,0,0,16
-      element group
-        element group
-          element group
-            element group
-              element group
-                matrix 1,0,0,1,536,16
-                  text 0,4 146.48x25.2 "New comment" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                end
-              end
-              element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,760,24
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
-                        end
-                      end
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
       element scrollarea
-        clip 520,58 280x59
-          matrix 1,0,0,1,520,58
+        clip 520,14 280x147
+          matrix 1,0,0,1,520,14
             element group
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,16,2
-                      text 0,2 55x14.28 "Comment" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
-                    end
-                  end
-                end
-                element group
-                  rect 16,25 248x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 18,27 244x28 border=1 border-color=#ffffffff radius=8
-                  element group
-                    element textbox
-                      matrix 1,0,0,1,28,25
-                        clip 0,0 224x32
-                          text -5.83,8 228.33x16.8 "The logo sits too close to the edge" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
-                          rect 222.5,8 1.5x16.8 fill=#171a2eff
+                    element group
+                      element group
+                        matrix 1,0,0,1,16,2
+                          text 0,4 146.48x25.2 "New comment" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,240,10
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                end
+                              end
+                            end
+                          end
                         end
                       end
                     end
                   end
                 end
               end
-            end
-          end
-        end
-      end
-      element group
-        element button
-          rect 648,127 75x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
-          element group
-            matrix 1,0,0,1,660,127
-              text 0,8 51x16.8 "Discard" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
-            end
-          end
-        end
-        element button
-          rect 731,127 53x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
-          element group
-            matrix 1,0,0,1,743,127
-              text 0,8 29.23x16.8 "Post" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+              element scrollarea
+                clip 0,44 280x59
+                  matrix 1,0,0,1,0,44
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,16,2
+                              text 0,2 55x14.28 "Comment" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          rect 16,25 248x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                          rect 18,27 244x28 border=1 border-color=#ffffffff radius=8
+                          element group
+                            element textbox
+                              matrix 1,0,0,1,28,25
+                                clip 0,0 224x32
+                                  text -5.83,8 228.33x16.8 "The logo sits too close to the edge" size=14 family=sans-serif weight=400 color=#171a2eff line-height=1.2 wrap=none
+                                  rect 222.5,8 1.5x16.8 fill=#171a2eff
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element button
+                  rect 128,113 75x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                  element group
+                    matrix 1,0,0,1,140,113
+                      text 0,8 51x16.8 "Discard" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                    end
+                  end
+                end
+                element button
+                  rect 211,113 53x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+                  element group
+                    matrix 1,0,0,1,223,113
+                      text 0,8 29.23x16.8 "Post" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                    end
+                  end
+                end
+              end
             end
           end
         end

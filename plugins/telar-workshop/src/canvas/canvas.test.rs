@@ -159,13 +159,15 @@ fn a_dialog_preview_stays_inside_its_canvas() {
         })
         .viewport(600.0, 400.0),
     ]);
-    let frame = canvas_rect(&tree, "Confirm");
+    let scrims = fills(&tree, SCRIM);
+    let [(scrim, Some(frame))] = scrims[..] else {
+        panic!("one scrim, drawn inside the canvas: {scrims:?}");
+    };
     assert_eq!((frame.width, frame.height), (600.0, 400.0));
     let title = find(&tree, "Confirm").rect;
     assert!(inside(title, frame), "{title:?} is outside {frame:?}");
     assert_eq!(
-        fills(&tree, SCRIM),
-        [(frame, Some(frame))],
+        scrim, frame,
         "the scrim covers the canvas, not the window, and is clipped to it"
     );
     assert_eq!(

@@ -27,87 +27,26 @@ element group
   element group
     element dialog
       rect 520,0 280x600 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,0,0,16
-      element group
-        element group
-          element group
-            element group
-              element group
-                matrix 1,0,0,1,536,16
-                  text 0,4 96.3x25.2 "Inspector" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                end
-              end
-              element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,760,24
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
-                        end
-                      end
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
       element scrollarea
-        clip 520,58 280x125
-          matrix 1,0,0,1,520,58
+        clip 520,14 280x169
+          matrix 1,0,0,1,520,14
             element group
               element group
                 element group
                   element group
-                    matrix 1,0,0,1,16,2
-                      text 0,2 33x14.28 "Width" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
-                    end
-                  end
-                end
-                element group
-                  rect 16,25 168x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 18,27 164x28 border=1 border-color=#ffffffff radius=8
-                  element group
                     element group
                       element group
-                        element group
-                          element group
-                            element group
-                              element button
-                                element drawing
-                                  matrix 1,0,0,1,26,35
-                                    matrix 1,0,0,1,0,0
-                                      path M3,6.5 L10,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                          end
+                        matrix 1,0,0,1,16,2
+                          text 0,4 96.3x25.2 "Inspector" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
                         end
                       end
-                    end
-                    element spinbutton
-                      matrix 1,0,0,1,48,25
-                        clip 0,0 104x32
-                          text 0,8 104x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
-                          rect 77.78,8 1.5x16.8 fill=#171a2eff
-                        end
-                      end
-                    end
-                    element group
                       element group
                         element group
-                          element group
-                            element group
-                              element button
-                                element drawing
-                                  matrix 1,0,0,1,162,35
-                                    matrix 1,0,0,1,0,0
-                                      path M3,6.5 L10,6.5 M6.5,3 L6.5,10 stroke=1 stroke-color=#171a2eff cap=round join=round
-                                    end
-                                  end
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,240,10
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
                                 end
                               end
                             end
@@ -118,27 +57,63 @@ element group
                   end
                 end
               end
-              element group
-                element group
-                  element group
-                    matrix 1,0,0,1,16,69
-                      text 0,1 37x14.28 "Height" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
-                    end
-                  end
-                end
-                element group
-                  rect 16,91 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
-                  element group
+              element scrollarea
+                clip 0,44 280x125
+                  matrix 1,0,0,1,0,44
                     element group
                       element group
                         element group
                           element group
+                            matrix 1,0,0,1,16,2
+                              text 0,2 33x14.28 "Width" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          rect 16,25 168x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                          rect 18,27 164x28 border=1 border-color=#ffffffff radius=8
+                          element group
                             element group
-                              element button
-                                element drawing
-                                  matrix 1,0,0,1,26,101
-                                    matrix 1,0,0,1,0,0
-                                      path M3,6.5 L10,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element drawing
+                                          matrix 1,0,0,1,26,35
+                                            matrix 1,0,0,1,0,0
+                                              path M3,6.5 L10,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element spinbutton
+                              matrix 1,0,0,1,48,25
+                                clip 0,0 104x32
+                                  text 0,8 104x16.8 "1280 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                                  rect 77.78,8 1.5x16.8 fill=#171a2eff
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element drawing
+                                          matrix 1,0,0,1,162,35
+                                            matrix 1,0,0,1,0,0
+                                              path M3,6.5 L10,6.5 M6.5,3 L6.5,10 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
                                     end
                                   end
                                 end
@@ -147,24 +122,57 @@ element group
                           end
                         end
                       end
-                    end
-                    element spinbutton
-                      matrix 1,0,0,1,48,91
-                        clip 0,0 104x32
-                          text 0,8 104x16.8 "720 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
-                        end
-                      end
-                    end
-                    element group
                       element group
                         element group
                           element group
+                            matrix 1,0,0,1,16,69
+                              text 0,1 37x14.28 "Height" size=11.9 family=sans-serif weight=400 color=#616680ff lang=en
+                            end
+                          end
+                        end
+                        element group
+                          rect 16,91 168x32 fill=#f5f7fcff border=1 border-color=#7e8398ff radius=10
+                          element group
                             element group
-                              element button
-                                element drawing
-                                  matrix 1,0,0,1,162,101
-                                    matrix 1,0,0,1,0,0
-                                      path M3,6.5 L10,6.5 M6.5,3 L6.5,10 stroke=1 stroke-color=#171a2eff cap=round join=round
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element drawing
+                                          matrix 1,0,0,1,26,101
+                                            matrix 1,0,0,1,0,0
+                                              path M3,6.5 L10,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element spinbutton
+                              matrix 1,0,0,1,48,91
+                                clip 0,0 104x32
+                                  text 0,8 104x16.8 "720 px" size=14 family=sans-serif weight=400 color=#171a2eff align=center line-height=1.2 wrap=none
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    element group
+                                      element button
+                                        element drawing
+                                          matrix 1,0,0,1,162,101
+                                            matrix 1,0,0,1,0,0
+                                              path M3,6.5 L10,6.5 M6.5,3 L6.5,10 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
                                     end
                                   end
                                 end

@@ -31,74 +31,82 @@ element group
           rect 177,190 446x220 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
           element group
             element dialog
-              element group
-                element group
-                  element group
-                    element group
-                      element group
-                        matrix 1,0,0,1,193,206
-                          text 0,4 120x25.2 "What's new" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
-                        end
-                      end
-                      element group
-                        element group
-                          element button
-                            element drawing
-                              matrix 1,0,0,1,583,214
-                                matrix 1,0,0,1,0,0
-                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                    end
-                  end
-                end
-              end
               element scrollarea
-                clip 177,248 446x104
-                  matrix 1,0,0,1,177,248
+                clip 177,204 446x192
+                  matrix 1,0,0,1,177,204
                     element group
                       element group
-                        matrix 1,0,0,1,16,2
-                          text 0,0 414x33.6 "Frames can now be nested inside one another, and their layers move with them." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                        end
-                      end
-                      element group
                         element group
                           element group
-                            matrix 1,0,0,1,16,47
-                              text 0,2 55.14x14.28 "Feedback" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                            end
-                          end
-                        end
-                        element group
-                          rect 16,70 414x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
-                          rect 18,72 410x28 border=1 border-color=#1c1f29ff radius=8
-                          element group
-                            element textbox
-                              matrix 1,0,0,1,28,70
-                                clip 0,0 390x32
-                                  text 0,8 390x16.8 "" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
-                                  rect 0,8 1.5x16.8 fill=#ebedf5ff
+                            element group
+                              element group
+                                matrix 1,0,0,1,16,2
+                                  text 0,4 120x25.2 "What's new" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                                end
+                              end
+                              element group
+                                element group
+                                  element button
+                                    element drawing
+                                      matrix 1,0,0,1,406,10
+                                        matrix 1,0,0,1,0,0
+                                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                        end
+                                      end
+                                    end
+                                  end
                                 end
                               end
                             end
                           end
                         end
                       end
-                    end
-                  end
-                end
-              end
-              element group
-                element button
-                  rect 548,362 59x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
-                  element group
-                    matrix 1,0,0,1,560,362
-                      text 0,8 35.33x16.8 "Got it" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                      element scrollarea
+                        clip 0,44 446x104
+                          matrix 1,0,0,1,0,44
+                            element group
+                              element group
+                                matrix 1,0,0,1,16,2
+                                  text 0,0 414x33.6 "Frames can now be nested inside one another, and their layers move with them." size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                end
+                              end
+                              element group
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,16,47
+                                      text 0,2 55.14x14.28 "Feedback" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  rect 16,70 414x32 fill=#12141cff border=2 border-color=#ebedf5ff radius=10
+                                  rect 18,72 410x28 border=1 border-color=#1c1f29ff radius=8
+                                  element group
+                                    element textbox
+                                      matrix 1,0,0,1,28,70
+                                        clip 0,0 390x32
+                                          text 0,8 390x16.8 "" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                          rect 0,8 1.5x16.8 fill=#ebedf5ff
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element button
+                          rect 371,158 59x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+                          element group
+                            matrix 1,0,0,1,383,158
+                              text 0,8 35.33x16.8 "Got it" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
                     end
                   end
                 end

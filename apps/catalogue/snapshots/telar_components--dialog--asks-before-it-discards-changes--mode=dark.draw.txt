@@ -35,67 +35,75 @@ element group
           rect 232,213 336x174 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
           element group
             element dialog
-              element group
-                element group
-                  element group
-                    element group
-                      element group
-                        matrix 1,0,0,1,248,229
-                          text 0,4 109.48x25.2 "Edit profile" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
-                        end
-                      end
-                      element group
-                        element group
-                          element button
-                            element drawing
-                              matrix 1,0,0,1,528,237
-                                matrix 1,0,0,1,0,0
-                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                    end
-                  end
-                end
-              end
               element scrollarea
-                clip 232,271 336x58
-                  matrix 1,0,0,1,232,271
+                clip 232,227 336x146
+                  matrix 1,0,0,1,232,227
                     element group
                       element group
                         element group
                           element group
-                            matrix 1,0,0,1,16,2
-                              text 0,1 33.02x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                            end
-                          end
-                        end
-                        element group
-                          rect 16,24 304x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
-                          element group
-                            element textbox
-                              matrix 1,0,0,1,28,24
-                                clip 0,0 280x32
-                                  text 0,8 280x16.8 "Ada Lovelace" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                            element group
+                              element group
+                                matrix 1,0,0,1,16,2
+                                  text 0,4 109.48x25.2 "Edit profile" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                                end
+                              end
+                              element group
+                                element group
+                                  element button
+                                    element drawing
+                                      matrix 1,0,0,1,296,10
+                                        matrix 1,0,0,1,0,0
+                                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                        end
+                                      end
+                                    end
+                                  end
                                 end
                               end
                             end
                           end
                         end
                       end
-                    end
-                  end
-                end
-              end
-              element group
-                element button
-                  rect 496,339 56x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
-                  element group
-                    matrix 1,0,0,1,508,339
-                      text 0,8 32.41x16.8 "Save" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                      element scrollarea
+                        clip 0,44 336x58
+                          matrix 1,0,0,1,0,44
+                            element group
+                              element group
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,16,2
+                                      text 0,1 33.02x14.28 "Name" size=11.9 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  rect 16,24 304x32 fill=#12141cff border=1 border-color=#7e8498ff radius=10
+                                  element group
+                                    element textbox
+                                      matrix 1,0,0,1,28,24
+                                        clip 0,0 280x32
+                                          text 0,8 280x16.8 "Ada Lovelace" size=14 family=sans-serif weight=400 color=#ebedf5ff line-height=1.2 wrap=none
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element button
+                          rect 264,112 56x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+                          element group
+                            matrix 1,0,0,1,276,112
+                              text 0,8 32.41x16.8 "Save" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
                     end
                   end
                 end
@@ -118,38 +126,46 @@ element group
           rect 231,239 338x122 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
           element group
             element alertdialog
-              element group
-                element group
-                  element group
+              element scrollarea
+                clip 231,253 338x94
+                  matrix 1,0,0,1,231,253
                     element group
                       element group
-                        matrix 1,0,0,1,247,255
-                          text 0,0 181.47x25.2 "Discard changes?" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                        element group
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,16,2
+                                  text 0,0 181.47x25.2 "Discard changes?" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,16,31
+                                text 0,0 306.78x16.8 "What you changed in your profile is not saved." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                              end
+                            end
+                          end
                         end
                       end
-                    end
-                    element group
-                      matrix 1,0,0,1,247,284
-                        text 0,0 306.78x16.8 "What you changed in your profile is not saved." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                      element group
+                        element button
+                          rect 133,60 107x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                          element group
+                            matrix 1,0,0,1,145,60
+                              text 0,8 83x16.8 "Keep editing" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element button
+                          rect 248,60 74x32 fill=#f06b70ff border=1.5 border-color=#00000000 radius=10
+                          element group
+                            matrix 1,0,0,1,260,60
+                              text 0,8 50.5x16.8 "Discard" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                            end
+                          end
+                        end
                       end
-                    end
-                  end
-                end
-              end
-              element group
-                element button
-                  rect 364,313 107x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
-                  element group
-                    matrix 1,0,0,1,376,313
-                      text 0,8 83x16.8 "Keep editing" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
-                    end
-                  end
-                end
-                element button
-                  rect 479,313 74x32 fill=#f06b70ff border=1.5 border-color=#00000000 radius=10
-                  element group
-                    matrix 1,0,0,1,491,313
-                      text 0,8 50.5x16.8 "Discard" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
                     end
                   end
                 end

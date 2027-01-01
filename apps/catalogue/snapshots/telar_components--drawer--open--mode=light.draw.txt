@@ -27,127 +27,135 @@ element group
   element group
     element dialog
       rect 0,0 280x600 fill=#ffffffff border=1 border-color=#dbdeedff radius=0,16,16,0
-      element group
-        element group
-          element group
-            element group
-              element group
-                matrix 1,0,0,1,16,16
-                  text 0,4 118.38x25.2 "Filter layers" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                end
-              end
-              element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,240,24
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
-                        end
-                      end
-                    end
-                  end
-                end
-              end
-            end
-            element group
-              matrix 1,0,0,1,16,52
-                text 0,0 248x16.8 "Show only the layers of these kinds." size=14 family=sans-serif weight=400 color=#616680ff lang=en
-              end
-            end
-          end
-        end
-      end
       element scrollarea
-        clip 0,79 280x124
-          matrix 1,0,0,1,0,79
+        clip 0,14 280x233
+          matrix 1,0,0,1,0,14
             element group
-              element checkbox
+              element group
                 element group
                   element group
                     element group
-                      rect 16,10 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
-                      element drawing
-                        matrix 1,0,0,1,18,12
-                          matrix 1,0,0,1,0,0
-                            path M10.5,3.5 L5,9 L2.5,6.5 stroke=1 stroke-color=#ffffffff cap=round join=round
+                      element group
+                        matrix 1,0,0,1,16,2
+                          text 0,4 118.38x25.2 "Filter layers" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,240,10
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                    element group
+                      matrix 1,0,0,1,16,38
+                        text 0,0 248x16.8 "Show only the layers of these kinds." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                      end
+                    end
+                  end
+                end
+              end
+              element scrollarea
+                clip 0,65 280x124
+                  matrix 1,0,0,1,0,65
+                    element group
+                      element checkbox
+                        element group
+                          element group
+                            element group
+                              rect 16,10 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                              element drawing
+                                matrix 1,0,0,1,18,12
+                                  matrix 1,0,0,1,0,0
+                                    path M10.5,3.5 L5,9 L2.5,6.5 stroke=1 stroke-color=#ffffffff cap=round join=round
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,40,2
+                                  text 0,8 49x16.8 "Frames" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element checkbox
+                        element group
+                          element group
+                            element group
+                              rect 16,54 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
+                              element drawing
+                                matrix 1,0,0,1,18,56
+                                  matrix 1,0,0,1,0,0
+                                    path M10.5,3.5 L5,9 L2.5,6.5 stroke=1 stroke-color=#ffffffff cap=round join=round
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,40,46
+                                  text 0,8 28.3x16.8 "Text" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element checkbox
+                        element group
+                          element group
+                            element group
+                              rect 16,98 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,40,90
+                                  text 0,8 48.03x16.8 "Images" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                                end
+                              end
+                            end
                           end
                         end
                       end
                     end
                   end
+                end
+              end
+              element group
+                element button
+                  rect 133,199 61x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
                   element group
-                    element group
-                      element group
-                        matrix 1,0,0,1,40,2
-                          text 0,8 49x16.8 "Frames" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                        end
-                      end
+                    matrix 1,0,0,1,145,199
+                      text 0,8 37.11x16.8 "Reset" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                    end
+                  end
+                end
+                element button
+                  rect 202,199 62x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+                  element group
+                    matrix 1,0,0,1,214,199
+                      text 0,8 38.14x16.8 "Apply" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
                     end
                   end
                 end
               end
-              element checkbox
-                element group
-                  element group
-                    element group
-                      rect 16,54 16x16 fill=#4261edff border=1.5 border-color=#00000000 radius=6
-                      element drawing
-                        matrix 1,0,0,1,18,56
-                          matrix 1,0,0,1,0,0
-                            path M10.5,3.5 L5,9 L2.5,6.5 stroke=1 stroke-color=#ffffffff cap=round join=round
-                          end
-                        end
-                      end
-                    end
-                  end
-                  element group
-                    element group
-                      element group
-                        matrix 1,0,0,1,40,46
-                          text 0,8 28.3x16.8 "Text" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                        end
-                      end
-                    end
-                  end
-                end
-              end
-              element checkbox
-                element group
-                  element group
-                    element group
-                      rect 16,98 16x16 fill=#ffffffff border=1.5 border-color=#7e8398ff radius=6
-                    end
-                  end
-                  element group
-                    element group
-                      element group
-                        matrix 1,0,0,1,40,90
-                          text 0,8 48.03x16.8 "Images" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                        end
-                      end
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
-      element group
-        element button
-          rect 133,213 61x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
-          element group
-            matrix 1,0,0,1,145,213
-              text 0,8 37.11x16.8 "Reset" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
-            end
-          end
-        end
-        element button
-          rect 202,213 62x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
-          element group
-            matrix 1,0,0,1,214,213
-              text 0,8 38.14x16.8 "Apply" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
             end
           end
         end

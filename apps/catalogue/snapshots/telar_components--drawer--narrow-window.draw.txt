@@ -27,44 +27,52 @@ element group
   element group
     element dialog
       rect 0,0 184x320 fill=#ffffffff border=1 border-color=#dbdeedff radius=0,16,16,0
-      element group
-        element group
-          element group
+      element scrollarea
+        clip 0,14 184x94
+          matrix 1,0,0,1,0,14
             element group
               element group
-                matrix 1,0,0,1,16,16
-                  text 0,4 68x25.2 "Layers" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                end
-              end
-              element group
                 element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,144,24
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,16,2
+                          text 0,4 68x25.2 "Layers" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,144,10
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                end
+                              end
+                            end
+                          end
                         end
                       end
                     end
                   end
                 end
               end
-            end
-          end
-        end
-      end
-      element scrollarea
-        clip 0,58 184x50
-          matrix 1,0,0,1,0,58
-            element group
-              element group
-                matrix 1,0,0,1,16,2
-                  text 0,0 152x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,31
-                  text 0,0 152x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+              element scrollarea
+                clip 0,44 184x50
+                  matrix 1,0,0,1,0,44
+                    element group
+                      element group
+                        matrix 1,0,0,1,16,2
+                          text 0,0 152x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,31
+                          text 0,0 152x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                    end
+                  end
                 end
               end
             end

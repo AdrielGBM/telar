@@ -46,57 +46,65 @@ element group
           rect 232,221 336x158 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
           element group
             element dialog
-              element group
-                element group
-                  element group
+              element scrollarea
+                clip 232,235 336x130
+                  matrix 1,0,0,1,232,235
                     element group
                       element group
-                        matrix 1,0,0,1,248,237
-                          text 0,4 102.23x25.2 "rm -rf dist" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                        element group
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,16,2
+                                  text 0,4 102.23x25.2 "rm -rf dist" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                                end
+                              end
+                              element group
+                                element group
+                                  element button
+                                    element drawing
+                                      matrix 1,0,0,1,296,10
+                                        matrix 1,0,0,1,0,0
+                                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,16,38
+                                text 0,0 304x16.8 "Ran in “poster-site”, exited with code 0." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                              end
+                            end
+                          end
                         end
                       end
-                      element group
-                        element group
-                          element button
-                            element drawing
-                              matrix 1,0,0,1,528,245
-                                matrix 1,0,0,1,0,0
-                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                      element scrollarea
+                        clip 0,65 336x21
+                          matrix 1,0,0,1,0,65
+                            element group
+                              element group
+                                matrix 1,0,0,1,16,2
+                                  text 0,0 304x16.8 "Removed 24 files from “dist”." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
                                 end
                               end
                             end
                           end
                         end
                       end
-                    end
-                    element group
-                      matrix 1,0,0,1,248,273
-                        text 0,0 304x16.8 "Ran in “poster-site”, exited with code 0." size=14 family=sans-serif weight=400 color=#616680ff lang=en
-                      end
-                    end
-                  end
-                end
-              end
-              element scrollarea
-                clip 232,300 336x21
-                  matrix 1,0,0,1,232,300
-                    element group
                       element group
-                        matrix 1,0,0,1,16,2
-                          text 0,0 304x16.8 "Removed 24 files from “dist”." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        element button
+                          rect 261,96 59x32 fill=#4261edff border=2 border-color=#171a2eff radius=10
+                          rect 263,98 55x28 border=1 border-color=#ffffffff radius=8
+                          element group
+                            matrix 1,0,0,1,273,96
+                              text 0,8 35x16.8 "Done" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                            end
+                          end
                         end
                       end
-                    end
-                  end
-                end
-              end
-              element group
-                element button
-                  rect 493,331 59x32 fill=#4261edff border=2 border-color=#171a2eff radius=10
-                  rect 495,333 55x28 border=1 border-color=#ffffffff radius=8
-                  element group
-                    matrix 1,0,0,1,505,331
-                      text 0,8 35x16.8 "Done" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
                     end
                   end
                 end

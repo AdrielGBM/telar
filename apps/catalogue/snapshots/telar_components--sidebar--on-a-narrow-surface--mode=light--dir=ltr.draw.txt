@@ -45,383 +45,54 @@ element group
   element group
     element dialog
       rect 0,0 252x560 fill=#ffffffff border=1 border-color=#dbdeedff radius=0,16,16,0
-      element group
-        element group
-          element group
-            element group
-              element group
-                matrix 1,0,0,1,16,16
-                  text 0,4 47.3x25.2 "Files" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                end
-              end
-              element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,212,24
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
-                        end
-                      end
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
-      element group
-        element group
-          element group
-            element group
-              element group
-                element button
-                  element group
-                    element drawing
-                      matrix 1,0,0,1,24,68
-                        path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                        path M2,6 L14,6 M2,10 L14,10 M6,2 L6,14 M10,2 L10,14 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                      end
-                    end
-                  end
-                  element group
-                    element group
-                      matrix 1,0,0,1,48,68
-                        text 0,0 180x16.8 "Harbor Studio" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                      end
-                    end
-                    element group
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
       element scrollarea
-        clip 0,102 252x400
-          matrix 1,0,0,1,0,102
+        clip 0,14 252x532
+          matrix 1,0,0,1,0,14
             element group
-              element navigation
+              element group
                 element group
                   element group
                     element group
                       element group
-                        element link
-                          element group
+                        matrix 1,0,0,1,16,2
+                          text 0,4 47.3x25.2 "Files" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        element group
+                          element button
                             element drawing
-                              matrix 1,0,0,1,24,10
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              matrix 1,0,0,1,212,10
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                end
                               end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,10
-                                text 0,0 180x16.8 "Harbor" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
                             end
                           end
                         end
                       end
                     end
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
                     element group
                       element group
-                        element link
-                          rect 16,42 220x32 fill=#0000000a radius=6
+                        element button
                           element group
                             element drawing
-                              matrix 1,0,0,1,24,50
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              matrix 1,0,0,1,24,54
+                                path M3.33,2 L12.67,2 C13.4,2 14,2.6 14,3.33 L14,12.67 C14,13.4 13.4,14 12.67,14 L3.33,14 C2.6,14 2,13.4 2,12.67 L2,3.33 C2,2.6 2.6,2 3.33,2 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                path M2,6 L14,6 M2,10 L14,10 M6,2 L6,14 M10,2 L10,14 stroke=1.33 stroke-color=#171a2eff cap=round join=round
                               end
                             end
                           end
                           element group
                             element group
-                              matrix 1,0,0,1,48,50
-                                text 0,0 180x16.8 "Atlas" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,90
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,90
-                                text 0,0 180x16.8 "Meridian" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,130
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,130
-                                text 0,0 180x16.8 "Tideline" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,170
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,170
-                                text 0,0 180x16.8 "Fieldnotes" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,210
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,210
-                                text 0,0 180x16.8 "Quarry" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,250
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,250
-                                text 0,0 180x16.8 "Lantern" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,290
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,290
-                                text 0,0 180x16.8 "Orchard" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,330
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,330
-                                text 0,0 180x16.8 "Switchback" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,370
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,370
-                                text 0,0 180x16.8 "Paperweight" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,410
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,410
-                                text 0,0 180x16.8 "Longshore" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,450
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,450
-                                text 0,0 180x16.8 "Halftone" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,490
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,490
-                                text 0,0 180x16.8 "Vellum" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
-                              end
-                            end
-                            element group
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      element group
-                        element link
-                          element group
-                            element drawing
-                              matrix 1,0,0,1,24,530
-                                path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                                path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              matrix 1,0,0,1,48,530
-                                text 0,0 180x16.8 "Winterline" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                              matrix 1,0,0,1,48,54
+                                text 0,0 180x16.8 "Harbor Studio" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -433,32 +104,369 @@ element group
                   end
                 end
               end
-            end
-          end
-        end
-        rect 244,102 6x287.77 fill=#a8adc2ff radius=3
-      end
-      element group
-        element group
-          element group
-            element group
-              element group
-                element button
-                  element group
-                    element drawing
-                      matrix 1,0,0,1,24,520
-                        path M6.45,2.76 C6.52,1.96 7.2,1.34 8,1.34 C8.8,1.34 9.48,1.96 9.55,2.76 C9.6,3.26 9.89,3.72 10.33,3.97 C10.77,4.23 11.3,4.25 11.77,4.03 C12.5,3.7 13.36,3.98 13.76,4.67 C14.16,5.37 13.97,6.26 13.32,6.72 C12.9,7.01 12.66,7.49 12.66,8 C12.66,8.51 12.9,8.98 13.32,9.28 C13.97,9.74 14.16,10.63 13.76,11.33 C13.36,12.02 12.5,12.3 11.77,11.97 C11.3,11.75 10.77,11.77 10.33,12.03 C9.89,12.28 9.6,12.74 9.55,13.24 C9.48,14.04 8.8,14.65 8,14.65 C7.2,14.65 6.52,14.04 6.45,13.24 C6.4,12.74 6.11,12.28 5.67,12.03 C5.23,11.77 4.7,11.75 4.23,11.97 C3.5,12.3 2.64,12.02 2.24,11.33 C1.84,10.63 2.03,9.74 2.68,9.28 C3.1,8.98 3.34,8.51 3.34,8 C3.34,7.49 3.1,7.01 2.68,6.72 C2.03,6.26 1.84,5.37 2.24,4.68 C2.64,3.98 3.5,3.7 4.23,4.03 C4.69,4.25 5.23,4.23 5.67,3.97 C6.11,3.72 6.4,3.26 6.45,2.76 stroke=1.33 stroke-color=#171a2eff cap=round join=round
-                        path M10,8 C10,9.1 9.1,10 8,10 C6.9,10 6,9.1 6,8 C6,6.9 6.9,6 8,6 C9.1,6 10,6.9 10,8 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+              element scrollarea
+                clip 0,88 252x400
+                  matrix 1,0,0,1,0,88
+                    element group
+                      element navigation
+                        element group
+                          element group
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,10
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,10
+                                        text 0,0 180x16.8 "Harbor" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  rect 16,42 220x32 fill=#0000000a radius=6
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,50
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,50
+                                        text 0,0 180x16.8 "Atlas" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,90
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,90
+                                        text 0,0 180x16.8 "Meridian" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,130
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,130
+                                        text 0,0 180x16.8 "Tideline" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,170
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,170
+                                        text 0,0 180x16.8 "Fieldnotes" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,210
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,210
+                                        text 0,0 180x16.8 "Quarry" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,250
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,250
+                                        text 0,0 180x16.8 "Lantern" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,290
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,290
+                                        text 0,0 180x16.8 "Orchard" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,330
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,330
+                                        text 0,0 180x16.8 "Switchback" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,370
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,370
+                                        text 0,0 180x16.8 "Paperweight" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,410
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,410
+                                        text 0,0 180x16.8 "Longshore" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,450
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,450
+                                        text 0,0 180x16.8 "Halftone" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,490
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,490
+                                        text 0,0 180x16.8 "Vellum" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element drawing
+                                      matrix 1,0,0,1,24,530
+                                        path M4,14.67 C3.26,14.67 2.67,14.07 2.67,13.33 L2.67,2.67 C2.67,1.93 3.26,1.33 4,1.33 L9.33,1.33 C9.76,1.33 10.17,1.5 10.47,1.8 L12.86,4.2 C13.16,4.5 13.33,4.91 13.33,5.33 L13.33,13.33 C13.33,14.07 12.74,14.67 12,14.67 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                        path M9.33,1.33 L9.33,4.67 C9.33,5.03 9.63,5.33 10,5.33 L13.33,5.33 M6.67,6 L5.33,6 M10.67,8.67 L5.33,8.67 M10.67,11.33 L5.33,11.33 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,48,530
+                                        text 0,0 180x16.8 "Winterline" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                      end
+                                    end
+                                    element group
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
                       end
                     end
                   end
+                end
+                rect 244,88 6x287.77 fill=#a8adc2ff radius=3
+              end
+              element group
+                element group
                   element group
                     element group
-                      matrix 1,0,0,1,48,520
-                        text 0,0 180x16.8 "Settings" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                      element group
+                        element button
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,24,506
+                                path M6.45,2.76 C6.52,1.96 7.2,1.34 8,1.34 C8.8,1.34 9.48,1.96 9.55,2.76 C9.6,3.26 9.89,3.72 10.33,3.97 C10.77,4.23 11.3,4.25 11.77,4.03 C12.5,3.7 13.36,3.98 13.76,4.67 C14.16,5.37 13.97,6.26 13.32,6.72 C12.9,7.01 12.66,7.49 12.66,8 C12.66,8.51 12.9,8.98 13.32,9.28 C13.97,9.74 14.16,10.63 13.76,11.33 C13.36,12.02 12.5,12.3 11.77,11.97 C11.3,11.75 10.77,11.77 10.33,12.03 C9.89,12.28 9.6,12.74 9.55,13.24 C9.48,14.04 8.8,14.65 8,14.65 C7.2,14.65 6.52,14.04 6.45,13.24 C6.4,12.74 6.11,12.28 5.67,12.03 C5.23,11.77 4.7,11.75 4.23,11.97 C3.5,12.3 2.64,12.02 2.24,11.33 C1.84,10.63 2.03,9.74 2.68,9.28 C3.1,8.98 3.34,8.51 3.34,8 C3.34,7.49 3.1,7.01 2.68,6.72 C2.03,6.26 1.84,5.37 2.24,4.68 C2.64,3.98 3.5,3.7 4.23,4.03 C4.69,4.25 5.23,4.23 5.67,3.97 C6.11,3.72 6.4,3.26 6.45,2.76 stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                                path M10,8 C10,9.1 9.1,10 8,10 C6.9,10 6,9.1 6,8 C6,6.9 6.9,6 8,6 C9.1,6 10,6.9 10,8 Z stroke=1.33 stroke-color=#171a2eff cap=round join=round
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              matrix 1,0,0,1,48,506
+                                text 0,0 180x16.8 "Settings" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                              end
+                            end
+                            element group
+                            end
+                          end
+                        end
                       end
-                    end
-                    element group
                     end
                   end
                 end

@@ -27,247 +27,255 @@ element group
   element group
     element dialog
       rect 0,0 280x360 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=0,16,16,0
-      element group
-        element group
-          element group
+      element scrollarea
+        clip 0,14 280x332
+          matrix 1,0,0,1,0,14
             element group
               element group
-                matrix 1,0,0,1,16,16
-                  text 0,4 69.39x25.2 "Assets" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
-                end
-              end
-              element group
                 element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,240,24
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,16,2
+                          text 0,4 69.39x25.2 "Assets" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,240,10
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                end
+                              end
+                            end
+                          end
                         end
                       end
                     end
                   end
                 end
               end
-            end
-          end
-        end
-      end
-      element scrollarea
-        clip 0,58 280x244
-          matrix 1,0,0,1,0,58
-            element group
-              element group
-                matrix 1,0,0,1,16,2
-                  text 0,0 248x16.8 "Image 0.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+              element scrollarea
+                clip 0,44 280x244
+                  matrix 1,0,0,1,0,44
+                    element group
+                      element group
+                        matrix 1,0,0,1,16,2
+                          text 0,0 248x16.8 "Image 0.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,31
+                          text 0,0 248x16.8 "Image 1.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,60
+                          text 0,0 248x16.8 "Image 2.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,88
+                          text 0,0 248x16.8 "Image 3.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,117
+                          text 0,0 248x16.8 "Image 4.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,146
+                          text 0,0 248x16.8 "Image 5.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,175
+                          text 0,0 248x16.8 "Image 6.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,204
+                          text 0,0 248x16.8 "Image 7.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,232
+                          text 0,0 248x16.8 "Image 8.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,261
+                          text 0,0 248x16.8 "Image 9.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,290
+                          text 0,0 248x16.8 "Image 10.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,319
+                          text 0,0 248x16.8 "Image 11.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,348
+                          text 0,0 248x16.8 "Image 12.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,376
+                          text 0,0 248x16.8 "Image 13.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,405
+                          text 0,0 248x16.8 "Image 14.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,434
+                          text 0,0 248x16.8 "Image 15.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,463
+                          text 0,0 248x16.8 "Image 16.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,492
+                          text 0,0 248x16.8 "Image 17.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,520
+                          text 0,0 248x16.8 "Image 18.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,549
+                          text 0,0 248x16.8 "Image 19.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,578
+                          text 0,0 248x16.8 "Image 20.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,607
+                          text 0,0 248x16.8 "Image 21.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,636
+                          text 0,0 248x16.8 "Image 22.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,664
+                          text 0,0 248x16.8 "Image 23.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,693
+                          text 0,0 248x16.8 "Image 24.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,722
+                          text 0,0 248x16.8 "Image 25.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,751
+                          text 0,0 248x16.8 "Image 26.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,780
+                          text 0,0 248x16.8 "Image 27.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,808
+                          text 0,0 248x16.8 "Image 28.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,837
+                          text 0,0 248x16.8 "Image 29.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,866
+                          text 0,0 248x16.8 "Image 30.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,895
+                          text 0,0 248x16.8 "Image 31.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,924
+                          text 0,0 248x16.8 "Image 32.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,952
+                          text 0,0 248x16.8 "Image 33.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,981
+                          text 0,0 248x16.8 "Image 34.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,1010
+                          text 0,0 248x16.8 "Image 35.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,1039
+                          text 0,0 248x16.8 "Image 36.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,1068
+                          text 0,0 248x16.8 "Image 37.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,1096
+                          text 0,0 248x16.8 "Image 38.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,1125
+                          text 0,0 248x16.8 "Image 39.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                        end
+                      end
+                    end
+                  end
                 end
+                rect 272,44 6x52.04 fill=#5c6175ff radius=3
               end
               element group
-                matrix 1,0,0,1,16,31
-                  text 0,0 248x16.8 "Image 1.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                element button
+                  rect 197,298 67x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
+                  element group
+                    matrix 1,0,0,1,209,298
+                      text 0,8 43.06x16.8 "Import" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                    end
+                  end
                 end
               end
-              element group
-                matrix 1,0,0,1,16,60
-                  text 0,0 248x16.8 "Image 2.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,88
-                  text 0,0 248x16.8 "Image 3.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,117
-                  text 0,0 248x16.8 "Image 4.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,146
-                  text 0,0 248x16.8 "Image 5.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,175
-                  text 0,0 248x16.8 "Image 6.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,204
-                  text 0,0 248x16.8 "Image 7.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,232
-                  text 0,0 248x16.8 "Image 8.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,261
-                  text 0,0 248x16.8 "Image 9.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,290
-                  text 0,0 248x16.8 "Image 10.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,319
-                  text 0,0 248x16.8 "Image 11.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,348
-                  text 0,0 248x16.8 "Image 12.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,376
-                  text 0,0 248x16.8 "Image 13.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,405
-                  text 0,0 248x16.8 "Image 14.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,434
-                  text 0,0 248x16.8 "Image 15.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,463
-                  text 0,0 248x16.8 "Image 16.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,492
-                  text 0,0 248x16.8 "Image 17.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,520
-                  text 0,0 248x16.8 "Image 18.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,549
-                  text 0,0 248x16.8 "Image 19.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,578
-                  text 0,0 248x16.8 "Image 20.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,607
-                  text 0,0 248x16.8 "Image 21.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,636
-                  text 0,0 248x16.8 "Image 22.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,664
-                  text 0,0 248x16.8 "Image 23.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,693
-                  text 0,0 248x16.8 "Image 24.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,722
-                  text 0,0 248x16.8 "Image 25.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,751
-                  text 0,0 248x16.8 "Image 26.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,780
-                  text 0,0 248x16.8 "Image 27.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,808
-                  text 0,0 248x16.8 "Image 28.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,837
-                  text 0,0 248x16.8 "Image 29.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,866
-                  text 0,0 248x16.8 "Image 30.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,895
-                  text 0,0 248x16.8 "Image 31.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,924
-                  text 0,0 248x16.8 "Image 32.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,952
-                  text 0,0 248x16.8 "Image 33.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,981
-                  text 0,0 248x16.8 "Image 34.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,1010
-                  text 0,0 248x16.8 "Image 35.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,1039
-                  text 0,0 248x16.8 "Image 36.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,1068
-                  text 0,0 248x16.8 "Image 37.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,1096
-                  text 0,0 248x16.8 "Image 38.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,1125
-                  text 0,0 248x16.8 "Image 39.png" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
-                end
-              end
-            end
-          end
-        end
-        rect 272,58 6x52.04 fill=#5c6175ff radius=3
-      end
-      element group
-        element button
-          rect 197,312 67x32 fill=#7394ffff border=1.5 border-color=#00000000 radius=10
-          element group
-            matrix 1,0,0,1,209,312
-              text 0,8 43.06x16.8 "Import" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
             end
           end
         end

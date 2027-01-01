@@ -31,79 +31,87 @@ element group
           rect 196,214 408x172 fill=#1c1f29ff border=1 border-color=#3d4252ff radius=16
           element group
             element dialog
-              element group
-                element group
-                  element group
-                    element group
-                      element group
-                        matrix 1,0,0,1,212,230
-                          text 0,4 212x25.2 "Delete “Report.pdf”?" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
-                        end
-                      end
-                      element group
-                        element group
-                          element button
-                            element drawing
-                              matrix 1,0,0,1,564,238
-                                matrix 1,0,0,1,0,0
-                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
-                      matrix 1,0,0,1,212,266
-                        text 0,0 376.31x16.8 "It goes to the trash, where it can be restored for 30 days." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
-                      end
-                    end
-                  end
-                end
-              end
               element scrollarea
-                clip 196,292 408x36
-                  matrix 1,0,0,1,196,292
+                clip 196,228 408x144
+                  matrix 1,0,0,1,196,228
                     element group
-                      element checkbox
-                        rect 16,2 376x32 border=2 border-color=#ebedf5ff
-                        rect 18,4 372x28 border=1 border-color=#1c1f29ff
+                      element group
                         element group
-                          element group
-                            element group
-                              rect 16,10 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
-                            end
-                          end
                           element group
                             element group
                               element group
-                                matrix 1,0,0,1,40,2
-                                  text 0,8 198.44x16.8 "Also delete its earlier versions" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                matrix 1,0,0,1,16,2
+                                  text 0,4 212x25.2 "Delete “Report.pdf”?" size=21 family=sans-serif weight=600 color=#ebedf5ff lang=en
+                                end
+                              end
+                              element group
+                                element group
+                                  element button
+                                    element drawing
+                                      matrix 1,0,0,1,368,10
+                                        matrix 1,0,0,1,0,0
+                                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#ebedf5ff cap=round join=round
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,16,38
+                                text 0,0 376.31x16.8 "It goes to the trash, where it can be restored for 30 days." size=14 family=sans-serif weight=400 color=#99a1b8ff lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element scrollarea
+                        clip 0,64 408x36
+                          matrix 1,0,0,1,0,64
+                            element group
+                              element checkbox
+                                rect 16,2 376x32 border=2 border-color=#ebedf5ff
+                                rect 18,4 372x28 border=1 border-color=#1c1f29ff
+                                element group
+                                  element group
+                                    element group
+                                      rect 16,10 16x16 fill=#1c1f29ff border=1.5 border-color=#7e8498ff radius=6
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,40,2
+                                          text 0,8 198.44x16.8 "Also delete its earlier versions" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en
+                                        end
+                                      end
+                                    end
+                                  end
                                 end
                               end
                             end
                           end
                         end
                       end
-                    end
-                  end
-                end
-              end
-              element group
-                element button
-                  rect 444,338 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
-                  element group
-                    matrix 1,0,0,1,456,338
-                      text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
-                    end
-                  end
-                end
-                element button
-                  rect 522,338 66x32 fill=#f06b70ff border=1.5 border-color=#00000000 radius=10
-                  element group
-                    matrix 1,0,0,1,534,338
-                      text 0,8 42.44x16.8 "Delete" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                      element group
+                        element button
+                          rect 248,110 70x32 fill=#00000000 border=1.5 border-color=#7394ffff radius=10
+                          element group
+                            matrix 1,0,0,1,260,110
+                              text 0,8 46x16.8 "Cancel" size=14 family=sans-serif weight=400 color=#7e9dffff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element button
+                          rect 326,110 66x32 fill=#f06b70ff border=1.5 border-color=#00000000 radius=10
+                          element group
+                            matrix 1,0,0,1,338,110
+                              text 0,8 42.44x16.8 "Delete" size=14 family=sans-serif weight=400 color=#0d0f1fff wrap=none lang=en
+                            end
+                          end
+                        end
+                      end
                     end
                   end
                 end

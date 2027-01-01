@@ -34,117 +34,125 @@ element group
   element group
     element dialog
       rect 0,0 280x640 fill=#ffffffff border=1 border-color=#dbdeedff radius=0,16,16,0
-      element group
-        element group
-          element group
-            element group
-              element group
-                matrix 1,0,0,1,16,16
-                  text 0,4 58x25.2 "Menu" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                end
-              end
-              element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,240,24
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
-                        end
-                      end
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
       element scrollarea
-        clip 0,58 280x174
-          matrix 1,0,0,1,0,58
+        clip 0,14 280x218
+          matrix 1,0,0,1,0,14
             element group
-              element navigation
+              element group
                 element group
                   element group
-                    element heading
-                      element button
-                        element group
-                          element group
-                            matrix 1,0,0,1,16,10
-                              text 0,0 224x16.8 "Product" size=14 family=sans-serif weight=600 color=#171a2eff underline=font underline-offset=font lang=en
-                            end
-                          end
-                        end
-                        element group
-                          element drawing
-                            matrix 1,0,0,1,248,12
-                              matrix 1,0,0,1,0,0
-                                path M12.5,10.5 L8.5,6.5 L4.5,10.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
-                              end
-                            end
-                          end
-                        end
-                      end
-                    end
                     element group
                       element group
-                        element link
-                          element group
-                            element group
-                              element group
-                                matrix 1,0,0,1,24,46
-                                  text 0,0 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
-                                end
-                              end
-                            end
-                          end
+                        matrix 1,0,0,1,16,2
+                          text 0,4 58x25.2 "Menu" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
                         end
-                        element link
-                          element group
-                            element group
-                              element group
-                                matrix 1,0,0,1,24,78
-                                  text 0,0 67x16.8 "Prototype" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,240,10
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
                                 end
                               end
                             end
                           end
                         end
                       end
-                    end
-                  end
-                  element group
-                    element heading
-                      rect 16,111 248x36 border=1,0,0,0 border-color=#dbdeedff
-                      element button
-                        element group
-                          element group
-                            matrix 1,0,0,1,16,119
-                              text 0,0 224x16.8 "Resources" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
-                            end
-                          end
-                        end
-                        element group
-                          element drawing
-                            matrix 1,0,0,1,248,121
-                              matrix 1,0,0,1,0,0
-                                path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
-                              end
-                            end
-                          end
-                        end
-                      end
-                    end
-                    element group
                     end
                   end
                 end
-                element link
-                  element group
+              end
+              element scrollarea
+                clip 0,44 280x174
+                  matrix 1,0,0,1,0,44
                     element group
-                      matrix 1,0,0,1,16,155
-                        text 0,0 46x16.8 "Pricing" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                      element navigation
+                        element group
+                          element group
+                            element heading
+                              element button
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,16,10
+                                      text 0,0 224x16.8 "Product" size=14 family=sans-serif weight=600 color=#171a2eff underline=font underline-offset=font lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,248,12
+                                      matrix 1,0,0,1,0,0
+                                        path M12.5,10.5 L8.5,6.5 L4.5,10.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element group
+                                element link
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,24,46
+                                          text 0,0 47.08x16.8 "Design" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                                element link
+                                  element group
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,24,78
+                                          text 0,0 67x16.8 "Prototype" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element heading
+                              rect 16,111 248x36 border=1,0,0,0 border-color=#dbdeedff
+                              element button
+                                element group
+                                  element group
+                                    matrix 1,0,0,1,16,119
+                                      text 0,0 224x16.8 "Resources" size=14 family=sans-serif weight=600 color=#171a2eff lang=en
+                                    end
+                                  end
+                                end
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,248,121
+                                      matrix 1,0,0,1,0,0
+                                        path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                            end
+                          end
+                        end
+                        element link
+                          element group
+                            element group
+                              matrix 1,0,0,1,16,155
+                                text 0,0 46x16.8 "Pricing" size=14 family=sans-serif weight=400 color=#3d51c3ff wrap=none underline=font underline-offset=font lang=en
+                              end
+                            end
+                          end
+                        end
                       end
                     end
                   end

@@ -31,46 +31,54 @@ element group
           rect 231,239 338x122 fill=#ffffffff border=1 border-color=#dbdeedff radius=16
           element group
             element alertdialog
-              element group
-                element group
-                  element group
+              element scrollarea
+                clip 231,253 338x94
+                  matrix 1,0,0,1,231,253
                     element group
                       element group
-                        matrix 1,0,0,1,247,255
-                          text 0,0 277x25.2 "You have unsaved changes" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                        element group
+                          element group
+                            element group
+                              element group
+                                matrix 1,0,0,1,16,2
+                                  text 0,0 277x25.2 "You have unsaved changes" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                                end
+                              end
+                            end
+                            element group
+                              matrix 1,0,0,1,16,31
+                                text 0,0 306.72x16.8 "If you leave without saving them, they are lost." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                              end
+                            end
+                          end
                         end
                       end
-                    end
-                    element group
-                      matrix 1,0,0,1,247,284
-                        text 0,0 306.72x16.8 "If you leave without saving them, they are lost." size=14 family=sans-serif weight=400 color=#616680ff lang=en
+                      element group
+                        element button
+                          rect 69,60 106x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                          element group
+                            matrix 1,0,0,1,81,60
+                              text 0,8 82.64x16.8 "Keep editing" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element button
+                          rect 183,60 75x32 fill=#cc3342ff border=1.5 border-color=#00000000 radius=10
+                          element group
+                            matrix 1,0,0,1,195,60
+                              text 0,8 51x16.8 "Discard" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                            end
+                          end
+                        end
+                        element button
+                          rect 266,60 56x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+                          element group
+                            matrix 1,0,0,1,278,60
+                              text 0,8 32.41x16.8 "Save" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                            end
+                          end
+                        end
                       end
-                    end
-                  end
-                end
-              end
-              element group
-                element button
-                  rect 300,313 106x32 fill=#00000000 border=1.5 border-color=#4261edff radius=10
-                  element group
-                    matrix 1,0,0,1,312,313
-                      text 0,8 82.64x16.8 "Keep editing" size=14 family=sans-serif weight=400 color=#4059d8ff wrap=none lang=en
-                    end
-                  end
-                end
-                element button
-                  rect 414,313 75x32 fill=#cc3342ff border=1.5 border-color=#00000000 radius=10
-                  element group
-                    matrix 1,0,0,1,426,313
-                      text 0,8 51x16.8 "Discard" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
-                    end
-                  end
-                end
-                element button
-                  rect 497,313 56x32 fill=#4261edff border=1.5 border-color=#00000000 radius=10
-                  element group
-                    matrix 1,0,0,1,509,313
-                      text 0,8 32.41x16.8 "Save" size=14 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
                     end
                   end
                 end

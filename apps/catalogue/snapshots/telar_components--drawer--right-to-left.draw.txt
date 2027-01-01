@@ -27,53 +27,61 @@ element group
   element group
     element dialog
       rect 0,0 280x600 fill=#ffffffff border=1 border-color=#dbdeedff radius=0,16,16,0
-      element group
-        element group
-          element group
+      element scrollarea
+        clip 0,14 280x103
+          matrix 1,0,0,1,0,14
             element group
               element group
-                matrix 1,0,0,1,154,16
-                  text 0,4 110.13x25.2 "Comments" size=21 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=en
-                end
-              end
-              element group
                 element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,24,24
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,154,2
+                          text 0,4 110.13x25.2 "Comments" size=21 family=sans-serif weight=600 color=#171a2eff dir=rtl lang=en
+                        end
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,24,10
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                end
+                              end
+                            end
+                          end
                         end
                       end
                     end
                   end
                 end
               end
-            end
-          end
-        end
-      end
-      element scrollarea
-        clip 0,58 280x59
-          matrix 1,0,0,1,0,58
-            element group
-              element group
-                element group
-                  element group
-                    matrix 1,0,0,1,233,2
-                      text 0,2 31.34x14.28 "Reply" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=en
-                    end
-                  end
-                end
-                element group
-                  rect 16,25 248x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
-                  rect 18,27 244x28 border=1 border-color=#ffffffff radius=8
-                  element group
-                    element textbox
-                      matrix 1,0,0,1,28,25
-                        clip 0,0 224x32
-                          text 0,8 224x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl line-height=1.2 wrap=none
-                          rect 222.5,8 1.5x16.8 fill=#171a2eff
+              element scrollarea
+                clip 0,44 280x59
+                  matrix 1,0,0,1,0,44
+                    element group
+                      element group
+                        element group
+                          element group
+                            matrix 1,0,0,1,233,2
+                              text 0,2 31.34x14.28 "Reply" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=en
+                            end
+                          end
+                        end
+                        element group
+                          rect 16,25 248x32 fill=#f5f7fcff border=2 border-color=#171a2eff radius=10
+                          rect 18,27 244x28 border=1 border-color=#ffffffff radius=8
+                          element group
+                            element textbox
+                              matrix 1,0,0,1,28,25
+                                clip 0,0 224x32
+                                  text 0,8 224x16.8 "" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl line-height=1.2 wrap=none
+                                  rect 222.5,8 1.5x16.8 fill=#171a2eff
+                                end
+                              end
+                            end
+                          end
                         end
                       end
                     end

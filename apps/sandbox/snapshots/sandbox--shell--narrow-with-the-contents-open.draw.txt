@@ -462,964 +462,26 @@ element group
   element group
     element dialog
       rect 0,0 252x844 fill=#ffffffff border=1 border-color=#e2e5eeff radius=0,12,12,0
-      element group
-        element group
-          element group
-            element group
-              element group
-                matrix 1,0,0,1,28,28
-                  text 0,10 92.36x25.2 "Contents" size=21 family=sans-serif weight=600 color=#14161fff lang=en
-                end
-              end
-              element group
-                element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,194,42
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#14161fff cap=round join=round
-                        end
-                      end
-                    end
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
-      element group
-        element group
-          element group
-            element group
-              rect 28,93 196x44 fill=#eef1f8ff border=2 border-color=#14161fff radius=4
-              rect 30,95 192x40 border=1 border-color=#ffffffff radius=2
-              element group
-                element group
-                  element group
-                    element drawing
-                      matrix 1,0,0,1,42,107
-                        path M14,14 L11.11,11.11 stroke=1.33 stroke-color=#686d82ff cap=round join=round
-                        path M12.67,7.33 C12.67,10.28 10.28,12.67 7.33,12.67 C4.39,12.67 2,10.28 2,7.33 C2,4.39 4.39,2 7.33,2 C10.28,2 12.67,4.39 12.67,7.33 Z stroke=1.33 stroke-color=#686d82ff cap=round join=round
-                      end
-                    end
-                  end
-                end
-                element textbox
-                  matrix 1,0,0,1,65,93
-                    clip 0,0 122x44
-                      text 0,14 122x16.8 "Search" size=14 family=sans-serif weight=400 color=#14161fb3 line-height=1.2 wrap=none
-                      rect 0,14 1.5x16.8 fill=#14161fff
-                    end
-                  end
-                end
-                element group
-                  element group
-                  end
-                end
-              end
-            end
-          end
-        end
-      end
       element scrollarea
-        clip 0,156 252x662
-          matrix 1,0,0,1,0,-53
+        clip 0,26 252x792
+          matrix 1,0,0,1,0,26
             element group
-              element navigation
+              element group
                 element group
                   element group
                     element group
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,2
-                                text 0,15 168x14.28 "Layout" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,63
-                                      text 0,0 168x16.8 "Rows and columns" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,111
-                                      text 0,0 168x16.8 "Sizing and grid" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,158
-                                      text 0,0 168x16.8 "Responsive" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,206
-                                      text 0,0 168x16.8 "Positioning" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,253
-                                      text 0,0 168x16.8 "Scrolling" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,301
-                                      text 0,0 168x16.8 "Layers and overlays" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
+                      element group
+                        matrix 1,0,0,1,28,2
+                          text 0,10 92.36x25.2 "Contents" size=21 family=sans-serif weight=600 color=#14161fff lang=en
                         end
                       end
-                      element namedgroup
+                      element group
                         element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,343
-                                text 0,15 168x14.28 "Text" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,404
-                                      text 0,0 168x16.8 "Typography" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,452
-                                      text 0,0 168x16.8 "Fonts" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,499
-                                      text 0,0 168x16.8 "Fitted text" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,547
-                                      text 0,0 168x16.8 "Case and underline" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,594
-                                      text 0,0 168x16.8 "Ruby" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,637
-                                text 0,15 168x14.28 "Color and paint" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,698
-                                      text 0,0 168x16.8 "Color and themes" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,745
-                                      text 0,0 168x16.8 "Boxes and borders" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,793
-                                      text 0,0 168x16.8 "Gradients" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                rect 28,827 196x44 fill=#80808c1f radius=2.4
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,840
-                                      text 0,0 168x16.8 "Shadows" size=14 family=sans-serif weight=600 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,888
-                                      text 0,0 168x16.8 "Opacity and masks" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,935
-                                      text 0,0 168x16.8 "Images" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,983
-                                      text 0,0 168x16.8 "SVG" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1030
-                                      text 0,0 168x16.8 "Paths" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1078
-                                      text 0,0 168x16.8 "Transforms" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1125
-                                      text 0,0 168x16.8 "Blend modes" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1173
-                                      text 0,0 168x16.8 "Backdrop blur" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,1215
-                                text 0,15 168x14.28 "Motion" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1276
-                                      text 0,0 168x16.8 "Transitions" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1324
-                                      text 0,0 168x16.8 "Springs and keyframes" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1371
-                                      text 0,0 168x16.8 "Frame clock" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1419
-                                      text 0,0 168x16.8 "Scroll timelines" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1466
-                                      text 0,0 168x16.8 "Reduced motion" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,1509
-                                text 0,15 168x14.28 "Reactivity" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1570
-                                      text 0,0 168x16.8 "Signals and memos" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1617
-                                      text 0,0 168x16.8 "Conditions" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1665
-                                      text 0,0 168x16.8 "Lists" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1712
-                                      text 0,0 168x16.8 "Virtual lists" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1760
-                                      text 0,0 168x16.8 "Built again" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1807
-                                      text 0,0 168x16.8 "Timing" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,1850
-                                text 0,15 168x14.28 "Input" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1911
-                                      text 0,0 168x16.8 "Press and hover" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,1958
-                                      text 0,0 168x16.8 "Drag" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2006
-                                      text 0,0 168x16.8 "Pointer events" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2053
-                                      text 0,0 168x16.8 "Keyboard" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2101
-                                      text 0,0 168x16.8 "Text entry" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,2143
-                                text 0,15 168x14.28 "Remote data" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2204
-                                      text 0,0 168x16.8 "Reading" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2252
-                                      text 0,0 168x16.8 "Writing" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,2294
-                                text 0,15 168x14.28 "Platform services" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2355
-                                      text 0,0 168x16.8 "System preferences" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2403
-                                      text 0,0 168x16.8 "Surface title" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2450
-                                      text 0,0 168x16.8 "Background work" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2498
-                                      text 0,0 168x16.8 "Files" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,2540
-                                text 0,15 168x14.28 "Location and locale" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2601
-                                      text 0,0 168x16.8 "Links" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2649
-                                      text 0,0 168x16.8 "The app's address" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2696
-                                      text 0,0 168x16.8 "Current place" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2744
-                                      text 0,0 168x16.8 "Translations" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2791
-                                      text 0,0 168x16.8 "Locale in the address" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                        end
-                      end
-                      element namedgroup
-                        element group
-                          element group
-                            element group
-                              matrix 1,0,0,1,42,2834
-                                text 0,15 168x14.28 "Accessibility" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
-                              end
-                            end
-                          end
-                        end
-                        element group
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2895
-                                      text 0,0 168x16.8 "Names, languages and hiding" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element link
-                                element group
-                                  element group
-                                    matrix 1,0,0,1,42,2942
-                                      text 0,0 168x16.8 "Roles and states" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
-                                    end
-                                  end
-                                  element group
-                                  end
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,194,16
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#14161fff cap=round join=round
                                 end
                               end
                             end
@@ -1430,10 +492,956 @@ element group
                   end
                 end
               end
+              element group
+                element group
+                  element group
+                    element group
+                      rect 28,67 196x44 fill=#eef1f8ff border=2 border-color=#14161fff radius=4
+                      rect 30,69 192x40 border=1 border-color=#ffffffff radius=2
+                      element group
+                        element group
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,42,81
+                                path M14,14 L11.11,11.11 stroke=1.33 stroke-color=#686d82ff cap=round join=round
+                                path M12.67,7.33 C12.67,10.28 10.28,12.67 7.33,12.67 C4.39,12.67 2,10.28 2,7.33 C2,4.39 4.39,2 7.33,2 C10.28,2 12.67,4.39 12.67,7.33 Z stroke=1.33 stroke-color=#686d82ff cap=round join=round
+                              end
+                            end
+                          end
+                        end
+                        element textbox
+                          matrix 1,0,0,1,65,67
+                            clip 0,0 122x44
+                              text 0,14 122x16.8 "Search" size=14 family=sans-serif weight=400 color=#14161fb3 line-height=1.2 wrap=none
+                              rect 0,14 1.5x16.8 fill=#14161fff
+                            end
+                          end
+                        end
+                        element group
+                          element group
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element scrollarea
+                clip 0,130 252x662
+                  matrix 1,0,0,1,0,-79
+                    element group
+                      element navigation
+                        element group
+                          element group
+                            element group
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,2
+                                        text 0,15 168x14.28 "Layout" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,63
+                                              text 0,0 168x16.8 "Rows and columns" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,111
+                                              text 0,0 168x16.8 "Sizing and grid" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,158
+                                              text 0,0 168x16.8 "Responsive" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,206
+                                              text 0,0 168x16.8 "Positioning" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,253
+                                              text 0,0 168x16.8 "Scrolling" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,301
+                                              text 0,0 168x16.8 "Layers and overlays" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,343
+                                        text 0,15 168x14.28 "Text" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,404
+                                              text 0,0 168x16.8 "Typography" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,452
+                                              text 0,0 168x16.8 "Fonts" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,499
+                                              text 0,0 168x16.8 "Fitted text" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,547
+                                              text 0,0 168x16.8 "Case and underline" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,594
+                                              text 0,0 168x16.8 "Ruby" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,637
+                                        text 0,15 168x14.28 "Color and paint" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,698
+                                              text 0,0 168x16.8 "Color and themes" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,745
+                                              text 0,0 168x16.8 "Boxes and borders" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,793
+                                              text 0,0 168x16.8 "Gradients" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        rect 28,827 196x44 fill=#80808c1f radius=2.4
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,840
+                                              text 0,0 168x16.8 "Shadows" size=14 family=sans-serif weight=600 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,888
+                                              text 0,0 168x16.8 "Opacity and masks" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,935
+                                              text 0,0 168x16.8 "Images" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,983
+                                              text 0,0 168x16.8 "SVG" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1030
+                                              text 0,0 168x16.8 "Paths" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1078
+                                              text 0,0 168x16.8 "Transforms" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1125
+                                              text 0,0 168x16.8 "Blend modes" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1173
+                                              text 0,0 168x16.8 "Backdrop blur" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,1215
+                                        text 0,15 168x14.28 "Motion" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1276
+                                              text 0,0 168x16.8 "Transitions" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1324
+                                              text 0,0 168x16.8 "Springs and keyframes" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1371
+                                              text 0,0 168x16.8 "Frame clock" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1419
+                                              text 0,0 168x16.8 "Scroll timelines" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1466
+                                              text 0,0 168x16.8 "Reduced motion" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,1509
+                                        text 0,15 168x14.28 "Reactivity" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1570
+                                              text 0,0 168x16.8 "Signals and memos" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1617
+                                              text 0,0 168x16.8 "Conditions" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1665
+                                              text 0,0 168x16.8 "Lists" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1712
+                                              text 0,0 168x16.8 "Virtual lists" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1760
+                                              text 0,0 168x16.8 "Built again" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1807
+                                              text 0,0 168x16.8 "Timing" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,1850
+                                        text 0,15 168x14.28 "Input" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1911
+                                              text 0,0 168x16.8 "Press and hover" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,1958
+                                              text 0,0 168x16.8 "Drag" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2006
+                                              text 0,0 168x16.8 "Pointer events" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2053
+                                              text 0,0 168x16.8 "Keyboard" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2101
+                                              text 0,0 168x16.8 "Text entry" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,2143
+                                        text 0,15 168x14.28 "Remote data" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2204
+                                              text 0,0 168x16.8 "Reading" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2252
+                                              text 0,0 168x16.8 "Writing" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,2294
+                                        text 0,15 168x14.28 "Platform services" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2355
+                                              text 0,0 168x16.8 "System preferences" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2403
+                                              text 0,0 168x16.8 "Surface title" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2450
+                                              text 0,0 168x16.8 "Background work" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2498
+                                              text 0,0 168x16.8 "Files" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,2540
+                                        text 0,15 168x14.28 "Location and locale" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2601
+                                              text 0,0 168x16.8 "Links" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2649
+                                              text 0,0 168x16.8 "The app's address" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2696
+                                              text 0,0 168x16.8 "Current place" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2744
+                                              text 0,0 168x16.8 "Translations" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2791
+                                              text 0,0 168x16.8 "Locale in the address" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element namedgroup
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,42,2834
+                                        text 0,15 168x14.28 "Accessibility" size=11.9 family=sans-serif weight=600 color=#14161fb3 clamp=1 ellipsis=true lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element group
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2895
+                                              text 0,0 168x16.8 "Names, languages and hiding" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    element group
+                                      element link
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,42,2942
+                                              text 0,0 168x16.8 "Roles and states" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
+                                            end
+                                          end
+                                          element group
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                rect 244,176.51 6x147.31 fill=#686d828c radius=3
+              end
             end
           end
         end
-        rect 244,202.51 6x147.31 fill=#686d828c radius=3
       end
     end
   end
