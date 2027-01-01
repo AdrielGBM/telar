@@ -10,6 +10,7 @@ let email = signal(String::new());
     pad_x: 12
     pad_y: 10
     width: 300
+    max_width: 100%
 
 [view]
 col gap:10
