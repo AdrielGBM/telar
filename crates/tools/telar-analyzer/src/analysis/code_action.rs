@@ -9,10 +9,11 @@ use lsp_types::{
     WorkspaceEdit,
 };
 use telar_parser::{
-    ARM_ARROW_REFUSED, header_section, is_preview_header, match_arm_lines, split_arm_arrow,
+    ARM_ARROW_REFUSED, ESCAPED_CODE_REFUSED, header_section, is_preview_header, match_arm_lines,
+    split_arm_arrow, with_plain_code,
 };
 
-/// The quick fixes offered at a position, such as creating a `[style]` class a view names but does not define, or writing the arms of a `match` as a view reads them.
+/// The quick fixes offered at a position, such as creating a `[style]` class a view names but does not define, or writing the arms of a `match` or the code of a text as a view reads them.
 pub fn code_actions(
     source: &str,
     uri: &Uri,
@@ -38,17 +39,33 @@ pub fn code_actions(
                 diag,
             ));
         }
+        if diag.message.starts_with(ESCAPED_CODE_REFUSED)
+            && let Some(edit) = changed_lines(source, &with_plain_code(source))
+        {
+            actions.push(quick_fix(
+                "Write the code in the braces of every text with no backslash before its quotes"
+                    .to_string(),
+                workspace_edit(uri, vec![edit]),
+                diag,
+            ));
+        }
     }
     actions
 }
 
 /// The edit that leaves each `match` arm of `source` as its pattern alone, or `None` when no arm can be rewritten. Every arm at once, since the parser names one per run.
 fn arms_without_arrows(source: &str) -> Option<TextEdit> {
-    let before: Vec<&str> = source.lines().collect();
-    let mut after: Vec<String> = before.iter().map(|line| line.to_string()).collect();
+    let mut after: Vec<String> = source.lines().map(str::to_string).collect();
     while let Some((lines, rewritten)) = first_arrow_rewritten(&after) {
         after.splice(lines, rewritten);
     }
+    changed_lines(source, &after.join("\n"))
+}
+
+/// The edit that turns `before` into `after`, over the lines from the first that differs to the last, or `None` where none does.
+fn changed_lines(before: &str, after: &str) -> Option<TextEdit> {
+    let before: Vec<&str> = before.lines().collect();
+    let after: Vec<&str> = after.lines().collect();
     let start = before
         .iter()
         .zip(&after)

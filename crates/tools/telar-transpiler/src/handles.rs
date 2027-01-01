@@ -7,8 +7,9 @@
 use std::ops::Range;
 
 use telar_parser::{
-    ControlFlowKeyword, LoopItem, Section, clause_words, continues_element, is_preview_header,
-    line_sections, match_arm_lines, parse_for_header, parse_named_view_header, section_opened_by,
+    ControlFlowKeyword, LinePart, LoopItem, Section, clause_words, continues_element,
+    is_preview_header, line_parts, line_sections, match_arm_lines, parse_for_header,
+    parse_named_view_header, section_opened_by,
 };
 use telar_project::naming::is_ident;
 
@@ -687,26 +688,20 @@ fn mentions(line: &str, opens_with_pattern: bool) -> Vec<Mention> {
             .map_or(line.len(), |end| lead + end),
     };
     let mut out = Vec::new();
-    let (mut in_str, mut depth, mut escaped) = (false, 0u32, false);
-    let mut i = 0;
-    while i < bytes.len() {
-        let b = bytes[i];
-        if escaped {
-            escaped = false;
-        } else if in_str && b == b'\\' {
-            escaped = true;
-        } else if b == b'"' {
-            in_str = !in_str;
-            depth = 0;
-        } else if in_str && b == b'{' {
-            depth += 1;
-        } else if in_str && b == b'}' {
-            depth = depth.saturating_sub(1);
-        } else if (!in_str || depth > 0) && (b == b'$' || is_ident(b)) {
-            let sigil = b == b'$';
-            let start = if sigil { i + 1 } else { i };
+    for (part, _) in line_parts(line, opens_with_pattern)
+        .into_iter()
+        .filter(|(_, part)| *part != LinePart::Words)
+    {
+        let mut i = part.start;
+        while i < part.end {
+            let sigil = bytes[i] == b'$';
+            if !sigil && !is_ident(bytes[i]) {
+                i += 1;
+                continue;
+            }
+            let start = i + usize::from(sigil);
             let mut end = start;
-            while end < bytes.len() && is_ident(bytes[end]) {
+            while end < part.end && is_ident(bytes[end]) {
                 end += 1;
             }
             let word_ok = end > start
@@ -720,9 +715,7 @@ fn mentions(line: &str, opens_with_pattern: bool) -> Vec<Mention> {
                 });
             }
             i = end.max(i + 1);
-            continue;
         }
-        i += 1;
     }
     out
 }

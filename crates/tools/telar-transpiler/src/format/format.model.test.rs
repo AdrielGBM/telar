@@ -10,7 +10,8 @@ use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 use test_generated::{Just, Strategy, any, collection, law, prop_oneof};
 
 use telar_parser::{
-    ArgKind, RsxDocument, Section, SyntaxKind, highlight_rsx, line_sections, match_arm_lines,
+    ArgKind, RsxDocument, Section, SyntaxKind, highlight_rsx, line_parts, line_sections,
+    match_arm_lines,
 };
 
 use super::logic::attributes_and_comments;
@@ -640,8 +641,9 @@ fn with_derives_merged(tokens: Vec<String>) -> Vec<String> {
 
 /// Everything a document says, without where in the file it says it or how its Rust is laid out, but for its tokens.
 fn tree(source: &str) -> Option<String> {
-    const POSITIONS: [&str; 10] = [
+    const POSITIONS: [&str; 11] = [
         "line:",
+        "code_start:",
         "start_line:",
         "content_start:",
         "value_start:",
@@ -823,16 +825,23 @@ type Reaches = Rc<RefCell<Vec<Reached>>>;
 
 fn is_faithful(source: &str, reached: &Reaches, format: impl Fn(&str) -> Option<String>) {
     let mut reached = reached.borrow_mut();
+    let written = source;
+    let source = &*with_plain_code(written);
+    assert_eq!(
+        with_plain_code(source),
+        source,
+        "the code of a text is rewritten again"
+    );
     let Some(said) = tree(source) else {
         reached.push(Reached::ARefusedFile);
         assert_eq!(
-            format(source),
+            format(written),
             None,
             "a file that does not parse is formatted"
         );
         return;
     };
-    let once = format(source).expect("a file that parses is formatted");
+    let once = format(written).expect("a file that parses is formatted");
     if once.trim_end() != source.trim_end() {
         reached.push(Reached::AFileWrittenOtherwise);
     }
@@ -896,6 +905,10 @@ fn however_a_file_is_broken_reading_it_never_panics() {
         parse(&source).ok();
         match_arm_lines(&source);
         highlight_rsx(&source);
+        with_plain_code(&source);
+        for line in source.lines() {
+            line_parts(line, false);
+        }
     });
 }
 
@@ -1031,5 +1044,42 @@ fn a_formatter_that_changes_an_operator_of_the_rust_is_refuted() {
 fn a_formatter_that_leaves_the_rust_alone_is_refuted() {
     is_faithful(&some_rust(), &Reaches::default(), |source| {
         with_zones(source, |was, _| was.to_owned())
+    });
+}
+
+/// What the code of a text may be made of, whichever of the quotes, braces and backslashes of Rust it has.
+const CODE: [&str; 14] = [
+    "x",
+    "$x.len()",
+    r#"t!("key", name = "Ada")"#,
+    r#"f("a\nb\t\\")"#,
+    r#"f("say \"hi\"")"#,
+    r#"f("} { \" }")"#,
+    r"f('\n', '\'', '\\', '}')",
+    r"f(b'\\')",
+    r#"f(r"\d\")"#,
+    r##"f(r#"a " } b"#)"##,
+    r#"f("\u{e9}é")"#,
+    "g::<&'static str>()",
+    r#"if x { "a" } else { "b" }"#,
+    "x /* } */",
+];
+
+/// A text written with its code escaped as the words around it are, which every quote and backslash of it once had to be, is written as the code alone reads, whatever the code is.
+#[test]
+fn whatever_code_a_text_was_given_escaped_is_written_plain_and_stays_so() {
+    let words = prop_oneof![Just(""), Just(" and "), Just(r#"\n\"a\" "#), Just("{{b}} ")];
+    let code = (0..CODE.len()).prop_map(|at| CODE[at]);
+    law(512, collection::vec((words, code), 1..4), |parts| {
+        let text = |written: &dyn Fn(&str) -> String| -> String {
+            let inside = parts
+                .iter()
+                .map(|(words, code)| format!("{words}{{{}}}", written(code)));
+            format!("[view]\ntext \"{}\" bold\n", inside.collect::<String>())
+        };
+        let plain = text(&str::to_string);
+        let escaped = text(&|code| view::escape_rsx_string(code));
+        assert_eq!(formatted(&escaped).as_ref(), Some(&plain), "{escaped}");
+        assert_eq!(formatted(&plain).as_ref(), Some(&plain));
     });
 }

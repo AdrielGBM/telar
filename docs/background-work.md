@@ -492,7 +492,7 @@ col gap:12
                 });
                 inbox.update(|left| left.retain(|other| other.id != message.peek().id));
             })
-    text "Archived: {$archived.join(\", \")}"
+    text "Archived: {$archived.join(", ")}"
 ```
 
 ## Outliving what started it

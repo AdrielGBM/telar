@@ -3,14 +3,18 @@
 //! Split by document section: [`style`] parses `[style]` classes, [`view`] parses `[view]` element trees, [`preview`] parses the trailing `[previews …]` meta and `[preview ...]` blocks with their `[play]` zones. All three `impl Parser` blocks live in this file's descendant modules and can reach `Parser`'s private fields because Rust privacy is scoped to a module and its descendants.
 
 mod header;
+mod parts;
 mod preview;
 mod style;
 mod view;
 
+pub(crate) use header::clause_texts;
+pub use parts::{LinePart, line_parts};
 pub(crate) use view::is_directive;
 pub use view::{
     ARM_ARROW_REFUSED, ControlFlowKeyword, NamedViewHeader, clause_words, continued_element_line,
     continues_element, match_arm_lines, parse_for_header, parse_named_view_header, split_arm_arrow,
+    with_plain_code,
 };
 
 use crate::ast::*;

@@ -1,5 +1,7 @@
 //! Abstract syntax tree for `.rsx` documents.
 
+use std::ops::Range;
+
 #[derive(Debug, Clone)]
 /// A parsed `.rsx`: its logic zone, its style classes, its view tree and its previews.
 pub struct RsxDocument {
@@ -296,16 +298,91 @@ pub struct Element {
     pub attributes: Vec<Attr>,
     /// Indices into `attributes` of those that open a continuation line, so the formatter keeps the header split where its author split it.
     pub continued_at: Vec<usize>,
-    /// The quoted text after the tag, de-quoted, when the element has any.
-    pub content: Option<String>,
+    /// The quoted text after the tag, when the element has any.
+    pub content: Option<QuotedText>,
     /// The nested nodes, written indented beneath the header.
     pub children: Vec<ViewNode>,
     /// 1-based `.rsx` line the header begins on; an attribute on a continuation line sits below it.
     pub line: usize,
-    /// Byte offset in the source where the (de-quoted) `content` begins, or the line start when the element has no quoted content. Used to map `{…}` interpolation expressions back to source.
+    /// Byte offset in the source where the text of `content` begins, past its quote, or the line start when the element has no quoted content. Used to map the Rust in its braces back to source.
     pub content_start: usize,
     /// `true` when the content was written as an i18n key (`text t"nav.title"`): the transpiler emits a catalog lookup instead of a literal string.
     pub content_i18n: bool,
+}
+
+/// A string of the markup, de-quoted: its words, with the escapes outside its braces read, around the Rust of each `{…}`, which is as it was written.
+#[derive(Debug, Clone, Default)]
+pub struct QuotedText {
+    text: String,
+    code: Vec<TextCode>,
+}
+
+/// Where a [`QuotedText`] holds the Rust of one `{…}`.
+#[derive(Debug, Clone)]
+pub(crate) struct TextCode {
+    /// Its bytes within the text.
+    pub(crate) bytes: Range<usize>,
+    /// How many bytes of the source stand between where the string's text begins and it.
+    pub(crate) code_start: usize,
+}
+
+/// A piece of a [`QuotedText`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextPart<'a> {
+    /// Words, in which `{{` and `}}` each stand for a brace.
+    Words(&'a str),
+    /// The Rust of a `{…}`, without its braces.
+    Code {
+        /// The Rust as written.
+        rust: &'a str,
+        /// How many bytes of the source stand between where the string's text begins, `content_start` or `value_start`, and the Rust.
+        offset: usize,
+    },
+}
+
+impl QuotedText {
+    /// A string that is words alone, whatever braces are in it: a name, a key or a preview's default.
+    pub fn plain(text: impl Into<String>) -> Self {
+        Self::new(text.into(), Vec::new())
+    }
+
+    pub(crate) fn new(text: String, code: Vec<TextCode>) -> Self {
+        Self { text, code }
+    }
+
+    /// The whole text, each `{…}` in it with its braces.
+    pub fn as_str(&self) -> &str {
+        &self.text
+    }
+
+    /// Its pieces, in order, the empty ones left out but for an empty `{}`.
+    pub fn parts(&self) -> Vec<TextPart<'_>> {
+        let mut parts = Vec::with_capacity(self.code.len() * 2 + 1);
+        let mut from = 0;
+        for code in &self.code {
+            parts.push(TextPart::Words(&self.text[from..code.bytes.start - 1]));
+            parts.push(TextPart::Code {
+                rust: &self.text[code.bytes.clone()],
+                offset: code.code_start,
+            });
+            from = code.bytes.end + 1;
+        }
+        parts.push(TextPart::Words(&self.text[from..]));
+        parts.retain(|part| *part != TextPart::Words(""));
+        parts
+    }
+
+    /// The Rust of each `{…}`, in order.
+    pub fn code(&self) -> impl Iterator<Item = &str> {
+        self.code.iter().map(|code| &self.text[code.bytes.clone()])
+    }
+}
+
+// What the text says alone: where its Rust stood in the source is positional metadata, as `value_start` is of an attribute.
+impl PartialEq for QuotedText {
+    fn eq(&self, other: &Self) -> bool {
+        self.text == other.text && self.code().eq(other.code())
+    }
 }
 
 /// The form an attribute value was written in, kept rather than flattened back into a string.
@@ -318,7 +395,7 @@ pub enum Value {
     /// A Rust expression (`12`, `#3d78fa`, `$sig`, `f(x)`, `(a + b)`), read to the next space at delimiter depth 0 — so a call with arguments, or a parenthesized expression holding spaces, still reads whole.
     Expr(String),
     /// A string literal (`"Save"` or `r"…"`), de-quoted, with the escapes of the former already interpreted. Its own kind because it is *interpolating* sugar: `"Hola {name}"` expands to a `format!`, so the text is a template rather than an expression to splice.
-    Quoted(String),
+    Quoted(QuotedText),
     /// The text between the balanced parens of the `key(…)` form, which is not Rust at all: `transition(fill 250ms ease_out)` is a clause list with its own parser and `hover_style(fill:$theme.accent)` is a nested attribute list. Reserved for the keys the view parser calls directives; every value takes the colon.
     Directive(String),
 }
@@ -328,7 +405,8 @@ impl Value {
     pub fn text(&self) -> &str {
         match self {
             Value::Flag => "",
-            Value::Expr(text) | Value::Quoted(text) | Value::Directive(text) => text,
+            Value::Expr(text) | Value::Directive(text) => text,
+            Value::Quoted(text) => text.as_str(),
         }
     }
 

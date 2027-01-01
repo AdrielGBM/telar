@@ -1,6 +1,8 @@
 //! What to write where a view's body takes for a value a name that is a reading of one, as the names a reconciled loop or a reactive branch binds are.
 
-use telar_parser::{LoopItem, RsxDocument, ViewNode};
+use std::ops::Range;
+
+use telar_parser::{LinePart, LoopItem, RsxDocument, ViewNode, line_parts, match_arm_lines};
 
 use crate::logic::view_let;
 use crate::rust::{arm_bindings, condition_bindings};
@@ -26,7 +28,13 @@ pub fn reading_advice(source: &str, line: usize, said: &str) -> Option<String> {
     }
     let document = telar_parser::parse(source).ok()?;
     let bound = bound_at(&document, source, line);
-    let text = source.lines().nth(line.checked_sub(1)?)?;
+    let at = line.checked_sub(1)?;
+    let text = source.lines().nth(at)?;
+    let prose: Vec<Range<usize>> = line_parts(text, match_arm_lines(source)[at])
+        .into_iter()
+        .filter(|(_, part)| *part == LinePart::Words)
+        .map(|(words, _)| words)
+        .collect();
     let mut seen: Vec<&str> = Vec::new();
     for (name, stands_for) in bound.iter().rev() {
         if seen.contains(&name.as_str()) {
@@ -38,7 +46,7 @@ pub fn reading_advice(source: &str, line: usize, said: &str) -> Option<String> {
             Bound::Branch => "what its branch matched",
             Bound::Value => continue,
         };
-        if let Some(written) = bare_use(text, name) {
+        if let Some(written) = bare_use(text, &prose, name) {
             return Some(format!("`{name}` is a reading of {of}: write `${written}`"));
         }
     }
@@ -149,13 +157,12 @@ fn reading(read: &str) -> Bound {
     }
 }
 
-/// The first place `text` names `name` without its `$` and without taking the value out of it, with the field it goes on to: `todo.label`.
-fn bare_use(text: &str, name: &str) -> Option<String> {
+/// The first place `text` names `name` outside its `prose`, without its `$` and without taking the value out of it, with the field it goes on to: `todo.label`.
+fn bare_use(text: &str, prose: &[Range<usize>], name: &str) -> Option<String> {
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
     let bound_here = view_let(text)
         .and_then(|declared| declared.value)
         .unwrap_or(0);
-    let prose = prose_of(text);
     text.match_indices(name).find_map(|(at, _)| {
         if at < bound_here || prose.iter().any(|words| words.contains(&at)) {
             return None;
@@ -181,40 +188,6 @@ fn bare_use(text: &str, name: &str) -> Option<String> {
             _ => Some(format!("{name}.{field}")),
         }
     })
-}
-
-/// The byte ranges of `text` that are words of a string rather than the Rust between its braces.
-fn prose_of(text: &str) -> Vec<std::ops::Range<usize>> {
-    let mut prose = Vec::new();
-    let mut from = None;
-    let mut depth = 0usize;
-    let mut quoted = false;
-    let mut escaped = false;
-    for (at, c) in text.char_indices() {
-        match c {
-            _ if escaped => escaped = false,
-            '\\' => escaped = true,
-            '"' if depth == 0 => {
-                quoted = !quoted;
-                match quoted {
-                    true => from = Some(at),
-                    false => prose.extend(from.take().map(|from| from..at)),
-                }
-            }
-            '{' if quoted => {
-                depth += 1;
-                prose.extend(from.take().map(|from| from..at));
-            }
-            '}' if quoted && depth > 0 => {
-                depth -= 1;
-                if depth == 0 {
-                    from = Some(at);
-                }
-            }
-            _ => {}
-        }
-    }
-    prose
 }
 
 #[cfg(test)]

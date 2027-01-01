@@ -394,24 +394,25 @@ pub fn tag_columns(rsx_line: &str, tag: &str) -> Option<(usize, usize)> {
 
 /// The byte columns the attribute `key` covers on the `.rsx` line that writes it, outside any text the line quotes, so a rewritten error can underline the attribute rather than the setter it became.
 pub fn attribute_columns(rsx_line: &str, key: &str) -> Option<(usize, usize)> {
-    let mut at = 0;
-    while let Some(next) = rsx_line[at..].chars().next() {
-        if let Some(past) = crate::lexer::literal_or_comment_end(rsx_line, at) {
-            at = past;
-            continue;
-        }
-        if !is_identifier_char(next) {
-            at += next.len_utf8();
-            continue;
-        }
-        let name = identifier_at(rsx_line, at)?;
-        let end = at + name.len();
-        if name == key && rsx_line[..at].ends_with(char::is_whitespace) {
-            return Some((at, end));
-        }
-        at = end;
-    }
-    None
+    telar_parser::line_parts(rsx_line, false)
+        .into_iter()
+        .filter(|(_, part)| *part == telar_parser::LinePart::Markup)
+        .find_map(|(markup, _)| {
+            let mut at = markup.start;
+            while let Some(next) = rsx_line[at..markup.end].chars().next() {
+                if !is_identifier_char(next) {
+                    at += next.len_utf8();
+                    continue;
+                }
+                let name = identifier_at(rsx_line, at)?;
+                let end = at + name.len();
+                if name == key && rsx_line[..at].ends_with(char::is_whitespace) {
+                    return Some((at, end));
+                }
+                at = end;
+            }
+            None
+        })
 }
 
 fn unknown_tag(tag: &str, prelude: &[PreludeEntry]) -> String {

@@ -486,3 +486,19 @@ fn completing_a_preview_option_writes_its_own_key() {
         assert!(written.starts_with(key), "`{key}` inserts `{written}`");
     }
 }
+
+#[test]
+fn a_text_offers_markup_again_only_once_it_is_closed() {
+    for line in [
+        "text \"{f(\"a\"), $",
+        "text \"{f(\"a\")} $",
+        "text \"{f(\"a b ",
+        "text \"{f(\"a\") ",
+    ] {
+        assert_eq!(context_at_end(line), None, "{line}");
+    }
+    assert_eq!(
+        context_at_end("text \"{f(\"a\")} b\" $"),
+        Some(CompletionKind::SignalRef)
+    );
+}

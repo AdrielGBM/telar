@@ -127,14 +127,14 @@ fn parses_raw_strings_without_escaping() {
         panic!("text element");
     };
     assert_eq!(
-        text.content.as_deref(),
+        text.content.as_ref().map(QuotedText::as_str),
         Some("a\\b c"),
         "raw content keeps the backslash literal"
     );
     let title = text.attributes.iter().find(|a| a.key == "title").unwrap();
     assert_eq!(
         title.value,
-        Value::Quoted("C:\\x".to_string()),
+        Value::Quoted(QuotedText::plain("C:\\x")),
         "raw attr value keeps the backslash literal, and reads back as a quoted value"
     );
 }
@@ -155,7 +155,10 @@ fn parses_view_tree_with_indentation() {
         panic!("expected text element");
     };
     assert_eq!(text0.tag, "text");
-    assert_eq!(text0.content.as_deref(), Some("Count: {count}"));
+    assert_eq!(
+        text0.content.as_ref().map(QuotedText::as_str),
+        Some("Count: {count}")
+    );
     assert_eq!(text0.attributes.len(), 2);
     assert_eq!(
         text0.attributes[0],
@@ -203,7 +206,10 @@ fn parses_closure_attribute() {
         panic!();
     };
     assert_eq!(inc.tag, "btn");
-    assert_eq!(inc.content.as_deref(), Some("Increment"));
+    assert_eq!(
+        inc.content.as_ref().map(QuotedText::as_str),
+        Some("Increment")
+    );
     assert_eq!(
         inc.attributes[0],
         Attr {
@@ -431,8 +437,11 @@ fn a_virtual_clause_says_what_a_row_copies_as_an_attribute_does() {
     let quoted =
         virtual_clause("virtual row_height:32 copies:\"{row.id}\\t{row.name}\" overscan:9");
     let quoted = quoted.unwrap();
-    let words = Value::Quoted("{row.id}\t{row.name}".into());
-    assert_eq!(quoted.copies, Some(words));
+    let Some(Value::Quoted(words)) = &quoted.copies else {
+        panic!("the words a row copies are a string");
+    };
+    assert_eq!(words.as_str(), "{row.id}\t{row.name}");
+    assert_eq!(words.code().collect::<Vec<_>>(), ["row.id", "row.name"]);
     assert_eq!(quoted.overscan.as_deref(), Some("9"));
     let expression = virtual_clause("virtual row_height:32 copies:words_of(row, 2)").unwrap();
     assert_eq!(
@@ -805,7 +814,7 @@ fn an_args_default_reads_like_an_attribute_value() {
     assert_eq!(
         defaults,
         vec![
-            ("label", &Value::Quoted("I agree".into())),
+            ("label", &Value::Quoted(QuotedText::plain("I agree"))),
             ("count", &Value::Expr("(1 + 2)".into())),
             ("tint", &Value::Expr("#3d78fa".into())),
         ]
@@ -1203,7 +1212,12 @@ fn the_words_of_a_text_in_parentheses_are_refused_with_the_string_to_write() {
         ("text (name()) bold", r#"text "{name()}""#),
         ("text size:12 (name())", r#"text "{name()}""#),
         ("text (\"Hello\")", r#"text "Hello""#),
-        (r#"text (label("a"))"#, r#"text "{label(\"a\")}""#),
+        (r#"text (label("a"))"#, r#"text "{label("a")}""#),
+        (
+            r#"text (format!("{:?}", $x)) bold"#,
+            r#"text "{format!("{:?}", $x)}""#,
+        ),
+        ("text (names(\n            2))", r#"text "{names( 2)}""#),
         ("span (name())", r#"span "{name()}""#),
         ("text(name())", r#"text "{name()}""#),
         ("text(\"Hi\")", r#"text "Hi""#),
@@ -1220,31 +1234,6 @@ fn the_words_of_a_text_in_parentheses_are_refused_with_the_string_to_write() {
             format!("the words of a `{tag}` are a string: write `{write}`")
         );
         parse(&format!("[view]\nbox\n    {write}\n")).expect("what it says to write is read");
-    }
-}
-
-#[test]
-fn words_a_string_cannot_hold_are_named_on_the_line_above() {
-    for (header, message, written) in [
-        (
-            r#"text (format!("{:?}", name())) bold"#,
-            r#"a `{…}` in the words of a `text` ends at its first `}`: write `let words = format!("{:?}", name())` on the line above, and `text "{words}"`"#,
-            "let words = format!(\"{:?}\", name())\n    text \"{words}\" bold",
-        ),
-        (
-            r#"text (format!("{:?}", $x))"#,
-            r#"a `{…}` in the words of a `text` ends at its first `}`: write `let words = memo(move || …)` on the line above, of `format!("{:?}", $x)` with `x.get()` for `$x`, and `text "{$words}"`"#,
-            "let words = memo(move || format!(\"{:?}\", x.get()))\n    text \"{$words}\"",
-        ),
-        (
-            r#"text "a" (format!("{:?}", name()))"#,
-            r#"a `{…}` in the words of a `text` ends at its first `}`: write `let words = format!("{:?}", name())` on the line above, and `{words}` inside the string it has"#,
-            "let words = format!(\"{:?}\", name())\n    text \"a{words}\"",
-        ),
-    ] {
-        let error = parse_err(&format!("[view]\nbox\n    {header}\n"));
-        assert_eq!(error.message, message, "{header}");
-        parse(&format!("[view]\nbox\n    {written}\n")).expect("what it says to write is read");
     }
 }
 
@@ -1433,7 +1422,10 @@ fn a_closure_is_told_from_an_expression_that_holds_one() {
     ] {
         assert!(starts_closure(closure), "{closure}");
         assert!(Value::Expr(closure.into()).is_closure(), "{closure}");
-        assert!(!Value::Quoted(closure.into()).is_closure(), "{closure}");
+        assert!(
+            !Value::Quoted(QuotedText::plain(closure)).is_closure(),
+            "{closure}"
+        );
     }
     for other in [
         "go",
@@ -1458,5 +1450,5 @@ fn attributes_are_equal_by_key_and_value_wherever_they_stand() {
     let gap = attr("gap", Value::Expr("8".into()), 0);
     assert_eq!(gap, attr("gap", Value::Expr("8".into()), 40));
     assert_ne!(gap, attr("pad", Value::Expr("8".into()), 0));
-    assert_ne!(gap, attr("gap", Value::Quoted("8".into()), 0));
+    assert_ne!(gap, attr("gap", Value::Quoted(QuotedText::plain("8")), 0));
 }

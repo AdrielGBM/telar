@@ -5,11 +5,20 @@ fn make_gen<'a>() -> ViewGen<'a> {
     ViewGen::new(&[], None)
 }
 
+/// What `written` reads as between the quotes of a `text`.
+fn quoted(written: &str) -> telar_parser::QuotedText {
+    let document = telar_parser::parse(&format!("[view]\ntext \"{written}\"\n")).expect("parses");
+    match &document.view.nodes[..] {
+        [ViewNode::Element(text)] => text.content.clone().expect("the text has words"),
+        nodes => panic!("one text is written: {nodes:?}"),
+    }
+}
+
 #[test]
 fn literal_content() {
     let g = make_gen();
     assert!(matches!(
-        g.interpolation("hello {{x}}", Some(0), true),
+        g.interpolation(&quoted("hello {{x}}"), Some(0), true),
         super::interp::Interpolated::Literal(text) if text == "hello {x}"
     ));
 }
@@ -18,7 +27,7 @@ fn literal_content() {
 fn signal_interpolation() {
     let g = make_gen();
     let super::interp::Interpolated::Formatted { format, .. } =
-        g.interpolation("Count: {$count}", Some(0), false)
+        g.interpolation(&quoted("Count: {$count}"), Some(0), false)
     else {
         panic!("a hole formats");
     };

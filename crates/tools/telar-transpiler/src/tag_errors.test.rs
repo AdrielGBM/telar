@@ -441,6 +441,10 @@ fn an_attribute_is_found_on_its_line_by_its_whole_name() {
         attribute_columns("button label:\"é\" gap(4)", "gap"),
         Some((18, 21))
     );
+    assert_eq!(
+        attribute_columns("text \"{f(\"a gap b\")}\" gap:4", "gap"),
+        Some((22, 25))
+    );
 }
 
 /// The file on disk can change between rustc compiling it and this reading it back, so an offset may land anywhere.

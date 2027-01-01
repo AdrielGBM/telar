@@ -36,7 +36,7 @@ if $standing.has_begun()
         activity_item slot:"trigger" label:(label()) detail:(detail()) status:($standing.status())
             state_mark slot:"leading" state:($standing.state())
         col gap:8 pad_start:32 pad_y:4 min_width:0
-            text "{t!(\"subagent.task\")}"
+            text "{t!("subagent.task")}"
             row gap:4 wrap
                 tag label:"Harbor Small" size:small tone:neutral
                     icon slot:"leading" name:"lucide:bot" icon_size:12

@@ -316,3 +316,10 @@ fn a_handle_is_found_by_its_bytes_past_text_of_any_width_and_either_line_ending(
     let src = "[logic]\r\nlet open = signal(false);\r\n[view]\r\ncol\r\n    // ¿Está abierto? 日本\r\n    dialog title:\"¿Sí?\" open:open\r\n";
     assert_eq!(handles(src), vec![(5, "open")]);
 }
+
+#[test]
+fn the_code_of_a_text_names_its_bindings_past_the_strings_it_holds() {
+    let src = "[logic]\nlet open = signal(1);\nlet other = signal(1);\n[view]\ntext \"{f(\"open } open\", $open)} open {g('\"', other)}\" a:open\n";
+    assert_eq!(named(src, 1, 4), ["1:4 open", "4:25 open", "4:56 open"]);
+    assert_eq!(named(src, 2, 4), ["2:4 other", "4:45 other"]);
+}

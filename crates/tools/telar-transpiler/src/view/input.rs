@@ -2,6 +2,7 @@
 
 use telar_parser::{Element, Value};
 
+use super::interp::Interpolated;
 use super::{ChildEmit, ViewGen};
 
 impl ViewGen<'_> {
@@ -93,17 +94,17 @@ impl ViewGen<'_> {
             .attributes
             .iter()
             .find(|a| a.key == "placeholder")
-            .map(|a| match &a.value {
-                Value::Quoted(text) if !text.contains(['{', '}']) => {
-                    format!("{text:?}.to_string()")
-                }
-                value => {
-                    let (written, _) = super::unparenthesized(a);
-                    match !value.is_quoted() && crate::rust::is_fixed_expr(written) {
-                        true => written.to_string(),
-                        false => format!("Reactive::follow({})", self.hint_text(a)),
-                    }
-                }
+            .map(|a| {
+                let fixed = match &a.value {
+                    Value::Quoted(text) => match self.interpolation(text, None, false) {
+                        Interpolated::Literal(text) => Some(format!("{text:?}.to_string()")),
+                        Interpolated::Formatted { .. } => None,
+                    },
+                    _ => Some(super::unparenthesized(a).0)
+                        .filter(|written| crate::rust::is_fixed_expr(written))
+                        .map(str::to_string),
+                };
+                fixed.unwrap_or_else(|| format!("Reactive::follow({})", self.hint_text(a)))
             });
 
         let mut errors = Vec::new();

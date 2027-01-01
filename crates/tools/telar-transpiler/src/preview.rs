@@ -537,7 +537,7 @@ fn line_offset(source: &str, line: usize) -> usize {
 /// The Rust a declared arg starts from: a quoted default is a string, a hex color a `Color`, and anything else the expression as written, mapped back to where it was written.
 fn arg_default_expr(arg: &ArgDecl) -> String {
     match &arg.default {
-        Value::Quoted(text) => format!("{text:?}"),
+        Value::Quoted(text) => format!("{:?}", text.as_str()),
         Value::Flag => "true".to_string(),
         Value::Expr(text) | Value::Directive(text) => {
             let text = text.trim();
@@ -594,7 +594,7 @@ enum Numbers {
 fn arg_value_text(value: &Value, numbers: Numbers) -> Option<String> {
     let text = match value {
         Value::Flag => return Some("true".to_string()),
-        Value::Quoted(text) => return Some(quoted_arg_text(text)),
+        Value::Quoted(text) => return Some(quoted_arg_text(text.as_str())),
         Value::Expr(text) => text.trim(),
         Value::Directive(_) => return None,
     };

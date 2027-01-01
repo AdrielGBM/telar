@@ -1168,7 +1168,7 @@ pub struct Props {
 row gap:8 pad:12 align:center fill:$theme.primary radius:$theme.radius
     svg src:"mark.svg" width:24 height:24
     icon name:"fixture:dot" icon_size:16
-    text "{t!(\"greeting\", name = props.name)}" font_size:14 color:$theme.on_primary
+    text "{t!("greeting", name = props.name)}" font_size:14 color:$theme.on_primary
 ```
 
 An application then adds the library and names it in its `prelude`:

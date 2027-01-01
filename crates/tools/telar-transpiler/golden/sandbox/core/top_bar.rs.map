@@ -137,15 +137,16 @@
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 981..989	1952	`contents`
 996..1016	1985	`t!("shell.contents")`
-1556..1567	5500	`mode.peek()`
-1360..1377	5898	`t!("shell.theme")`
-1397..1409	5952	`theme_choice`
-1415..1420	5994	`small`
-1442..1472	6016	`|mode: ModeId| set_mode(&mode)`
-1778..1795	6415	`locale_tag!("en")`
-1835..1852	6575	`locale_tag!("es")`
-1893..1910	6736	`locale_tag!("ar")`
-1635..1655	6948	`t!("shell.language")`
-1675..1683	7005	`language`
-1689..1694	7043	`small`
-1716..1754	7065	`|locale: LocaleTag| set_locale(locale)`
+1265..1285	4232	`t!("shell.subtitle")`
+1554..1565	5500	`mode.peek()`
+1358..1375	5898	`t!("shell.theme")`
+1395..1407	5952	`theme_choice`
+1413..1418	5994	`small`
+1440..1470	6016	`|mode: ModeId| set_mode(&mode)`
+1776..1793	6415	`locale_tag!("en")`
+1833..1850	6575	`locale_tag!("es")`
+1891..1908	6736	`locale_tag!("ar")`
+1633..1653	6948	`t!("shell.language")`
+1673..1681	7005	`language`
+1687..1692	7043	`small`
+1714..1752	7065	`|locale: LocaleTag| set_locale(locale)`

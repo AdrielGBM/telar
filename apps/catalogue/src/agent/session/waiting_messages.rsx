@@ -11,7 +11,7 @@ let waiting = session.waiting;
 [view]
 if !$waiting.is_empty()
     col gap:4
-        text "{t!(\"waiting.count\", count = $waiting.len())}" font_size:13 color:$theme.muted
+        text "{t!("waiting.count", count = $waiting.len())}" font_size:13 color:$theme.muted
         col gap:4 role:list a11y_label:t!("waiting.label")
             for message in $waiting key message.id
                 row role:listitem align:center gap:4 pad_start:12 pad_end:4 pad_y:4 radius:$theme.radius_item() fill:$theme.surface_alt stroke:$theme.border

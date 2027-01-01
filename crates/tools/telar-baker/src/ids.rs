@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use telar_parser::{Element, RsxDocument, Value, ViewNode};
+use telar_parser::{Element, QuotedText, RsxDocument, Value, ViewNode};
 use telar_project::AssetKind;
 
 use crate::macro_ids::collect_macro_ids;
@@ -93,6 +93,14 @@ impl Walk<'_> {
         collect_macro_ids(text, self.file, line, self.kinds, self.out);
     }
 
+    /// The Rust in the braces of a string that begins at byte `start`.
+    fn text(&mut self, text: &QuotedText, start: usize) {
+        let line = self.line_at(start);
+        for rust in text.code() {
+            self.rust(rust, line);
+        }
+    }
+
     fn line_at(&self, offset: usize) -> usize {
         self.source
             .get(..offset)
@@ -111,7 +119,7 @@ impl Walk<'_> {
                             continue;
                         };
                         let literal = match &attr.value {
-                            Value::Quoted(id) => Some(id.trim().to_string()),
+                            Value::Quoted(id) => Some(id.as_str().trim().to_string()),
                             _ => None,
                         };
                         let carried = kind.component().is_some_and(|c| c.carries(tag, &attr.key));
@@ -130,9 +138,14 @@ impl Walk<'_> {
                         });
                     }
                     for attr in &el.attributes {
-                        if let Value::Expr(text) = &attr.value {
-                            self.rust(text, self.line_at(attr.value_start));
+                        match &attr.value {
+                            Value::Expr(text) => self.rust(text, self.line_at(attr.value_start)),
+                            Value::Quoted(text) => self.text(text, attr.value_start),
+                            Value::Flag | Value::Directive(_) => {}
                         }
+                    }
+                    if let Some(content) = &el.content {
+                        self.text(content, el.content_start);
                     }
                     self.nodes(&el.children);
                 }

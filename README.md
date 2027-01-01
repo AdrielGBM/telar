@@ -165,10 +165,13 @@ col gap:8 pad:(space::lg() * 2.0) align:center fill:$theme.surface
 ```
 
 A quoted value is text, as a `text`'s content is: `{expr}` interpolates and `{{`/`}}` is a brace, whether it is the
-content, an `a11y_label:` or a component's prop (`button label:"Open {name}"`). A closure that formats it borrows what it
-reads, and copies in a `[logic]` binding — or the field of `props` it reads — that another part of the view still
-needs, so `text "{props.detail}"` and `text "{project()}"` need no re-binding first. What an `if let` or a `match`
-arm binds is copied into the closures under it, so `if let Some(place) = &location` can be read by a `text` below.
+content, an `a11y_label:` or a component's prop (`button label:"Open {name}"`). What is between the braces is Rust as it
+is written anywhere else, quotes and braces of its own included, on one line: `text "{names.join(", ")}"`,
+`text "{t!("greeting")}"`. Outside them a quote is `\"` and a break `\n`, as in any string. A closure that formats it
+borrows what it reads, and copies in a `[logic]` binding — or the field of `props` it reads — that another part of the
+view still needs, so `text "{props.detail}"` and `text "{project()}"` need no re-binding first. What an `if let` or a
+`match` arm binds is copied into the closures under it, so `if let Some(place) = &location` can be read by a `text`
+below.
 
 A loop over a reading (`$todos`) or with a `key` keeps each row while its item is there, and an `if let` or a `match`
 that reads a signal keeps its branch while the same pattern goes on matching. What their patterns bind are readings

@@ -4130,3 +4130,46 @@ fn a_control_joins_the_roving_group_it_names() {
     let roving = code.find(".maybe_roving(group.clone())").expect(&code);
     assert!(control < roving, "joins once it is a control:\n{code}");
 }
+
+/// The Rust in the braces of a text is copied as it was written, so an error in it points at its own column whatever stands before it, escapes of the words included.
+#[test]
+fn the_code_in_a_text_is_the_rust_written_there_and_maps_back_to_it() {
+    let code = [
+        r#"names.join(", ")"#,
+        r#"t!("key")"#,
+        r#"format!("{:?} }}", item)"#,
+        r"f('\n', '}')",
+        r#"if ready { "a" } else { "b" }"#,
+    ];
+    for rust in code {
+        for view in [
+            format!("text \"é\\n\\\"{{{{ {{{rust}}} \\\"\""),
+            format!("btn label:\"a\\tb {{{rust}}}\""),
+            format!("text\n        size:12 \"{{first}} {{{rust}}}\""),
+        ] {
+            let source = format!("[view]\ncol\n    {view}\n");
+            let out = transpile_source(&source, "demo", None, None)
+                .unwrap_or_else(|error| panic!("{source}: {error:?}"));
+            assert!(out.rust_code.contains(rust), "{source}:\n{}", out.rust_code);
+            let at = source.find(rust).expect("the code is written there");
+            let span = out
+                .expr_spans
+                .iter()
+                .find(|span| span.rsx_start as usize == at);
+            let span = span.unwrap_or_else(|| panic!("{source}: no span begins at the code"));
+            assert_eq!(span.len as usize, rust.len(), "{source}");
+        }
+    }
+}
+
+#[test]
+fn a_dollar_in_a_literal_is_its_text_and_outside_one_a_reading() {
+    let source = "[logic]\nlet price = signal(1);\n\n[view]\ntext \"{$price.to_string().replace(\"$price\", \"\")}\"\n";
+    let code = transpile_source(source, "demo", None, None)
+        .unwrap()
+        .rust_code;
+    assert!(
+        code.contains(r#"price.get().to_string().replace("$price", "")"#),
+        "{code}"
+    );
+}

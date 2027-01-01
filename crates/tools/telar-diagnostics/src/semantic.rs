@@ -111,9 +111,9 @@ fn check_i18n_keys(el: &Element, ctx: &Ctx, span: &Span, diagnostics: &mut Vec<D
         ));
     };
     if el.content_i18n
-        && let Some(content) = el.content.as_deref()
+        && let Some(content) = &el.content
     {
-        check(content, "t\"…\"");
+        check(content.as_str(), "t\"…\"");
     }
     // An attribute's catalog lookup is `t!("…")` now, and the macro validates its own key.
 }

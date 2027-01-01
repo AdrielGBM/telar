@@ -32,7 +32,7 @@ let done = memo(move || {
 
 [view]
 col gap:4 min_width:0
-    text "{t!(\"plan.words\")}" color:$theme.muted
+    text "{t!("plan.words")}" color:$theme.muted
     collapsible open:open
         row slot:"trigger" align:center gap:4
             activity_item label:t!("plan.title") detail:t!("plan.done", done = $done, of = STAGES.len()) grow:1 min_width:0

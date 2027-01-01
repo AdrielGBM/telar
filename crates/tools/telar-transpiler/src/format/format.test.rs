@@ -582,3 +582,29 @@ fn the_args_of_a_preview_are_written_after_its_live_signals() {
         Some("[preview \"Mixed\" signals(agree:false) args(tone:Tone::Ink) matrix:themes]\nbox\n")
     );
 }
+
+/// An author's file from before keeps its meaning through one run, and the run after changes nothing.
+#[test]
+fn the_code_of_a_text_is_written_plain_and_then_left_alone() {
+    for (written, expected) in [
+        (r#""{t!(\"key\")}""#, r#""{t!("key")}""#),
+        (
+            r#""{names.join(\", \")} \"{x}\"""#,
+            r#""{names.join(", ")} \"{x}\"""#,
+        ),
+        (r#""{f(\"a\\nb\", '\\n')}\n""#, r#""{f("a\nb", '\n')}\n""#),
+        (r#"r"C:\{f("\d")}""#, r#""C:\\{f("\d")}""#),
+        (
+            r#""{f("a\"b", r"\d", '\'')}""#,
+            r#""{f("a\"b", r"\d", '\'')}""#,
+        ),
+        (r#""{{\"a\"}}""#, r#""{{\"a\"}}""#),
+    ] {
+        for (before, after) in [("text ", ""), ("btn label:", " gap:2")] {
+            let source = format!("[view]\n{before}{written}{after}\n");
+            let once = formatted(&source).unwrap_or_else(|| panic!("{source} is formatted"));
+            assert_eq!(once, format!("[view]\n{before}{expected}{after}\n"));
+            assert_eq!(formatted(&once).as_deref(), Some(&*once), "{source}");
+        }
+    }
+}

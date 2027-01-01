@@ -340,7 +340,7 @@ col gap:24
     reorder_zone group:(group.clone()) gap:8
         for page in pages.get() key *page
             text "{$page}"
-    text "Opened: {opened.get().unwrap_or(\"none\")}"
+    text "Opened: {opened.get().unwrap_or("none")}"
 
 [play]
 let page = |name| by_role(Role::ListItem).named(name);

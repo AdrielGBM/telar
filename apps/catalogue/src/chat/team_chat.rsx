@@ -30,7 +30,7 @@ sidebar label:t!("chat.rooms") context:rooms
     col slot:"page" height:100% min_width:0
         row align:center gap:8 pad_x:12 pad_y:8 shrink:0 stroke:$theme.border stroke_width_bottom:1
             sidebar_trigger sidebar:rooms
-            text "{t!(\"chat.poster\")}" role:(Role::Heading(HeadingLevel::One)) font_size:16 font_weight:$theme.font_weight_strong() grow:1 min_width:0 max_lines:1 ellipsis
+            text "{t!("chat.poster")}" role:(Role::Heading(HeadingLevel::One)) font_size:16 font_weight:$theme.font_weight_strong() grow:1 min_width:0 max_lines:1 ellipsis
             avatar label:t!("chat.mira") size:small indicator:t!("chat.online") indicator_tone:success
             avatar label:t!("chat.tomas") size:small
         box grow:1 min_height:0
@@ -40,12 +40,12 @@ sidebar label:t!("chat.rooms") context:rooms
                         button label:t!("chat.earlier") variant:ghost tone:ink size:small align_self:center loading:$is_loading_earlier
                                 on_press:(move |_| chat.load_earlier())
                     separator
-                        text "{t!(\"chat.today\")}"
+                        text "{t!("chat.today")}"
                     for group in chat.groups() key group.id()
                         col gap:16 min_width:0
                             if group.peek().id() == FIRST_NEW
                                 separator
-                                    text "{t!(\"chat.new\")}" color:$theme.primary
+                                    text "{t!("chat.new")}" color:$theme.primary
                             message_group group:group chat:chat
                     if let Some(person) = $typing_now
                         typing name:(words::name($person))

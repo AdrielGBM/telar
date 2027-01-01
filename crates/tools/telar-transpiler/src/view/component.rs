@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use telar_parser::{Attr, Element, ForBlock, IfBlock, Value, ViewNode};
+use telar_parser::{Attr, Element, ForBlock, IfBlock, QuotedText, Value, ViewNode};
 
 use crate::style::{
     PropCall, format_f32, hex_to_color_expr, in_application_order, layout_prop_call,
@@ -285,7 +285,7 @@ impl ViewGen<'_> {
         let name = tag.rsplit("::").next().unwrap_or(tag);
         let assets = self.assets?;
         let resolved = match &attr.value {
-            Value::Quoted(id) => assets.literal_id(name, &attr.key, id.trim())?,
+            Value::Quoted(id) => assets.literal_id(name, &attr.key, id.as_str().trim())?,
             _ => match assets.id_baking(name, &attr.key)? {
                 (kind, IdBaking::Required) => {
                     Err(AssetContext::dynamic_id_message(kind, name, &attr.key))
@@ -558,7 +558,7 @@ impl ViewGen<'_> {
     }
 
     /// A quoted prop, read as text: a string literal while it has no `{…}` hole, and otherwise the closure formatting it, which the prop follows or takes once as its type says.
-    fn quoted_prop(&self, text: &str, start: usize) -> PropValue {
+    fn quoted_prop(&self, text: &QuotedText, start: usize) -> PropValue {
         match self.interpolation(text, Some(start), false) {
             super::interp::Interpolated::Literal(text) => PropValue::Given(format!("{text:?}")),
             super::interp::Interpolated::Formatted { .. } => {

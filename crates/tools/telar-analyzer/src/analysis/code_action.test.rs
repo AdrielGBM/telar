@@ -53,9 +53,9 @@ fn applied(source: &str, mut edits: Vec<TextEdit>) -> String {
     out
 }
 
-/// `source` once the edit offered for the arrow it is refused for is applied, or `None` when none is offered.
-fn without_arrows(source: &str) -> Option<String> {
-    let refused = telar_parser::parse(source).expect_err("an arrow is refused");
+/// `source` once the edit offered for what it is refused for is applied, or `None` when none is offered.
+fn fixed(source: &str) -> Option<String> {
+    let refused = telar_parser::parse(source).expect_err("the source is refused");
     let uri = Uri::from_str("file:///x.rsx").unwrap();
     let actions = code_actions(source, &uri, &[diag(&refused.message)]);
     let action = match actions.as_slice() {
@@ -69,7 +69,7 @@ fn without_arrows(source: &str) -> Option<String> {
 
 #[test]
 fn arms_written_as_in_rust_are_rewritten_as_a_view_reads_them() {
-    let fixed = without_arrows(
+    let fixed = fixed(
         r#"[view]
 col
     match $chosen
@@ -108,7 +108,7 @@ col
 
 #[test]
 fn what_stands_under_the_element_after_an_arrow_stays_under_it() {
-    let fixed = without_arrows(
+    let fixed = fixed(
         r#"[view]
 col
     match $chosen
@@ -164,7 +164,7 @@ col
 
 #[test]
 fn a_note_beside_the_brace_of_an_arm_moves_under_it_and_the_brace_that_closes_it_goes() {
-    let fixed = without_arrows(
+    let fixed = fixed(
         "[view]\nmatch $chosen\n    Some(x) => { // note\n        text \"a\"\n    }\n    None => text \"b\"",
     )
     .expect("an edit is offered");
@@ -187,7 +187,7 @@ fn an_arm_whose_braces_cannot_be_told_apart_from_its_body_is_offered_no_edit() {
         "Some(x) => { row style:{a}\n    }",
     ] {
         let source = format!("[view]\nmatch $chosen\n    {arm}\n");
-        assert_eq!(without_arrows(&source), None, "{arm}");
+        assert_eq!(fixed(&source), None, "{arm}");
     }
 }
 
@@ -199,4 +199,16 @@ fn no_action_for_unrelated_diagnostics() {
         code_actions(src, &uri, &[diag("some other error")]).is_empty(),
         "an unrelated diagnostic offers no action"
     );
+}
+
+#[test]
+fn code_written_escaped_in_a_text_is_written_plain_in_every_text_at_once() {
+    let source = "[view]\ncol\n    text \"{t!(\\\"a\\\")} \\\"b\\\"\"\n    text \"c\"\n    btn label:\"{f(\\\"d\\\\n\\\")}\"\n";
+    assert_eq!(
+        fixed(source).as_deref(),
+        Some(
+            "[view]\ncol\n    text \"{t!(\"a\")} \\\"b\\\"\"\n    text \"c\"\n    btn label:\"{f(\"d\\n\")}\"\n"
+        )
+    );
+    assert_eq!(fixed("[view]\ntext \"{f(\\x)}\"\n"), None);
 }

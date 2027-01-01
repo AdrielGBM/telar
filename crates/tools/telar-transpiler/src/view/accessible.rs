@@ -207,6 +207,7 @@ impl ViewGen<'_> {
     /// `lang:` as the closure `Accessible::lang` takes: a quoted tag, checked here and written in canonical form, or an expression that is a `LocaleTag`.
     fn lang_value(&self, attr: &Attr) -> String {
         if let Value::Quoted(text) = &attr.value {
+            let text = text.as_str();
             return match semantics_core::LocaleTag::parse(text) {
                 Ok(tag) => format!("|| ::telar::i18n::locale_tag!({:?})", tag.to_string()),
                 Err(error) => {

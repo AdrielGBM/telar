@@ -54,11 +54,11 @@ col gap:8 min_width:0
         Progress::Ended(Ending::Stopped)
             activity_item label:t!("answer.stopped")
         Progress::Ended(Ending::Refused)
-            text "{t!(\"answer.refused\")}" color:$theme.muted
+            text "{t!("answer.refused")}" color:$theme.muted
         Progress::Ended(Ending::Failed(why))
             notice title:t!("answer.failed") message:why tone:danger
         Progress::Ended(Ending::Whole) if !has_words.get()
-            text "{t!(\"answer.empty\")}" color:$theme.muted
+            text "{t!("answer.empty")}" color:$theme.muted
         _
     if !$running
         row gap:4 align:center wrap
@@ -73,6 +73,6 @@ col gap:8 min_width:0
                 row gap:2 align:center role:namedgroup a11y_label:t!("answer.versions")
                     button label:t!("answer.previous") icon:Mark::ChevronBack size:small variant:ghost tone:ink disabled:($versions.0 == 0)
                             on_press:(move |_| session.show_version(id, versions.peek().0.saturating_sub(1)))
-                    text "{t!(\"answer.version\", shown = $versions.0 + 1, of = $versions.1)}" font_size:13 color:$theme.muted
+                    text "{t!("answer.version", shown = $versions.0 + 1, of = $versions.1)}" font_size:13 color:$theme.muted
                     button label:t!("answer.next") icon:Mark::ChevronForward size:small variant:ghost tone:ink disabled:($versions.0 + 1 == $versions.1)
                             on_press:(move |_| session.show_version(id, versions.peek().0 + 1))

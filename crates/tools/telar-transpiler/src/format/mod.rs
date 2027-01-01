@@ -16,7 +16,7 @@ mod view;
 
 use std::fmt;
 
-use telar_parser::{ParseError, Section, header_section, parse};
+use telar_parser::{ParseError, Section, header_section, parse, with_plain_code};
 
 pub use rustfmt::rustfmt_stdin;
 
@@ -56,8 +56,9 @@ impl fmt::Display for LeftZone {
     }
 }
 
-/// Formats a whole `.rsx` document, or answers why it does not parse.
+/// Formats a whole `.rsx` document, or answers why it does not parse. The Rust in the braces of a text is written plain first where it was escaped, which is the one thing the parser refuses that this rewrites.
 pub fn format_document(source: &str) -> Result<Formatted, ParseError> {
+    let source = &*with_plain_code(source);
     let doc = parse(source)?;
     let mut left = Vec::new();
     let present = present_sections(source);

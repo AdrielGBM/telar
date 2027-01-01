@@ -168,9 +168,10 @@ impl ViewGen<'_> {
     fn media_src_binding(&self, src_attr: Option<&Attr>, kind: AssetKind) -> (String, String) {
         let pad = self.indent_str();
         match src_attr.map(|a| (a, &a.value)) {
-            Some((_, Value::Quoted(path))) if !path.trim().is_empty() => {
-                (String::new(), self.static_asset_data_fn(path.trim(), kind))
-            }
+            Some((_, Value::Quoted(path))) if !path.as_str().trim().is_empty() => (
+                String::new(),
+                self.static_asset_data_fn(path.as_str().trim(), kind),
+            ),
             Some((a, Value::Expr(expr) | Value::Directive(expr))) if !expr.trim().is_empty() => {
                 let v = expr.trim();
                 if v.contains('$') {
@@ -197,9 +198,9 @@ impl ViewGen<'_> {
     /// `src:` on an `image` as the closure it reads where its picture stands through: a baked path or a decoded picture is [`ImageSource::Ready`], and an expression yields anything that converts into an `ImageSource`, re-read when what it reads changes, since the image reads it inside the list that shows it.
     fn image_source(&self, src_attr: Option<&Attr>) -> String {
         match src_attr.map(|a| (a, &a.value)) {
-            Some((_, Value::Quoted(path))) if !path.trim().is_empty() => format!(
+            Some((_, Value::Quoted(path))) if !path.as_str().trim().is_empty() => format!(
                 "move || ImageSource::Ready({})",
-                self.static_asset(path.trim(), AssetKind::Image)
+                self.static_asset(path.as_str().trim(), AssetKind::Image)
             ),
             Some((a, Value::Expr(expr) | Value::Directive(expr))) if !expr.trim().is_empty() => {
                 let v = expr.trim();

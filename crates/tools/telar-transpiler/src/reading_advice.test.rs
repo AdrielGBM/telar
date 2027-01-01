@@ -65,3 +65,13 @@ fn an_error_that_names_no_reading_is_left_to_rustc() {
         None
     );
 }
+
+#[test]
+fn the_words_of_a_string_in_the_code_of_a_text_are_no_reading() {
+    let source = "[view]\ncol\n    for todo in $todos key todo.id\n        text \"{t!(\"todo\", of = todo.label)}\"\n        text \"{t!(\"todo\", of = $todo.label)}\"\n";
+    assert_eq!(
+        advised(source, "= todo").as_deref(),
+        Some("`todo` is a reading of the item: write `$todo.label`")
+    );
+    assert_eq!(advised(source, "= $todo"), None);
+}

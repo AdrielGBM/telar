@@ -1,13 +1,17 @@
 //! `[view]` section: the indentation-based element tree (elements, `if`/`for`/`let` nodes).
 
+use std::borrow::Cow;
 use std::ops::Range;
 
-use super::header::{Tokens, comma_separated, top_level_position};
+use super::header::{
+    HeaderWalk, Tokens, clause_texts, closing_paren, comma_separated, top_level_position, value_end,
+};
 use super::style::check_hex_value;
 use super::{Parser, split_once_colon};
 use crate::ast::*;
 use crate::error::ParseError;
 use crate::lexer::{Line, Section, lex};
+use crate::text::{Braces, Fault, WrittenText, read_text};
 
 impl Parser {
     /// Parses the `[view "name"]` sections after the component's `[view]`: each a quoted name that is a Rust identifier, and the markup under it.
@@ -306,14 +310,13 @@ impl Parser {
     fn parse_element(&mut self, indent: usize) -> Result<ViewNode, ParseError> {
         let extent = header_extent(&self.lines, self.pos);
         let head = &self.lines[self.pos];
-        let header = &self.lines[self.pos..extent.end];
         let continuation_starts: Vec<usize> = extent
             .continuations
             .iter()
             .map(|&at| self.lines[at].content_start - head.content_start)
             .collect();
         let mut element = parse_element_header(
-            &join_header(header),
+            &extent.text,
             head.number,
             head.content_start,
             &continuation_starts,
@@ -352,7 +355,7 @@ impl Parser {
 
 /// What a view line opens, read from its first word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum NodeKind {
+pub(super) enum NodeKind {
     Comment,
     If,
     For,
@@ -362,7 +365,7 @@ enum NodeKind {
 }
 
 impl NodeKind {
-    fn of(content: &str) -> Self {
+    pub(super) fn of(content: &str) -> Self {
         // Before the words, which would read a note as a call to a component named `//`.
         if content.starts_with("//") {
             return Self::Comment;
@@ -507,8 +510,51 @@ pub fn continued_element_line(source: &str, line: u32) -> Option<u32> {
     None
 }
 
+/// `source` with the Rust in the braces of each text written plain where it was written escaped, `"{t!(\"key\")}"` as `"{t!("key")}"`. [`parse`](crate::parse) refuses such code, so a formatter writes it so first. Code that stands for what one line of Rust cannot say is left, and refused.
+pub fn with_plain_code(source: &str) -> Cow<'_, str> {
+    let lines = lex(source);
+    let arms = match_arm_lines(source);
+    let mut plain = String::new();
+    let mut copied = 0;
+    let mut at = 0;
+    while let Some(line) = lines.get(at) {
+        let kind = match line.section == Section::View && !arms[line.number - 1] {
+            true => NodeKind::of(&line.content),
+            false => NodeKind::Comment,
+        };
+        let (texts, end) = match kind {
+            NodeKind::Element if !line.is_blank() => {
+                let extent = header_extent(&lines, at);
+                (extent.texts, extent.end)
+            }
+            NodeKind::For => (clause_texts(&line.content), at + 1),
+            _ => (Vec::new(), at + 1),
+        };
+        for fault in texts.into_iter().flat_map(|text| text.faults) {
+            if let Fault::Escaped {
+                code,
+                plain: Some(written),
+            } = fault
+            {
+                plain.push_str(&source[copied..line.content_start + code.start]);
+                plain.push_str(&written);
+                copied = line.content_start + code.end;
+            }
+        }
+        at = end;
+    }
+    match copied {
+        0 => Cow::Borrowed(source),
+        _ => Cow::Owned(plain + &source[copied..]),
+    }
+}
+
 /// The lines an element header spans, from the one it begins on.
 struct HeaderExtent {
+    /// Its text, as [`join_line`] joins it.
+    text: String,
+    /// The strings of the markup in it, by where they stand in `text`.
+    texts: Vec<WrittenText>,
     /// Index past the header's last line.
     end: usize,
     /// The indices of the lines that continue its attribute list, as opposed to those a value's open delimiters carried it onto.
@@ -518,15 +564,13 @@ struct HeaderExtent {
 /// How far the element header that begins at `lines[start]` runs: on while a value's delimiters are still open, and over each following line indented deeper than the element that opens with an attribute, blank lines between them included.
 fn header_extent(lines: &[Line], start: usize) -> HeaderExtent {
     let indent = lines[start].indent;
-    let mut delimiters = Delimiters::default();
-    lines[start]
-        .content
-        .chars()
-        .for_each(|c| delimiters.feed(c));
+    let mut text = lines[start].content.clone();
+    let mut walk = HeaderWalk::default();
+    walk.advance(&text);
     let mut end = start + 1;
     let mut continuations = Vec::new();
     loop {
-        let next = if delimiters.is_open() {
+        let next = if walk.is_open() {
             end
         } else {
             let past_blanks = lines[end..]
@@ -548,27 +592,26 @@ fn header_extent(lines: &[Line], start: usize) -> HeaderExtent {
         let Some(line) = lines.get(next).filter(|l| l.section == Section::View) else {
             break;
         };
-        delimiters.feed('\n');
-        line.content.chars().for_each(|c| delimiters.feed(c));
+        join_line(&mut text, lines[start].content_start, line);
+        walk.advance(&text);
         end = next + 1;
     }
-    HeaderExtent { end, continuations }
+    HeaderExtent {
+        text,
+        texts: walk.texts,
+        end,
+        continuations,
+    }
 }
 
-/// Joins the lines of one header into the text it is tokenized from.
+/// Joins `line` to the `header` above it, which begins at byte `start` of the source.
 ///
 /// The join reproduces the source byte for byte from the first line's content on — the gap between one line's content and the next becomes a newline and spaces of exactly the width it occupied — so every span still points at the `.rsx` byte the author typed and every newline at a line they broke, which is what keeps a diagnostic on the right line and column when the attribute sits three lines below its tag.
-fn join_header(lines: &[Line]) -> String {
-    let mut content = lines[0].content.clone();
-    let mut end = lines[0].content_start + content.len();
-    for next in &lines[1..] {
-        let gap = next.content_start - end;
-        content.push('\n');
-        content.push_str(&" ".repeat(gap - 1));
-        content.push_str(&next.content);
-        end = next.content_start + next.content.len();
-    }
-    content
+fn join_line(header: &mut String, start: usize, line: &Line) {
+    let gap = line.content_start - (start + header.len());
+    header.push('\n');
+    header.push_str(&" ".repeat(gap - 1));
+    header.push_str(&line.content);
 }
 
 const FOR_USAGE: &str = "expected `for <pattern> in <expr> [key <expr>] [gap:<expr>] [virtual (row_height:<expr> | estimated_height:<expr> | over:<rows>) [overscan:<px>] [rows:<handle>] [group:<group>] [keep:<keys>] [motion:<motion>] [copies:<words>]]`";
@@ -641,10 +684,9 @@ fn parse_virtual_clause(tokens: &[&str]) -> Result<VirtualClause, String> {
             .filter(|(_, value)| !value.is_empty())
             .ok_or_else(|| format!("`{token}` is not a `name:value` option"))?;
         if name == "copies" {
-            let chars: Vec<char> = value.chars().collect();
-            let (words, ..) =
-                read_colon_value(&chars, name, 0, 0).map_err(|error| error.message)?;
-            if clause.copies.replace(words).is_some() {
+            let words =
+                read_colon_value(value, name, 0, 0, Braces::Code).map_err(|error| error.message)?;
+            if clause.copies.replace(words.value).is_some() {
                 return Err("`copies:` is given twice".into());
             }
             continue;
@@ -745,7 +787,7 @@ fn split_match_header(rest: &str) -> Option<MatchHeader> {
 ///
 /// Tokens are consumed left to right. A bare `@name` is a class; a quoted string is the content; `key:value` is an attribute. Two rules delimit a value and there are no exceptions to them: `key:value` is one token with its parens balanced, and `key(…)` is anything wanting a space at depth 0. Which of the two was written — and whether the text was quoted or an i18n key — is what the resulting [`Value`] records.
 ///
-/// `content` is the header as [`join_header`] joins it, `line` the line it begins on, and `continuation_starts` the byte offsets within it where a continuation line begins, which mark the attribute opening each.
+/// `content` is the header as [`join_line`] joins it, `line` the line it begins on, and `continuation_starts` the byte offsets within it where a continuation line begins, which mark the attribute opening each.
 fn parse_element_header(
     content: &str,
     line: usize,
@@ -764,152 +806,115 @@ fn parse_element_header(
         content_i18n: false,
     };
 
-    let chars: Vec<char> = content.chars().collect();
-    let line_at = |idx: usize| line + chars[..idx].iter().filter(|&&c| c == '\n').count();
-    let mut i = 0;
-    let len = chars.len();
+    let line_at = |at: usize| line + content[..at].matches('\n').count();
     let mut first = true;
+    let mut at = 0;
 
-    while i < len {
-        while i < len && chars[i].is_whitespace() {
-            i += 1;
-        }
-        if i >= len {
+    loop {
+        at += content[at..].len() - content[at..].trim_start().len();
+        if at == content.len() {
             break;
         }
-        let token_line = line_at(i);
-        let opens_line = continuation_starts.contains(&byte_at(&chars, i));
+        let token_line = line_at(at);
+        let opens_line = continuation_starts.contains(&at);
 
-        if let Some((str_at, is_key)) = string_start(&chars, i) {
-            let (text, next, content_at) =
-                read_string_value(&chars, str_at).ok_or_else(|| ParseError {
-                    message: "unterminated string literal".to_string(),
-                    line: token_line,
-                })?;
+        if let Some(text) = read_string(content, at, token_line, Braces::Code)? {
             if element.content.is_some() {
                 return Err(ParseError {
                     message: "an element takes one content string, found a second".to_string(),
                     line: token_line,
                 });
             }
-            element.content = Some(text);
-            element.content_start = content_start + byte_at(&chars, content_at);
-            element.content_i18n = is_key;
-            i = next;
+            element.content = Some(text.read(content));
+            element.content_start = content_start + text.inside_start();
+            element.content_i18n = text.is_key;
+            at = text.end;
             continue;
         }
 
-        let token_start = i;
-        let mut j = i;
-        let mut colon_at: Option<usize> = None;
-        let mut paren_at: Option<usize> = None;
-        while j < len && !chars[j].is_whitespace() {
-            if chars[j] == ':' {
-                if chars.get(j + 1) == Some(&':') {
-                    j += 2;
-                    continue;
-                }
-                colon_at = Some(j);
-                break;
-            }
+        let token = header_token(&content[at..]);
+        let name = &content[at..at + token.name_len];
+        let past_name = at + token.name_len;
+        match token.form {
             // `key(…)` is the directive form, and nothing else. A directive has a grammar of its own — space-separated clauses, or a nested attribute list — so it is not Rust and cannot go through the colon. Every value does: `key:expr`, parenthesized when it holds a top-level space.
-            if chars[j] == '(' {
-                let key: String = chars[token_start..j].iter().collect();
-                if key.is_empty() || (first && !is_directive(&key)) {
-                    let tag = if first { &key } else { &element.tag };
+            TokenForm::Parens => {
+                if name.is_empty() || (first && !is_directive(name)) {
+                    let tag = if first { name } else { &element.tag };
                     return Err(ParseError {
-                        message: unnamed_parens(tag, first, &chars, j),
+                        message: unnamed_parens(tag, first, content, past_name),
                         line: token_line,
                     });
                 }
-                if !is_directive(key.trim()) {
+                if !is_directive(name) {
                     return Err(ParseError {
                         message: format!(
-                            "`{0}(…)` is the directive form, and `{0}` is a value — write `{0}:(…)`",
-                            key.trim()
+                            "`{name}(…)` is the directive form, and `{name}` is a value — write `{name}:(…)`"
                         ),
                         line: token_line,
                     });
                 }
-                paren_at = Some(j);
-                break;
-            }
-            j += 1;
-        }
-
-        if let Some(paren) = paren_at {
-            let key: String = chars[token_start..paren].iter().collect();
-            let (value, next) = read_balanced_parens(&chars, paren).ok_or_else(|| ParseError {
-                message: "unterminated `(` in attribute value".to_string(),
-                line: token_line,
-            })?;
-            // To the first non-space char inside the parens, matching the colon form.
-            let mut vs = paren + 1;
-            while vs < len && chars[vs].is_whitespace() {
-                vs += 1;
-            }
-            push_attribute(
-                &mut element,
-                Attr {
-                    key: key.trim().to_string(),
-                    value: Value::Directive(value.trim().to_string()),
-                    value_start: content_start + byte_at(&chars, vs),
-                },
-                token_line,
-                opens_line,
-            )?;
-            i = next;
-            continue;
-        }
-
-        if let Some(colon) = colon_at {
-            let key: String = chars[token_start..colon].iter().collect();
-            let (value, next, text_at) =
-                read_colon_value(&chars, key.trim(), colon + 1, token_line)?;
-            push_attribute(
-                &mut element,
-                Attr {
-                    key: key.trim().to_string(),
-                    value,
-                    value_start: content_start + byte_at(&chars, text_at),
-                },
-                token_line,
-                opens_line,
-            )?;
-            i = next;
-            continue;
-        }
-
-        let token: String = chars[token_start..j].iter().collect();
-        i = j;
-
-        if first {
-            if token.starts_with('[') {
-                return Err(ParseError {
-                    message: format!(
-                        "`{token}` opens no section: a header is one of the sections of the file, on one line that ends with its `]`, e.g. `[preview \"Name\"]`"
-                    ),
+                let close = closing_paren(content, past_name).ok_or_else(|| ParseError {
+                    message: "unterminated `(` in attribute value".to_string(),
                     line: token_line,
-                });
+                })?;
+                let value = &content[past_name + 1..close];
+                push_attribute(
+                    &mut element,
+                    Attr {
+                        key: name.to_string(),
+                        value: Value::Directive(value.trim().to_string()),
+                        // To the first non-space char inside the parens, matching the colon form.
+                        value_start: content_start + close - value.trim_start().len(),
+                    },
+                    token_line,
+                    opens_line,
+                )?;
+                at = close + 1;
             }
-            element.tag = token;
-            first = false;
-            continue;
-        }
-
-        if let Some(class) = token.strip_prefix('@') {
-            element.classes.push(class.to_string());
-        } else {
-            push_attribute(
-                &mut element,
-                Attr {
-                    key: token,
-                    value: Value::Flag,
-                    value_start: content_start + byte_at(&chars, token_start),
-                },
-                token_line,
-                opens_line,
-            )?;
+            TokenForm::Colon => {
+                let read =
+                    read_colon_value(content, name, past_name + 1, token_line, Braces::Code)?;
+                push_attribute(
+                    &mut element,
+                    Attr {
+                        key: name.to_string(),
+                        value: read.value,
+                        value_start: content_start + read.start,
+                    },
+                    token_line,
+                    opens_line,
+                )?;
+                at = read.end;
+            }
+            TokenForm::Bare => {
+                let start = at;
+                at = past_name;
+                if first {
+                    if name.starts_with('[') {
+                        return Err(ParseError {
+                            message: format!(
+                                "`{name}` opens no section: a header is one of the sections of the file, on one line that ends with its `]`, e.g. `[preview \"Name\"]`"
+                            ),
+                            line: token_line,
+                        });
+                    }
+                    element.tag = name.to_string();
+                    first = false;
+                } else if let Some(class) = name.strip_prefix('@') {
+                    element.classes.push(class.to_string());
+                } else {
+                    push_attribute(
+                        &mut element,
+                        Attr {
+                            key: name.to_string(),
+                            value: Value::Flag,
+                            value_start: content_start + start,
+                        },
+                        token_line,
+                        opens_line,
+                    )?;
+                }
+            }
         }
     }
 
@@ -923,11 +928,43 @@ fn parse_element_header(
     Ok(element)
 }
 
+/// The token an element's header goes on with: a name up to the character that says what it is.
+pub(super) struct HeaderToken {
+    pub(super) name_len: usize,
+    pub(super) form: TokenForm,
+}
+
+pub(super) enum TokenForm {
+    /// `name:`, the value after it.
+    Colon,
+    /// `name(`.
+    Parens,
+    /// The name alone: a tag, a class or a flag.
+    Bare,
+}
+
+pub(super) fn header_token(rest: &str) -> HeaderToken {
+    let mut chars = rest.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        let form = match c {
+            ':' if chars.next_if(|(_, next)| *next == ':').is_some() => continue,
+            ':' => TokenForm::Colon,
+            '(' => TokenForm::Parens,
+            c if c.is_whitespace() => TokenForm::Bare,
+            _ => continue,
+        };
+        return HeaderToken { name_len: at, form };
+    }
+    HeaderToken {
+        name_len: rest.len(),
+        form: TokenForm::Bare,
+    }
+}
+
 /// What a `(…)` at `open` of a header, after no attribute's name, should have been: the words of a `text` or a `span`, the value of an attribute, or, when it is `called` on the tag itself, nothing.
-fn unnamed_parens(tag: &str, called: bool, chars: &[char], open: usize) -> String {
-    let (inner, end) = read_balanced_parens(chars, open)
-        .unwrap_or_else(|| (chars[open + 1..].iter().collect(), chars.len()));
-    let inner = inner.trim();
+fn unnamed_parens(tag: &str, called: bool, header: &str, open: usize) -> String {
+    let close = closing_paren(header, open);
+    let inner = header[open + 1..close.unwrap_or(header.len())].trim();
     if !matches!(tag, "text" | "span") {
         return match (called && !tag.is_empty(), inner.is_empty()) {
             (true, true) => {
@@ -941,50 +978,39 @@ fn unnamed_parens(tag: &str, called: bool, chars: &[char], open: usize) -> Strin
             ),
         };
     }
-    let interpolated = format!("{{{}}}", inner.replace('\\', "\\\\").replace('"', "\\\""));
-    let around: String = chars[..open]
-        .iter()
-        .chain(&[' '])
-        .chain(&chars[end..])
-        .collect();
+    let around = format!(
+        "{} {}",
+        &header[..open],
+        &header[close.map_or(header.len(), |close| close + 1)..]
+    );
     let has_its_string =
         parse_element_header(&around, 0, 0, &[]).is_ok_and(|element| element.content.is_some());
-    let literal: Vec<char> = inner.chars().collect();
-    let is_a_string = string_start(&literal, 0)
-        .and_then(|(at, _)| read_string_value(&literal, at))
-        .is_some_and(|(_, end, _)| end == literal.len());
-    if inner.contains('}') && !is_a_string {
-        let (named, hole) = match inner.contains('$') {
-            true => (
-                format!(
-                    "`let words = memo(move || …)` on the line above, of `{inner}` with `x.get()` for `$x`"
-                ),
-                "{$words}",
-            ),
-            false => (
-                format!("`let words = {inner}` on the line above"),
-                "{words}",
-            ),
-        };
-        let used = match has_its_string {
-            true => format!("`{hole}` inside the string it has"),
-            false => format!("`{tag} \"{hole}\"`"),
-        };
-        return format!(
-            "a `{{…}}` in the words of a `{tag}` ends at its first `}}`: write {named}, and {used}"
-        );
-    }
+    let inner = inner
+        .split('\n')
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join(" ");
+    let interpolated = match is_one_text(&format!("\"{{{inner}}}\"")) {
+        true => format!("{{{inner}}}"),
+        false => "{…}".to_string(),
+    };
     if has_its_string {
         return format!(
             "a `{tag}` takes its words as one string, and this one has it: write `{interpolated}` inside that string, or name the attribute it is the value of, `key:({inner})`"
         );
     }
-    let words = match inner {
+    let words = match inner.as_str() {
         "" => "\"…\"".to_string(),
-        _ if is_a_string => inner.to_string(),
+        _ if is_one_text(&inner) => inner,
         _ => format!("\"{interpolated}\""),
     };
     format!("the words of a `{tag}` are a string: write `{tag} {words}`")
+}
+
+/// Whether `written` is one string of the markup and nothing else.
+fn is_one_text(written: &str) -> bool {
+    read_text(written, 0, written.len(), Braces::Code)
+        .is_some_and(|text| text.faults.is_empty() && text.end == written.len())
 }
 
 /// Adds `attr`, written on `line`; `opens_line` when it is the first token of a continuation line.
@@ -1011,14 +1037,24 @@ fn push_attribute(
     Ok(())
 }
 
-/// Reads the value of a `key:value` pair starting at `val_start`, just past the colon: a quoted string, or a Rust expression running to the next space at delimiter depth 0. Returns the value, the index past it, and the char index where its text begins. A value never runs past the end of `chars`, so a caller reading inside a delimiter passes the slice up to its closing one.
+/// The value of a `key:value` pair, and where it stands.
+pub(super) struct ColonValue {
+    pub(super) value: Value,
+    /// Where its text begins, past the quote of a string.
+    pub(super) start: usize,
+    /// Past it.
+    pub(super) end: usize,
+}
+
+/// Reads the value of a `key:value` pair starting at `start`, just past the colon: a quoted string, whose `{` are what `braces` says, or a Rust expression running to the next space at delimiter depth 0. A value never runs past the end of `source`, so a caller reading inside a delimiter passes the source up to its closing one.
 pub(super) fn read_colon_value(
-    chars: &[char],
+    source: &str,
     key: &str,
-    val_start: usize,
+    start: usize,
     line: usize,
-) -> Result<(Value, usize, usize), ParseError> {
-    if chars.get(val_start) == Some(&'|') {
+    braces: Braces,
+) -> Result<ColonValue, ParseError> {
+    if source[start..].starts_with('|') {
         // A closure holds spaces at depth 0, so a bare one would run to end of line and swallow the attributes after it. Parenthesized, it is one value like any other.
         return Err(ParseError {
             message: format!(
@@ -1028,208 +1064,51 @@ pub(super) fn read_colon_value(
         });
     }
 
-    if let Some((str_at, is_key)) = string_start(chars, val_start) {
-        let (text, next, content_at) =
-            read_string_value(chars, str_at).ok_or_else(|| ParseError {
-                message: "unterminated string literal in attribute value".to_string(),
-                line,
-            })?;
-        if is_key {
+    if let Some(text) = read_string(source, start, line, braces)? {
+        let read = text.read(source);
+        if text.is_key {
             // A value is a Rust expression, and `t!` is the macro the Rust side already uses: it validates the key against the catalog at compile time. The content position keeps `t"…"`, because there the literal is the syntax.
+            let key_named = read.as_str();
             return Err(ParseError {
                 message: format!(
-                    "`{key}:t\"{text}\"` is not a value — write the macro: `{key}:t!(\"{text}\")`"
+                    "`{key}:t\"{key_named}\"` is not a value — write the macro: `{key}:t!(\"{key_named}\")`"
                 ),
                 line,
             });
         }
-        return Ok((Value::Quoted(text), next, content_at));
+        return Ok(ColonValue {
+            value: Value::Quoted(read),
+            start: text.inside_start(),
+            end: text.end,
+        });
     }
 
     // Unbalanced delimiters read to the end, leaving the malformed expression for rustc to reject.
-    let k = value_end(chars, val_start);
-    let mut value: String = chars[val_start..k].iter().collect();
-    value.truncate(value.trim_end().len());
-    check_hex_value(&value, line)?;
-    Ok((Value::Expr(value), k, val_start))
+    let end = value_end(source, start);
+    let value = source[start..end].trim_end();
+    check_hex_value(value, line)?;
+    Ok(ColonValue {
+        value: Value::Expr(value.to_string()),
+        start,
+        end,
+    })
 }
 
-/// Byte offset within the original `content` string of the char at index `idx` (sum of the UTF-8 widths of the preceding chars). Converts a `Vec<char>` index into a source byte offset.
-pub(super) fn byte_at(chars: &[char], idx: usize) -> usize {
-    chars[..idx].iter().map(|c| c.len_utf8()).sum()
-}
-
-/// Reads a double-quoted string starting at `start`; interprets the C-style escapes `\"`, `\\`, `\n`, `\t`, `\r`, `\0` into their real characters (so a literal `"` inside content is written `\"`) and returns the decoded text plus the index past the closing quote. An unknown escape (`\d`) keeps both chars verbatim. `pub(super)` because `preview::parse_preview_header` reads the quoted preview name with it too.
-pub(super) fn read_quoted(chars: &[char], start: usize) -> Option<(String, usize)> {
-    debug_assert_eq!(chars.get(start), Some(&'"'));
-    let mut i = start + 1;
-    let mut out = String::new();
-    while i < chars.len() {
-        let c = chars[i];
-        if c == '\\' {
-            match chars.get(i + 1) {
-                Some('"') => out.push('"'),
-                Some('\\') => out.push('\\'),
-                Some('n') => out.push('\n'),
-                Some('t') => out.push('\t'),
-                Some('r') => out.push('\r'),
-                Some('0') => out.push('\0'),
-                // Unknown escape: keep the backslash and the following char literally.
-                Some(&other) => {
-                    out.push('\\');
-                    out.push(other);
-                }
-                // Dangling backslash at end of input: unterminated.
-                None => return None,
-            }
-            i += 2;
-            continue;
-        }
-        if c == '"' {
-            return Some((out, i + 1));
-        }
-        out.push(c);
-        i += 1;
+/// The string of the markup that starts at `start`, or why it cannot be read; `None` where none starts.
+pub(super) fn read_string(
+    source: &str,
+    start: usize,
+    line: usize,
+    braces: Braces,
+) -> Result<Option<WrittenText>, ParseError> {
+    let text = read_text(source, start, source.len(), braces);
+    match text.as_ref().and_then(|text| text.faults.first()) {
+        Some(fault) => Err(ParseError {
+            message: fault.message(),
+            line,
+        }),
+        None => Ok(text),
     }
-    None
-}
-
-/// Reads a raw string `r"…"` (`chars[start] == 'r'`, `chars[start + 1] == '"'`): the content is taken verbatim up to the next `"`, with NO escape processing, so `\` is a literal backslash — handy for Windows paths, regexes, or code snippets. A raw string cannot itself contain a `"`; use the escaped form (`"…\"…"`) for that. Returns the content and the index past the closing quote.
-pub(super) fn read_raw_quoted(chars: &[char], start: usize) -> Option<(String, usize)> {
-    debug_assert_eq!(chars.get(start), Some(&'r'));
-    debug_assert_eq!(chars.get(start + 1), Some(&'"'));
-    let mut i = start + 2;
-    let mut out = String::new();
-    while i < chars.len() {
-        if chars[i] == '"' {
-            return Some((out, i + 1));
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    None
-}
-
-/// Detects a string value starting at `i`: a plain `"…"`, raw `r"…"`, or an i18n key `t"…"`. Returns the index [`read_string_value`] should read from (past any `t` prefix) and whether it is an i18n key. `None` when no string begins at `i`. Only `t` *immediately* followed by a quote is a key marker, so a tag/token like `text` is never mistaken for one.
-pub(super) fn string_start(chars: &[char], i: usize) -> Option<(usize, bool)> {
-    let is_str = |k: usize| {
-        chars.get(k) == Some(&'"') || (chars.get(k) == Some(&'r') && chars.get(k + 1) == Some(&'"'))
-    };
-    if is_str(i) {
-        Some((i, false))
-    } else if chars.get(i) == Some(&'t') && is_str(i + 1) {
-        Some((i + 1, true))
-    } else {
-        None
-    }
-}
-
-/// Reads a string value at `k` — an escaped `"…"` or a raw `r"…"`. Returns `(content, index past it, char index where the content begins)`, the last for source-map offsets. `None` if `k` is not a string start.
-pub(super) fn read_string_value(chars: &[char], k: usize) -> Option<(String, usize, usize)> {
-    if chars.get(k) == Some(&'"') {
-        read_quoted(chars, k).map(|(s, next)| (s, next, k + 1))
-    } else if chars.get(k) == Some(&'r') && chars.get(k + 1) == Some(&'"') {
-        read_raw_quoted(chars, k).map(|(s, next)| (s, next, k + 2))
-    } else {
-        None
-    }
-}
-/// The one delimiter rule of every header scan: `(` `[` `{` nest and a `"…"` string is opaque, so a space inside either never ends a token and a bracket inside a string is text.
-#[derive(Default)]
-pub(super) struct Delimiters {
-    depth: i32,
-    in_str: bool,
-    escaped: bool,
-}
-
-impl Delimiters {
-    pub(super) fn feed(&mut self, c: char) {
-        if self.in_str {
-            match (self.escaped, c) {
-                (true, _) => self.escaped = false,
-                (false, '\\') => self.escaped = true,
-                (false, '"') => self.in_str = false,
-                _ => {}
-            }
-            return;
-        }
-        match c {
-            '"' => self.in_str = true,
-            '(' | '[' | '{' => self.depth += 1,
-            ')' | ']' | '}' => self.depth -= 1,
-            _ => {}
-        }
-    }
-
-    pub(super) fn at_top_level(&self) -> bool {
-        self.depth <= 0 && !self.in_str
-    }
-
-    pub(super) fn is_open(&self) -> bool {
-        self.depth > 0
-    }
-}
-
-/// The index of the first whitespace at top level at or after `from`, or the end of `chars`: where a space-separated token starting at `from` ends.
-pub(super) fn value_end(chars: &[char], from: usize) -> usize {
-    let mut state = Delimiters::default();
-    for (offset, &c) in chars[from..].iter().enumerate() {
-        if c.is_whitespace() && state.at_top_level() {
-            return from + offset;
-        }
-        state.feed(c);
-    }
-    chars.len()
-}
-
-/// Reads a balanced `( … )` group starting at `open` (which must be `(`). Returns the inner text with the outer parens stripped, plus the index past the closing `)`. Nested parens are balanced and parens inside a `"…"` string literal are ignored, so a closure body like `|| f(x)` is captured whole. `None` if unbalanced.
-pub(super) fn read_balanced_parens(chars: &[char], open: usize) -> Option<(String, usize)> {
-    debug_assert_eq!(chars.get(open), Some(&'('));
-    let mut depth = 0usize;
-    let mut in_str = false;
-    let mut out = String::new();
-    let mut i = open;
-    while i < chars.len() {
-        let c = chars[i];
-        if in_str {
-            out.push(c);
-            if c == '\\'
-                && let Some(&n) = chars.get(i + 1)
-            {
-                out.push(n);
-                i += 2;
-                continue;
-            }
-            if c == '"' {
-                in_str = false;
-            }
-            i += 1;
-            continue;
-        }
-        match c {
-            '"' => {
-                in_str = true;
-                out.push(c);
-            }
-            // The outermost `(` and its matching `)` are delimiters, not part of the value.
-            '(' => {
-                depth += 1;
-                if depth > 1 {
-                    out.push(c);
-                }
-            }
-            ')' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some((out, i + 1));
-                }
-                out.push(c);
-            }
-            _ => out.push(c),
-        }
-        i += 1;
-    }
-    None
 }
 
 /// The keys whose `key(…)` form is a grammar of its own rather than a Rust value.

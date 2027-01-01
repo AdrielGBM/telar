@@ -351,3 +351,19 @@ fn a_stroke_asked_of_an_icon_drawn_in_fills_is_a_warning_on_its_line() {
         "{said}"
     );
 }
+
+#[test]
+fn an_icon_named_by_the_code_of_a_text_is_baked() {
+    let root = package(
+        "in_text",
+        "baked",
+        "[view]\ncol\n    text \"{said(icon!(\"demo:home\"))} and }}\"\n    button label:\"{said(icon!(\"demo:gear\"))}\"\n",
+    );
+    let report = bake_package(
+        &root,
+        &telar_project::ArtifactWriter::for_this_build("test", VERSION),
+    )
+    .unwrap();
+    assert!(!report.problems.has_errors(), "{:?}", report.problems);
+    assert_eq!(baked_icons(&root), vec!["demo:gear", "demo:home"]);
+}

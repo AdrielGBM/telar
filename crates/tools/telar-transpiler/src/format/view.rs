@@ -1,7 +1,8 @@
 //! The `[view]` and preview zones, re-emitted from the AST at four spaces a level.
 
 use telar_parser::{
-    ArgKind, Attr, Element, NamedView, Preview, PreviewsMeta, StyleProp, Value, ViewNode,
+    ArgKind, Attr, Element, NamedView, Preview, PreviewsMeta, QuotedText, StyleProp, TextPart,
+    Value, ViewNode,
 };
 
 use super::logic::format_rust_zone;
@@ -183,7 +184,7 @@ fn format_element_header(element: &Element, depth: usize) -> String {
     }
     if let Some(content) = &element.content {
         let lookup = if element.content_i18n { "t" } else { "" };
-        head.push(format!("{lookup}\"{}\"", escape_rsx_string(content)));
+        head.push(format!("{lookup}{}", format_text(content)));
     }
     let mut lines = vec![head];
     for (index, attr) in element.attributes.iter().enumerate() {
@@ -200,6 +201,19 @@ fn format_element_header(element: &Element, depth: usize) -> String {
         .map(|parts| parts.join(" "))
         .collect::<Vec<_>>()
         .join(&break_line)
+}
+
+/// Re-emits a quoted string: its words escaped, and the Rust in its braces as it was written.
+fn format_text(text: &QuotedText) -> String {
+    let inside: String = text
+        .parts()
+        .into_iter()
+        .map(|part| match part {
+            TextPart::Words(words) => escape_rsx_string(words),
+            TextPart::Code { rust, .. } => format!("{{{rust}}}"),
+        })
+        .collect();
+    format!("\"{inside}\"")
 }
 
 /// Escapes a string value for re-emission inside `"…"`. Parsed content is stored unescaped (the parser interprets `\n`/`\"`/… and raw `r"…"` keeps backslashes literal), so re-emitting verbatim would corrupt any value containing a quote, backslash, or control char on the next save. Always emits the escaped form; raw literals normalize to it (same content).
@@ -229,7 +243,7 @@ fn format_key_value(key: &str, value: &Value) -> String {
     match value {
         Value::Flag => key.to_string(),
         Value::Expr(text) => format!("{key}:{text}"),
-        Value::Quoted(text) => format!("{key}:\"{}\"", escape_rsx_string(text)),
+        Value::Quoted(text) => format!("{key}:{}", format_text(text)),
         Value::Directive(text) => format!("{key}({text})"),
     }
 }

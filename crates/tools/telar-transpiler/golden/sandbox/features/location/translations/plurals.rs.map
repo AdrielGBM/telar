@@ -37,4 +37,5 @@
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 99..106	969	`outline`
 117..163	1021	`|_| count.update(|n| *n = n.saturating_sub(1))`
-270..277	1537	`outline`
+197..202	1223	`count`
+268..275	1537	`outline`

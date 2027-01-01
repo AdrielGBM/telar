@@ -41,7 +41,7 @@ col track_node_id:region min_width:0
     box role:status
         if !$requests.is_empty()
             box pad_bottom:8
-                text "{t!(\"approval.count\", count = $requests.len())}" role:(Role::Heading(HeadingLevel::Two)) font_size:13 color:$theme.muted
+                text "{t!("approval.count", count = $requests.len())}" role:(Role::Heading(HeadingLevel::Two)) font_size:13 color:$theme.muted
     col gap:8 min_width:0
         for asked in $requests key asked.0 as u32
             let request = asked.peek().0

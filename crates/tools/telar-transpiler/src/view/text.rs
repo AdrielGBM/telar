@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
-use telar_parser::{Attr, Element, Value};
+use telar_parser::{Attr, Element, QuotedText, Value};
 
 use crate::registry;
 use crate::theme_access::ThemeAccess;
@@ -21,11 +21,14 @@ impl ViewGen<'_> {
         }
         let var = self.next_variable_name(&el.tag);
         let pad = self.indent_str();
-        let content = el.content.as_deref().unwrap_or("");
+        let content = el.content.clone().unwrap_or_default();
         let (content_fn, content_clones) = if el.content_i18n {
-            (format!("move || {}", self.i18n_lookup(content)), Vec::new())
+            (
+                format!("move || {}", self.i18n_lookup(content.as_str())),
+                Vec::new(),
+            )
         } else {
-            match self.interpolation(content, Some(el.content_start), true) {
+            match self.interpolation(&content, Some(el.content_start), true) {
                 super::interp::Interpolated::Formatted { format, clones, .. } => {
                     (format!("move || {format}"), clones)
                 }
@@ -158,7 +161,7 @@ impl ViewGen<'_> {
         self.indent += 3;
         let pad = self.indent_str();
         let mut runs = String::new();
-        if let Some(content) = el.content.as_deref().filter(|content| !content.is_empty()) {
+        if let Some(content) = el.content.as_ref().filter(|c| !c.as_str().is_empty()) {
             let content = self.run_content(content, el.content_start, el.content_i18n);
             let _ = writeln!(runs, "{pad}__m.say(TextRun::new({content}));");
         }
@@ -186,10 +189,10 @@ impl ViewGen<'_> {
         );
         errors.extend(self.class_messages(span));
         let span = self.with_classes_written(span);
-        let content = span.content.as_deref().unwrap_or("");
+        let content = span.content.clone().unwrap_or_default();
         let mut run = format!(
             "TextRun::new({})",
-            self.run_content(content, span.content_start, span.content_i18n)
+            self.run_content(&content, span.content_start, span.content_i18n)
         );
         let span_attrs = span.attributes.as_slice();
         let mut hoists = Vec::new();
@@ -248,9 +251,9 @@ impl ViewGen<'_> {
     }
 
     /// A run's string as the closure `TextRun::new` takes, with the signals it interpolates cloned in, so runs reading the same signal each own their copy.
-    fn run_content(&self, content: &str, start: usize, i18n: bool) -> String {
+    fn run_content(&self, content: &QuotedText, start: usize, i18n: bool) -> String {
         match i18n {
-            true => format!("move || {}", self.i18n_lookup(content)),
+            true => format!("move || {}", self.i18n_lookup(content.as_str())),
             false => self
                 .interpolation(content, Some(start), true)
                 .closure(|text| format!("{text:?}.to_string()")),
@@ -729,7 +732,7 @@ pub(super) fn font_settings_expr(attr: &Attr, kind: FontSetting, theme: ThemeAcc
 /// A bare or quoted generic (`monospace`, `"monospace"`) names its `FontFamily` variant either way — the DSL's names are Telar's own vocabulary, not CSS text kept apart by quoting. A quoted comma list (`"Inter, sans_serif"`) is an ordered fallback, [`registry::FONT_FAMILY_VALUES`] resolving each name that is one and `FontFamily::named` carrying the rest through as faces. Anything else — an unquoted expression that names no generic — is the author's own Rust: a `theme.font()` read, a `[logic]` binding, carried through because the families an application has are its own vocabulary and not one the DSL can enumerate.
 pub(super) fn font_family_expr(attr: &Attr, theme: ThemeAccess) -> String {
     match &attr.value {
-        Value::Quoted(text) => quoted_font_family_expr(text),
+        Value::Quoted(text) => quoted_font_family_expr(text.as_str()),
         value => {
             let raw = value.text().trim();
             registry::keyword(registry::FONT_FAMILY_VALUES, raw)

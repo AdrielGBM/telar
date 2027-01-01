@@ -107,7 +107,7 @@ fn i18n_element(key: &str, line: usize) -> Element {
         classes: Vec::new(),
         attributes: Vec::new(),
         continued_at: Vec::new(),
-        content: Some(key.to_string()),
+        content: Some(telar_parser::QuotedText::plain(key)),
         children: Vec::new(),
         line,
         content_start: 0,

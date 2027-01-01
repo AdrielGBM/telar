@@ -3,8 +3,11 @@
 use std::ops::{ControlFlow, Range};
 
 use super::{SyntaxKind, SyntaxStep};
-use crate::literal::literal_end;
-use crate::parser::{ControlFlowKeyword, clause_words, continues_element, is_directive};
+use crate::literal::{comment_end, literal_end};
+use crate::parser::{
+    ControlFlowKeyword, clause_texts, clause_words, continues_element, is_directive,
+};
+use crate::text::{Braces, read_text, text_starts};
 
 const KEYWORDS: [&str; 51] = [
     "Self", "abstract", "as", "async", "await", "become", "box", "break", "const", "continue",
@@ -181,7 +184,7 @@ impl<'a, 'step> Scan<'a, 'step> {
                     end
                 }
                 b'/' if next == Some(b'*') => {
-                    let end = self.block_comment_end(at, limit);
+                    let end = comment_end(self.src, at, limit).unwrap_or(limit);
                     self.push(at..end, SyntaxKind::Comment);
                     end
                 }
@@ -228,26 +231,6 @@ impl<'a, 'step> Scan<'a, 'step> {
         }
         if let Some(open) = attribute {
             self.close_attribute(open, limit);
-        }
-        limit
-    }
-
-    fn block_comment_end(&self, from: usize, limit: usize) -> usize {
-        let mut depth = 0usize;
-        let mut at = from;
-        while at < limit {
-            if self.starts_with(at, "/*") {
-                depth += 1;
-                at += 2;
-            } else if self.starts_with(at, "*/") {
-                depth -= 1;
-                at += 2;
-                if depth == 0 {
-                    return at;
-                }
-            } else {
-                at += 1;
-            }
         }
         limit
     }
@@ -348,10 +331,15 @@ impl<'a, 'step> Scan<'a, 'step> {
                 self.push(condition..condition + 2, SyntaxKind::ControlFlow);
                 rest = condition + 2;
             }
+            let mut from = rest;
             for word in clause_words(keyword, &self.src[rest..line_end]) {
                 self.push(rest + word.start..rest + word.end, SyntaxKind::Keyword);
             }
-            return self.rust(rest, line_end, Until::End, Context::Markup);
+            for text in clause_texts(&self.src[rest..line_end]) {
+                self.rust(from, rest + text.start, Until::End, Context::Markup);
+                from = self.markup_string(rest + text.start, line_end);
+            }
+            return self.rust(from, line_end, Until::End, Context::Markup);
         }
         if continues_element(&self.src[first..line_end]) {
             return self.attributes(first, limit, false);
@@ -375,7 +363,7 @@ impl<'a, 'step> Scan<'a, 'step> {
                 return at;
             }
             let before = at;
-            at = if self.string_starts(at) {
+            at = if text_starts(self.src, at) {
                 self.markup_string(at, limit)
             } else if byte == b'@' {
                 self.class(at)
@@ -448,53 +436,26 @@ impl<'a, 'step> Scan<'a, 'step> {
                 self.push(at..end, SyntaxKind::Number);
                 end
             }
-            Some(_) if self.string_starts(at) => self.markup_string(at, limit),
+            Some(_) if text_starts(self.src, at) => self.markup_string(at, limit),
             Some(_) => self.rust(at, limit, Until::Space, Context::Markup),
             None => at,
         }
     }
 
-    fn string_starts(&self, at: usize) -> bool {
-        let quote = |at: usize| {
-            self.at(at) == Some(b'"')
-                || (self.at(at) == Some(b'r') && self.at(at + 1) == Some(b'"'))
-        };
-        quote(at) || (self.at(at) == Some(b't') && quote(at + 1))
-    }
-
-    /// A markup string: its text, and the Rust of each `{…}` it interpolates. A `t"…"` names a translation key, and a raw `r"…"` interpolates nothing.
+    /// A markup string: its words, and the Rust of each `{…}` in it.
     fn markup_string(&mut self, start: usize, limit: usize) -> usize {
-        let key = self.at(start) == Some(b't');
-        let quote = start + usize::from(key);
-        let limit = limit.min(self.line_end(quote));
-        if self.at(quote) == Some(b'r') {
-            let end = self.src[quote + 2..limit]
-                .find('"')
-                .map_or(limit, |found| quote + 2 + found + 1);
-            self.push(start..end, SyntaxKind::String);
-            return end;
+        let limit = limit.min(self.line_end(start));
+        let Some(text) = read_text(self.src, start, limit, Braces::Code) else {
+            return start;
+        };
+        let mut words = start;
+        for code in text.code {
+            self.push(words..code.start, SyntaxKind::String);
+            self.rust(code.start, code.end, Until::End, Context::Markup);
+            words = code.end;
         }
-        let mut text = start;
-        let mut at = quote + 1;
-        while at < limit {
-            match self.bytes[at] {
-                b'\\' => at += 2,
-                b'"' => {
-                    self.push(text..at + 1, SyntaxKind::String);
-                    return at + 1;
-                }
-                b'{' if !key && self.at(at + 1) == Some(b'{') => at += 2,
-                b'{' if !key => {
-                    self.push(text..at + 1, SyntaxKind::String);
-                    at = self.rust(at + 1, limit, Until::Close, Context::Markup);
-                    text = at;
-                    at += 1;
-                }
-                _ => at += 1,
-            }
-        }
-        self.push(text..limit, SyntaxKind::String);
-        limit
+        self.push(words..text.end, SyntaxKind::String);
+        text.end
     }
 
     pub(super) fn style_line(&mut self, start: usize) {

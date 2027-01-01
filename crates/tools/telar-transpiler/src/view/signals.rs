@@ -1,4 +1,4 @@
-//! Free helper functions shared across the view emitters: `$signal` substitution, interpolation parsing, and the paint/rect-style/gradient builders.
+//! Free helper functions shared across the view emitters: `$signal` substitution and the paint/rect-style/gradient builders.
 
 use std::fmt::Write;
 
@@ -9,57 +9,6 @@ use crate::rust::{arm_bindings, condition_bindings};
 use crate::theme_access::{ThemeAccess, TokensRead};
 
 use super::{ViewGen, expr_marker};
-
-pub(super) enum Segment {
-    Literal(String),
-    /// An interpolated `{expr}`: the raw inner text plus the byte offset (within `content`) where it begins, used to map the verbatim expression back to the `.rsx` source.
-    Expr {
-        text: String,
-        byte_offset: usize,
-    },
-}
-
-/// Splits a string into literal and `{expr}` segments. Escaped braces `{{`/`}}` are treated as literal single braces.
-pub(super) fn parse_interpolation(content: &str) -> Vec<Segment> {
-    let mut segments = Vec::new();
-    let mut literal = String::new();
-    let mut chars = content.char_indices().peekable();
-
-    while let Some((idx, c)) = chars.next() {
-        match c {
-            '{' if chars.peek().map(|&(_, c)| c) == Some('{') => {
-                chars.next();
-                literal.push('{');
-            }
-            '}' if chars.peek().map(|&(_, c)| c) == Some('}') => {
-                chars.next();
-                literal.push('}');
-            }
-            '{' => {
-                if !literal.is_empty() {
-                    segments.push(Segment::Literal(std::mem::take(&mut literal)));
-                }
-                let mut expr = String::new();
-                let byte_offset = idx + c.len_utf8();
-                for (_, ec) in chars.by_ref() {
-                    if ec == '}' {
-                        break;
-                    }
-                    expr.push(ec);
-                }
-                segments.push(Segment::Expr {
-                    text: expr,
-                    byte_offset,
-                });
-            }
-            _ => literal.push(c),
-        }
-    }
-    if !literal.is_empty() {
-        segments.push(Segment::Literal(literal));
-    }
-    segments
-}
 
 /// An [`expr_marker`] for a verbatim closure attribute value (one beginning with `|`), or an empty string otherwise. The value is emitted byte-for-byte after `move `, so the span maps directly.
 pub(super) fn closure_marker(attr: Option<&Attr>) -> String {
@@ -138,7 +87,7 @@ fn rewrite_compound_assign(closure: &str) -> String {
     format!("{params} {ident}.update(|__v| *__v {op} {rhs})")
 }
 
-/// Replaces every `$ident` in `s` with `ident.get()`, a reading of it, each `$props.field` with that field's reading, and each library `$theme` read with its token; everything else is copied through unchanged. A `$` is a read wherever it is written.
+/// Replaces every `$ident` in `s` with `ident.get()`, a reading of it, each `$props.field` with that field's reading, and each library `$theme` read with its token; everything else is copied through unchanged. A `$` is a read wherever it is written but in a literal.
 pub(crate) fn substitute_reads(s: &str, theme: ThemeAccess) -> String {
     let mut out = String::with_capacity(s.len());
     let mut copied = 0;
@@ -236,12 +185,16 @@ pub(super) fn signal_idents(s: &str, theme: ThemeAccess) -> Vec<String> {
         .collect()
 }
 
-/// Every `$ident` marker in `s` as a `(dollar, end)` byte span. Only an ASCII `$` followed by an identifier start counts as a marker; a byte-wise walk cannot split a multi-byte char, since no continuation byte is ASCII.
+/// Every `$ident` marker in `s` as a `(dollar, end)` byte span, those in a literal, which are its text, left out. Only an ASCII `$` followed by an identifier start counts as a marker; a byte-wise walk cannot split a multi-byte char, since no continuation byte is ASCII.
 fn dollar_spans(s: &str) -> impl Iterator<Item = (usize, usize)> {
     let bytes = s.as_bytes();
     let mut i = 0;
     std::iter::from_fn(move || {
         while i < bytes.len() {
+            if let Some(end) = telar_parser::literal_end(s, i, s.len()) {
+                i = end;
+                continue;
+            }
             if bytes[i] == b'$'
                 && bytes
                     .get(i + 1)
@@ -687,13 +640,7 @@ impl ScopedSnippet {
 /// What `value`, read as text, reads: the holes of a string, or the whole of an expression.
 pub(super) fn read_as_text(value: &Value) -> Vec<String> {
     match value {
-        Value::Quoted(text) => parse_interpolation(text)
-            .into_iter()
-            .filter_map(|segment| match segment {
-                Segment::Expr { text, .. } => Some(text),
-                Segment::Literal(_) => None,
-            })
-            .collect(),
+        Value::Quoted(text) => text.code().map(str::to_string).collect(),
         value => vec![value.text().to_string()],
     }
 }
@@ -740,11 +687,11 @@ fn collect_snippets(
                 }
                 // Only the `{…}` holes are source. Pushing the whole string made `syn` lex prose, where an `I"` or a stray exponent is a hard lexer error inside a proc macro rather than a `Result`.
                 if let Some(content) = &el.content {
-                    for segment in parse_interpolation(content) {
-                        if let Segment::Expr { text, .. } = segment {
-                            out.push(ScopedSnippet::new(text, scope));
-                        }
-                    }
+                    out.extend(
+                        content
+                            .code()
+                            .map(|rust| ScopedSnippet::new(rust.to_string(), scope)),
+                    );
                 }
                 for attr in &el.attributes {
                     if binding.is_some() && attr.key == crate::registry::WITH_ATTR {

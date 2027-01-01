@@ -34,3 +34,4 @@
 # verbatim expression spans: rsx[start..end] -> gen[start] `source text`
 53..81	899	`t!("greeting", name = "Ada")`
 90..95	960	`ghost`
+107..137	1070	`t!("greeting", name = "Grace")`

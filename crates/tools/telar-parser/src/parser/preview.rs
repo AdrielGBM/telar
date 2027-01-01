@@ -1,10 +1,14 @@
 //! The trailing preview sections: an optional `[previews …]` meta section with its prose, then `[preview "Name" …]` variants, each optionally followed by a `[play]` zone. A variant's body is the following `Section::View` markup, parsed with the same view machinery as `[view]`.
 
-use super::view::{byte_at, read_balanced_parens, read_colon_value, read_quoted, value_end};
+use std::ops::Range;
+
+use super::header::{closing_paren, value_end};
+use super::view::{TokenForm, header_token, read_colon_value, read_string};
 use super::{Parser, split_once_colon};
 use crate::ast::*;
 use crate::error::ParseError;
 use crate::lexer::{HeaderRest, Line, Section, strip_preview_header, strip_previews_header};
+use crate::text::Braces;
 
 impl Parser {
     pub(super) fn parse_previews_meta(&mut self) -> Result<Option<PreviewsMeta>, ParseError> {
@@ -152,54 +156,55 @@ fn read_header(
         line: line.number,
     };
 
-    let chars: Vec<char> = rest.chars().collect();
     let mut name = None;
     let mut from = 0;
-    if chars.first() == Some(&'"') {
-        let (text, next) =
-            read_quoted(&chars, 0).ok_or_else(|| error("unterminated name string".into()))?;
-        name = Some(text);
-        from = next;
+    if rest.starts_with('"')
+        && let Some(written) = read_string(rest, 0, line.number, Braces::Words)?
+    {
+        name = Some(written.read(rest).as_str().to_string());
+        from = written.end;
     }
 
     let mut options = Vec::new();
     let mut args = None;
     let mut controls: Option<Vec<ControlDecl>> = None;
     let mut seen: Vec<ArgKind> = Vec::new();
-    for (start, end) in header_tokens(&chars, from) {
-        let token: String = chars[start..end].iter().collect();
+    for Range { start, end } in header_tokens(rest, from) {
+        let token = &rest[start..end];
         if token.starts_with('"') {
             return Err(error(
                 "a header's quoted name comes right after its keyword".into(),
             ));
         }
-        let Some(paren) = paren_before_colon(&chars[start..end]).map(|p| start + p) else {
-            options.push(match split_once_colon(&token) {
+        let named = header_token(token);
+        if !matches!(named.form, TokenForm::Parens) {
+            options.push(match split_once_colon(token) {
                 Some((key, value)) => StyleProp {
                     key: key.trim().to_string(),
                     value: value.trim().to_string(),
                 },
                 None => StyleProp {
-                    key: token,
+                    key: token.to_string(),
                     value: String::new(),
                 },
             });
             continue;
-        };
-        let key: String = chars[start..paren].iter().collect();
+        }
+        let paren = start + named.name_len;
+        let key = &rest[start..paren];
         if key == "controls" {
             if controls.is_some() {
                 return Err(error("a preview takes one `controls(…)`".into()));
             }
-            let (_, next) = read_balanced_parens(&chars[..end], paren)
+            let close = closing_paren(&rest[..end], paren)
                 .ok_or_else(|| error("unterminated `(` in `controls(…)`".into()))?;
-            if next != end {
+            if close + 1 != end {
                 return Err(error("`controls(…)` ends at its closing paren".into()));
             }
-            controls = Some(read_controls(&chars[..next - 1], paren + 1, line.number)?);
+            controls = Some(read_controls(&rest[..close], paren + 1, line.number)?);
             continue;
         }
-        let kind = match key.as_str() {
+        let kind = match key {
             "signals" => ArgKind::Signal,
             "args" => ArgKind::Value,
             "values" => {
@@ -217,13 +222,13 @@ fn read_header(
             return Err(error(format!("a preview takes one `{key}(…)`")));
         }
         seen.push(kind);
-        let (_, next) = read_balanced_parens(&chars[..end], paren)
+        let close = closing_paren(&rest[..end], paren)
             .ok_or_else(|| error(format!("unterminated `(` in `{key}(…)`")))?;
-        if next != end {
+        if close + 1 != end {
             return Err(error(format!("`{key}(…)` ends at its closing paren")));
         }
         let declared = args.get_or_insert_with(Vec::new);
-        for arg in read_args(&chars[..next - 1], paren + 1, base, line.number, &key, kind)? {
+        for arg in read_args(&rest[..close], paren + 1, base, line.number, key, kind)? {
             if declared.iter().any(|held: &ArgDecl| held.name == arg.name) {
                 return Err(error(format!(
                     "the header declares `{}` twice: an arg is either a signal in `signals(…)` or a value in `args(…)`",
@@ -242,40 +247,27 @@ fn read_header(
     })
 }
 
-/// Reads the `name:refinement` pairs of a `controls(…)` from `from` to the end of `chars`, which stops short of its closing paren: each refinement runs to the next space outside its parens.
-fn read_controls(chars: &[char], from: usize, line: usize) -> Result<Vec<ControlDecl>, ParseError> {
+/// Where the name that stands at `from` of `list`, past any space, begins and ends, or `None` at the end of the list.
+fn name_at(list: &str, from: usize) -> Option<Range<usize>> {
+    let start = list.len() - list[from..].trim_start().len();
+    let named = list[start..].find(|c: char| !(c.is_alphanumeric() || c == '_'));
+    (start < list.len()).then(|| start..named.map_or(list.len(), |len| start + len))
+}
+
+/// Reads the `name:refinement` pairs of a `controls(…)` from `from` to the end of `list`, which stops short of its closing paren: each refinement runs to the next space outside its parens.
+fn read_controls(list: &str, from: usize, line: usize) -> Result<Vec<ControlDecl>, ParseError> {
     let error = |message: String| ParseError { message, line };
     let mut controls: Vec<ControlDecl> = Vec::new();
-    let mut i = from;
-    loop {
-        while i < chars.len() && chars[i].is_whitespace() {
-            i += 1;
-        }
-        if i >= chars.len() {
-            return Ok(controls);
-        }
-        let name_start = i;
-        while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_') {
-            i += 1;
-        }
-        let name: String = chars[name_start..i].iter().collect();
-        if name.is_empty() || chars.get(i) != Some(&':') {
+    let mut at = from;
+    while let Some(written) = name_at(list, at) {
+        let name = &list[written.clone()];
+        if name.is_empty() || !list[written.end..].starts_with(':') {
             return Err(error(
                 "`controls(…)` declares `name:refinement` pairs, e.g. `controls(opacity:range(0, 1).step(0.01))`".into(),
             ));
         }
-        i += 1;
-        let refinement_start = i;
-        let mut depth = 0usize;
-        while i < chars.len() && (depth > 0 || !chars[i].is_whitespace()) {
-            match chars[i] {
-                '(' => depth += 1,
-                ')' => depth = depth.saturating_sub(1),
-                _ => {}
-            }
-            i += 1;
-        }
-        let refinement: String = chars[refinement_start..i].iter().collect();
+        at = value_end(list, written.end + 1);
+        let refinement = &list[written.end + 1..at];
         if refinement.is_empty() {
             return Err(error(format!(
                 "`{name}:` needs a refinement, e.g. `{name}:range(0, 1)`"
@@ -284,13 +276,17 @@ fn read_controls(chars: &[char], from: usize, line: usize) -> Result<Vec<Control
         if controls.iter().any(|held| held.name == name) {
             return Err(error(format!("`controls(…)` declares `{name}` twice")));
         }
-        controls.push(ControlDecl { name, refinement });
+        controls.push(ControlDecl {
+            name: name.to_string(),
+            refinement: refinement.to_string(),
+        });
     }
+    Ok(controls)
 }
 
-/// Reads the `name:default` pairs of a `signals(…)` or an `args(…)`, as `key` names it, from `from` to the end of `chars`, which stops short of its closing paren. Each default is read exactly like an attribute value.
+/// Reads the `name:default` pairs of a `signals(…)` or an `args(…)`, as `key` names it, from `from` to the end of `list`, which stops short of its closing paren. Each default is read like an attribute value, but for the braces of a string, which hold no Rust there.
 fn read_args(
-    chars: &[char],
+    list: &str,
     from: usize,
     base: usize,
     line: usize,
@@ -299,22 +295,12 @@ fn read_args(
 ) -> Result<Vec<ArgDecl>, ParseError> {
     let error = |message: String| ParseError { message, line };
     let mut args: Vec<ArgDecl> = Vec::new();
-    let mut i = from;
-    loop {
-        while i < chars.len() && chars[i].is_whitespace() {
-            i += 1;
-        }
-        if i >= chars.len() {
-            return Ok(args);
-        }
-        let name_start = i;
-        while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_') {
-            i += 1;
-        }
-        let name: String = chars[name_start..i].iter().collect();
+    let mut at = from;
+    while let Some(written) = name_at(list, at) {
+        let name = &list[written.clone()];
         if name.is_empty()
             || name.starts_with(|c: char| c.is_ascii_digit())
-            || chars.get(i) != Some(&':')
+            || !list[written.end..].starts_with(':')
         {
             return Err(error(format!(
                 "`{key}(…)` declares `name:default` pairs, e.g. `{key}(agree:false)`"
@@ -323,51 +309,33 @@ fn read_args(
         if args.iter().any(|arg| arg.name == name) {
             return Err(error(format!("`{key}(…)` declares `{name}` twice")));
         }
-        let (default, next, text_at) = read_colon_value(chars, &name, i + 1, line)?;
-        if default == Value::Expr(String::new()) {
+        let default = read_colon_value(list, name, written.end + 1, line, Braces::Words)?;
+        if default.value == Value::Expr(String::new()) {
             return Err(error(format!(
                 "`{name}:` needs a default, e.g. `{name}:false`"
             )));
         }
         args.push(ArgDecl {
-            name,
+            name: name.to_string(),
             kind,
-            default,
-            default_start: base + byte_at(chars, text_at),
+            default: default.value,
+            default_start: base + default.start,
         });
-        i = next;
+        at = default.end;
     }
+    Ok(args)
 }
 
-/// Splits header options at the spaces outside any bracket or string literal, returning each token's char range.
-fn header_tokens(chars: &[char], from: usize) -> Vec<(usize, usize)> {
+/// Splits header options at the spaces outside any bracket or string literal, returning the bytes of each token.
+fn header_tokens(header: &str, from: usize) -> Vec<Range<usize>> {
     let mut tokens = Vec::new();
-    let mut i = from;
-    while i < chars.len() {
-        while i < chars.len() && chars[i].is_whitespace() {
-            i += 1;
+    let mut at = from;
+    loop {
+        let start = header.len() - header[at..].trim_start().len();
+        if start == header.len() {
+            return tokens;
         }
-        if i >= chars.len() {
-            break;
-        }
-        let end = value_end(chars, i);
-        tokens.push((i, end));
-        i = end;
+        at = value_end(header, start);
+        tokens.push(start..at);
     }
-    tokens
-}
-
-/// The index of a token's `(` when it opens before any `:`, which makes the token the `key(…)` form rather than an option. A `::` path separator is not a colon.
-fn paren_before_colon(token: &[char]) -> Option<usize> {
-    let mut i = 0;
-    while i < token.len() {
-        match token[i] {
-            ':' if token.get(i + 1) == Some(&':') => i += 1,
-            ':' => return None,
-            '(' => return Some(i),
-            _ => {}
-        }
-        i += 1;
-    }
-    None
 }

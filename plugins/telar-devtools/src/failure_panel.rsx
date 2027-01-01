@@ -128,7 +128,7 @@ col shrink:1 min_height:0
                 row align:center shrink:0 gap:(WORKBENCH_GRID / 2.0)
                     button label:(strings::text(PREVIOUS_ERROR)) icon:"lucide:chevron-left" variant:ghost tone:ink size:small
                             disabled:($at == 0) on_press:(move |_| at.set(at.peek().saturating_sub(1)))
-                    text "{strings::text_args(ERROR_POSITION, &[(\"at\", &($at + 1).to_string()), (\"count\", &count().to_string())])}" color:$theme.muted text_wrap:nowrap
+                    text "{strings::text_args(ERROR_POSITION, &[("at", &($at + 1).to_string()), ("count", &count().to_string())])}" color:$theme.muted text_wrap:nowrap
                     button label:(strings::text(NEXT_ERROR)) icon:"lucide:chevron-right" variant:ghost tone:ink size:small
                             disabled:($at + 1 >= count()) on_press:(move |_| at.set((at.peek() + 1).min(count().saturating_sub(1))))
             if count() > 0

@@ -78,7 +78,7 @@ sidebar label:t!("work.progress") side:Side::End context:progress panel_width:pa
             changed_files
     col slot:"page" height:100% min_width:0
         row align:center gap:8 pad_x:12 pad_y:8 shrink:0 stroke:$theme.border stroke_width_bottom:1
-            text "{t!(\"work.title\")}" role:(Role::Heading(HeadingLevel::One)) font_size:16 font_weight:$theme.font_weight_strong() grow:1 min_width:0 max_lines:1 ellipsis
+            text "{t!("work.title")}" role:(Role::Heading(HeadingLevel::One)) font_size:16 font_weight:$theme.font_weight_strong() grow:1 min_width:0 max_lines:1 ellipsis
             box track_node_id:control
                 if work.is_running()
                     button label:t!("work.stop") icon:"lucide:square" size:small variant:outline tone:ink on_press:(move |_| { work.stop(); to_control() })
@@ -89,7 +89,7 @@ sidebar label:t!("work.progress") side:Side::End context:progress panel_width:pa
             col align:center pad:20
                 col width:100% max_width:680 gap:16 min_width:0
                     bubble align:BubbleAlign::End variant:soft tone:neutral
-                        text "{t!(\"work.asked\")}"
+                        text "{t!("work.asked")}"
                     reasoning thought:(thought()) running:($thinking.is_running()) seconds:(THINK.lasts.as_secs() as u32)
                     activity announced
                         steps work:work

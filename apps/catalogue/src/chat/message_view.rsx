@@ -48,9 +48,9 @@ col gap:4 min_width:0 width:100% align:(if is_yours { AlignItems::END } else { A
         button label:t!("chat.answer") icon:"lucide:reply" size:small variant:ghost tone:ink on_press:(move |_| chat.answer(Some(id)))
     match $delivery
         Delivery::Sending
-            text "{t!(\"chat.sending\")}" font_size:12 color:$theme.muted
+            text "{t!("chat.sending")}" font_size:12 color:$theme.muted
         Delivery::Failed
             row gap:8 align:center
-                text "{t!(\"chat.not_sent\")}" font_size:12 color:$theme.error
+                text "{t!("chat.not_sent")}" font_size:12 color:$theme.error
                 button label:t!("chat.try_again") size:small variant:outline tone:ink on_press:(move |_| chat.deliver(id))
         Delivery::Sent

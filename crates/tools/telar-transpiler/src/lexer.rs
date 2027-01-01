@@ -8,38 +8,8 @@ use telar_project::naming::is_ident_byte;
 ///
 /// A `//` ends at its newline, not at the end of the input: these scanners run over whole `[logic]` blocks, where swallowing the rest of the snippet would hide every signal declared after the first comment.
 pub(crate) fn literal_or_comment_end(code: &str, i: usize) -> Option<usize> {
-    let bytes = code.as_bytes();
-    match (bytes[i], bytes.get(i + 1)) {
-        (b'/', Some(b'/')) => Some(
-            bytes[i..]
-                .iter()
-                .position(|&b| b == b'\n')
-                .map_or(bytes.len(), |n| i + n),
-        ),
-        (b'/', Some(b'*')) => Some(block_comment_end(bytes, i)),
-        _ => telar_parser::literal_end(code, i, bytes.len()),
-    }
-}
-
-/// Past the block comment that opens at `open`, those inside it included, or the end of the input where it is never closed.
-fn block_comment_end(bytes: &[u8], open: usize) -> usize {
-    let mut depth = 0;
-    let mut at = open;
-    while let Some(pair) = bytes.get(at..at + 2) {
-        match pair {
-            b"/*" => depth += 1,
-            b"*/" => depth -= 1,
-            _ => {
-                at += 1;
-                continue;
-            }
-        }
-        at += 2;
-        if depth == 0 {
-            return at;
-        }
-    }
-    bytes.len()
+    telar_parser::comment_end(code, i, code.len())
+        .or_else(|| telar_parser::literal_end(code, i, code.len()))
 }
 
 /// Every byte of `code` from `from` on that is neither in a literal nor in a comment, with where it stands.

@@ -1,11 +1,12 @@
 //! Text interpolation and color resolution for the view emitters.
 
 use crate::style::hex_to_color_expr;
+use telar_parser::{QuotedText, TextPart};
 use telar_project::naming::is_ident;
 
 use super::ViewGen;
 use super::expr_marker;
-use super::signals::{Segment, parse_interpolation, substitute_reads, substitute_reads_spanned};
+use super::signals::{substitute_reads, substitute_reads_spanned};
 
 /// A quoted string read as text: `{…}` holes formatted into it, and `{{`/`}}` its braces.
 pub(super) enum Interpolated {
@@ -33,39 +34,33 @@ impl Interpolated {
 }
 
 impl ViewGen<'_> {
-    /// `content` read as text, starting at source byte `content_start`, or anywhere for `None`. A `capturing` caller puts the `format!` inside a `move` closure, so each `[logic]` binding and `props` place a hole reads is copied in wherever consuming it would leave another reader without it; a caller formatting once, in place, borrows and copies nothing.
+    /// `content` read as text, which begins at source byte `content_start`, or anywhere for `None`. A `capturing` caller puts the `format!` inside a `move` closure, so each `[logic]` binding and `props` place a hole reads is copied in wherever consuming it would leave another reader without it; a caller formatting once, in place, borrows and copies nothing.
     pub(super) fn interpolation(
         &self,
-        content: &str,
+        content: &QuotedText,
         content_start: Option<usize>,
         capturing: bool,
     ) -> Interpolated {
-        let segments = parse_interpolation(content);
-        let escaped_at = content
-            .find(['"', '\\', '\n', '\t', '\r'])
-            .unwrap_or(usize::MAX);
         let mut fmt = String::new();
         let mut literal = String::new();
         let mut args = Vec::new();
         let mut clones = Vec::new();
         let mut holes: Vec<&str> = Vec::new();
-        for seg in &segments {
-            match seg {
-                Segment::Literal(text) => {
-                    literal.push_str(text);
-                    fmt.push_str(&text.replace('{', "{{").replace('}', "}}"));
+        for part in content.parts() {
+            match part {
+                TextPart::Words(words) => {
+                    let words = words.replace("{{", "{").replace("}}", "}");
+                    fmt.push_str(&words.replace('{', "{{").replace('}', "}}"));
+                    literal.push_str(&words);
                 }
-                Segment::Expr { text, byte_offset } => {
+                TextPart::Code { rust, offset } => {
                     fmt.push_str("{}");
-                    // The parser hands the string back unescaped, so past the first escape every offset is out by the bytes it dropped.
-                    let start = content_start
-                        .filter(|_| escaped_at >= byte_offset + text.len())
-                        .map(|start| start + byte_offset);
+                    let start = content_start.map(|start| start + offset);
                     args.push(match capturing {
-                        true => self.render_captured_expr(text, start, &mut clones),
-                        false => self.render_interp_expr(text, start),
+                        true => self.render_captured_expr(rust, start, &mut clones),
+                        false => self.render_interp_expr(rust, start),
                     });
-                    holes.push(text);
+                    holes.push(rust);
                 }
             }
         }
@@ -126,7 +121,7 @@ impl ViewGen<'_> {
         )
     }
 
-    /// Renders an interpolation expression: a `$ident` reactive read becomes `ident.get()`; a `$`-free expression is emitted verbatim (a plain value). `raw_start` is the source byte offset of the raw (untrimmed) expression text, or `None` where an escape before it makes that unknowable; an [`expr_marker`] is emitted right before a verbatim (`$`-free) expression so the analyzer can complete inside it.
+    /// Renders an interpolation expression: a `$ident` reactive read becomes `ident.get()`; a `$`-free expression is emitted verbatim (a plain value). `raw_start` is the source byte offset of the raw (untrimmed) expression text, or `None` where the caller has no place for it; an [`expr_marker`] is emitted right before a verbatim (`$`-free) expression so the analyzer can complete inside it.
     fn render_interp_expr(&self, expr: &str, raw_start: Option<usize>) -> String {
         let trimmed = expr.trim();
         if trimmed.is_empty() {
@@ -200,7 +195,7 @@ impl ViewGen<'_> {
 }
 
 impl ViewGen<'_> {
-    pub(super) fn text_closure(&self, text: &str, start: usize) -> String {
+    pub(super) fn text_closure(&self, text: &QuotedText, start: usize) -> String {
         self.interpolation(text, Some(start), true)
             .closure(|text| format!("{text:?}"))
     }

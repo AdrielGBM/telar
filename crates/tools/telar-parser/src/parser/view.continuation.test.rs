@@ -95,7 +95,13 @@ fn a_child_may_continue_its_own_header() {
         "a bare flag opening a line is a child of the text"
     );
     assert_eq!(element(&first.children[0]).tag, "bold");
-    assert_eq!(element(&col.children[1]).content.as_deref(), Some("b"));
+    assert_eq!(
+        element(&col.children[1])
+            .content
+            .as_ref()
+            .map(crate::QuotedText::as_str),
+        Some("b")
+    );
 }
 
 #[test]

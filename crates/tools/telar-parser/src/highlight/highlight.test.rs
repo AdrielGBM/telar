@@ -308,3 +308,31 @@ fn a_reading_told_to_stop_finds_nothing_more() {
         assert_eq!(steps, 2);
     }
 }
+
+#[test]
+fn a_text_is_words_around_the_rust_in_its_braces() {
+    let source = "[view]\ntext \"a {f(\"}\", '{')} \\\"b\\\" {{c}}\" bold\ntext r\"\\{x(1)}\"\ntext t\"d.{e}\"\ntext \"open {f(\"\nrow\n";
+    let found: Vec<String> = rsx(source)
+        .into_iter()
+        .filter(|shown| !shown.ends_with("Tag") && !shown.ends_with("Header"))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            r#"1 "a { String"#,
+            "1 f Function",
+            r#"1 "}" String"#,
+            "1 '{' String",
+            r#"1 } \"b\" {{c}}" String"#,
+            "1 bold Attribute",
+            r#"2 r"\{ String"#,
+            "2 x Function",
+            "2 1 Number",
+            r#"2 }" String"#,
+            r#"3 t"d.{e}" String"#,
+            r#"4 "open { String"#,
+            "4 f Function",
+            r#"4 " String"#,
+        ]
+    );
+}

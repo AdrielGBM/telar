@@ -12,8 +12,8 @@ let hovered = signal(false);
 // Every label inside in capitals.
 col text_case:upper letter_spacing:0.08em
     // Written "Work" in the catalog, shown "WORK".
-    text "{t!(\"nav.work\")}"
-    text "{t!(\"nav.contact\")}" underline:$hovered underline_offset:4
+    text "{t!("nav.work")}"
+    text "{t!("nav.contact")}" underline:$hovered underline_offset:4
 text "Write to me" underline underline_offset:0.18em decoration_thickness:2 decoration_color:$theme.accent
 text
     // A price taken back, struck in a quieter color.

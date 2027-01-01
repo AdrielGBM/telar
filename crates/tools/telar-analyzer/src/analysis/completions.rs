@@ -9,7 +9,10 @@ use lsp_types::{
 };
 use std::collections::HashSet;
 use std::path::Path;
-use telar_parser::{ControlFlowKeyword, RsxDocument, ViewNode, continued_element_line};
+use telar_parser::{
+    ControlFlowKeyword, LinePart, RsxDocument, ViewNode, continued_element_line, line_parts,
+    match_arm_lines,
+};
 use telar_project::naming::to_pascal_case;
 use telar_transpiler::PreviewOption;
 use telar_transpiler::handles;
@@ -52,12 +55,13 @@ pub fn completion_context(source: &str, line: u32, character: u32) -> Option<Com
         return None;
     }
 
-    let string = string_state(prefix);
-    if string != StringState::Text && ends_in_theme_read(prefix) {
+    let is_arm = match_arm_lines(source).get(line as usize) == Some(&true);
+    let reached = line_parts(prefix, is_arm).pop().map(|(_, part)| part);
+    if reached != Some(LinePart::Words) && ends_in_theme_read(prefix) {
         return Some(CompletionKind::ThemeToken);
     }
     // Inside a quoted string (text content / `{…}` interpolation): defer to the embedded analyzer for Rust completion.
-    if string != StringState::Outside {
+    if reached != Some(LinePart::Markup) {
         return None;
     }
 
@@ -109,44 +113,6 @@ pub fn completion_context(source: &str, line: u32, character: u32) -> Option<Com
     }
 
     Some(CompletionKind::AttributeKey(tag))
-}
-
-/// Where the end of a line prefix sits relative to its double-quoted strings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StringState {
-    Outside,
-    /// In a string's own text, where `$theme` is just characters.
-    Text,
-    /// In a `{…}` interpolation inside a string, which is markup again.
-    Interpolation,
-}
-
-/// Where `prefix` ends: outside every string, in a string's text, or in one of its `{…}` interpolations. Honors `\"` escapes.
-fn string_state(prefix: &str) -> StringState {
-    let mut in_str = false;
-    let mut depth = 0u32;
-    let mut escaped = false;
-    for c in prefix.chars() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        match c {
-            '\\' if in_str => escaped = true,
-            '"' => {
-                in_str = !in_str;
-                depth = 0;
-            }
-            '{' if in_str => depth += 1,
-            '}' if in_str => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-    }
-    match (in_str, depth) {
-        (false, _) => StringState::Outside,
-        (true, 0) => StringState::Text,
-        (true, _) => StringState::Interpolation,
-    }
 }
 
 /// Whether `prefix` ends in `$theme.` followed by the part of a name typed so far.
