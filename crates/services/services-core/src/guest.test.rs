@@ -1444,6 +1444,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface annotations",
     ),
     (
+        "crates/ui/ui-core/src/link_ahead.rs",
+        "ATTENDED",
+        "the app's own links a person is at, as its surface's pointer and keyboard say",
+    ),
+    (
         "crates/ui/ui-core/src/link.rs",
         "ANCHORS",
         "the app's own links and their reveal state",

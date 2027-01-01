@@ -224,6 +224,11 @@ let nav = Navigator::new(Shop::Home)
 - **It names no cache.** The function returns nothing and the stack keeps nothing of it. It can start anything that is
   safe to start twice, as `prefetch` is: it does nothing for what is fresh or being asked for.
 
+A link asks ahead of its press, of the stack that follows the address: once the mouse has rested on it for 50
+milliseconds, as it takes the keyboard, and as a finger presses it. The function runs for the page the link opens, or
+for the one the guard sends it to, and nothing is built. A link to a page that costs more than the head start is worth
+says [`prefetch:false`](links.md#preparing-the-page-ahead).
+
 A prerender and a test run it as the application does, so a page written ahead of time
 [holds what it asked for](prerender.md#pages-with-remote-data).
 

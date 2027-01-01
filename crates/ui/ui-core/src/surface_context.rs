@@ -1,6 +1,6 @@
 //! `Surface` — one RSX surface's complete per-surface world.
 //!
-//! A surface (a window, or a Wayland layer-surface) owns a set of thread-local worlds: its layout tree, its size and layout grid, its keyboard convention and wheel, overlay registry, dismiss stack, question about unsaved work, overlay names, focus state, the keys its shortcut tables answer, input region, the boxes that join controls and the surfaces they join, force-tick, the clock its loading placeholders move by, title, default font family, the URI schemes its links go to and whether they go out of it at all, text measurer, window-command queue, the cache of remote data it reads in place of the thread's where it has one, and the writing direction, locale, theme mode, high contrast, attention and connection it overrides the thread's with. Several surfaces share one UI thread and one reactive runtime, so those worlds are swappable: the runner activates a surface with [`Surface::with_entered`] around its build/event/frame, and the reactive flush re-enters the surface that owns each effect through the hook this module installs into reactive-core.
+//! A surface (a window, or a Wayland layer-surface) owns a set of thread-local worlds: its layout tree, its size and layout grid, its keyboard convention and wheel, overlay registry, dismiss stack, question about unsaved work, overlay names, focus state, the keys its shortcut tables answer, input region, the boxes that join controls and the surfaces they join, force-tick, the clock its loading placeholders move by, title, default font family, the URI schemes its links go to and whether they go out of it at all, the links a person is at, text measurer, window-command queue, the cache of remote data it reads in place of the thread's where it has one, and the writing direction, locale, theme mode, high contrast, attention and connection it overrides the thread's with. Several surfaces share one UI thread and one reactive runtime, so those worlds are swappable: the runner activates a surface with [`Surface::with_entered`] around its build/event/frame, and the reactive flush re-enters the surface that owns each effect through the hook this module installs into reactive-core.
 //!
 //! Single-window apps never build a `Surface`: the reactive current-surface stays `None`, every effect captures no surface, and entering none is a no-op — so they run against the ambient thread-local worlds exactly as before, at zero added cost.
 
@@ -36,6 +36,7 @@ use crate::inherit::CascadeContext;
 use crate::input_region::InputRegionContext;
 use crate::joined::JoinedBoxesContext;
 use crate::leave::AskedContext;
+use crate::link_ahead::AttendedLinksContext;
 use crate::loading::LoadingClockContext;
 use crate::named_overlay::NamedOverlaysContext;
 use crate::pending_keys::PendingKeysContext;
@@ -108,6 +109,7 @@ surface_worlds! {
     title: SurfaceTitleContext,
     uri_schemes: SurfaceUriSchemesContext,
     links: SurfaceLinksContext,
+    attended_links: AttendedLinksContext,
     font: SurfaceFontContext,
     text_metrics: TextMetricsContext,
     text_selection: TextSelectionContext,

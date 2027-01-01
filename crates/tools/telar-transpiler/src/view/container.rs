@@ -40,6 +40,9 @@ const POINTER_HANDLERS: &[&str] = &[
 /// The keys that write whether someone is at the box into a signal. They watch the pointer as `on_hover:` does, yet are no handler the box answers it by, so a `look:` lays no hover or pressed fill on a box for them.
 const ENGAGEMENT_KEYS: [&str; 2] = ["track_engaged", "track_revealed"];
 
+/// Why `prefetch:` is refused without the `to:` it says something of.
+pub(super) const PREFETCH_NEEDS_A_LINK: &str = "`prefetch:` says whether a link has its page prepared before it is followed: it needs the `to:` that makes it one";
+
 /// What only a control says of itself, each with why a box no one operates has nothing to say there.
 const OPERATED_ONLY: &[(&str, &str)] = &[
     (
@@ -219,6 +222,9 @@ fn role_contradictions(
             "`current:` marks the current one of a set, which a reader hears only on a link, a control or a row: it needs `to:`, a role a person operates, such as `role:button`, or `role:row` or `role:listitem`. A plain box, a region or a group is the current one of nothing"
                 .to_string(),
         );
+    }
+    if has("prefetch") && !has("to") {
+        errors.push(PREFETCH_NEEDS_A_LINK.to_string());
     }
     if has("busy") && !operated {
         errors.push(
@@ -1365,14 +1371,16 @@ impl ViewGen<'_> {
         let Some(attr) = el.attributes.iter().find(|a| a.key == "to") else {
             return String::new();
         };
+        let prefetch = self.predicate_call(el, "prefetch");
         if let Some(handle) = self.bare_handle(attr) {
-            return format!(".maybe_to({handle})");
+            return format!(".maybe_to({handle}){prefetch}");
         }
         let value = attr.value.text().trim();
         let value = super::redundant_parens(value).unwrap_or(value);
         errors.extend(refused_external(value));
         let read = substitute_reads(value, self.theme_access);
-        format!(".to({})", self.owning(&[value], &format!("move || {read}")))
+        let read = self.owning(&[value], &format!("move || {read}"));
+        format!(".to({read}){prefetch}")
     }
 
     /// Whether `to:` is written as a bare handle, which hands the box a target it may not have rather than a destination it always reads.

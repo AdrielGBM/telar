@@ -501,6 +501,11 @@ const AUTOFOCUS: AttrSpec = AttrSpec::free(telar_project::call_keys::AUTOFOCUS).
     "Lands the keyboard here when a layer around it hands the keyboard in as it opens, a `dialog`, a `drawer` or a `popover`, over where the layer would start it: on the box itself where it `takes_focus`, otherwise on the first control inside, or where what it marks starts the keyboard itself, as a `date_picker` does on its day. Bare it always does; `autofocus:(…)` only while what it reads is true as the keyboard is handed in. A box so marked inside another wins over it, and the first in reading order among the rest: a dialog's least destructive answer, the field a form is begun from. On a page nothing hands the keyboard in, so it stays where it is. `autofocus:fallback` marks the same place at a lower rank: where the keyboard starts when no box inside the layer is marked with the plain `autofocus`, its first control taken over the ones before it, the first such box in reading order that holds one winning. Where such boxes hold none, the keyboard goes to the first box inside the region marked `takes_focus`, and where no box is so marked to the region's first control; to the other of the two where the first is not there.",
 );
 
+/// `prefetch:` beside the `to:` of a box or a `span`.
+const PREFETCH: AttrSpec = AttrSpec::free("prefetch").doc(
+    "Whether what the page of the link will read is asked for before the link is followed, as the mouse rests on it, as it takes the keyboard and as a finger presses it: `prefetch:false` for a page that costs more than the head start is worth, or an expression, read each time a person comes to the link. A link does unless this reads false, where the route stack says with `Navigator::prefetching` what its pages read. Needs the `to:` that makes it a link.",
+);
+
 /// `presence:` on a `box`, `row`, `col` or `grid`.
 const PRESENCE: AttrSpec = AttrSpec::keywords_or_expression("presence", PRESENCE_VALUES).doc(
     "How the box arrives and leaves as the `if`, `match` or `for` branch it is built in is shown and taken out, and as a `shown:` on the same box shows and hides it: `fade`, or an expression yielding a `Transition`, `presence:(Transition::slide(ScaffoldPlace::Bottom, 8.0, tween(Duration::from_millis(150), Easing::EaseOut)))`, or an `Option` of one, whose `None` declares none. Taken out or hidden, the box stays drawn, and in flow, until it has played its exit, taking no pointer, passed by Tab and told to no reader, and an `overlay` in it gives the keyboard back and lets go of the page at once; shown again before that, it turns back. A box drawn with the view itself starts settled, and reduced motion plays both halves at once.",
@@ -1000,6 +1005,7 @@ const CONTAINER_PAINT: &[AttrSpec] = &[
     AttrSpec::free("to").doc(
         "Makes the box a link: a typed route, `page_anchor(\"name\")` on this page, `in_locale(\"en\")` for this place in another language, or `external(\"https://…\")` outside the app, re-read when what it reads changes. Focusable, followed on a tap or Enter, and a real `<a href>` in a document. A handle written bare, `to:target` or `to:props.to`, is a `LinkTarget` or an `Option` of one a component may not have been handed, decided when the box is built, in redundant parentheses or not; any other expression is read as it changes. `None` leaves the box what its `role:` makes it, so `role:button to:props.to` is a button unless handed a target, and a link over its role when it is; a plain `LinkTarget` handle always makes a link. With `reached_by:`, the link is an item its owner presents.",
     ),
+    PREFETCH,
     AttrSpec::free("current").doc(
         "Marks the box as the current one of its set while it reads true, re-read when what it reads changes: `current:($here.as_deref() == Some(\"web\"))`, with `$here` a memo over `use_page_anchor_at(48.0)`. On a link, the current page for a route, the current location for a `page_anchor(…)`; on a control or a row (`role:row`, `role:listitem`), plainly the current one of its set: `aria-current` in a document, AccessKit's `aria_current` on the desktop, \", current\" in a terminal's reading. Refused on a box that is neither, which is the current one of nothing; a role worked out when the box is built is not checked, and says nothing current where it is no such role.",
     ),
@@ -1713,6 +1719,7 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             specs.push(AttrSpec::free("to").doc(
                 "Makes the run a link inside its paragraph: a typed route, `page_anchor(\"name\")` or `external(\"https://…\")`. An `<a href>` in a document; followed on a tap elsewhere.",
             ));
+            specs.push(PREFETCH);
             specs.push(AttrSpec::free("ruby").doc(
                 "Sets a reading above the run, its ruby (furigana): `\"かんじ\"`, interpolating `{…}`, or an expression that is a `String` or an `Option<String>`, re-read when the `$` values it reads change. The run stays on one line, its line grows to hold the reading, and a screen reader hears the reading after the run. A terminal writes it after the run in parentheses.",
             ));

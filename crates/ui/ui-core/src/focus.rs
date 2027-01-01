@@ -833,6 +833,12 @@ pub(crate) fn words_of(id: FocusId) -> Option<Rect> {
     link.rects().into_iter().reduce(Rect::union)
 }
 
+/// The span the link `id` starts at among those of its paragraph; `None` for a control with a box of its own.
+pub(crate) fn run_of(id: FocusId) -> Option<usize> {
+    let link = with_focus_ref(|s| s.entry(id).and_then(|e| e.among_words.clone()))?;
+    Some(link.run() as usize)
+}
+
 /// The layout node the control `id` stands on, while it is registered.
 pub fn node_of(id: FocusId) -> Option<NodeId> {
     with_focus_ref(|s| s.entry(id).and_then(|e| e.node))

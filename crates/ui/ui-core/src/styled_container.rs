@@ -25,6 +25,8 @@ use crate::focus::{self, FocusId};
 use crate::focus_ring::{FocusRing, band_inside, ring_of};
 use crate::input_region::{self, Answering, InputHandle, InputMode, Placement};
 use crate::layout_item::{LayoutItem, TrackedChildren, register_container};
+use crate::link::Prefetches;
+use crate::link_ahead::{self, LinkId};
 use crate::pointer::{Pointing, dispatch_container_event, transform_pointer};
 use crate::presence::{Departure, Mount, ShownFollower, Stance, Transition};
 use crate::press::{Press, PressGesture, PressedBy};
@@ -182,17 +184,31 @@ impl<T: IntoChecked> IntoChecked for Option<T> {
 
 /// Where a link goes, re-read whenever what it reads changes: anything [`StyledContainer::to`] takes — a typed route, a [`Location`](platform_core::Location), a [`page_anchor`](platform_core::page_anchor) or an [`external`](platform_core::external) address — or an `Option` of one, `None` being nowhere to go right now. What a component takes for its destination and hands a box's `to:`.
 #[derive(Clone)]
-pub struct LinkTarget(Rc<dyn Fn() -> Option<Destination>>);
+pub struct LinkTarget {
+    destination: Rc<dyn Fn() -> Option<Destination>>,
+    prefetch: Option<Prefetches>,
+}
 
 impl LinkTarget {
     /// A destination worked out from what `read` reads, so the link follows a signal.
     pub fn of<D: IntoDestination>(read: impl Fn() -> D + 'static) -> Self {
-        Self(Rc::new(move || read().into_destination()))
+        Self {
+            destination: Rc::new(move || read().into_destination()),
+            prefetch: None,
+        }
+    }
+
+    /// Whether the link prepares its page as a person comes to it, as [`StyledContainer::prefetch`] says of a box: how a component that takes its destination is told, whichever it is. It does unless this reads false.
+    pub fn prefetch(self, prefetch: impl Fn() -> bool + 'static) -> Self {
+        Self {
+            prefetch: Some(Rc::new(prefetch)),
+            ..self
+        }
     }
 
     /// Where the link goes now, `None` while it has nowhere to go.
     pub fn read(&self) -> Option<Destination> {
-        (self.0)()
+        (self.destination)()
     }
 
     /// Whether the link goes outside the application now: an [`external`](platform_core::external) address, which a link says it leaves for.
@@ -476,6 +492,9 @@ pub struct StyledContainer {
     role: Option<renderer_core::Role>,
     link: Option<Rc<dyn Fn() -> Option<Destination>>>,
     link_token: Option<u64>,
+    prefetch: Option<Prefetches>,
+    // Whether the mouse was last seen over the link the box is.
+    is_link_pointed: bool,
     commands: Option<crate::commands::BindingId>,
     // The command a press runs, for a control that runs one.
     runs: Option<crate::commands::ControlId>,
@@ -578,6 +597,8 @@ impl StyledContainer {
             role: None,
             link: None,
             link_token: None,
+            prefetch: None,
+            is_link_pointed: false,
             commands: None,
             runs: None,
             current: None,
@@ -794,6 +815,9 @@ impl StyledContainer {
         if !inside {
             self.set_active(false);
         }
+        if matches!(source, PointerSource::Mouse) {
+            self.point_link(inside);
+        }
         if inside && let Some(cb) = &self.pointer.moved {
             cb.run(x as f32 - rect.x, y as f32 - rect.y);
         }
@@ -880,6 +904,15 @@ impl StyledContainer {
             self.press.is_set() && self.press.arm(event, rect, hit) == EventResult::Handled;
         if holds {
             self.press.hold(event, hit);
+        }
+        if tapped
+            && self.link.is_some()
+            && let Event::PointerPressed {
+                source: PointerSource::Touch { .. },
+                ..
+            } = event
+        {
+            link_ahead::touched(LinkId::of_box(self.node));
         }
         if tapped {
             let on_down = self
@@ -1281,6 +1314,7 @@ impl StyledContainer {
             self.node,
             read.clone(),
             Rc::new(self.press.reported()),
+            self.prefetch.clone(),
         ));
         self.link = Some(read.clone());
         self.press.set_follow(read);
@@ -1299,9 +1333,28 @@ impl StyledContainer {
     /// [`to`](Self::to) for a destination the caller may not have, decided when the box is built: `Some` makes the box a link as `to` does, over any role it was given, and `None` leaves it what it was, so a control that is a link only when handed a destination is written once. See [`IntoLinkTarget`].
     pub fn maybe_to(self, target: impl IntoLinkTarget) -> Self {
         match target.into_link_target() {
-            Some(target) => self.to(move || target.read()),
+            Some(LinkTarget {
+                destination,
+                prefetch,
+            }) => {
+                let link = self.to(move || destination());
+                match prefetch {
+                    Some(prefetch) => link.prefetch(move || prefetch()),
+                    None => link,
+                }
+            }
             None => self,
         }
+    }
+
+    /// Whether the page the box [links](Self::to) to is prepared as a person comes to it: once the mouse has rested on the link a moment, as it takes the keyboard, and as a finger presses it, what the page will read is asked for, and nothing is opened. What that is, the route stack that [follows the address](platform_core::HistoryFollower::prepare) says, and nothing where it says nothing. A link does unless this reads false, for one whose page costs more than the head start is worth.
+    pub fn prefetch(mut self, prefetch: impl Fn() -> bool + 'static) -> Self {
+        let prefetch: Prefetches = Rc::new(prefetch);
+        if self.link.is_some() {
+            crate::link::set_prefetch(self.node, prefetch.clone());
+        }
+        self.prefetch = Some(prefetch);
+        self
     }
 
     /// `role` as the box is announced: a link's role once the box has a destination, whatever else it is declared.
@@ -1757,6 +1810,13 @@ impl StyledContainer {
         }
     }
 
+    /// Notes whether the mouse is over the link the box is, if it is one.
+    fn point_link(&mut self, is_on: bool) {
+        if self.link.is_some() && std::mem::replace(&mut self.is_link_pointed, is_on) != is_on {
+            link_ahead::pointed(LinkId::of_box(self.node), is_on);
+        }
+    }
+
     fn tracks_hover(&self) -> bool {
         self.state.hover.is_some()
             || self.pointer.hover.is_some()
@@ -1784,6 +1844,7 @@ impl StyledContainer {
     /// Drops everything that meant *the pointer is inside this box*: hover, the pressed look, and a tap still waiting for a release within the bounds. Deliberately not the drag — that one is measured from the press and does not care where the pointer has wandered to.
     fn end_containment(&mut self) {
         self.press.cancel();
+        self.point_link(false);
         self.cancel_away();
         self.set_active(false);
         if self.tracks_hover() && self.state.is_hovered.get() {
@@ -2820,6 +2881,9 @@ impl Drop for StyledContainer {
             crate::link::unregister_link(self.home, self.node, token);
         }
         self.home.with_entered(|| {
+            if self.is_link_pointed {
+                link_ahead::pointed(LinkId::of_box(self.node), false);
+            }
             if let Some(bound) = self.commands {
                 crate::commands::release(bound);
             }

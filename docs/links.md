@@ -266,6 +266,31 @@ reads `navigator.is_at(&route)`, true on the page that route shows whatever its 
 | Web canvas, headless | Carried in the snapshot for tests; there is no reader to hand it to. |
 | Android | In the tree as on the desktop, and not passed on: the Android adapter of this AccessKit release carries a link's address but not that it is current, so a reader announces the link without it. |
 
+## Preparing the page ahead
+
+A link to a route has the data of its page asked for while a person is about to follow it, where the route stack says
+[what its pages read](navigation.md#what-a-page-reads): the page opens with less left to wait for. It happens
+
+- once the mouse has rested on the link for 50 milliseconds, so crossing a row of links asks for nothing;
+- as the link takes the keyboard;
+- as a finger presses it, before it lifts.
+
+Nothing is opened or built, and a press after that asks for nothing more. It is the box that does it, so every
+component that takes a `to:` does too, and so does a `span`. A link whose page costs more than the head start is worth
+says so:
+
+```rsx
+box to:(Page::Project { slug: String::from("telar") }) prefetch:false
+    text "The whole project"
+```
+
+`prefetch:` takes an expression as well, read each time a person comes to the link. In Rust it is
+`StyledContainer::prefetch(|| …)` and `TextRun::prefetch(|| …)`, and `LinkTarget::prefetch(|| …)` for a link handed to
+a component. An anchor, a URI outside the app and a link to the page being shown prepare nothing, and neither does a
+link on a [surface that keeps its links](#a-surface-that-keeps-its-links).
+
+A route stack of an application's own takes part through `HistoryFollower::prepare`, which is handed the location.
+
 ## Links inside a paragraph
 
 ```rsx

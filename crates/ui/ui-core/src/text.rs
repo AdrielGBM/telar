@@ -15,6 +15,7 @@ use ui_tree::{Component, EventResult, RenderNode};
 use crate::context::mark_dirty;
 use crate::impl_leaf_widget;
 use crate::layout_leaf::LayoutLeaf;
+use crate::link_ahead::{self, LinkId};
 use crate::press_count::PressRun;
 use crate::surface_context::HomeSurface;
 use crate::text_edit::Granularity;
@@ -68,6 +69,8 @@ pub struct Text {
     leaf: LayoutLeaf,
     pressed_run: Option<(usize, platform_core::PointerButton, (f32, f32))>,
     link_cursor: Option<crate::cursor::CursorClaim>,
+    /// The span of the link the mouse is over.
+    pointed_run: Option<usize>,
     selecting: Selecting,
     gradient: Option<Rc<dyn Fn(Rect) -> Gradient>>,
     shimmer: Option<crate::loading::Loading>,
@@ -213,8 +216,7 @@ impl Text {
             let runs = Rc::clone(&runs);
             Rc::new(move || runs.spans())
         };
-        let held = runs.may_hold().then_some(runs);
-        Self::build(content, Some(spans), layout_style, source, held)
+        Self::build(content, Some(spans), layout_style, source, Some(runs))
     }
 
     fn build(
@@ -222,8 +224,9 @@ impl Text {
         spans_fn: Option<Rc<dyn Fn() -> Vec<Span>>>,
         layout_style: LayoutStyle,
         source: StyleSource,
-        held: Option<Rc<Runs>>,
+        runs: Option<Rc<Runs>>,
     ) -> Result<Self, LayoutError> {
+        let held = runs.clone().filter(|runs| runs.may_hold());
         let spans_fn = spans_fn.map(|spans| {
             Rc::new(move || {
                 spans()
@@ -414,6 +417,7 @@ impl Text {
                 node,
                 Rc::new(move |run| spans().get(run).and_then(|span| span.link.clone())),
                 links.as_ref().and_then(|links| links.watch()),
+                runs.map(|runs| Rc::new(move |run| runs.prefetches(run)) as _),
             )
         });
         crate::text_selection::register(&paragraph);
@@ -426,6 +430,7 @@ impl Text {
             leaf: LayoutLeaf { node, rect },
             pressed_run: None,
             link_cursor: None,
+            pointed_run: None,
             selecting: Selecting::default(),
             gradient: None,
             shimmer: None,
@@ -508,6 +513,19 @@ impl Text {
         renderer_core::link_at(&spans, index).map(|link| (link.run, link.destination.clone()))
     }
 
+    /// Notes that the mouse is over the link that starts at span `run`, or over none.
+    fn point_at(&mut self, run: Option<usize>) {
+        let left = std::mem::replace(&mut self.pointed_run, run);
+        if left == run {
+            return;
+        }
+        for (run, is_on) in [(left, false), (run, true)] {
+            if let Some(run) = run {
+                link_ahead::pointed(LinkId::among_words(self.leaf.node, run), is_on);
+            }
+        }
+    }
+
     /// A press, a drag and a release over the link spans: a tap on one follows it, and the pointer takes the link shape over one. Over a span something else is drawn in front of — a sibling on top, or a part a viewport has scrolled out of view — neither happens ([`crate::pointer::pointer_occluded`]). A tap a document delivered ([`Delivery::Document`]) is the run's `<a>`'s, which the document reports back (see [`Event::RunActivated`]), so it is taken here and not followed a second time.
     fn follow_runs(&mut self, event: &Event) -> EventResult {
         if !self.paragraph.has_spans() {
@@ -522,8 +540,12 @@ impl Text {
                     self.pressed_run = None;
                 }
                 if matches!(source, PointerSource::Mouse) {
-                    let over =
-                        !crate::pointer::pointer_occluded() && self.link_under(x, y).is_some();
+                    let under = match crate::pointer::pointer_occluded() {
+                        true => None,
+                        false => self.link_under(x, y).map(|(run, _)| run),
+                    };
+                    self.point_at(under);
+                    let over = under.is_some();
                     if over || self.link_cursor.is_some() {
                         self.link_cursor
                             .get_or_insert_with(|| {
@@ -534,20 +556,31 @@ impl Text {
                 }
                 EventResult::Ignored
             }
-            Event::PointerPressed { x, y, button, .. } if follows_runs(button) => {
-                match self.link_under(*x as f32, *y as f32) {
-                    Some((run, _)) => {
-                        self.pressed_run = Some((run, *button, (*x as f32, *y as f32)));
-                        if let Some(links) = &self.links
-                            && *button == PointerButton::Primary
-                        {
-                            links.pressed(run);
-                        }
-                        EventResult::Handled
-                    }
-                    None => EventResult::Ignored,
-                }
+            Event::CursorLeft => {
+                self.point_at(None);
+                EventResult::Ignored
             }
+            Event::PointerPressed {
+                x,
+                y,
+                button,
+                source,
+                ..
+            } if follows_runs(button) => match self.link_under(*x as f32, *y as f32) {
+                Some((run, _)) => {
+                    if matches!(source, PointerSource::Touch { .. }) {
+                        link_ahead::touched(LinkId::among_words(self.leaf.node, run));
+                    }
+                    self.pressed_run = Some((run, *button, (*x as f32, *y as f32)));
+                    if let Some(links) = &self.links
+                        && *button == PointerButton::Primary
+                    {
+                        links.pressed(run);
+                    }
+                    EventResult::Handled
+                }
+                None => EventResult::Ignored,
+            },
             Event::PointerReleased {
                 x,
                 y,
@@ -733,6 +766,10 @@ impl Drop for Text {
     fn drop(&mut self) {
         if let Some(token) = self.runs_token {
             crate::link::unregister_runs(self.home, self.leaf.node, token);
+        }
+        if let Some(run) = self.pointed_run {
+            let left = LinkId::among_words(self.leaf.node, run);
+            self.home.with_entered(|| link_ahead::pointed(left, false));
         }
         if let Some(links) = &self.links {
             links.close();

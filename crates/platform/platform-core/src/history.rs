@@ -40,6 +40,9 @@ pub trait HistoryFollower {
     /// Whether [`back`](Self::back) has an entry to step to. Read as a signal is, by whoever tracks it.
     fn can_back(&self) -> bool;
 
+    /// Starts what the page at `location` will read, since a person is about to follow a link to it, and opens nothing. Nothing by default.
+    fn prepare(&self, _location: &Location) {}
+
     /// Every page this follower has an address for that stands on its own — no locale, no anchor — for a tool that visits each one: a prerender writing a page per location, a sitemap. Empty when it cannot say.
     fn pages(&self) -> Vec<Location> {
         Vec::new()
@@ -566,6 +569,16 @@ pub fn location_pages() -> Vec<Location> {
     follower()
         .map(|follower| follower.pages())
         .unwrap_or_default()
+}
+
+/// Has the follower of the app's address start what the page `location` shows will read, without going there, as [`HistoryFollower::prepare`] does: what a link asks for once a person is about to follow it. The page being shown has started already.
+pub fn prepare_location(location: &Location) {
+    let page = page_of(location);
+    if let Some(follower) = follower()
+        && current_page().as_ref() != Some(&page)
+    {
+        follower.prepare(&page);
+    }
 }
 
 /// Whether `location` is a page of the app, whatever anchor it names and locale it is shown in, as [`HistoryFollower::has_page`] answers. `true` while nothing follows the address, since nobody can say.

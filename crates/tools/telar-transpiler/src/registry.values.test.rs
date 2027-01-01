@@ -42,6 +42,7 @@ fn beside(tag: &str, key: &str) -> String {
         ("box" | "row" | "col" | "grid", "required") => {
             &[("role", "checkbox"), ("on_press", "press")]
         }
+        ("box" | "row" | "col" | "grid" | "span", "prefetch") => &[("to", "(Route::Home)")],
         ("box" | "row" | "col" | "grid", "announces") => &[("role", "status")],
         ("box" | "row" | "col" | "grid", "reached_by") => &[("role", "option")],
         ("box" | "row" | "col" | "grid", "press_away") => &[("on_press_away", "close")],

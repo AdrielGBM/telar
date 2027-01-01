@@ -642,6 +642,7 @@ place_item
 pointer_buttons
 pointer_position
 preference_store
+prepare_location
 prerender_page
 preview
 provide

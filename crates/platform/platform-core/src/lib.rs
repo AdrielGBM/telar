@@ -81,7 +81,7 @@ pub use history::{
     Adoption, HistoryFollower, HistoryFollowerId, LocaleFollower, bind_location_locale,
     follow_location_history, history_back, history_can_back, history_with_link,
     is_following_location_history, location_has_page, location_history, location_locale,
-    location_locales, location_pages, pages_of, push_location, push_page_anchor,
+    location_locales, location_pages, pages_of, prepare_location, push_location, push_page_anchor,
     receive_location_history, rename_page_anchor, replace_location, report_location_history,
     return_to_location_history, rewrite_location_history, set_history_listener,
     set_location_locale, set_page_anchor_revealer, unfollow_location_history,

@@ -8,7 +8,7 @@ use layout_core::NodeId;
 use platform_core::{
     ActivatedBy, Destination, FollowedBy, LinkOpening, ModifiersState, PointerButton, RouteAddress,
 };
-use reactive_core::{SurfaceHandle, current_surface};
+use reactive_core::{OwnerId, SurfaceHandle, current_surface, owner_in_force, owner_is_alive};
 use rustc_hash::FxHashMap;
 
 use crate::surface_context::HomeSurface;
@@ -19,13 +19,34 @@ type Reveal = Rc<dyn Fn() -> bool>;
 type ReadDestination = Rc<dyn Fn() -> Option<Destination>>;
 type Activate = Rc<dyn Fn(FollowedBy, ActivatedBy)>;
 pub(crate) type ReadRun = Rc<dyn Fn(usize) -> Option<Destination>>;
+/// Whether the page a link opens may be prepared before it is followed.
+pub(crate) type Prefetches = Rc<dyn Fn() -> bool>;
+pub(crate) type RunPrefetches = Rc<dyn Fn(usize) -> bool>;
+
+struct RegisteredLink {
+    token: u64,
+    /// What it was built under, whose state `read` may hold.
+    owner: Option<OwnerId>,
+    read: ReadDestination,
+    activate: Activate,
+    prefetch: Option<Prefetches>,
+}
+
+/// The links on the spans of a paragraph, each asked for by its span's index.
+struct RegisteredRuns {
+    token: u64,
+    owner: Option<OwnerId>,
+    read: ReadRun,
+    watch: Option<LinkWatch>,
+    prefetch: Option<RunPrefetches>,
+}
 
 reactive_core::dropless_thread_local! {
     // With the surface each was registered on, so a surface that catches its links reveals only a place of its own.
     static ANCHORS: released FxHashMap<Arc<str>, (Option<SurfaceHandle>, Reveal)> = FxHashMap::default();
     // Keyed by surface too: every surface mints node ids from its own counter, so a node id alone names a different box in each.
-    static LINKS: released FxHashMap<(Option<SurfaceHandle>, NodeId), (u64, ReadDestination, Activate)> = FxHashMap::default();
-    static RUNS: released FxHashMap<(Option<SurfaceHandle>, NodeId), (u64, ReadRun, Option<LinkWatch>)> = FxHashMap::default();
+    static LINKS: released FxHashMap<(Option<SurfaceHandle>, NodeId), RegisteredLink> = FxHashMap::default();
+    static RUNS: released FxHashMap<(Option<SurfaceHandle>, NodeId), RegisteredRuns> = FxHashMap::default();
     static PENDING: released Option<Arrival> = const { None };
     static REVEALER_INSTALLED: Cell<bool> = const { Cell::new(false) };
     static NEXT_TOKEN: Cell<u64> = const { Cell::new(1) };
@@ -308,7 +329,7 @@ pub fn activate_box(
         links
             .borrow()
             .get(&key)
-            .map(|(_, read, activate)| (read.clone(), activate.clone()))
+            .map(|link| (link.read.clone(), link.activate.clone()))
     });
     match link {
         Some((read, activate)) => {
@@ -328,8 +349,7 @@ pub fn activate_run(box_id: renderer_core::ElementId, run: u32, followed_by: Fol
     let key = (current_surface(), NodeId::from(box_id.0));
     let text = RUNS.with(|runs| {
         let runs = runs.borrow();
-        runs.get(&key)
-            .map(|(_, read, watch)| (read.clone(), *watch))
+        runs.get(&key).map(|runs| (runs.read.clone(), runs.watch))
     });
     text.and_then(|(read, watch)| Some((read(run as usize)?, watch)))
         .is_some_and(|(destination, watch)| follow_watched(watch, &destination, followed_by))
@@ -344,14 +364,28 @@ pub(crate) fn reset() {
     let surface = current_surface();
     LINKS.with(|links| links.borrow_mut().retain(|(owner, _), _| *owner != surface));
     RUNS.with(|runs| runs.borrow_mut().retain(|(owner, _), _| *owner != surface));
+    crate::link_ahead::reset();
 }
 
-/// Registers the links on the spans of `node`, which `read` gives by their index, heard by `watch` as each is followed. Registrations carry a token, so a widget outliving a reset cannot withdraw what a newer widget registered under a recycled node id.
-pub(crate) fn register_runs(node: NodeId, read: ReadRun, watch: Option<LinkWatch>) -> u64 {
+/// Registers the links on the spans of `node`, which `read` gives by their index, heard by `watch` as each is followed and prepared ahead where `prefetch` says so. Registrations carry a token, so a widget outliving a reset cannot withdraw what a newer widget registered under a recycled node id.
+pub(crate) fn register_runs(
+    node: NodeId,
+    read: ReadRun,
+    watch: Option<LinkWatch>,
+    prefetch: Option<RunPrefetches>,
+) -> u64 {
+    crate::link_ahead::watch();
     let token = next_token();
+    let registered = RegisteredRuns {
+        token,
+        owner: owner_in_force(),
+        read,
+        watch,
+        prefetch,
+    };
     RUNS.with(|runs| {
         runs.borrow_mut()
-            .insert((current_surface(), node), (token, read, watch))
+            .insert((current_surface(), node), registered)
     });
     token
 }
@@ -360,21 +394,71 @@ pub(crate) fn unregister_runs(home: HomeSurface, node: NodeId, token: u64) {
     RUNS.with(|runs| {
         let mut runs = runs.borrow_mut();
         let key = (home.handle(), node);
-        if runs.get(&key).is_some_and(|(held, _, _)| *held == token) {
+        if runs.get(&key).is_some_and(|held| held.token == token) {
             runs.remove(&key);
         }
     });
 }
 
-/// Registers the link on `node`: where it goes, and how a surface that activated it by itself runs its activation.
-pub(crate) fn register_link(node: NodeId, read: ReadDestination, activate: Activate) -> u64 {
+/// Registers the link on `node`: where it goes, how a surface that activated it by itself runs its activation, and whether its page is prepared ahead.
+pub(crate) fn register_link(
+    node: NodeId,
+    read: ReadDestination,
+    activate: Activate,
+    prefetch: Option<Prefetches>,
+) -> u64 {
+    crate::link_ahead::watch();
     let token = next_token();
+    let registered = RegisteredLink {
+        token,
+        owner: owner_in_force(),
+        read,
+        activate,
+        prefetch,
+    };
     LINKS.with(|links| {
         links
             .borrow_mut()
-            .insert((current_surface(), node), (token, read, activate))
+            .insert((current_surface(), node), registered)
     });
     token
+}
+
+/// Has the link on `node` ask `prefetch` whether its page is prepared ahead.
+pub(crate) fn set_prefetch(node: NodeId, prefetch: Prefetches) {
+    LINKS.with(|links| {
+        if let Some(link) = links.borrow_mut().get_mut(&(current_surface(), node)) {
+            link.prefetch = Some(prefetch);
+        }
+    });
+}
+
+/// Where the link on `node`, or the one at its span `run`, goes, for one whose page may be prepared: nowhere for one whose owner is gone, which is about to go as well.
+pub(crate) fn prefetched(node: NodeId, run: Option<usize>) -> Option<Destination> {
+    let key = (current_surface(), node);
+    match run {
+        None => {
+            let (read, prefetch) = LINKS.with(|links| {
+                let links = links.borrow();
+                let link = links.get(&key).filter(|link| stands(link.owner))?;
+                Some((link.read.clone(), link.prefetch.clone()))
+            })?;
+            prefetch.is_none_or(|prefetch| prefetch()).then(&*read)?
+        }
+        Some(run) => {
+            let (read, prefetch) = RUNS.with(|runs| {
+                let runs = runs.borrow();
+                let runs = runs.get(&key).filter(|runs| stands(runs.owner))?;
+                Some((runs.read.clone(), runs.prefetch.clone()))
+            })?;
+            let is_prefetched = prefetch.is_none_or(|prefetch| prefetch(run));
+            is_prefetched.then(|| read(run))?
+        }
+    }
+}
+
+fn stands(owner: Option<OwnerId>) -> bool {
+    owner.is_none_or(owner_is_alive)
 }
 
 /// Where the box `node` goes now, for one that is a link.
@@ -383,7 +467,7 @@ pub(crate) fn destination_of(node: NodeId) -> Option<Destination> {
         let links = links.borrow();
         links
             .get(&(current_surface(), node))
-            .map(|(_, read, _)| Rc::clone(read))
+            .map(|link| Rc::clone(&link.read))
     })?;
     read()
 }
@@ -392,7 +476,7 @@ pub(crate) fn unregister_link(home: HomeSurface, node: NodeId, token: u64) {
     LINKS.with(|links| {
         let mut links = links.borrow_mut();
         let key = (home.handle(), node);
-        if links.get(&key).is_some_and(|(held, _, _)| *held == token) {
+        if links.get(&key).is_some_and(|held| held.token == token) {
             links.remove(&key);
         }
     });

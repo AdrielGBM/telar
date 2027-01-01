@@ -35,6 +35,9 @@ pub(crate) trait Stacks: Clone + 'static {
     /// Shows `route` in place of the page on screen.
     fn replace(&self, route: Self::Route);
 
+    /// Asks for what the page a link to `route` opens reads, and opens nothing.
+    fn prepare(&self, route: Self::Route);
+
     /// Goes back one page.
     fn back(&self) -> bool;
 
@@ -146,6 +149,12 @@ impl<S: Stacks> HistoryFollower for Follower<S> {
         route_at(location)
             .map(|route| self.stacks.replace(route))
             .is_some()
+    }
+
+    fn prepare(&self, location: &Location) {
+        if let Some(route) = route_at(location) {
+            self.stacks.prepare(route);
+        }
     }
 
     fn back(&self) -> bool {

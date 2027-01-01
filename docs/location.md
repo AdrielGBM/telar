@@ -23,7 +23,8 @@ let pages = Navigator::new(Page::Home).follow_location();
 
 `Navigator` comes from the [`telar-navigate`](../plugins/telar-navigate) plugin; `Location`, `Route` and the
 history are `telar`'s, and a route stack of an application's own follows the address the same way, through
-`HistoryFollower` and `follow_location_history`.
+`HistoryFollower` and `follow_location_history`. Its `prepare` is asked for the page of a link a person is [about to
+follow](links.md#preparing-the-page-ahead), and does nothing unless it is written.
 
 `follow_location` does three things:
 

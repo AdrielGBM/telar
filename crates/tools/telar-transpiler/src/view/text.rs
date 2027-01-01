@@ -225,6 +225,9 @@ impl ViewGen<'_> {
                 ".to({})",
                 self.owning(&[value], &format!("move || {read}"))
             );
+            run.push_str(&self.predicate_call(&span, "prefetch"));
+        } else if span_attrs.iter().any(|a| a.key == "prefetch") {
+            errors.push(super::container::PREFETCH_NEEDS_A_LINK.to_string());
         }
         if let Some(ruby) = span_attrs.iter().find(|a| a.key == "ruby") {
             let reading = match &ruby.value {

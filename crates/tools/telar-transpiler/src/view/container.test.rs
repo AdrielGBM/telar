@@ -357,6 +357,46 @@ fn a_bare_current_marks_the_link_for_good() {
 }
 
 #[test]
+fn a_link_says_whether_its_page_is_prepared_ahead_however_its_destination_is_written() {
+    for (view, chained) in [
+        (
+            "box to:page_anchor(\"web\") prefetch:false\n    text \"x\"\n",
+            ".prefetch(move || false)",
+        ),
+        (
+            "box role:button to:props.to prefetch:false\n    text \"x\"\n",
+            ".maybe_to(props.to).prefetch(move || false)",
+        ),
+        (
+            "text\n    span \"x\" to:page_anchor(\"web\") prefetch:false\n",
+            ".prefetch(move || false)",
+        ),
+        (
+            "box to:page_anchor(\"web\") prefetch:$here\n    text \"x\"\n",
+            "here.get()",
+        ),
+    ] {
+        let code = transpiled(view);
+        assert!(code.contains(chained), "{view}: {code}");
+        assert!(!code.contains("compile_error!"), "{view}: {code}");
+    }
+}
+
+#[test]
+fn prefetch_on_what_is_no_link_is_a_build_error() {
+    for view in [
+        "box role:button prefetch:false on_press:(|| ())\n    text \"x\"\n",
+        "text\n    span \"x\" prefetch:false\n",
+    ] {
+        let code = transpiled(view);
+        assert!(
+            code.contains("`prefetch:` says whether a link has its page prepared"),
+            "{view}: {code}"
+        );
+    }
+}
+
+#[test]
 fn a_control_or_a_row_with_no_destination_is_marked_current_too() {
     for view in [
         "box role:button current:$here on_press:(|| ())\n    text \"x\"\n",

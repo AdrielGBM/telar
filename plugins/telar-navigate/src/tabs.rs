@@ -495,6 +495,12 @@ impl<T: Clone + Eq + 'static, R: PageIdentity + Route> Stacks for TabsByAddress<
         });
     }
 
+    fn prepare(&self, route: R) {
+        let tab = self.tab_of(&route);
+        let tab = tab.unwrap_or_else(|| self.stacks.peek_active());
+        self.navigator(&tab).prepare(route);
+    }
+
     fn back(&self) -> bool {
         self.stacks.step_back()
     }

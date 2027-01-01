@@ -1,13 +1,14 @@
 use std::cell::RefCell;
 use std::convert::Infallible;
 use std::rc::Rc;
+use std::time::Duration;
 
 use telar::backend::{drain_tasks, fire_timers, receive_location_history};
-use telar::testing::{Scoped, find_text, mount};
+use telar::testing::{Scoped, advance_time, find_text, mount, moved, press, release, route};
 use telar::{
-    ComponentList, Fetch, LayoutStyle, Location, LocationFormat, Route, RouteParams, RwSignal,
-    Template, Text, box_item, relayout_if_dirty, remote, remote_cache, reset_layout_runtime,
-    signal,
+    ComponentList, Fetch, LayoutStyle, Location, LocationFormat, RectStyle, Route, RouteParams,
+    RwSignal, StyledContainer, Template, Text, box_item, relayout_if_dirty, remote, remote_cache,
+    reset_layout_runtime, signal,
 };
 
 use crate::{
@@ -101,6 +102,11 @@ fn page_of(happened: &Happened) -> Template<PageEntry<Shop>> {
     let happened = happened.clone();
     Template::new(move |page: PageEntry<Shop>| {
         note(&happened, format!("build {}", address(&page.route())));
+        if page.route() == Shop::Orders {
+            let style = LayoutStyle::new().width(100.0).height(40.0);
+            let link = StyledContainer::new(style, |_| RectStyle::default(), Vec::new())?;
+            return Ok(vec![box_item(link.to(|| product(7)))]);
+        }
         let words: Box<dyn Fn() -> String> = match page.route() {
             Shop::Product { id, shown } => {
                 let shown = page.params(shown);
@@ -300,4 +306,52 @@ fn a_tab_asks_for_nothing_until_it_is_visited() {
     assert_eq!(asked(), ["ask for /products/1"]);
     stacks.select(2);
     assert_eq!(asked(), ["ask for /products/2"]);
+}
+
+#[test]
+fn a_link_rested_on_asks_for_its_page_and_the_press_that_follows_makes_no_other_request() {
+    let mut visit = visit(Session::In, &["/orders"]);
+    visit.happened();
+    route(&mut visit.tree, &moved(10, 10));
+    advance_time(Duration::from_millis(60));
+    assert_eq!(
+        visit.happened(),
+        ["ask for /products/7", "request 7 at 0"],
+        "and nothing is built"
+    );
+    route(&mut visit.tree, &press(10, 10));
+    route(&mut visit.tree, &release(10, 10));
+    assert_eq!(
+        visit.happened(),
+        ["ask for /products/7", "build /products/7"]
+    );
+}
+
+#[test]
+fn a_link_to_a_page_the_guard_refuses_asks_for_the_one_it_leads_to() {
+    let visit = visit(Session::Out, &["/"]);
+    visit.happened();
+    telar::prepare_location(&at("/orders"));
+    assert_eq!(visit.happened(), ["ask for /"]);
+}
+
+#[test]
+fn a_link_to_another_tab_asks_through_the_stack_of_that_tab() {
+    reset_layout_runtime();
+    receive_location_history(vec![at("/")]);
+    let happened = Happened::default();
+    let other = Happened::default();
+    answered(&happened);
+    let stacks = TabStacks::new(signal(1), &[1, 2], |tab| match tab {
+        1 => prefetching(Navigator::new(Shop::Home), &happened),
+        _ => prefetching(Navigator::new(Shop::Orders), &other),
+    });
+    let _stacks = stacks.follow_location(|route| match route {
+        Shop::Home => Some(1),
+        _ => Some(2),
+    });
+    happened.take();
+    telar::prepare_location(&at("/orders"));
+    assert!(happened.take().is_empty());
+    assert_eq!(other.take(), ["ask for /orders"]);
 }

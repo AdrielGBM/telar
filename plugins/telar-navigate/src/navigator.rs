@@ -154,6 +154,17 @@ impl<R: Clone + 'static> Navigator<R> {
         stack.iter().filter(is_open).cloned().collect()
     }
 
+    /// Asks for what the page a link to `route` opens reads, as the guard leaves it, with nothing opened.
+    pub(crate) fn prepare(&self, route: R) {
+        let Some(prefetching) = self.prefetching.with(Clone::clone) else {
+            return;
+        };
+        let settled = self.settled(vec![route]).unwrap_or_default();
+        for route in untrack(|| self.open_among(&settled)) {
+            prefetching.ahead_of(route);
+        }
+    }
+
     /// Pushes a page onto the stack, making it the new current page (adds a history entry).
     pub fn push(&self, route: R) {
         self.move_with(move |stack| stack.push(route.clone()));
@@ -303,7 +314,7 @@ impl<R: PageIdentity> Navigator<R> {
     ///
     /// It is handed the route of each entry a move adds, and of one whose parameters change, once the [guard](Self::guarded) opens it: never one that is refused or waits. The page the stack begins at is asked for as its host is built, and every entry an address opens with it. A move waits for nothing: the page opens at once, and what it reads says that it is on its way.
     ///
-    /// It runs subscribing nobody to what it reads, and may run again for a page asked for already: what it calls is to do nothing for what is there. A later one takes the place of an earlier one.
+    /// A link asks ahead of its press too, of the navigator that [follows the address](Self::follow_location), so `ask` may run for a page nobody opens, and again for one that is asked for already: what it calls is to do nothing for what is there. It runs subscribing nobody to what it reads. A later one takes the place of an earlier one.
     pub fn prefetching(self, ask: impl Fn(&R) + 'static) -> Self {
         let is_first = self.prefetching.with(Option::is_none);
         let prefetching = Prefetching::new(ask);
@@ -422,6 +433,10 @@ impl<R: Route + 'static> Stacks for Navigator<R> {
 
     fn replace(&self, route: R) {
         Navigator::replace(self, route);
+    }
+
+    fn prepare(&self, route: R) {
+        Navigator::prepare(self, route);
     }
 
     fn back(&self) -> bool {

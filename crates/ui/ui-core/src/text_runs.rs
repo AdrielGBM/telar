@@ -32,6 +32,7 @@ struct Run {
     over: Option<Rc<dyn Fn() -> Declared>>,
     fill: Option<Rc<dyn Fn() -> Option<Color>>>,
     link: Option<Rc<dyn Fn() -> Option<Destination>>>,
+    prefetch: Option<Rc<dyn Fn() -> bool>>,
     ruby: Option<Rc<dyn Fn() -> Option<String>>>,
 }
 
@@ -42,6 +43,7 @@ impl Run {
             over: None,
             fill: None,
             link: None,
+            prefetch: None,
             ruby: None,
         }
     }
@@ -140,6 +142,11 @@ impl TextRun {
     /// Makes the run a link, the way [`StyledContainer::to`](crate::StyledContainer::to) makes a box one: a route, an anchor or an external URI, or an `Option` of one for a link with nowhere to go right now.
     pub fn to<D: IntoDestination>(self, destination: impl Fn() -> D + 'static) -> Self {
         self.amended(|run| run.link = Some(Rc::new(move || destination().into_destination())))
+    }
+
+    /// Whether the page the run [links](Self::to) to is prepared as a person comes to it, as [`StyledContainer::prefetch`](crate::StyledContainer::prefetch) says of a box. It is unless this reads false.
+    pub fn prefetch(self, prefetch: impl Fn() -> bool + 'static) -> Self {
+        self.amended(|run| run.prefetch = Some(Rc::new(prefetch)))
     }
 
     /// Sets `reading` above the run, its ruby, re-read when what it reads changes: the run is its base and stays on one line, and a screen reader hears the base and then its reading. A string, or an `Option` of one for a reading shown only sometimes (see [`IntoRubyReading`]). The paragraph's [`RubyStyle`](renderer_core::RubyStyle) sizes it.
@@ -275,6 +282,18 @@ impl Runs {
             }
         });
         spans
+    }
+
+    /// Whether the page the span at `index` of [`spans`](Self::spans) links to is prepared ahead.
+    pub(crate) fn prefetches(&self, index: usize) -> bool {
+        let mut prefetches = Vec::new();
+        visit(self.pieces(), &mut |run, held| {
+            if held.is_some() || !run.is_plain() {
+                prefetches.push(run.prefetch.clone());
+            }
+        });
+        let prefetch = prefetches.into_iter().nth(index).flatten();
+        prefetch.is_none_or(|prefetch| prefetch())
     }
 }
 
