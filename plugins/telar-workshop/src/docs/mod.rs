@@ -4,20 +4,18 @@
 
 telar::rsx_modules!();
 
-mod frame;
-
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
-use telar::preview::PreviewEntry;
-use telar::{
-    AlignItems, Container, JustifyContent, LayoutError, LayoutItem, Region, Role, Text, box_item,
-    children,
-};
-use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
+use telar::preview::host::mount_preview;
+use telar::preview::{Layout, PreviewContext, PreviewEntry};
+use telar::{LayoutError, NestedCanvas, RwSignal, Template};
+use telar_devtools::WORKBENCH_GRID;
 
-use crate::panels::arg_table::{ArgTableProps, arg_table};
+use crate::canvas::env;
+use crate::canvas::mount::failed;
+use crate::canvas::states::Failure;
 use crate::state::WorkshopState;
-use crate::strings::{self, NO_PREVIEWS};
 
 const PAGE_MARGIN: f32 = WORKBENCH_GRID * 3.0;
 const PAGE_MAX_WIDTH: f32 = 960.0;
@@ -29,56 +27,54 @@ const NAME_WIDTH: f32 = 140.0;
 const TYPE_WIDTH: f32 = 200.0;
 const DOC_COLUMN: f32 = 160.0;
 
-/// What fills the canvas area while the workshop shows docs.
-pub(crate) fn docs(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    if state.entries().is_empty() {
-        return message(NO_PREVIEWS);
-    }
-    let selected = state.clone();
-    let building = state.clone();
-    let docs = Region::when(
-        workbench_fill(),
-        move || {
-            selected
-                .selected()
-                .map(|entry| (entry.package, entry.title))
-        },
-        move |(package, title)| page(&building, package, title),
-    )?;
-    Ok(box_item(docs))
-}
+/// The height a canvas has before what it draws is measured, and the least it is ever given.
+const MIN_HEIGHT: f32 = WORKBENCH_GRID * 12.0;
+/// A fullscreen preview fills whatever it is given, so it has no height of its own to measure.
+const FULLSCREEN_HEIGHT: f32 = WORKBENCH_GRID * 45.0;
 
-/// The page of the component `package` lists under `title`, which empties the action log as it opens.
-fn page(
+/// The previews of the component `package` lists under `title`, in order, the action log emptied for its page.
+fn entries_of(
     state: &WorkshopState,
     package: Option<&'static str>,
     title: &'static str,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let entries: Vec<PreviewEntry> = state
+) -> Vec<PreviewEntry> {
+    state.actions().clear();
+    state
         .entries()
         .iter()
         .filter(|entry| entry.package == package && entry.title == title)
         .copied()
-        .collect();
-    if entries.is_empty() {
-        return message(NO_PREVIEWS);
-    }
-    state.actions().clear();
-    page::page(
-        page::PageProps::props()
-            .state(state.clone())
-            .title(title)
-            .entries(entries)
-            .build(),
-    )
+        .collect()
 }
 
-#[telar::component]
-fn preview_controls(
-    state: WorkshopState,
+/// What `entry` is built against, its args as they were left and its calls in the workshop's log.
+fn start(state: &WorkshopState, entry: &PreviewEntry) -> Result<PreviewContext, Failure> {
+    let ctx = PreviewContext::for_entry_with(entry, state.args(entry))?;
+    Ok(ctx.with_actions(state.actions()))
+}
+
+/// A canvas with `entry` mounted on it against `ctx`, which writes the height of what it draws into `drawn`, with what `failure` builds in place of a preview that fails.
+fn canvas(
+    state: &WorkshopState,
     entry: PreviewEntry,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    arg_table(ArgTableProps::props().args(state.args(&entry)).build())
+    ctx: &PreviewContext,
+    drawn: RwSignal<f32>,
+    failure: Template<Failure>,
+) -> Result<Rc<NestedCanvas>, LayoutError> {
+    let mounted = ctx.clone();
+    env::canvas_unframed(state, &entry.canvas_env(), ctx, move || {
+        mount_preview(&entry, mounted, failed(failure, |_| {}), Some(drawn), None)
+    })
+}
+
+/// The height of a preview that fills whatever it is given; `None` for one as tall as what it draws.
+fn fixed_height(entry: &PreviewEntry) -> Option<f32> {
+    (entry.layout == Layout::Fullscreen).then(|| {
+        entry
+            .canvas_env()
+            .viewport
+            .map_or(FULLSCREEN_HEIGHT, |size| size.height)
+    })
 }
 
 /// A doc comment as Markdown. A name in brackets with no address, `[`Reactive`]`, is a link to an item, which the page has nowhere to lead to: it is given an empty address, so its words are drawn and its brackets are not.
@@ -98,22 +94,6 @@ fn prose(doc: &str) -> String {
     prose.push('\n');
     prose.extend(items);
     prose
-}
-
-fn message(key: &'static str) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let message = Text::declaring(
-        move || strings::text(key),
-        telar::LayoutStyle::new(),
-        workbench_muted,
-    )?;
-    let centered = Container::new(
-        workbench_fill()
-            .align(AlignItems::CENTER)
-            .justify(JustifyContent::CENTER),
-        children![message],
-    )?
-    .role(Role::Status);
-    Ok(box_item(centered))
 }
 
 #[cfg(test)]

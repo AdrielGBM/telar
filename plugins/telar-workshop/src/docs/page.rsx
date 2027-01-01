@@ -5,14 +5,12 @@ use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens};
 use telar_markdown::{MarkdownProps, markdown};
 
 use super::attributes_table::{AttributesTableProps, attributes_table};
-use super::frame::{PreviewFrameProps, preview_frame};
+use super::preview_frame::{PreviewFrameProps, preview_frame};
 use super::preview_section::{PreviewSectionProps, preview_section};
 use super::preview_source::{PreviewSourceProps, preview_source};
 use super::props_table::{PropsTableProps, props_table};
-use super::{
-    PAGE_MARGIN, PAGE_MAX_WIDTH, PreviewControlsProps, SECTION_SIZE, TITLE_SIZE,
-    preview_controls, prose,
-};
+use super::{PAGE_MARGIN, PAGE_MAX_WIDTH, SECTION_SIZE, TITLE_SIZE, prose};
+use crate::panels::arg_table::{ArgTableProps, arg_table};
 use crate::state::WorkshopState;
 use crate::strings::{self, ATTRIBUTES, PREVIEWS, PROPS, VIEW_DOCS};
 
@@ -63,7 +61,7 @@ scroll grow:1 min_width:0 min_height:0 a11y_label:(strings::text(VIEW_DOCS))
             for doc in written
                 markdown source:doc
         preview_frame state:state entry:primary
-        preview_controls state:state entry:primary
+        arg_table args:(state.args(&primary))
         if !primary.source.trim().is_empty()
             preview_source entry:primary
         if let Some(schema) = schema.filter(|schema| !schema.fields.is_empty())

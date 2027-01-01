@@ -4,7 +4,7 @@ use telar_components::{ButtonProps, button};
 use telar_devtools::WORKBENCH_GRID;
 
 use super::SECTION_SIZE;
-use super::frame::{PreviewFrameProps, preview_frame};
+use super::preview_frame::{PreviewFrameProps, preview_frame};
 use super::preview_source::{PreviewSourceProps, preview_source};
 use crate::state::{ViewMode, WorkshopState};
 use crate::strings::{self, OPEN_IN_CANVAS};
