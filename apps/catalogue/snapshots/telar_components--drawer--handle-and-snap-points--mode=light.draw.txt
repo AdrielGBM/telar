@@ -36,100 +36,108 @@ element group
           end
         end
       end
-      element group
-        element group
-          element group
+      element scrollarea
+        clip 0,302 480x164
+          matrix 1,0,0,1,0,302
             element group
               element group
-                matrix 1,0,0,1,16,304
-                  text 0,4 68x25.2 "Layers" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
-                end
-              end
-              element group
                 element group
-                  element button
-                    element drawing
-                      matrix 1,0,0,1,440,312
-                        matrix 1,0,0,1,0,0
-                          path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                  element group
+                    element group
+                      element group
+                        matrix 1,0,0,1,16,2
+                          text 0,4 68x25.2 "Layers" size=21 family=sans-serif weight=600 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        element group
+                          element button
+                            element drawing
+                              matrix 1,0,0,1,440,10
+                                matrix 1,0,0,1,0,0
+                                  path M12.5,4.5 L4.5,12.5 M4.5,4.5 L12.5,12.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                end
+                              end
+                            end
+                          end
                         end
                       end
                     end
                   end
                 end
               end
+              element scrollarea
+                clip 0,44 480x120
+                  matrix 1,0,0,1,0,44
+                    element group
+                      element group
+                        matrix 1,0,0,1,16,2
+                          text 0,0 448x16.8 "Layer 0" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,31
+                          text 0,0 448x16.8 "Layer 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,60
+                          text 0,0 448x16.8 "Layer 2" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,88
+                          text 0,0 448x16.8 "Layer 3" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,117
+                          text 0,0 448x16.8 "Layer 4" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,146
+                          text 0,0 448x16.8 "Layer 5" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,175
+                          text 0,0 448x16.8 "Layer 6" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,204
+                          text 0,0 448x16.8 "Layer 7" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,232
+                          text 0,0 448x16.8 "Layer 8" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,261
+                          text 0,0 448x16.8 "Layer 9" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,290
+                          text 0,0 448x16.8 "Layer 10" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                      element group
+                        matrix 1,0,0,1,16,319
+                          text 0,0 448x16.8 "Layer 11" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+                rect 472,44 6x42.6 fill=#a8adc2ff radius=3
+              end
             end
           end
         end
-      end
-      element scrollarea
-        clip 0,346 480x120
-          matrix 1,0,0,1,0,346
-            element group
-              element group
-                matrix 1,0,0,1,16,2
-                  text 0,0 448x16.8 "Layer 0" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,31
-                  text 0,0 448x16.8 "Layer 1" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,60
-                  text 0,0 448x16.8 "Layer 2" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,88
-                  text 0,0 448x16.8 "Layer 3" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,117
-                  text 0,0 448x16.8 "Layer 4" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,146
-                  text 0,0 448x16.8 "Layer 5" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,175
-                  text 0,0 448x16.8 "Layer 6" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,204
-                  text 0,0 448x16.8 "Layer 7" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,232
-                  text 0,0 448x16.8 "Layer 8" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,261
-                  text 0,0 448x16.8 "Layer 9" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,290
-                  text 0,0 448x16.8 "Layer 10" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-              element group
-                matrix 1,0,0,1,16,319
-                  text 0,0 448x16.8 "Layer 11" size=14 family=sans-serif weight=400 color=#171a2eff lang=en
-                end
-              end
-            end
-          end
-        end
-        rect 472,346 6x42.6 fill=#a8adc2ff radius=3
       end
     end
   end

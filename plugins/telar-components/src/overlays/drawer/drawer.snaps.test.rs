@@ -435,3 +435,27 @@ fn the_panel_is_laid_out_anew_without_a_jump() {
         "the last frame of the settle is where the new layout draws it: {nearly:?} {landed:?}"
     );
 }
+
+/// Resting too short for its title and its footer, a panel with a taller place to rest at is still moved there by a stroke on its title rather than scrolled under it.
+#[test]
+fn a_stroke_on_the_title_of_a_panel_resting_short_shows_more_of_it() {
+    let footer =
+        Children::one(|| crate::button(crate::ButtonProps::props().label("Apply").build()));
+    let mut tree = opened(
+        DrawerProps::props()
+            .title("Layers")
+            .side(Side::Below)
+            .snaps(vec![DrawerSnap::Fraction(0.2), THREE_QUARTERS])
+            .handle(true)
+            .footer(footer)
+            .build(),
+        tall_body(40),
+        signal(true),
+        Rc::new(Cell::new(0)),
+    );
+    assert_eq!(covers(&tree), 20.0);
+    let from = at(&tree, "Filters");
+    swipe(&mut tree, Hand::Finger, from, (0.0, -200.0), Pace::Slow);
+    settle_motion();
+    assert_eq!(covers(&tree), 75.0);
+}

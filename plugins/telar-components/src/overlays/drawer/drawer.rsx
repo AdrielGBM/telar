@@ -627,6 +627,11 @@ impl Pinned {
         self.whole
     }
 
+    /// The tallest a panel above or below rests, `None` at the start or the end, where it spans the edge. Read reactively.
+    pub(crate) fn tallest(&self) -> Option<f32> {
+        (!self.across()).then(|| self.swipe.extent())
+    }
+
     /// The space between the panel and the window's edges its tokens ask for, read reactively.
     fn inset(&self) -> f32 {
         self.tokens.get().inset(self.size)
@@ -840,7 +845,7 @@ col
                         close_button:props.close_button initial_focus:props.initial_focus on_arrived:props.on_opened
                         pad:($tokens.pad(size)) clear:(held.clear()) corners:(held.corners())
                         on_close:close close_label:props.close_label style:props.style
-                        header:props.header children:props.children footer:props.footer handle_last:(side == Side::Above) rests_short:(flow == Axis::Vertical) shift:(swipe.shift()) whole:whole
+                        header:props.header children:props.children footer:props.footer handle_last:(side == Side::Above) tallest:(held.tallest()) shift:(swipe.shift()) whole:whole
                         on_drag:(move |_x, _y| swipe.drag()) on_drag_end:(move |_x, _y| swipe.let_go())
                         on_drag_cancel:(move || swipe.give_up())
                         grow:1 shrink:1 min_width:0 min_height:0

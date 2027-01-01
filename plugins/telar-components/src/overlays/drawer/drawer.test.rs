@@ -555,3 +555,51 @@ fn the_bar_of_a_tall_body_stands_beside_its_lines() {
     );
     crate::test_support::assert_the_bar_stands_beside_the_lines(&tree);
 }
+
+/// Whether each control an open drawer on `side` of a window too short for its title and its footer together holds is brought wholly into view as the keyboard reaches it.
+fn reached_in_view(side: Side) -> Vec<(&'static str, bool)> {
+    use telar::{Container, box_item};
+    let window = (600.0, 130.0);
+    let named = |label: &'static str| {
+        crate::button(crate::ButtonProps::props().label(label).build()).expect("a button builds")
+    };
+    let body = Children::new(move || {
+        let apart = Container::new(LayoutStyle::new().height(200.0).shrink(0.0), vec![])?;
+        Ok(vec![named("First"), box_item(apart), named("Last")])
+    });
+    let props = DrawerProps::props()
+        .title("Filters")
+        .description("What the list leaves out")
+        .side(side)
+        .footer(Children::one(move || Ok(named("Apply"))))
+        .build();
+    let tree = open_drawer_in(window, body, props);
+    telar::testing::settle_motion();
+    let window = telar::Rect::new(0.0, 0.0, window.0, window.1);
+    ["Close", "First", "Last", "Apply"]
+        .into_iter()
+        .enumerate()
+        .map(|(index, name)| {
+            let buttons = telar::focus::exposed()
+                .into_iter()
+                .filter(|exposed| exposed.role == Role::Button);
+            let button = buttons.map(|button| button.id).nth(index);
+            telar::focus::request(button.expect("the drawer holds it"));
+            relayout_if_dirty();
+            let _ = tree.commands();
+            relayout_if_dirty();
+            let drawn = crate::test_support::drawn(Role::Button)[index];
+            (name, crate::test_support::inside(drawn, window))
+        })
+        .collect()
+}
+
+/// On a phone lying on its side with its keyboard up, the title and the footer leave the body no room between them: nothing stays put then, whichever edge the drawer is pinned to.
+#[test]
+fn a_drawer_in_too_little_room_scrolls_whole_on_every_edge() {
+    for side in [Side::Start, Side::End, Side::Above, Side::Below] {
+        for (name, in_view) in reached_in_view(side) {
+            assert!(in_view, "{name} on {side:?}");
+        }
+    }
+}

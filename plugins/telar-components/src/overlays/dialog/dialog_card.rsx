@@ -9,7 +9,7 @@ use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition};
 /// The fewest controls' heights of its body a card keeps in view between what stays put over and under it, room for a field with its label.
 const BODY_LINES: f32 = 3.0;
 
-/// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `header`, which stays put, its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls. A card too short to keep a few lines of its body between the two, as on a phone lying on its side with its keyboard up, scrolls all of it together instead, unless it `rests_short`.
+/// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `header`, which stays put, its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls. A card too short to keep a few lines of its body between the two, as on a phone lying on its side with its keyboard up, scrolls all of it together instead, unless it has a `tallest` that is not.
 ///
 /// It is what a reader hears as the dialog, named by its `title` and described by its `description`, and it takes the keyboard as it is built where its `initial_focus` says: onto the first control of its header, else of its body, else of its footer, else onto the card itself, or onto the card at once, unless a control it holds is marked `autofocus`. Where it stands and how large it is are its call's to say.
 pub(crate) struct Props {
@@ -89,9 +89,9 @@ pub(crate) struct Props {
     /// Kept at how tall the card would be laid out to hold everything it holds with its body unscrolled, whatever height it is laid out at now: for a drawer resting short of its whole panel. `None` (the default) keeps nothing.
     #[props(some, default)]
     pub whole: Option<RwSignal<f32>>,
-    /// Whether the card is a panel a stroke up or down moves between heights of its own, some too short for what it holds: the stroke is then the panel's over all but the body, so nothing else of it scrolls.
-    #[props(default)]
-    pub rests_short: bool,
+    /// The tallest the card can stand, for a panel a stroke up or down moves between heights of its own: where that is tall enough, the stroke is the panel's over all but the body however short it stands now, and nothing else of it scrolls. `None` (the default) judges the card by the height it is laid out at.
+    #[props(into, default)]
+    pub tallest: Reactive<Option<f32>>,
     /// How the card arrives as its dialog opens and leaves as it closes. `None` (the default) plays nothing of its own, for a card shown on a frame that arrives and leaves for it.
     #[props(some, default)]
     pub presence: Option<Transition>,
@@ -151,23 +151,39 @@ let around_body = {
         top.get().height + header + above_body + footer
     })
 };
+let (pad, clear) = (props.pad, props.clear);
+let around_all = memo(move || {
+    let clear = clear.get();
+    pad.get() * 2.0 + clear.top + clear.bottom
+});
 if let Some(whole) = props.whole {
-    let (pad, clear) = (props.pad, props.clear);
     effect(move || {
-        let clear = clear.get();
-        let laid =
-            around_body.get() + held.get().height + pad.get() * 2.0 + clear.top + clear.bottom;
+        let laid = around_body.get() + held.get().height + around_all.get();
         if top.get().height > 0.0 && whole.peek() != laid {
             whole.set(laid);
         }
     });
 }
-let least = memo(move || {
+let needed = memo(move || {
     let body = held
         .get()
         .height
         .min(BODY_LINES * shared::control_height(size));
-    around_body.get() + body + room.get() * 2.0
+    around_body.get() + body
+});
+let tallest = props.tallest;
+let stands_taller = memo(move || {
+    tallest
+        .get()
+        .is_some_and(|tallest| tallest - around_all.get() >= needed.get())
+});
+let least_shown = memo(move || match stands_taller.get() {
+    true => around_body.get() + room.get() * 2.0,
+    false => 0.0,
+});
+let least_held = memo(move || match stands_taller.get() {
+    true => 0.0,
+    false => needed.get() + room.get() * 2.0,
 });
 let close_pressed = props
     .on_close
@@ -194,13 +210,10 @@ else
 [view "held"]
 if props.handle.is_handed() && !props.handle_last
     children props.handle
-if props.rests_short
-    view parts
-else
-    // The room is inside what scrolls, not around it: the scroll of the body runs into it, and would otherwise run past it.
-    scroll shrink:1 margin_top:(-$room) margin_bottom:(-$room) a11y_label:$props.title
-        col pad_y:$room height:100% min_height:$least gap:(shared::gap_lg(size))
-            view parts
+// The room is inside what scrolls, not around it: the scroll of the body runs into it, and would otherwise run past it.
+scroll shrink:1 min_height:$least_shown margin_top:(-$room) margin_bottom:(-$room) a11y_label:$props.title
+    col pad_y:$room height:100% min_height:$least_held gap:(shared::gap_lg(size))
+        view parts
 if props.handle.is_handed() && props.handle_last
     children props.handle
 
