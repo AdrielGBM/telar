@@ -17,11 +17,12 @@ use telar_components::{
 use telar_devtools::WORKBENCH_GRID;
 
 use crate::arrangement::FindPlacement;
+use crate::environment_menu::{EnvironmentMenuProps, environment_menu};
 use crate::keymap::Action;
 use crate::state::WorkshopState;
 use crate::strings::{self, FIND_IN, PREVIEW, PREVIEWS, WORKSHOP};
 use crate::tool_button::tool_button;
-use crate::{canvas_toolbar, view_switch};
+use crate::view_switch;
 use find_field::{FindFieldProps, find_field};
 
 const HEIGHT: f32 = 40.0;
@@ -147,7 +148,9 @@ fn start(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
         vec![
             held(sidebar_opener(state)?)?,
             preview_label()?,
-            held(canvas_toolbar::environment_menu(state)?)?,
+            held(environment_menu(
+                EnvironmentMenuProps::props().state(state.clone()).build(),
+            )?)?,
         ],
     )?;
     Ok(box_item(start))

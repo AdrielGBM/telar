@@ -11,10 +11,11 @@ use telar::{
 };
 use telar_devtools::{WorkbenchTheme, use_workbench_tokens, workbench_scope};
 
+use crate::canvas::canvas_area::{CanvasAreaProps, canvas_area};
 use crate::canvas::env::follow_reduced_motion;
 use crate::shell::shell;
 use crate::state::WorkshopState;
-use crate::{address, canvas, store};
+use crate::{address, store};
 
 /// The component workshop: a sidebar listing `entries`, a canvas rendering the selected one, and panels to edit its args.
 ///
@@ -113,7 +114,12 @@ fn canvas_alone(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutErro
             .min_width(0.0)
             .min_height(0.0),
         |_| RectStyle::default().with_fill(use_workbench_tokens().canvas_backdrop),
-        vec![canvas::bare(state)?],
+        vec![canvas_area(
+            CanvasAreaProps::props()
+                .state(state.clone())
+                .bare(true)
+                .build(),
+        )?],
     )?;
     Ok(box_item(pane))
 }

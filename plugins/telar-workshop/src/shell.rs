@@ -12,16 +12,18 @@ use telar::{
     SizeDimension, StyledContainer, box_item, commands, style_follows, use_theme_tokens,
 };
 use telar_components::{
-    PaneLimit, PaneSize, SidebarProps, SizedPane, SplitPaneProps, metrics, split_pane, window_edges,
+    PaneLimit, PaneSize, SidebarProps, SizedPane, SplitPaneProps, WindowEdgesProps, metrics,
+    split_pane, window_edges,
 };
 use telar_devtools::{use_workbench_tokens, workbench_card, workbench_fill};
 
+use crate::canvas::canvas_area::{CanvasAreaProps, canvas_area};
 use crate::keymap::{Action, Keymap};
 use crate::state::{PANEL_MAX_FRACTION, PANEL_MIN_SIZE, PanelPosition, ViewMode, WorkshopState};
 use crate::strings::{self, PANELS, PREVIEWS, RESIZE_PANELS, RESIZE_SIDEBAR, WORKSPACE};
 use crate::top_bar::Frame;
 use crate::view_switch::view_key;
-use crate::{canvas, docs, matrix, panels, sidebar, top_bar};
+use crate::{docs, matrix, panels, sidebar, top_bar};
 
 pub(crate) fn shell(
     state: &WorkshopState,
@@ -40,7 +42,7 @@ pub(crate) fn shell_in(
     let mut regions = vec![top_bar::top_bar(state, project_name, frame)?, body(state)?];
     regions.extend(keymap.overlays()?);
     if frame == Frame::Own {
-        regions.push(window_edges()?);
+        regions.push(window_edges(WindowEdgesProps::props().build())?);
     }
     let root = StyledContainer::new(
         LayoutStyle::column()
@@ -171,7 +173,9 @@ fn canvas_pane(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError
         workbench_fill(),
         move || view.get(),
         move |view| match view {
-            ViewMode::Canvas => canvas::canvas(&building),
+            ViewMode::Canvas => {
+                canvas_area(CanvasAreaProps::props().state(building.clone()).build())
+            }
             ViewMode::Matrix => matrix::matrix(&building),
             ViewMode::Docs => docs::docs(&building),
         },

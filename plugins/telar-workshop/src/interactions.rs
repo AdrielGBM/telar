@@ -12,7 +12,7 @@ use std::rc::Rc;
 use telar::preview::{CaughtFailures, Frame, Play, PreviewContext, PreviewEntry};
 use telar::{NestedCanvas, RwSignal, batch, on_cleanup, signal};
 
-pub(crate) use frame::frame_layer;
+pub(crate) use frame::{FrameLayerProps, frame_layer};
 pub(crate) use run::{Run, Step, StepStatus, Verdict};
 pub(crate) use steps::{panel, tab_badge, tools};
 

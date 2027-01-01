@@ -29,7 +29,8 @@ use self::cell::{CELL_OUTER_WIDTH, Toolbar};
 use self::plan::{
     GLOBAL_AXES, Grid, MATRIX_WARN_AT, Plan, Problem, declared_axes, grids, varied_args,
 };
-use crate::canvas::{HEADER_HEIGHT, states};
+use crate::canvas::HEADER_HEIGHT;
+use crate::canvas::no_previews::{NoPreviewsProps, no_previews};
 use crate::more_menu::more_button;
 use crate::settings::{CanvasSize, ModeChoice};
 use crate::state::{ViewMode, WorkshopState};
@@ -47,7 +48,7 @@ const GAP: f32 = WORKBENCH_GRID * 2.0;
 
 pub(crate) fn matrix(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     if state.entries().is_empty() {
-        return states::empty();
+        return no_previews(NoPreviewsProps::props().build());
     }
     let selected = state.clone();
     let building = state.clone();

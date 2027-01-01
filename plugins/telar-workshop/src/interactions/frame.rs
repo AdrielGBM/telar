@@ -17,7 +17,8 @@ const THUMBNAIL_HEIGHT: f32 = WORKBENCH_GRID * 12.0;
 const THUMBNAIL_MAX_WIDTH: f32 = WORKBENCH_GRID * 30.0;
 
 /// What covers the live canvas while a step is picked: the frame that step left, which takes no input, under a bar naming the step with the way back to live. Nothing otherwise.
-pub(crate) fn frame_layer(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
+#[telar::component]
+pub(crate) fn frame_layer(state: WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let watching = state.interactions().clone();
     let building = state.interactions().clone();
     let layer = Region::when(

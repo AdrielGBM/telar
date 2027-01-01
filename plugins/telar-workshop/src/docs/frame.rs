@@ -8,7 +8,9 @@ use telar::{
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_card};
 
-use crate::canvas::{env, states};
+use crate::canvas::env;
+use crate::canvas::failure_card::{FailureCardProps, failure_card};
+use crate::canvas::states::Failure;
 use crate::state::WorkshopState;
 
 /// The height a canvas has before what it draws is measured, and the least it is ever given.
@@ -60,7 +62,7 @@ pub(super) fn eager(
 fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let ctx = match PreviewContext::for_entry_with(&entry, state.args(&entry)) {
         Ok(ctx) => ctx.with_actions(state.actions()),
-        Err(error) => return states::unready(state, &entry, error),
+        Err(error) => return failed(state, entry, error.into()),
     };
     let drawn = signal(MIN_HEIGHT);
     let failing = state.clone();
@@ -69,7 +71,7 @@ fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutIte
         mount_preview(
             &entry,
             mounted,
-            move |failure| states::failure(&failing, &entry, failure),
+            move |failure| failed(&failing, entry, failure.into()),
             Some(drawn),
             None,
         )
@@ -97,6 +99,20 @@ fn mount(state: &WorkshopState, entry: PreviewEntry) -> Result<Box<dyn LayoutIte
     let framed = StyledContainer::new(box_style(), |_| workbench_card(), children![frame])?
         .styled_by(box_style);
     Ok(box_item(framed))
+}
+
+fn failed(
+    state: &WorkshopState,
+    entry: PreviewEntry,
+    failure: Failure,
+) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    failure_card(
+        FailureCardProps::props()
+            .state(state.clone())
+            .entry(entry)
+            .failure(failure)
+            .build(),
+    )
 }
 
 /// A preview as the page shows it: mounted as the page is built, or, `lazy`, the first time its place scrolls into view.

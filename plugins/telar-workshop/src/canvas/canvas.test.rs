@@ -14,9 +14,11 @@ use telar::{
 use telar_components::{DialogProps, dialog};
 use telar_devtools::workbench_scope;
 
+use super::HEADER_HEIGHT;
+use super::canvas_area::{CanvasAreaProps, canvas_area};
 use super::frame::{BORDER, HANDLE, STAGE_MARGIN, VIEWPORT_MIN, clamp_viewport};
-use super::*;
 use crate::settings::CanvasSize;
+use crate::state::WorkshopState;
 use crate::test_support::{Drawn, drawn};
 
 const WIDTH: u32 = 900;
@@ -41,11 +43,15 @@ fn body(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     label("preview body")
 }
 
+fn pane(state: &WorkshopState) -> Box<dyn LayoutItem> {
+    canvas_area(CanvasAreaProps::props().state(state.clone()).build()).unwrap()
+}
+
 fn mounted(entries: Vec<PreviewEntry>) -> (WorkshopState, Scoped<ComponentList>) {
     telar::testing::install_test_face();
     reset_layout_runtime();
     let state = WorkshopState::new(entries.into(), &Default::default());
-    let tree = mount(|| canvas(&state).unwrap(), WIDTH, HEIGHT);
+    let tree = mount(|| pane(&state), WIDTH, HEIGHT);
     relayout_if_dirty();
     (state, tree)
 }

@@ -1,24 +1,12 @@
-//! The canvas toolbar: the controls that write [`CanvasSettings`]. The environment every preview is shown in is a menu in the top bar, and the size, zoom and rotation sit beside the canvas they act on, in its header.
+//! The settings that write [`CanvasSettings`], as the menus and the toolbars show them: a choice of one value, a switch and what acts on the canvas at once. The environment every preview is shown in is a menu in the top bar, and the size, zoom and rotation sit beside the canvas they act on, in its header.
 
 use std::rc::Rc;
 
-use telar::__markup::{MarkupCall, markup};
 use telar::preview::{Matrices, PreviewEntry, ViewportPreset};
-use telar::{
-    AlignItems, Binding, Children, Container, Direction, Handler, LayoutError, LayoutItem,
-    LayoutStyle, LocaleTag, Press, Reactive, RwSignal, Size, Tone, Variant, box_item, effect,
-    signal,
-};
-use telar_components::markup::RowsSink;
-use telar_components::{
-    ButtonProps, GroupProps, ItemProps, ItemToggle, MenuProps, NoKey, OptionProps, RowKey, Rows,
-    SelectProps, SeparatorProps, SubmenuProps, ToolbarProps, button, group, item, menu, option,
-    select, separator, submenu, toolbar,
-};
-use telar_devtools::WORKBENCH_GRID;
+use telar::{Binding, Direction, Handler, LocaleTag, Press, Reactive, RwSignal, Size};
+use telar_components::RowKey;
 use telar_icons::icon;
 
-use crate::locale_dialog::{LocaleDialogProps, locale_dialog};
 use crate::settings::{
     Background, CUSTOM_DEFAULT, CanvasSettings, CanvasSize, DEVICES, ModeChoice, PRESETS,
     ZOOM_STEPS, Zoom, mode_choices,
@@ -26,71 +14,69 @@ use crate::settings::{
 use crate::state::WorkshopState;
 use crate::strings::{
     self, BACKGROUND, BACKGROUND_DARK, BACKGROUND_LIGHT, BACKGROUND_PREVIEW,
-    BACKGROUND_TRANSPARENT, CANVAS_TOOLS, COPY_LINK, DEVICE_FRAMES, DIRECTION, DIRECTION_AUTO,
-    DIRECTION_LTR, DIRECTION_RTL, GRID, HIGH_CONTRAST, LOCALE, LOCALE_DEFAULT, LOCALE_OTHER, MODE,
-    PROJECT_VIEWPORTS, REDUCED_MOTION, REMOUNT, ROTATE, RULERS, SETTINGS, VIEWPORT,
-    VIEWPORT_CUSTOM, VIEWPORT_FILL, VIEWPORT_PRESETS, VIEWPORT_PREVIEW, ZOOM, ZOOM_FIT,
-    ZOOM_PERCENT,
+    BACKGROUND_TRANSPARENT, COPY_LINK, DEVICE_FRAMES, DIRECTION, DIRECTION_AUTO, DIRECTION_LTR,
+    DIRECTION_RTL, GRID, HIGH_CONTRAST, LOCALE, LOCALE_DEFAULT, LOCALE_OTHER, MODE,
+    PROJECT_VIEWPORTS, REDUCED_MOTION, REMOUNT, ROTATE, RULERS, VIEWPORT, VIEWPORT_CUSTOM,
+    VIEWPORT_FILL, VIEWPORT_PRESETS, VIEWPORT_PREVIEW, ZOOM, ZOOM_FIT, ZOOM_PERCENT,
 };
-use crate::tool_button::tool_button;
 
-const NARROW: f32 = WORKBENCH_GRID * 11.0;
-const REGULAR: f32 = WORKBENCH_GRID * 17.0;
-const WIDE: f32 = WORKBENCH_GRID * 22.0;
+/// The environment every canvas is shown in: the mode, locale, direction and background, then reduced motion and high contrast.
+#[derive(Clone)]
+pub(crate) struct Environment {
+    pub(crate) choices: Vec<Choice>,
+    pub(crate) switches: Vec<Switch>,
+}
 
-/// The top bar's preview settings as one menu: the mode, locale, direction and background every canvas is shown in, each a row naming the one in use that opens a submenu of its choices, then reduced motion and high contrast, ticked while on.
-pub(crate) fn environment_menu(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let other = signal(false);
-    let settings: Rc<[Box<dyn Setting>]> = environment_settings(state, other).into();
-    let canvas = state.canvas_settings();
-    let asked = locale_dialog(
-        LocaleDialogProps::props()
-            .open(other)
-            .show(move |locale: LocaleTag| canvas.update(|settings| settings.locale = Some(locale)))
-            .build(),
-    )?;
-    let menu = menu(
-        MenuProps::props()
-            .trigger(Children::one(|| {
-                button(
-                    ButtonProps::props()
-                        .label(Reactive::of(|| strings::text(SETTINGS)))
-                        .variant(Variant::Ghost)
-                        .tone(Tone::Ink)
-                        .build(),
-                )
-            }))
-            .children(markup(move |rows| {
-                let mut after_choice = false;
-                for setting in settings.iter() {
-                    if setting.is_switch() && after_choice {
-                        MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
-                    }
-                    after_choice = !setting.is_switch();
-                    setting.menu_rows(rows)?;
-                }
-                Ok(())
-            }))
-            .build(),
-    )?;
-    let held = Container::new(
-        LayoutStyle::row().align(AlignItems::CENTER),
-        vec![menu, asked],
-    )?;
-    Ok(box_item(held))
+impl Environment {
+    /// The settings of `state`, whose locale opens `other` to ask for one it does not list.
+    pub(crate) fn new(state: &WorkshopState, other: RwSignal<bool>) -> Self {
+        let settings = state.canvas_settings();
+        let choices = vec![
+            mode(settings),
+            locale(state, other),
+            Choice::new(
+                DIRECTION,
+                vec![
+                    Row::new(None, Label::Key(DIRECTION_AUTO)),
+                    Row::new(Some(Direction::Ltr), Label::Key(DIRECTION_LTR)),
+                    Row::new(Some(Direction::Rtl), Label::Key(DIRECTION_RTL)),
+                ],
+                settings.bind(
+                    |settings| settings.direction,
+                    |settings, direction| settings.direction = direction,
+                ),
+            ),
+            Choice::new(
+                BACKGROUND,
+                vec![
+                    Row::new(Background::Preview, Label::Key(BACKGROUND_PREVIEW)),
+                    Row::new(Background::Transparent, Label::Key(BACKGROUND_TRANSPARENT)),
+                    Row::new(Background::Light, Label::Key(BACKGROUND_LIGHT)),
+                    Row::new(Background::Dark, Label::Key(BACKGROUND_DARK)),
+                ],
+                settings.bind(
+                    |settings| settings.background,
+                    |settings, background| settings.background = background,
+                ),
+            ),
+        ];
+        Self {
+            choices,
+            switches: vec![reduced_motion(settings), high_contrast(settings)],
+        }
+    }
 }
 
 /// The theme mode every canvas is shown in: the system's, each of the application's schemes and its other modes, and one restored from elsewhere that is none of them.
-fn mode(settings: RwSignal<CanvasSettings>) -> Choice<ModeChoice> {
+fn mode(settings: RwSignal<CanvasSettings>) -> Choice {
     let modes = mode_choices();
     let unlisted = Some(settings.peek().mode).filter(|current| !modes.contains(current));
     Choice::new(
         MODE,
-        REGULAR,
         modes
             .into_iter()
             .chain(unlisted)
-            .map(|mode| Row::choice(mode.clone(), Label::Mode(mode)))
+            .map(|mode| Row::new(mode.clone(), Label::Mode(mode)))
             .collect(),
         settings.bind(
             |settings| settings.mode.clone(),
@@ -99,67 +85,36 @@ fn mode(settings: RwSignal<CanvasSettings>) -> Choice<ModeChoice> {
     )
 }
 
-fn environment_settings(state: &WorkshopState, other: RwSignal<bool>) -> Vec<Box<dyn Setting>> {
+fn locale(state: &WorkshopState, other: RwSignal<bool>) -> Choice {
     let settings = state.canvas_settings();
     let state = state.clone();
-    let ask = Handler::from(move |_| other.set(true));
-    vec![
-        Box::new(mode(settings)),
-        Box::new(Choice::listing(
-            LOCALE,
-            REGULAR,
-            move || {
-                let locales = listed(locales(&state), settings.peek().locale);
-                let mut rows = optional(LOCALE_DEFAULT, locales);
-                rows.push(Row::Action {
-                    label: Label::Key(LOCALE_OTHER),
-                    act: ask,
-                });
-                rows
-            },
-            settings.bind(
-                |settings| settings.locale.clone(),
-                |settings, locale| settings.locale = locale,
-            ),
-        )),
-        Box::new(Choice::new(
-            DIRECTION,
-            WIDE,
-            vec![
-                Row::choice(None, Label::Key(DIRECTION_AUTO)),
-                Row::choice(Some(Direction::Ltr), Label::Key(DIRECTION_LTR)),
-                Row::choice(Some(Direction::Rtl), Label::Key(DIRECTION_RTL)),
-            ],
-            settings.bind(
-                |settings| settings.direction,
-                |settings, direction| settings.direction = direction,
-            ),
-        )),
-        Box::new(Choice::new(
-            BACKGROUND,
-            WIDE,
-            vec![
-                Row::choice(Background::Preview, Label::Key(BACKGROUND_PREVIEW)),
-                Row::choice(Background::Transparent, Label::Key(BACKGROUND_TRANSPARENT)),
-                Row::choice(Background::Light, Label::Key(BACKGROUND_LIGHT)),
-                Row::choice(Background::Dark, Label::Key(BACKGROUND_DARK)),
-            ],
-            settings.bind(
-                |settings| settings.background,
-                |settings, background| settings.background = background,
-            ),
-        )),
-        Box::new(reduced_motion(settings)),
-        Box::new(high_contrast(settings)),
-    ]
+    let choice = Choice::listing(
+        LOCALE,
+        move || {
+            let listed = listed(locales(&state), settings.peek().locale);
+            optional(LOCALE_DEFAULT, listed)
+        },
+        settings.bind(
+            |settings| settings.locale.clone(),
+            |settings, locale| settings.locale = locale,
+        ),
+    );
+    Choice {
+        other: Some(Other {
+            name: LOCALE_OTHER,
+            ask: Handler::from(move |_| other.set(true)),
+        }),
+        ..choice
+    }
 }
 
-/// What acts on the mounted preview from its header: its size and zoom while it is framed, the marks drawn over it, and what acts on the canvas itself. Each shows in place, or, where the header has no room for them, as rows of one menu.
+/// What acts on the mounted preview from its header: its size and zoom while it is framed, the theme mode, the marks drawn over it, and what acts on the canvas itself.
+#[derive(Clone)]
 pub(crate) struct HeaderTools {
-    frame: Vec<Box<dyn Setting>>,
-    look: Vec<Box<dyn Setting>>,
-    marks: Vec<Box<dyn Setting>>,
-    acts: Vec<Box<dyn Setting>>,
+    pub(crate) frame: Vec<Choice>,
+    pub(crate) mode: Choice,
+    pub(crate) marks: Vec<Switch>,
+    pub(crate) acts: Vec<Action>,
 }
 
 impl HeaderTools {
@@ -167,114 +122,71 @@ impl HeaderTools {
         let settings = state.canvas_settings();
         let asked = entry.canvas_env().viewport;
         let project = Matrices::installed().viewports();
-        let mut frame: Vec<Box<dyn Setting>> = Vec::new();
-        let mut marks: Vec<Box<dyn Setting>> = Vec::new();
+        let mut frame = Vec::new();
+        let mut marks = Vec::new();
         if framed {
-            let zooms =
-                std::iter::once(Row::choice(Zoom::Fit, Label::Key(ZOOM_FIT)))
-                    .chain(ZOOM_STEPS.iter().map(|&percent| {
-                        Row::choice(Zoom::Percent(percent), Label::Percent(percent))
-                    }))
-                    .collect();
-            frame.push(Box::new(Choice::new(
+            let zooms = std::iter::once(Row::new(Zoom::Fit, Label::Key(ZOOM_FIT)))
+                .chain(
+                    ZOOM_STEPS
+                        .iter()
+                        .map(|&percent| Row::new(Zoom::Percent(percent), Label::Percent(percent))),
+                )
+                .collect();
+            frame.push(Choice::new(
                 VIEWPORT,
-                WIDE,
                 size_rows(asked, project),
                 settings.bind(
                     |settings| SizeChoice::of(&settings.size),
                     move |settings, choice: SizeChoice| choice.apply(settings, asked, project),
                 ),
-            )));
-            frame.push(Box::new(Choice::new(
+            ));
+            frame.push(Choice::new(
                 ZOOM,
-                NARROW,
                 zooms,
                 settings.bind(
                     |settings| settings.zoom,
                     |settings, zoom| settings.zoom = zoom,
                 ),
-            )));
-            marks.push(Box::new(
-                Switch::new(
-                    icon!("lucide:rotate-ccw-square"),
-                    ROTATE,
-                    settings.bind(|s| s.rotated, |s, on| s.rotated = on),
-                )
-                .enabled(move || {
-                    settings.with(|settings| settings.upright_size(asked, project).is_some())
-                }),
             ));
+            let turns = Switch::new(
+                icon!("lucide:rotate-ccw-square"),
+                ROTATE,
+                settings.bind(|s| s.rotated, |s, on| s.rotated = on),
+            );
+            marks.push(Switch {
+                disabled: Reactive::of(move || {
+                    settings.with(|settings| settings.upright_size(asked, project).is_none())
+                }),
+                ..turns
+            });
         }
-        marks.push(Box::new(Switch::new(
+        marks.push(Switch::new(
             icon!("lucide:grid-3x3"),
             GRID,
             settings.bind(|s| s.grid, |s, on| s.grid = on),
-        )));
+        ));
         if framed {
-            marks.push(Box::new(Switch::new(
+            marks.push(Switch::new(
                 icon!("lucide:ruler"),
                 RULERS,
                 settings.bind(|s| s.rulers, |s, on| s.rulers = on),
-            )));
+            ));
         }
         let (remounting, linking) = (state.clone(), state.clone());
-        let acts: Vec<Box<dyn Setting>> = vec![
-            Box::new(Action::new(icon!("lucide:rotate-cw"), REMOUNT, move |_| {
+        let acts = vec![
+            Action::new(icon!("lucide:rotate-cw"), REMOUNT, move |_| {
                 remounting.remount()
-            })),
-            Box::new(Action::new(icon!("lucide:link"), COPY_LINK, move |_| {
+            }),
+            Action::new(icon!("lucide:link"), COPY_LINK, move |_| {
                 linking.copy_link()
-            })),
+            }),
         ];
-        let look: Vec<Box<dyn Setting>> = vec![Box::new(mode(settings))];
         Self {
             frame,
-            look,
+            mode: mode(settings),
             marks,
             acts,
         }
-    }
-
-    /// The marks and the canvas's own actions as one toolbar of icon buttons.
-    pub(crate) fn toolbar(self: &Rc<Self>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let tools = Rc::clone(self);
-        toolbar(
-            ToolbarProps::props()
-                .label(Reactive::of(|| strings::text(CANVAS_TOOLS)))
-                .children(Children::new(move || {
-                    tools
-                        .marks
-                        .iter()
-                        .chain(&tools.acts)
-                        .map(|setting| setting.inline())
-                        .collect()
-                }))
-                .build(),
-        )
-    }
-
-    /// The rows of the menu, a group to a stretch between separators: the size and zoom of a framed preview and the theme mode, and with `all` every other tool too, for a header with no room for the toolbar.
-    pub(crate) fn menu_rows(self: &Rc<Self>, all: bool) -> Rows<NoKey> {
-        let tools = Rc::clone(self);
-        markup(move |rows| {
-            let none = Vec::new();
-            let (marks, acts) = match all {
-                true => (&tools.marks, &tools.acts),
-                false => (&none, &none),
-            };
-            let groups = [&tools.frame, &tools.look, marks, acts];
-            let mut after_one = false;
-            for group in groups.into_iter().filter(|group| !group.is_empty()) {
-                if after_one {
-                    MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
-                }
-                after_one = true;
-                for setting in group.iter() {
-                    setting.menu_rows(rows)?;
-                }
-            }
-            Ok(())
-        })
     }
 }
 
@@ -298,23 +210,14 @@ fn high_contrast(settings: RwSignal<CanvasSettings>) -> Switch {
     )
 }
 
-/// One canvas setting, shown in place as a control of its own or as rows of a menu.
-trait Setting {
-    fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError>;
-
-    fn menu_rows(&self, rows: &mut RowsSink<NoKey>) -> Result<(), LayoutError>;
-
-    fn is_switch(&self) -> bool {
-        false
-    }
-}
-
 /// A setting turned on and off: an icon button pressed while on, or a menu row with a switch.
-struct Switch {
-    icon: telar::IconName,
-    name: &'static str,
-    state: Binding<bool>,
-    enabled: Option<Rc<dyn Fn() -> bool>>,
+#[derive(Clone)]
+pub(crate) struct Switch {
+    pub(crate) icon: telar::IconName,
+    /// The [`crate::strings`] key that names it.
+    pub(crate) name: &'static str,
+    pub(crate) state: Binding<bool>,
+    pub(crate) disabled: Reactive<bool>,
 }
 
 impl Switch {
@@ -323,59 +226,18 @@ impl Switch {
             icon,
             name,
             state,
-            enabled: None,
+            disabled: Reactive::constant(false),
         }
-    }
-
-    fn label(&self) -> Reactive<String> {
-        let name = self.name;
-        Reactive::of(move || strings::text(name))
-    }
-
-    /// Off, and shown so, while `enabled` reads false.
-    fn enabled(mut self, enabled: impl Fn() -> bool + 'static) -> Self {
-        self.enabled = Some(Rc::new(enabled));
-        self
-    }
-
-    fn is_disabled(&self) -> Reactive<bool> {
-        let enabled = self.enabled.clone();
-        Reactive::of(move || enabled.as_ref().is_some_and(|enabled| !enabled()))
-    }
-}
-
-impl Setting for Switch {
-    fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        tool_button(
-            ButtonProps::props()
-                .icon(self.icon.clone())
-                .label(self.label())
-                .selected(self.state)
-                .disabled(self.is_disabled())
-                .build(),
-        )
-    }
-
-    fn menu_rows(&self, rows: &mut RowsSink<NoKey>) -> Result<(), LayoutError> {
-        let row = ItemProps::props()
-            .label(self.label())
-            .selected(self.state)
-            .toggle(ItemToggle::Switch)
-            .disabled(self.is_disabled())
-            .build();
-        MarkupCall::call(rows, row, item)
-    }
-
-    fn is_switch(&self) -> bool {
-        true
     }
 }
 
 /// Something done to the canvas at once: an icon button, or a menu row.
-struct Action {
-    icon: telar::IconName,
-    name: &'static str,
-    act: Handler<fn(Press)>,
+#[derive(Clone)]
+pub(crate) struct Action {
+    pub(crate) icon: telar::IconName,
+    /// The [`crate::strings`] key that names it.
+    pub(crate) name: &'static str,
+    pub(crate) act: Handler<fn(Press)>,
 }
 
 impl Action {
@@ -388,221 +250,110 @@ impl Action {
     }
 }
 
-impl Setting for Action {
-    fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let name = self.name;
-        tool_button(
-            ButtonProps::props()
-                .icon(self.icon.clone())
-                .label(Reactive::of(move || strings::text(name)))
-                .maybe_on_press(Some(self.act))
-                .build(),
-        )
-    }
-
-    fn menu_rows(&self, rows: &mut RowsSink<NoKey>) -> Result<(), LayoutError> {
-        let name = self.name;
-        let row = ItemProps::props()
-            .label(Reactive::of(move || strings::text(name)))
-            .maybe_on_press(Some(self.act))
-            .build();
-        MarkupCall::call(rows, row, item)
-    }
+/// A setting that takes one of several values: a menu row showing the one it holds, which opens a submenu of a row per value with that one ticked.
+#[derive(Clone)]
+pub(crate) struct Choice {
+    /// The [`crate::strings`] key that names it.
+    pub(crate) name: &'static str,
+    /// What it holds now, in the words of its row, and nothing for a value no row has.
+    pub(crate) shown: Reactive<String>,
+    /// What asks for a value none of its rows holds.
+    pub(crate) other: Option<Other>,
+    runs: Rc<dyn Fn() -> Vec<Run>>,
 }
 
-/// A setting that takes one of `rows`' values: a select named `name` and `width` wide, or a menu row named `name` and showing the value `value` binds, which opens a submenu of a row per value with that one ticked. Either writes the value of the row picked through `value`. The rows are listed again each time they are shown, so a value set from elsewhere is among them.
-struct Choice<T: 'static> {
-    name: &'static str,
-    width: f32,
-    rows: Rc<dyn Fn() -> Vec<Row<T>>>,
-    value: Binding<T>,
+/// The row of a [`Choice`] that asks for a value no other row holds.
+#[derive(Clone)]
+pub(crate) struct Other {
+    /// The [`crate::strings`] key that names it.
+    pub(crate) name: &'static str,
+    pub(crate) ask: Handler<fn(Press)>,
 }
 
-impl<T: RowKey> Choice<T> {
-    fn new(name: &'static str, width: f32, rows: Vec<Row<T>>, value: Binding<T>) -> Self {
-        Self::listing(name, width, move || rows.clone(), value)
+/// The values of a [`Choice`] in a row under one heading, or under none.
+struct Run {
+    heading: Option<&'static str>,
+    offers: Vec<Offer>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Headed {
+    /// The [`crate::strings`] key of the words over the values.
+    pub(crate) heading: &'static str,
+    pub(crate) offers: Vec<Offer>,
+}
+
+/// One value a [`Choice`] can take.
+#[derive(Clone)]
+pub(crate) struct Offer {
+    pub(crate) label: Label,
+    /// Quiet text after the label, such as a size.
+    pub(crate) detail: Option<Reactive<String>>,
+    /// Whether the setting holds it, which picking it makes so.
+    pub(crate) picked: Binding<bool>,
+}
+
+impl Choice {
+    fn new<T: RowKey>(name: &'static str, rows: Vec<Row<T>>, value: Binding<T>) -> Self {
+        Self::listing(name, move || rows.clone(), value)
     }
 
-    /// A choice whose rows `rows` lists each time they are shown.
-    fn listing(
+    /// A choice whose rows `rows` lists each time they are shown, so a value set from elsewhere is among them.
+    fn listing<T: RowKey>(
         name: &'static str,
-        width: f32,
         rows: impl Fn() -> Vec<Row<T>> + 'static,
         value: Binding<T>,
     ) -> Self {
+        let rows = Rc::new(rows);
+        let held = Rc::clone(&rows);
+        let shown = Reactive::of(move || {
+            let current = value.get();
+            held()
+                .iter()
+                .find(|row| row.value == current)
+                .map(|row| row.label.text())
+                .unwrap_or_default()
+        });
         Self {
             name,
-            width,
-            rows: Rc::new(rows),
-            value,
+            shown,
+            other: None,
+            runs: Rc::new(move || {
+                rows()
+                    .chunk_by(|one, next| one.heading == next.heading)
+                    .map(|run| Run {
+                        heading: run[0].heading,
+                        offers: run.iter().map(|row| row.offer(value)).collect(),
+                    })
+                    .collect()
+            }),
         }
     }
 
-    /// What the setting holds now, in the words of its row: the detail its submenu's row shows.
-    fn shown(&self) -> Reactive<String> {
-        let (rows, value) = (Rc::clone(&self.rows), self.value);
-        Reactive::of(move || {
-            let current = value.get();
-            rows()
-                .iter()
-                .find_map(|row| match row {
-                    Row::Choice { value, label, .. } if *value == current => Some(label.text()),
-                    _ => None,
+    /// The values it can take now that stand under no heading, before those that do.
+    pub(crate) fn loose(&self) -> Vec<Offer> {
+        (self.runs)()
+            .into_iter()
+            .filter(|run| run.heading.is_none())
+            .flat_map(|run| run.offers)
+            .collect()
+    }
+
+    /// The values it can take now under each heading.
+    pub(crate) fn headed(&self) -> Vec<Headed> {
+        (self.runs)()
+            .into_iter()
+            .filter_map(|run| {
+                Some(Headed {
+                    heading: run.heading?,
+                    offers: run.offers,
                 })
-                .unwrap_or_default()
-        })
-    }
-
-    /// The rows of its submenu: one per value, the one it holds ticked, and the headings between them.
-    fn choices(&self) -> Rows<NoKey> {
-        let value = self.value;
-        self.grouped(
-            move |rows, of, label, detail| choice_row(rows, of, label, detail, &value),
-            |rows, label, act| {
-                let row = ItemProps::props()
-                    .label(label.reactive())
-                    .maybe_on_press(Some(*act))
-                    .build();
-                MarkupCall::call(rows, row, item)
-            },
-        )
-    }
-
-    /// The options of its select, one per value: a select only picks a value, so a row that acts is left out of it.
-    fn options(&self) -> Rows<T> {
-        self.grouped(
-            |rows, value, label, detail| {
-                let props = OptionProps::props()
-                    .value(value.clone())
-                    .label(label.reactive());
-                let props = match detail.clone() {
-                    Some(detail) => props.detail(detail).build(),
-                    None => props.build(),
-                };
-                MarkupCall::call(rows, props, option)
-            },
-            |_, _, _| Ok(()),
-        )
-    }
-
-    /// The rows `row` declares for each value and `action` for each row that acts, under a group for each heading, as rows keyed by a `K`.
-    fn grouped<K: RowKey>(
-        &self,
-        row: impl Fn(&mut RowsSink<K>, &T, &Label, &Option<String>) -> Result<(), LayoutError> + 'static,
-        action: impl Fn(&mut RowsSink<K>, &Label, &Handler<fn(Press)>) -> Result<(), LayoutError>
-        + 'static,
-    ) -> Rows<K> {
-        let (listed, row, action) = (Rc::clone(&self.rows), Rc::new(row), Rc::new(action));
-        markup(move |sink| {
-            let rows: Rc<[Row<T>]> = listed().into();
-            let mut at = 0;
-            while at < rows.len() {
-                let heading = match &rows[at] {
-                    Row::Heading(label) => {
-                        at += 1;
-                        Some(label.reactive())
-                    }
-                    Row::Choice { .. } | Row::Action { .. } => None,
-                };
-                let end = rows[at..]
-                    .iter()
-                    .position(|row| matches!(row, Row::Heading(_)))
-                    .map_or(rows.len(), |found| at + found);
-                let run = {
-                    let (rows, row, action, run) = (
-                        Rc::clone(&rows),
-                        Rc::clone(&row),
-                        Rc::clone(&action),
-                        at..end,
-                    );
-                    move |sink: &mut RowsSink<K>| {
-                        for listed in &rows[run.clone()] {
-                            match listed {
-                                Row::Choice {
-                                    value,
-                                    label,
-                                    detail,
-                                } => row(sink, value, label, detail)?,
-                                Row::Action { label, act } => action(sink, label, act)?,
-                                Row::Heading(_) => {}
-                            }
-                        }
-                        Ok(())
-                    }
-                };
-                match heading {
-                    Some(label) => {
-                        let held = GroupProps::props()
-                            .label(label)
-                            .children(markup(run))
-                            .build();
-                        MarkupCall::call(sink, held, group)?;
-                    }
-                    None => run(sink)?,
-                }
-                at = end;
-            }
-            Ok(())
-        })
+            })
+            .collect()
     }
 }
 
-/// One value of a setting as a row of its submenu, one of a set with the value held ticked.
-fn choice_row<T: RowKey>(
-    rows: &mut RowsSink<NoKey>,
-    value: &T,
-    label: &Label,
-    detail: &Option<String>,
-    bound: &Binding<T>,
-) -> Result<(), LayoutError> {
-    let props = ItemProps::props()
-        .label(label.reactive())
-        .selected((*bound).is(value.clone()))
-        .toggle(ItemToggle::Radio);
-    let props = match detail.clone() {
-        Some(detail) => props.detail(Reactive::of(move || detail.clone())),
-        None => props,
-    };
-    MarkupCall::call(rows, props.build(), item)
-}
-
-impl<T: RowKey> Setting for Choice<T> {
-    fn inline(&self) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let bound = self.value;
-        let value = signal(Some(bound.peek()));
-        effect(move || {
-            value.set_if_changed(Some(bound.get()));
-        });
-        let (bound, name) = (self.value, self.name);
-        let field = select(
-            SelectProps::props()
-                .value(value)
-                .label(Reactive::of(move || strings::text(name)))
-                .label_hidden(true)
-                .placeholder(Reactive::of(move || strings::text(name)))
-                .on_change(move |picked: T| bound.set(picked))
-                .children(self.options())
-                .build(),
-        )?;
-        let width = self.width;
-        telar::place_item(field.layout_node(), move |style| {
-            style.width(width).shrink(0.0)
-        })?;
-        Ok(field)
-    }
-
-    fn menu_rows(&self, rows: &mut RowsSink<NoKey>) -> Result<(), LayoutError> {
-        let name = self.name;
-        let row = SubmenuProps::props()
-            .label(Reactive::of(move || strings::text(name)))
-            .detail(self.shown())
-            .children(self.choices())
-            .build();
-        MarkupCall::call(rows, row, submenu)
-    }
-}
-
-/// What a viewport select shows: each size the settings name, and every custom size as one choice.
+/// What the size setting offers: each size the settings name, and every custom size as one choice.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum SizeChoice {
     Preview,
@@ -654,43 +405,34 @@ impl SizeChoice {
 }
 
 fn size_rows(asked: Option<Size>, project: &'static [ViewportPreset]) -> Vec<Row<SizeChoice>> {
-    let named = |value: SizeChoice, label: Label, detail: Option<Size>| Row::Choice {
-        value,
-        label,
-        detail: detail.map(dimensions),
-    };
-    let mut rows = vec![
-        named(SizeChoice::Preview, Label::Key(VIEWPORT_PREVIEW), asked),
-        named(SizeChoice::Fill, Label::Key(VIEWPORT_FILL), None),
-        Row::Heading(Label::Key(VIEWPORT_PRESETS)),
-    ];
-    rows.extend(PRESETS.iter().map(|preset| {
-        named(
-            SizeChoice::Preset(preset.id.into()),
-            Label::Key(preset.name),
-            Some(preset.size),
-        )
-    }));
-    if !project.is_empty() {
-        rows.push(Row::Heading(Label::Key(PROJECT_VIEWPORTS)));
-        rows.extend(project.iter().map(|preset| {
-            named(
-                SizeChoice::Project(preset.name.into()),
-                Label::Text(preset.name.into()),
-                Some(preset.size),
-            )
-        }));
-    }
-    rows.push(Row::Heading(Label::Key(DEVICE_FRAMES)));
-    rows.extend(DEVICES.iter().map(|device| {
-        named(
-            SizeChoice::Device(device.id.into()),
-            Label::Key(device.name),
-            Some(device.size),
-        )
-    }));
-    rows.push(Row::choice(SizeChoice::Custom, Label::Key(VIEWPORT_CUSTOM)));
-    rows
+    let presets = PRESETS.iter().map(|preset| {
+        let id = SizeChoice::Preset(preset.id.into());
+        Row::new(id, Label::Key(preset.name))
+            .sized(Some(preset.size))
+            .under(VIEWPORT_PRESETS)
+    });
+    let viewports = project.iter().map(|preset| {
+        let name = SizeChoice::Project(preset.name.into());
+        Row::new(name, Label::Text(preset.name.into()))
+            .sized(Some(preset.size))
+            .under(PROJECT_VIEWPORTS)
+    });
+    let devices = DEVICES.iter().map(|device| {
+        let id = SizeChoice::Device(device.id.into());
+        Row::new(id, Label::Key(device.name))
+            .sized(Some(device.size))
+            .under(DEVICE_FRAMES)
+    });
+    [
+        Row::new(SizeChoice::Preview, Label::Key(VIEWPORT_PREVIEW)).sized(asked),
+        Row::new(SizeChoice::Fill, Label::Key(VIEWPORT_FILL)),
+    ]
+    .into_iter()
+    .chain(presets)
+    .chain(viewports)
+    .chain(devices)
+    .chain([Row::new(SizeChoice::Custom, Label::Key(VIEWPORT_CUSTOM)).under(DEVICE_FRAMES)])
+    .collect()
 }
 
 fn dimensions(size: Size) -> String {
@@ -722,16 +464,16 @@ fn listed_all<T: PartialEq>(options: impl IntoIterator<Item = T>) -> Vec<T> {
 
 /// A row leaving the setting to the preview, then one per option.
 fn optional(unset: &'static str, options: Vec<LocaleTag>) -> Vec<Row<Option<LocaleTag>>> {
-    std::iter::once(Row::choice(None, Label::Key(unset)))
+    std::iter::once(Row::new(None, Label::Key(unset)))
         .chain(options.into_iter().map(|option| {
             let label = Label::Text(option.to_string());
-            Row::choice(Some(option), label)
+            Row::new(Some(option), label)
         }))
         .collect()
 }
 
 #[derive(Clone, Debug, PartialEq)]
-enum Label {
+pub(crate) enum Label {
     /// A [`crate::strings`] key.
     Key(&'static str),
     Text(String),
@@ -740,7 +482,7 @@ enum Label {
 }
 
 impl Label {
-    fn text(&self) -> String {
+    pub(crate) fn text(&self) -> String {
         match self {
             Self::Key(key) => strings::text(key),
             Self::Text(text) => text.clone(),
@@ -748,35 +490,48 @@ impl Label {
             Self::Mode(mode) => mode.label(),
         }
     }
-
-    fn reactive(&self) -> Reactive<String> {
-        let label = self.clone();
-        Reactive::of(move || label.text())
-    }
 }
 
-/// One row of a settings select: a value it sets, a heading over the values after it, or something done from its submenu, as asking for a value none of its rows holds.
+/// One value of a setting, before what type it is is left behind.
 #[derive(Clone)]
-enum Row<T> {
-    Choice {
-        value: T,
-        label: Label,
-        /// Quiet text after the label, such as a size.
-        detail: Option<String>,
-    },
-    Heading(Label),
-    Action {
-        label: Label,
-        act: Handler<fn(Press)>,
-    },
+struct Row<T> {
+    value: T,
+    label: Label,
+    detail: Option<String>,
+    heading: Option<&'static str>,
 }
 
-impl<T: PartialEq> Row<T> {
-    fn choice(value: T, label: Label) -> Self {
-        Self::Choice {
+impl<T: RowKey> Row<T> {
+    fn new(value: T, label: Label) -> Self {
+        Self {
             value,
             label,
             detail: None,
+            heading: None,
+        }
+    }
+
+    /// The row with `size` after its label.
+    fn sized(self, size: Option<Size>) -> Self {
+        Self {
+            detail: size.map(dimensions),
+            ..self
+        }
+    }
+
+    /// The row among those `heading` stands over.
+    fn under(self, heading: &'static str) -> Self {
+        Self {
+            heading: Some(heading),
+            ..self
+        }
+    }
+
+    fn offer(&self, value: Binding<T>) -> Offer {
+        Offer {
+            label: self.label.clone(),
+            detail: self.detail.clone().map(Reactive::constant),
+            picked: value.is(self.value.clone()),
         }
     }
 }

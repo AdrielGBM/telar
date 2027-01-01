@@ -1,73 +1,25 @@
-//! The stage a canvas sits on: centered in its pane inside a viewport frame, or a device's bezel, at the size the toolbar, the handles or the preview ask for or else filling the pane, zoomed as the toolbar asks, with handles that resize it; or, for a fullscreen preview, edge to edge with no frame.
+//! What the stage a canvas sits on works out: how large the canvas and the frame around it are, at the size and the zoom the toolbar, the handles or the preview ask for, and what shows through a transparent one.
 
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
-use telar::preview::{Globals, Layout};
 use telar::{
-    Accessible, AlignItems, Border, BorderRadius, Canvas, Clip, ClippedItem, Color, Container,
-    JustifyContent, LayoutError, LayoutItem, LayoutStyle, Memo, NestedCanvas, Reactive, ReadSignal,
-    Rect, RectStyle, Region, RenderNode, Role, RwSignal, ShapeStyle, Size, SizeDimension,
-    StyledContainer, SurfaceFrame, Text, TextWrap, box_item, children, effect, layout_signal, memo,
-    signal,
+    Color, Memo, NestedCanvas, Reactive, Rect, RectStyle, RenderNode, RwSignal, ShapeStyle, Size,
+    effect, memo,
 };
-use telar_components::{
-    ResizeCorner, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
-};
-use telar_devtools::{
-    InspectionMarksProps, WORKBENCH_GRID, inspection_marks, use_workbench_tokens, workbench_mono,
-    workbench_muted,
-};
+use telar_components::SizeEdit;
+use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens};
 
-use super::guides;
-use crate::interactions;
 use crate::settings::{CanvasSettings, CanvasSize, fit_scale};
-use crate::state::WorkshopState;
-use crate::strings::{self, VIEWPORT_HEIGHT, VIEWPORT_RESET, VIEWPORT_WIDTH};
 
 pub(super) const STAGE_MARGIN: f32 = WORKBENCH_GRID * 2.0;
 pub(super) const HANDLE: f32 = WORKBENCH_GRID;
 pub(super) const BORDER: f32 = 1.0;
-pub(super) const BEZEL: f32 = WORKBENCH_GRID * 1.5;
+const BEZEL: f32 = WORKBENCH_GRID * 1.5;
 pub(super) const VIEWPORT_MIN: f32 = WORKBENCH_GRID * 4.0;
-const BEZEL_RADIUS: f32 = WORKBENCH_GRID * 3.0;
-const BEZEL_COLOR: Color = Color::rgb(0.11, 0.11, 0.12);
-const KEY_STEP: f32 = WORKBENCH_GRID;
+pub(super) const BEZEL_RADIUS: f32 = WORKBENCH_GRID * 3.0;
+pub(super) const BEZEL_COLOR: Color = Color::rgb(0.11, 0.11, 0.12);
+pub(super) const KEY_STEP: f32 = WORKBENCH_GRID;
 const CHECKER: f32 = WORKBENCH_GRID * 2.0;
-
-pub(super) struct Stage {
-    pub(super) item: Box<dyn LayoutItem>,
-    /// The frame's size, for the header to show; `None` when there is no frame.
-    pub(super) size: Option<SizeLabel>,
-}
-
-pub(super) fn stage(
-    state: &WorkshopState,
-    layout: Layout,
-    globals: Globals,
-    canvas: Rc<NestedCanvas>,
-    custom_room: RwSignal<Option<Size>>,
-) -> Result<Stage, LayoutError> {
-    if layout == Layout::Fullscreen {
-        let frame = SurfaceFrame::filling(canvas, filling())?;
-        let edge_to_edge = Container::new(
-            growing().width(SizeDimension::Percent(1.0)),
-            vec![
-                box_item(frame),
-                interactions::frame_layer(state)?,
-                inspection_marks(
-                    InspectionMarksProps::props()
-                        .inspection(state.inspection())
-                        .build(),
-                )?,
-            ],
-        )?;
-        return Ok(Stage {
-            item: box_item(edge_to_edge),
-            size: None,
-        });
-    }
-    framed(state, globals, canvas, custom_room)
-}
 
 /// `size` kept at least [`VIEWPORT_MIN`] each way and at most `room`.
 pub(super) fn clamp_viewport(size: Size, room: Size) -> Size {
@@ -78,122 +30,10 @@ pub(super) fn clamp_viewport(size: Size, room: Size) -> Size {
     )
 }
 
-fn framed(
-    state: &WorkshopState,
-    globals: Globals,
-    canvas: Rc<NestedCanvas>,
-    custom_room: RwSignal<Option<Size>>,
-) -> Result<Stage, LayoutError> {
-    let viewport = globals.viewport();
-    let background = globals.background();
-    let settings = state.canvas_settings();
-    let device = memo(move || settings.with(|settings| settings.device().is_some()));
-    let scale = signal(1.0_f32);
-    let checker = Canvas::new(LayoutStyle::new().absolute_fill(), move |rect| {
-        checker(rect, edge(device.get()), background.get())
-    })?;
-    let shown = Rc::clone(&canvas);
-    let surface = Region::new(
-        growing().width(SizeDimension::Percent(1.0)),
-        move || viewport.get().is_some(),
-        move |fixed| surface_frame(Rc::clone(&shown), fixed),
-    )?;
-    let surface = Container::new(
-        growing().width(SizeDimension::Percent(1.0)),
-        vec![box_item(surface), interactions::frame_layer(state)?],
-    )?;
-    let box_style = move || {
-        let edge = edge(device.get());
-        let style = LayoutStyle::column().pad(edge);
-        match viewport.get() {
-            Some(size) => style
-                .width(size.width * scale.get() + 2.0 * edge)
-                .height(size.height * scale.get() + 2.0 * edge)
-                .shrink(0.0),
-            None => style.grow(1.0).min_width(0.0).min_height(0.0),
-        }
-    };
-    let viewport_box = StyledContainer::new(
-        box_style(),
-        move |_| frame_paint(device.get()),
-        vec![
-            box_item(checker),
-            box_item(surface),
-            inspection_marks(
-                InspectionMarksProps::props()
-                    .inspection(state.inspection())
-                    .build(),
-            )?,
-        ],
-    )?
-    .styled_by(box_style);
-    let box_rect =
-        layout_signal(viewport_box.layout_node()).expect("the viewport box is registered");
-
-    let resize = Resize {
-        settings,
-        viewport: box_rect,
-        room: custom_room,
-        scale,
-    };
-    let corner = ResizeCorner::new();
-    let sized = row(
-        move || match viewport.get() {
-            Some(_) => LayoutStyle::column(),
-            None => growing(),
-        },
-        vec![
-            box_item(viewport_box),
-            handle(ResizeEdge::Bottom, &resize, corner, device)?,
-        ],
-    )?;
-    let column_style = move || match viewport.get() {
-        Some(_) => LayoutStyle::row().shrink(0.0),
-        None => LayoutStyle::row()
-            .grow(1.0)
-            .min_width(0.0)
-            .min_height(0.0)
-            .width(SizeDimension::Percent(1.0)),
-    };
-    let column = Container::new(
-        column_style(),
-        children![sized, handle(ResizeEdge::End, &resize, corner, device)?],
-    )?
-    .styled_by(column_style);
-    let stage = Container::new(
-        growing()
-            .pad(STAGE_MARGIN)
-            .align(AlignItems::CENTER)
-            .justify(JustifyContent::CENTER),
-        children![column],
-    )?;
-    let stage_rect = layout_signal(stage.layout_node()).expect("the stage is registered");
-    follow_custom_room(settings, stage_rect, custom_room);
-    let rulers = guides::rulers(
-        settings,
-        Rc::downgrade(&canvas),
-        guides::Measured {
-            frame: box_rect,
-            stage: stage_rect,
-            edge: move || edge(device.get()),
-        },
-        STAGE_MARGIN,
-    )?;
-    let stage = Container::new(growing(), vec![box_item(stage), rulers])?;
-    follow_zoom(settings, viewport, stage_rect, device, scale, &canvas);
-    Ok(Stage {
-        item: box_item(ClippedItem::new(box_item(stage), Clip::both().paint_only())),
-        size: Some(SizeLabel {
-            canvas: Rc::downgrade(&canvas),
-            scale,
-        }),
-    })
-}
-
 /// Keeps `custom_room` at the largest canvas the stage shows whole at the zoom the toolbar asks for, in the canvas's logical px, once the stage has been laid out. A custom size has no bezel, so it is measured inside a hairline frame.
-fn follow_custom_room(
+pub(super) fn follow_custom_room(
     settings: RwSignal<CanvasSettings>,
-    stage: ReadSignal<Rect>,
+    stage: RwSignal<Rect>,
     custom_room: RwSignal<Option<Size>>,
 ) {
     let zoom = memo(move || settings.with(|settings| settings.zoom.fixed_scale().unwrap_or(1.0)));
@@ -205,10 +45,10 @@ fn follow_custom_room(
 }
 
 /// Keeps the canvas at the zoom the toolbar asks for: a fixed one, or, to fit, actual size unless the stage cannot show the whole canvas at that.
-fn follow_zoom(
+pub(super) fn follow_zoom(
     settings: RwSignal<CanvasSettings>,
     viewport: RwSignal<Option<Size>>,
-    stage: ReadSignal<Rect>,
+    stage: RwSignal<Rect>,
     device: Memo<bool>,
     scale: RwSignal<f32>,
     canvas: &Rc<NestedCanvas>,
@@ -228,32 +68,9 @@ fn follow_zoom(
     });
 }
 
-/// The canvas inside the frame's box: sized by the canvas where it has a fixed viewport, so the zoom never rounds its logical size, and filling the box where it takes the stage's.
-fn surface_frame(
-    canvas: Rc<NestedCanvas>,
-    fixed: bool,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let frame = if fixed {
-        SurfaceFrame::sized(canvas, LayoutStyle::new().shrink(0.0))?
-    } else {
-        SurfaceFrame::filling(canvas, filling())?
-    };
-    Ok(box_item(frame))
-}
-
 /// How far the frame's box sits outside the canvas on each side: a bezel around a device, a hairline otherwise.
-fn edge(device: bool) -> f32 {
+pub(super) fn edge(device: bool) -> f32 {
     if device { BEZEL } else { BORDER }
-}
-
-fn frame_paint(device: bool) -> RectStyle {
-    if device {
-        return RectStyle::default()
-            .with_fill(BEZEL_COLOR)
-            .with_radius(BorderRadius::all(BEZEL_RADIUS));
-    }
-    let tokens = use_workbench_tokens();
-    RectStyle::default().with_border(Border::uniform(tokens.border_subtle, BORDER))
 }
 
 /// The largest canvas a stage of `stage` shows whole inside a frame `edge` thick, in the stage's px.
@@ -262,73 +79,45 @@ fn room(stage: Rect, edge: f32) -> Size {
     Size::new(stage.width - chrome, stage.height - chrome)
 }
 
-/// The canvas's size as `W × H`, in its own logical px whatever the zoom, and the zoom where it is not actual size, which resets the viewport when pressed.
-#[derive(Clone)]
-pub(super) struct SizeLabel {
-    canvas: Weak<NestedCanvas>,
-    scale: RwSignal<f32>,
-}
-
-impl SizeLabel {
-    pub(super) fn build(self, state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-        let (canvas, scale) = (self.canvas, self.scale);
-        let text = Text::declaring(
-            move || {
-                let size = canvas.upgrade().map_or(Size::ZERO, |canvas| canvas.size());
-                let size = format!("{} × {}", size.width.round(), size.height.round());
-                let percent = (scale.get() * 100.0).round();
-                if percent == 100.0 {
-                    size
-                } else {
-                    format!("{size} · {percent}%")
-                }
-            },
-            LayoutStyle::new(),
-            |text| workbench_muted(workbench_mono(text)).with_text_wrap(TextWrap::NoWrap),
-        )?;
-        let settings = state.canvas_settings();
-        let label = StyledContainer::new(
-            LayoutStyle::row().pad_x(WORKBENCH_GRID / 2.0),
-            |_| RectStyle::default(),
-            children![text],
-        )?
-        .stop(Role::Button)
-        .a11y_label(|| strings::text(VIEWPORT_RESET))
-        .on_press(move |_| {
-            settings.update(|settings| {
-                settings.size = CanvasSize::Preview;
-                settings.rotated = false;
-            })
-        });
-        Ok(box_item(label))
-    }
-}
-
 /// What a handle reads and writes: the settings it sets a custom size in, the frame's box, the room the stage gives a custom size and the zoom the canvas is shown at.
-#[derive(Clone)]
-struct Resize {
-    settings: RwSignal<CanvasSettings>,
-    viewport: ReadSignal<Rect>,
-    room: RwSignal<Option<Size>>,
-    scale: RwSignal<f32>,
+#[derive(Clone, Copy)]
+pub(super) struct Resize {
+    pub(super) settings: RwSignal<CanvasSettings>,
+    pub(super) viewport: RwSignal<Rect>,
+    pub(super) room: RwSignal<Option<Size>>,
+    pub(super) scale: RwSignal<f32>,
 }
 
 impl Resize {
-    /// The canvas's size, in its own logical px.
-    fn current(&self) -> Size {
-        let device = self
-            .settings
-            .peek_with(|settings| settings.device().is_some());
-        logical(inner(self.viewport.peek(), edge(device)), self.scale.peek())
+    /// The canvas's size, in its own logical px, as it is when a stroke asks.
+    pub(super) fn size(self) -> Reactive<Size> {
+        Reactive::of(move || {
+            let device = self
+                .settings
+                .peek_with(|settings| settings.device().is_some());
+            logical(inner(self.viewport.peek(), edge(device)), self.scale.peek())
+        })
     }
 
-    fn room(&self) -> Size {
+    /// The largest size the stage has room for.
+    pub(super) fn bounds(self) -> Reactive<Size> {
+        Reactive::of(move || self.largest())
+    }
+
+    /// Writes each size into the settings. A canceled drag puts back those it started from, a preset or the preview's own size included.
+    pub(super) fn edits(self) -> SizeEdit<CanvasSettings> {
+        SizeEdit::new(self.settings, move |settings, size| {
+            self.apply(settings, size)
+        })
+    }
+
+    fn largest(&self) -> Size {
         self.room.peek().unwrap_or(Size::ZERO)
     }
 
     /// Writes `size` into `settings` as a custom size, within the room the canvas has.
     fn apply(&self, settings: &mut CanvasSettings, size: Size) {
-        let size = clamp_viewport(size, self.room());
+        let size = clamp_viewport(size, self.largest());
         settings.size = CanvasSize::Custom {
             width: size.width,
             height: size.height,
@@ -337,40 +126,8 @@ impl Resize {
     }
 }
 
-/// A handle on `edge` of the centered frame, in the canvas's logical px whatever the zoom. A canceled drag puts back the settings it started from, a preset or the preview's own size included.
-fn handle(
-    edge: ResizeEdge,
-    resize: &Resize,
-    corner: ResizeCorner,
-    device: Memo<bool>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let (measured, bounded, resized) = (resize.clone(), resize.clone(), resize.clone());
-    let mut props = ResizeHandleProps::props()
-        .edge(edge)
-        .content_size(Reactive::of(move || measured.current()))
-        .edits(SizeEdit::new(resize.settings, move |settings, size| {
-            resized.apply(settings, size)
-        }))
-        .min(Size::new(VIEWPORT_MIN, VIEWPORT_MIN))
-        .max(Reactive::of(move || bounded.room()))
-        .growth(ResizeGrowth::Centered)
-        .scale(resize.scale)
-        .step(KEY_STEP)
-        .thickness(HANDLE)
-        .corner(corner)
-        .radius(Reactive::of(move || {
-            frame_paint(device.get()).radius.bottom_right
-        }))
-        .build();
-    props.label = Some(match edge {
-        ResizeEdge::Start | ResizeEdge::End => Reactive::of(|| strings::text(VIEWPORT_WIDTH)),
-        ResizeEdge::Bottom => Reactive::of(|| strings::text(VIEWPORT_HEIGHT)),
-    });
-    resize_handle(props)
-}
-
 /// A transparent background shows through to the checker; anything else covers it, so it is not drawn.
-fn checker(rect: Rect, edge: f32, background: Option<Color>) -> RenderNode {
+pub(super) fn checker(rect: Rect, edge: f32, background: Option<Color>) -> RenderNode {
     if background.is_none_or(|color| color.a >= 1.0) {
         return RenderNode::Empty;
     }
@@ -413,27 +170,4 @@ fn inner(rect: Rect, edge: f32) -> Size {
 /// `shown` outer px, at `scale`, in the canvas's logical px.
 fn logical(shown: Size, scale: f32) -> Size {
     Size::new(shown.width / scale, shown.height / scale)
-}
-
-fn row(
-    style: impl Fn() -> LayoutStyle + 'static,
-    items: Vec<Box<dyn LayoutItem>>,
-) -> Result<StyledContainer, LayoutError> {
-    Ok(StyledContainer::new(style(), |_| RectStyle::default(), items)?.styled_by(style))
-}
-
-/// What a frame standing in all the room it is given is laid out by.
-fn filling() -> LayoutStyle {
-    LayoutStyle::new()
-        .grow(1.0)
-        .min_width(0.0)
-        .min_height(0.0)
-        .width(SizeDimension::Percent(1.0))
-}
-
-fn growing() -> LayoutStyle {
-    LayoutStyle::column()
-        .grow(1.0)
-        .min_width(0.0)
-        .min_height(0.0)
 }
