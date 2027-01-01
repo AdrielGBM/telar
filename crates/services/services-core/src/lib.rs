@@ -27,12 +27,12 @@ pub use dialogs::{
     set_file_dialogs,
 };
 pub use formatted_text::{FormattedElement, FormattedRun, FormattedText, FormattedWriter};
-#[cfg(feature = "system-paths")]
-pub use paths::SystemPaths;
 pub use paths::{AppPathsProvider, NoPaths};
+#[cfg(feature = "system-paths")]
+pub use paths::{PreviewPaths, SystemPaths};
 pub use preferences::{
-    FileStore, MemoryStore, PreferenceStore, forget_in_memory, preference_store, read_if_present,
-    set_preference_store, store_preference, stored_preference,
+    FileStore, MemoryStore, PreferenceStore, forget_run_memory, preference_store, read_if_present,
+    run_memory, set_preference_store, store_preference, stored_preference,
 };
 #[cfg(feature = "di")]
 pub use registry::ServiceError;

@@ -415,6 +415,9 @@ impl AppPathsProvider for Paths {
     fn cache_dir(&self) -> Option<PathBuf> {
         Some(PathBuf::from("/home/u/.cache"))
     }
+    fn reaches_system(&self) -> bool {
+        true
+    }
     fn system_fonts_dir(&self) -> Option<PathBuf> {
         Some(PathBuf::from("/system/fonts"))
     }
@@ -428,6 +431,7 @@ fn the_guest_reads_the_host_app_name_and_directories() {
     let served = served(Backends {
         app_paths: Some(Installed {
             name: "notes".to_owned(),
+            id: Some(AppId::parse("org.example.Notes").unwrap()),
             provider: Arc::new(Paths),
         }),
         ..nothing_served()
@@ -437,6 +441,10 @@ fn the_guest_reads_the_host_app_name_and_directories() {
         .flatten()
         .expect("the host has paths");
     assert_eq!(dirs.name, "notes");
+    assert_eq!(
+        dirs.system_id.as_ref().map(AppId::as_str),
+        Some("org.example.Notes")
+    );
     assert_eq!(dirs.config_dir(), Paths.config_dir());
     assert_eq!(dirs.data_dir(), None);
     assert_eq!(dirs.cache_dir(), Paths.cache_dir());
@@ -447,6 +455,24 @@ fn the_guest_reads_the_host_app_name_and_directories() {
     );
     assert_eq!(dirs.system_fonts_dir(), Paths.system_fonts_dir());
     assert_eq!(dirs.sans_serif_candidates(), ["Roboto"]);
+}
+
+#[test]
+fn a_guest_whose_host_reaches_nothing_of_the_persons_reaches_nothing_either() {
+    let served = served(Backends {
+        app_paths: Some(Installed {
+            name: "notes".to_owned(),
+            id: Some(AppId::parse("org.example.Notes").unwrap()),
+            provider: Arc::new(crate::NoPaths),
+        }),
+        ..nothing_served()
+    });
+    let dirs = host(&served)
+        .ask(|table| table.upper.app_paths, &())
+        .flatten()
+        .expect("the host has a name");
+    assert_eq!(dirs.system_id, None);
+    assert!(!dirs.reaches_system());
 }
 
 #[derive(Default)]
@@ -1240,7 +1266,7 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/services/services-core/src/preferences.rs",
-        "IN_MEMORY",
+        "RUN_MEMORY",
         "what stands in for a store where the host serves none",
     ),
     (
@@ -2022,6 +2048,7 @@ fn workspace_root() -> PathBuf {
 fn the_bytes_of_the_host_app_dirs_are_pinned_to_the_wire_version() {
     let dirs = AppDirs {
         name: "Telar".to_owned(),
+        system_id: Some(AppId::parse("org.example.Telar").unwrap()),
         config: Some(PathBuf::from("/home/user/.config/telar")),
         data: Some(PathBuf::from("/home/user/.local/share/telar")),
         cache: None,

@@ -13,11 +13,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock, mpsc};
 
-use platform_core::LocationFormat;
 use platform_core::build_report::SourceSpot;
 use platform_core::guest::{
     ArgShape, HostServices, HostThread, LentBytes, Reply, Service, TypeLayout, UpperServices, serve,
 };
+use platform_core::{AppId, LocationFormat};
 use reactive_local::threads::{Joinable, Spawner};
 use renderer_core::{ExclusiveFontsError, FontAsset, FontConfig, FontHost, FontSources};
 use semantics_core::{RouteAddress, Uri};
@@ -437,6 +437,7 @@ unsafe extern "C" fn install_only_fonts(
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct AppDirs {
     name: String,
+    system_id: Option<AppId>,
     config: Option<PathBuf>,
     data: Option<PathBuf>,
     cache: Option<PathBuf>,
@@ -448,6 +449,7 @@ pub(crate) struct AppDirs {
 
 wire_struct!(AppDirs {
     name,
+    system_id,
     config,
     data,
     cache,
@@ -462,6 +464,7 @@ impl AppDirs {
         let provider = installed.provider.as_ref();
         Self {
             name: installed.name.clone(),
+            system_id: installed.system_id().cloned(),
             config: provider.config_dir(),
             data: provider.data_dir(),
             cache: provider.cache_dir(),
@@ -484,6 +487,10 @@ impl AppPathsProvider for AppDirs {
 
     fn cache_dir(&self) -> Option<PathBuf> {
         self.cache.clone()
+    }
+
+    fn reaches_system(&self) -> bool {
+        self.system_id.is_some()
     }
 
     fn state_dir(&self) -> Option<PathBuf> {
@@ -673,7 +680,7 @@ impl FontHost for HostFonts {
     }
 }
 
-/// Installs, in this copy's own stores, a backend per entry `table` has, each asking the host through it, and the values the host serves: its app name and directories, location format and asset base. A store whose entry is missing keeps what this copy had. Every thread this copy's runtime starts from then on (`reactive_local::threads`) is started by the host, with its own std.
+/// Installs, in this copy's own stores, a backend per entry `table` has, each asking the host through it, and the values the host serves: its app name, id and directories, location format and asset base. A store whose entry is missing keeps what this copy had. Every thread this copy's runtime starts from then on (`reactive_local::threads`) is started by the host, with its own std.
 ///
 /// Answers with the host's font database, as a [`FontHost`] this copy's shaper is to defer to (`renderer_text::fonts::defer_to`), or `None` where the host serves none: the shaper is the one store this crate cannot reach.
 ///
@@ -700,7 +707,7 @@ pub unsafe fn install_host_services(table: HostServices<UpperTable>) -> Option<A
         crate::set_preference_store(Arc::new(HostPreferenceStore(host.clone())));
     }
     if let Some(dirs) = host.ask(|table| table.upper.app_paths, &()).flatten() {
-        app_paths::install(dirs.name.clone(), Arc::new(dirs));
+        app_paths::install(dirs.name.clone(), dirs.system_id.clone(), Arc::new(dirs));
     }
     if let Some(format) = host.ask(|table| table.location_format, &()).flatten() {
         platform_core::set_location_format(format);

@@ -101,6 +101,7 @@ where
     };
     let boot = SurfaceBoot::new(
         identity.name(),
+        Some(identity.id()),
         paths,
         fonts,
         uri_schemes,

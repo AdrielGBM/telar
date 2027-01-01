@@ -10,6 +10,7 @@ struct FakeProvider {
     cache: Option<PathBuf>,
     state: Option<PathBuf>,
     runtime: Option<PathBuf>,
+    reaches_system: bool,
 }
 
 impl AppPathsProvider for FakeProvider {
@@ -23,6 +24,10 @@ impl AppPathsProvider for FakeProvider {
 
     fn cache_dir(&self) -> Option<PathBuf> {
         self.cache.clone()
+    }
+
+    fn reaches_system(&self) -> bool {
+        self.reaches_system
     }
 
     fn state_dir(&self) -> Option<PathBuf> {
@@ -50,6 +55,10 @@ impl AppPathsProvider for RequiredOnly {
     fn cache_dir(&self) -> Option<PathBuf> {
         None
     }
+
+    fn reaches_system(&self) -> bool {
+        true
+    }
 }
 
 fn provider_under(root: &str) -> Arc<dyn AppPathsProvider> {
@@ -60,7 +69,12 @@ fn provider_under(root: &str) -> Arc<dyn AppPathsProvider> {
         cache: Some(root.join("cache")),
         state: Some(root.join("state")),
         runtime: Some(root.join("runtime")),
+        reaches_system: true,
     })
+}
+
+fn id(text: &str) -> AppId {
+    AppId::parse(text).expect("an id")
 }
 
 // `install` keeps the first call for the whole process, so each case runs in a process of its own.
@@ -72,6 +86,7 @@ fn nothing_is_answered_before_a_runner_installs_one() {
     )
     .run(|| {
         assert_eq!(name(), None);
+        assert_eq!(system_id(), None);
         assert_eq!(config(), None);
         assert_eq!(data(), None);
         assert_eq!(cache(), None);
@@ -83,7 +98,7 @@ fn nothing_is_answered_before_a_runner_installs_one() {
 #[test]
 fn install_records_the_app_name() {
     OwnProcess::new(module_path!(), "install_records_the_app_name").run(|| {
-        install("telar-app", provider_under("/fake"));
+        install("telar-app", None, provider_under("/fake"));
 
         assert_eq!(name().as_deref(), Some("telar-app"));
     });
@@ -96,7 +111,7 @@ fn every_app_directory_is_the_provider_directory_nested_under_the_app_name() {
         "every_app_directory_is_the_provider_directory_nested_under_the_app_name",
     )
     .run(|| {
-        install("telar-app", provider_under("/fake"));
+        install("telar-app", None, provider_under("/fake"));
 
         assert_eq!(config(), Some(PathBuf::from("/fake/config/telar-app")));
         assert_eq!(data(), Some(PathBuf::from("/fake/data/telar-app")));
@@ -115,12 +130,14 @@ fn a_directory_the_provider_does_not_offer_stays_none_under_an_installed_name() 
     .run(|| {
         install(
             "telar-app",
+            None,
             Arc::new(FakeProvider {
                 config: None,
                 data: Some(PathBuf::from("/fake/data")),
                 cache: None,
                 state: None,
                 runtime: None,
+                reaches_system: true,
             }),
         );
 
@@ -140,6 +157,7 @@ fn state_falls_back_to_data_and_runtime_is_none_for_a_provider_with_only_require
     .run(|| {
         install(
             "telar-app",
+            None,
             Arc::new(RequiredOnly {
                 data: PathBuf::from("/fake/data"),
             }),
@@ -153,10 +171,19 @@ fn state_falls_back_to_data_and_runtime_is_none_for_a_provider_with_only_require
 #[test]
 fn a_second_install_is_ignored() {
     OwnProcess::new(module_path!(), "a_second_install_is_ignored").run(|| {
-        install("first", provider_under("/first"));
-        install("second", provider_under("/second"));
+        install(
+            "first",
+            Some(id("org.example.First")),
+            provider_under("/first"),
+        );
+        install(
+            "second",
+            Some(id("org.example.Second")),
+            provider_under("/second"),
+        );
 
         assert_eq!(name().as_deref(), Some("first"));
+        assert_eq!(system_id(), Some(id("org.example.First")));
         assert_eq!(config(), Some(PathBuf::from("/first/config/first")));
     });
 }
@@ -182,5 +209,31 @@ fn home_is_none_when_the_home_variable_is_empty() {
     own.env("HOME", "");
     own.run(|| {
         assert_eq!(home(), None);
+    });
+}
+
+#[test]
+fn a_run_that_may_not_reach_what_the_system_keeps_is_answered_no_id() {
+    OwnProcess::new(
+        module_path!(),
+        "a_run_that_may_not_reach_what_the_system_keeps_is_answered_no_id",
+    )
+    .run(|| {
+        let previewed = FakeProvider {
+            config: Some(PathBuf::from("/fake/config")),
+            data: None,
+            cache: None,
+            state: None,
+            runtime: None,
+            reaches_system: false,
+        };
+        install(
+            "telar-app",
+            Some(id("org.example.App")),
+            Arc::new(previewed),
+        );
+
+        assert_eq!(system_id(), None);
+        assert_eq!(config(), Some(PathBuf::from("/fake/config/telar-app")));
     });
 }

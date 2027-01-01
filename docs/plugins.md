@@ -1471,6 +1471,21 @@ share one request. Three things are the plugin's to mind:
 - **`resume` belongs in the setup block.** A plugin with an `Outbox` exposes a function the application calls from
   `telar::app!`'s setup, which calls `remote_cache().resume::<…>()` for each of its mutations.
 
+## Something the system keeps for the person
+
+What a plugin has the system keep outside the application's own files, such as an entry in its keyring or in a list it
+holds, goes under the id `telar::paths::system_id()` answers. It answers `None` in a test, in a preview and while a page is
+written ahead of time, which are to leave nothing behind on the machine they run on, and a plugin then keeps what it has in
+`telar::run_memory::<T>()`: one `T` of its own, which starts empty in each test and is still there when a visitor opens
+the application again.
+
+```rust
+let list: Arc<dyn RecentList> = match telar::paths::system_id() {
+    Some(id) => Arc::new(SystemList::of(&id)),
+    None => telar::run_memory::<ListInMemory>(),
+};
+```
+
 ## Hot reload: what a plugin must not leave behind
 
 `cargo telar dev` builds the application as a `cdylib` and swaps it on every change. A plugin is linked into

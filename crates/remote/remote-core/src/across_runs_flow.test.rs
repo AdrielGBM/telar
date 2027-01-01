@@ -162,14 +162,22 @@ fn install_paths() {
         fn cache_dir(&self) -> Option<PathBuf> {
             Some(ROOT.path().join("cache"))
         }
+
+        fn reaches_system(&self) -> bool {
+            false
+        }
     }
 
-    services_core::app_paths::install("across-runs", Arc::new(Dirs));
+    services_core::app_paths::install("across-runs", None, Arc::new(Dirs));
 }
 
 #[cfg(target_arch = "wasm32")]
 fn install_paths() {
-    services_core::app_paths::install("across-runs", std::sync::Arc::new(services_core::NoPaths));
+    services_core::app_paths::install(
+        "across-runs",
+        None,
+        std::sync::Arc::new(services_core::NoPaths),
+    );
 }
 
 async fn the_next_run_finds_what_was_kept_until_somebody_signs_out() {

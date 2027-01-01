@@ -5,22 +5,32 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use platform_core::AppId;
+
 use crate::paths::AppPathsProvider;
 
 #[derive(Clone)]
 pub(crate) struct Installed {
     pub(crate) name: String,
+    pub(crate) id: Option<AppId>,
     pub(crate) provider: Arc<dyn AppPathsProvider>,
+}
+
+impl Installed {
+    pub(crate) fn system_id(&self) -> Option<&AppId> {
+        self.id.as_ref().filter(|_| self.provider.reaches_system())
+    }
 }
 
 reactive_local::released_slot! {
     static INSTALLED: Installed;
 }
 
-/// Installs the platform's provider and the name every app-scoped directory is nested under. Called by the runner; a second call is ignored, so an embedded surface cannot repoint a host's directories.
-pub fn install(name: impl Into<String>, provider: Arc<dyn AppPathsProvider>) {
+/// Installs the platform's provider, the name every app-scoped directory is nested under and the id [`system_id`] answers. Called by the runner; a second call is ignored, so an embedded surface cannot repoint a host's directories.
+pub fn install(name: impl Into<String>, id: Option<AppId>, provider: Arc<dyn AppPathsProvider>) {
     INSTALLED.set_first(Installed {
         name: name.into(),
+        id,
         provider,
     });
 }
@@ -32,6 +42,13 @@ pub(crate) fn installed() -> Option<Installed> {
 /// The name the runner installed, or `None` before one has.
 pub fn name() -> Option<String> {
     installed().map(|installed| installed.name)
+}
+
+/// The id under which what this run hands the system to keep for the person goes: a token in its keyring, an entry of its own in a list the system holds. `None` where a run is to touch none of that, a test, a preview and a page being written, and before a runner has installed an application.
+///
+/// A plugin that finds `None` keeps what it has in memory, which [`run_memory`](crate::run_memory) is for. A guest is answered the id of its host.
+pub fn system_id() -> Option<AppId> {
+    installed()?.system_id().cloned()
 }
 
 fn scoped(base: impl Fn(&dyn AppPathsProvider) -> Option<PathBuf>) -> Option<PathBuf> {

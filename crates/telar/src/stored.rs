@@ -321,7 +321,7 @@ pub(crate) fn start_run() {
 #[cfg(feature = "previews")]
 pub(crate) fn start_afresh() {
     start_run();
-    services_core::forget_in_memory();
+    services_core::forget_run_memory();
     remote_core::engine::forget_left();
 }
 

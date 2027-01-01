@@ -42,7 +42,7 @@ where
         opened.insert(id, (fonts, uri_schemes, window.shown_title().to_owned()));
         window_configs.push((id, window));
     }
-    let app_name = identity.name().to_owned();
+    let (app_name, app_id) = (identity.name().to_owned(), identity.id().clone());
     let debug = super::debug_settings::process_debug_settings();
     let conventions = platform.surface_conventions();
 
@@ -56,6 +56,7 @@ where
         });
         let boot = SurfaceBoot::new(
             &app_name,
+            Some(&app_id),
             paths_factory(id),
             fonts,
             uri_schemes,
@@ -93,6 +94,7 @@ where
     let (window, fonts, uri_schemes) = split_config(config);
     let boot = SurfaceBoot::new(
         app_name,
+        None,
         paths,
         fonts,
         uri_schemes,

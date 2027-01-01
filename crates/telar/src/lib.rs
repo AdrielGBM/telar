@@ -337,7 +337,7 @@ pub use services_core::{
     clipboard, clipboard_reads_on_demand, clipboard_text, copy_to_clipboard, set_clipboard,
 };
 pub use services_core::{
-    FileStore, MemoryStore, PreferenceStore, preference_store, set_preference_store,
+    FileStore, MemoryStore, PreferenceStore, preference_store, run_memory, set_preference_store,
 };
 pub use services_core::{
     SourceOpener, UriOpener, open_beside, open_source, open_uri, set_source_opener, set_uri_opener,

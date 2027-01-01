@@ -81,7 +81,7 @@ pub fn prerender_page<A: App>(
     request: &PrerenderRequest,
 ) -> PrerenderedPage {
     remote_core::engine::write_page();
-    super::boot::install_app(identity.name(), Arc::new(NoPaths), StoredChoices::Now);
+    super::boot::install_app(identity.name(), None, Arc::new(NoPaths), StoredChoices::Now);
     // The build's own date would write a different page each time it ran.
     reactive_core::advance_clock_to(
         reactive_core::thread_clock_now(),

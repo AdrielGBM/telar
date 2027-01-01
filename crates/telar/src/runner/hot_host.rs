@@ -46,6 +46,7 @@ fn run_hot_reload_host_with<D: ui_tree::DevOverlay>(
     super::font_config::install_window_fonts(&fonts, paths.as_ref());
     let boot = SurfaceBoot::new(
         identity.name(),
+        Some(identity.id()),
         paths,
         fonts,
         uri_schemes,

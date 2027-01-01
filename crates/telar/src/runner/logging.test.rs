@@ -12,6 +12,9 @@ impl AppPathsProvider for StateAt {
     fn cache_dir(&self) -> Option<PathBuf> {
         None
     }
+    fn reaches_system(&self) -> bool {
+        false
+    }
     fn state_dir(&self) -> Option<PathBuf> {
         self.0.clone()
     }

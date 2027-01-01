@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use platform_core::{UriSchemes, Window, WindowConfig};
+use platform_core::{AppId, UriSchemes, Window, WindowConfig};
 use renderer_core::DebugSettings;
 use services_core::AppPathsProvider;
 use telar_protocol::RendererChoice;
@@ -33,27 +33,28 @@ pub fn start_clock() {
 
 /// Puts the directories and the preference store of the application `identity` names in place, for the setup that reads or keeps something there. `app!` calls it ahead of the setup block; a `main` written by hand calls it before a setup of its own, with the `paths` it hands its runner, which are [`frontend_paths`](super::frontend_paths) where that is [`run_app`](crate::run_app).
 ///
-/// The first call in a process decides, so a runner started afterwards goes on with what this put in place.
+/// Where `paths` reaches the system, what a plugin hands it to keep goes under the application's id. The first call in a process decides, so a runner started afterwards goes on with what this put in place.
 pub fn install_application(identity: &AppIdentity, paths: Arc<dyn AppPathsProvider>) {
-    install_files(identity.name(), paths);
+    install_files(identity.name(), Some(identity.id()), paths);
     #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]
     if super::hydration::is_page_served() {
         crate::stored::hold_back();
     }
 }
 
-fn install_files(app_name: &str, paths: Arc<dyn AppPathsProvider>) {
-    services_core::app_paths::install(app_name, paths);
+fn install_files(app_name: &str, id: Option<&AppId>, paths: Arc<dyn AppPathsProvider>) {
+    services_core::app_paths::install(app_name, id.cloned(), paths);
     crate::user_preferences::install_store(app_name);
 }
 
-/// Installs `app_name`'s directories and preference store, which the first boot in a process keeps, and brings back the choices kept there on this thread.
+/// Installs `app_name`'s directories and preference store, which the first boot in a process keeps, and brings back the choices kept there on this thread. `id` is `None` for a surface of an application that is running already, which was told it.
 pub(super) fn install_app(
     app_name: &str,
+    id: Option<&AppId>,
     paths: Arc<dyn AppPathsProvider>,
     choices: StoredChoices,
 ) {
-    install_files(app_name, paths);
+    install_files(app_name, id, paths);
     match choices {
         StoredChoices::Now => crate::user_preferences::follow_stored_choices(),
         StoredChoices::AfterHydration => crate::stored::hold_back(),
@@ -94,13 +95,14 @@ impl SurfaceBoot {
     /// Installs the app (see [`install_app`]) and reads the renderer backend kept in its preference store; the surface runs under `debug`.
     pub(super) fn new(
         app_name: &str,
+        id: Option<&AppId>,
         paths: Arc<dyn AppPathsProvider>,
         fonts: FontSetup,
         uri_schemes: UriSchemes,
         choices: StoredChoices,
         debug: DebugSettings,
     ) -> Self {
-        install_app(app_name, paths.clone(), choices);
+        install_app(app_name, id, paths.clone(), choices);
         let backend =
             crate::user_preferences::stored_backend().unwrap_or(config::COMPILE_TIME_BACKEND);
         Self {

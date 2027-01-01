@@ -1,5 +1,6 @@
 //! What a person chose, kept between runs: a color scheme, a language, whatever the application declares.
 
+use std::any::{Any, TypeId};
 use std::collections::{BTreeMap, HashMap};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -21,7 +22,7 @@ reactive_local::released_slot! {
 }
 
 reactive_local::dropless_thread_local! {
-    static IN_MEMORY: released Option<Arc<MemoryStore>> = const { None };
+    static RUN_MEMORY: released HashMap<TypeId, Arc<dyn Any + Send + Sync>> = HashMap::new();
 }
 
 /// Installs the store preferences are kept in. Each runner installs its target's; a later call replaces it.
@@ -29,20 +30,31 @@ pub fn set_preference_store(store: Arc<dyn PreferenceStore>) {
     STORE.replace(store);
 }
 
-/// Lets go of what is kept in memory where no store was installed, so what runs next on the thread finds nothing.
-pub fn forget_in_memory() {
-    let forgotten = IN_MEMORY.with(|store| store.borrow_mut().take());
+/// The `T` that stands in for this run for what a system keeps between runs, made the first time it is asked for: where a plugin keeps what it has in a test or a preview, which [`system_id`](crate::app_paths::system_id) tells.
+///
+/// It is the thread's own, so two tests that run at once share nothing, and a visitor that opens the application again finds what the last run left. Each preview that is checked starts with a new one.
+pub fn run_memory<T: Default + Send + Sync + 'static>() -> Arc<T> {
+    let kind = TypeId::of::<T>();
+    let known = RUN_MEMORY.with(|memory| memory.borrow().get(&kind).cloned());
+    let memory = known.unwrap_or_else(|| {
+        let made: Arc<dyn Any + Send + Sync> = Arc::new(T::default());
+        RUN_MEMORY.with(|memory| memory.borrow_mut().insert(kind, Arc::clone(&made)));
+        made
+    });
+    memory
+        .downcast()
+        .unwrap_or_else(|_| unreachable!("it is kept under its own type"))
+}
+
+/// Lets go of every [`run_memory`] of the thread, so what runs next on it finds nothing.
+pub fn forget_run_memory() {
+    let forgotten = RUN_MEMORY.with(|memory| std::mem::take(&mut *memory.borrow_mut()));
     drop(forgotten);
 }
 
 /// The installed store, or one in memory where none was installed — headless, a test, a preview — so a preference still holds for the run. That one is the thread's own, so two tests that run at once do not read what the other keeps.
 pub fn preference_store() -> Arc<dyn PreferenceStore> {
-    STORE.get().unwrap_or_else(|| {
-        IN_MEMORY.with(|store| {
-            let mut store = store.borrow_mut();
-            Arc::clone(store.get_or_insert_default()) as Arc<dyn PreferenceStore>
-        })
-    })
+    STORE.get().unwrap_or_else(|| run_memory::<MemoryStore>())
 }
 
 /// The preference kept under `key`, if any.

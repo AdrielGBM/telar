@@ -1,3 +1,5 @@
+use std::ops::AddAssign;
+
 use super::*;
 
 fn scratch(name: &str) -> PathBuf {
@@ -34,6 +36,21 @@ fn without_a_store_installed_a_preference_holds_for_the_run() {
     store_preference("run.only", Some("yes"));
     assert_eq!(stored_preference("run.only").as_deref(), Some("yes"));
     store_preference("run.only", None);
+    assert_eq!(stored_preference("run.only"), None);
+}
+
+#[test]
+fn what_a_run_keeps_in_memory_is_one_for_each_type_until_it_is_forgotten() {
+    run_memory::<Mutex<u32>>().lock().unwrap().add_assign(1);
+    assert_eq!(*run_memory::<Mutex<u32>>().lock().unwrap(), 1);
+    assert_eq!(*run_memory::<Mutex<u64>>().lock().unwrap(), 0);
+    store_preference("run.only", Some("yes"));
+    std::thread::spawn(|| assert_eq!(*run_memory::<Mutex<u32>>().lock().unwrap(), 0))
+        .join()
+        .expect("another thread has its own");
+
+    forget_run_memory();
+    assert_eq!(*run_memory::<Mutex<u32>>().lock().unwrap(), 0);
     assert_eq!(stored_preference("run.only"), None);
 }
 

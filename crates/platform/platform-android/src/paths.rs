@@ -30,6 +30,10 @@ impl AppPathsProvider for AndroidPathsProvider {
         self.app.internal_data_path().map(|p| p.join("cache"))
     }
 
+    fn reaches_system(&self) -> bool {
+        true
+    }
+
     fn system_fonts_dir(&self) -> Option<PathBuf> {
         Some(crate::fonts::system_fonts_dir())
     }

@@ -46,12 +46,20 @@ pub fn run_app_with_devtools<A: App, D: crate::backend::DevOverlay>(
     run_default_frontend::<A, D>(config, app, identity)
 }
 
-/// Where the frontend [`run_app`] starts keeps an application's files, for [`install_application`](super::install_application): the system's own directories for a window and a terminal, and nowhere for a browser, which keeps preferences by itself, or for a build that writes a page.
+/// Where the frontend [`run_app`] starts keeps an application's files, for [`install_application`](super::install_application): the system's own directories for a window and a terminal, and nowhere for a browser, which keeps preferences by itself, or for a build that writes a page. A run that shows previews has those directories and reaches nothing else of the person's.
 #[cfg(not(target_os = "android"))]
 pub fn frontend_paths() -> std::sync::Arc<dyn services_core::AppPathsProvider> {
     #[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
     if super::prerender::requested().is_some() {
         return std::sync::Arc::new(services_core::NoPaths);
+    }
+    #[cfg(all(
+        feature = "preview",
+        any(feature = "desktop-bare", feature = "tui"),
+        not(target_arch = "wasm32")
+    ))]
+    if std::env::var_os(telar_protocol::PREVIEW_VAR).is_some() {
+        return std::sync::Arc::new(services_core::PreviewPaths);
     }
     #[cfg(all(
         any(feature = "desktop-bare", feature = "tui"),

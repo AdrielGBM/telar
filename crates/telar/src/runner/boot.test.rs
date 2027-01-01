@@ -47,6 +47,9 @@ impl AppPathsProvider for Rooted {
     fn cache_dir(&self) -> Option<PathBuf> {
         Some(self.0.clone())
     }
+    fn reaches_system(&self) -> bool {
+        true
+    }
 }
 
 /// Runs `check` in a process of its own, handed a config root in which `APP` keeps a dark scheme: the app's directories and preference store belong to the process, and the first boot in it keeps them.
@@ -156,7 +159,7 @@ fn a_surface_handler_built_at_runtime_installs_the_app_under_its_name() {
 #[test]
 fn a_second_window_opens_as_the_running_app() {
     in_own_process("a_second_window_opens_as_the_running_app", |root| {
-        services_core::app_paths::install(APP, Arc::new(Rooted(root.to_owned())));
+        services_core::app_paths::install(APP, None, Arc::new(Rooted(root.to_owned())));
         let _window = crate::open_window(AppConfig::default(), Probe);
         assert_booted_as_the_app(root);
     });
@@ -295,6 +298,10 @@ fn the_setup_of_an_application_finds_its_directories_and_what_it_kept() {
             install_application(&probe(), Arc::new(Rooted(root.to_owned())));
             assert_eq!(services_core::app_paths::config(), Some(root.join(APP)));
             assert_eq!(
+                services_core::app_paths::system_id(),
+                Some(AppId::for_package(APP))
+            );
+            assert_eq!(
                 services_core::stored_preference(SCHEME_KEY).as_deref(),
                 Some("dark")
             );
@@ -315,6 +322,7 @@ fn the_setup_of_an_application_finds_its_directories_and_what_it_kept() {
 fn boot_under(root: &Path) -> SurfaceBoot {
     SurfaceBoot::new(
         APP,
+        None,
         Arc::new(Rooted(root.to_owned())),
         FontSetup::default(),
         platform_core::UriSchemes::default(),

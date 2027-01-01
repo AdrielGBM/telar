@@ -682,6 +682,7 @@ run_app
 run_app_with_devtools
 run_command
 run_desktop_app
+run_memory
 run_multi_window_app
 run_on_worker
 run_preview_png

@@ -10,6 +10,8 @@ pub trait AppPathsProvider: Send + Sync {
     fn data_dir(&self) -> Option<PathBuf>;
     /// Where disposable files are kept, or `None` when the platform has no such place.
     fn cache_dir(&self) -> Option<PathBuf>;
+    /// Whether what runs here may reach what the system keeps for the person beside its files, such as their keyring. `false` for a test, a preview and anything else that is not the application the person uses, whatever directories it has.
+    fn reaches_system(&self) -> bool;
 
     /// Machine-written state the user never edits. Defaults to [`data_dir`](Self::data_dir), which is where it lives on every platform that does not separate the two.
     fn state_dir(&self) -> Option<PathBuf> {
@@ -30,7 +32,7 @@ pub trait AppPathsProvider: Send + Sync {
     }
 }
 
-/// A provider that reports no directories at all, so nothing it is handed to touches a real XDG path.
+/// A provider that reports no directories at all and reaches nothing the system keeps, so nothing it is handed to touches what is the person's.
 ///
 /// Public rather than test-only: a preview window, a headless rasterize and every integration test want the same answer, and each had written its own copy of these three `None`s.
 pub struct NoPaths;
@@ -46,6 +48,10 @@ impl AppPathsProvider for NoPaths {
 
     fn cache_dir(&self) -> Option<PathBuf> {
         None
+    }
+
+    fn reaches_system(&self) -> bool {
+        false
     }
 }
 
@@ -73,11 +79,46 @@ impl AppPathsProvider for SystemPaths {
         dirs::cache_dir()
     }
 
+    fn reaches_system(&self) -> bool {
+        true
+    }
+
     fn state_dir(&self) -> Option<PathBuf> {
         dirs::state_dir().or_else(dirs::data_dir)
     }
 
     fn runtime_dir(&self) -> Option<PathBuf> {
         dirs::runtime_dir()
+    }
+}
+
+/// The directories of [`SystemPaths`] for a run that shows previews: the tool keeps its own state there, and a component shown in it reaches nothing the system keeps for the person.
+#[cfg(feature = "system-paths")]
+pub struct PreviewPaths;
+
+#[cfg(feature = "system-paths")]
+impl AppPathsProvider for PreviewPaths {
+    fn config_dir(&self) -> Option<PathBuf> {
+        SystemPaths.config_dir()
+    }
+
+    fn data_dir(&self) -> Option<PathBuf> {
+        SystemPaths.data_dir()
+    }
+
+    fn cache_dir(&self) -> Option<PathBuf> {
+        SystemPaths.cache_dir()
+    }
+
+    fn reaches_system(&self) -> bool {
+        false
+    }
+
+    fn state_dir(&self) -> Option<PathBuf> {
+        SystemPaths.state_dir()
+    }
+
+    fn runtime_dir(&self) -> Option<PathBuf> {
+        SystemPaths.runtime_dir()
     }
 }
