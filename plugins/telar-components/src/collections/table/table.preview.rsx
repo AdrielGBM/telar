@@ -808,6 +808,26 @@ canvas.press(Key::Named(NamedKey::ArrowUp))?;
 canvas.expect_toggled(plan, true)?;
 canvas.expect_accessible()?;
 
+[preview "A list under a title" args(by:signal(newest_first())) viewport:300x380 layout:fullscreen]
+col width:100% height:100%
+    box pad_x:8 pad_top:12
+        text "Shared files" role:h2 font_size:1.25em font_weight:$theme.font_weight_strong
+    table label:"Shared files" label_hidden on_activate:(|_| {}) sort:by
+        table_column key:DocumentColumn::Name label:"Name" heads_rows sortable narrow:(NarrowPlace::Main)
+        table_column key:DocumentColumn::Kind label:"Kind" sortable narrow:(NarrowPlace::Details)
+        table_column key:DocumentColumn::Changed label:"Changed" sortable narrow:(NarrowPlace::Details)
+        table_column key:DocumentColumn::Size label:"Size" align:(Align::End) sortable narrow:(NarrowPlace::End)
+        for document in documents() key document.name.to_string()
+            table_row
+                cell column:DocumentColumn::Name text:($document.name)
+                cell column:DocumentColumn::Kind text:($document.kind)
+                cell column:DocumentColumn::Changed text:($document.changed) value:($document.day)
+                cell column:DocumentColumn::Size text:(size_text($document.bytes)) value:($document.bytes)
+
+[play]
+canvas.expect(by_role(Role::Grid).named("Shared files"))?;
+canvas.expect_accessible()?;
+
 [preview "A list in Arabic" args(by:signal(newest_first())) viewport:300x380 layout:fullscreen dir:rtl locale:ar]
 table label:"الملفات" on_activate:(|_| {}) sort:by
     table_column key:DocumentColumn::Name label:"الاسم" heads_rows sortable narrow:(NarrowPlace::Main)

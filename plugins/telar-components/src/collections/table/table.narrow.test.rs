@@ -36,6 +36,7 @@ struct Written {
     totals: bool,
     page_size: Option<usize>,
     label: &'static str,
+    label_hidden: bool,
 }
 
 const PLACED: Written = Written {
@@ -46,6 +47,7 @@ const PLACED: Written = Written {
     totals: false,
     page_size: None,
     label: "Files",
+    label_hidden: false,
 };
 
 fn of_files(written: Written, files: Vec<File>) -> TableContent<Arc<str>, &'static str> {
@@ -150,7 +152,8 @@ impl Listed {
                 .groups(groups)
                 .expanded(opened)
                 .totals(written.totals)
-                .label(written.label);
+                .label(written.label)
+                .label_hidden(written.label_hidden);
             let walks = move |id| acts.borrow_mut().push(id);
             let item = match (written.walked, written.page_size) {
                 (false, _) => table(props.build()),
@@ -240,6 +243,17 @@ fn a_row_of_a_list_says_what_it_is_its_details_and_one_value_and_draws_no_other(
             "no header, no owner, and no dot beside the kind a file has none of"
         );
     }
+}
+
+#[test]
+fn a_list_under_a_title_of_the_application_draws_none_and_is_still_named() {
+    let written = Written {
+        label_hidden: true,
+        ..PLACED
+    };
+    let listed = Listed::new(written, some_files(), PHONE);
+    assert_eq!(listed.drawn()[..2], [ORDERS, "report"]);
+    assert_eq!(listed.stage.names(Role::Grid), ["Files"]);
 }
 
 #[test]

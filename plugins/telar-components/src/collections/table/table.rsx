@@ -69,7 +69,7 @@ use telar::{
 ///
 /// A row that holds a [`narrow`](crate::TableRowProps::narrow) slot draws itself there instead, edge to edge: a card, say. Its columns then say no places, and a row without the slot shows its first column alone.
 ///
-/// Over the rows, where a column can be sorted or grouped by, stand the table's label and a button that says what the rows are sorted by and which way. It opens a menu of those columns, drawn in the rows or not, each holding what its header's menu does.
+/// Over the rows, where a column can be sorted or grouped by, stand the table's label, unless it is hidden with `label_hidden`, and a button that says what the rows are sorted by and which way. It opens a menu of those columns, drawn in the rows or not, each holding what its header's menu does.
 ///
 /// It is the same table, and its rows are chosen, opened, grouped, paged, summed up and activated as they are on a wide surface. Going from one to the other keeps what is chosen and open, the row at the top of the view or the one the keyboard is on, and the keyboard itself. In a grid the arrows across walk the cells a row draws, and those up and down go from the last row to the first with no header between. To a reader every row still has a cell for each column, in the order they are drawn and then those that are not, under headers that say which way they are sorted. What needs a header to hold has no place there: resizing, moving and pinning columns, whose widths, order and pins are as they were once the surface is wide again.
 #[props(former(columns = "write a `table_column` for each", rows = "write a `table_row` for each, in a `for` with a `key`", on_sort = on_sort_change, selection_mode = "bind `selection:` to a `Selection::One` or a `Selection::Many`", selected = selection, selected_rows = selection, on_select = "write `on_change:`, or `on_activate:` for Enter and a double press", on_selection_change = on_change, empty_label = "write an `empty_state slot:\"empty\"`", color = "the theme decides it"))]
@@ -161,9 +161,12 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// What the application brings a row into view with, by its key, built or not, moving neither the focus nor the selection: see [`RowsHandle`]. `None` (the default) leaves the view to the person and the keyboard.
     #[props(some, default)]
     pub handle: Option<RowsHandle<K>>,
-    /// What a reader calls the table: "Assets", "Version history".
+    /// What a reader calls the table: "Assets", "Version history". It is drawn only over a list on a [narrow surface](#on-a-narrow-surface), beside the button that orders the rows; with `label_hidden` it is not drawn there either and still names the table.
     #[props(into)]
     pub label: Reactive<String>,
+    /// See [`label_hidden`](crate::TextInputProps::label_hidden): for a table under a heading of the application's that already says it.
+    #[props(default)]
+    pub label_hidden: bool,
     /// What the table shows under its header while it has no rows: the one [`empty_state`](crate::empty_state) written here, whose title a reader hears as a status as the last row goes. Nothing written (the default) shows one titled by the localized `telar_components.nothing_to_show` message.
     #[props(default)]
     pub empty: EmptyContent,
@@ -368,7 +371,7 @@ let label = props.label;
 
 [view]
 rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone()) commands:(table.commands()) has_over:(Reactive::of(move || table.is_ordered_from_over_it())) track_node_id:host
-    list_bar slot:"over" table:table label:label host:host
+    list_bar slot:"over" table:table label:label label_hidden:props.label_hidden host:host
     if let Some(grid) = grid
         scroll grow:1 role:(if table.is_tree() { Role::TreeGrid } else { Role::Grid }) reserve_bar multiselectable:(table.chooses_several()) a11y_label:$label
                 consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
