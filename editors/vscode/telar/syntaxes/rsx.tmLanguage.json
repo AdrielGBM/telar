@@ -108,7 +108,7 @@
     "preview-header": {
       "patterns": [
         {
-          "include": "#view-string"
+          "include": "#header-string"
         },
         {
           "include": "#preview-args"
@@ -161,7 +161,7 @@
       "name": "meta.preview.args.rsx",
       "patterns": [
         {
-          "include": "#view-string"
+          "include": "#header-string"
         },
         {
           "include": "#preview-arg-name"
@@ -196,7 +196,7 @@
       "end": "\\)",
       "patterns": [
         {
-          "include": "#view-string"
+          "include": "#header-string"
         },
         {
           "include": "#preview-parens"
@@ -345,7 +345,7 @@
     "view-header": {
       "patterns": [
         {
-          "include": "#view-string"
+          "include": "#header-string"
         },
         {
           "match": "\\bwith(?=:\\()",
@@ -455,20 +455,103 @@
       }
     },
     "view-string": {
-      "begin": "\"",
-      "end": "\"",
+      "patterns": [
+        {
+          "include": "#text-key"
+        },
+        {
+          "include": "#text-raw"
+        },
+        {
+          "include": "#text"
+        }
+      ]
+    },
+    "text-key": {
+      "begin": "\\btr?\"",
+      "end": "\"|$",
+      "name": "string.quoted.double.rsx"
+    },
+    "text-raw": {
+      "begin": "\\br\"",
+      "end": "\"|$",
       "name": "string.quoted.double.rsx",
       "patterns": [
+        {
+          "include": "#text-brace"
+        },
         {
           "include": "#view-interpolation"
         }
       ]
     },
+    "text": {
+      "begin": "\"",
+      "end": "\"|$",
+      "name": "string.quoted.double.rsx",
+      "patterns": [
+        {
+          "include": "#text-escape"
+        },
+        {
+          "include": "#text-brace"
+        },
+        {
+          "include": "#view-interpolation"
+        }
+      ]
+    },
+    "header-string": {
+      "begin": "\"",
+      "end": "\"|$",
+      "name": "string.quoted.double.rsx",
+      "patterns": [
+        {
+          "include": "#text-escape"
+        }
+      ]
+    },
+    "text-escape": {
+      "match": "\\\\[\"\\\\ntr0]",
+      "name": "constant.character.escape.rsx"
+    },
+    "text-brace": {
+      "match": "\\{\\{|\\}\\}",
+      "name": "constant.character.escape.rsx"
+    },
     "view-interpolation": {
       "begin": "\\{",
-      "end": "\\}",
+      "end": "\\}|(?=$)",
       "name": "meta.embedded.expression.rsx",
       "patterns": [
+        {
+          "include": "#code"
+        }
+      ]
+    },
+    "code": {
+      "patterns": [
+        {
+          "include": "#code-comment"
+        },
+        {
+          "include": "#code-raw-string"
+        },
+        {
+          "include": "#code-string"
+        },
+        {
+          "include": "#code-char"
+        },
+        {
+          "include": "#code-block"
+        },
+        {
+          "include": "#code-macro"
+        },
+        {
+          "include": "#code-keyword"
+        },
         {
           "include": "#view-signal"
         },
@@ -479,6 +562,53 @@
           "include": "#view-path"
         }
       ]
+    },
+    "code-block": {
+      "begin": "\\{",
+      "end": "\\}|(?=$)",
+      "patterns": [
+        {
+          "include": "#code"
+        }
+      ]
+    },
+    "code-comment": {
+      "begin": "/\\*",
+      "end": "\\*/|(?=$)",
+      "name": "comment.block.rsx",
+      "patterns": [
+        {
+          "include": "#code-comment"
+        }
+      ]
+    },
+    "code-raw-string": {
+      "begin": "\\b[bc]?r(#*)\"",
+      "end": "\"\\1|(?=$)",
+      "name": "string.quoted.double.rsx"
+    },
+    "code-string": {
+      "begin": "(?:\\b[bc])?\"",
+      "end": "\"|(?=$)",
+      "name": "string.quoted.double.rsx",
+      "patterns": [
+        {
+          "match": "\\\\(?:x[0-9a-fA-F]{2}|u\\{[0-9a-fA-F_]*\\}|.)",
+          "name": "constant.character.escape.rsx"
+        }
+      ]
+    },
+    "code-char": {
+      "match": "(?:\\bb)?'(?:\\\\(?:x[0-9a-fA-F]{2}|u\\{[0-9a-fA-F_]*\\}|.)|[^\\\\'])'",
+      "name": "string.quoted.single.rsx"
+    },
+    "code-macro": {
+      "match": "\\b[A-Za-z_]\\w*!(?!=)",
+      "name": "entity.name.function.macro.rsx"
+    },
+    "code-keyword": {
+      "match": "\\b(as|else|false|if|in|let|match|move|mut|ref|true)\\b",
+      "name": "keyword.control.rsx"
     },
     "view-directive": {
       "match": "\\b(transition|hover_style|active_style|disabled_style|focus_style|cols|stroke_width|drag_button)\\s*(?=\\()",
