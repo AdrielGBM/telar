@@ -435,6 +435,28 @@ fn errors_of(classes: &[StyleClass]) -> String {
 }
 
 #[test]
+fn a_grid_track_is_as_wide_as_what_it_holds_or_kept_between_two_sizes() {
+    assert_eq!(
+        call("cols", "auto content minmax(160 1fr)").as_deref(),
+        Some(
+            ".display_grid().col_tracks(vec![TemplateTrack::auto(), TemplateTrack::max_content(), TemplateTrack::minmax(TemplateTrack::px(160.0), TemplateTrack::fr(1.0))])"
+        )
+    );
+    for wrong in [
+        "minmax(160)",
+        "minmax(1fr 160)",
+        "minmax(160 1fr auto)",
+        "minmax(160 minmax(20 1fr))",
+        "auto minmax(160 1fr",
+    ] {
+        assert!(
+            invalid("cols", wrong).is_some_and(|why| why.contains("not a track list")),
+            "cols({wrong})"
+        );
+    }
+}
+
+#[test]
 fn a_count_of_columns_is_a_grid_of_even_columns() {
     assert_eq!(
         call("cols", "7").as_deref(),

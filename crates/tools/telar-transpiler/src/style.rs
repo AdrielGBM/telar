@@ -289,7 +289,7 @@ fn layout_call(key: &str, value: &str, theme: ThemeAccess) -> Result<Option<Stri
                 }
                 _ => {
                     return Err(format!(
-                        "`cols:{value}` is not a track list: write a count (`cols:3`, `cols:$count`, or `cols:(count)` for one worked out in Rust), sizes (`cols(240 25sw 1fr auto)`), or `cols(fill 260)`"
+                        "`cols:{value}` is not a track list: write a count (`cols:3`, `cols:$count`, or `cols:(count)` for one worked out in Rust), sizes (`cols(240 25sw 1fr auto content minmax(160 1fr))`), or `cols(fill 260)`"
                     ));
                 }
             }
@@ -426,8 +426,11 @@ fn track_count(key: &str, value: &str) -> Result<u16, String> {
 
 /// The count of columns a `cols` value that is no track list works out in Rust, its `$` reads substituted; `None` for a bare lowercase word, which is a mistyped track or a name to write in parens, and for what is no expression, as a list with a mistyped track is not.
 fn column_count(written: &str, value: &str, theme: ThemeAccess) -> Option<String> {
+    if is_bare_word(written.trim()) || value.trim().starts_with("minmax(") {
+        return None;
+    }
     let count = crate::view::substitute_reads(value, theme);
-    (!is_bare_word(written.trim()) && crate::rust::is_computed_expr(&count)).then_some(count)
+    crate::rust::is_computed_expr(&count).then_some(count)
 }
 
 /// Whether a `cols` value lists its tracks, each a size as written, rather than working out a count.
@@ -451,8 +454,23 @@ fn parse_grid_template(value: &str) -> Option<String> {
             "TemplateTrack::repeat({n}, TemplateTrack::fr(1.0))"
         ));
     }
-    let tracks: Option<Vec<String>> = s.split_whitespace().map(parse_track_token).collect();
+    let tracks: Option<Vec<String>> = track_tokens(s).into_iter().map(parse_track_token).collect();
     tracks.map(|v| v.join(", "))
+}
+
+/// The tracks of a list as written, one that takes arguments whole.
+fn track_tokens(list: &str) -> Vec<&str> {
+    let mut depth = 0usize;
+    list.split(|c: char| {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        depth == 0 && c.is_whitespace()
+    })
+    .filter(|token| !token.is_empty())
+    .collect()
 }
 
 /// One track of a `cols(…)` list. `fr` earns its suffix — it is a real unit with no other spelling — where `px` was the implicit unit everywhere else in the language and a second spelling of a bare number here.
@@ -463,6 +481,19 @@ fn parse_track_token(s: &str) -> Option<String> {
     }
     if s == "auto" {
         return Some("TemplateTrack::auto()".to_string());
+    }
+    if s == "content" {
+        return Some("TemplateTrack::max_content()".to_string());
+    }
+    if let Some(range) = s.strip_prefix("minmax(").and_then(|s| s.strip_suffix(')')) {
+        let [min, max] = track_tokens(range)[..] else {
+            return None;
+        };
+        if max.starts_with("minmax(") {
+            return None;
+        }
+        let (min, max) = (fixed_track(min)?, parse_track_token(max)?);
+        return Some(format!("TemplateTrack::minmax({min}, {max})"));
     }
     fixed_track(s)
 }
