@@ -15,4 +15,4 @@ let lines = guides::grid(props.settings, props.canvas);
 
 [view]
 col absolute:fill input_transparent
-    canvas absolute:fill paint:lines
+    canvas absolute:fill a11y:hidden paint:lines

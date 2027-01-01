@@ -77,7 +77,7 @@ col grow:1 min_width:0 min_height:0 clip:(Clip::both().paint_only())
                 col track_rect:frame pad:(edge()) width:(side(|size| size.width)) height:(side(|size| size.height)) grow:(grow()) shrink:(grow())
                         min_width:(least()) min_height:(least()) fill:($device.then_some(BEZEL_COLOR)) radius:(corner_radius())
                         stroke:((!$device).then(|| use_workbench_tokens().border_subtle)) stroke_width:BORDER
-                    canvas absolute:fill paint:backing
+                    canvas absolute:fill a11y:hidden paint:backing
                     col grow:1 min_width:0 min_height:0 width:100%
                         col grow:1 min_width:0 min_height:0 width:100%
                             if $fixed
@@ -89,7 +89,7 @@ col grow:1 min_width:0 min_height:0 clip:(Clip::both().paint_only())
                 view handle with:(ResizeEdge::Bottom, VIEWPORT_HEIGHT)
             view handle with:(ResizeEdge::End, VIEWPORT_WIDTH)
     col absolute:fill input_transparent
-        canvas absolute:fill paint:rulers
+        canvas absolute:fill a11y:hidden paint:rulers
 
 [view "handle" with:(along: ResizeEdge, name: &'static str)]
 resize_handle edge:along content_size:size edits:(resize.edits()) min:least_size max:room growth:ResizeGrowth::Centered scale:scale

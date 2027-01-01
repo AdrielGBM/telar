@@ -493,6 +493,44 @@ fn played() -> Vec<PreviewEntry> {
     ]
 }
 
+fn checked() -> Vec<PreviewEntry> {
+    vec![
+        PreviewEntry::new("plays--counter--checked", "counter", "Checked", counter).play(
+            |canvas| {
+                canvas.click(by_role(Role::Button).named("Pressed 0"))?;
+                canvas.expect_accessible()
+            },
+        ),
+    ]
+}
+
+/// What the workshop draws over, under and around a canvas only decorates it, so it is no fault of the preview nor of the window, and neither is a step pictured in place of the canvas.
+#[test]
+fn the_marks_on_a_canvas_leave_it_and_the_window_accessible() {
+    let mut workshop = Workshop::shell_over(checked(), WIDE);
+    workshop.state().canvas_settings().update(|settings| {
+        settings.grid = true;
+        settings.rulers = true;
+    });
+    let inspection = workshop.state().inspection();
+    inspection.measure().set(true);
+    inspection.outline().set(true);
+    workshop.next_turn();
+    let interactions = workshop.state().interactions().clone();
+    let run = interactions.run().expect("the play ran");
+    let failures: Vec<_> = run
+        .steps
+        .iter()
+        .filter(|step| step.failed())
+        .map(|step| (step.action.clone(), step.status.clone()))
+        .collect();
+    assert_eq!(failures, []);
+    workshop.assert_passes("the grid, the rulers and the inspection's marks");
+    interactions.pick(Some(0));
+    settle(&workshop.tree);
+    workshop.assert_passes("a step pictured over the canvas");
+}
+
 /// The canvas is built once and moved between the arrangements, so the preview mounted on it, the play that ran there and the step picked from that run all outlive a window crossing a breakpoint, and the panels moving to another edge.
 #[test]
 fn rearranging_the_workshop_moves_the_canvas_instead_of_mounting_it_again() {
