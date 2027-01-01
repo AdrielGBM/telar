@@ -463,6 +463,7 @@ Two exceptions. [`cargo-telar`](crates/tools/cargo-telar) is a binary you instal
 | [`telar-markdown`](plugins/telar-markdown) | Markdown drawn in the catalog's look, whole or as it arrives: `markdown`; and read into blocks an application can walk: `MarkdownDocument` |
 | [`telar-grammars`](plugins/telar-grammars) | Languages for `code_view` and the code of a `markdown` to color: `common`, `all`, or one at a time, linked only where they are named |
 | [`telar-watch`](plugins/telar-watch) | Filesystem watching delivered on the UI thread: `watch_path` |
+| [`telar-secrets`](plugins/telar-secrets) | A token or a password kept where the system keeps them, off the UI thread: `Secret`. Not for a browser |
 | [`telar-dynamic`](plugins/telar-dynamic) | Decoders and transports for assets that arrive at run time, one feature each |
 | [`telar-icons`](plugins/telar-icons) | The `icon` tag for Iconify `set:name` ids, baked from local sets, your own SVGs or a provider you name, with each set's license recorded; feature `runtime` resolves ids as the app runs |
 | [`telar-i18n`](plugins/telar-i18n) | CLDR plural rules for catalogs, and number and date formatting in the active locale, from ICU4X |

@@ -155,7 +155,7 @@ jobs:
         with:
           ndk-version: r27c
       # `sandbox` defaults to `desktop`, so without these features this would cross-compile a winit build and never touch the Android frontend.
-      - run: cargo check -p sandbox --no-default-features --features sandbox/android -p telar-platform-android --target aarch64-linux-android --lib
+      - run: cargo check -p sandbox --no-default-features --features sandbox/android -p telar-platform-android -p telar-secrets --target aarch64-linux-android --lib
         env:
           CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
       # A check links nothing, and only the linker sees that the oldest Android a new project names lacks a library or a function.

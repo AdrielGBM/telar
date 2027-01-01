@@ -11,6 +11,8 @@ use serde::Deserialize;
 #[serde(try_from = "String")]
 pub struct AppId(String);
 
+const UNOWNED_DOMAIN: &str = "com.example";
+
 impl AppId {
     /// The id spelled `text`, or an [`AppIdError`] when it is not one.
     pub fn parse(text: &str) -> Result<Self, AppIdError> {
@@ -35,9 +37,16 @@ impl AppId {
             .skip_while(char::is_ascii_digit)
             .collect();
         match name.as_str() {
-            "" => Self("com.example.app".to_owned()),
-            name => Self(format!("com.example.{name}")),
+            "" => Self(format!("{UNOWNED_DOMAIN}.app")),
+            name => Self(format!("{UNOWNED_DOMAIN}.{name}")),
         }
+    }
+
+    /// Whether it is under the domain nobody owns, as the one of an application that has yet to name its own is. What the system keeps under it is out of reach once the application names one.
+    pub fn is_placeholder(&self) -> bool {
+        self.0
+            .strip_prefix(UNOWNED_DOMAIN)
+            .is_some_and(|rest| rest.starts_with('.'))
     }
 
     /// The id as written.

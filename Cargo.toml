@@ -69,6 +69,7 @@ members = [
     "plugins/telar-markdown",
     "plugins/telar-navigate",
     "plugins/telar-rsx-fixture",
+    "plugins/telar-secrets",
     "plugins/telar-watch",
     "plugins/telar-workshop",
 ]
@@ -123,6 +124,7 @@ default-members = [
     "plugins/telar-grammars",
     "plugins/telar-markdown",
     "plugins/telar-navigate",
+    "plugins/telar-secrets",
     "plugins/telar-watch",
     "plugins/telar-i18n",
     "crates/icons/icons-core",
@@ -218,6 +220,7 @@ criterion = { version = "0.8.2", default-features = false, features = [
 document-features = "0.2.12"
 icu_locale_core = "2.4.0"
 image = { version = "0.25.10", default-features = false }
+jni = { version = "0.22.5", default-features = false }
 js-sys = "0.3"
 libc = "0.2.192"
 libloading = "0.9.1"

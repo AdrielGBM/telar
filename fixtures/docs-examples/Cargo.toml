@@ -12,6 +12,7 @@ telar-grammars = { path = "../../plugins/telar-grammars" }
 telar-icons = { path = "../../plugins/telar-icons" }
 telar-markdown = { path = "../../plugins/telar-markdown" }
 telar-navigate = { path = "../../plugins/telar-navigate" }
+telar-secrets = { path = "../../plugins/telar-secrets" }
 
 # Its own workspace root, so it is never a member of the repository's: the `docs_blocks` test fills it with the documentation's blocks and builds it on demand.
 [workspace]

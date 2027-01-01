@@ -1,0 +1,45 @@
+[package]
+name = "telar-secrets"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Secrets for Telar, kept where the system keeps them: the Secret Service, the keychain, the credential manager or the keystore."
+keywords = ["telar", "secrets", "keyring", "keychain", "credentials"]
+categories = ["gui", "authentication"]
+readme = "README.md"
+license = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+telar = { workspace = true, features = ["runtime"] }
+
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["raw_value"] }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+zeroize = "1.9.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { workspace = true }
+ndk-context = "0.1.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Held at 5 rather than 6 because that one asks for zbus 6, which the workspace is held below, and a second D-Bus stack buys nothing.
+secret-service = { version = "5.2", features = ["rt-async-io-crypto-rust"] }
+zbus = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = { version = "3.7.0", default-features = false }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Credentials"] }
+
+[dev-dependencies]
+telar = { workspace = true, features = ["headless", "panels", "testing"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+zbus = { workspace = true, features = ["p2p"] }
+
+[[test]]
+name = "staying_signed_in"
+path = "src/staying_signed_in.test.rs"

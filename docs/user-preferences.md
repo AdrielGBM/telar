@@ -15,6 +15,9 @@ size.set(18.0);
 It is the same signal wherever it is asked for, and belongs to no component. Any type with `serde`'s `Serialize` and
 `Deserialize` can be kept, a struct of your own included.
 
+A token, a password or a key does not belong here: a preference is a line of a plain file, or an entry any script of the
+page can read. [Keep it where the system keeps secrets](secrets.md) instead.
+
 - **It is written once it has rested** for half a second, so a slider being dragged is written once, and at once as the
   application may not run again (see [Timing](timing.md)).
 - **A default is not written**, so a later version of the application may choose another.

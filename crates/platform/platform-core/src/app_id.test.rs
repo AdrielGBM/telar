@@ -36,3 +36,11 @@ fn an_application_that_names_no_id_gets_a_valid_one_from_its_package() {
         assert_eq!(AppId::parse(id), Ok(named));
     }
 }
+
+#[test]
+fn an_id_says_whether_the_application_has_yet_to_name_its_own() {
+    assert!(AppId::for_package("notes").is_placeholder());
+    for named in ["org.example.Notes", "com.examples.notes", "com.acme.notes"] {
+        assert!(!AppId::parse(named).unwrap().is_placeholder(), "{named}");
+    }
+}
