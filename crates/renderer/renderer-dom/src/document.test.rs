@@ -11,6 +11,10 @@ use super::*;
 struct Fixed;
 
 impl Surface for Fixed {
+    fn size(&mut self) -> Option<Size> {
+        None
+    }
+
     fn hold_document_scroll(&mut self, _id: ElementId) {}
 
     fn fixed_origin(&mut self) -> Option<(f32, f32)> {
@@ -1538,6 +1542,10 @@ fn a_live_region_writes_how_urgently_it_is_announced() {
 struct Offset;
 
 impl Surface for Offset {
+    fn size(&mut self) -> Option<Size> {
+        None
+    }
+
     fn hold_document_scroll(&mut self, _id: ElementId) {}
 
     fn fixed_origin(&mut self) -> Option<(f32, f32)> {

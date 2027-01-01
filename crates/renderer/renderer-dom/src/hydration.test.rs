@@ -6,7 +6,7 @@ use renderer_core::HeadingLevel;
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use geometry_core::Rect;
+use geometry_core::{Rect, Size};
 use platform_core::{
     Delivery, Destination, Event, EventHandler, Key, KeyPress, Location, NamedKey, Platform,
     WindowConfig,
@@ -22,6 +22,12 @@ use wasm_bindgen::prelude::Closure;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
 wasm_bindgen_test_configure!(run_in_browser);
+
+/// The size every page here is written at.
+const PAGE_SIZE: Size = Size {
+    width: 800.0,
+    height: 600.0,
+};
 
 thread_local! {
     static RECORDED: RefCell<Vec<Event>> = const { RefCell::new(Vec::new()) };
@@ -104,7 +110,7 @@ fn serve(commands: &[DrawCommand], clear: Option<Color>) -> web_sys::HtmlElement
     for name in ["style", "data-telar", "data-telar-document-scroll"] {
         let _ = host.remove_attribute(name);
     }
-    let written = prerender(commands, clear);
+    let written = prerender(PAGE_SIZE, commands, clear);
     for (name, value) in &written.host_attributes {
         host.set_attribute(name, value)
             .expect("a host attribute the browser takes");
@@ -117,6 +123,7 @@ fn serve(commands: &[DrawCommand], clear: Option<Color>) -> web_sys::HtmlElement
 fn take_over(commands: &[DrawCommand], clear: Option<Color>) {
     let host = host();
     let mut renderer = DomRenderer::new(host).expect("a renderer on the host");
+    begin_page(&mut renderer);
     renderer
         .render_frame(commands, clear)
         .expect("the frame reconciled");
@@ -140,6 +147,7 @@ fn built_from_nothing(commands: &[DrawCommand], clear: Option<Color>) -> String 
         .append_child(fresh.as_ref())
         .expect("the host went into the page");
     let mut renderer = DomRenderer::new(fresh.clone()).expect("a renderer on the host");
+    begin_page(&mut renderer);
     renderer
         .render_frame(commands, clear)
         .expect("the frame reconciled");
@@ -171,6 +179,13 @@ fn element(id: u64) -> web_sys::Element {
 
 fn same(a: &web_sys::Node, b: &web_sys::Node) -> bool {
     a.is_same_node(Some(b))
+}
+
+/// Starts a frame laid out at [`PAGE_SIZE`].
+fn begin_page(renderer: &mut DomRenderer) {
+    renderer
+        .begin_frame(PAGE_SIZE.width as u32, PAGE_SIZE.height as u32, 1.0, 0)
+        .expect("a frame begins");
 }
 
 fn open(element: Element) -> DrawCommand {

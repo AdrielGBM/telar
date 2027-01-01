@@ -8,6 +8,12 @@ use renderer_core::{
 
 use super::*;
 
+/// The size every page here is written at.
+const PAGE_SIZE: Size = Size {
+    width: 800.0,
+    height: 600.0,
+};
+
 fn style_of(markup: &str, id: u64) -> String {
     let tag = format!("data-telar-id=\"{id}\"");
     markup
@@ -40,12 +46,12 @@ fn alone(element: Element) -> Vec<DrawCommand> {
 #[test]
 fn color_content_opts_out_of_forced_colors_and_other_boxes_do_not() {
     let swatch = alone(plain_element().with_forced_colors(ForcedColors::Keep));
-    let markup = prerender(&swatch, None).markup;
+    let markup = prerender(PAGE_SIZE, &swatch, None).markup;
     assert!(
         style_of(&markup, 1).contains("forced-color-adjust:none;"),
         "{markup}"
     );
-    let markup = prerender(&alone(plain_element()), None).markup;
+    let markup = prerender(PAGE_SIZE, &alone(plain_element()), None).markup;
     assert!(!markup.contains("forced-color-adjust"), "{markup}");
 }
 
@@ -60,7 +66,7 @@ fn a_picture_keeps_its_colors_without_being_told_to() {
         raster: renderer_core::Raster::Smooth,
         priority: false,
     };
-    let markup = prerender(&alone(plain_element().showing(picture)), None).markup;
+    let markup = prerender(PAGE_SIZE, &alone(plain_element().showing(picture)), None).markup;
     assert!(
         style_of(&markup, 1).contains("forced-color-adjust:none;"),
         "{markup}"
@@ -96,7 +102,7 @@ fn labeled_box(style: RectStyle) -> Vec<DrawCommand> {
 fn a_one_sided_frame_leaves_the_content_box_of_the_element_unchanged() {
     let framed =
         RectStyle::default().with_border(Border::per_side(Color::BLACK, 0.0, 0.0, 2.0, 0.0));
-    let markup = prerender(&labeled_box(framed), None).markup;
+    let markup = prerender(PAGE_SIZE, &labeled_box(framed), None).markup;
     let owner = style_of(&markup, 1);
     assert!(
         !owner.contains("border"),
@@ -126,7 +132,7 @@ fn a_keyboard_ring_names_the_highlight_on_the_element_and_on_its_inner_band() {
         },
         DrawCommand::PopElement,
     ];
-    let markup = prerender(&commands, None).markup;
+    let markup = prerender(PAGE_SIZE, &commands, None).markup;
     assert_eq!(
         markup.matches("--telar-ring:Highlight;").count(),
         2,

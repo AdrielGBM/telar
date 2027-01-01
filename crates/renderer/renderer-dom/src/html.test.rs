@@ -11,6 +11,12 @@ use renderer_core::{
 use super::*;
 use crate::document::CAUGHT_ATTRIBUTE;
 
+/// The size every page here is written at.
+const PAGE_SIZE: Size = Size {
+    width: 800.0,
+    height: 600.0,
+};
+
 fn open(id: u64, semantics: Semantics, layout: &str, rect: Rect) -> DrawCommand {
     DrawCommand::PushElement {
         element: Arc::new(Element::new(ElementId(id), semantics, layout, rect)),
@@ -60,6 +66,7 @@ fn page() -> Vec<DrawCommand> {
 fn a_button_is_written_as_one_that_submits_no_form() {
     let held = Rect::new(0.0, 0.0, 100.0, 40.0);
     let written = prerender(
+        PAGE_SIZE,
         &[
             open(1, Semantics::of(Role::Form), "", held),
             open(2, Semantics::of(Role::Button), "", held),
@@ -83,7 +90,7 @@ fn a_button_is_written_as_one_that_submits_no_form() {
 
 #[test]
 fn every_box_is_the_element_its_role_is_and_names_the_box_it_stands_for() {
-    let written = prerender(&page(), None);
+    let written = prerender(PAGE_SIZE, &page(), None);
     assert!(
         written
             .markup
@@ -116,6 +123,7 @@ fn every_box_is_the_element_its_role_is_and_names_the_box_it_stands_for() {
 fn every_heading_is_the_element_of_its_own_level() {
     for level in HeadingLevel::ALL {
         let written = prerender(
+            PAGE_SIZE,
             &[
                 open(
                     1,
@@ -140,7 +148,7 @@ fn every_heading_is_the_element_of_its_own_level() {
 
 #[test]
 fn text_is_escaped_as_text() {
-    let written = prerender(&page(), None);
+    let written = prerender(PAGE_SIZE, &page(), None);
     assert!(
         written.markup.contains(">Tom &amp; &lt;Jerry&gt;</h1>"),
         "{}",
@@ -148,24 +156,40 @@ fn text_is_escaped_as_text() {
     );
 }
 
+/// A page served before the app runs, or read with scripts off, is opened in a window of any size: what fills the one it was written at fills that one.
 #[test]
-fn a_layout_root_is_placed_against_the_host_at_its_computed_size() {
-    let written = prerender(&page(), None);
-    let style = written
-        .markup
-        .split("style=\"")
-        .nth(1)
-        .and_then(|rest| rest.split('"').next())
-        .unwrap_or_default();
+fn a_layout_root_that_fills_the_surface_fills_the_host() {
+    let style = root_style(PAGE_SIZE);
     assert_eq!(
         style,
-        "display:flex;flex-direction:column;position:absolute;left:0px;top:0px;width:800px;height:600px;"
+        "display:flex;flex-direction:column;position:absolute;left:0px;top:0px;width:100%;height:100%;"
     );
 }
 
 #[test]
+fn a_layout_root_short_of_the_surface_keeps_its_computed_size() {
+    let style = root_style(Size::new(800.0, 900.0));
+    assert_eq!(
+        style,
+        "display:flex;flex-direction:column;position:absolute;left:0px;top:0px;width:100%;height:600px;"
+    );
+}
+
+/// The style of the box [`page`] stands on, 800 by 600, in a page written at `size`.
+fn root_style(size: Size) -> String {
+    let written = prerender(size, &page(), None);
+    written
+        .markup
+        .split("style=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .unwrap_or_default()
+        .to_string()
+}
+
+#[test]
 fn the_host_is_marked_as_the_apps_and_carries_the_surface_color() {
-    let written = prerender(&page(), Some(Color::rgb(0.0, 0.0, 0.0)));
+    let written = prerender(PAGE_SIZE, &page(), Some(Color::rgb(0.0, 0.0, 0.0)));
     assert_eq!(
         written.host_attributes,
         vec![
@@ -184,7 +208,7 @@ fn the_host_is_marked_as_the_apps_and_carries_the_surface_color() {
 
 #[test]
 fn a_transparent_surface_names_no_color() {
-    let written = prerender(&page(), Some(Color::rgba(1.0, 1.0, 1.0, 0.0)));
+    let written = prerender(PAGE_SIZE, &page(), Some(Color::rgba(1.0, 1.0, 1.0, 0.0)));
     assert_eq!(written.host_attributes[1].1, "position:relative;");
 }
 
@@ -207,7 +231,7 @@ fn the_primary_scroll_is_the_documents_own_and_grows_with_its_content() {
             style: Arc::new(RectStyle::filled(Color::BLACK, 0.0)),
         },
     ];
-    let written = prerender(&commands, None);
+    let written = prerender(PAGE_SIZE, &commands, None);
     assert_eq!(
         written.host_attributes[1],
         ("data-telar-document-scroll".to_string(), String::new())
@@ -253,6 +277,7 @@ fn scroll_area(id: u64, primary: bool, margin: geometry_core::Insets) -> DrawCom
 fn the_primary_scroll_s_arrival_margin_pads_the_document_scroller_from_the_head() {
     let margin = geometry_core::Insets::new(48.0, 0.0, 40.0, 0.0);
     let written = prerender(
+        PAGE_SIZE,
         &[scroll_area(3, true, margin), DrawCommand::PopElement],
         None,
     );
@@ -267,6 +292,7 @@ fn the_primary_scroll_s_arrival_margin_pads_the_document_scroller_from_the_head(
     );
 
     let none = prerender(
+        PAGE_SIZE,
         &[
             scroll_area(3, true, geometry_core::Insets::default()),
             DrawCommand::PopElement,
@@ -283,6 +309,7 @@ fn the_primary_scroll_s_arrival_margin_pads_the_document_scroller_from_the_head(
 fn a_scroll_inside_the_page_takes_its_arrival_margin_as_its_own_scroll_padding() {
     let margin = geometry_core::Insets::new(40.0, 0.0, 0.0, 0.0);
     let written = prerender(
+        PAGE_SIZE,
         &[scroll_area(5, false, margin), DrawCommand::PopElement],
         None,
     );
@@ -337,7 +364,7 @@ fn snapping_row(always: bool, one_at_a_time: bool) -> Vec<DrawCommand> {
 
 #[test]
 fn a_scroll_that_comes_to_rest_at_its_items_snaps_to_them_in_the_document() {
-    let written = prerender(&snapping_row(true, true), None);
+    let written = prerender(PAGE_SIZE, &snapping_row(true, true), None);
     let markup = &written.markup;
     assert!(markup.contains("scroll-snap-type:x mandatory;"), "{markup}");
     assert_eq!(
@@ -351,7 +378,7 @@ fn a_scroll_that_comes_to_rest_at_its_items_snaps_to_them_in_the_document() {
         "a fling stops at each: {markup}"
     );
 
-    let loose = prerender(&snapping_row(false, false), None).markup;
+    let loose = prerender(PAGE_SIZE, &snapping_row(false, false), None).markup;
     assert!(loose.contains("scroll-snap-type:x proximity;"), "{loose}");
     assert!(!loose.contains("scroll-snap-stop"), "{loose}");
 }
@@ -376,6 +403,7 @@ fn fading_scroll(fade: renderer_core::EdgeFade) -> Vec<DrawCommand> {
 #[test]
 fn a_scroll_that_fades_its_edges_masks_its_own_box_in_the_document() {
     let across = prerender(
+        PAGE_SIZE,
         &fading_scroll(renderer_core::EdgeFade {
             depth: geometry_core::Insets::new(0.0, 24.0, 0.0, 12.0),
             whole: Arc::from([]),
@@ -392,6 +420,7 @@ fn a_scroll_that_fades_its_edges_masks_its_own_box_in_the_document() {
     assert!(across.contains("mask-composite:add;"), "{across}");
 
     let both = prerender(
+        PAGE_SIZE,
         &fading_scroll(renderer_core::EdgeFade {
             depth: geometry_core::Insets::new(24.0, 24.0, 0.0, 0.0),
             whole: Arc::from([(Rect::new(292.0, 40.0, 6.0, 80.0), 0.5)]),
@@ -428,7 +457,7 @@ fn paint_inside_a_box_is_a_positioned_piece_out_of_the_accessibility_tree() {
         DrawCommand::PopElement,
         DrawCommand::PopElement,
     ];
-    let written = prerender(&commands, None);
+    let written = prerender(PAGE_SIZE, &commands, None);
     assert!(
         written.markup.contains(
             "<div data-telar-id=\"2\" style=\"position:relative;\"><div role=\"presentation\" style=\"position:absolute;left:5px;top:5px;width:2px;height:10px;"
@@ -453,7 +482,7 @@ fn a_linked_span_is_an_anchor_naming_its_box_and_its_run() {
         },
         DrawCommand::PopElement,
     ];
-    let written = prerender(&commands, None);
+    let written = prerender(PAGE_SIZE, &commands, None);
     assert!(
         written.markup.contains(
             ">Read the <a href=\"https://example.com\" target=\"_blank\" rel=\"noopener\" data-telar-run-box=\"4\" data-telar-run=\"0\">docs</a></div>"
@@ -474,7 +503,7 @@ fn a_named_box_that_has_no_element_of_its_own_says_it_is_a_group() {
         ),
         DrawCommand::PopElement,
     ];
-    let written = prerender(&commands, None);
+    let written = prerender(PAGE_SIZE, &commands, None);
     assert!(
         written.markup.starts_with(
             "<div data-telar-id=\"2\" role=\"group\" aria-label=\"Card &quot;one&quot;\""
@@ -516,7 +545,7 @@ fn a_nested_surfaces_own_paint_is_written_among_its_roots_in_draw_order() {
         DrawCommand::PopSurface,
         DrawCommand::PopElement,
     ];
-    let markup = prerender(&commands, None).markup;
+    let markup = prerender(PAGE_SIZE, &commands, None).markup;
     let at = |needle: &str| {
         markup
             .find(needle)
@@ -553,7 +582,7 @@ fn a_control_that_scrolls_is_one_element_that_scrolls_and_takes_the_tab_stop() {
         DrawCommand::PopClip,
         DrawCommand::PopElement,
     ];
-    let written = prerender(&commands, None);
+    let written = prerender(PAGE_SIZE, &commands, None);
     let tag = written
         .markup
         .split('>')
@@ -590,7 +619,7 @@ fn a_document_writes_an_href_only_for_a_uri() {
         ));
         commands.push(DrawCommand::PopElement);
     }
-    let written = prerender(&commands, None);
+    let written = prerender(PAGE_SIZE, &commands, None);
     for uri in refused {
         let scheme = uri.split_once(':').unwrap().0;
         assert!(
@@ -621,7 +650,7 @@ fn a_box_read_as_its_name_is_written_with_the_name_before_its_skipped_words() {
         text("3", Rect::new(0.0, 0.0, 10.0, 10.0)),
         DrawCommand::PopElement,
     ];
-    let written = prerender(&commands, None);
+    let written = prerender(PAGE_SIZE, &commands, None);
     assert!(
         written.markup.ends_with(
             "><span data-telar-spoken=\"\">3 unread comments</span><span aria-hidden=\"true\">3</span></div>"
@@ -638,6 +667,7 @@ fn a_box_read_as_its_name_is_written_with_the_name_before_its_skipped_words() {
 fn keyboard_input_is_a_kbd_that_says_its_name_in_place() {
     let rect = Rect::new(0.0, 0.0, 80.0, 20.0);
     let written = prerender(
+        PAGE_SIZE,
         &[
             open(
                 3,
@@ -710,7 +740,7 @@ fn the_links_of_a_surface_that_keeps_them_are_marked_and_no_others_are() {
     ));
     commands.push(DrawCommand::PopElement);
     commands.push(DrawCommand::PopElement);
-    let markup = prerender(&commands, None).markup;
+    let markup = prerender(PAGE_SIZE, &commands, None).markup;
     let tag_of = |needle: &str| {
         let at = markup
             .find(needle)
@@ -746,7 +776,7 @@ fn a_picture_the_browser_fetches_is_sampled_as_it_says() {
             },
             DrawCommand::PopElement,
         ];
-        prerender(&page, None).markup
+        prerender(PAGE_SIZE, &page, None).markup
     };
     let pixels = markup(Raster::Pixel);
     assert!(pixels.contains("image-rendering:pixelated;"), "{pixels}");

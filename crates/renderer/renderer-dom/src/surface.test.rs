@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use geometry_core::Rect;
+use geometry_core::{Rect, Size};
 use platform_core::{Delivery, Destination, Event, EventHandler, Location, Platform, WindowConfig};
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
@@ -17,6 +17,12 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
 wasm_bindgen_test_configure!(run_in_browser);
+
+/// The size every page here is written at.
+const PAGE_SIZE: Size = Size {
+    width: 800.0,
+    height: 600.0,
+};
 
 const NESTED: renderer_core::SurfaceKey =
     renderer_core::SurfaceKey(std::num::NonZeroU64::new(7).unwrap());
@@ -430,7 +436,7 @@ fn a_scrim_a_frame_paints_at_its_own_level_stays_between_its_page_and_its_dialog
 #[wasm_bindgen_test]
 fn a_served_scrim_in_a_frame_is_taken_over_where_it_stands() {
     let host = bare_host();
-    let written = prerender(&modal_in_frame(true), None);
+    let written = prerender(PAGE_SIZE, &modal_in_frame(true), None);
     host.set_inner_html(&written.markup);
     let (_, served) = top_level(&host);
     assert_eq!(served, ["7-1", "paint", "7-2"].map(String::from).to_vec());

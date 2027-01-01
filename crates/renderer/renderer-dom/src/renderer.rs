@@ -1,5 +1,6 @@
 //! The [`RenderBackend`] a document presents.
 
+use geometry_core::Size;
 use renderer_core::{
     BuiltRenderer, Color, DrawCommand, RenderBackend, RendererBuild, RendererError, RendererFactory,
 };
@@ -25,11 +26,15 @@ impl DomRenderer {
 impl RenderBackend for DomRenderer {
     fn begin_frame(
         &mut self,
-        _width: u32,
-        _height: u32,
-        _scale_factor: f32,
+        width: u32,
+        height: u32,
+        scale_factor: f32,
         _generation: u64,
     ) -> Result<(), RendererError> {
+        self.reconciler.resize(Size::new(
+            width as f32 / scale_factor,
+            height as f32 / scale_factor,
+        ));
         Ok(())
     }
 

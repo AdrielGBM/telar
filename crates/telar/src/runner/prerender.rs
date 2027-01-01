@@ -128,7 +128,7 @@ pub fn prerender_page<A: App>(
     let settled = settle(&mut app, tree.as_ref(), Duration::from_secs(request.wait));
     let has_address = matches!(request.page, PageRequest::At { .. });
     let commands = tree.frame().to_vec();
-    let document = renderer_dom::prerender(&commands, app.clear_color());
+    let document = renderer_dom::prerender(size, &commands, app.clear_color());
     let links = PageLinks::of(&commands);
     let page = PrerenderedPage {
         lang: i18n_core::peek_locale(),

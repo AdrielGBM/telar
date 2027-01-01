@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use geometry_core::Rect;
+use geometry_core::{Rect, Size};
 use renderer_core::{
     Color, Declared, Destination, DrawCommand, Element, ElementId, RenderBackend, Selecting,
     Semantics, Span, TextStyle,
@@ -14,6 +14,12 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
 wasm_bindgen_test_configure!(run_in_browser);
+
+/// The size every page here is written at.
+const PAGE_SIZE: Size = Size {
+    width: 800.0,
+    height: 600.0,
+};
 
 fn document() -> web_sys::Document {
     web_sys::window()
@@ -236,7 +242,11 @@ fn a_selection_over_two_paragraphs_stays_when_the_first_grows_and_a_third_arrive
 
 #[wasm_bindgen_test]
 fn words_selected_in_a_served_page_stay_selected_as_the_app_takes_it_over() {
-    let served = prerender(&commands(&[("Served words here", vec![bold(0..6)])]), None);
+    let served = prerender(
+        PAGE_SIZE,
+        &commands(&[("Served words here", vec![bold(0..6)])]),
+        None,
+    );
     let mut page = Page::serving(&served.markup);
     page.select("Served", 0, "words");
 

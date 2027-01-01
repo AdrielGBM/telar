@@ -12,7 +12,7 @@ use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use geometry_core::{Insets, Rect, Transform};
+use geometry_core::{Insets, Rect, Size, Transform};
 use platform_core::consumed_keys::{CONSUMED_KEYS_ATTRIBUTE, FOCUS_BOX_ATTRIBUTE};
 use platform_core::{
     AccessId, AccessNode, Axis, Destination, Direction, Fact, HasPopup, HeadingLevel, NumericValue,
@@ -143,8 +143,14 @@ fn selected(selecting: Selecting) -> Option<String> {
 /// A block lets the document start a selection under any drag that begins on its text, and sweeping one out of a margin and across a page is exactly what a person expects — so this is not for boxes at large. It is for the two kinds where a drag is already spoken for: a control, which is what a browser's own stylesheet says this about (`<button>`, `<input>`); and paint that is not a box at all — a scrollbar's thumb, a caret, a panel a shell fills behind its rail — which has nothing to select in the first place.
 const UNSELECTABLE: &str = "-webkit-user-select:none;user-select:none;";
 
+/// How far apart two edges may be, in CSS pixels, and still be one: a surface is measured in whole device pixels.
+const SAME_PLACE: f32 = 1.0;
+
 /// What the walk has to ask of the document it is describing.
 pub(crate) trait Surface {
+    /// The size the frame was laid out at, in CSS pixels; `None` where no frame said one.
+    fn size(&mut self) -> Option<Size>;
+
     /// Box `id` is the surface's primary scroll this frame, which the document scrolls for it.
     fn hold_document_scroll(&mut self, id: ElementId);
 
@@ -1430,6 +1436,24 @@ impl Walk<'_> {
         paint::declare(style, "top", &paint::px(y));
     }
 
+    /// The width and height of a layout root at `rect`, as CSS. On an axis it covers from edge to edge inside the host it takes all of the host rather than the pixels that came to, so a page served before the app runs fills whatever window it is read in.
+    fn root_size(&mut self, rect: Rect) -> (String, String) {
+        let in_host = !self.in_frame_box() && self.surface.fixed_origin().is_none();
+        let host = self.surface.size().filter(|_| in_host);
+        let along = |start: f32, length: f32, host: Option<f32>| {
+            let covers = host
+                .is_some_and(|host| start.abs() < SAME_PLACE && (length - host).abs() < SAME_PLACE);
+            match covers {
+                true => "100%".to_string(),
+                false => paint::px(length),
+            }
+        };
+        (
+            along(rect.x, rect.width, host.map(|host| host.width)),
+            along(rect.y, rect.height, host.map(|host| host.height)),
+        )
+    }
+
     /// A box for paint a surface carries at its own top level: the window's, in the host, and a nested surface's, in the box it is drawn in.
     ///
     /// A widget may draw where there is no element for it to be the background of: an application's shell paints the panel its rail stands on before it draws the rail, and dims the page behind a drawer. The host cannot take it — the page chose that element's size and the application named its background in `clear_color` — so it becomes a box of its own inside it. Dropped, as it was, the rail stood on the page's own color and every pill in it that had been invisible against its panel was suddenly a shape.
@@ -1692,8 +1716,9 @@ impl Walk<'_> {
         } else if self.opens_layout_root() {
             let rect = element.rect;
             self.place_on_surface(&mut style, rect);
-            paint::declare(&mut style, "width", &paint::px(rect.width));
-            paint::declare(&mut style, "height", &paint::px(rect.height));
+            let (width, height) = self.root_size(rect);
+            paint::declare(&mut style, "width", &width);
+            paint::declare(&mut style, "height", &height);
         }
         if scrolls {
             // The host declines touch gestures so a drag inside the app does not pan the page; a box that scrolls has to take them back, or a finger moves nothing at all.

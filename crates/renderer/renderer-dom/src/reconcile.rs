@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use geometry_core::Rect;
+use geometry_core::{Rect, Size};
 use platform_core::consumed_keys::{CONSUMED_KEYS_ATTRIBUTE, FOCUS_BOX_ATTRIBUTE};
 use renderer_core::{Color, DrawCommand, ImageData, Role, TextStyle, Utterance};
 use rustc_hash::FxHashMap;
@@ -208,6 +208,8 @@ pub struct Reconciler {
     _keeps_drags: Option<crate::drags::DragKeeper>,
     _keeps_submissions: Option<crate::submissions::SubmissionKeeper>,
     _follows_selection: Option<crate::selected::SelectionFollower>,
+    /// The size the next frame is laid out at, in CSS pixels.
+    size: Option<Size>,
     /// The document's own scroll, while a box that is the surface's primary scroll holds it.
     document_scroll: Option<crate::document_scroll::DocumentScroll>,
     /// What the page was served with inside the host before the app ran, until the first frame has taken it over.
@@ -253,6 +255,7 @@ fn caret_on(element: &web_sys::Element, placed: Rect, caret: Rect) -> Rect {
 
 /// The live document, as the walk asks it things.
 struct LiveSurface<'a> {
+    size: Option<Size>,
     host: &'a web_sys::HtmlElement,
     document_scroll: &'a mut Option<crate::document_scroll::DocumentScroll>,
     /// Where the surface's origin is in the viewport this frame, read once and only when something is placed against it.
@@ -262,6 +265,10 @@ struct LiveSurface<'a> {
 }
 
 impl Surface for LiveSurface<'_> {
+    fn size(&mut self) -> Option<Size> {
+        self.size
+    }
+
     fn hold_document_scroll(&mut self, id: renderer_core::ElementId) {
         match self.document_scroll.as_ref() {
             Some(held) => held.follow(id),
@@ -334,6 +341,7 @@ impl Reconciler {
             _keeps_drags: crate::drags::keep_drags(&host),
             _keeps_submissions: crate::submissions::keep_submissions(&host),
             _follows_selection: crate::selected::follow_selection(&host),
+            size: None,
             document_scroll: None,
             served,
             audit: audit_requested(&host),
@@ -351,11 +359,16 @@ impl Reconciler {
         })
     }
 
+    pub fn resize(&mut self, size: Size) {
+        self.size = Some(size);
+    }
+
     pub fn frame(&mut self, commands: &[DrawCommand], clear: Option<Color>) {
         let frame = document::describe_frame(
             commands,
             clear,
             &mut LiveSurface {
+                size: self.size,
                 host: &self.host,
                 document_scroll: &mut self.document_scroll,
                 origin: None,

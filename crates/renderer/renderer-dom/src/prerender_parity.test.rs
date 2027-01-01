@@ -5,7 +5,7 @@
 use renderer_core::HeadingLevel;
 use std::sync::Arc;
 
-use geometry_core::Rect;
+use geometry_core::{Rect, Size};
 use platform_core::{Destination, Location};
 use renderer_core::{
     Color, ConsumedKeys, Declared, DrawCommand, Element, ElementId, Focusable, ImageData,
@@ -17,6 +17,12 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
 wasm_bindgen_test_configure!(run_in_browser);
+
+/// The size every page here is written at.
+const PAGE_SIZE: Size = Size {
+    width: 800.0,
+    height: 600.0,
+};
 
 /// The host properties either writer may set, compared by what the browser reads them as rather than how each spelled them.
 const HOST_PROPERTIES: [&str; 7] = [
@@ -47,6 +53,13 @@ fn new_host() -> web_sys::HtmlElement {
         .append_child(host.as_ref())
         .expect("the host went into the page");
     host
+}
+
+/// Starts a frame laid out at [`PAGE_SIZE`].
+fn begin_page(renderer: &mut DomRenderer) {
+    renderer
+        .begin_frame(PAGE_SIZE.width as u32, PAGE_SIZE.height as u32, 1.0, 0)
+        .expect("a frame begins");
 }
 
 fn open(element: Element) -> DrawCommand {
@@ -97,11 +110,12 @@ fn reconciled_markup(host: &web_sys::HtmlElement) -> String {
 fn assert_same_document(commands: &[DrawCommand], clear: Option<Color>) {
     let live = new_host();
     let mut renderer = DomRenderer::new(live.clone()).expect("a renderer on the host");
+    begin_page(&mut renderer);
     renderer
         .render_frame(commands, clear)
         .expect("the frame reconciled");
 
-    let written = prerender(commands, clear);
+    let written = prerender(PAGE_SIZE, commands, clear);
     let served = new_host();
     for (name, value) in &written.host_attributes {
         served
@@ -327,6 +341,7 @@ fn a_page_that_scrolls_as_the_document_is_written_as_one() {
 fn every_box_names_the_box_it_stands_for() {
     let host = new_host();
     let mut renderer = DomRenderer::new(host.clone()).expect("a renderer on the host");
+    begin_page(&mut renderer);
     renderer
         .render_frame(&page(), None)
         .expect("the frame reconciled");
@@ -354,6 +369,7 @@ fn the_page_a_host_was_served_with_is_taken_over_by_the_first_frame() {
     let commands = page();
     let reference = new_host();
     let mut renderer = DomRenderer::new(reference.clone()).expect("a renderer on the host");
+    begin_page(&mut renderer);
     renderer
         .render_frame(&commands, None)
         .expect("the frame reconciled");
@@ -362,9 +378,10 @@ fn the_page_a_host_was_served_with_is_taken_over_by_the_first_frame() {
     reference.remove();
 
     let served = new_host();
-    served.set_inner_html(&prerender(&commands, None).markup);
+    served.set_inner_html(&prerender(PAGE_SIZE, &commands, None).markup);
     let first_served = served.first_child().expect("the served page has content");
     let mut renderer = DomRenderer::new(served.clone()).expect("a renderer on the host");
+    begin_page(&mut renderer);
     renderer
         .render_frame(&commands, None)
         .expect("the frame reconciled");
@@ -430,12 +447,13 @@ fn a_box_read_as_its_name_says_it_as_hidden_text_over_skipped_words() {
     let commands = page();
     let live = new_host();
     let mut renderer = DomRenderer::new(live.clone()).expect("a renderer on the host");
+    begin_page(&mut renderer);
     renderer
         .render_frame(&commands, None)
         .expect("the frame reconciled");
     assert_read_by_their_names(&live);
 
-    let written = prerender(&commands, None);
+    let written = prerender(PAGE_SIZE, &commands, None);
     let served = new_host();
     for (name, value) in &written.host_attributes {
         served
@@ -446,5 +464,30 @@ fn a_box_read_as_its_name_says_it_as_hidden_text_over_skipped_words() {
     assert_read_by_their_names(&served);
     drop(renderer);
     live.remove();
+    served.remove();
+}
+
+/// A reader with scripts off, and everyone until the app runs, sees the page in a window of their own size.
+#[wasm_bindgen_test]
+fn a_page_served_to_another_window_fills_it() {
+    let whole = Rect::new(0.0, 0.0, PAGE_SIZE.width, PAGE_SIZE.height);
+    let commands = [
+        DrawCommand::PushElement {
+            element: Arc::new(Element::new(
+                ElementId(1),
+                Semantics::group(),
+                "display:flex;box-sizing:border-box;",
+                whole,
+            )),
+        },
+        DrawCommand::PopElement,
+    ];
+    let served = new_host();
+    let _ = served.set_attribute("style", "position:relative;width:390px;height:700px");
+    served.set_inner_html(&prerender(PAGE_SIZE, &commands, None).markup);
+
+    let root = served.first_element_child().expect("the page has its root");
+    let placed = root.get_bounding_client_rect();
+    assert_eq!((placed.width(), placed.height()), (390.0, 700.0));
     served.remove();
 }

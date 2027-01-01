@@ -5,6 +5,7 @@
 use std::fmt::Write;
 use std::rc::Rc;
 
+use geometry_core::Size;
 use renderer_core::{Color, DrawCommand, ImageData, TextStyle};
 
 use crate::box_key::BoxKey;
@@ -43,11 +44,14 @@ pub fn reset_stylesheet() -> String {
     format!("<style id=\"{RESET_ID}\">{RESET}</style>")
 }
 
-/// Writes the document `commands` describe, as a browser would first show it: the page at its top, with nothing asked of it yet.
+/// Writes the document `commands` describe, laid out at `size`, as a browser would first show it: the page at its top, with nothing asked of it yet.
 ///
 /// A bitmap drawn inside a drawing is written with its address when it is linked from one, and without its pixels when the app made them, which only the running app can encode: the client that takes the page over fills in just the address. A masked line of text sits on a baseline estimated from its size rather than measured.
-pub fn prerender(commands: &[DrawCommand], clear: Option<Color>) -> Prerendered {
-    let mut surface = PageAtRest { scrolling: false };
+pub fn prerender(size: Size, commands: &[DrawCommand], clear: Option<Color>) -> Prerendered {
+    let mut surface = PageAtRest {
+        size,
+        scrolling: false,
+    };
     let frame = document::describe_frame(commands, clear, &mut surface, false);
     let mut style = String::from("position:relative;");
     if let Some(color) = frame.background {
@@ -90,10 +94,15 @@ pub fn prerender(commands: &[DrawCommand], clear: Option<Color>) -> Prerendered 
 
 /// A page that has not scrolled and whose host stands at its origin, which is what a browser shows before anything has moved it.
 struct PageAtRest {
+    size: Size,
     scrolling: bool,
 }
 
 impl Surface for PageAtRest {
+    fn size(&mut self) -> Option<Size> {
+        Some(self.size)
+    }
+
     fn hold_document_scroll(&mut self, _id: renderer_core::ElementId) {
         self.scrolling = true;
     }
