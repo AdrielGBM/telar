@@ -1,5 +1,7 @@
 use layout_core::{AvailableSpace, LayoutStyle};
-use platform_core::{Event, Ime};
+use platform_core::{
+    AccessAction, AccessId, Delivery, Event, Ime, PointerButton, PointerSource, ScrollDelta,
+};
 use reactive_core::signal;
 use renderer_core::{Color, TextKind, TextStyle};
 use ui_tree::Component;
@@ -136,6 +138,98 @@ fn a_scroll_moves_the_reported_caret_without_the_field_drawing_again() {
     assert_eq!(peek_ime_target().expect("focused").caret.y, 150.0 + top);
     offset.1.set(100.0);
     assert_eq!(peek_ime_target().expect("focused").caret.y, 50.0 + top);
+}
+
+fn finger(at: f32, down: bool) -> Event {
+    let (x, y) = (20.0, f64::from(at));
+    let (button, source) = (PointerButton::Primary, PointerSource::Touch { id: 1 });
+    match down {
+        true => Event::PointerPressed {
+            x,
+            y,
+            button,
+            source,
+            count: None,
+        },
+        false => Event::PointerReleased {
+            x,
+            y,
+            button,
+            source,
+            delivery: Delivery::Direct,
+        },
+    }
+}
+
+/// Hands `event` over as a runner does, redrawing what it changed once the widgets are done with it.
+fn hand(page: &mut LayoutScrollArea, event: Event) {
+    reactive_core::batch(|| page.on_event(&event));
+}
+
+fn asks_of(view: &impl Component) -> u32 {
+    view.view();
+    peek_ime_target().expect("a field holds the keyboard").asks
+}
+
+/// A tap on the field that already takes text asks for the on-screen keyboard, which the person may have put away; the finger that scrolls the page from that field asks for nothing.
+#[test]
+fn a_tap_on_the_field_that_holds_the_keyboard_asks_for_it_again_and_a_scroll_does_not() {
+    reset_layout_runtime();
+    let input = field("hello");
+    let id = input.focus_id();
+    let content = Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![Box::new(input), spacer(900.0)],
+    )
+    .unwrap();
+    let mut page = LayoutScrollArea::new(
+        LayoutStyle::new().width(300.0).height(200.0),
+        Box::new(content),
+    )
+    .unwrap();
+    lay_out(&page);
+    focus::request(id);
+    let before = asks_of(&page);
+
+    hand(&mut page, finger(10.0, true));
+    assert_eq!(asks_of(&page), before, "the press may yet be a scroll");
+    hand(
+        &mut page,
+        Event::Scrolled {
+            delta: ScrollDelta::Pixels { x: 0.0, y: -40.0 },
+            x: 20.0,
+            y: 10.0,
+            delivery: Delivery::Direct,
+        },
+    );
+    hand(&mut page, finger(10.0, false));
+    assert_eq!(asks_of(&page), before, "a scroll is no tap on the field");
+
+    hand(
+        &mut page,
+        Event::Scrolled {
+            delta: ScrollDelta::Pixels { x: 0.0, y: 400.0 },
+            x: 20.0,
+            y: 10.0,
+            delivery: Delivery::Direct,
+        },
+    );
+    hand(&mut page, finger(10.0, true));
+    hand(&mut page, finger(10.0, false));
+    assert_ne!(asks_of(&page), before, "a tap asks");
+}
+
+/// A reader has no finger to tap the field with: activating it is how its person asks.
+#[test]
+fn a_reader_activating_the_field_that_holds_the_keyboard_asks_for_it_again() {
+    reset_layout_runtime();
+    let input = field("hello");
+    let id = input.focus_id();
+    lay_out(&input);
+    focus::request(id);
+    let before = asks_of(&input);
+    crate::accessibility::perform_action(AccessId::own(id), AccessAction::Activate, |_| {});
+    assert_ne!(asks_of(&input), before);
 }
 
 #[test]

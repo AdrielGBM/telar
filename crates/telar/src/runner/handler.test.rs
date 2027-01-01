@@ -2765,6 +2765,78 @@ fn the_window_is_told_where_the_focused_field_has_its_caret() {
     assert_eq!(window.ime_target(), None, "no field takes text any more");
 }
 
+fn a_tap(x: f64, y: f64) -> [Event; 2] {
+    let button = platform_core::PointerButton::Primary;
+    let source = platform_core::PointerSource::Touch { id: 1 };
+    [
+        Event::PointerPressed {
+            x,
+            y,
+            button,
+            source: source.clone(),
+            count: None,
+        },
+        Event::PointerReleased {
+            x,
+            y,
+            button,
+            source,
+            delivery: platform_core::Delivery::Direct,
+        },
+    ]
+}
+
+/// **A keyboard the person put away stays away until they tap the field again.** The caret moves and frames go on being drawn while the field still takes text, and neither is the person asking for the keyboard back.
+#[test]
+fn a_keyboard_put_away_comes_back_only_as_the_field_is_tapped() {
+    let window = HeadlessWindow::new(120, 80);
+    let mut handler = build_app_handler::<HeadlessWindow, ()>(
+        Box::new(LocalApp(OneField)),
+        Arc::new(services_core::NoPaths),
+        crate::runner::font_config::FontSetup::default(),
+        RendererChoice::Software,
+        renderer_core::DebugSettings::default(),
+        "text-input-test".to_string(),
+        SurfaceRenderer::builtin(),
+    );
+    handler.new_events();
+    assert!(handler.on_resume(&window));
+    run_a_pass(&mut handler, &window);
+    assert!(
+        window.is_keyboard_raised(),
+        "a field that takes the keyboard raises it"
+    );
+
+    window.put_keyboard_away();
+    let caret = window.ime_target().expect("a field takes text").caret;
+    handler.on_event(
+        Event::KeyPressed(KeyPress::typed(platform_core::Key::Named(
+            platform_core::NamedKey::ArrowLeft,
+        ))),
+        window.now(),
+        &window,
+    );
+    run_a_pass(&mut handler, &window);
+    assert_ne!(
+        window.ime_target().expect("it still takes text").caret,
+        caret,
+        "precondition: the caret moved"
+    );
+    assert!(
+        !window.is_keyboard_raised(),
+        "a caret that moved asks for nothing"
+    );
+
+    for event in a_tap(10.0, 10.0) {
+        handler.on_event(event, window.now(), &window);
+    }
+    run_a_pass(&mut handler, &window);
+    assert!(
+        window.is_keyboard_raised(),
+        "a tap on the field asks for it"
+    );
+}
+
 /// A field that goes with its tree takes the input method with it, even when the next tree focuses one the window would hear about in the same words: a composition never carries from one tree into the next, as across a hot reload.
 #[test]
 fn a_tree_that_goes_takes_the_input_method_from_its_field() {

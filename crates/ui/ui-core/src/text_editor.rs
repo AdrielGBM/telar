@@ -392,6 +392,8 @@ pub(crate) struct Editor {
     drawn_caret: Rc<Cell<Option<ImeTarget>>>,
     presses: PressRun,
     drag: Option<Drag>,
+    /// Where a press on the field that already holds the keyboard began, until it is let go as a tap or turns out to be a scroll or a drag.
+    tap: Option<(f32, f32)>,
     scrub: Option<ScrubPress>,
     pub(crate) on_submit: Option<KeptHandler>,
     pub(crate) on_cancel: Option<KeptHandler>,
@@ -728,6 +730,7 @@ impl Editor {
             drawn_caret,
             presses: PressRun::default(),
             drag: None,
+            tap: None,
             scrub: None,
             on_submit: None,
             on_cancel: None,
@@ -1146,7 +1149,8 @@ impl Editor {
 
     /// A primary press at `(x, y)` inside the box: positions the caret, takes a word on the second press of a run and a line on the third, as `count` the window counted it says, extends the selection with Shift held, and starts a drag that goes on extending it; on a field that selects on press, takes all it holds instead.
     fn press(&mut self, x: f32, y: f32, source: &PointerSource, count: Option<PressCount>) {
-        focus::request_from_pointer(self.id);
+        self.tap = (focus::is_focused(self.id)).then_some((x, y));
+        focus::take_as_pressed(self.id);
         self.goal_x.set(None);
         self.blink.wake();
         if self.shape.select_on_press.get() {
@@ -1309,6 +1313,9 @@ impl Editor {
             }
             Event::PointerMoved { x, y, source } => {
                 let (x, y) = (*x as f32, *y as f32);
+                self.tap = self
+                    .tap
+                    .filter(|from| (x - from.0).hypot(y - from.1) <= platform_core::TAP_SLOP);
                 if let Some(mut press) = self.scrub.take() {
                     self.scrub_to(&mut press, x, y);
                     self.scrub = Some(press);
@@ -1330,6 +1337,9 @@ impl Editor {
                 ..
             } => {
                 self.drag = None;
+                if self.tap.take().is_some() {
+                    focus::request_from_pointer(self.id);
+                }
                 if self
                     .scrub
                     .take()
@@ -1339,9 +1349,15 @@ impl Editor {
                 }
                 EventResult::Ignored
             }
+            // What the scroll around the field says once the press on it has become a scroll.
+            Event::CursorLeft => {
+                self.tap = None;
+                EventResult::Ignored
+            }
             // The release of what was held may never come.
             Event::FocusChanged { is_focused: false } => {
                 self.drag = None;
+                self.tap = None;
                 self.scrub = None;
                 EventResult::Ignored
             }
@@ -1498,6 +1514,7 @@ impl Editor {
             secret: self.mask().is_some(),
             kind: self.shape.kind.get(),
             multiline: self.shape.lines.several(),
+            asks: focus::keyboard_asks(),
         }));
         // Read here and nowhere else, so the caret is the only thing on the surface redrawing on the blink's account. An input method that asked for no caret, or is converting a part, gets none.
         let caret_node =

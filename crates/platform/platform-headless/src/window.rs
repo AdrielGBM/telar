@@ -32,6 +32,7 @@ struct Inner {
     maximized: AtomicBool,
     decorated: AtomicBool,
     ime_target: Mutex<Option<ImeTarget>>,
+    keyboard_raised: AtomicBool,
     seat: Mutex<Option<(HeadlessSeat, SurfaceId)>>,
     clock: Mutex<HeadlessClock>,
     wake: Mutex<Arc<Wake>>,
@@ -80,6 +81,7 @@ impl HeadlessWindow {
                 maximized: AtomicBool::new(false),
                 decorated: AtomicBool::new(true),
                 ime_target: Mutex::new(None),
+                keyboard_raised: AtomicBool::new(false),
                 seat: Mutex::new(None),
                 clock: Mutex::new(HeadlessClock::new()),
                 wake: Mutex::default(),
@@ -111,6 +113,16 @@ impl HeadlessWindow {
     /// The field an input method would compose into, as [`Window::set_ime_target`] last said: where its caret is, or `None` for no field.
     pub fn ime_target(&self) -> Option<ImeTarget> {
         *lock(&self.inner.ime_target)
+    }
+
+    /// Whether an on-screen keyboard would be up: raised by [`Window::raise_keyboard`], until no field takes text or it is [put away](Self::put_keyboard_away).
+    pub fn is_keyboard_raised(&self) -> bool {
+        self.inner.keyboard_raised.load(Ordering::Relaxed)
+    }
+
+    /// Puts the on-screen keyboard away, as a person does with its own button: the field keeps the keyboard, and the application is told nothing.
+    pub fn put_keyboard_away(&self) {
+        self.inner.keyboard_raised.store(false, Ordering::Relaxed);
     }
 
     /// The time this window reads as [`Window::now`]: its own, starting when it was made, until [`run_on`](Self::run_on) puts it on a run's.
@@ -212,6 +224,12 @@ impl Window for HeadlessWindow {
     }
     fn set_ime_target(&self, input: Option<ImeTarget>) {
         *lock(&self.inner.ime_target) = input;
+        if input.is_none() {
+            self.put_keyboard_away();
+        }
+    }
+    fn raise_keyboard(&self) {
+        self.inner.keyboard_raised.store(true, Ordering::Relaxed);
     }
     fn is_offscreen(&self) -> bool {
         true

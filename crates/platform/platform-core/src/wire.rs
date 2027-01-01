@@ -374,7 +374,8 @@ wire_struct!(ImeTarget {
     caret,
     secret,
     kind,
-    multiline
+    multiline,
+    asks
 });
 wire_enum!(FocusBoundary {
     Wrap = 0,

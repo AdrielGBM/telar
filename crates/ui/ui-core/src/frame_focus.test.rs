@@ -57,6 +57,7 @@ fn input(field: u64, caret: Rect) -> ImeTarget {
         secret: true,
         kind: platform_core::TextKind::Text,
         multiline: false,
+        asks: 0,
     }
 }
 

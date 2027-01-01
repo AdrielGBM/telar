@@ -303,6 +303,8 @@ pub trait Window {
     fn set_cursor(&self, _cursor: Cursor) {}
     /// Tells the window that a field holds the keyboard and where its caret is, so an input method composes into it and opens its candidates beside the caret; `None` when no field does, which leaves every key a plain key. Called when the answer changes. No-op where the platform composes text itself (a terminal) or finds the caret elsewhere (a document, which reads it off the field's element).
     fn set_ime_target(&self, _input: Option<crate::ImeTarget>) {}
+    /// Raises the on-screen keyboard for the field last given to [`set_ime_target`](Self::set_ime_target): called as a field takes the keyboard and each time the person taps the one that holds it, never for a caret that moved, so a keyboard the person put away stays away until they ask for it. No-op where there is no such keyboard, or where the platform raises it by itself.
+    fn raise_keyboard(&self) {}
     /// Tells the window which of Tab and Shift+Tab would leave the application now, called when the answer changes. A window whose platform decides about a Tab before the application has seen it needs this to hand the key to whatever lies around; the default does nothing.
     fn set_tab_leaves(&self, _leaves: crate::TabLeaves) {}
     /// Tells the window which keys and chords the application keeps from its host now, called when the answer changes: what the focused control keeps and what its shortcut tables answer wherever focus is. A window whose platform decides whether to keep a key from its host before the application has seen it keeps the shortcuts' wherever focus is, and the focused control's where it cannot ask that control itself; the default does nothing.

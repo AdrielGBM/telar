@@ -289,6 +289,8 @@ struct FocusState {
     focused: RwSignal<Option<FocusId>>,
     // A signal, not a plain flag: Tab onto the widget just clicked moves this without moving `focused`, and a ring that missed it would be stale exactly when the keyboard took over.
     pointer_focus: RwSignal<bool>,
+    // How many times the control holding focus was tapped or activated again. See [`keyboard_asks`].
+    keyboard_asks: RwSignal<u32>,
     // What held focus as the pointer press under way began. See [`press_began`].
     before_press: Option<Option<FocusId>>,
     // In registration order; Tab walks it in document order (see `in_document_order`).
@@ -362,6 +364,7 @@ impl FocusState {
             focused: signal(None),
             // True until a key is pressed: focus a layer hands in as the surface first draws, before anyone used the keyboard, shows no ring.
             pointer_focus: signal(true),
+            keyboard_asks: signal(0),
             before_press: None,
             order: Roster::default(),
             scopes: Roster::default(),
@@ -678,8 +681,29 @@ pub fn request(id: FocusId) {
 /// [`request`] for focus a *tap* is giving, which is the one case that should not draw a focus ring.
 ///
 /// The distinction CSS spent years arriving at as `:focus-visible`. A ring on every click is noise — the user already knows where they clicked — and the ring drawn anyway is why so many stylesheets turn outlines off altogether, taking the keyboard's only cue with them. Focus taken any other way (Tab, or an application focusing something itself) shows it.
+///
+/// A tap on the control that already holds focus asks for the on-screen keyboard again, which the person may have put away since ([`ImeTarget::asks`](platform_core::ImeTarget::asks)).
 pub fn request_from_pointer(id: FocusId) {
+    let held = focused_signal().peek() == Some(id);
+    take_as_pressed(id);
+    if held {
+        ask_for_keyboard();
+    }
+}
+
+/// [`request_from_pointer`] for a press that may yet turn out to scroll or to select, which asks for the on-screen keyboard only once it is let go as a tap.
+pub(crate) fn take_as_pressed(id: FocusId) {
     take(id, true);
+}
+
+fn ask_for_keyboard() {
+    let asks = with_focus_ref(|s| s.keyboard_asks);
+    asks.set(asks.peek().wrapping_add(1));
+}
+
+/// Reactive: how many times the control that held focus was tapped or activated again. See [`ImeTarget::asks`](platform_core::ImeTarget::asks).
+pub(crate) fn keyboard_asks() -> u32 {
+    with_focus_ref(|s| s.keyboard_asks).get()
 }
 
 /// [`request`] for focus moved on from where it is, the way it is held there: showing its ring only if the focus it takes over does, which follows the last press or key, as a menu hands the keyboard from one of its panels to the next whether a press or a key opened that panel, and as the owner of a row takes it back whether a tap or Enter pressed the row.
@@ -1152,7 +1176,11 @@ pub(crate) fn perform_by(id: FocusId, action: AccessAction, by: PressedBy) -> bo
 
 /// Activates the control `id` for `by`, which focuses it first, as a tap does, reporting whether it did anything.
 pub(crate) fn press_by(id: FocusId, by: PressedBy) -> bool {
+    let held = focused_signal().peek() == Some(id);
     perform(id, AccessAction::Focus);
+    if held {
+        ask_for_keyboard();
+    }
     perform_by(id, AccessAction::Activate, by)
 }
 

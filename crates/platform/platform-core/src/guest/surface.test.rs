@@ -72,6 +72,7 @@ impl ReportsSurface for Field {
             secret: false,
             kind: crate::TextKind::Text,
             multiline: false,
+            asks: 0,
         })
     }
 

@@ -485,6 +485,7 @@ fn the_field_taking_text_and_the_keyboard_convention_round_trip() {
         secret: true,
         kind: TextKind::Email,
         multiline: false,
+        asks: 3,
     });
     round_trip(Some(ImeTarget {
         field: AccessId::own(FocusId(1)),
@@ -492,6 +493,7 @@ fn the_field_taking_text_and_the_keyboard_convention_round_trip() {
         secret: false,
         kind: TextKind::Number,
         multiline: true,
+        asks: 0,
     }));
     round_trip(None::<ImeTarget>);
     round_trip(KeyboardConvention::Mac);
@@ -786,6 +788,7 @@ fn the_bytes_of_every_platform_value_are_pinned_to_the_wire_version() {
                 secret: true,
                 kind: TextKind::Text,
                 multiline: false,
+                asks: 2,
             }),
             None,
         ],

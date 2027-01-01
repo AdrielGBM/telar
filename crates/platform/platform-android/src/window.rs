@@ -79,14 +79,20 @@ impl Window for AndroidWindow {
         self.surface.retains_presented_contents()
     }
 
-    /// winit shows the soft keyboard for a field and hides it when no field takes text; the activity is told first what the field takes, so the keyboard it shows is the one for it.
     fn set_ime_target(&self, input: Option<platform_core::ImeTarget>) {
-        if let Some(input) = &input {
-            let (kind, action) = editor_info(input);
-            self.app
-                .set_ime_editor_info(kind, action, ImeOptions::empty());
+        match &input {
+            Some(input) => {
+                let (kind, action) = editor_info(input);
+                self.app
+                    .set_ime_editor_info(kind, action, ImeOptions::empty());
+            }
+            None => self.surface.winit().set_ime_allowed(false),
         }
-        self.surface.set_ime_target(input);
+    }
+
+    /// Allowing the input method is how winit shows the soft keyboard, each time it is called.
+    fn raise_keyboard(&self) {
+        self.surface.winit().set_ime_allowed(true);
     }
 
     fn set_title(&self, title: &str) {

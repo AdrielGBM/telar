@@ -337,6 +337,7 @@ fn the_focus_stop_tells_the_input_method_where_the_foreign_caret_is() {
         secret: false,
         kind: platform_core::TextKind::Text,
         multiline: false,
+        asks: 0,
     }));
 
     assert_eq!(

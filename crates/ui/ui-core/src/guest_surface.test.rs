@@ -70,6 +70,7 @@ impl ReportsSurface for Field {
             secret: false,
             kind: platform_core::TextKind::Text,
             multiline: false,
+            asks: 0,
         })
     }
 

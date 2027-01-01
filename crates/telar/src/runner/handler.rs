@@ -325,7 +325,7 @@ where
         applied
     }
 
-    /// Tells the window where the field taking text has its caret now that a frame drew it, when that changed: an input method composes into the field only while the window knows of one.
+    /// Tells the window where the field taking text has its caret now that a frame drew it, when that changed: an input method composes into the field only while the window knows of one. The on-screen keyboard is raised only for a field that just took the keyboard or that was tapped while it held it.
     fn report_ime_target(&mut self, window: &W) {
         let input = self.app.ime_target();
         if input == self.ime_target {
@@ -338,6 +338,10 @@ where
             window.set_ime_target(None);
         }
         window.set_ime_target(input);
+        let asked = |target: platform_core::ImeTarget| (target.field, target.asks);
+        if input.is_some() && self.ime_target.map(asked) != input.map(asked) {
+            window.raise_keyboard();
+        }
         self.ime_target = input;
     }
 
