@@ -23,7 +23,7 @@ use crate::surface_context::{HomeSurface, Surface};
 ///
 /// - **Pointer.** A press inside the frame, the moves and wheel over it, and every move and release of a gesture that began inside it reach the canvas, mapped into its coordinates; the surface's overlays see them first. A pointer leaving the frame reaches it as [`Event::CursorLeft`].
 /// - **Drags.** A drag hovering the frame, a file from another application included, and what is dropped on it reach the canvas the same way, and what the canvas would take of it is answered to the window; one leaving the frame, or passing under something drawn over it, reaches it as [`Event::DragLeft`]. A drag begun inside is the window's, and its end is told inside.
-/// - **Keyboard.** The frame is one stop in the outer tab order and holds the keys while it has focus: a press inside it takes focus, arriving by Tab hands focus to the first focusable inside and arriving by Shift+Tab to the last, and leaving it clears focus inside. Tab moves among the focusables inside and, past the last, on to the stop after the frame, as Shift+Tab past the first does to the stop before it, so the keyboard is never trapped in a canvas; a modal open inside holds Tab within itself until it closes. A key the frame holds reaches the canvas before any of the [commands](crate::StyledContainer::commands) bound around the frame, which hear only the keys the canvas left. Whether a field inside has the caret is what the outer tree hears when it asks [`text_entry_focused`](crate::focus::text_entry_focused).
+/// - **Keyboard.** The frame is one stop in the outer tab order and holds the keys while it has focus: a press inside it takes focus, arriving by Tab hands focus to the first focusable inside and arriving by Shift+Tab to the last, and leaving it clears focus inside, unless what moved it there was [driven from outside](NestedCanvas::drive_from_outside). Tab moves among the focusables inside and, past the last, on to the stop after the frame, as Shift+Tab past the first does to the stop before it, so the keyboard is never trapped in a canvas; a modal open inside holds Tab within itself until it closes. A key the frame holds reaches the canvas before any of the [commands](crate::StyledContainer::commands) bound around the frame, which hear only the keys the canvas left. Whether a field inside has the caret is what the outer tree hears when it asks [`text_entry_focused`](crate::focus::text_entry_focused).
 /// - **Window.** The canvas has no window: only the pointer shapes and the drags it asks for reach the real one.
 pub struct SurfaceFrame {
     canvas: Rc<NestedCanvas>,
@@ -214,8 +214,16 @@ impl Inside for Weak<NestedCanvas> {
         self.upgrade().is_some_and(|canvas| canvas.tab(key))
     }
 
-    fn blur(&self) {
+    fn take_keyboard(&self) {
         if let Some(canvas) = self.upgrade() {
+            canvas.with_entered(focus::take_keyboard);
+        }
+    }
+
+    fn blur(&self) {
+        if let Some(canvas) = self.upgrade()
+            && !canvas.with_entered(focus::is_only_shown)
+        {
             canvas.blur();
         }
     }

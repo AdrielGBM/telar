@@ -296,6 +296,8 @@ struct FocusState {
     before_press: Option<Option<FocusId>>,
     // A finger down on nothing that wants the keyboard, which may be tapping or about to scroll. See [`press_landed`].
     tapping_away: Option<TappingAway>,
+    // Whether the focus held here only shows, the keyboard being in the tree around. See [`only_show`].
+    only_shown: RwSignal<bool>,
     // In registration order; Tab walks it in document order (see `in_document_order`).
     order: Roster<FocusId, Entry>,
     // Regions that can hide their contents without unregistering them; consulted when stepping.
@@ -394,6 +396,7 @@ impl FocusState {
             layers: signal(0),
             guard_installed: false,
             stranded: None,
+            only_shown: signal(false),
             deferred: None,
             requests: 0,
             keystroke: None,
@@ -459,6 +462,26 @@ pub fn is_focused(id: FocusId) -> bool {
     }
 }
 
+/// Leaves the control focused here showing it while the keyboard is in the tree around: it draws as it did and is where the keyboard lands on coming back, and a reader is told it is not focused. Until focus moves here, or [`take_keyboard`] says the keyboard came back.
+pub(crate) fn only_show() {
+    with_focus_ref(|s| s.only_shown).set_if_changed(focused_signal().peek().is_some());
+}
+
+/// Ends what [`only_show`] began: the control focused here holds the keyboard.
+pub(crate) fn take_keyboard() {
+    with_focus_ref(|s| s.only_shown).set_if_changed(false);
+}
+
+/// Whether the focus held here only shows, read without subscribing. See [`only_show`].
+pub(crate) fn is_only_shown() -> bool {
+    with_focus_ref(|s| s.only_shown).peek()
+}
+
+/// Whether `id` is what a reader is told the keyboard is on: [`is_focused`], unless that [only shows](only_show). Reactive, like it.
+pub(crate) fn is_told_focused(id: FocusId) -> bool {
+    is_focused(id) && !with_focus_ref(|s| s.only_shown).get()
+}
+
 /// Moves focus to `new`, telling the controls it leaves and reaches and whoever follows focus as a whole.
 fn set_focused(new: Option<FocusId>) {
     let focused = focused_signal();
@@ -471,7 +494,7 @@ fn set_focused(new: Option<FocusId>) {
         let of = |id: Option<FocusId>| id.and_then(|id| s.holding.get(&id).map(|(_, held)| *held));
         (of(old), of(new))
     });
-    let acted_on = with_focus_ref(|s| s.acted_on);
+    let (acted_on, only_shown) = with_focus_ref(|s| (s.acted_on, s.only_shown));
     let acts_on = match new {
         Some(id) if acts_on_another(id) => acted_on.peek(),
         Some(id) => Some(id),
@@ -503,6 +526,7 @@ fn set_focused(new: Option<FocusId>) {
     });
     reactive_core::batch(|| {
         focused.set(new);
+        only_shown.set_if_changed(false);
         acted_on.set_if_changed(acts_on);
         if let Some(left) = left {
             left.set(false);
@@ -3228,7 +3252,7 @@ pub fn left_within(node: NodeId) -> bool {
 
 /// Writes into `semantics` everything the focus order knows of the control `id`: whether it holds focus, whether it or a box around it is disabled, the state and number it carries, what it opens, where it sits, the row its cursor rests on, whether it is a part of another control, and how the keyboard reaches it.
 pub(crate) fn describe(id: FocusId, semantics: &mut renderer_core::Semantics) {
-    semantics.focused = is_focused(id);
+    semantics.focused = is_told_focused(id);
     semantics.disabled = node_of(id).is_some_and(disabled_at);
     semantics.toggled = toggled_state(id);
     semantics.value = value_state(id);

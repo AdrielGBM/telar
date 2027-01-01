@@ -1714,6 +1714,78 @@ fn focus_moved_inside_by_the_app_brings_the_frame_the_keys() {
     );
 }
 
+/// What acts on a canvas as a person would is no person: the keyboard stays where it was, while the canvas goes on showing what was left focused there, and a reader hears of one focus alone.
+#[test]
+fn a_canvas_driven_from_outside_shows_its_focus_and_leaves_the_keyboard_where_it_was() {
+    reset_layout_runtime();
+    let [before, after, first, second] = [(); 4].map(|_| signal(false));
+    let canvas =
+        Rc::new(NestedCanvas::new(Size::new(1.0, 1.0), row_of(vec![first, second])).unwrap());
+    let window = Window::new(
+        SurfaceFrame::filling(
+            Rc::clone(&canvas),
+            LayoutStyle::new().width(FRAME.width).height(FRAME.height),
+        )
+        .unwrap(),
+        focusable(Color::BLACK, before),
+        focusable(Color::WHITE, after),
+        || {},
+    );
+    let told_inside = || {
+        let commands = canvas.frame_commands();
+        canvas.with_entered(|| {
+            let nodes = crate::accessibility::snapshot(&commands);
+            nodes.iter().filter(|node| node.focused).count()
+        })
+    };
+    window.click(35.0, 55.0);
+    window.send(key(NamedKey::Tab, false));
+    window.send(key(NamedKey::Tab, false));
+    assert!(before.get(), "the keyboard is out in the window");
+    window.frame();
+
+    canvas.drive_from_outside(|| {
+        canvas.with_entered(|| {
+            focus::focus_next();
+            focus::focus_next();
+        });
+        assert_eq!(told_inside(), 1, "what drives it is told of its focus");
+    });
+    assert!(before.get(), "the window's stop has the keyboard");
+    assert!(second.get(), "and the box inside goes on showing its own");
+    assert_eq!(told_inside(), 0);
+
+    window.send(key(NamedKey::Tab, true));
+    assert!(!before.get() && second.get(), "the keyboard lands on it");
+    assert_eq!(told_inside(), 1);
+    window.send(key(NamedKey::Tab, false));
+    assert!(before.get() && !second.get(), "and leaves it as any other");
+}
+
+#[test]
+fn a_canvas_driven_from_outside_with_the_keyboard_nowhere_leaves_it_nowhere() {
+    reset_layout_runtime();
+    let first = signal(false);
+    let canvas = Rc::new(NestedCanvas::new(Size::new(1.0, 1.0), row_of(vec![first])).unwrap());
+    let _window = Window::new(
+        SurfaceFrame::filling(
+            Rc::clone(&canvas),
+            LayoutStyle::new().width(FRAME.width).height(FRAME.height),
+        )
+        .unwrap(),
+        no_focusable(),
+        no_focusable(),
+        || {},
+    );
+    canvas.drive_from_outside(|| {
+        canvas.with_entered(|| {
+            focus::focus_next();
+        })
+    });
+    assert_eq!(focus::current(), None);
+    assert!(first.get());
+}
+
 #[test]
 fn a_press_inside_a_frame_gives_the_window_focus_without_a_ring() {
     reset_layout_runtime();

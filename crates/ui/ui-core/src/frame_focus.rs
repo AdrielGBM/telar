@@ -18,6 +18,9 @@ pub(crate) trait Inside: Keyboard {
     /// Whether focus stepped out past either end; see [`focus::tab`].
     fn tab(&self, key: &Event) -> bool;
 
+    /// The stop has the keyboard, whether a key or a press brought it.
+    fn take_keyboard(&self) {}
+
     fn blur(&self);
 
     fn holds_focus(&self) -> bool;
@@ -177,7 +180,10 @@ fn follow_outer_focus(id: FocusId, inside: Rc<dyn Inside>) {
         }
         if !held {
             inside.blur();
-        } else if by_keyboard {
+            return;
+        }
+        inside.take_keyboard();
+        if by_keyboard {
             inside.arrive(focus::arrived_by(id) == Some(Travel::Backward));
         }
     });

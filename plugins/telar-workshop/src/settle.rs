@@ -7,7 +7,7 @@ use std::time::Duration;
 use telar::preview::Play;
 use telar::{Timer, after_settle, effect, on_cleanup, run_after};
 
-/// Hands `play` to `run` on the turn of the loop after its canvas first has a size and once the writes pending then have settled; dropped unrun with the owner this is called in.
+/// Hands `play` to `run` on the turn of the loop after its canvas first has a size and once the writes pending then have settled, leaving the keyboard where the person had it; dropped unrun with the owner this is called in.
 pub(crate) fn run_when_sized(play: Play, run: impl FnOnce(Play) + 'static) {
     let canvas = Rc::downgrade(play.canvas());
     let waiting = RefCell::new(Some((play, run)));
@@ -25,7 +25,12 @@ pub(crate) fn run_when_sized(play: Play, run: impl FnOnce(Play) + 'static) {
             return;
         };
         // A timer runs inside a batch, where a step's writes would not reach the canvas before the next step reads it.
-        let timed = run_after(Duration::ZERO, move || after_settle(move || run(play)));
+        let timed = run_after(Duration::ZERO, move || {
+            after_settle(move || {
+                let canvas = Rc::clone(play.canvas());
+                canvas.drive_from_outside(|| run(play));
+            });
+        });
         scheduled.replace(Some(timed));
     });
     on_cleanup(move || drop(timer.take()));

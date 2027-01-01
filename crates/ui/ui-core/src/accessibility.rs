@@ -193,7 +193,7 @@ fn read_surface(commands: &[DrawCommand]) -> ReadSurface {
         .map(|(i, (e, _))| (e.node, i))
         .collect();
     let control_ids: FxHashSet<focus::FocusId> = controls.iter().map(|(e, _)| e.id).collect();
-    let focused = focus::current();
+    let focused = focus::current().filter(|id| focus::is_told_focused(*id));
     let layers = focus::Layers::now();
     let modal = |role: &Role, node: NodeId| role.is_dialog() && layers.modal_holds(node);
     let shut_out = |node: NodeId| layers.behind(node) && !reading.announced.contains(&node);

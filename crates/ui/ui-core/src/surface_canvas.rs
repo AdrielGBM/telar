@@ -579,6 +579,22 @@ impl NestedCanvas {
         self.with_entered(|| crate::focus::arrive(backwards))
     }
 
+    /// Runs `drive`, which acts on the canvas as a person would though no person did, and leaves the keyboard of the active surface, the one the canvas is drawn in, where it was: on the control that held it, or nowhere. A control `drive` left focused inside goes on showing it, while a reader hears of the one that holds the keyboard alone, and is where the keyboard lands as it next comes into the canvas.
+    pub fn drive_from_outside<R>(&self, drive: impl FnOnce() -> R) -> R {
+        let before = crate::focus::remember();
+        let result = drive();
+        if crate::focus::remember() != before {
+            self.with_entered(crate::focus::only_show);
+            if let Some(before) = before {
+                before.restore();
+            }
+            if crate::focus::remember() != before {
+                crate::focus::clear();
+            }
+        }
+        result
+    }
+
     /// Tab, or Shift+Tab, `key`, while the stop around holds the keys: offered to the surface first, then moving among its focusables. Answers whether it stepped past the last, or the first, which leaves nothing focused here.
     pub fn tab(&self, key: &Event) -> bool {
         self.with_entered(|| crate::focus::tab(key, |key| self.dispatch(key)))

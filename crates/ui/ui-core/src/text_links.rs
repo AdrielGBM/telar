@@ -170,7 +170,7 @@ impl TextLinks {
     pub(crate) fn in_a_document(&self, spans: &[Span]) -> Option<WordLinks> {
         let ids = self.ids.get();
         let first = *ids.first()?;
-        let nth = ids.iter().position(|&id| focus::is_focused(id));
+        let nth = ids.iter().position(|&id| focus::is_told_focused(id));
         Some(WordLinks {
             focused: nth
                 .and_then(|nth| links_among(spans).nth(nth))

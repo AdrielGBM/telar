@@ -1,11 +1,12 @@
 use std::time::Duration;
 
 use telar::backend::{AppRuntime, LocalApp};
-use telar::preview::{ArgValue, Frame, PreviewContext, PreviewEntry, by_role};
+use telar::preview::{ArgValue, Axis, Frame, Matrix, PreviewContext, PreviewEntry, by_role};
 use telar::testing::{Scoped, center, key_with, mount, press, release, route, texts};
 use telar::{
-    AccessNode, App, Children, ComponentList, DrawCommand, Event, Key, LayoutError, LayoutItem,
-    ModifiersState, NamedKey, Reactive, Rect, RenderNode, Role, Size, Transform, signal,
+    AccessNode, App, Children, ComponentList, Direction, DrawCommand, Event, Key, LayoutError,
+    LayoutItem, ModifiersState, NamedKey, Reactive, Rect, RenderNode, Role, Size, Transform,
+    signal,
 };
 use telar_components::{ButtonProps, TooltipProps, button, tooltip};
 
@@ -542,4 +543,128 @@ fn a_play_that_ran_as_the_canvas_mounted_leaves_nothing_hovered_behind() {
         !workshop.draws("Explains"),
         "the play's pointer is not the person's, so what it hovered is let go"
     );
+}
+
+const FOCUSING: &str = "plays--counter--focusing";
+
+/// Previews listed one under another, the first with no play and each of the others with one that leaves the keyboard on the button it pressed or reached.
+fn focusing_entries() -> Vec<PreviewEntry> {
+    vec![
+        PreviewEntry::new(PLAIN, "counter", "Plain", counter),
+        PreviewEntry::new(FOCUSING, "counter", "Focusing", counter).play(|canvas| {
+            canvas.tab()?;
+            canvas.expect_focused(by_role(Role::Button).named("Pressed 0"))
+        }),
+        PreviewEntry::new(PASSING, "counter", "Passing", counter)
+            .matrix(Matrix::Axes(&[Axis::Dir(&[
+                Direction::Ltr,
+                Direction::Rtl,
+            ])]))
+            .play(|canvas| {
+                canvas.click(by_role(Role::Button).named("Pressed 0"))?;
+                canvas.expect_text("Pressed 1")
+            }),
+    ]
+}
+
+impl Workshop {
+    fn over(entries: Vec<PreviewEntry>, id: &str) -> Self {
+        telar::testing::install_test_face();
+        telar::focus::clear();
+        telar::hot_restore_json("{}");
+        let runtime = LocalApp(WorkshopApp::new(entries).select(id));
+        let tree = mount(|| runtime.0.root(), WIDTH, HEIGHT);
+        let workshop = Self { runtime, tree };
+        workshop.settle();
+        workshop
+    }
+
+    /// The controls a reader is told the keyboard is on.
+    fn focused(&self) -> Vec<(Role, String)> {
+        self.access()
+            .into_iter()
+            .filter(|node| node.focused)
+            .map(|node| (node.role, node.name))
+            .collect()
+    }
+
+    fn focus_row(&mut self, name: &str) {
+        let row = self
+            .control(Role::Button, name)
+            .id
+            .expect("a row is a control");
+        telar::focus::request(row.id);
+        self.settle();
+    }
+
+    /// Whether the preview shows a focus ring, drawn in the theme it is drawn in.
+    fn preview_shows_a_ring(&self) -> bool {
+        let band = telar::focus_ring().band;
+        self.tree.commands().iter().any(|command| match command {
+            DrawCommand::Rect { style, .. } => style
+                .border
+                .is_some_and(|border| border.paint.solid_color() == band),
+            _ => false,
+        })
+    }
+}
+
+/// A play that runs on its own is no doing of the person's: the keyboard stays on the row they opened the preview from, and goes on walking the list from there.
+#[test]
+fn a_play_that_ran_as_the_canvas_mounted_leaves_the_keyboard_on_the_list() {
+    let mut workshop = Workshop::over(focusing_entries(), PLAIN);
+    workshop.focus_row("Plain");
+    for (name, ended) in [("Focusing", "Pressed 0"), ("Passing", "Pressed 1")] {
+        workshop.key(Key::Named(NamedKey::ArrowDown));
+        workshop.key(Key::Named(NamedKey::Enter));
+        workshop.next_turn();
+        assert!(workshop.has(Role::Button, ended), "the play ran");
+        assert_eq!(workshop.focused(), [(Role::Button, name.to_string())]);
+    }
+}
+
+/// What the play left focused goes on showing it, since how a control looks focused may be what the preview is about, and is where the keyboard lands as it comes into the canvas.
+#[test]
+fn a_preview_goes_on_showing_what_its_play_focused_while_the_keyboard_is_on_the_list() {
+    let mut workshop = Workshop::over(focusing_entries(), PLAIN);
+    workshop.focus_row("Plain");
+    workshop.key(Key::Named(NamedKey::ArrowDown));
+    assert!(
+        !workshop.preview_shows_a_ring(),
+        "the ring on the list's row is the workshop's own"
+    );
+    workshop.key(Key::Named(NamedKey::Enter));
+    workshop.next_turn();
+    assert_eq!(workshop.focused(), [(Role::Button, "Focusing".to_string())]);
+    assert!(workshop.preview_shows_a_ring());
+}
+
+#[test]
+fn a_replay_leaves_the_keyboard_on_the_button_that_asked_for_it() {
+    let mut workshop = Workshop::open(PASSING);
+    workshop.next_turn();
+    workshop.click(Role::Button, "Replay");
+    workshop.next_turn();
+    assert!(workshop.draws("Steps passed: 2"));
+    assert_eq!(workshop.focused(), [(Role::Button, "Replay".to_string())]);
+}
+
+#[test]
+fn a_play_that_runs_with_the_keyboard_nowhere_leaves_it_nowhere() {
+    let mut workshop = Workshop::over(focusing_entries(), PASSING);
+    workshop.next_turn();
+    assert!(workshop.has(Role::Button, "Pressed 1"), "the play ran");
+    assert_eq!(workshop.focused(), []);
+}
+
+#[test]
+fn the_plays_of_a_matrix_s_cells_leave_the_keyboard_where_it_was() {
+    let mut workshop = Workshop::over(focusing_entries(), PASSING);
+    workshop.next_turn();
+    workshop.click(Role::Tab, "Matrix");
+    let before = workshop.focused();
+    assert_eq!(before.len(), 1, "a press on the tab gives it the keyboard");
+    workshop.next_turn();
+    assert!(workshop.draws("Play passed"), "the plays ran");
+    assert_eq!(workshop.focused(), before);
 }
