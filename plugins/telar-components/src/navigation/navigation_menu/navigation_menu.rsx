@@ -252,12 +252,12 @@ col role:navigation a11y_label:$props.label track_rect:bar_rect surface:props.st
         Axis::Horizontal
             row role:list track_node_id:list align:center gap:(shared::gap_xs(size))
                 children props.children member_of:menu
-            box absolute inset_start:0 inset_end:0 inset_bottom:0 height:($tokens.line_width()) fill:(shared::accent())
+            box absolute inset_start:0 inset_end:0 inset_bottom:0 height:($tokens.line_width()) stroke:(shared::accent()) stroke_width_bottom:($tokens.line_width()) input_transparent
                     translate_x:(mark_at.get()) scale_x:(mark_span.get()) opacity:(mark_shown.get()) a11y:hidden
         Axis::Vertical
             col role:list track_node_id:list align:stretch gap:(shared::gap_xs(size))
                 children props.children member_of:menu
-            box absolute inset_top:0 inset_bottom:0 inset_end:0 width:($tokens.line_width()) fill:(shared::accent())
+            box absolute inset_top:0 inset_bottom:0 inset_end:0 width:($tokens.line_width()) fill:(shared::accent()) input_transparent
                     translate_y:(mark_at.get()) scale_y:(mark_span.get()) opacity:(mark_shown.get()) a11y:hidden
     if $showing
         overlay disclosed on_dismiss:(dismiss.clone()) owned_by:owner

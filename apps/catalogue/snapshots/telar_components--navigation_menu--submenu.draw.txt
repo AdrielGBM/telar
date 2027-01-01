@@ -37,7 +37,7 @@ element group
           end
           element group
             matrix 0.57,0,0,1,126.86,0
-              rect 296,225 168x1 fill=#4261edff
+              rect 296,225 168x1 border=0,0,1.5,0 border-color=#4261edff
             end
           end
         end

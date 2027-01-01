@@ -46,7 +46,7 @@ element group
           end
           element group
             matrix 0.45,0,0,1,117.09,0
-              rect 214,195 212x1 fill=#7394ffff
+              rect 214,195 212x1 border=0,0,1.5,0 border-color=#7394ffff
             end
           end
         end

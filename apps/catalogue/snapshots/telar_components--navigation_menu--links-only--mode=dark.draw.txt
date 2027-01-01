@@ -46,7 +46,7 @@ element group
           element group
             matrix 0,0,0,1,400,0
               layer opacity=0
-                rect 258,315 284x1 fill=#7394ffff
+                rect 258,315 284x1 border=0,0,1.5,0 border-color=#7394ffff
               end
             end
           end
