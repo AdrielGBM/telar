@@ -193,9 +193,7 @@ impl Stage for ApplicationRun {
         let size = self.size();
         self.surface.with_entered(|| {
             let access = FrameAccess::read(&shown.commands);
-            Frame::new(shown.commands, size)
-                .with_direction(crate::peek_direction())
-                .with_lang(i18n_core::peek_locale())
+            Frame::on_surface(shown.commands, size)
                 .with_background(shown.background)
                 .with_access(Some(access))
         })

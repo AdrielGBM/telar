@@ -5,9 +5,9 @@ use std::sync::Arc;
 use super::*;
 use crate::preview::{Play, PreviewContext, PreviewEntry};
 use crate::{
-    Accessible, Border, Clip, ClippedItem, Container, Declared, FixedLayer, LayoutError,
-    LayoutItem, LayoutStyle, PathData, PathStyle, Point, RectStyle, ShapeStyle, StyledContainer,
-    Text, TextRun, TextStyle, box_item,
+    Accessible, Border, CellSize, Clip, ClippedItem, Container, Declared, FixedLayer, LayoutError,
+    LayoutGrid, LayoutItem, LayoutStyle, PathData, PathStyle, Point, RectStyle, ShapeStyle,
+    StyledContainer, Text, TextRun, TextStyle, box_item,
 };
 
 type Built = Result<Box<dyn LayoutItem>, LayoutError>;
@@ -1098,6 +1098,59 @@ fn a_stop_has_to_show_where_the_keyboard_is() {
     let dark = report(dark_ring);
     assert_eq!(found(&dark, Rule::FocusIndicator), 0, "{dark}");
     assert_eq!(found(&report(theme_ring), Rule::FocusIndicator), 0);
+}
+
+/// The report of `build` on a terminal's cells, where a line is a glyph over the color of the cell it is in.
+fn report_in_cells(build: fn(&PreviewContext) -> Built) -> Report {
+    ui_core::set_surface_conventions(platform_core::SurfaceConventions {
+        grid: LayoutGrid::from(CellSize::default()),
+        ..platform_core::SurfaceConventions::default()
+    });
+    report(build)
+}
+
+/// A button filled with `INK` on the white page, wearing `ring` over that fill while the keyboard is on it.
+fn filled(ring: Color) -> Built {
+    let filled = StyledContainer::new(
+        LayoutStyle::new().width(80.0).height(48.0),
+        |_| RectStyle::filled(INK, 0.0),
+        vec![label("Save", 12.0, PAPER)],
+    )?
+    .stop(Role::Button)
+    .on_press(|_| {})
+    .focus_style(move |_| RectStyle::filled(INK, 0.0).with_border(Border::uniform(ring, 2.0)));
+    column(vec![box_item(filled)])
+}
+
+#[test]
+fn a_ring_is_judged_by_what_it_touches() {
+    fn as_the_page(_: &PreviewContext) -> Built {
+        filled(PAPER)
+    }
+    fn near_the_fill(_: &PreviewContext) -> Built {
+        filled(Color::rgb(0.2, 0.2, 0.2))
+    }
+    fn faint_on_no_fill(_: &PreviewContext) -> Built {
+        column(vec![ringed(|_| {
+            RectStyle::default().with_border(Border::uniform(FAINT, 2.0))
+        })])
+    }
+    let beside_the_page = report(as_the_page);
+    assert_eq!(
+        found(&beside_the_page, Rule::FocusIndicator),
+        1,
+        "{beside_the_page}"
+    );
+    let in_its_cells = report_in_cells(as_the_page);
+    assert_eq!(
+        found(&in_its_cells, Rule::FocusIndicator),
+        0,
+        "{in_its_cells}"
+    );
+    for hidden in [near_the_fill, faint_on_no_fill] {
+        let hidden = report_in_cells(hidden);
+        assert_eq!(found(&hidden, Rule::FocusIndicator), 1, "{hidden}");
+    }
 }
 
 /// An option named `name` that wears the theme's ring while `ringed` holds a keyboard that shows.

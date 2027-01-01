@@ -37,8 +37,10 @@ let corner = |canvas: &telar::preview::Play| {
 let small = (widths(canvas)?, corner(canvas));
 canvas.click(by_role(Role::Button).named("Change the size"))?;
 let large = (widths(canvas)?, corner(canvas));
-if small != (vec![36.0; 6], Some(9.0)) || large != (vec![72.0; 6], Some(18.0)) {
+let grid = canvas.frame().grid;
+let laid_out = |side: f32| (vec![grid.snap_size_x(side); DRAWN.len()], Some(side / 4.0));
+if small != laid_out(36.0) || large != laid_out(72.0) {
     return Err(PlayError::new(format!(
-        "every drawing doubles with the signal it reads: {small:?} then {large:?}"
+        "every drawing is as wide as the signal it reads, in whole steps of {grid:?}: {small:?} then {large:?}"
     )));
 }

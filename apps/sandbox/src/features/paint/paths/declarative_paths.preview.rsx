@@ -36,11 +36,20 @@ let [(small, small_ink), (large, large_ink)] = drawn.as_slice() else {
         drawn.len()
     )));
 };
-let doubled: Vec<telar::Point> = small
-    .iter()
-    .map(|p| telar::Point::new(p.x * 2.0, p.y * 2.0))
-    .collect();
-if *large != doubled {
+// Measured from where each starts: a box of whole cells is not always square, and a drawing stands in the middle of it.
+let from_its_start = |points: &[telar::Point], scale: f32| -> Vec<(f32, f32)> {
+    points
+        .iter()
+        .map(|p| ((p.x - points[0].x) * scale, (p.y - points[0].y) * scale))
+        .collect()
+};
+let (doubled, drawn) = (from_its_start(small, 2.0), from_its_start(large, 1.0));
+let alike = doubled.len() == drawn.len()
+    && doubled
+        .iter()
+        .zip(&drawn)
+        .all(|(a, b)| (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01);
+if !alike {
     return Err(PlayError::new(format!(
         "the 48px box draws the 24px one at twice the scale: {small:?} then {large:?}"
     )));

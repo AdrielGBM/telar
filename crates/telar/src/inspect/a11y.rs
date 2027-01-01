@@ -179,7 +179,7 @@ const AROUND_STOP: f32 = 48.0;
 
 /// Checks that `stop` shows where the keyboard is.
 ///
-/// What the keyboard reaching a stop changes inside its box is its focus indicator. A ring is judged as the keyboard's ring is drawn, in two bands so that one of them always shows: the better band has to stand the [`ContrastUse::ControlBoundary`] minimum from the stop's fill and from what is around the ring. An indicator drawn as a change of fill alone has to stand as far from what was there before. A stop whose box looks the same focused or not shows nothing at all.
+/// What the keyboard reaching a stop changes inside its box is its focus indicator. A ring is judged as the keyboard's ring is drawn, in two bands so that one of them always shows: the better band has to stand the [`ContrastUse::ControlBoundary`] minimum from what it touches, the stop's fill inside it and what is just outside it. On a [`grid`](Frame::grid) of cells a line is a glyph within a cell and touches only that cell's own color, on both sides. An indicator drawn as a change of fill alone has to stand as far from what was there before. A stop whose box looks the same focused or not shows nothing at all.
 ///
 /// A stop whose cursor rests on one of its items shows the keyboard on that item: what is judged is what focus changes there.
 ///
@@ -320,24 +320,34 @@ impl FocusRead {
             .min()
             .unwrap_or(0);
         let upto = bands.iter().map(|(shape, _)| shape.upto).max().unwrap_or(0);
-        let (x, y) = center(area);
-        let fill = walk.backdrop(x, y, upto, background);
-        let (rx, ry) = center(ring);
-        let around = [
-            (ring.x - AROUND, ry),
-            (ring.x + ring.width + AROUND, ry),
-            (rx, ring.y - AROUND),
-            (rx, ring.y + ring.height + AROUND),
-        ]
-        .map(|(x, y)| walk.backdrop(x, y, under, background));
+        let grid = stop.focused.grid;
+        let touched: Vec<(&str, Option<Color>)> = if grid.is_unit() {
+            let (x, y) = center(area);
+            let inside = walk.backdrop(x, y, upto, background);
+            let outside = edge_middles(grow(ring, AROUND))
+                .map(|(x, y)| walk.backdrop(x, y, under, background));
+            std::iter::once(("its fill", inside))
+                .chain(outside.map(|color| ("what is around it", color)))
+                .collect()
+        } else {
+            let (half_x, half_y) = (grid.x() / 2.0, grid.y() / 2.0);
+            edge_middles(inside_edge(ring, [half_y, half_x, half_y, half_x]))
+                .map(|(x, y)| {
+                    (
+                        "the cells it is drawn in",
+                        walk.backdrop(x, y, upto, background),
+                    )
+                })
+                .into()
+        };
         let better_band = |against: Color| {
             bands
                 .iter()
                 .map(|(_, band)| band.over(against).contrast_ratio(against))
                 .fold(0.0f32, f32::max)
         };
-        let short = std::iter::once(("its fill", fill))
-            .chain(around.map(|color| ("what is around it", color)))
+        let short = touched
+            .into_iter()
             .filter_map(|(what, against)| against.map(|against| (what, better_band(against))))
             .filter(|(_, ratio)| ratio + 0.005 < needed)
             .min_by(|(_, a), (_, b)| a.total_cmp(b));
@@ -349,6 +359,17 @@ impl FocusRead {
             describe(&stop.stop.node)
         ))
     }
+}
+
+/// The middle of each of the four edges of `rect`.
+fn edge_middles(rect: Rect) -> [(f32, f32); 4] {
+    let (x, y) = center(rect);
+    [
+        (rect.x, y),
+        (rect.x + rect.width, y),
+        (x, rect.y),
+        (x, rect.y + rect.height),
+    ]
 }
 
 /// `rect` grown by `by` on every side.

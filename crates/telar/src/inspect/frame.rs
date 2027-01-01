@@ -6,7 +6,9 @@ use std::sync::Arc;
 use ui_core::accessibility::{self, FrameReading};
 use ui_core::focus::{self, TabStop};
 
-use crate::{AccessNode, Color, Direction, DrawCommand, LocaleTag, Size, SurfaceCanvas};
+use crate::{
+    AccessNode, Color, Direction, DrawCommand, LayoutGrid, LocaleTag, Size, SurfaceCanvas,
+};
 
 /// What a canvas drew at one moment, in its own coordinates, with the environment it drew it in.
 ///
@@ -22,6 +24,8 @@ pub struct Frame {
     pub direction: Direction,
     /// The language the canvas is in. `None` where it has none.
     pub lang: Option<LocaleTag>,
+    /// The step the canvas resolves to: a pixel, or the cells of a terminal, in each of which a line is a glyph over the cell's own color.
+    pub grid: LayoutGrid,
     /// What shows behind everything the commands draw: the window's clear color. `None` where it is not known.
     pub background: Option<Color>,
     /// What a reader and the keyboard were told about the frame when it was drawn. `None` for a frame made from commands alone.
@@ -57,16 +61,25 @@ impl FrameAccess {
 }
 
 impl Frame {
-    /// A frame of `commands` on a canvas of `size`, drawn left to right, with no language, background or access.
+    /// A frame of `commands` on a canvas of `size`, drawn left to right on whole pixels, with no language, background or access.
     pub fn new(commands: impl Into<Arc<[DrawCommand]>>, size: Size) -> Self {
         Self {
             commands: commands.into(),
             size,
             direction: Direction::Ltr,
             lang: None,
+            grid: LayoutGrid::UNIT,
             background: None,
             access: None,
         }
+    }
+
+    /// A frame of `commands` drawn on the surface entered now, in the direction, the language and the grid it lays out in.
+    pub(crate) fn on_surface(commands: impl Into<Arc<[DrawCommand]>>, size: Size) -> Self {
+        Self::new(commands, size)
+            .with_direction(crate::peek_direction())
+            .with_lang(i18n_core::peek_locale())
+            .with_grid(crate::layout_grid())
     }
 
     /// The frame `canvas` shows now, in the direction and language it lays out and translates in, with what a reader and the keyboard are told about it.
@@ -80,11 +93,7 @@ impl Frame {
     pub fn drawn(canvas: &SurfaceCanvas) -> Self {
         let commands: Arc<[DrawCommand]> = canvas.frame_commands().iter().cloned().collect();
         let size = canvas.size();
-        canvas.with_entered(|| {
-            Self::new(commands, size)
-                .with_direction(crate::peek_direction())
-                .with_lang(i18n_core::peek_locale())
-        })
+        canvas.with_entered(|| Self::on_surface(commands, size))
     }
 
     /// This frame drawn in `direction`.
@@ -95,6 +104,11 @@ impl Frame {
     /// This frame with the language the canvas is in.
     pub fn with_lang(self, lang: Option<LocaleTag>) -> Self {
         Self { lang, ..self }
+    }
+
+    /// This frame drawn on a canvas that resolves to `grid`.
+    pub fn with_grid(self, grid: LayoutGrid) -> Self {
+        Self { grid, ..self }
     }
 
     /// This frame with what shows behind the commands.
@@ -149,6 +163,7 @@ impl fmt::Debug for Frame {
             .field("size", &self.size)
             .field("direction", &self.direction)
             .field("lang", &self.lang)
+            .field("grid", &self.grid)
             .field("background", &self.background)
             .field("access", &self.access.is_some())
             .finish()
