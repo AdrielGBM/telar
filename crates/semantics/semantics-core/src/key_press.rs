@@ -169,27 +169,7 @@ impl KeyPress {
             .find(|reading| !(is_shortcut && reading.is_shift_spent))
             .or_else(|| readings.iter().find(names_it))
             .or(readings.first())?;
-        let mut chord = match reading.keypad {
-            Some(position) => Chord::on_keypad(position),
-            None => Chord::new(reading.key.clone()),
-        };
-        let primary = convention.primary();
-        if held.is_primary(convention) {
-            chord = chord.with_primary();
-        }
-        if held.is_ctrl && !primary.is_ctrl {
-            chord = chord.with_ctrl();
-        }
-        if held.is_meta && !primary.is_meta {
-            chord = chord.with_meta();
-        }
-        if held.is_alt {
-            chord = chord.with_alt();
-        }
-        if held.is_shift && !reading.is_shift_spent {
-            chord = chord.with_shift();
-        }
-        Some(chord)
+        Some(reading.chord(convention))
     }
 
     /// The key of the keypad this is a press of, while it types what it does with Num Lock on: with it off the key is the arrow or the `Home` it types, as any other that types the same.
@@ -290,6 +270,32 @@ impl KeyReading {
     /// The modifiers held with it.
     pub fn modifiers(&self) -> ModifiersState {
         self.modifiers
+    }
+
+    /// The chord that is this reading under `convention`, and means the same under the other: the primary modifier as `Mod`, and Shift only where it did not go into typing the key.
+    pub fn chord(&self, convention: KeyboardConvention) -> Chord {
+        let held = self.modifiers;
+        let mut chord = match self.keypad {
+            Some(position) => Chord::on_keypad(position),
+            None => Chord::new(self.key.clone()),
+        };
+        let primary = convention.primary();
+        if held.is_primary(convention) {
+            chord = chord.with_primary();
+        }
+        if held.is_ctrl && !primary.is_ctrl {
+            chord = chord.with_ctrl();
+        }
+        if held.is_meta && !primary.is_meta {
+            chord = chord.with_meta();
+        }
+        if held.is_alt {
+            chord = chord.with_alt();
+        }
+        if held.is_shift && !self.is_shift_spent {
+            chord = chord.with_shift();
+        }
+        chord
     }
 }
 

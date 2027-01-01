@@ -1,11 +1,11 @@
-//! [`Kept`]: what is made for a panel alone.
+//! [`Kept`]: what is made for a devtools panel alone.
 
-/// Something only a panel reads: made where panels are kept, and nothing at all in a build without the devtools, neither the value nor the room for it.
+/// Something only a devtools panel reads: made where panels are kept, and nothing at all in a build without the devtools, neither the value nor the room for it.
 ///
-/// It is for what has to be put by before a panel asks: the name a move is told by, the state something was in before it changed. A [`Log`](super::Log)'s entries need none of it, since what builds one is only called where it is kept.
+/// It is for what has to be put by before a panel asks: the name a move is told by, the state something was in before it changed. The entries of a panel's history need none of it, since what builds one is only called where it is kept.
 ///
 /// ```
-/// use telar::panels::Kept;
+/// use telar_ui_tree::Kept;
 ///
 /// let before = Kept::new(|| String::from("Inbox"));
 /// before.read(|page| println!("it was {page}"));
@@ -39,3 +39,7 @@ impl<T> Kept<T> {
         drop(read);
     }
 }
+
+#[cfg(test)]
+#[path = "kept.test.rs"]
+mod tests;

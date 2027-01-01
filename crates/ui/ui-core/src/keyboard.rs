@@ -7,8 +7,11 @@
 //!
 //! Both are answered by keeping the state as the events go past, which is what this does. The modifier half is fed by [`Event::ModifiersChanged`], which the platform layer re-sends on focus changes — so it stays right across the alt-tab-mid-chord case that reconstruction gets wrong.
 
+use std::cell::RefCell;
+
 use platform_core::{Chord, Event, Key, KeyPress, ModifiersState};
 use rustc_hash::FxHashSet;
+use ui_tree::Kept;
 
 #[derive(Default)]
 struct Keyboard {
@@ -16,6 +19,8 @@ struct Keyboard {
     held: FxHashSet<Key>,
     pressed: FxHashSet<Key>,
     dispatched: Option<KeyPress>,
+    /// The keys held that a field typed, which a tool is never told.
+    withheld: Kept<RefCell<FxHashSet<Key>>>,
 }
 
 reactive_core::dropless_thread_local! {
@@ -40,15 +45,22 @@ pub fn observe(event: &Event) {
                 k.held.insert(press.key.clone());
                 if !press.is_repeat {
                     k.pressed.insert(press.key.clone());
+                    k.withheld.read(|withheld| {
+                        withheld.borrow_mut().remove(&press.key);
+                    });
                 }
             }
             Event::KeyReleased { key, modifiers } => {
                 k.modifiers = *modifiers;
                 k.held.remove(key);
+                k.withheld.read(|withheld| {
+                    withheld.borrow_mut().remove(key);
+                });
             }
             // A window that loses focus never sends the releases for what was held, and letting them rot would leave whatever they drive running.
             Event::FocusChanged { is_focused: false } => {
                 k.held.clear();
+                k.withheld.read(|withheld| withheld.borrow_mut().clear());
                 k.pressed.clear();
                 k.modifiers = ModifiersState::default();
             }
@@ -99,6 +111,62 @@ pub(crate) fn letter_with_primary(press: &KeyPress, letters: &[char]) -> Option<
         .iter()
         .map(|&letter| (Chord::new(Key::Char(letter)).with_primary(), letter));
     press.first_match(chords, platform_core::keyboard_convention())
+}
+
+/// Keeps `key`, which a field typed, from being told to a tool until it is pressed anew.
+pub(crate) fn withhold(key: &Key) {
+    KEYBOARD.with(|k| {
+        k.borrow().withheld.read(|withheld| {
+            withheld.borrow_mut().insert(key.clone());
+        });
+    });
+}
+
+/// Whether a field typed `key` as it was last pressed.
+pub(crate) fn is_withheld(key: &Key) -> bool {
+    let mut is_withheld = false;
+    KEYBOARD.with(|k| {
+        k.borrow()
+            .withheld
+            .read(|withheld| is_withheld = withheld.borrow().contains(key));
+    });
+    is_withheld
+}
+
+/// The keys held right now, as a tool may be told of them. See [`peek_held_keys`].
+#[cfg(feature = "panels")]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct HeldKeys {
+    /// The modifiers.
+    pub modifiers: ModifiersState,
+    /// The others, in no order, but for those a field typed.
+    pub keys: Vec<Key>,
+    /// How many of those a field typed.
+    pub withheld: usize,
+}
+
+/// The keys held right now.
+#[cfg(feature = "panels")]
+pub fn peek_held_keys() -> HeldKeys {
+    KEYBOARD.with(|k| {
+        let k = k.borrow();
+        let mut told = HeldKeys {
+            modifiers: k.modifiers,
+            ..HeldKeys::default()
+        };
+        k.withheld.read(|withheld| {
+            let withheld = withheld.borrow();
+            let (typed, keys) = k
+                .held
+                .iter()
+                .cloned()
+                .partition(|key| withheld.contains(key));
+            let typed: Vec<Key> = typed;
+            told.keys = keys;
+            told.withheld = typed.len();
+        });
+        told
+    })
 }
 
 /// Whether `key` went down during this frame. False for a key the OS is repeating, which is what makes it the one to drive a once-per-press action while [`key_held`] drives a continuous one.

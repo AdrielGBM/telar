@@ -7204,6 +7204,7 @@ dependencies = [
  "telar-test-generated",
  "telar-test-process",
  "telar-theme-core",
+ "telar-ui-core",
  "telar-ui-tree",
  "telar-wire-core",
  "tracing",

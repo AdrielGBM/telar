@@ -17,6 +17,8 @@ default = []
 async-assets = []
 # Adds runtime SVG parsing (`SvgData::from_str` via usvg); required to compile the widget's from_str-based tests.
 dynamic-svg = ["svg", "renderer-assets/dynamic-svg"]
+# Telling the devtools what becomes of each key press. Nothing a shipping build is to carry.
+panels = ["ui-tree/panels"]
 # Enables the `Svg` widget module only; it needs baked `SvgData` (always available), not usvg.
 svg = ["dep:renderer-assets"]
 
@@ -44,6 +46,9 @@ unicode-segmentation = { workspace = true }
 web-time = { workspace = true }
 
 [dev-dependencies]
+# Self-referencing so the tests read what a build with the devtools is told.
+telar-ui-core = { path = ".", features = ["panels"] }
+
 remote-core = { workspace = true, features = ["storage"] }
 renderer-text = { workspace = true }
 renderer-tui = { workspace = true }

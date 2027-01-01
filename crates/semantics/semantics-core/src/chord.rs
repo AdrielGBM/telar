@@ -236,25 +236,12 @@ impl Chord {
 
     /// The chord as `convention` shows it, one entry per key: `["Ctrl", "Shift", "Z"]`, or `["⇧", "⌘", "Z"]` on a Mac.
     pub fn keys(&self, convention: KeyboardConvention) -> Vec<String> {
-        let held = self.modifiers(convention);
-        let names: [(bool, &str, &str); 4] = [
-            (held.is_ctrl, "⌃", "Ctrl"),
-            (held.is_alt, "⌥", "Alt"),
-            (held.is_shift, "⇧", "Shift"),
-            (held.is_meta, "⌘", "Meta"),
-        ];
-        names
-            .into_iter()
-            .filter(|(held, ..)| *held)
-            .map(|(_, mac, pc)| match convention {
-                KeyboardConvention::Mac => mac.to_string(),
-                KeyboardConvention::Pc => pc.to_string(),
-            })
-            .chain([match self.keypad {
-                Some(position) => keypad_label(position, convention).to_string(),
-                None => key_label(&self.key, convention),
-            }])
-            .collect()
+        let mut keys = self.modifiers(convention).keys(convention);
+        keys.push(match self.keypad {
+            Some(position) => keypad_label(position, convention).to_string(),
+            None => key_label(&self.key, convention),
+        });
+        keys
     }
 
     /// The chord as `convention` writes it: `Ctrl+Shift+Z`, or `⇧⌘Z` on a Mac.
@@ -278,6 +265,26 @@ impl Chord {
             .chain([aria_key(&self.key)])
             .collect::<Vec<_>>()
             .join("+")
+    }
+}
+
+impl ModifiersState {
+    /// The modifiers held as `convention` shows them, one entry per key: `["Ctrl", "Shift"]`, or `["⌃", "⇧"]` on a Mac.
+    pub fn keys(&self, convention: KeyboardConvention) -> Vec<String> {
+        let names: [(bool, &str, &str); 4] = [
+            (self.is_ctrl, "⌃", "Ctrl"),
+            (self.is_alt, "⌥", "Alt"),
+            (self.is_shift, "⇧", "Shift"),
+            (self.is_meta, "⌘", "Meta"),
+        ];
+        names
+            .into_iter()
+            .filter(|(held, ..)| *held)
+            .map(|(_, mac, pc)| match convention {
+                KeyboardConvention::Mac => mac.to_string(),
+                KeyboardConvention::Pc => pc.to_string(),
+            })
+            .collect()
     }
 }
 

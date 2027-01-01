@@ -53,6 +53,8 @@ mod icon_name;
 #[cfg(feature = "icons")]
 #[doc(hidden)]
 pub mod icons;
+#[cfg(feature = "panels")]
+mod keys_panel;
 #[cfg(feature = "runtime")]
 mod location;
 #[cfg(feature = "runtime")]

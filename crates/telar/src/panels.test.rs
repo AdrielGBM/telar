@@ -1,7 +1,13 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use layout_core::LayoutStyle;
+use platform_core::{KeySequence, NamedKey};
+use renderer_core::RectStyle;
+use ui_core::{CommandScope, DeclaredCommand, StyledContainer, commands_from};
+
 use super::*;
+use crate::testing::{mount, named, route};
 
 /// A panel that does nothing but count how often it is made.
 struct Counted;
@@ -41,15 +47,43 @@ fn what_happens_is_put_in_words_only_in_a_build_that_can_show_it() {
     assert_eq!(written.get(), 3 * u32::from(cfg!(feature = "panels")));
 }
 
+#[derive(Clone, PartialEq)]
+struct Help;
+
+impl DeclaredCommand for Help {
+    fn name(&self) -> std::borrow::Cow<'static, str> {
+        "help".into()
+    }
+
+    fn label(&self) -> String {
+        "Help".into()
+    }
+
+    fn keys(&self) -> Vec<KeySequence> {
+        vec![KeySequence::parse("F1").unwrap()]
+    }
+}
+
+/// Finding out which command was out of reach asks tables the press itself never does.
 #[test]
-fn what_is_made_for_a_panel_alone_is_made_only_where_panels_are_kept() {
-    let kept = usize::from(cfg!(feature = "panels"));
-    let (made, read) = (Cell::new(0), Cell::new(0));
-    let before = Kept::new(|| {
-        made.set(made.get() + 1);
-        String::from("Inbox")
-    });
-    before.read(|page| read.set(page.len()));
-    assert_eq!((made.get(), read.get()), (kept, 5 * kept));
-    assert_eq!(size_of_val(&before), size_of::<String>() * kept);
+fn why_nobody_took_a_press_is_worked_out_only_in_a_build_that_can_show_it() {
+    let asked = Rc::new(Cell::new(0));
+    let asking = Rc::clone(&asked);
+    let mut tree = mount(
+        || {
+            let list = move || {
+                asking.set(asking.get() + 1);
+                vec![Help]
+            };
+            let style = LayoutStyle::new().width(10.0).height(10.0);
+            StyledContainer::new(style, |_| RectStyle::default(), vec![])
+                .unwrap()
+                .commands(commands_from(CommandScope::Within, list, |_| {}))
+        },
+        10,
+        10,
+    );
+    asked.set(0);
+    route(&mut tree, &named(NamedKey::F1));
+    assert_eq!(asked.get(), u32::from(cfg!(feature = "panels")));
 }

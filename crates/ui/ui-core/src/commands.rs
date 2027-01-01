@@ -4,6 +4,8 @@
 //!
 //! What a table keeps from the host is worked out from the same tables, so the two cannot disagree.
 
+mod told;
+
 use std::borrow::Cow;
 use std::rc::Rc;
 
@@ -14,7 +16,15 @@ use platform_core::{
 };
 use reactive_core::{RwSignal, signal, untrack};
 use rustc_hash::FxHashSet;
+use ui_tree::Kept;
 
+pub(crate) use self::told::Telling;
+pub use self::told::{CommandAt, CommandBarrier, PressOutcome, PressReport};
+#[cfg(feature = "panels")]
+pub use self::told::{
+    KeyConflict, LiveCommand, LiveKeys, MakePressWitness, PressWitness, ToldBox, leave_keys_untold,
+    peek_box, peek_live_keys, witness_presses,
+};
 use crate::focus::FocusId;
 use crate::rebound_keys::KeysInForce;
 use crate::roster::Roster;
@@ -94,6 +104,8 @@ impl<C: DeclaredCommand> CommandBinding<C> {
 #[derive(Clone)]
 struct BoundCommand {
     name: Cow<'static, str>,
+    #[cfg(feature = "panels")]
+    label: Rc<dyn Fn() -> String>,
     declared: Vec<KeySequence>,
     /// Whether its keys run it here, rather than the box reading them itself.
     answers_keys: bool,
@@ -128,6 +140,11 @@ impl<C: DeclaredCommand> From<CommandBinding<C>> for CommandTable {
         } = binding;
         let bound = move |command: C| BoundCommand {
             name: command.name(),
+            #[cfg(feature = "panels")]
+            label: {
+                let command = command.clone();
+                Rc::new(move || command.label())
+            },
             declared: [command.keys(), command.unlisted_keys()].concat(),
             answers_keys: true,
             repeats: command.repeats(),
@@ -155,6 +172,11 @@ impl<C: DeclaredCommand> From<CommandBinding<C>> for CommandTable {
 }
 
 impl CommandTable {
+    /// Whether its keys run it wherever the focus is.
+    fn is_anywhere(&self) -> bool {
+        self.scope == CommandScope::Surface
+    }
+
     /// The same commands for the controls that run them alone, their keys left to the box that reads them itself.
     pub(crate) fn for_controls_alone(self) -> Self {
         let Self { scope, commands } = self;
@@ -220,6 +242,7 @@ struct Bindings {
     unusable: FxHashSet<String>,
     /// The pairs of commands already said to share a key.
     reported: FxHashSet<[String; 2]>,
+    told: Kept<Rc<told::Watch>>,
 }
 
 impl Bindings {
@@ -232,6 +255,7 @@ impl Bindings {
             checked_at: None,
             unusable: FxHashSet::default(),
             reported: FxHashSet::default(),
+            told: Kept::new(Rc::default),
         }
     }
 }
@@ -256,6 +280,7 @@ pub(crate) fn bind(node: NodeId, tables: CommandTables) -> BindingId {
         bindings.boxes.push(id, BoxCommands { node, tables });
         BindingId(id)
     });
+    told::begin();
     bound_changed();
     id
 }
@@ -275,23 +300,30 @@ pub(crate) fn release(id: BindingId) {
     drop(released);
 }
 
+/// The tables that share a place in the order a key asks them, each with its box.
+type Place = Vec<(NodeId, CommandTable)>;
+
 /// The live tables of the active surface in the order a key asks them, those that share a place in it together: a box on the way from the focus, or all that answer anywhere.
-fn live_in_order() -> Vec<Vec<CommandTable>> {
+fn live_in_order() -> Vec<Place> {
     let Live {
         mut on_the_way,
         elsewhere,
     } = live();
     on_the_way.sort_by_key(|(depth, _)| *depth);
-    let mut steps: Vec<Vec<CommandTable>> = on_the_way
+    let mut steps: Vec<Place> = on_the_way
         .chunk_by(|(one, _), (other, _)| one == other)
         .map(|step| step.iter().flat_map(|(_, tables)| tables.clone()).collect())
         .collect();
+    let elsewhere = elsewhere.into_iter().filter_map(|tables| {
+        let (node, _) = tables.first()?;
+        Some((*node, tables))
+    });
     steps.push(in_document_order(elsewhere).flatten().collect());
     steps
 }
 
 /// What stands on each of `boxes`, as a reader meets them; those under one root before those under the next.
-fn in_document_order<T>(boxes: Vec<(NodeId, T)>) -> impl Iterator<Item = T> {
+fn in_document_order<T>(boxes: impl IntoIterator<Item = (NodeId, T)>) -> impl Iterator<Item = T> {
     let mut roots: Vec<NodeId> = Vec::new();
     let mut placed: Vec<_> = boxes
         .into_iter()
@@ -315,36 +347,33 @@ fn in_document_order<T>(boxes: Vec<(NodeId, T)>) -> impl Iterator<Item = T> {
 #[derive(Default)]
 struct Live {
     /// Those on the way from the focus, each with how far up its box is.
-    on_the_way: Vec<(usize, Vec<CommandTable>)>,
-    /// The others that answer anywhere, each with its box.
-    elsewhere: Vec<(NodeId, Vec<CommandTable>)>,
+    on_the_way: Vec<(usize, Place)>,
+    /// The others that answer anywhere, those of one box together.
+    elsewhere: Vec<Place>,
 }
 
 fn live() -> Live {
     let way = focus::way_from_key_target();
-    let bound: Vec<(NodeId, Rc<[CommandTable]>)> = with_bindings_ref(|bindings| {
-        bindings
-            .boxes
-            .iter()
-            .map(|bound| (bound.node, Rc::clone(&bound.tables)))
-            .collect()
-    });
     let mut live = Live::default();
-    for (node, tables) in bound {
+    for (node, tables) in bound_boxes() {
         if !focus::reachable(Some(node)) {
             continue;
         }
+        let tables = tables.iter().map(|table| (node, table.clone()));
         match way.iter().position(|at| *at == node) {
-            Some(depth) => live.on_the_way.push((depth, tables.to_vec())),
-            None => {
-                let anywhere = tables
-                    .iter()
-                    .filter(|table| table.scope == CommandScope::Surface);
-                live.elsewhere.push((node, anywhere.cloned().collect()));
-            }
+            Some(depth) => live.on_the_way.push((depth, tables.collect())),
+            None => live
+                .elsewhere
+                .push(tables.filter(|(_, table)| table.is_anywhere()).collect()),
         }
     }
     live
+}
+
+/// Every box commands are bound to, with its tables.
+fn bound_boxes() -> Vec<(NodeId, Rc<[CommandTable]>)> {
+    let tables = |bound: &BoxCommands| (bound.node, Rc::clone(&bound.tables));
+    with_bindings_ref(|bindings| bindings.boxes.iter().map(tables).collect())
 }
 
 /// A command as a control finds it bound: what says whether it can run now, and what runs it. See [`use_command`].
@@ -402,13 +431,9 @@ pub fn use_command(command: &AnyCommand, from: Option<NodeId>) -> Option<FoundCo
                 Some((Rc::clone(&found.is_enabled), Rc::clone(&found.run)))
             })
     };
-    let boxes: Vec<(NodeId, Rc<[CommandTable]>)> = with_bindings_ref(|bindings| {
-        let bound = |bound: &BoxCommands| (bound.node, Rc::clone(&bound.tables));
-        bindings.boxes.iter().map(bound).collect()
-    });
     let mut on_the_way = Vec::new();
     let mut elsewhere = Vec::new();
-    for (node, tables) in boxes {
+    for (node, tables) in bound_boxes() {
         let up_from_it = around.iter().position(|at| *at == node);
         let up_from_before = before.iter().position(|at| *at == node);
         let place = match (up_from_it, up_from_before) {
@@ -549,12 +574,35 @@ fn is_news(name: &str) -> bool {
 
 /// What a press does after the chords pressed before it.
 enum Answer {
-    Runs(BoundCommand),
+    Runs(Found),
     /// The press is one more step of a sequence, read so.
     GoesOn {
         reading: KeyReading,
         so_far: KeySequence,
+        /// The first command it leads to.
+        towards: Kept<Found>,
     },
+}
+
+/// The command a press names, and where.
+struct Found {
+    command: BoundCommand,
+    at: NodeId,
+    /// Which of its keys the press is the last step of, or one on the way.
+    keys: KeySequence,
+    /// Which of the places asked it is bound in.
+    place: usize,
+}
+
+/// The commands bound in one place, those of each table together and with its box.
+type PlacedCommands = Vec<(NodeId, Rc<[BoundCommand]>)>;
+
+fn commands_of(places: Vec<Place>) -> Vec<PlacedCommands> {
+    let listed = |(node, table): &(NodeId, CommandTable)| (*node, (table.commands)());
+    places
+        .iter()
+        .map(|place| place.iter().map(listed).collect())
+        .collect()
 }
 
 /// The step of `keys` that comes after what `pressed` reads, `None` where they do not begin so or end there.
@@ -574,33 +622,63 @@ fn next_step<'a>(
         .then(|| steps.next())?
 }
 
-/// What `press` does once `pressed` was: the first live command it completes the keys of in the nearest place anything goes on from it, or a step more where it only leads to one. Every command is tried on one reading of the press before any is on the next, so a key that prints what a farther command names never runs a nearer one it only stands for.
+/// What `press` does once `pressed` was, as the live commands [answer](resolve) it.
 fn answer(press: &KeyPress, pressed: &[KeyReading]) -> Option<Answer> {
+    let in_force = KeysInForce::read();
+    let places = commands_of(live_in_order());
+    let answer = resolve(&places, &in_force, press, pressed)?;
+    if cfg!(debug_assertions)
+        && let Answer::Runs(found) = &answer
+    {
+        let same_place = places[found.place]
+            .iter()
+            .flat_map(|(_, commands)| commands.iter());
+        report_conflicts(&found.command, &found.keys, same_place, &in_force);
+    }
+    Some(answer)
+}
+
+/// What `press` does once `pressed` was, of the commands bound in `places`, asked in that order: the first it completes the keys of in the nearest place anything goes on from it, or a step more where it only leads to one. Every command is tried on one reading of the press before any is on the next, so a key that prints what a farther command names never runs a nearer one it only stands for.
+fn resolve(
+    places: &[PlacedCommands],
+    in_force: &KeysInForce,
+    press: &KeyPress,
+    pressed: &[KeyReading],
+) -> Option<Answer> {
     struct Candidate<'a> {
         place: usize,
+        at: NodeId,
         command: &'a BoundCommand,
         keys: &'a KeySequence,
         chord: &'a Chord,
     }
+    impl Candidate<'_> {
+        fn found(&self) -> Found {
+            Found {
+                command: self.command.clone(),
+                at: self.at,
+                keys: self.keys.clone(),
+                place: self.place,
+            }
+        }
+    }
     let convention = keyboard_convention();
-    let in_force = KeysInForce::read();
-    let places: Vec<Vec<Rc<[BoundCommand]>>> = live_in_order()
-        .into_iter()
-        .map(|place| place.iter().map(|table| (table.commands)()).collect())
-        .collect();
     let candidates: Vec<Candidate> = places
         .iter()
         .enumerate()
-        .flat_map(|(place, tables)| tables.iter().map(move |commands| (place, commands)))
-        .flat_map(|(place, commands)| commands.iter().map(move |command| (place, command)))
-        .flat_map(|(place, command)| {
-            let keys = command.keys(&in_force);
-            keys.map(move |keys| (place, command, keys))
+        .flat_map(|(place, tables)| tables.iter().map(move |table| (place, table)))
+        .flat_map(|(place, (at, commands))| {
+            commands.iter().map(move |command| (place, *at, command))
         })
-        .filter_map(|(place, command, keys)| {
+        .flat_map(|(place, at, command)| {
+            let keys = command.keys(in_force);
+            keys.map(move |keys| (place, at, command, keys))
+        })
+        .filter_map(|(place, at, command, keys)| {
             let chord = next_step(keys, pressed, convention)?;
             Some(Candidate {
                 place,
+                at,
                 command,
                 keys,
                 chord,
@@ -618,27 +696,27 @@ fn answer(press: &KeyPress, pressed: &[KeyReading]) -> Option<Answer> {
             && candidate.chord.names(&reading, convention)
             && candidate.keys.steps().count() == steps
     });
-    let Some(Candidate { command, keys, .. }) = completed else {
-        let mut so_far = first.keys.steps().take(steps).cloned();
-        return Some(Answer::GoesOn {
-            reading,
-            so_far: so_far
-                .next()
-                .map(|start| so_far.fold(KeySequence::from(start), KeySequence::then))?,
-        });
-    };
-    if cfg!(debug_assertions) {
-        let same_place = places[first.place]
-            .iter()
-            .flat_map(|commands| commands.iter());
-        report_conflicts(command, keys, same_place, &in_force);
+    if let Some(completed) = completed {
+        return Some(Answer::Runs(completed.found()));
     }
-    Some(Answer::Runs(BoundCommand::clone(command)))
+    let mut so_far = first.keys.steps().take(steps).cloned();
+    let start = KeySequence::from(so_far.next()?);
+    Some(Answer::GoesOn {
+        reading,
+        so_far: so_far.fold(start, KeySequence::then),
+        towards: Kept::new(|| first.found()),
+    })
 }
 
-/// Runs `command` for `press`, unless it cannot run now or the press is a repeat it does not answer.
-fn run_for(press: &KeyPress, command: &BoundCommand) {
-    if (!press.is_repeat || command.repeats) && (command.is_enabled)() {
+/// Runs the command `found` for `press`, unless it cannot run now or the press is a repeat it does not answer.
+fn run_for(press: &KeyPress, found: &Found, telling: &Telling) {
+    let command = &found.command;
+    if press.is_repeat && !command.repeats {
+        telling.ended(|| PressOutcome::Repeated(found.told()));
+    } else if !(command.is_enabled)() {
+        telling.ended(|| PressOutcome::CannotRun(found.told()));
+    } else {
+        telling.ended(|| PressOutcome::Ran(found.told()));
         (command.run)();
     }
 }
@@ -646,24 +724,33 @@ fn run_for(press: &KeyPress, command: &BoundCommand) {
 /// Runs the live command `press` names or begins a sequence with it, and says whether it did or keeps the press all the same.
 ///
 /// A key held down runs only a command that [repeats](DeclaredCommand::repeats), and any other keeps its repeats all the same. None hears what a focused text entry takes as text, so a shortcut on `3` does not run while somebody types `3` into a field.
-pub(crate) fn answers(press: &KeyPress) -> bool {
+pub(crate) fn answers(press: &KeyPress, telling: &Telling) -> bool {
     if focus::text_entry_takes_key(&press.key, press.modifiers) {
+        telling.ended(|| PressOutcome::Typed);
         return false;
     }
     match answer(press, &[]) {
-        Some(Answer::Runs(command)) => run_for(press, &command),
-        Some(Answer::GoesOn { .. }) if press.is_repeat => {}
-        Some(Answer::GoesOn { reading, so_far }) => {
+        Some(Answer::Runs(found)) => run_for(press, &found, telling),
+        Some(Answer::GoesOn { .. }) if press.is_repeat => {
+            telling.ended(|| PressOutcome::RepeatedStep);
+        }
+        Some(Answer::GoesOn {
+            reading, so_far, ..
+        }) => {
+            telling.ended(|| PressOutcome::WentOn(so_far.clone()));
             pending_keys::take(&press.key, Vec::new());
             pending_keys::wait_after(vec![reading], so_far);
         }
-        None => return false,
+        None => {
+            telling.ended(|| told::unanswered(press));
+            return false;
+        }
     }
     true
 }
 
 /// Hands `press` to the sequence the active surface is in the middle of, ahead of everything else that would hear it, and says whether there was one: it runs a command, leads a step further or, going on from nothing, ends the sequence. The repeats of a key a sequence took are its own too, until the key comes up.
-pub(crate) fn continues(press: &KeyPress) -> bool {
+pub(crate) fn continues(press: &KeyPress, telling: &Telling) -> bool {
     if focus::is_modifier_or_lock(&press.key) {
         return false;
     }
@@ -671,10 +758,11 @@ pub(crate) fn continues(press: &KeyPress) -> bool {
         let Some(pressed) = pending_keys::taken_after(&press.key) else {
             return false;
         };
+        telling.ended(|| PressOutcome::RepeatedStep);
         if !pressed.is_empty()
-            && let Some(Answer::Runs(command)) = answer(press, &pressed)
+            && let Some(Answer::Runs(found)) = answer(press, &pressed)
         {
-            run_for(press, &command);
+            run_for(press, &found, telling);
         }
         return true;
     }
@@ -684,29 +772,41 @@ pub(crate) fn continues(press: &KeyPress) -> bool {
     pending_keys::end();
     pending_keys::take(&press.key, pressed.clone());
     match answer(press, &pressed) {
-        Some(Answer::Runs(command)) => run_for(press, &command),
-        Some(Answer::GoesOn { reading, so_far }) => {
+        Some(Answer::Runs(found)) => run_for(press, &found, telling),
+        Some(Answer::GoesOn {
+            reading, so_far, ..
+        }) => {
+            telling.ended(|| PressOutcome::WentOn(so_far.clone()));
             pressed.push(reading);
             pending_keys::wait_after(pressed, so_far);
         }
-        None => {}
+        None => telling.ended(|| PressOutcome::WentNowhere),
     }
     true
+}
+
+/// The keys of `other` that a command bound in its place on `keys` leaves it without, as both are pressed at once: the same ones, or ones that go on from them and so can never be pressed.
+fn taken_by<'a>(
+    keys: &'a KeySequence,
+    other: &'a BoundCommand,
+    in_force: &'a KeysInForce,
+    convention: KeyboardConvention,
+) -> impl Iterator<Item = &'a KeySequence> {
+    other
+        .keys(in_force)
+        .filter(move |own| keys.begins(own, convention))
 }
 
 /// Logs, once for each pair, the commands bound in the place of `ran` that share `keys` with it, which ran it: on the same keys, or on ones that go on from them and so can never be pressed.
 fn report_conflicts<'a>(
     ran: &BoundCommand,
-    keys: &KeySequence,
+    keys: &'a KeySequence,
     place: impl Iterator<Item = &'a BoundCommand>,
-    in_force: &KeysInForce,
+    in_force: &'a KeysInForce,
 ) {
     let convention = keyboard_convention();
     for other in place.filter(|other| other.name != ran.name) {
-        let Some(shared) = other
-            .keys(in_force)
-            .find(|own| keys.begins(own, convention))
-        else {
+        let Some(shared) = taken_by(keys, other, in_force, convention).next() else {
             continue;
         };
         let pair = [ran.name.to_string(), other.name.to_string()];
@@ -745,13 +845,13 @@ pub fn peek_command_keys() -> ConsumedKeys {
         let tables = on_the_way
             .into_iter()
             .map(|(_, tables)| tables)
-            .chain(elsewhere.into_iter().map(|(_, tables)| tables))
+            .chain(elsewhere)
             .flatten();
         let in_force = KeysInForce::read();
         let pressed = pending_keys::pressed();
         let so_far = pressed.as_deref().unwrap_or_default();
         let mut keys = focus::command_keys_inside();
-        for table in tables {
+        for (_, table) in tables {
             for command in (table.commands)().iter() {
                 let next = command
                     .keys(&in_force)

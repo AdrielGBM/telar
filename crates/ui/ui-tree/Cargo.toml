@@ -10,6 +10,12 @@ readme = "README.md"
 license = { workspace = true }
 repository = { workspace = true }
 
+[features]
+default = []
+
+# Keeping what only a devtools panel reads. Nothing a shipping build is to carry.
+panels = []
+
 [dependencies]
 geometry-core = { workspace = true }
 layout-reactive = { workspace = true }

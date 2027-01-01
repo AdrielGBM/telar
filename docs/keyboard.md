@@ -289,8 +289,8 @@ time, or `None` for a person who needs longer than any an application could gues
 of it so far, for an application to show.
 
 A chord that begins a sequence of the same set is an error as it is compiled. Bound by two sets in one place, it runs at
-once and the sequence can never be pressed, which a build with debug assertions logs, once; nearer the focus, either hides
-the other.
+once and the sequence can never be pressed, which a build with debug assertions logs, once, and the devtools
+[list](#seeing-what-each-key-does-while-the-app-runs); nearer the focus, either hides the other.
 
 The keys of the live tables are kept from the host, with nothing more to declare. So are those of a command that cannot run
 now: Save with nothing to save does nothing, rather than opening the browser's dialog. `telar::peek_command_keys()` is
@@ -639,6 +639,21 @@ the keyboard was, and `command_help` lists the commands that some key runs with 
 `AnyCommand`, which `AnyCommand::all_of` makes from a set and the lists of several sets are joined into; a command that
 opens the menu itself is left out of the list as from any other. Among rows of the application's own, the rows of
 `command_rows` are one more part of what is collected into `Rows`.
+
+### Seeing what each key does while the app runs
+
+The **State** tab of the devtools has a **Shortcuts** panel for each surface a command is bound on, with nothing to
+register. It lists the live commands in the order a key asks them, with the keys in force, the scope, the box they are
+bound to and whether they can run now, each with a button that runs it. Under them come the conflicts: two commands bound
+in the same place, where one takes the keys of the other or begins its sequence.
+
+Over that it says which keys are held, and its history says what became of the last presses: every way the key was read,
+the surest first, and who took it, as the press itself went. That is the command it ran, or the focused control, a sequence,
+the layer on top or a field it was typed in. When nobody took it, the history says why: the command is behind a modal, on a
+box hidden or disabled, or answers only with the focus in its box, or none is bound on those keys. A command that cannot
+run now and one a held key does not run again say so too.
+
+What is typed in a field is private: the panel says that a key was typed as text and never which.
 
 ### The commands of an Edit menu
 

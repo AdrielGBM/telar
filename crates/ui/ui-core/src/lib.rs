@@ -159,9 +159,14 @@ pub use children::{
 };
 pub use command_set::{AnyCommand, CommandSet, DeclaredCommand};
 pub use commands::{
-    CommandBinding, CommandScope, CommandTable, CommandTables, FoundCommand, commands,
-    commands_from, peek_command_keys, peek_surface_consumed_keys, report_unusable_commands,
-    run_command, use_command,
+    CommandAt, CommandBarrier, CommandBinding, CommandScope, CommandTable, CommandTables,
+    FoundCommand, PressOutcome, PressReport, commands, commands_from, peek_command_keys,
+    peek_surface_consumed_keys, report_unusable_commands, run_command, use_command,
+};
+#[cfg(feature = "panels")]
+pub use commands::{
+    KeyConflict, LiveCommand, LiveKeys, MakePressWitness, PressWitness, ToldBox, leave_keys_untold,
+    peek_box, peek_live_keys, witness_presses,
 };
 pub use container::Container;
 pub use context::{
@@ -214,6 +219,8 @@ pub use input_region::{
 pub use item_cursor::ItemCursor;
 pub use joined::Joined;
 pub use kept::kept;
+#[cfg(feature = "panels")]
+pub use keyboard::{HeldKeys, peek_held_keys};
 pub use keyboard::{
     chord_pressed, end_frame as end_keyboard_frame, key_held, key_pressed, modifiers,
     observe as observe_keyboard, peek_key_press, reset as reset_keyboard,
@@ -341,8 +348,9 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
         _ => {}
     }
     pending_keys::follow(event);
+    let telling = commands::Telling::of(event);
     if let Event::KeyPressed(press) = event
-        && commands::continues(press)
+        && commands::continues(press, &telling)
     {
         return EventResult::Handled;
     }
@@ -352,6 +360,7 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
         _ => key == Some(&NamedKey::Escape) && drag::cancel_live(),
     };
     if canceled_drag {
+        telling.ended(|| PressOutcome::CanceledDrag);
         return EventResult::Handled;
     }
     // A focused editor gets first refusal on Escape and hands the keyboard to the dialog around it, so a second press closes the dialog: dismissing first would make Escape unable to leave a field without tearing down its form. No other control keeps Escape, so one holding focus — a slider just dragged — does not stand between it and the dialog. Enter goes past focus only where the focused control has no use for it: a button, a field or a spin button acts on it itself.
@@ -365,7 +374,15 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
         _ => false,
     };
     if decided {
+        telling.ended(|| match key {
+            Some(NamedKey::Enter) => PressOutcome::ConfirmedLayer,
+            _ => PressOutcome::ClosedLayer,
+        });
         return EventResult::Handled;
     }
-    focus::deliver(event, || ui_tree::dispatch_overlays(event))
+    let answer = focus::deliver(event, || ui_tree::dispatch_overlays(event));
+    if answer == EventResult::Handled {
+        telling.taken();
+    }
+    answer
 }

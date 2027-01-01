@@ -819,6 +819,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the app's own per-surface shortcut tables, which a host reads through the surface report",
     ),
     (
+        "crates/ui/ui-core/src/commands/told.rs",
+        "MAKE_WITNESS",
+        "how the presses of this copy's surfaces are told to its own panels, which only its own code can call",
+    ),
+    (
         "crates/ui/ui-core/src/rebound_keys.rs",
         "REBOUND",
         "the keys a person gave the app's own commands, a signal of its reactive runtime",

@@ -3,7 +3,8 @@
 use platform_core::{Event, Key, KeyPress, NamedKey, PointerButton};
 use ui_tree::EventResult;
 
-use crate::{commands, focus};
+use crate::commands::{self, PressOutcome, Telling};
+use crate::focus;
 
 /// How a tree takes the keyboard and lets it go: a [`WindowRoot`](crate::WindowRoot) and a [`SurfaceCanvas`](crate::SurfaceCanvas) apply [`Standalone`](Self::Standalone), a [`NestedCanvas`](crate::NestedCanvas) [`Nested`](Self::Nested), to every event that reaches the tree past its overlays, and a [`FixedLayer`](crate::FixedLayer), which stands over the page and is part of it, to what the pointer does on its own boxes ([`point`]).
 ///
@@ -25,9 +26,16 @@ impl FocusMode {
         event: &Event,
         dispatch: impl FnOnce(&Event) -> EventResult,
     ) -> EventResult {
+        let telling = Telling::of(event);
         focus::deliver(event, || {
-            self.route(event, |event| match (dispatch(event), event) {
-                (EventResult::Ignored, Event::KeyPressed(press)) if commands::answers(press) => {
+            self.route(event, &telling, |event| match (dispatch(event), event) {
+                (EventResult::Ignored, Event::KeyPressed(press))
+                    if commands::answers(press, &telling) =>
+                {
+                    EventResult::Handled
+                }
+                (EventResult::Handled, _) => {
+                    telling.taken();
                     EventResult::Handled
                 }
                 (answer, _) => answer,
@@ -35,7 +43,12 @@ impl FocusMode {
         })
     }
 
-    fn route(self, event: &Event, dispatch: impl FnOnce(&Event) -> EventResult) -> EventResult {
+    fn route(
+        self,
+        event: &Event,
+        telling: &Telling,
+        dispatch: impl FnOnce(&Event) -> EventResult,
+    ) -> EventResult {
         match event {
             // Moved from here alone, so no control that takes the keyboard can hold it: one that wants Tab for itself has already taken it.
             Event::KeyPressed(KeyPress {
@@ -44,13 +57,20 @@ impl FocusMode {
                 ..
             }) if self == Self::Standalone => {
                 if dispatch(event) != EventResult::Handled {
+                    telling.ended(|| PressOutcome::MovedFocus);
                     focus::step_toward(modifiers.is_shift);
                 }
                 EventResult::Handled
             }
             // Asked last, so the focused control answers a copy or a Shift+arrow of its own first.
             Event::KeyPressed(press) => match dispatch(event) {
-                EventResult::Ignored => crate::text_selection::key(press),
+                EventResult::Ignored => {
+                    let answer = crate::text_selection::key(press);
+                    if answer == EventResult::Handled {
+                        telling.ended(|| PressOutcome::SelectedText);
+                    }
+                    answer
+                }
                 handled => handled,
             },
             _ => point(event, dispatch),

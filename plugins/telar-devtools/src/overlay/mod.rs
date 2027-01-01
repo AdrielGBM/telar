@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use telar::backend::{
     BuildOutcome, DevAction, GuestStop, OverlayResponse, PanelAnswer, PanelAsk, interactive_rects,
+    leave_keys_untold,
 };
 use telar::{
     AtDisposal, ConsumedKeys, Direction, DrawCommand, Event, EventResult, Insets, LayoutError,
@@ -123,6 +124,7 @@ impl Overlay {
             ..SurfaceEnv::default()
         };
         let canvas = SurfaceCanvas::new_in(Size::ZERO, &env, || {
+            leave_keys_untold();
             let model = Model::new(CORNER.signal(Corner::default()));
             built = Some(model);
             Ok(box_item(workbench_scope(move || {

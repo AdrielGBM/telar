@@ -5,6 +5,7 @@
 
 mod component;
 mod dev;
+mod kept;
 mod overlay_dispatch;
 mod panel;
 mod render_node;
@@ -15,6 +16,7 @@ mod wire;
 
 pub use component::{Component, EventResult};
 pub use dev::{BuildOutcome, DevAction, DevOverlay, OverlayResponse};
+pub use kept::Kept;
 pub use overlay_dispatch::{
     OverlayContext, OverlaySink, dispatch_overlays, drawn_by_overlays, pass_press_on,
     register_overlay, unregister_overlay,

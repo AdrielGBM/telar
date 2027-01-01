@@ -209,7 +209,7 @@ hot-reload = ["dev", "desktop-bare", "telar-macros/hot-reload"]
 
 ## Keeping the panels a plugin or an application registers with `telar::panels`, for a tool to read. `telar-devtools`
 ## names it in its dependency on `telar`, and nothing else does: without it a panel is never made.
-panels = ["runtime", "remote-core/panels"]
+panels = ["runtime", "remote-core/panels", "ui-core/panels", "ui-tree/panels"]
 
 ## Emitting the `[preview]` blocks at all, and the entry point that runs them. Every preview tool turns it on.
 ##

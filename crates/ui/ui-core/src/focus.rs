@@ -1765,6 +1765,11 @@ pub(crate) fn offers(id: FocusId, press: &KeyPress) -> bool {
         || platform_core::consumes(consumed_keys(id), press, convention)
 }
 
+/// The role of the control `press` belongs to, where that control is offered it.
+pub(crate) fn role_offered(press: &KeyPress) -> Option<Role> {
+    role_of(key_target().filter(|id| offers(*id, press))?)
+}
+
 /// Whether a focused text entry would take this press as text — the guard on a command bound to a key the field types.
 ///
 /// Narrower than [`text_entry_focused`] on purpose: a field claims the letters, the keys it types or leaves with and the caret keys, and nothing else. `⌘S` still saves and `⌘Enter` still sends while the caret sits in a field, and so do the function keys, because no editor here does anything with them. A caret key or a deletion key is read as the editor reads it under the keyboard convention in force, so a chord the editor leaves, such as Alt with an arrow on a PC, reaches the shortcuts. [`crate::Input`], of one line or of several, does nothing with a press this leaves out but answer the clipboard and select-all chords.
@@ -1822,6 +1827,15 @@ pub fn focus_next() {
 /// Like [`focus_next`] but backwards (Shift+Tab).
 pub fn focus_previous() {
     step(-1);
+}
+
+/// What keeps a box out of reach of the keyboard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Barrier {
+    /// It, or a box around it, is hidden, disabled or inert.
+    Shut,
+    /// A modal is up, and it stands outside.
+    Modal,
 }
 
 /// A [`Scope`] as reachability reads it, once copied out from under the slot borrow: where it is, whether it is showing, whether it holds focus inside itself, and the control it was opened from.
@@ -1924,22 +1938,24 @@ impl Reach {
 
     fn admits(&self, node: Option<NodeId>) -> bool {
         // A focus id standing for no widget has no way to be off screen.
-        let Some(node) = node else { return true };
-        if !crate::input_region::receives_input(node) {
-            return false;
-        }
-        if crate::input_region::lineage(node).any(|at| self.closes(at)) {
-            return false;
+        node.is_none_or(|node| self.barrier(node).is_none())
+    }
+
+    /// What keeps `node` out of reach, `None` where nothing does.
+    fn barrier(&self, node: NodeId) -> Option<Barrier> {
+        if !crate::input_region::receives_input(node)
+            || crate::input_region::lineage(node).any(|at| self.closes(at))
+        {
+            return Some(Barrier::Shut);
         }
         // The topmost trapping scope that is up holds focus inside itself.
         let holding = self.traps.iter().rev().find(|(_, owner)| {
             !(self.owners_reach
                 && owner.is_some_and(|owner| crate::input_region::is_inside(node, owner)))
         });
-        match holding {
-            Some((scope, _)) => crate::input_region::is_inside(node, *scope),
-            None => true,
-        }
+        holding
+            .is_some_and(|(scope, _)| !crate::input_region::is_inside(node, *scope))
+            .then_some(Barrier::Modal)
     }
 
     /// Whether a scope on `at` is closed now.
@@ -1959,6 +1975,11 @@ impl Reach {
 /// Whether Tab can land on `node` now. See [`Reach`].
 pub(crate) fn reachable(node: Option<NodeId>) -> bool {
     Reach::around(node, false).admits(node)
+}
+
+/// What keeps Tab from landing on `node` now, `None` where nothing does. See [`Reach`].
+pub(crate) fn barrier(node: NodeId) -> Option<Barrier> {
+    Reach::around(Some(node), false).barrier(node)
 }
 
 /// Whether a control the boxes `way` lead up from reaches what stands on `node`, read reactively: `node` is shown and takes input, nothing around it is shut or disabled, and it is inside the modal the control is in, if it is in one. A menu is no such modal, its rows acting on what is under it once it has closed.
@@ -3324,6 +3345,16 @@ pub(crate) fn control_on(node: NodeId) -> Option<FocusId> {
             .find(|e| e.node == Some(node) && e.among_words.is_none())
             .map(|e| e.id)
     })
+}
+
+/// The role of the control whose box `node` is.
+#[cfg(feature = "panels")]
+pub(crate) fn role_on(node: NodeId) -> Option<Role> {
+    role_of(control_on(node)?)
+}
+
+fn role_of(id: FocusId) -> Option<Role> {
+    with_focus_ref(|s| s.entry(id).map(|entry| entry.role.clone()))
 }
 
 /// Whether `id` is still registered, so a caller restoring remembered focus does not aim at a widget that has since been dropped.

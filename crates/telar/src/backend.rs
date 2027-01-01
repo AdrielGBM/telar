@@ -30,6 +30,8 @@ pub use renderer_core::{
     FontConfig, RenderBackend, RendererBuild, RendererFactory, TextMetrics, for_each_with_matrix,
     transform_clip_rect,
 };
+#[cfg(feature = "panels")]
+pub use ui_core::leave_keys_untold;
 pub use ui_core::{
     init_surface_font_family, init_surface_text_metrics, init_surface_title, interactive_rects,
     observe_keyboard, observe_pointer, overlaid_boxes, requested_cursor, set_pointer_hover,
