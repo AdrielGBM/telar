@@ -1,4 +1,5 @@
 [logic]
+use crate::collections::table::column_order::LineEnd;
 use crate::collections::table::table_state::{Column, Sorted, Table, TableTokens};
 use crate::layout::resizable::resize_handle::{
     ResizableTokens, ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
@@ -16,7 +17,7 @@ use telar::{
 
 /// The header of a column of a table, named by the column's label alone, so a reader does not hear its splitter's name in it too: in a grid a cell the cursor rests on, in a table a cell holding the button that sorts by it where it is sortable.
 ///
-/// Where it has a menu of its own, a secondary press, a long press or the context-menu key on it opens that. On its inline-end edge stands the splitter a drag or a key step resizes the column by, where a canceled drag gives the widths back as they were before it, so a flexible column it took hold of flexes again; or, on a column not resized from there, the same rule drawn and not said, since a rule a reader heard would stand among the row's cells.
+/// Where it has a menu of its own, a secondary press, a long press or the context-menu key on it opens that. A column that can be moved is carried by its header, which shows the line a column carried would land on where that is beside it. On its inline-end edge stands the splitter a drag or a key step resizes the column by, where a canceled drag gives the widths back as they were before it, so a flexible column it took hold of flexes again; or, on a column not resized from there, the same rule drawn and not said, since a rule a reader heard would stand among the row's cells.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -112,6 +113,25 @@ let asks_from_keyboard = has_menu.then(|| {
 });
 let reach = move || table.reach(&at);
 let laid = signal(Rect::default());
+let drag = table.header_drag.get();
+drag.track(&column.key, laid);
+if untrack(|| column.is_movable()) {
+    let (key, drag) = (column.key.clone(), drag.clone());
+    effect(move || {
+        let laid = laid.get();
+        if drag.takes_sight_of(&key) {
+            table.reveal_span(laid);
+        }
+    });
+}
+let lands = {
+    let key = column.key.clone();
+    memo(move || table.lands_on(&key))
+};
+let carried = {
+    let column = column.clone();
+    move || table.carried(&column)
+};
 let edits = {
     let key = column.key.clone();
     SizeEdit::new(table.widths, move |widths, size| {
@@ -121,14 +141,14 @@ let edits = {
 
 [view]
 if table.grid.is_some()
-    row role:columnheader reached_by:reach a11y_label:$label sorted:$leads described:$follows keyboard_cursor:(ring()) track_focus_id:held track_rect:laid
+    row role:columnheader reached_by:reach a11y_label:$label sorted:$leads described:$follows keyboard_cursor:(ring()) track_focus_id:held track_rect:laid drag_item:(carried())
             on_press:press on_double_press:double_press on_context_menu:asks_at commands:asks_from_keyboard radius:(TableTokens::current().radius())
             align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
         view words
         view edge
 else
-    row role:columnheader a11y_label:$label sorted:$leads described:$follows track_rect:laid on_context_menu:asks_at commands:asks_from_keyboard
+    row role:columnheader a11y_label:$label sorted:$leads described:$follows track_rect:laid drag_item:(carried()) on_context_menu:asks_at commands:asks_from_keyboard
             align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
         if $sortable
@@ -156,3 +176,6 @@ else if $place.divides
     row absolute inset_top:(shared::gap_sm(size)) inset_bottom:(shared::gap_sm(size)) inset_end:0
         col align:center width:(ResizableTokens::current().thickness())
             box grow:1 width:(ResizableTokens::current().rule_width()) fill:(ResizableTokens::current().rule()) radius:full
+if let Some(edge) = $lands
+    box absolute input_transparent inset_top:0 inset_bottom:0 width:(shared::focus_ring_width()) fill:(shared::accent())
+            inset_start:(($edge == LineEnd::Start).then_some(0.0)) inset_end:(($edge == LineEnd::End).then_some(0.0))

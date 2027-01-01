@@ -1,5 +1,6 @@
 [logic]
 use crate::collections::list::item::{ItemProps, ItemToggle, item};
+use crate::collections::table::column_order::MoveWay;
 use crate::collections::table::table_state::Table;
 use crate::layout::separator::separator::{SeparatorProps, separator};
 use crate::overlays::menu::asked_menu::{AskedMenuProps, asked_menu};
@@ -14,10 +15,12 @@ enum HeaderRow {
     Descending,
     Add,
     Stop,
+    Before,
+    After,
     Choose,
 }
 
-/// The menu of the header it was asked for on: for a column that sorts the rows, each way it can, the one it does checked, and then, where others sort them and it does not, adding it after them, or where it does, no longer sorting by it; and where cells are chosen, choosing all of its.
+/// The menu of the header it was asked for on: for a column that sorts the rows, each way it can, the one it does checked, and then, where others sort them and it does not, adding it after them, or where it does, no longer sorting by it; for one that can be moved, moving it past the one before it or the one after, grayed where there is none; and where cells are chosen, choosing all of its.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -38,7 +41,12 @@ asked_menu asked:table.header_menu owner:host size:size
             item key:HeaderRow::Stop size:size label:(strings::text(strings::STOP_SORTING)) on_press:(move |_| table.asked_direction().set(None))
         else if table.is_sorted()
             item key:HeaderRow::Add size:size label:(strings::text(strings::ADD_TO_SORT)) on_press:(move |_| table.add_asked_to_sort())
-        if table.cells.is_some()
+    if table.asked_moves()
+        if table.asked_sorts()
             separator
+        item key:HeaderRow::Before size:size label:(strings::text(strings::MOVE_BEFORE)) disabled:(!table.can_move_asked(MoveWay::Before)) on_press:(move |_| table.move_asked(MoveWay::Before))
+        item key:HeaderRow::After size:size label:(strings::text(strings::MOVE_AFTER)) disabled:(!table.can_move_asked(MoveWay::After)) on_press:(move |_| table.move_asked(MoveWay::After))
     if let Some(cells) = table.cells
+        if table.asked_sorts() || table.asked_moves()
+            separator
         item key:HeaderRow::Choose size:size label:(strings::text(strings::SELECT_COLUMN)) on_press:(move |_| table.choose_asked_column(cells))

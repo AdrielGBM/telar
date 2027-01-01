@@ -343,6 +343,44 @@ canvas.expect_toggled(by_role(Role::MenuItemRadio).named(ascending), false)?;
 canvas.expect(by_role(Role::MenuItem).named(stop))?;
 canvas.expect_accessible()?;
 
+[preview "Columns moved" args(order:signal(vec![FileColumn::Size, FileColumn::Name])) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Table" order:order on_activate:(|_| {}) on_order_change:(|_| {}) width:420 height:320
+    table_column key:FileColumn::Name label:"Name" flex:2.0 heads_rows sortable movable
+    table_column key:FileColumn::Kind label:"Kind" sortable movable
+    table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable movable
+    for file in files() key file.id.clone()
+        table_row
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:($file.kind)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
+
+[play]
+let header = |name: &str| by_role(Role::ColumnHeader).named(name);
+let outward = if canvas.direction().is_rtl() {
+    -1.0
+} else {
+    1.0
+};
+let after = canvas.within(|| strings::text(strings::MOVE_AFTER));
+canvas.drag(header("Name"), 220.0 * outward, 0.0)?;
+canvas.expect_action("on_order_change", 1)?;
+canvas.secondary_click(header("Size"))?;
+canvas.click(by_role(Role::MenuItem).named(after))?;
+canvas.expect_action("on_order_change", 2)?;
+canvas.expect_cursor(header("Size"))?;
+let headers: Vec<String> = canvas
+    .find_all(&by_role(Role::ColumnHeader))
+    .into_iter()
+    .map(|header| header.name)
+    .collect();
+if headers != ["Kind", "Size", "Name"] {
+    return Err(telar::preview::PlayError::new(format!(
+        "the columns stand as {headers:?}"
+    )));
+}
+canvas.secondary_click(header("Name"))?;
+canvas.expect_accessible()?;
+
 [preview "A page at a time" signals(page:1, pages:1) layout:padded tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
 col gap:12 align:center width:420
     table label:"Table" on_activate:(|_| {}) page:page page_size:50 track_pages:pages width:420 height:320

@@ -230,13 +230,25 @@ fn a_held_stroke_let_go_of_hears_nothing_more() {
     assert!(heard.borrow().is_empty());
 }
 
-/// A stroke held at the edge of what scrolls scrolls it for as long as it is there, and hears where the pointer is each time what is under it moved, though the pointer did not.
-#[test]
-fn a_stroke_held_at_an_edge_scrolls_and_goes_on_hearing_where_it_is() {
+/// A box 200 on a side that scrolls down content 1000 tall, for as long as it is held.
+struct TallScroll {
+    viewport: reactive_core::RwSignal<Option<crate::ScrollViewport>>,
+    content: reactive_core::RwSignal<Option<NodeId>>,
+    _built: (crate::LayoutScrollArea, crate::OwnedBuild),
+}
+
+impl TallScroll {
+    fn offset(&self) -> f32 {
+        let viewport = self.viewport.peek().expect("the scroll is built");
+        viewport.peek_offset().1
+    }
+}
+
+fn tall_scroll() -> TallScroll {
     use crate::layout_item::LayoutItem;
     use layout_core::{AvailableSpace, LayoutStyle};
     crate::reset_layout_runtime();
-    let ((scroller, viewport, content), _built) = crate::OwnedBuild::run(|| {
+    let ((scroller, viewport, content), built) = crate::OwnedBuild::run(|| {
         let (viewport, content) = (reactive_core::signal(None), reactive_core::signal(None));
         let style = LayoutStyle::new().width(200.0).height(200.0);
         let scroller = crate::LayoutScrollArea::new_with(style, |handed| {
@@ -252,14 +264,24 @@ fn a_stroke_held_at_an_edge_scrolls_and_goes_on_hearing_where_it_is() {
     let room = AvailableSpace::Definite(200.0);
     crate::compute_layout(area, room, room).unwrap();
     crate::relayout_if_dirty();
-    let offset = move || {
-        viewport
-            .peek()
-            .expect("the scroll is built")
-            .peek_offset()
-            .1
-    };
+    TallScroll {
+        viewport,
+        content,
+        _built: (scroller, built),
+    }
+}
 
+/// Lets long enough pass for a stroke held at an edge to scroll.
+fn wait() {
+    reactive_core::advance_clock(std::time::Duration::from_millis(50));
+    reactive_core::fire_timers();
+}
+
+/// A stroke held at the edge of what scrolls scrolls it for as long as it is there, and hears where the pointer is each time what is under it moved, though the pointer did not.
+#[test]
+fn a_stroke_held_at_an_edge_scrolls_and_goes_on_hearing_where_it_is() {
+    let scroll = tall_scroll();
+    let content = scroll.content;
     let heard = Rc::new(RefCell::new(Vec::new()));
     let sink = heard.clone();
     let _held = HoldStroke::of(PointerButton::Primary)
@@ -269,17 +291,17 @@ fn a_stroke_held_at_an_edge_scrolls_and_goes_on_hearing_where_it_is() {
         })
         .hold(move |event| sink.borrow_mut().push(event));
     follow_held(&move_to(20.0, 100.0));
-    let wait = || {
-        reactive_core::advance_clock(std::time::Duration::from_millis(50));
-        reactive_core::fire_timers();
-    };
     wait();
-    assert_eq!(offset(), 0.0, "nothing scrolls from the middle of it");
+    assert_eq!(
+        scroll.offset(),
+        0.0,
+        "nothing scrolls from the middle of it"
+    );
     follow_held(&move_to(20.0, 198.0));
     let told = heard.borrow().len();
     wait();
     wait();
-    let scrolled = offset();
+    let scrolled = scroll.offset();
     assert!(scrolled > 0.0);
     let since = heard.borrow()[told..].to_vec();
     assert!(!since.is_empty());
@@ -291,7 +313,28 @@ fn a_stroke_held_at_an_edge_scrolls_and_goes_on_hearing_where_it_is() {
     );
     follow_held(&release_at(20.0, 198.0));
     wait();
-    assert_eq!(offset(), scrolled, "let go, it stays where it got to");
+    assert_eq!(
+        scroll.offset(),
+        scrolled,
+        "let go, it stays where it got to"
+    );
+}
+
+/// What is dragged along a row near the bottom of what scrolls down leaves it where it is.
+#[test]
+fn a_stroke_kept_along_one_axis_scrolls_nothing_across_it() {
+    let scroll = tall_scroll();
+    let content = scroll.content;
+    let _held = HoldStroke::of(PointerButton::Primary)
+        .scrolling(ScrollEdge::Inside, move || {
+            content.peek().into_iter().collect()
+        })
+        .along(Axis::Horizontal)
+        .hold(|_| {});
+    follow_held(&move_to(20.0, 198.0));
+    wait();
+    wait();
+    assert_eq!(scroll.offset(), 0.0);
 }
 
 /// A finger that draws a held stroke scrolls nothing with it, and scrolls again once it is let go of; a wheel turned while a mouse draws one scrolls as ever.

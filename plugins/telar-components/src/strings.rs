@@ -33,6 +33,7 @@ pub(crate) const CLOSE: &str = "close";
 pub(crate) const ADDED: &str = "added";
 pub(crate) const CELLS_BY: &str = "cells_by";
 pub(crate) const COLOR_FORMAT: &str = "color_format";
+pub(crate) const COLUMN_MOVED: &str = "column_moved";
 pub(crate) const COLUMNS: &str = "columns";
 pub(crate) const CONTEXT_MENU: &str = "context_menu";
 pub(crate) const COPIED: &str = "copied";
@@ -78,6 +79,8 @@ pub(crate) const MINIMIZE: &str = "minimize";
 pub(crate) const MINUTE: &str = "minute";
 pub(crate) const MONTH: &str = "month";
 pub(crate) const MORE: &str = "more";
+pub(crate) const MOVE_AFTER: &str = "move_after";
+pub(crate) const MOVE_BEFORE: &str = "move_before";
 pub(crate) const NAME: &str = "name";
 pub(crate) const NEXT: &str = "next";
 pub(crate) const NEXT_MONTH: &str = "next_month";
@@ -382,6 +385,41 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("التنسيق")),
                 (locale_tag!("en"), Message::Plain("Format")),
                 (locale_tag!("es"), Message::Plain("Formato")),
+            ],
+        },
+        Entry {
+            key: COLUMN_MOVED,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit("، العمود "),
+                        Part::Arg("position"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(", column "),
+                        Part::Arg("position"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(", columna "),
+                        Part::Arg("position"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
             ],
         },
         Entry {
@@ -1013,6 +1051,22 @@ static CATALOG: Catalog = Catalog {
                     locale_tag!("es"),
                     Message::Format(&[Part::Arg("count"), Part::Lit(" más")]),
                 ),
+            ],
+        },
+        Entry {
+            key: MOVE_AFTER,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("نقل إلى ما بعد")),
+                (locale_tag!("en"), Message::Plain("Move after")),
+                (locale_tag!("es"), Message::Plain("Mover después")),
+            ],
+        },
+        Entry {
+            key: MOVE_BEFORE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("نقل إلى ما قبل")),
+                (locale_tag!("en"), Message::Plain("Move before")),
+                (locale_tag!("es"), Message::Plain("Mover antes")),
             ],
         },
         Entry {

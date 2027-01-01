@@ -558,8 +558,9 @@ secondary press, as the button goes down, or on a touch screen a long press, a f
 way to ask with. Lifting that finger activates nothing under it, a scroll or a drag started instead never opens
 the menu, and the primary button of a mouse held still is a click like any other. What the finger pressed is drawn at rest as the menu
 opens, and in a browser neither its own context menu, its long-press callout nor a selection shows over the app's.
-The header of a `table`'s sortable column answers each of those ways with a menu of its own, which sorts by the column either
-way, adds it to those the rows are sorted by and stops sorting by it, whatever `context_menu` is around the table. A
+The header of a `table`'s sortable or `movable` column answers each of those ways with a menu of its own, which sorts by the column either
+way, adds it to those the rows are sorted by and stops sorting by it, and moves it past the column on either side, as
+dragging its header does for a pointer, a `status` saying where it stands then, whatever `context_menu` is around the table. A
 `select` is a `combobox` whose list is a `listbox` of `option`s, the select-only combobox of WAI-ARIA: the
 keyboard stays on the combobox, and each option is `selected` while it is the bound choice, not while the
 cursor is on it. It is named by its label and says the choice it holds as its value. Shut, Down, Up, Enter and Space open the list on that choice, Home and End on the first and last, and a character on the first choice it starts; open, the arrows move the cursor without choosing, Enter, Space, Alt+Up and Tab choose (Tab then moves on, as a field keeps what was typed when it is left), and Escape shuts it with the choice unchanged. A `menu` or a `select` with `search` on, and the `command_menu`,

@@ -158,7 +158,7 @@ impl<P: 'static> DragItem<P> {
         }
     }
 
-    /// Carries the payload along `axis` only: across it, the pointer counts as staying where it picked the payload up.
+    /// Carries the payload along `axis` only: across it, the pointer counts as staying where it picked the payload up, and held near an edge it scrolls nothing that way.
     pub fn along(self, axis: Axis) -> Self {
         Self {
             along: Some(axis),
@@ -433,7 +433,12 @@ impl<P: Clone + 'static> Session<P> {
         let button = start.map_or(PointerButton::Primary, |start| start.button);
         let session = Rc::downgrade(self);
         let (confining, scrolling) = (Weak::clone(&session), Weak::clone(&session));
-        let held = HoldStroke::of(button)
+        let stroke = HoldStroke::of(button);
+        let stroke = match item.along {
+            Some(axis) => stroke.along(axis),
+            None => stroke,
+        };
+        let held = stroke
             .confined(move |at| {
                 let held = confining.upgrade().and_then(|session| {
                     let stroke = session.stroke.peek()?;

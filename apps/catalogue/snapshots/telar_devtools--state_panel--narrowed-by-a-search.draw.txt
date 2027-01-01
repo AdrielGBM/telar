@@ -156,91 +156,93 @@ element group
                             element group
                               element group
                                 element group
-                                  element grid
-                                    clip 12,126 396x54
-                                      matrix 1,0,0,1,12,126
-                                        element group
+                                  element group
+                                    element grid
+                                      clip 12,126 396x54
+                                        matrix 1,0,0,1,12,126
                                           element group
                                             element group
-                                              element row
-                                                element rowheader
-                                                  element group
+                                              element group
+                                                element row
+                                                  element rowheader
                                                     element group
-                                                      matrix 1,0,0,1,6,34
-                                                        text 0,0 82x14.7 "layer.renamed" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                      element group
+                                                        matrix 1,0,0,1,6,34
+                                                          text 0,0 82x14.7 "layer.renamed" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                        end
                                                       end
                                                     end
                                                   end
-                                                end
-                                                element gridcell
-                                                  element group
+                                                  element gridcell
                                                     element group
-                                                      rect 135,37 8x8 fill=#cc3342ff radius=4
-                                                    end
-                                                    element group
-                                                      matrix 1,0,0,1,147,34
-                                                        text 0,0 45x14.7 "refused" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                      element group
+                                                        rect 135,37 8x8 fill=#cc3342ff radius=4
+                                                      end
+                                                      element group
+                                                        matrix 1,0,0,1,147,34
+                                                          text 0,0 45x14.7 "refused" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                        end
                                                       end
                                                     end
                                                   end
-                                                end
-                                                element gridcell
-                                                  element group
+                                                  element gridcell
                                                     element group
-                                                      matrix 1,0,0,1,354,34
-                                                        text 0,0 28.11x14.7 "1204" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                      element group
+                                                        matrix 1,0,0,1,354,34
+                                                          text 0,0 28.11x14.7 "1204" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                        end
                                                       end
                                                     end
                                                   end
                                                 end
                                               end
                                             end
-                                          end
-                                          element row
-                                            rect 0,0 396x27 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
-                                            element columnheader
-                                              element group
-                                                clip 6,0 54x27
-                                                  matrix 1,0,0,1,6,0
-                                                    text 0,7 54x14.7 "Message" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                            element row
+                                              rect 0,0 396x27 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                                              element columnheader
+                                                element group
+                                                  clip 6,0 54x27
+                                                    matrix 1,0,0,1,6,0
+                                                      text 0,7 54x14.7 "Message" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                                    end
+                                                  end
+                                                end
+                                                element group
+                                                  element splitter
+                                                    element group
+                                                      rect 128,3 2x21 fill=#dbdeedff radius=1
+                                                    end
                                                   end
                                                 end
                                               end
-                                              element group
-                                                element splitter
-                                                  element group
-                                                    rect 128,3 2x21 fill=#dbdeedff radius=1
+                                              element columnheader
+                                                element group
+                                                  clip 135,0 31x27
+                                                    matrix 1,0,0,1,135,0
+                                                      text 0,7 31x14.7 "State" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                                    end
+                                                  end
+                                                end
+                                                element group
+                                                  element splitter
+                                                    element group
+                                                      rect 258,3 2x21 fill=#dbdeedff radius=1
+                                                    end
                                                   end
                                                 end
                                               end
-                                            end
-                                            element columnheader
-                                              element group
-                                                clip 135,0 31x27
-                                                  matrix 1,0,0,1,135,0
-                                                    text 0,7 31x14.7 "State" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                              element columnheader
+                                                element group
+                                                  clip 348,0 34x27
+                                                    matrix 1,0,0,1,348,0
+                                                      text 0,7 34x14.7 "Bytes" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                                    end
                                                   end
                                                 end
-                                              end
-                                              element group
-                                                element splitter
-                                                  element group
-                                                    rect 258,3 2x21 fill=#dbdeedff radius=1
-                                                  end
-                                                end
-                                              end
-                                            end
-                                            element columnheader
-                                              element group
-                                                clip 348,0 34x27
-                                                  matrix 1,0,0,1,348,0
-                                                    text 0,7 34x14.7 "Bytes" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
-                                                  end
-                                                end
-                                              end
-                                              element group
-                                                element splitter
-                                                  element group
+                                                element group
+                                                  element splitter
+                                                    element group
+                                                    end
                                                   end
                                                 end
                                               end
@@ -249,6 +251,10 @@ element group
                                         end
                                       end
                                     end
+                                  end
+                                  element group
+                                  end
+                                  element group
                                   end
                                   element status
                                   end
@@ -268,91 +274,93 @@ element group
                           element group
                             element group
                               element group
-                                element grid
-                                  clip 12,225 396x54
-                                    matrix 1,0,0,1,12,225
-                                      element group
+                                element group
+                                  element grid
+                                    clip 12,225 396x54
+                                      matrix 1,0,0,1,12,225
                                         element group
                                           element group
-                                            element row
-                                              element gridcell
-                                                element group
+                                            element group
+                                              element row
+                                                element gridcell
                                                   element group
-                                                    matrix 1,0,0,1,6,34
-                                                      text 0,0 35x14.7 "0:31.8" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                    element group
+                                                      matrix 1,0,0,1,6,34
+                                                        text 0,0 35x14.7 "0:31.8" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                      end
                                                     end
                                                   end
                                                 end
-                                              end
-                                              element rowheader
-                                                element group
+                                                element rowheader
                                                   element group
-                                                    matrix 1,0,0,1,74,34
-                                                      text 0,0 122.03x14.7 "Send · layer.renamed" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                    element group
+                                                      matrix 1,0,0,1,74,34
+                                                        text 0,0 122.03x14.7 "Send · layer.renamed" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                      end
                                                     end
                                                   end
                                                 end
-                                              end
-                                              element gridcell
-                                                element group
+                                                element gridcell
                                                   element group
-                                                    rect 266,37 8x8 fill=#cc3342ff radius=4
-                                                  end
-                                                  element group
-                                                    matrix 1,0,0,1,278,34
-                                                      text 0,0 68x14.7 "1.6 s · failed" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                    element group
+                                                      rect 266,37 8x8 fill=#cc3342ff radius=4
+                                                    end
+                                                    element group
+                                                      matrix 1,0,0,1,278,34
+                                                        text 0,0 68x14.7 "1.6 s · failed" size=12.25 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
+                                                      end
                                                     end
                                                   end
                                                 end
                                               end
                                             end
                                           end
-                                        end
-                                        element row
-                                          rect 0,0 396x27 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
-                                          element columnheader
-                                            element group
-                                              clip 6,0 35x27
-                                                matrix 1,0,0,1,6,0
-                                                  text 0,7 35x14.7 "When" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                          element row
+                                            rect 0,0 396x27 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                                            element columnheader
+                                              element group
+                                                clip 6,0 35x27
+                                                  matrix 1,0,0,1,6,0
+                                                    text 0,7 35x14.7 "When" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element splitter
+                                                  element group
+                                                    rect 67,3 2x21 fill=#dbdeedff radius=1
+                                                  end
                                                 end
                                               end
                                             end
-                                            element group
-                                              element splitter
-                                                element group
-                                                  rect 67,3 2x21 fill=#dbdeedff radius=1
+                                            element columnheader
+                                              element group
+                                                clip 74,0 31x27
+                                                  matrix 1,0,0,1,74,0
+                                                    text 0,7 31.36x14.7 "What" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                                  end
+                                                end
+                                              end
+                                              element group
+                                                element splitter
+                                                  element group
+                                                    rect 259,3 2x21 fill=#dbdeedff radius=1
+                                                  end
                                                 end
                                               end
                                             end
-                                          end
-                                          element columnheader
-                                            element group
-                                              clip 74,0 31x27
-                                                matrix 1,0,0,1,74,0
-                                                  text 0,7 31.36x14.7 "What" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                            element columnheader
+                                              element group
+                                                clip 266,0 56x27
+                                                  matrix 1,0,0,1,266,0
+                                                    text 0,7 56x14.7 "How long" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                                                  end
                                                 end
                                               end
-                                            end
-                                            element group
-                                              element splitter
-                                                element group
-                                                  rect 259,3 2x21 fill=#dbdeedff radius=1
-                                                end
-                                              end
-                                            end
-                                          end
-                                          element columnheader
-                                            element group
-                                              clip 266,0 56x27
-                                                matrix 1,0,0,1,266,0
-                                                  text 0,7 56x14.7 "How long" size=12.25 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
-                                                end
-                                              end
-                                            end
-                                            element group
-                                              element splitter
-                                                element group
+                                              element group
+                                                element splitter
+                                                  element group
+                                                  end
                                                 end
                                               end
                                             end
@@ -361,6 +369,10 @@ element group
                                       end
                                     end
                                   end
+                                end
+                                element group
+                                end
+                                element group
                                 end
                                 element status
                                 end

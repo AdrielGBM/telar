@@ -7,15 +7,16 @@ use std::rc::Rc;
 
 use telar::__markup::{Leased, lease_rows};
 use telar::{
-    Align, Color, CommandScope, CommandTable, ConsumedKeys, Direction, EditCommand, FocusRing, Key,
-    KeyNav, KeyNavMove, Memo, NamedKey, PressedBy, Reactive, ReadSignal, Rect, RwSignal,
-    ScrollbarStyle, SortDirection, Sought, Tone, commands_from, effect,
+    Align, Announcement, Color, CommandScope, CommandTable, ConsumedKeys, Direction, EditCommand,
+    FocusRing, Key, KeyNav, KeyNavMove, Memo, NamedKey, OwnerCell, PressedBy, Reactive, ReadSignal,
+    Rect, RwSignal, ScrollbarStyle, SortDirection, Sought, Tone, commands_from, effect,
     focus::{self, SetPosition},
     layout_grid, layout_signal, memo, untrack,
 };
 
 use crate::collections::table::cell_choice::{CellChoice, cell_keys};
 use crate::collections::table::cell_ranges::CellRange;
+use crate::collections::table::column_order::{Arranged, HeaderDrag};
 use crate::collections::table::content::{
     ColumnDecl, ColumnWidth, Declared, ListedColumn, Nesting, TableLine,
 };
@@ -293,6 +294,10 @@ impl<K: 'static, C: RowKey> Column<K, C> {
         self.listed.with(|column| column.resizable)
     }
 
+    pub(crate) fn is_movable(&self) -> bool {
+        self.listed.with(|column| column.movable)
+    }
+
     /// The narrowest a resize leaves it.
     pub(crate) fn min_width(&self) -> f32 {
         self.listed.with(|column| column.min_width)
@@ -301,16 +306,14 @@ impl<K: 'static, C: RowKey> Column<K, C> {
 
 pub(crate) type Columns<K, C> = Memo<Vec<Leased<Column<K, C>>>>;
 
-/// The columns `listed` declares, in order, in a table of `size` whose columns were resized to `widths`.
+/// The columns `arranged`, in order, in a table of `size` whose columns were resized to `widths`.
 pub(crate) fn columns_of<K: RowKey, C: RowKey>(
-    listed: Memo<Declared<K, C>>,
+    arranged: Arranged<K, C>,
     widths: Binding<ColumnWidths<C>>,
     size: ControlSize,
 ) -> Columns<K, C> {
-    // Equal while the same declarations are listed, so rows that come and go say nothing to the columns.
-    let declared = memo(move || listed.with(|listed| listed.columns.to_vec()));
     lease_rows(
-        move || declared.get(),
+        move || arranged.with(|columns| columns.to_vec()),
         |column| Column::<K, C>::identity_of(column),
         move |listed| {
             let (key, align, wraps, heads_rows) = listed.with(|column| {
@@ -320,7 +323,7 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
             let shown = key.clone();
             let last = Cell::new(None);
             let cell = memo(move || {
-                let now = declared.with(|columns| {
+                let now = arranged.with(|columns| {
                     let at = columns.iter().position(|column| column.key == shown)?;
                     let width = widths.with(|resized| match width_of(&columns[at], resized) {
                         ColumnWidth::Flex(share) => {
@@ -505,6 +508,12 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) places: RowPlaces,
     /// The cursor, the selection and activation of a table its caller made a grid.
     pub(crate) grid: Option<Grid<K, C>>,
+    /// The order the person put the columns in, by key, which tells the caller of each change written through it: theirs.
+    pub(crate) order: Binding<Vec<C>>,
+    /// The headers, as the pointer carries one.
+    pub(crate) header_drag: OwnerCell<Rc<HeaderDrag<C>>>,
+    /// What a reader is told of what the person did.
+    pub(crate) said: RwSignal<Announcement>,
     /// The cells chosen of a grid whose cells are, rather than its rows.
     pub(crate) cells: Option<CellChoice<K, C>>,
     /// The cells that hold controls.
@@ -712,10 +721,6 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// Scrolls the least distance across that brings the cell `at` into view, once it is built; its row's place brings it into view down.
     pub(crate) fn reveal_across(&self, at: &GridCell<K, C>) {
-        let viewport = self.places.viewport();
-        if viewport.rect().peek().height <= 0.0 {
-            return;
-        }
         let Some(cell) = self
             .grid()
             .built()
@@ -725,7 +730,15 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         else {
             return;
         };
-        let cell = cell.peek();
+        self.reveal_span(cell.peek());
+    }
+
+    /// Scrolls the least distance across that brings what is laid out at `cell` into view, and nothing down.
+    pub(crate) fn reveal_span(&self, cell: Rect) {
+        let viewport = self.places.viewport();
+        if viewport.rect().peek().height <= 0.0 {
+            return;
+        }
         let (_, y) = viewport.peek_offset();
         viewport.reveal_rect(Rect::new(cell.x, y, cell.width, 0.0), 0.0);
     }
@@ -781,18 +794,20 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// Whether the header of `column` answers the context menu with one of its own, followed.
     pub(crate) fn has_menu(&self, column: &Column<K, C>) -> bool {
-        self.cells.is_some() || column.is_sortable()
+        self.cells.is_some() || column.is_sortable() || column.is_movable()
+    }
+
+    /// The column a header's menu was asked for on, while it is shown, followed.
+    pub(crate) fn asked_column(&self) -> Option<Leased<Column<K, C>>> {
+        let about = self.asked_about.get()?;
+        self.columns
+            .with(|columns| columns.iter().find(|column| column.key == about).cloned())
     }
 
     /// Whether the column a header's menu was asked for on sorts the rows, followed.
     pub(crate) fn asked_sorts(&self) -> bool {
-        let about = self.asked_about.get();
-        self.columns.with(|columns| {
-            let asked = columns
-                .iter()
-                .find(|column| about.as_ref() == Some(&column.key));
-            asked.is_some_and(|column| column.is_sortable())
-        })
+        self.asked_column()
+            .is_some_and(|column| column.is_sortable())
     }
 
     /// Chooses every cell of the column a header's menu was asked for on, in `cells`.

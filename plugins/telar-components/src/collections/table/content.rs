@@ -119,6 +119,9 @@ pub struct TableColumnProps<C: RowKey> {
     /// Whether its header's inline-end edge holds a splitter that resizes it.
     #[props(default)]
     pub resizable: bool,
+    /// Whether the person moves it among the others, by dragging its header or from its header's menu: see [`TableProps::order`](crate::TableProps::order). Off by default: it stays where it is, though others may be moved past it.
+    #[props(default)]
+    pub movable: bool,
     /// Whether its cells name their rows: a reader going down another column hears each row called by what this one says, and the row itself is named by it. Of several columns that do, a row is named by all of them, in the order they stand.
     #[props(default)]
     pub heads_rows: bool,
@@ -769,6 +772,7 @@ pub struct ColumnDecl<C: RowKey> {
     pub(crate) align: Align,
     pub(crate) sortable: bool,
     pub(crate) resizable: bool,
+    pub(crate) movable: bool,
     pub(crate) min_width: f32,
     pub(crate) wrap: bool,
     pub(crate) heads_rows: bool,
@@ -1178,6 +1182,7 @@ impl<K: RowKey, C: RowKey> TablePart<K, C> for TableColumnProps<C> {
                 align: self.align,
                 sortable: self.sortable,
                 resizable: self.resizable,
+                movable: self.movable,
                 min_width: self.narrowest,
                 wrap: self.wrap,
                 heads_rows: self.heads_rows,

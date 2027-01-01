@@ -149,6 +149,8 @@ element group
                     end
                     element group
                     end
+                    element group
+                    end
                     element status
                     end
                   end
@@ -293,6 +295,8 @@ element group
                         end
                       end
                       rect 16,330 367.39x6 fill=#a8adc2ff radius=3
+                    end
+                    element group
                     end
                     element group
                     end

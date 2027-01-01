@@ -38,6 +38,7 @@ struct Col {
     align: Align,
     sortable: bool,
     resizable: bool,
+    movable: bool,
     narrowest: Option<f32>,
     wrap: bool,
     heads_rows: bool,
@@ -52,6 +53,7 @@ impl Col {
             align: Align::Start,
             sortable: false,
             resizable: false,
+            movable: false,
             narrowest: None,
             wrap: false,
             heads_rows: false,
@@ -83,6 +85,11 @@ impl Col {
         self
     }
 
+    fn movable(mut self) -> Self {
+        self.movable = true;
+        self
+    }
+
     fn narrowest(mut self, width: f32) -> Self {
         self.narrowest = Some(width);
         self
@@ -105,6 +112,7 @@ impl Col {
             .align(self.align)
             .sortable(self.sortable)
             .resizable(self.resizable)
+            .movable(self.movable)
             .narrowest(self.narrowest.unwrap_or(MIN_COLUMN_WIDTH))
             .wrap(self.wrap)
             .heads_rows(self.heads_rows);
@@ -2701,21 +2709,28 @@ fn flexible_columns_fill_what_the_fixed_ones_leave_however_small_their_shares() 
     assert!(widths[2] > widths[0] * 1.5, "{widths:?}");
 }
 
-/// In a terminal every edge between two columns stands on a whole cell, the same one in the header and in every row, whether the columns fit or scroll sideways.
-#[test]
-fn columns_stand_on_whole_cells_of_a_terminal_in_the_header_and_in_every_row() {
+/// Runs `within` on a surface of whole cells, 8 by 16 px each, as a terminal is.
+fn on_whole_cells<T>(within: impl FnOnce() -> T) -> T {
     let window = telar::surface_conventions();
     telar::backend::set_surface_conventions(telar::SurfaceConventions {
         grid: telar::LayoutGrid::new(8.0, 16.0).expect("a positive, finite step"),
         ..window
     });
+    let held = within();
+    telar::backend::set_surface_conventions(window);
+    held
+}
+
+/// In a terminal every edge between two columns stands on a whole cell, the same one in the header and in every row, whether the columns fit or scroll sideways.
+#[test]
+fn columns_stand_on_whole_cells_of_a_terminal_in_the_header_and_in_every_row() {
     let edges = [101.0, 397.0].map(|fixed| {
         let columns = vec![
             Col::new("name", "Name"),
             Col::new("size", "Size").fixed(fixed),
             Col::new("kind", "Kind").flex(2.0),
         ];
-        let nodes = Mounted::mount(content(columns, files), 304.0, true).read();
+        let nodes = on_whole_cells(|| Mounted::mount(content(columns, files), 304.0, true).read());
         let edges = |row: usize| {
             let cells = nodes.iter().filter(|node| node.parent == Some(row));
             Vec::from_iter(cells.map(|cell| (cell.rect.x, cell.rect.x + cell.rect.width)))
@@ -2724,7 +2739,6 @@ fn columns_stand_on_whole_cells_of_a_terminal_in_the_header_and_in_every_row() {
         let rows = rows.filter(|(_, node)| node.role == Role::Row);
         Vec::from_iter(rows.map(|(at, _)| edges(at)))
     });
-    telar::backend::set_surface_conventions(window);
     for rows in edges {
         assert_eq!(rows.len(), 4, "a header and three rows");
         for row in &rows {
@@ -3493,3 +3507,6 @@ mod open_rows;
 
 #[path = "table.cells.test.rs"]
 mod cells;
+
+#[path = "table.column_order.test.rs"]
+mod column_order;

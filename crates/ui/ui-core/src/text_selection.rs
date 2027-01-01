@@ -1689,6 +1689,7 @@ impl Dragging {
         let pointed = Rc::clone(&at);
         let scroll = EdgeScroll::new(
             ScrollEdge::Past,
+            None,
             || moving_in().into_iter().collect(),
             move || drag_to(pointed.get(), granularity),
         );

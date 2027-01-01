@@ -8,6 +8,7 @@ use layout_core::NodeId;
 use reactive_core::{Timer, clock_now, run_after};
 use web_time::Instant;
 
+use crate::Axis;
 use crate::input_region::visible_rect;
 use crate::scroll_area::{ScrollViewport, Travel};
 use crate::scroll_viewports::scroll_viewports_of;
@@ -68,6 +69,8 @@ impl ScrollEdge {
 /// A stroke that may scroll what it is over, from where it asks to be [followed](Self::follow) until it is [let go](Self::stop) or this is dropped.
 pub(crate) struct EdgeScroll {
     edge: ScrollEdge,
+    /// The one way it scrolls, `None` for both.
+    along: Option<Axis>,
     timer: RefCell<Option<Timer>>,
     at: Cell<(f32, f32)>,
     stepped_at: Cell<Instant>,
@@ -80,11 +83,13 @@ pub(crate) struct EdgeScroll {
 impl EdgeScroll {
     pub(crate) fn new(
         edge: ScrollEdge,
+        along: Option<Axis>,
         within: impl Fn() -> Vec<NodeId> + 'static,
         moved: impl Fn() + 'static,
     ) -> Rc<Self> {
         Rc::new(Self {
             edge,
+            along,
             timer: RefCell::new(None),
             at: Cell::new((0.0, 0.0)),
             stepped_at: Cell::new(clock_now()),
@@ -147,6 +152,10 @@ impl EdgeScroll {
     /// The scroll area the pointer holds near an edge it can still scroll toward, innermost first, and how fast it scrolls across and down.
     fn held(&self) -> Option<(ScrollViewport, (f32, f32))> {
         let at = self.at.get();
+        let only = |axis: Axis, speed: f32| match self.along {
+            Some(along) if along != axis => 0.0,
+            _ => speed,
+        };
         let mut seen: Vec<NodeId> = Vec::new();
         for node in (self.within)() {
             for viewport in scroll_viewports_of(node) {
@@ -176,6 +185,7 @@ impl EdgeScroll {
                     y,
                     along_y,
                 );
+                let (across, down) = (only(Axis::Horizontal, across), only(Axis::Vertical, down));
                 if across != 0.0 || down != 0.0 {
                     return Some((viewport, (across, down)));
                 }

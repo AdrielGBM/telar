@@ -9,9 +9,9 @@ use platform_core::{Event, ModifiersState, PointerButton};
 use reactive_core::{SurfaceHandle, TransactionGesture};
 use ui_tree::EventResult;
 
-use crate::KeptHandler;
 use crate::edge_scroll::{EdgeScroll, ScrollEdge};
 use crate::pointer::PointerButtons;
+use crate::{Axis, KeptHandler};
 
 /// What armed a drag: the button pressed, what was held down at that moment, and where it landed.
 ///
@@ -105,6 +105,7 @@ pub struct HoldStroke {
     button: PointerButton,
     confined: Option<Confine>,
     scrolling: Option<(ScrollEdge, Boxes)>,
+    along: Option<Axis>,
 }
 
 type Confine = Rc<dyn Fn((f32, f32)) -> (f32, f32)>;
@@ -117,6 +118,7 @@ impl HoldStroke {
             button,
             confined: None,
             scrolling: None,
+            along: None,
         }
     }
 
@@ -136,6 +138,14 @@ impl HoldStroke {
         }
     }
 
+    /// Scrolls along `axis` only, where it is [told to scroll](Self::scrolling): what is dragged along a row at the top of a view moves nothing down it.
+    pub fn along(self, axis: Axis) -> Self {
+        Self {
+            along: Some(axis),
+            ..self
+        }
+    }
+
     /// Holds it from now on, telling `follow` what becomes of it.
     pub fn hold(self, follow: impl Fn(StrokeEvent) + 'static) -> HeldStroke {
         let confined = self.confined.unwrap_or_else(|| Rc::new(|at| at));
@@ -143,7 +153,9 @@ impl HoldStroke {
         let at = Rc::new(Cell::new((0.0, 0.0)));
         let scroll = self.scrolling.map(|(edge, held)| {
             let (follow, at) = (Rc::clone(&follow), Rc::clone(&at));
-            EdgeScroll::new(edge, held, move || follow(StrokeEvent::Moved(at.get())))
+            EdgeScroll::new(edge, self.along, held, move || {
+                follow(StrokeEvent::Moved(at.get()))
+            })
         });
         let heard: Rc<dyn Fn(StrokeEvent)> = {
             let scroll = scroll.clone();

@@ -17,6 +17,12 @@ pub(crate) struct Props<K: RowKey, C: RowKey> {
 
 let (table, label) = (props.table, props.label);
 let (columns, is_tree) = (table.columns, untrack(|| table.is_tree()));
+let header: RwSignal<Option<NodeId>> = signal(None);
+effect(move || {
+    if let Some(header) = header.get() {
+        table.takes_columns(header);
+    }
+});
 // Its rows say how deep they are and where among those beside them, which the header is neither.
 let placed =
     move || (!is_tree).then(|| line_place(0, table.counted.with(|counted| counted.total)));
@@ -57,10 +63,10 @@ let holds = move || {
 
 [view]
 col role:(label.map(|_| Role::Table)) a11y_label:(label.map(|label| label.get())) min_width:(table.least_width.get())
-    row role:(if is_tree { Role::TreeRow } else { Role::Row }) positioned:(placed()) sticky inset_top:0 align:center shrink:0 height:(table.row_height)
+    row role:(if is_tree { Role::TreeRow } else { Role::Row }) positioned:(placed()) track_node_id:header sticky inset_top:0 align:center shrink:0 height:(table.row_height)
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end) fill:(shared::surface()) surface:(Some(ruled))
         for column in $columns key column.identity()
-            match table.has_menu(&column.peek()) as has_menu key *has_menu
+            match (table.has_menu(&column.peek()), column.peek().is_movable()) as built key *built
                 _
                     column_header table:table column:(column.peek())
     match $drawn as drawn key *drawn
