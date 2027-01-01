@@ -894,6 +894,39 @@ fn misplaced_preview_sections_are_refused() {
 }
 
 #[test]
+fn an_else_with_no_if_to_take_it_is_refused_rather_than_read_as_an_element() {
+    let cases = [
+        ("[view]\nif a\n    row\nelse\n    col\nelse\n    box\n", 6),
+        ("[view]\ncol\n    else\n        box\n", 3),
+        ("[view]\nif a\n    row\n    else if b\n        box\n", 4),
+    ];
+    for (src, line) in cases {
+        let error = parse_err(src);
+        assert_eq!(error.line, line, "{src:?}: {}", error.message);
+        assert!(error.message.contains("`else`"), "{}", error.message);
+    }
+}
+
+#[test]
+fn a_header_left_open_or_of_no_section_is_refused_rather_than_read_as_an_element() {
+    let cases = [
+        ("[view]\ncol\n[preview \"A\"\nbox\n", 3, "`[preview`"),
+        (
+            "[view]\ncol\n[preview \"A \n    text \"b\" grow:1\n",
+            3,
+            "`[preview`",
+        ),
+        ("[view]\ncol\n    [play\n", 3, "`[play`"),
+        ("[view]\ncol\n\n[script]\nbox\n", 4, "`[script]`"),
+    ];
+    for (src, line, names) in cases {
+        let error = parse_err(src);
+        assert_eq!(error.line, line, "{src:?}: {}", error.message);
+        assert!(error.message.contains(names), "{src:?}: {}", error.message);
+    }
+}
+
+#[test]
 fn a_section_out_of_its_place_is_refused_rather_than_dropped() {
     let cases = [
         ("[view]\ncol\n[logic]\nlet x = 1;\n", 4, "[logic]"),

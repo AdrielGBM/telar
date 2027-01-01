@@ -132,6 +132,10 @@ impl Parser {
                     content.split_whitespace().next().unwrap_or_default()
                 ),
             }),
+            NodeKind::Element if after_else(&content).is_some() => Err(ParseError {
+                line: self.lines[self.pos].number,
+                message: "no `if` is open for this `else`: it goes right under what the `if` shows, lined up with it, and an `if` takes one".into(),
+            }),
             NodeKind::Element => self.parse_element(indent),
         }
     }
@@ -880,6 +884,14 @@ fn parse_element_header(
         i = j;
 
         if first {
+            if token.starts_with('[') {
+                return Err(ParseError {
+                    message: format!(
+                        "`{token}` opens no section: a header is one of the sections of the file, on one line that ends with its `]`, e.g. `[preview \"Name\"]`"
+                    ),
+                    line: token_line,
+                });
+            }
             element.tag = token;
             first = false;
             continue;
