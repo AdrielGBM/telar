@@ -57,6 +57,7 @@ impl Gpu {
     /// What is shown once `frames` are drawn one over another, the first over nothing.
     fn shown(&mut self, frames: &[Vec<DrawCommand>]) -> Vec<u8> {
         self.renderer.forget_frames();
+        self.renderer.layer_resolved_cache.clear();
         frames.iter().for_each(|frame| self.draw(frame));
         self.renderer.read_rgba().expect("read")
     }
