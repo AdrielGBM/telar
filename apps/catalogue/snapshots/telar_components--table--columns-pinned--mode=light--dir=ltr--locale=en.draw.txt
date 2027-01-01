@@ -6,601 +6,599 @@ element group
       element group
         element group
           element group
-            element group
-              element grid
-                clip 190,140 420x320
-                  matrix 1,0,0,1,100,140
+            element grid
+              clip 190,140 420x320
+                matrix 1,0,0,1,100,140
+                  element group
                     element group
                       element group
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,36 261x36
+                                matrix 1,0,0,1,124,36
+                                  text 0,10 261.08x16.8 "Rust of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,36 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,36 69x36
+                                matrix 1,0,0,1,98,36
+                                  text 0,10 69x16.8 "file_000.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,36 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 458,36 36x36
+                                matrix 1,0,0,1,458,36
+                                  text 0,10 36.17x16.8 "120 B" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          rect 0,72 628x36 fill=#0000000a radius=6
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,72 289x36
+                                matrix 1,0,0,1,124,72
+                                  text 0,10 289x16.8 "Manifest of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,72 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                                rect 90,72 120x36 fill=#0000000a radius=6,0,0,6
+                              end
+                            end
+                            element group
+                              clip 98,72 82x36
+                                matrix 1,0,0,1,98,72
+                                  text 0,10 82.06x16.8 "file_037.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,72 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                                rect 422,72 88x36 fill=#0000000a radius=0,6,6,0
+                              end
+                            end
+                            element group
+                              clip 451,72 43x36
+                                matrix 1,0,0,1,451,72
+                                  text 0,10 43.38x16.8 "8.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,108 302x36
+                                matrix 1,0,0,1,124,108
+                                  text 0,10 302x16.8 "Markdown of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,108 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,108 75x36
+                                matrix 1,0,0,1,98,108
+                                  text 0,10 75x16.8 "file_074.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,108 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 445,108 49x36
+                                matrix 1,0,0,1,445,108
+                                  text 0,10 49x16.8 "16.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          rect 0,144 628x36 fill=#00000014 radius=6
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,144 272x36
+                                matrix 1,0,0,1,124,144
+                                  text 0,10 272.45x16.8 "Image of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,144 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                                rect 90,144 120x36 fill=#00000014 radius=6,0,0,6
+                              end
+                            end
+                            element group
+                              clip 98,144 72x36
+                                matrix 1,0,0,1,98,144
+                                  text 0,10 72x16.8 "file_111.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,144 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                                rect 422,144 88x36 fill=#00000014 radius=0,6,6,0
+                              end
+                            end
+                            element group
+                              clip 442,144 52x36
+                                matrix 1,0,0,1,442,144
+                                  text 0,10 52x16.8 "23.9 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,180 264x36
+                                matrix 1,0,0,1,124,180
+                                  text 0,10 264.23x16.8 "View of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,180 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,180 72x36
+                                matrix 1,0,0,1,98,180
+                                  text 0,10 72.42x16.8 "file_148.rsx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,180 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 445,180 49x36
+                                matrix 1,0,0,1,445,180
+                                  text 0,10 49.23x16.8 "31.8 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,216 261x36
+                                matrix 1,0,0,1,124,216
+                                  text 0,10 261.08x16.8 "Rust of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,216 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,216 64x36
+                                matrix 1,0,0,1,98,216
+                                  text 0,10 64x16.8 "file_185.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,216 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 443,216 51x36
+                                matrix 1,0,0,1,443,216
+                                  text 0,10 51.25x16.8 "39.7 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,252 289x36
+                                matrix 1,0,0,1,124,252
+                                  text 0,10 289x16.8 "Manifest of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,252 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,252 85x36
+                                matrix 1,0,0,1,98,252
+                                  text 0,10 85x16.8 "file_222.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,252 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 444,252 50x36
+                                matrix 1,0,0,1,444,252
+                                  text 0,10 50.09x16.8 "47.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,288 302x36
+                                matrix 1,0,0,1,124,288
+                                  text 0,10 302x16.8 "Markdown of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,288 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,288 77x36
+                                matrix 1,0,0,1,98,288
+                                  text 0,10 77x16.8 "file_259.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,288 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 443,288 51x36
+                                matrix 1,0,0,1,443,288
+                                  text 0,10 51.11x16.8 "55.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,324 272x36
+                                matrix 1,0,0,1,124,324
+                                  text 0,10 272.45x16.8 "Image of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,324 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,324 81x36
+                                matrix 1,0,0,1,98,324
+                                  text 0,10 81.41x16.8 "file_296.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,324 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 442,324 52x36
+                                matrix 1,0,0,1,442,324
+                                  text 0,10 52x16.8 "63.5 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,360 264x36
+                                matrix 1,0,0,1,124,360
+                                  text 0,10 264.23x16.8 "View of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,360 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,360 76x36
+                                matrix 1,0,0,1,98,360
+                                  text 0,10 76x16.8 "file_333.rsx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,360 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 445,360 49x36
+                                matrix 1,0,0,1,445,360
+                                  text 0,10 49.2x16.8 "71.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,396 261x36
+                                matrix 1,0,0,1,124,396
+                                  text 0,10 261.08x16.8 "Rust of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,396 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,396 67x36
+                                matrix 1,0,0,1,98,396
+                                  text 0,10 67.41x16.8 "file_370.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,396 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 443,396 51x36
+                                matrix 1,0,0,1,443,396
+                                  text 0,10 51x16.8 "79.3 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,432 289x36
+                                matrix 1,0,0,1,124,432
+                                  text 0,10 289x16.8 "Manifest of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,432 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,432 82x36
+                                matrix 1,0,0,1,98,432
+                                  text 0,10 82.03x16.8 "file_407.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,432 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 444,432 50x36
+                                matrix 1,0,0,1,444,432
+                                  text 0,10 50x16.8 "87.2 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
+                        element row
+                          element gridcell
+                            element group
+                            end
+                            element group
+                              clip 124,468 302x36
+                                matrix 1,0,0,1,124,468
+                                  text 0,10 302x16.8 "Markdown of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element rowheader
+                            element group
+                              rect 90,468 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 98,468 77x36
+                                matrix 1,0,0,1,98,468
+                                  text 0,10 77.25x16.8 "file_444.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              rect 422,468 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
+                              element group
+                              end
+                            end
+                            element group
+                              clip 455,468 39x36
+                                matrix 1,0,0,1,455,468
+                                  text 0,10 39x16.8 "5.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                end
+                              end
+                            end
+                          end
+                        end
                         element group
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,36 261x36
-                                  matrix 1,0,0,1,124,36
-                                    text 0,10 261.08x16.8 "Rust of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,36 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,36 69x36
-                                  matrix 1,0,0,1,98,36
-                                    text 0,10 69x16.8 "file_000.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,36 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 458,36 36x36
-                                  matrix 1,0,0,1,458,36
-                                    text 0,10 36.17x16.8 "120 B" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
+                        end
+                      end
+                    end
+                    element row
+                      rect 0,0 628x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                      element columnheader
+                        element group
+                        end
+                        element group
+                          clip 124,0 31x36
+                            matrix 1,0,0,1,124,0
+                              text 0,10 31x16.8 "Kind" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                             end
                           end
-                          element row
-                            rect 0,72 628x36 fill=#0000000a radius=6
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,72 289x36
-                                  matrix 1,0,0,1,124,72
-                                    text 0,10 289x16.8 "Manifest of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,72 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                  rect 90,72 120x36 fill=#0000000a radius=6,0,0,6
-                                end
-                              end
-                              element group
-                                clip 98,72 82x36
-                                  matrix 1,0,0,1,98,72
-                                    text 0,10 82.06x16.8 "file_037.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,72 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                  rect 422,72 88x36 fill=#0000000a radius=0,6,6,0
-                                end
-                              end
-                              element group
-                                clip 451,72 43x36
-                                  matrix 1,0,0,1,451,72
-                                    text 0,10 43.38x16.8 "8.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,108 302x36
-                                  matrix 1,0,0,1,124,108
-                                    text 0,10 302x16.8 "Markdown of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,108 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,108 75x36
-                                  matrix 1,0,0,1,98,108
-                                    text 0,10 75x16.8 "file_074.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,108 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 445,108 49x36
-                                  matrix 1,0,0,1,445,108
-                                    text 0,10 49x16.8 "16.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            rect 0,144 628x36 fill=#00000014 radius=6
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,144 272x36
-                                  matrix 1,0,0,1,124,144
-                                    text 0,10 272.45x16.8 "Image of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,144 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                  rect 90,144 120x36 fill=#00000014 radius=6,0,0,6
-                                end
-                              end
-                              element group
-                                clip 98,144 72x36
-                                  matrix 1,0,0,1,98,144
-                                    text 0,10 72x16.8 "file_111.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,144 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                  rect 422,144 88x36 fill=#00000014 radius=0,6,6,0
-                                end
-                              end
-                              element group
-                                clip 442,144 52x36
-                                  matrix 1,0,0,1,442,144
-                                    text 0,10 52x16.8 "23.9 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,180 264x36
-                                  matrix 1,0,0,1,124,180
-                                    text 0,10 264.23x16.8 "View of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,180 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,180 72x36
-                                  matrix 1,0,0,1,98,180
-                                    text 0,10 72.42x16.8 "file_148.rsx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,180 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 445,180 49x36
-                                  matrix 1,0,0,1,445,180
-                                    text 0,10 49.23x16.8 "31.8 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,216 261x36
-                                  matrix 1,0,0,1,124,216
-                                    text 0,10 261.08x16.8 "Rust of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,216 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,216 64x36
-                                  matrix 1,0,0,1,98,216
-                                    text 0,10 64x16.8 "file_185.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,216 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 443,216 51x36
-                                  matrix 1,0,0,1,443,216
-                                    text 0,10 51.25x16.8 "39.7 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,252 289x36
-                                  matrix 1,0,0,1,124,252
-                                    text 0,10 289x16.8 "Manifest of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,252 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,252 85x36
-                                  matrix 1,0,0,1,98,252
-                                    text 0,10 85x16.8 "file_222.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,252 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 444,252 50x36
-                                  matrix 1,0,0,1,444,252
-                                    text 0,10 50.09x16.8 "47.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,288 302x36
-                                  matrix 1,0,0,1,124,288
-                                    text 0,10 302x16.8 "Markdown of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,288 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,288 77x36
-                                  matrix 1,0,0,1,98,288
-                                    text 0,10 77x16.8 "file_259.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,288 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 443,288 51x36
-                                  matrix 1,0,0,1,443,288
-                                    text 0,10 51.11x16.8 "55.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,324 272x36
-                                  matrix 1,0,0,1,124,324
-                                    text 0,10 272.45x16.8 "Image of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,324 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,324 81x36
-                                  matrix 1,0,0,1,98,324
-                                    text 0,10 81.41x16.8 "file_296.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,324 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 442,324 52x36
-                                  matrix 1,0,0,1,442,324
-                                    text 0,10 52x16.8 "63.5 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,360 264x36
-                                  matrix 1,0,0,1,124,360
-                                    text 0,10 264.23x16.8 "View of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,360 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,360 76x36
-                                  matrix 1,0,0,1,98,360
-                                    text 0,10 76x16.8 "file_333.rsx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,360 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 445,360 49x36
-                                  matrix 1,0,0,1,445,360
-                                    text 0,10 49.2x16.8 "71.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,396 261x36
-                                  matrix 1,0,0,1,124,396
-                                    text 0,10 261.08x16.8 "Rust of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,396 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,396 67x36
-                                  matrix 1,0,0,1,98,396
-                                    text 0,10 67.41x16.8 "file_370.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,396 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 443,396 51x36
-                                  matrix 1,0,0,1,443,396
-                                    text 0,10 51x16.8 "79.3 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,432 289x36
-                                  matrix 1,0,0,1,124,432
-                                    text 0,10 289x16.8 "Manifest of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,432 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,432 82x36
-                                  matrix 1,0,0,1,98,432
-                                    text 0,10 82.03x16.8 "file_407.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,432 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 444,432 50x36
-                                  matrix 1,0,0,1,444,432
-                                    text 0,10 50x16.8 "87.2 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
-                          element row
-                            element gridcell
-                              element group
-                              end
-                              element group
-                                clip 124,468 302x36
-                                  matrix 1,0,0,1,124,468
-                                    text 0,10 302x16.8 "Markdown of the project, kept with the others" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element rowheader
-                              element group
-                                rect 90,468 120x36 fill=#ffffffff border=0,1,0,0 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 98,468 77x36
-                                  matrix 1,0,0,1,98,468
-                                    text 0,10 77.25x16.8 "file_444.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                rect 422,468 88x36 fill=#ffffffff border=0,0,0,1 border-color=#dbdeedff
-                                element group
-                                end
-                              end
-                              element group
-                                clip 455,468 39x36
-                                  matrix 1,0,0,1,455,468
-                                    text 0,10 39x16.8 "5.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
-                                end
-                              end
-                            end
-                          end
+                        end
+                        element group
                           element group
+                            element group
+                              rect 535,4 2x28 fill=#dbdeedff radius=1
+                            end
                           end
                         end
                       end
-                      element row
-                        rect 0,0 628x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
-                        element columnheader
+                      element columnheader
+                        element group
+                          rect 90,0 120x36 fill=#ffffffff border=0,1,1,0 border-color=#dbdeedff
                           element group
                           end
-                          element group
-                            clip 124,0 31x36
-                              matrix 1,0,0,1,124,0
-                                text 0,10 31x16.8 "Kind" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element group
-                                rect 535,4 2x28 fill=#dbdeedff radius=1
-                              end
+                        end
+                        element group
+                          clip 98,0 40x36
+                            matrix 1,0,0,1,98,0
+                              text 0,10 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                             end
                           end
                         end
-                        element columnheader
+                      end
+                      element columnheader
+                        element group
+                          rect 422,0 88x36 fill=#ffffffff border=0,0,1,1 border-color=#dbdeedff
                           element group
-                            rect 90,0 120x36 fill=#ffffffff border=0,1,1,0 border-color=#dbdeedff
-                            element group
-                            end
-                          end
-                          element group
-                            clip 98,0 40x36
-                              matrix 1,0,0,1,98,0
-                                text 0,10 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
-                              end
-                            end
                           end
                         end
-                        element columnheader
-                          element group
-                            rect 422,0 88x36 fill=#ffffffff border=0,0,1,1 border-color=#dbdeedff
-                            element group
-                            end
-                          end
-                          element group
-                            clip 465,0 29x36
-                              matrix 1,0,0,1,465,0
-                                text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
-                              end
+                        element group
+                          clip 465,0 29x36
+                            matrix 1,0,0,1,465,0
+                              text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
                             end
                           end
                         end
@@ -608,9 +606,9 @@ element group
                     end
                   end
                 end
-                rect 602,140 6x24 fill=#a8adc2ff radius=3
-                rect 250.19,452 280.89x6 fill=#a8adc2ff radius=3
               end
+              rect 602,140 6x24 fill=#a8adc2ff radius=3
+              rect 250.19,452 280.89x6 fill=#a8adc2ff radius=3
             end
             element group
             end

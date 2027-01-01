@@ -1898,6 +1898,16 @@ fn a_scroll_with_a_role_is_the_control_itself_and_says_what_a_control_says() {
 }
 
 #[test]
+fn a_scroll_follows_the_role_it_is_handed() {
+    let code = transpiled(
+        "scroll role:(if $nested { Role::TreeGrid } else { Role::Grid })\n    text \"x\"\n",
+    );
+    assert!(code.contains("move || "), "{code}");
+    assert!(code.contains("if nested.get()"), "{code}");
+    assert!(!code.contains("compile_error!"), "{code}");
+}
+
+#[test]
 fn a_scroll_that_is_no_control_says_nothing_only_a_control_does() {
     for key in [
         "on_key:walk",

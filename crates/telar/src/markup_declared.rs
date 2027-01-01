@@ -4,7 +4,7 @@
 
 use std::fmt::Display;
 
-use reactive_core::{IntoReactive, Reactive, ReactiveSource, without_state};
+use reactive_core::{IntoReactive, Reactive, ReactiveSource, untrack, without_state};
 
 /// A value an attribute was handed, asked whether it declares anything.
 #[doc(hidden)]
@@ -83,6 +83,18 @@ pub fn follow_or_default<T: Clone + Default + 'static, U: IntoReactive<T>>(
         ReactiveSource::Constant(value) => Reactive::constant(value.unwrap_or_default()),
         ReactiveSource::Reading(reading) => Reactive::of(move || reading.get().unwrap_or_default()),
     }
+}
+
+/// What `reading` declares as it is built, or nothing where it declares nothing then: whether there is one is settled, and which it is goes on being followed, the one it was built with standing while it declares none.
+#[doc(hidden)]
+pub fn built_with<T: Clone + 'static>(reading: Reactive<Option<T>>) -> Option<Reactive<T>> {
+    let built = untrack(|| reading.get())?;
+    Some(match IntoReactive::<Option<T>>::into_source(reading) {
+        ReactiveSource::Constant(_) => Reactive::constant(built),
+        ReactiveSource::Reading(reading) => {
+            Reactive::of(move || reading.get().unwrap_or_else(|| built.clone()))
+        }
+    })
 }
 
 /// Applies a declaration only when there is one: `style.declaring_if(value, |style, v| style.with_x(v))`.

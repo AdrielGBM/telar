@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use telar::{Memo, after_settle, memo, untrack};
+use telar::{Memo, memo, untrack};
 
 use crate::collections::table::aggregate::Aggregate;
 use crate::collections::table::content::{CellValue, Declared, TableLine};
@@ -226,12 +226,8 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             }
             false => strings::text_with(strings::NO_LONGER_GROUPED_BY, &[("label", &label)]),
         };
-        let table = *self;
-        // The first groups build the grid anew, which hands the keyboard on only once the closing menu has given it back.
-        after_settle(move || {
-            table.grouped_by.set(columns);
-            table.said.update(|said| said.say(words));
-        });
+        self.grouped_by.set(columns);
+        self.said.update(|said| said.say(words));
     }
 }
 

@@ -23,7 +23,6 @@ use crate::shared::drag_label::{DragLabelProps, drag_label};
 use crate::shared::row_cells::HeldControls;
 use crate::shared::rows::{RowKey, RowPlaces};
 use crate::shared::selection::{RowSelection, Selection};
-use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
 use telar::focus::FocusId;
@@ -337,30 +336,9 @@ let table = Table {
 follow_the_page(table);
 places.led_by(props.handle, move |key| table.sought(key));
 let list: RwSignal<Option<FocusId>> = signal(None);
-let drawn_as_tree = signal(table.is_tree());
-let handed_over = Rc::new(Cell::new(false));
-effect({
-    let handed_over = Rc::clone(&handed_over);
-    move || {
-        if !table.is_tree() || drawn_as_tree.peek() {
-            return;
-        }
-        // A scroll is the control it was built as, so a grid whose rows come to open is built anew where it stood.
-        handed_over.set(table.grid().holds_focus());
-        let stood = places.viewport().peek_offset();
-        drawn_as_tree.set(true);
-        places.viewport().scroll_to(stood.0, stood.1);
-    }
-});
 if let Some(grid) = grid {
     follow_a_removed_column(columns, grid);
-    effect(move || {
-        let list = list.get();
-        grid.set_keyboard(list.map(KeyboardOn::Rows));
-        if list.is_some() && handed_over.replace(false) {
-            grid.take_focus();
-        }
-    });
+    effect(move || grid.set_keyboard(list.get().map(KeyboardOn::Rows)));
 }
 let on_key = move |key: &Key| table.on_key(key, direction.peek());
 let moves = memo(move || table.moves_columns());
@@ -371,13 +349,11 @@ let label = props.label;
 [view]
 rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone()) commands:(table.commands()) track_node_id:host
     if let Some(grid) = grid
-        match $drawn_as_tree as is_tree key *is_tree
-            is_tree
-                scroll grow:1 role:(if is_tree.peek() { Role::TreeGrid } else { Role::Grid }) reserve_bar multiselectable:(table.chooses_several()) a11y_label:$label
-                        consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
-                        focus_ring:(None) active_descendant:(grid.cursor_control())
-                        track_viewport:view track_focus_id:list arrival_margin_bottom:(table.footer_height()) arrival_margin_start:(table.covered().start) arrival_margin_end:(table.covered().end)
-                    table_lines table:table
+        scroll grow:1 role:(if table.is_tree() { Role::TreeGrid } else { Role::Grid }) reserve_bar multiselectable:(table.chooses_several()) a11y_label:$label
+                consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
+                focus_ring:(None) active_descendant:(grid.cursor_control())
+                track_viewport:view track_focus_id:list arrival_margin_bottom:(table.footer_height()) arrival_margin_start:(table.covered().start) arrival_margin_end:(table.covered().end)
+            table_lines table:table
     else
         scroll grow:1 reserve_bar a11y_label:$label track_viewport:view arrival_margin_bottom:(table.footer_height()) arrival_margin_start:(table.covered().start) arrival_margin_end:(table.covered().end)
             table_lines table:table label:label

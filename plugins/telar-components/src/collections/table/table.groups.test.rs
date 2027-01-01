@@ -485,3 +485,18 @@ fn a_table_keeps_its_own_groups() {
     assert_eq!(*heard.borrow(), [["year"]]);
     assert!(stage.names(Role::Row).contains(&"2001, 4 rows".to_string()));
 }
+
+/// A grid whose rows first come to open while a menu stands over it, as rows that arrive late do, is the same control once the menu closes: it takes the keyboard back where its cursor was.
+#[test]
+fn rows_that_come_to_open_under_a_menu_leave_the_keyboard_its_grid() {
+    let mut table = Gathered::by(&[]);
+    assert_eq!(table.offered("Kind"), [GROUP]);
+    table.groups.set(vec!["year"]);
+    table.stage.settle();
+    table.stage.key(NamedKey::Escape);
+    assert_eq!(table.stage.names(Role::TreeGrid), ["Files"]);
+    assert_eq!(table.at(), "Kind");
+    table.stage.key(NamedKey::ArrowLeft);
+    table.stage.key(NamedKey::ArrowDown);
+    assert_eq!(table.at(), "2001, 4 rows");
+}

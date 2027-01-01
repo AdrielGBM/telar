@@ -35,3 +35,17 @@ fn an_absent_value_is_followed_from_a_value_or_a_reading_of_one() {
     width.set(3.0);
     assert_eq!(reading.get(), Some(3.0));
 }
+
+#[test]
+fn whether_a_value_is_declared_is_settled_as_it_is_built_and_which_it_is_goes_on_being_followed() {
+    let held = signal(None);
+    let handed = move || follow_declared(move || Handed(held.get()).declared());
+    assert!(built_with(handed()).is_none());
+
+    held.set(Some(4u16));
+    let built = built_with(handed()).unwrap();
+    held.set(Some(5));
+    assert_eq!(built.get(), 5);
+    held.set(None);
+    assert_eq!(built.get(), 4);
+}

@@ -190,10 +190,8 @@ element group
                                 element group
                                 end
                                 element group
-                                  clip 14,17 144x17
-                                    matrix 1,0,0,1,14,17
-                                      text 0,0 144x16.8 "before" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,14,17
+                                    text 0,0 144x16.8 "before" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -203,10 +201,8 @@ element group
                                 element group
                                 end
                                 element group
-                                  clip 14,68 144x17
-                                    matrix 1,0,0,1,14,68
-                                      text 0,0 144x16.8 "second" size=14 family=sans-serif weight=400 color=#14161fff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,14,68
+                                    text 0,0 144x16.8 "second" size=14 family=sans-serif weight=400 color=#14161fff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end

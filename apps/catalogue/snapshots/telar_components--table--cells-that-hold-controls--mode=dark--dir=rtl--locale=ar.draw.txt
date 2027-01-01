@@ -6,142 +6,140 @@ element group
       element group
         element group
           element group
-            element group
-              element grid
-                clip 140,210 520x180
-                  matrix 1,0,0,1,140,210
+            element grid
+              clip 140,210 520x180
+                matrix 1,0,0,1,140,210
+                  element group
                     element group
                       element group
-                        element group
-                          element row
-                            element rowheader
-                              element group
-                                clip 467,36 45x36
-                                  matrix 1,0,0,1,467,36
-                                    text 0,10 45x16.8 "Starter" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
-                                  end
+                        element row
+                          element rowheader
+                            element group
+                              clip 467,36 45x36
+                                matrix 1,0,0,1,467,36
+                                  text 0,10 45x16.8 "Starter" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
                                 end
                               end
                             end
-                            element gridcell
-                              element switch
+                          end
+                          element gridcell
+                            element switch
+                              element group
                                 element group
                                   element group
+                                    rect 277,47 27x15 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=7.5
                                     element group
-                                      rect 277,47 27x15 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=7.5
-                                      element group
-                                        rect 291,48 12x12 fill=#ebedf5ff radius=6
-                                      end
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                element button
-                                  element group
-                                    matrix 1,0,0,1,159,42
-                                      text 0,5 36x14.7 "Lower" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                                element button
-                                  element group
-                                    matrix 1,0,0,1,110,42
-                                      text 0,5 31.28x14.7 "Raise" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
+                                      rect 291,48 12x12 fill=#ebedf5ff radius=6
                                     end
                                   end
                                 end
                               end
                             end
                           end
-                          element row
-                            rect 0,72 520x36 fill=#ffffff1a radius=6
-                            element rowheader
-                              element group
-                                clip 476,72 36x36
-                                  matrix 1,0,0,1,476,72
-                                    text 0,10 36.38x16.8 "Team" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                          element gridcell
+                            element group
+                              element button
+                                element group
+                                  matrix 1,0,0,1,159,42
+                                    text 0,5 36x14.7 "Lower" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                              element button
+                                element group
+                                  matrix 1,0,0,1,110,42
+                                    text 0,5 31.28x14.7 "Raise" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
                                   end
                                 end
                               end
                             end
-                            element gridcell
-                              element switch
-                                rect 277,78 27x24 border=2 border-color=#ebedf5ff
-                                rect 279,80 23x20 border=1 border-color=#1c1f29ff
+                          end
+                        end
+                        element row
+                          rect 0,72 520x36 fill=#ffffff1a radius=6
+                          element rowheader
+                            element group
+                              clip 476,72 36x36
+                                matrix 1,0,0,1,476,72
+                                  text 0,10 36.38x16.8 "Team" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element switch
+                              rect 277,78 27x24 border=2 border-color=#ebedf5ff
+                              rect 279,80 23x20 border=1 border-color=#1c1f29ff
+                              element group
                                 element group
                                   element group
+                                    rect 277,83 27x15 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=7.5
                                     element group
-                                      rect 277,83 27x15 fill=#ffffff29 border=1.5 border-color=#7e8498ff radius=7.5
-                                      element group
-                                        rect 291,84 12x12 fill=#ebedf5ff radius=6
-                                      end
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element gridcell
-                              element group
-                                element button
-                                  element group
-                                    matrix 1,0,0,1,159,78
-                                      text 0,5 36x14.7 "Lower" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                                element button
-                                  element group
-                                    matrix 1,0,0,1,110,78
-                                      text 0,5 31.28x14.7 "Raise" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
+                                      rect 291,84 12x12 fill=#ebedf5ff radius=6
                                     end
                                   end
                                 end
                               end
                             end
                           end
-                          element row
-                            element rowheader
-                              element group
-                                clip 470,108 42x36
-                                  matrix 1,0,0,1,470,108
-                                    text 0,10 42.2x16.8 "Studio" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                          element gridcell
+                            element group
+                              element button
+                                element group
+                                  matrix 1,0,0,1,159,78
+                                    text 0,5 36x14.7 "Lower" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                              element button
+                                element group
+                                  matrix 1,0,0,1,110,78
+                                    text 0,5 31.28x14.7 "Raise" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
                                   end
                                 end
                               end
                             end
-                            element gridcell
-                              element switch
+                          end
+                        end
+                        element row
+                          element rowheader
+                            element group
+                              clip 470,108 42x36
+                                matrix 1,0,0,1,470,108
+                                  text 0,10 42.2x16.8 "Studio" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element switch
+                              element group
                                 element group
                                   element group
+                                    rect 277,119 27x15 fill=#7394ffff radius=7.5
                                     element group
-                                      rect 277,119 27x15 fill=#7394ffff radius=7.5
-                                      element group
-                                        matrix 1,0,0,1,-12,0
-                                          rect 291,120 12x12 fill=#0d0f1fff radius=6
-                                        end
+                                      matrix 1,0,0,1,-12,0
+                                        rect 291,120 12x12 fill=#0d0f1fff radius=6
                                       end
                                     end
                                   end
                                 end
                               end
                             end
-                            element gridcell
-                              element group
-                                element button
-                                  element group
-                                    matrix 1,0,0,1,159,114
-                                      text 0,5 36x14.7 "Lower" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
-                                    end
+                          end
+                          element gridcell
+                            element group
+                              element button
+                                element group
+                                  matrix 1,0,0,1,159,114
+                                    text 0,5 36x14.7 "Lower" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
                                   end
                                 end
-                                element button
-                                  element group
-                                    matrix 1,0,0,1,110,114
-                                      text 0,5 31.28x14.7 "Raise" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
-                                    end
+                              end
+                              element button
+                                element group
+                                  matrix 1,0,0,1,110,114
+                                    text 0,5 31.28x14.7 "Raise" size=12.25 family=sans-serif weight=400 color=#96b0feff dir=rtl wrap=none lang=ar
                                   end
                                 end
                               end
@@ -149,46 +147,46 @@ element group
                           end
                         end
                       end
-                      element row
-                        rect 0,0 520x36 fill=#1c1f29ff border=0,0,1,0 border-color=#3d4252ff
-                        element columnheader
-                          element group
-                            clip 483,0 29x36
-                              matrix 1,0,0,1,483,0
-                                text 0,10 29.31x16.8 "Plan" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl wrap=none lang=ar
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element group
-                                rect 311,4 2x28 fill=#3d4252ff radius=1
-                              end
+                    end
+                    element row
+                      rect 0,0 520x36 fill=#1c1f29ff border=0,0,1,0 border-color=#3d4252ff
+                      element columnheader
+                        element group
+                          clip 483,0 29x36
+                            matrix 1,0,0,1,483,0
+                              text 0,10 29.31x16.8 "Plan" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl wrap=none lang=ar
                             end
                           end
                         end
-                        element columnheader
-                          element group
-                            clip 253,0 51x36
-                              matrix 1,0,0,1,253,0
-                                text 0,10 51.28x16.8 "Offered" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl wrap=none lang=ar
-                              end
-                            end
-                          end
+                        element group
                           element group
                             element group
-                              element group
-                                rect 211,4 2x28 fill=#3d4252ff radius=1
-                              end
+                              rect 311,4 2x28 fill=#3d4252ff radius=1
                             end
                           end
                         end
-                        element columnheader
+                      end
+                      element columnheader
+                        element group
+                          clip 253,0 51x36
+                            matrix 1,0,0,1,253,0
+                              text 0,10 51.28x16.8 "Offered" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                            end
+                          end
+                        end
+                        element group
                           element group
-                            clip 169,0 35x36
-                              matrix 1,0,0,1,169,0
-                                text 0,10 35x16.8 "Price" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl wrap=none lang=ar
-                              end
+                            element group
+                              rect 211,4 2x28 fill=#3d4252ff radius=1
+                            end
+                          end
+                        end
+                      end
+                      element columnheader
+                        element group
+                          clip 169,0 35x36
+                            matrix 1,0,0,1,169,0
+                              text 0,10 35x16.8 "Price" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl wrap=none lang=ar
                             end
                           end
                         end

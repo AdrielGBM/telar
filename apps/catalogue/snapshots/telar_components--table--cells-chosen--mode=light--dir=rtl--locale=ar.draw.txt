@@ -6,443 +6,441 @@ element group
       element group
         element group
           element group
-            element group
-              element grid
-                clip 190,140 420x320
-                  matrix 1,0,0,1,198,140
+            element grid
+              clip 190,140 420x320
+                matrix 1,0,0,1,198,140
+                  element group
                     element group
                       element group
                         element group
+                          element row
+                            element rowheader
+                              element group
+                                clip 335,36 69x36
+                                  matrix 1,0,0,1,335,36
+                                    text 0,10 69x16.8 "file_000.rs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 172,36 29x36
+                                  matrix 1,0,0,1,172,36
+                                    text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,36 36x36
+                                  matrix 1,0,0,1,16,36
+                                    text 0,10 36.17x16.8 "120 B" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              rect 205,72 207x36 fill=#00000014
+                              element group
+                                clip 322,72 82x36
+                                  matrix 1,0,0,1,322,72
+                                    text 0,10 82.06x16.8 "file_037.toml" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              rect 96,72 109x36 fill=#00000014
+                              element group
+                                clip 144,72 57x36
+                                  matrix 1,0,0,1,144,72
+                                    text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,72 43x36
+                                  matrix 1,0,0,1,16,72
+                                    text 0,10 43.38x16.8 "8.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              rect 205,108 207x36 fill=#00000014
+                              element group
+                                clip 329,108 75x36
+                                  matrix 1,0,0,1,329,108
+                                    text 0,10 75x16.8 "file_074.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 132,108 69x36
+                                  matrix 1,0,0,1,132,108
+                                    text 0,10 69.81x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,108 49x36
+                                  matrix 1,0,0,1,16,108
+                                    text 0,10 49x16.8 "16.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              rect 205,144 207x36 fill=#00000014
+                              element group
+                                clip 332,144 72x36
+                                  matrix 1,0,0,1,332,144
+                                    text 0,10 72x16.8 "file_111.png" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              rect 96,144 109x36 fill=#00000014
+                              element group
+                                clip 161,144 40x36
+                                  matrix 1,0,0,1,161,144
+                                    text 0,10 40.64x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,144 52x36
+                                  matrix 1,0,0,1,16,144
+                                    text 0,10 52x16.8 "23.9 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              element group
+                                clip 332,180 72x36
+                                  matrix 1,0,0,1,332,180
+                                    text 0,10 72.42x16.8 "file_148.rsx" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 169,180 32x36
+                                  matrix 1,0,0,1,169,180
+                                    text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,180 49x36
+                                  matrix 1,0,0,1,16,180
+                                    text 0,10 49.23x16.8 "31.8 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              rect 205,216 207x36 fill=#00000014 border=2 border-color=#171a2eff
+                              rect 207,218 203x32 border=1 border-color=#ffffffff
+                              element group
+                                clip 340,216 64x36
+                                  matrix 1,0,0,1,340,216
+                                    text 0,10 64x16.8 "file_185.rs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 172,216 29x36
+                                  matrix 1,0,0,1,172,216
+                                    text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,216 51x36
+                                  matrix 1,0,0,1,16,216
+                                    text 0,10 51.25x16.8 "39.7 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              element group
+                                clip 319,252 85x36
+                                  matrix 1,0,0,1,319,252
+                                    text 0,10 85x16.8 "file_222.toml" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 144,252 57x36
+                                  matrix 1,0,0,1,144,252
+                                    text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,252 50x36
+                                  matrix 1,0,0,1,16,252
+                                    text 0,10 50.09x16.8 "47.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              element group
+                                clip 327,288 77x36
+                                  matrix 1,0,0,1,327,288
+                                    text 0,10 77x16.8 "file_259.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 132,288 69x36
+                                  matrix 1,0,0,1,132,288
+                                    text 0,10 69.81x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,288 51x36
+                                  matrix 1,0,0,1,16,288
+                                    text 0,10 51.11x16.8 "55.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              element group
+                                clip 323,324 81x36
+                                  matrix 1,0,0,1,323,324
+                                    text 0,10 81.41x16.8 "file_296.png" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 161,324 40x36
+                                  matrix 1,0,0,1,161,324
+                                    text 0,10 40.64x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,324 52x36
+                                  matrix 1,0,0,1,16,324
+                                    text 0,10 52x16.8 "63.5 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              element group
+                                clip 328,360 76x36
+                                  matrix 1,0,0,1,328,360
+                                    text 0,10 76x16.8 "file_333.rsx" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 169,360 32x36
+                                  matrix 1,0,0,1,169,360
+                                    text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,360 49x36
+                                  matrix 1,0,0,1,16,360
+                                    text 0,10 49.2x16.8 "71.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              element group
+                                clip 337,396 67x36
+                                  matrix 1,0,0,1,337,396
+                                    text 0,10 67.41x16.8 "file_370.rs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 172,396 29x36
+                                  matrix 1,0,0,1,172,396
+                                    text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,396 51x36
+                                  matrix 1,0,0,1,16,396
+                                    text 0,10 51x16.8 "79.3 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              element group
+                                clip 322,432 82x36
+                                  matrix 1,0,0,1,322,432
+                                    text 0,10 82.03x16.8 "file_407.toml" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 144,432 57x36
+                                  matrix 1,0,0,1,144,432
+                                    text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,432 50x36
+                                  matrix 1,0,0,1,16,432
+                                    text 0,10 50x16.8 "87.2 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element row
+                            element rowheader
+                              element group
+                                clip 327,468 77x36
+                                  matrix 1,0,0,1,327,468
+                                    text 0,10 77.25x16.8 "file_444.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 132,468 69x36
+                                  matrix 1,0,0,1,132,468
+                                    text 0,10 69.81x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                            element gridcell
+                              element group
+                                clip 16,468 39x36
+                                  matrix 1,0,0,1,16,468
+                                    text 0,10 39x16.8 "5.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                                  end
+                                end
+                              end
+                            end
+                          end
                           element group
-                            element row
-                              element rowheader
-                                element group
-                                  clip 335,36 69x36
-                                    matrix 1,0,0,1,335,36
-                                      text 0,10 69x16.8 "file_000.rs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 172,36 29x36
-                                    matrix 1,0,0,1,172,36
-                                      text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,36 36x36
-                                    matrix 1,0,0,1,16,36
-                                      text 0,10 36.17x16.8 "120 B" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
+                          end
+                        end
+                      end
+                    end
+                    element row
+                      rect 0,0 412x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                      element columnheader
+                        element group
+                          clip 364,0 40x36
+                            matrix 1,0,0,1,364,0
+                              text 0,10 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
                             end
-                            element row
-                              element rowheader
-                                rect 205,72 207x36 fill=#00000014
-                                element group
-                                  clip 322,72 82x36
-                                    matrix 1,0,0,1,322,72
-                                      text 0,10 82.06x16.8 "file_037.toml" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                rect 96,72 109x36 fill=#00000014
-                                element group
-                                  clip 144,72 57x36
-                                    matrix 1,0,0,1,144,72
-                                      text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,72 43x36
-                                    matrix 1,0,0,1,16,72
-                                      text 0,10 43.38x16.8 "8.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                rect 205,108 207x36 fill=#00000014
-                                element group
-                                  clip 329,108 75x36
-                                    matrix 1,0,0,1,329,108
-                                      text 0,10 75x16.8 "file_074.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 132,108 69x36
-                                    matrix 1,0,0,1,132,108
-                                      text 0,10 69.81x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,108 49x36
-                                    matrix 1,0,0,1,16,108
-                                      text 0,10 49x16.8 "16.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                rect 205,144 207x36 fill=#00000014
-                                element group
-                                  clip 332,144 72x36
-                                    matrix 1,0,0,1,332,144
-                                      text 0,10 72x16.8 "file_111.png" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                rect 96,144 109x36 fill=#00000014
-                                element group
-                                  clip 161,144 40x36
-                                    matrix 1,0,0,1,161,144
-                                      text 0,10 40.64x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,144 52x36
-                                    matrix 1,0,0,1,16,144
-                                      text 0,10 52x16.8 "23.9 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                element group
-                                  clip 332,180 72x36
-                                    matrix 1,0,0,1,332,180
-                                      text 0,10 72.42x16.8 "file_148.rsx" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 169,180 32x36
-                                    matrix 1,0,0,1,169,180
-                                      text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,180 49x36
-                                    matrix 1,0,0,1,16,180
-                                      text 0,10 49.23x16.8 "31.8 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                rect 205,216 207x36 fill=#00000014 border=2 border-color=#171a2eff
-                                rect 207,218 203x32 border=1 border-color=#ffffffff
-                                element group
-                                  clip 340,216 64x36
-                                    matrix 1,0,0,1,340,216
-                                      text 0,10 64x16.8 "file_185.rs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 172,216 29x36
-                                    matrix 1,0,0,1,172,216
-                                      text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,216 51x36
-                                    matrix 1,0,0,1,16,216
-                                      text 0,10 51.25x16.8 "39.7 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                element group
-                                  clip 319,252 85x36
-                                    matrix 1,0,0,1,319,252
-                                      text 0,10 85x16.8 "file_222.toml" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 144,252 57x36
-                                    matrix 1,0,0,1,144,252
-                                      text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,252 50x36
-                                    matrix 1,0,0,1,16,252
-                                      text 0,10 50.09x16.8 "47.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                element group
-                                  clip 327,288 77x36
-                                    matrix 1,0,0,1,327,288
-                                      text 0,10 77x16.8 "file_259.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 132,288 69x36
-                                    matrix 1,0,0,1,132,288
-                                      text 0,10 69.81x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,288 51x36
-                                    matrix 1,0,0,1,16,288
-                                      text 0,10 51.11x16.8 "55.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                element group
-                                  clip 323,324 81x36
-                                    matrix 1,0,0,1,323,324
-                                      text 0,10 81.41x16.8 "file_296.png" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 161,324 40x36
-                                    matrix 1,0,0,1,161,324
-                                      text 0,10 40.64x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,324 52x36
-                                    matrix 1,0,0,1,16,324
-                                      text 0,10 52x16.8 "63.5 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                element group
-                                  clip 328,360 76x36
-                                    matrix 1,0,0,1,328,360
-                                      text 0,10 76x16.8 "file_333.rsx" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 169,360 32x36
-                                    matrix 1,0,0,1,169,360
-                                      text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,360 49x36
-                                    matrix 1,0,0,1,16,360
-                                      text 0,10 49.2x16.8 "71.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                element group
-                                  clip 337,396 67x36
-                                    matrix 1,0,0,1,337,396
-                                      text 0,10 67.41x16.8 "file_370.rs" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 172,396 29x36
-                                    matrix 1,0,0,1,172,396
-                                      text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,396 51x36
-                                    matrix 1,0,0,1,16,396
-                                      text 0,10 51x16.8 "79.3 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                element group
-                                  clip 322,432 82x36
-                                    matrix 1,0,0,1,322,432
-                                      text 0,10 82.03x16.8 "file_407.toml" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 144,432 57x36
-                                    matrix 1,0,0,1,144,432
-                                      text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,432 50x36
-                                    matrix 1,0,0,1,16,432
-                                      text 0,10 50x16.8 "87.2 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
-                            element row
-                              element rowheader
-                                element group
-                                  clip 327,468 77x36
-                                    matrix 1,0,0,1,327,468
-                                      text 0,10 77.25x16.8 "file_444.md" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 132,468 69x36
-                                    matrix 1,0,0,1,132,468
-                                      text 0,10 69.81x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                              element gridcell
-                                element group
-                                  clip 16,468 39x36
-                                    matrix 1,0,0,1,16,468
-                                      text 0,10 39x16.8 "5.1 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                    end
-                                  end
-                                end
-                              end
-                            end
+                          end
+                        end
+                        element group
+                          element group
                             element group
+                              rect 208,4 2x28 fill=#dbdeedff radius=1
                             end
                           end
                         end
                       end
-                      element row
-                        rect 0,0 412x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
-                        element columnheader
-                          element group
-                            clip 364,0 40x36
-                              matrix 1,0,0,1,364,0
-                                text 0,10 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
-                              end
-                            end
-                          end
-                          element group
-                            element group
-                              element group
-                                rect 208,4 2x28 fill=#dbdeedff radius=1
-                              end
+                      element columnheader
+                        element group
+                          clip 170,0 31x36
+                            matrix 1,0,0,1,170,0
+                              text 0,10 31x16.8 "Kind" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
                             end
                           end
                         end
-                        element columnheader
-                          element group
-                            clip 170,0 31x36
-                              matrix 1,0,0,1,170,0
-                                text 0,10 31x16.8 "Kind" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
-                              end
-                            end
-                          end
+                        element group
                           element group
                             element group
-                              element group
-                                rect 99,4 2x28 fill=#dbdeedff radius=1
-                              end
+                              rect 99,4 2x28 fill=#dbdeedff radius=1
                             end
                           end
                         end
-                        element columnheader
-                          element group
-                            clip 16,0 29x36
-                              matrix 1,0,0,1,16,0
-                                text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
-                              end
+                      end
+                      element columnheader
+                        element group
+                          clip 16,0 29x36
+                            matrix 1,0,0,1,16,0
+                              text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl wrap=none lang=ar
                             end
                           end
                         end
@@ -450,8 +448,8 @@ element group
                     end
                   end
                 end
-                rect 192,140 6x24 fill=#a8adc2ff radius=3
               end
+              rect 192,140 6x24 fill=#a8adc2ff radius=3
             end
             element group
             end

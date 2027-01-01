@@ -11,7 +11,8 @@ mod markup_placement;
 
 #[cfg(feature = "runtime")]
 pub use markup_declared::{
-    DeclaringIf, Handed, HandsItself, Said, SaysItself, follow_declared, follow_or_default,
+    DeclaringIf, Handed, HandsItself, Said, SaysItself, built_with, follow_declared,
+    follow_or_default,
 };
 pub use markup_filled::{Filled, PropSlot};
 pub use markup_number::{Float, Int, PropNumber};

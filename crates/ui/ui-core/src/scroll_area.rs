@@ -13,7 +13,10 @@ use platform_core::{
     ConsumedKeys, Delivery, Event, Key, KeyPress, NamedKey, PointerButton, PointerSource,
     ScrollDelta,
 };
-use reactive_core::{AtDisposal, Pace, Paced, ReadSignal, RwSignal, effect, signal};
+use reactive_core::{
+    AtDisposal, IntoReactive, Pace, Paced, ReactiveSource, ReadSignal, RwSignal, effect, signal,
+    untrack,
+};
 use renderer_core::{BorderRadius, Color, EdgeFade, RectStyle, ScrollTo, ShapeStyle};
 use theme_core::use_theme_tokens;
 use ui_tree::{Component, EventResult, RenderNode, Segment};
@@ -1776,7 +1779,7 @@ pub struct LayoutScrollArea {
 
 /// What a scroll area that is a control of its own keeps: see [`LayoutScrollArea::control`].
 struct Host {
-    role: focus::Role,
+    role: Rc<dyn Fn() -> focus::Role>,
     presented: bool,
     ring: Option<RingRule>,
     keys: Option<KeyRule>,
@@ -2015,9 +2018,18 @@ impl LayoutScrollArea {
     /// Makes this scroll area the control `role` itself: the box that holds focus, carries the role and scrolls are one, so a reader and the keyboard meet a single element where a control wrapped around a scroll area gave them two.
     ///
     /// For the composite widget whose items are reached by a cursor while focus stays on the widget (a tree, a listbox): its rows are no Tab stops, so a plain scroller around them would be a stop of its own only while they overflow, and a second element beside the control that holds the cursor. It is a stop whether or not its content overflows, keeps the keys [`on_key`](Self::on_key) takes, and scrolls with the rest. Call it first: the other methods of the control act on what it declares.
-    pub fn stop(mut self, role: focus::Role) -> Self {
+    ///
+    /// A role that is read is followed as it changes, as a grid whose rows come to open turns into a tree of rows: it stays the same control, with the keyboard, the cursor and the place it scrolled to.
+    pub fn stop(mut self, role: impl IntoReactive<focus::Role>) -> Self {
         if let Some(id) = self.focus {
-            focus::host_scroller(id, role.clone());
+            let source = role.into_source();
+            let is_read = matches!(source, ReactiveSource::Reading(_));
+            let role = source.keep();
+            focus::host_scroller(id, untrack(|| role()));
+            if is_read {
+                let role = Rc::clone(&role);
+                effect(move || focus::announce_as(id, role()));
+            }
             focus::declare_keys(id, Rc::new(|_: &focus::Role| None));
             self.host = Some(Host {
                 role,
@@ -2030,10 +2042,10 @@ impl LayoutScrollArea {
     }
 
     /// Makes this scroll area the control `role` itself, as [`stop`](Self::stop) does, for a control that is announced and never takes focus: the list a combobox opens, whose keyboard stays on the combobox that [controls](crate::StyledContainer::controls) it and points into it. It is no Tab stop and a press does not focus it.
-    pub fn presented(self, role: focus::Role) -> Self {
-        let mut this = self.stop(role.clone());
+    pub fn presented(self, role: impl IntoReactive<focus::Role>) -> Self {
+        let mut this = self.stop(role);
         if let (Some(host), Some(id)) = (&mut this.host, this.focus) {
-            focus::present_scroller(id, role);
+            focus::present_scroller(id);
             host.presented = true;
         }
         this
@@ -2480,7 +2492,7 @@ impl Component for LayoutScrollArea {
         let role = self
             .host
             .as_ref()
-            .map_or(renderer_core::Role::ScrollArea, |host| host.role.clone());
+            .map_or(renderer_core::Role::ScrollArea, |host| (host.role)());
         let element = crate::element::for_target(self.leaf.node, role.clone(), || {
             let mut semantics = renderer_core::Semantics::of(role);
             match (&self.host, self.focus) {

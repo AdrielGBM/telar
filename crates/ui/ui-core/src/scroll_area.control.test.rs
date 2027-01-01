@@ -147,6 +147,26 @@ fn a_plain_scroll_area_holding_a_stop_stays_a_scroll_area_without_a_stop_of_its_
 }
 
 #[test]
+fn a_control_whose_role_changes_is_told_as_its_new_role_and_keeps_the_keyboard() {
+    reset_layout_runtime();
+    focus::clear();
+    let _document = crate::on_a_document();
+    let role = reactive_core::signal(Role::Grid);
+    let area = scroll(1000.0).stop(role);
+    let id = area.focus_id().unwrap();
+    let tree = mounted(area);
+    focus::request(id);
+
+    role.set(Role::TreeGrid);
+
+    assert_eq!(elements(&tree)[0].semantics.role, Role::TreeGrid);
+    assert_eq!(focus::current(), Some(id));
+    let told = focus::exposed().into_iter().find(|told| told.id == id);
+    assert_eq!(told.map(|told| told.role), Some(Role::TreeGrid));
+    focus::clear();
+}
+
+#[test]
 fn the_cursor_a_control_points_at_reaches_the_element() {
     reset_layout_runtime();
     focus::clear();

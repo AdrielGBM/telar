@@ -180,10 +180,14 @@ impl ViewGen<'_> {
                     declared("__role")
                 )
             }
-            Ok(crate::style::Spelled::Expression(role)) => format!(
-                ".declaring_if((&::telar::__markup::Handed({role})).declared(), |__s, __role| {})",
-                declared("__role")
-            ),
+            Ok(crate::style::Spelled::Expression(read)) => {
+                let (written, _) = super::unparenthesized(role);
+                format!(
+                    ".declaring_if(::telar::__markup::built_with({}), |__s, __role| {})",
+                    self.followed_option(written, &read),
+                    declared("__role")
+                )
+            }
             Err(_) => String::new(),
         };
         let calls = [

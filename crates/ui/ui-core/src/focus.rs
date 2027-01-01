@@ -1320,9 +1320,8 @@ pub(crate) fn host_scroller(id: FocusId, role: Role) {
     roster_changed();
 }
 
-/// [`host_scroller`] for a control that is announced and never holds focus, as [`register_presented`] registers one: the list a combobox opens, which the combobox keeps the keyboard for.
-pub(crate) fn present_scroller(id: FocusId, role: Role) {
-    host_scroller(id, role);
+/// Makes the control [`host_scroller`] declared one that is announced and never holds focus, as [`register_presented`] registers one: the list a combobox opens, which the combobox keeps the keyboard for.
+pub(crate) fn present_scroller(id: FocusId) {
     with_focus(|s| {
         if let Some(entry) = s.entry_mut(id) {
             entry.stop = Stop::Never;

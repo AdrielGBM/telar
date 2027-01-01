@@ -1832,8 +1832,8 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
                     "Writes the scroll's viewport into a signal of `Option<ScrollViewport>`, named bare (`track_viewport:view`), as the scroll is built, and withdraws it with the scroll: what code outside it reads its offset by, and brings a box into view with.",
                 ),
                 AttrSpec::keywords_or_expression("role", ROLE_VALUES).doc(
-                    "Makes the scroll itself the control of this role, for a list, a tree or a menu whose items a cursor walks while the keyboard stays on the control: a Tab stop whether or not its content overflows, which a reader meets as one element. A role a person operates, by name, or an expression yielding one or an `Option` of one, `None` being a plain scroll.",
-                ).built_with(BUILD_ANOTHER),
+                    "Makes the scroll itself the control of this role, for a list, a tree or a menu whose items a cursor walks while the keyboard stays on the control: a Tab stop whether or not its content overflows, which a reader meets as one element. A role a person operates, by name, or an expression yielding one, re-read when what it reads changes, or an `Option` of one, `None` as the scroll is built being a plain scroll.",
+                ),
                 AttrSpec::flag("presented").doc(
                     "With `role:`, a control that is announced and never takes focus: the list a combobox opens, whose keyboard stays on the combobox that `controls:` it.",
                 ),
