@@ -382,7 +382,7 @@ element group
                                                     element listitem
                                                       element group
                                                         matrix 1,0,0,1,8,70
-                                                          text 0,0 620x15.46 "    fra" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
+                                                          text 0,0 620x15.46 "    f" size=12.88 family="DejaVu Sans Mono",monospace weight=400 color=#171a2eff wrap=none lang=en
                                                         end
                                                       end
                                                     end

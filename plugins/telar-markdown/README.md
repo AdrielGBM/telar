@@ -108,6 +108,22 @@ assert!(words.runs[1].marks.strong);
 reply.follow("This is **important**.");
 ```
 
+The application only adds to the text, and `markdown` reads it again once for all that came between two frames:
+
+```rust,ignore
+let reading = spawn_stream(
+    read_reply, // emits each piece as it comes, and an error as the last
+    move |piece| match piece {
+        Ok(piece) => reply.update(|reply: &mut String| reply.push_str(&piece)),
+        Err(error) => problem.set(Some(error)),
+    },
+    move || writing.set(false),
+);
+```
+
+`reading.cancel()` stops it and leaves what came. Who reads from which client, a browser's included, is in
+[An answer that arrives a piece at a time](../../docs/background-work.md#an-answer-that-arrives-a-piece-at-a-time).
+
 A block is `settled` once more text changes it no longer, but for the definition of a name it uses, so that is when to
 do what is costly, such as coloring its code. The last block of a text is never settled.
 

@@ -261,6 +261,129 @@ spawn_future(on_runtime(client.get(url).send()), move |page| shown.set(page.ok()
   future closes its connection just the same.
 - **A browser has no such runtime**, and its clients need none: await them directly.
 
+## An answer that arrives a piece at a time
+
+A reply being written, a log being followed, a long export: many values, with an end that matters. `spawn_stream` is
+all it takes. Each piece is added to a signal, and what reads the signal follows it, such as a
+[`markdown`](../plugins/telar-markdown) told that its text is still arriving:
+
+```rsx
+[logic]
+/// Tells `out` each piece of the answer as the server sends it.
+fn read_reply(out: Emitter<Result<String, String>>) {
+    for piece in ["The width is rounded **tw", "ice**, so it ", "drifts.\n"] {
+        if out.is_canceled() {
+            return;
+        }
+        out.emit(Ok(piece.to_string()));
+    }
+}
+
+let reply = signal(String::new());
+let problem = signal(None::<String>);
+let reading = signal(None::<Task>);
+
+let stop = move || {
+    if let Some(task) = reading.peek() {
+        task.cancel();
+        reading.set(None);
+    }
+};
+let ask = Handler::from(move |_: Press| {
+    stop();
+    reply.set(String::new());
+    problem.set(None);
+    reading.set(Some(spawn_stream(
+        read_reply,
+        move |piece| match piece {
+            Ok(piece) => reply.update(|reply| reply.push_str(&piece)),
+            Err(error) => problem.set(Some(error)),
+        },
+        move || reading.set(None),
+    )));
+});
+
+[view]
+col gap:12
+    markdown source:$reply streaming:$reading.is_some()
+    if let Some(problem) = $problem
+        notice title:"The reply was cut short" message:$problem tone:danger
+    if $reading.is_some()
+        button label:"Stop" on_press:(move |_| stop())
+    else
+        button label:"Ask" on_press:(ask)
+```
+
+- **However many pieces come between two frames, they are one change.** The next frame takes in all of them and draws
+  once, so a fast server makes for longer additions and not for more frames.
+- **Stopping is canceling the task.** What came stays in the signal, nothing more is added and `on_end` does not run, so
+  the handler that stops says so itself. Leaving the page stops it the same way.
+- **A failure is a piece**, the last one. `on_end` says only that no more will come, whole or not, so a connection that
+  closes before the answer says it is complete is an `Err` for the client to send.
+- **Bytes are cut anywhere**, the middle of a letter included. A client that answers with bytes keeps the ones that are
+  not a whole letter yet for the next piece, as `TextDecoder` does in a browser when told that more follows.
+
+An `Emitter` can be cloned and sent, so who reads the answer is up to the client:
+
+| The client | Who reads |
+| --- | --- |
+| a blocking one | the work itself, as above, on its own thread |
+| one with an async runtime | a task of the runtime, handed `out` |
+| a browser's `fetch` | a task of the browser, handed `out`, below |
+| one whose own future answers with all that has come | a `spawn_future` that awaits it in a loop and adds each to the signal |
+
+The last is not for a client that answers with one small piece at each wait: a future goes on once a frame, so a piece a
+frame is the most it would take. In a browser that is what the body of a `fetch` does, so a task of the browser reads it
+and the stream gathers:
+
+```rust,ignore
+fn read_reply(url: String, stopped: AbortSignal, out: Emitter<Result<String, String>>) {
+    wasm_bindgen_futures::spawn_local(async move {
+        if let Err(error) = read(&url, &stopped, &out).await {
+            out.emit(Err(format!("{error:?}")));
+        }
+    });
+}
+
+async fn read(
+    url: &str,
+    stopped: &AbortSignal,
+    out: &Emitter<Result<String, String>>,
+) -> Result<(), JsValue> {
+    let request = RequestInit::new();
+    request.set_signal(Some(stopped));
+    let window = web_sys::window().ok_or("no window")?;
+    let response = JsFuture::from(window.fetch_with_str_and_init(url, &request)).await?;
+    let response: Response = response.dyn_into()?;
+    if !response.ok() {
+        return Err(response.status_text().into());
+    }
+    let reader = response.body().ok_or("no answer")?.get_reader();
+    let reader: ReadableStreamDefaultReader = reader.dyn_into()?;
+    let letters = TextDecoder::new()?;
+    let more = TextDecodeOptions::new();
+    more.set_stream(true);
+    loop {
+        let piece = JsFuture::from(reader.read()).await?;
+        if Reflect::get(&piece, &"done".into())?.is_truthy() {
+            return Ok(());
+        }
+        let bytes: Uint8Array = Reflect::get(&piece, &"value".into())?.dyn_into()?;
+        out.emit(Ok(letters.decode_with_js_u8_array_and_options(&bytes, &more)?));
+    }
+}
+```
+
+```rust,ignore
+let request = AbortController::new()?;
+let stopped = request.signal();
+let task = spawn_stream(move |out| read_reply(url, stopped, out), on_piece, on_end);
+on_cleanup(move || request.abort());
+```
+
+Canceling the task leaves the request to go on until its next piece, and a server that has gone silent sends none: what
+cancels it aborts the `AbortController` too. `is_canceled` is enough for a client that cannot be interrupted.
+
 ## Who owns the work
 
 Work belongs to the component that starts it, and ends with it: once the component is gone its callback never runs, so

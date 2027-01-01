@@ -1,13 +1,14 @@
 use std::time::Duration;
 
 use telar::files::PickedFile;
-use telar::{FocusId, RwSignal, Timer, batch, clock_now, focus, run_after, signal};
-use web_time::Instant;
+use telar::{
+    FocusId, OwnerId, RwSignal, Task, Timer, batch, focus, owner_in_force, run_after, signal,
+    spawn_future, with_owner,
+};
 
 use super::samples::{self, Conversation, Said};
-use super::script::{Arrived, Ending, Progress, Script};
+use super::script::{Arrived, Ending, Progress, Reply, Script};
 
-const TICK: Duration = Duration::from_millis(50);
 const EARLIER_TAKES: Duration = Duration::from_millis(600);
 
 pub const CONTEXT_LIMIT: u32 = 32_000;
@@ -15,33 +16,11 @@ const INSTRUCTIONS: u32 = 3_800;
 const LETTERS_PER_TOKEN: u32 = 4;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Version {
-    script: Script,
-    pub arrived: Arrived,
-}
-
-impl Version {
-    fn started(script: Script) -> Self {
-        Self {
-            script,
-            arrived: script.after(Duration::ZERO),
-        }
-    }
-
-    fn whole(script: Script) -> Self {
-        Self {
-            script,
-            arrived: script.whole(),
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
 pub struct Turn {
     pub id: u32,
     pub said: String,
     pub files: Vec<String>,
-    pub versions: Vec<Version>,
+    pub versions: Vec<Arrived>,
     pub shown: usize,
     /// Whether it was said before the thread was opened, so a reader is not told of it as news.
     pub is_past: bool,
@@ -53,14 +32,14 @@ impl Turn {
             id,
             said: said.words.to_owned(),
             files: Vec::new(),
-            versions: vec![Version::whole(said.answer)],
+            versions: vec![said.answer.whole()],
             shown: 0,
             is_past: true,
         }
     }
 
     pub fn arrived(&self) -> &Arrived {
-        &self.versions[self.shown].arrived
+        &self.versions[self.shown]
     }
 
     pub fn anchor(id: u32) -> String {
@@ -75,6 +54,13 @@ pub struct Waiting {
     pub files: Vec<String>,
 }
 
+/// The answer on its way: the message it is to, and the work that reads it.
+#[derive(Clone, Copy, PartialEq)]
+struct Answering {
+    to: u32,
+    reading: Task,
+}
+
 #[derive(Clone, Copy)]
 pub struct Session {
     pub opened: RwSignal<Option<usize>>,
@@ -86,8 +72,9 @@ pub struct Session {
     pub following: RwSignal<bool>,
     pub has_earlier: RwSignal<bool>,
     pub is_loading_earlier: RwSignal<bool>,
-    answering: RwSignal<Option<(u32, Instant)>>,
-    timer: RwSignal<Option<Timer>>,
+    /// Whoever holds the session. The button an answer is asked for with may go as it is pressed, so what reads the answer is not its.
+    owner: Option<OwnerId>,
+    answering: RwSignal<Option<Answering>>,
     loading: RwSignal<Option<Timer>>,
     next_id: RwSignal<u32>,
 }
@@ -104,8 +91,8 @@ impl Default for Session {
             following: signal(true),
             has_earlier: signal(false),
             is_loading_earlier: signal(false),
+            owner: owner_in_force(),
             answering: signal(None),
-            timer: signal(None),
             loading: signal(None),
             next_id: signal(0),
         }
@@ -122,7 +109,7 @@ impl Session {
     pub fn open(self, at: Option<usize>) {
         let conversation = at.map(|at| &samples::sample().conversations[at]);
         batch(|| {
-            self.end(Ending::Stopped);
+            self.give_up();
             self.loading.set(None);
             self.is_loading_earlier.set(false);
             self.waiting.set(Vec::new());
@@ -224,40 +211,31 @@ impl Session {
                 id,
                 said: message.said,
                 files: message.files,
-                versions: vec![Version::started(script)],
+                versions: vec![Arrived::nothing()],
                 shown: 0,
                 is_past: false,
             });
         });
         self.following.set(true);
-        self.start(id);
+        self.start(id, script);
     }
 
-    fn start(self, id: u32) {
-        self.answering.set(Some((id, clock_now())));
-        self.wait_for_more();
-    }
-
-    fn wait_for_more(self) {
-        self.timer.set(Some(run_after(TICK, move || self.read())));
-    }
-
-    fn read(self) {
-        let Some((id, since)) = self.answering.peek() else {
-            return;
-        };
-        let elapsed = clock_now().saturating_duration_since(since);
-        let mut progress = Progress::Thinking;
-        self.change(id, |turn| {
-            if let Some(version) = turn.versions.last_mut() {
-                version.arrived = version.script.after(elapsed);
-                progress = version.arrived.progress;
+    fn start(self, id: u32, script: Script) {
+        let mut reply = Reply::to(script);
+        let read = async move {
+            while let Some((piece, after)) = reply.next().await? {
+                self.change_answer(id, |arrived| arrived.take(piece, after));
             }
-        });
-        if progress.is_running() {
-            self.wait_for_more();
-            return;
-        }
+            Ok(())
+        };
+        let ended = move |ended: Result<(), Ending>| self.ended(id, ended.err());
+        let reading = with_owner(self.owner, || spawn_future(read, ended));
+        self.answering.set(Some(Answering { to: id, reading }));
+    }
+
+    fn ended(self, id: u32, otherwise: Option<Ending>) {
+        let progress = Progress::Ended(otherwise.unwrap_or(Ending::Whole));
+        self.change_answer(id, |arrived| arrived.progress = progress);
         self.answering.set(None);
         if progress.lets_the_next_go() {
             self.send_next();
@@ -282,35 +260,45 @@ impl Session {
         });
     }
 
-    fn end(self, ending: Ending) {
-        let Some((id, _)) = self.answering.peek() else {
+    fn change_answer(self, id: u32, change: impl FnOnce(&mut Arrived)) {
+        self.change(id, |turn| {
+            if let Some(arrived) = turn.versions.last_mut() {
+                change(arrived);
+            }
+        });
+    }
+
+    /// Gives up on the answer on its way, which ends the request behind it: what came of it stays.
+    fn give_up(self) {
+        let Some(Answering { to, reading }) = self.answering.peek() else {
             return;
         };
-        self.timer.set(None);
-        self.change(id, |turn| {
-            if let Some(version) = turn.versions.last_mut() {
-                version.arrived.progress = Progress::Ended(ending);
-            }
+        reading.cancel();
+        self.change_answer(to, |arrived| {
+            arrived.progress = Progress::Ended(Ending::Stopped);
         });
         self.answering.set(None);
     }
 
     /// Stops the answer where it is: what came of it stays, and the messages waiting stay unsent.
     pub fn stop(self) {
-        batch(|| self.end(Ending::Stopped));
+        batch(|| self.give_up());
         self.focus_field();
     }
 
     pub fn retry(self, id: u32) {
         batch(|| {
-            self.end(Ending::Stopped);
+            self.give_up();
+            let mut script = None;
             self.change(id, |turn| {
                 let answers = samples::answers_to(&turn.said);
-                let next = answers[turn.versions.len() % answers.len()];
-                turn.versions.push(Version::started(next));
+                script = Some(answers[turn.versions.len() % answers.len()]);
+                turn.versions.push(Arrived::nothing());
                 turn.shown = turn.versions.len() - 1;
             });
-            self.start(id);
+            if let Some(script) = script {
+                self.start(id, script);
+            }
         });
     }
 
@@ -337,7 +325,7 @@ impl Session {
 
     pub fn restore(self, id: u32) {
         batch(|| {
-            self.end(Ending::Stopped);
+            self.give_up();
             self.turns.update(|turns| {
                 if let Some(at) = turns.iter().position(|turn| turn.id == id) {
                     turns.truncate(at + 1);
@@ -365,7 +353,7 @@ impl Session {
 
     pub fn send_now(self, message: Waiting) {
         batch(|| {
-            self.end(Ending::Stopped);
+            self.give_up();
             self.take_waiting(message.id);
             self.ask(message);
         });
@@ -382,3 +370,7 @@ impl Session {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "state.test.rs"]
+mod tests;

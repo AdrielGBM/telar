@@ -407,7 +407,7 @@ element group
                                   element group
                                     element group
                                       matrix 1,0,0,1,78,365
-                                        text 0,0 720x16.8 "This is how the edito" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en span=0..21[]
+                                        text 0,0 720x16.8 "This is how the edi" size=14 family=sans-serif weight=400 color=#ebedf5ff lang=en span=0..19[]
                                       end
                                     end
                                   end

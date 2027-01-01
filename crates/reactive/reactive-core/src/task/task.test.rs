@@ -400,3 +400,78 @@ fn a_drain_from_inside_a_callback_overtakes_nothing_already_on_its_way() {
     assert_eq!(*heard.borrow(), [Some(1), None]);
     release_tasks(surface);
 }
+
+#[cfg(target_arch = "wasm32")]
+mod in_a_browser {
+    use wasm_bindgen_futures::js_sys::Promise;
+    use wasm_bindgen_futures::wasm_bindgen::JsValue;
+    use wasm_bindgen_futures::{JsFuture, js_sys, spawn_local};
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    use super::*;
+
+    async fn resolved() {
+        let now = Promise::resolve(&JsValue::NULL);
+        JsFuture::from(now).await.expect("it resolves");
+    }
+
+    /// Lets the browser run everything it has under way, as it does between two frames.
+    async fn between_frames() {
+        let later = js_sys::eval("new Promise(done => setTimeout(done))").expect("it parses");
+        JsFuture::from(Promise::from(later))
+            .await
+            .expect("it resolves");
+    }
+
+    #[wasm_bindgen_test]
+    async fn pieces_a_task_of_the_browser_reads_between_two_frames_are_told_in_the_next() {
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let (pieces, ended) = (Rc::clone(&told), Rc::clone(&told));
+        spawn_stream(
+            |out| {
+                spawn_local(async move {
+                    for piece in 0..1_000 {
+                        resolved().await;
+                        out.emit(piece);
+                    }
+                });
+            },
+            move |piece| pieces.borrow_mut().push(Some(piece)),
+            move || ended.borrow_mut().push(None),
+        );
+        between_frames().await;
+        drain_tasks();
+        let told = told.take();
+        assert!(told.into_iter().eq((0..1_000).map(Some).chain([None])));
+    }
+
+    #[wasm_bindgen_test]
+    async fn a_task_of_the_browser_learns_that_nobody_listens_and_is_told_to_nobody() {
+        let told = Rc::new(std::cell::Cell::new(0));
+        let sink = Rc::clone(&told);
+        let stopped = std::sync::Arc::new(AtomicUsize::new(0));
+        let noted = std::sync::Arc::clone(&stopped);
+        let task = spawn_stream(
+            move |out| {
+                spawn_local(async move {
+                    while !out.is_canceled() {
+                        out.emit(());
+                        between_frames().await;
+                    }
+                    noted.fetch_add(1, Ordering::Relaxed);
+                });
+            },
+            move |()| sink.set(sink.get() + 1),
+            || unreachable!("a stream given up says no end"),
+        );
+        between_frames().await;
+        drain_tasks();
+        let before = told.get();
+        assert!(before > 0);
+        task.cancel();
+        between_frames().await;
+        between_frames().await;
+        drain_tasks();
+        assert_eq!((told.get(), stopped.load(Ordering::Relaxed)), (before, 1));
+    }
+}

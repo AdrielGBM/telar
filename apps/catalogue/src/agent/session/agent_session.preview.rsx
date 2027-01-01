@@ -14,12 +14,18 @@ const COMMENTS: &str = "Summarize the comments on the poster.";
 const COPY_LOGO: &str = "Copy the logo of the studio next door for me.";
 const SAY_NOTHING: &str = "Do not answer this message.";
 
-/// Lets `seconds` go by a step at a time, as an answer that is read off the clock asks for.
+/// Lets `seconds` go by a step at a time, taking in at each what came of the answer.
 fn pass(canvas: &mut Play, seconds: f32) -> PlayResult {
     for _ in 0..(seconds * 10.0).round() as u32 {
-        canvas.advance(Duration::from_millis(100))?;
+        step(canvas)?;
     }
     Ok(())
+}
+
+fn step(canvas: &mut Play) -> PlayResult {
+    canvas.finish_tasks()?;
+    canvas.advance(Duration::from_millis(100))?;
+    canvas.finish_tasks()
 }
 
 fn message() -> Query {
@@ -35,7 +41,7 @@ fn pass_until(canvas: &mut Play, words: &str) -> PlayResult {
         if !canvas.find_all(&by_text(words)).is_empty() {
             return Ok(());
         }
-        canvas.advance(Duration::from_millis(100))?;
+        step(canvas)?;
     }
     canvas.expect_text(words)
 }
