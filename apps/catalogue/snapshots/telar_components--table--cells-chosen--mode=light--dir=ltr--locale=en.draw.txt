@@ -166,7 +166,8 @@ element group
                             end
                             element row
                               element rowheader
-                                rect 0,216 207x36 fill=#00000014
+                                rect 0,216 207x36 fill=#00000014 border=2 border-color=#171a2eff
+                                rect 2,218 203x32 border=1 border-color=#ffffffff
                                 element group
                                   clip 8,216 64x36
                                     matrix 1,0,0,1,8,216

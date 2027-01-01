@@ -516,6 +516,9 @@ canvas.expect_toggled(kind("Markdown"), false)?;
 canvas.click_with(name("file_185.rs"), "Mod")?;
 canvas.expect_toggled(name("file_185.rs"), true)?;
 canvas.expect_toggled(name("file_037.toml"), true)?;
+canvas.press_with(Key::Char('c'), "Mod")?;
+let copied = canvas.within(|| strings::text(strings::COPIED));
+canvas.expect(by_role(Role::Status).named(copied))?;
 canvas.expect_accessible()?;
 
 [preview "Rows under an if in a loop" signals(yearly:false) layout:padded tags:[stateful]]

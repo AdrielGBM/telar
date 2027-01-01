@@ -80,8 +80,19 @@ impl<K: RowKey, C: RowKey> CellChoice<K, C> {
     }
 
     /// The cells chosen as of the last write, which the memo of them follows only once what wrote it is done.
-    fn chosen_now(&self) -> Chosen {
+    pub(crate) fn chosen_now(&self) -> Chosen {
         untrack(|| cells_of(self.ranges, self.rows, self.columns))
+    }
+
+    /// Whether any range chooses a cell that is shown, followed.
+    pub(crate) fn chooses_any(&self) -> bool {
+        self.chosen.with(|chosen| chosen.blocks().next().is_some())
+    }
+
+    /// Tells a reader `words` of the cells.
+    pub(crate) fn say(&self, words: String) {
+        self.settling.get().cancel();
+        self.said.update(|said| said.say(words));
     }
 
     /// Chooses the cells of `range` alone.

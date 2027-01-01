@@ -181,6 +181,11 @@ impl Chosen {
         last.is_some_and(Block::chooses)
     }
 
+    /// The blocks that choose cells, in order.
+    pub(crate) fn blocks(&self) -> impl Iterator<Item = &Block> {
+        self.0.iter().flatten().filter(|block| block.chooses())
+    }
+
     /// The block of the last range, `None` where it holds nothing shown.
     pub(crate) fn last(&self) -> Option<&Block> {
         self.0.last()?.as_ref()

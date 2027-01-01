@@ -7,9 +7,9 @@ use std::rc::Rc;
 
 use telar::__markup::{Leased, lease_rows};
 use telar::{
-    Align, Color, CommandScope, CommandTable, ConsumedKeys, Direction, FocusRing, Key, KeyNav,
-    KeyNavMove, Memo, NamedKey, PressedBy, Reactive, ReadSignal, Rect, RwSignal, ScrollbarStyle,
-    SortDirection, Sought, Tone, commands_from, effect,
+    Align, Color, CommandScope, CommandTable, ConsumedKeys, Direction, EditCommand, FocusRing, Key,
+    KeyNav, KeyNavMove, Memo, NamedKey, PressedBy, Reactive, ReadSignal, Rect, RwSignal,
+    ScrollbarStyle, SortDirection, Sought, Tone, commands_from, effect,
     focus::{self, SetPosition},
     layout_grid, layout_signal, memo, untrack,
 };
@@ -850,7 +850,18 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
                 }
             },
         );
-        vec![asks.into()]
+        let copies = table.cells.map(|cells| {
+            commands_from(
+                CommandScope::Within,
+                move || match table.has_cells_to_copy(cells) {
+                    true => vec![EditCommand::Copy],
+                    false => Vec::new(),
+                },
+                move |_| table.copy_cells(cells),
+            )
+        });
+        let asks = CommandTable::from(asks);
+        copies.map(Into::into).into_iter().chain([asks]).collect()
     }
 
     /// What a press on the header of `column` in a grid does: sorts by it.

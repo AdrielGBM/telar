@@ -1532,34 +1532,13 @@ fn a_language_of_the_application_s_own_colors_a_block() {
     );
 }
 
-/// A clipboard for each thread, since tests share the process.
-struct ThreadClipboard;
-
-thread_local! {
-    static HELD: RefCell<Option<telar::ClipboardContent>> = const { RefCell::new(None) };
-}
-
-impl telar::Clipboard for ThreadClipboard {
-    fn text(&self) -> Option<String> {
-        HELD.with_borrow(|held| Some(held.as_ref()?.text.clone()))
-    }
-
-    fn reads_on_demand(&self) -> bool {
-        true
-    }
-
-    fn put(&self, content: &telar::ClipboardContent) {
-        HELD.set(Some(content.clone()));
-    }
-}
-
 /// A block on a surface of its own, worked as a window works it.
 struct Shown(telar::SurfaceCanvas);
 
 impl Shown {
     fn new(props: CodeViewProps) -> Self {
         crate::test_support::fresh_layout_runtime();
-        telar::set_clipboard(std::sync::Arc::new(ThreadClipboard));
+        crate::test_support::install_thread_clipboard();
         telar::set_locale(telar::locale_tag!("en"));
         let size = telar::Size::new(600.0, 400.0);
         let shown = Self(telar::SurfaceCanvas::new(size, || code_view(props)).unwrap());
@@ -1606,7 +1585,7 @@ impl Shown {
     }
 
     fn copied_content(&self) -> Option<telar::ClipboardContent> {
-        HELD.take()
+        crate::test_support::take_copied()
     }
 }
 

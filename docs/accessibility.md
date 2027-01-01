@@ -1063,6 +1063,9 @@ pointer does to them the keyboard and a finger do too:
 | A row | | Shift+Space | |
 | Every cell | | The primary modifier with A | |
 | The cursor's cell alone | A press | Escape | A tap |
+| Copying them | A menu's `EditCommand::Copy` | The primary modifier with C | That menu, from a cell held and let go of |
+
+A reader is told once they are copied.
 
 | Target | A table read rather than walked |
 | --- | --- |

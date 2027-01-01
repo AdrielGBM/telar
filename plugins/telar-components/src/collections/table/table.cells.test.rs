@@ -418,3 +418,6 @@ fn the_size_of_a_range_is_said_once_it_settles() {
     sheet.wait(200);
     assert_eq!(sheet.said(), "3 rows by 1 column");
 }
+
+#[path = "table.copy.test.rs"]
+mod copying;
