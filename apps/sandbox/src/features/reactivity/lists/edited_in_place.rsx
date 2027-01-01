@@ -25,10 +25,10 @@ col gap:16 width:100%
                     checkbox selected:done label:$name
                     if $name == "after"
                         text "edited" font_size:12 color:$theme.muted
-        scroll width:140 height:72 a11y_label:"In a virtual list"
-            for (id, name) in $pairs key *id virtual row_height:36
+        scroll width:140 height:88 a11y_label:"In a virtual list"
+            for (id, name) in $pairs key *id virtual estimated_height:44
                 let done = signal(false)
-                row height:36 align:center
+                row align:center
                     checkbox selected:done label:$name
         reorder_zone group:(group.clone()) gap:8
             for (id, name) in $pairs key *id

@@ -53,9 +53,11 @@ pub fn follow_state_play_0(canvas: &mut ::telar::preview::Play) -> ::telar::prev
     let small = (widths(canvas)?, corner(canvas));
     canvas.click(by_role(Role::Button).named("Change the size"))?;
     let large = (widths(canvas)?, corner(canvas));
-    if small != (vec![36.0; 6], Some(9.0)) || large != (vec![72.0; 6], Some(18.0)) {
+    let grid = canvas.frame().grid;
+    let laid_out = |side: f32| (vec![grid.snap_size_x(side); DRAWN.len()], Some(side / 4.0));
+    if small != laid_out(36.0) || large != laid_out(72.0) {
         return Err(PlayError::new(format!(
-            "every drawing doubles with the signal it reads: {small:?} then {large:?}"
+            "every drawing is as wide as the signal it reads, in whole steps of {grid:?}: {small:?} then {large:?}"
         )));
     }
     Ok(())
@@ -67,7 +69,7 @@ pub const FOLLOW_STATE_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] = &[
         .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/features/layout/sizing/follow_state.preview.rsx"), 9)
         .title("Sandbox/Sizes that follow state")
         .docs("Pictures and drawings whose width reads a signal: each one is laid out again as the signal changes, as a box is.")
-        .source("[preview \"Sizes that follow state\" snapshot:both]\nfollow_state\n\n[play]\nconst DRAWN: [&str; 6] = [\"Badge\", \"Dot\", \"Hook\", \"Disc\", \"Tile\", \"Panel\"];\nlet widths = |canvas: &telar::preview::Play| -> Result<Vec<f32>, PlayError> {\n    DRAWN\n        .iter()\n        .map(|name| {\n            Ok(canvas\n                .find(&by_role(Role::Drawing).named(*name))?\n                .rect\n                .width)\n        })\n        .collect()\n};\nlet corner = |canvas: &telar::preview::Play| {\n    canvas\n        .frame()\n        .commands\n        .iter()\n        .find_map(|command| match command {\n            telar::DrawCommand::PushClip { radius, .. } if radius.top_left > 0.0 => {\n                Some(radius.top_left)\n            }\n            _ => None,\n        })\n};\nlet small = (widths(canvas)?, corner(canvas));\ncanvas.click(by_role(Role::Button).named(\"Change the size\"))?;\nlet large = (widths(canvas)?, corner(canvas));\nif small != (vec![36.0; 6], Some(9.0)) || large != (vec![72.0; 6], Some(18.0)) {\n    return Err(PlayError::new(format!(\n        \"every drawing doubles with the signal it reads: {small:?} then {large:?}\"\n    )));\n}", &[::telar::preview::SourceSpan::new(0, 1133, 9)])
+        .source("[preview \"Sizes that follow state\" snapshot:both]\nfollow_state\n\n[play]\nconst DRAWN: [&str; 6] = [\"Badge\", \"Dot\", \"Hook\", \"Disc\", \"Tile\", \"Panel\"];\nlet widths = |canvas: &telar::preview::Play| -> Result<Vec<f32>, PlayError> {\n    DRAWN\n        .iter()\n        .map(|name| {\n            Ok(canvas\n                .find(&by_role(Role::Drawing).named(*name))?\n                .rect\n                .width)\n        })\n        .collect()\n};\nlet corner = |canvas: &telar::preview::Play| {\n    canvas\n        .frame()\n        .commands\n        .iter()\n        .find_map(|command| match command {\n            telar::DrawCommand::PushClip { radius, .. } if radius.top_left > 0.0 => {\n                Some(radius.top_left)\n            }\n            _ => None,\n        })\n};\nlet small = (widths(canvas)?, corner(canvas));\ncanvas.click(by_role(Role::Button).named(\"Change the size\"))?;\nlet large = (widths(canvas)?, corner(canvas));\nlet grid = canvas.frame().grid;\nlet laid_out = |side: f32| (vec![grid.snap_size_x(side); DRAWN.len()], Some(side / 4.0));\nif small != laid_out(36.0) || large != laid_out(72.0) {\n    return Err(PlayError::new(format!(\n        \"every drawing is as wide as the signal it reads, in whole steps of {grid:?}: {small:?} then {large:?}\"\n    )));\n}", &[::telar::preview::SourceSpan::new(0, 1259, 9)])
         .play(follow_state_play_0)
         .props(<FollowStateProps as ::telar::preview::HasPropsSchema>::schema)
         .layout(::telar::preview::Layout::Padded)

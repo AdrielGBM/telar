@@ -113,13 +113,13 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
             };
             let __col_1 = __col_1.a11y_label(|| "In a box");
             let __node_7 = {
-                LayoutScrollArea::new_with(LayoutStyle::new().width(140.0).height(72.0), |__viewport| {
+                LayoutScrollArea::new_with(LayoutStyle::new().width(140.0).height(88.0), |__viewport| {
                 let mut __slots: Vec<ChildSlot> = Vec::new();
-                let __node_8 = VirtualRows::fixed(__viewport.clone(), (36) as f32);
+                let __node_8 = VirtualRows::measured(__viewport.clone(), (44) as f32);
                 let __node_9 = VirtualList::new(
                     LayoutStyle::new().flex_column(),
                     __node_8,
-                    (36) as f32 * 2.0,
+                    (44) as f32 * 2.0,
                     ::std::clone::Clone::clone(&pairs),
                     |(id, name)| *id,
                     move |_, __item| -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -127,7 +127,7 @@ pub fn edited_in_place(props: EditedInPlaceProps) -> Result<Box<dyn LayoutItem>,
                         let done = signal(false);
                         let __row_3 = {
                             let __node_10 = checkbox(CheckboxProps::props().__forward_selected(done).__follow_label({ let name = name.clone(); move || name.get() }).build())?;
-                            Container::new(LayoutStyle::new().flex_row().height(36.0).align(AlignItems::CENTER), children![__node_10])?
+                            Container::new(LayoutStyle::new().flex_row().align(AlignItems::CENTER), children![__node_10])?
                         };
                         Ok(box_item(__row_3))
                     },

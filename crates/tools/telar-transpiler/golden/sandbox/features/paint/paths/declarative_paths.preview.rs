@@ -62,11 +62,20 @@ pub fn declarative_paths_play_0(canvas: &mut ::telar::preview::Play) -> ::telar:
             drawn.len()
         )));
     };
-    let doubled: Vec<telar::Point> = small
-        .iter()
-        .map(|p| telar::Point::new(p.x * 2.0, p.y * 2.0))
-        .collect();
-    if *large != doubled {
+    // Measured from where each starts: a box of whole cells is not always square, and a drawing stands in the middle of it.
+    let from_its_start = |points: &[telar::Point], scale: f32| -> Vec<(f32, f32)> {
+        points
+            .iter()
+            .map(|p| ((p.x - points[0].x) * scale, (p.y - points[0].y) * scale))
+            .collect()
+    };
+    let (doubled, drawn) = (from_its_start(small, 2.0), from_its_start(large, 1.0));
+    let alike = doubled.len() == drawn.len()
+        && doubled
+            .iter()
+            .zip(&drawn)
+            .all(|(a, b)| (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01);
+    if !alike {
         return Err(PlayError::new(format!(
             "the 48px box draws the 24px one at twice the scale: {small:?} then {large:?}"
         )));
@@ -86,7 +95,7 @@ pub const DECLARATIVE_PATHS_PREVIEW_ENTRIES: &[::telar::preview::PreviewEntry] =
         .location(concat!(env!("CARGO_MANIFEST_DIR"), "/src/features/paint/paths/declarative_paths.preview.rsx"), 7)
         .title("Sandbox/Paths")
         .docs("A `path` with a `view_box` draws its data scaled into whatever box it is laid out in, in the ink of the text around it.")
-        .source("[preview \"View box\"]\nrow gap:8 align:center color:#ff0000\n    path d:\"M4,12 A8,8 0 0 1 20,12 L20,20\" view_box:\"0 0 24 24\" stroke:$text.ink stroke_width:2 stroke_cap:round width:24 height:24 a11y:hidden\n    path d:\"M4,12 A8,8 0 0 1 20,12 L20,20\" view_box:\"0 0 24 24\" stroke:$text.ink stroke_width:2 stroke_cap:round width:48 height:48 a11y:hidden\n\n[play]\nlet drawn: Vec<(Vec<telar::Point>, Option<telar::Paint>)> = canvas\n    .frame()\n    .commands\n    .iter()\n    .filter_map(|command| match command {\n        telar::DrawCommand::Path { data, style } => Some((\n            data.verbs()\n                .iter()\n                .flat_map(|verb| match *verb {\n                    telar::PathVerb::MoveTo(p) | telar::PathVerb::LineTo(p) => vec![p],\n                    telar::PathVerb::QuadTo { ctrl, to } => vec![ctrl, to],\n                    telar::PathVerb::CubicTo { ctrl1, ctrl2, to } => vec![ctrl1, ctrl2, to],\n                    telar::PathVerb::Close => Vec::new(),\n                })\n                .collect(),\n            style.stroke.map(|stroke| stroke.paint),\n        )),\n        _ => None,\n    })\n    .collect();\nlet [(small, small_ink), (large, large_ink)] = drawn.as_slice() else {\n    return Err(PlayError::new(format!(\n        \"two paths are drawn, got {}\",\n        drawn.len()\n    )));\n};\nlet doubled: Vec<telar::Point> = small\n    .iter()\n    .map(|p| telar::Point::new(p.x * 2.0, p.y * 2.0))\n    .collect();\nif *large != doubled {\n    return Err(PlayError::new(format!(\n        \"the 48px box draws the 24px one at twice the scale: {small:?} then {large:?}\"\n    )));\n}\nlet red = Some(telar::Paint::Solid(telar::Color::rgba(1.0, 0.0, 0.0, 1.0)));\nif *small_ink != red || *large_ink != red {\n    return Err(PlayError::new(format!(\n        \"both strokes take the ink of the row they sit in: {small_ink:?}, {large_ink:?}\"\n    )));\n}", &[::telar::preview::SourceSpan::new(0, 1847, 7)])
+        .source("[preview \"View box\"]\nrow gap:8 align:center color:#ff0000\n    path d:\"M4,12 A8,8 0 0 1 20,12 L20,20\" view_box:\"0 0 24 24\" stroke:$text.ink stroke_width:2 stroke_cap:round width:24 height:24 a11y:hidden\n    path d:\"M4,12 A8,8 0 0 1 20,12 L20,20\" view_box:\"0 0 24 24\" stroke:$text.ink stroke_width:2 stroke_cap:round width:48 height:48 a11y:hidden\n\n[play]\nlet drawn: Vec<(Vec<telar::Point>, Option<telar::Paint>)> = canvas\n    .frame()\n    .commands\n    .iter()\n    .filter_map(|command| match command {\n        telar::DrawCommand::Path { data, style } => Some((\n            data.verbs()\n                .iter()\n                .flat_map(|verb| match *verb {\n                    telar::PathVerb::MoveTo(p) | telar::PathVerb::LineTo(p) => vec![p],\n                    telar::PathVerb::QuadTo { ctrl, to } => vec![ctrl, to],\n                    telar::PathVerb::CubicTo { ctrl1, ctrl2, to } => vec![ctrl1, ctrl2, to],\n                    telar::PathVerb::Close => Vec::new(),\n                })\n                .collect(),\n            style.stroke.map(|stroke| stroke.paint),\n        )),\n        _ => None,\n    })\n    .collect();\nlet [(small, small_ink), (large, large_ink)] = drawn.as_slice() else {\n    return Err(PlayError::new(format!(\n        \"two paths are drawn, got {}\",\n        drawn.len()\n    )));\n};\n// Measured from where each starts: a box of whole cells is not always square, and a drawing stands in the middle of it.\nlet from_its_start = |points: &[telar::Point], scale: f32| -> Vec<(f32, f32)> {\n    points\n        .iter()\n        .map(|p| ((p.x - points[0].x) * scale, (p.y - points[0].y) * scale))\n        .collect()\n};\nlet (doubled, drawn) = (from_its_start(small, 2.0), from_its_start(large, 1.0));\nlet alike = doubled.len() == drawn.len()\n    && doubled\n        .iter()\n        .zip(&drawn)\n        .all(|(a, b)| (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01);\nif !alike {\n    return Err(PlayError::new(format!(\n        \"the 48px box draws the 24px one at twice the scale: {small:?} then {large:?}\"\n    )));\n}\nlet red = Some(telar::Paint::Solid(telar::Color::rgba(1.0, 0.0, 0.0, 1.0)));\nif *small_ink != red || *large_ink != red {\n    return Err(PlayError::new(format!(\n        \"both strokes take the ink of the row they sit in: {small_ink:?}, {large_ink:?}\"\n    )));\n}", &[::telar::preview::SourceSpan::new(0, 2293, 7)])
         .play(declarative_paths_play_0)
         .props(<DeclarativePathsProps as ::telar::preview::HasPropsSchema>::schema)
         .layout(::telar::preview::Layout::Padded),

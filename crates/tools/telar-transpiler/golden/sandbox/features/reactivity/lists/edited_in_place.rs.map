@@ -244,7 +244,7 @@
 501..511	2963	`|_: u8| {}`
 802..826	3823	`let done = signal(false)`
 918..922	4057	`done`
-1194..1218	7172	`let done = signal(false)`
-1300..1304	7333	`done`
-1435..1439	8830	`name`
-1345..1358	9449	`group.clone()`
+1200..1224	7175	`let done = signal(false)`
+1296..1300	7336	`done`
+1431..1435	8820	`name`
+1341..1354	9439	`group.clone()`
