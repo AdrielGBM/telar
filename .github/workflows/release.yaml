@@ -136,6 +136,10 @@ jobs:
     name: Publish VSIX (${{ matrix.vsce-target }})
     needs: [plan, ci, build]
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # The marketplace trusts this workflow by its identity, so no token is kept for it nor expires.
+      id-token: write
     env:
       HAS_OVSX_PAT: ${{ secrets.OVSX_PAT != '' }}
     strategy:
@@ -184,17 +188,15 @@ jobs:
       # Packaged once and published from the file, so both registries receive the identical artifact.
       - name: Package platform VSIX
         working-directory: editors/vscode/telar
-        run: pnpx @vscode/vsce@3.9.2 package --target ${{ matrix.vsce-target }} --no-dependencies -o telar-analyzer-${{ matrix.vsce-target }}.vsix
+        run: pnpx @vscode/vsce@4.1.1 package --target ${{ matrix.vsce-target }} --no-dependencies -o telar-analyzer-${{ matrix.vsce-target }}.vsix
 
       # Wrapped so a variant already published at this version does not fail the job — see the script for which
       # failures it still lets through, and why that line is where it is.
       - name: Publish to the VS Code Marketplace
         working-directory: editors/vscode/telar
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: >-
           "$GITHUB_WORKSPACE/.github/scripts/publish-vsix.sh"
-          pnpx @vscode/vsce@3.9.2 publish
+          pnpx @vscode/vsce@4.1.1 publish --oidc
           --packagePath telar-analyzer-${{ matrix.vsce-target }}.vsix
 
       - name: Publish to Open VSX
