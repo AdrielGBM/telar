@@ -212,3 +212,57 @@ fn revealing_a_stuck_box_or_one_inside_it_leaves_the_view_where_it_is() {
     viewport.reveal(inner, 0.0);
     assert_eq!(viewport.peek_offset(), (0.0, 500.0));
 }
+
+/// A box that sticks is drawn over those written after it though a loop or a branch stands between it and their parent, and the boxes are stacked again as it starts and ceases to stick.
+#[test]
+fn a_sticky_box_standing_in_a_loop_or_a_branch_is_drawn_over_those_beside_it() {
+    use renderer_core::{Color, DrawCommand};
+    reset_layout_runtime();
+    let filled = |color: Color, style: LayoutStyle| {
+        crate::StyledContainer::new(
+            style.width(100.0).height(40.0),
+            move |_| {
+                renderer_core::ShapeStyle::with_fill(renderer_core::RectStyle::default(), color)
+            },
+            Vec::new(),
+        )
+        .unwrap()
+    };
+    let stuck = || LayoutStyle::new().sticky().inset_start(0.0);
+    let pinned = filled(Color::WHITE, stuck());
+    let node = pinned.layout_node();
+    let branch =
+        crate::container::Container::new(LayoutStyle::new().contents(), vec![Box::new(pinned)])
+            .unwrap();
+    let row = crate::container::Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![
+            Box::new(branch) as Box<dyn LayoutItem>,
+            Box::new(filled(Color::BLACK, LayoutStyle::new().margin_start(-50.0))),
+        ],
+    )
+    .unwrap();
+    compute_layout(
+        row.layout_node(),
+        AvailableSpace::Definite(300.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let tree = ui_tree::ComponentList::new(row);
+    let drawn = || {
+        let commands = tree.commands();
+        let fills = commands.iter().filter_map(|command| match command {
+            DrawCommand::Rect { style, .. } => style.fill.map(|paint| paint.solid_color()),
+            _ => None,
+        });
+        Vec::from_iter(fills)
+    };
+    assert_eq!(drawn(), [Color::BLACK, Color::WHITE]);
+    let sized = |style: LayoutStyle| style.width(100.0).height(40.0);
+    crate::context::set_layout_style(node, sized(LayoutStyle::new()));
+    crate::context::relayout_if_dirty();
+    assert_eq!(drawn(), [Color::WHITE, Color::BLACK]);
+    crate::context::set_layout_style(node, sized(stuck()));
+    crate::context::relayout_if_dirty();
+    assert_eq!(drawn(), [Color::BLACK, Color::WHITE]);
+}

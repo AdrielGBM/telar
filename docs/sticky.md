@@ -90,7 +90,8 @@ is placed for that scroll at once. The same holds for `clip:$on`, which stops an
 
 A sticky box is drawn over the boxes beside it in the same parent, whether they are written before or after it,
 so rows written after a header pass under it. Of two sticky boxes with the same parent, the one written later is
-drawn over the other. The lift goes no further than the parent: a cell sticking to the start of a row passes
+drawn over the other. A box in a loop or a branch stands beside those of the box around it, and is lifted over
+them. The lift goes no further than the parent: a cell sticking to the start of a row passes
 under the header with its row, and nothing outside the parent is covered.
 
 It is the same on every target. A target that draws the frame paints sticky boxes after their siblings; a

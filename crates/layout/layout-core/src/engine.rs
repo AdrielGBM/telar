@@ -829,6 +829,25 @@ impl LayoutEngine {
         self.sticky.contains_key(&node)
     }
 
+    /// How high `node` stacks among the boxes beside it: one that takes no part in layout as what it stands for does.
+    pub fn stacking_level(&self, node: NodeId) -> StackingLevel {
+        if self.is_sticky(node) {
+            return StackingLevel::Stuck;
+        }
+        if !self.is_alive(node) || !self.tree.passes_through(node) {
+            return StackingLevel::Flow;
+        }
+        let standing = self.tree.children(node).iter().copied();
+        let mut levels = standing
+            .filter(|&child| !self.tree.stands_nowhere(child))
+            .map(|child| self.stacking_level(child));
+        match levels.next() {
+            Some(first) if levels.all(|level| level == first) => first,
+            Some(_) => StackingLevel::Mixed,
+            None => StackingLevel::Flow,
+        }
+    }
+
     /// Sets how far the box laying the node out moves its leading edge on that box's main axis (`top` for a column; for a row, whichever horizontal edge the row is laid out from): `px` added to the margin the node declares there, the other edges untouched. The edge follows that box as its style changes or the node moves to another. A transparent `for … gap:N` uses this to space its items by a gap without a container of its own, each item carrying the gap as a margin instead, and a joined box to overlap its controls' frames, each keeping the clearance it declares.
     pub fn set_leading_margin(&mut self, node: NodeId, px: f32) {
         self.mutate_style(node, |style| {
@@ -1536,6 +1555,17 @@ pub struct Displaced {
     pub node: NodeId,
     /// `(dx, dy)`, in the tree's own coordinates.
     pub by: (f32, f32),
+}
+
+/// How high a box stacks among those beside it, the lowest first: see [`LayoutEngine::stacking_level`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum StackingLevel {
+    /// Where the order it is given in puts it.
+    Flow,
+    /// Above those: it takes no part in layout, as a loop or a branch does, and some of the boxes it stands for stick.
+    Mixed,
+    /// Above every other: it sticks, or every box it stands for does.
+    Stuck,
 }
 
 /// A sticky node no other sticky node contains, with what a walk had worked out above it: enough to place its subtree again for another view.

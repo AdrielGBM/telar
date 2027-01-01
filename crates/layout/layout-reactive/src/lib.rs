@@ -32,9 +32,10 @@ pub use context::{
     set_display, set_height_share, set_layout_style, set_leading_margin, set_least_extent,
     set_min_height, set_own_direction, set_scroll_content, set_scroll_gutter, set_sticky_view,
     sticky_displacement, use_absolute_rect, use_children, use_display_none, use_parent,
-    use_unrounded_height, use_unrounded_width,
+    use_stacking_level, use_unrounded_height, use_unrounded_width,
 };
 pub use layout_core::{
     AlignItems, AvailableSpace, Css, HeldBox, JustifyContent, LayoutError, LayoutStyle, MeasureFn,
-    MeasureInput, Measured, NodeId, Occupancy, SizeDimension, StickyAnchor, TemplateTrack,
+    MeasureInput, Measured, NodeId, Occupancy, SizeDimension, StackingLevel, StickyAnchor,
+    TemplateTrack,
 };

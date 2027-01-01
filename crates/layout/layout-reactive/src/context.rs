@@ -7,7 +7,7 @@ use geometry_core::{Rect, Size};
 use i18n_core::Direction;
 use layout_core::{
     AvailableSpace, Displaced, LayoutEngine, LayoutError, LayoutStyle, MeasureFn, NodeId,
-    Occupancy, StickyAnchor,
+    Occupancy, StackingLevel, StickyAnchor,
 };
 use reactive_core::{OwnerId, ReadSignal, RwSignal, SurfaceHandle, batch, signal};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -890,14 +890,16 @@ fn restyle<R>(node: NodeId, change: impl FnOnce(&mut LayoutRuntime) -> R) -> R {
             .display_reads
             .get(&node)
             .map(|&read| (read, rt.engine.is_display_none(node)));
+        let sticks = rt.engine.is_sticky(node);
         let result = change(rt);
+        let stacking = (rt.engine.is_sticky(node) != sticks).then_some(rt.stacking_read);
         let css = css
             .filter(|(_, before)| rt.engine_css(node) != *before)
             .map(|(read, _)| read);
         let display = display
             .filter(|(_, before)| rt.engine.is_display_none(node) != *before)
             .map(|(read, _)| read);
-        (result, [css, display])
+        (result, [css, display, stacking])
     });
     for read in moved.into_iter().flatten().filter(|read| read.is_alive()) {
         read.update(|generation| *generation = generation.wrapping_add(1));
@@ -925,6 +927,13 @@ pub fn use_display_none(node: NodeId) -> bool {
         let _ = read.get();
     }
     hidden
+}
+
+/// How high `node` stacks among the boxes beside it, subscribing the caller to boxes starting and ceasing to stick. See [`LayoutEngine::stacking_level`](layout_core::LayoutEngine::stacking_level).
+pub fn use_stacking_level(node: NodeId) -> StackingLevel {
+    let (level, read) = with_runtime(|rt| (rt.engine.stacking_level(node), rt.stacking_read));
+    let _ = read.get();
+    level
 }
 
 /// Whether `node` sticks to the edges of the view it is seen through, which stacks it above the boxes beside it. See [`LayoutStyle::sticky`](layout_core::LayoutStyle::sticky).
@@ -1072,6 +1081,8 @@ struct LayoutRuntime {
     css_reads: FxHashMap<NodeId, RwSignal<u64>>,
     /// A generation per node, bumped by [`restyle`] when the node is hidden or shown. Made with the node rather than on first read, as every box that draws tracks its own display. See [`use_display_none`].
     display_reads: FxHashMap<NodeId, RwSignal<u64>>,
+    /// A generation bumped by [`restyle`] when a node starts or ceases to stick: one for them all, since a box stacks its children by what each of them stands for, however deep. See [`use_stacking_level`].
+    stacking_read: RwSignal<u64>,
     /// A generation per node whose parent something tracked, bumped when the node is hung somewhere else or taken down. See [`use_parent`].
     parent_reads: FxHashMap<NodeId, RwSignal<u64>>,
     /// A generation per node whose child list something tracked, bumped when that list changes, a reorder included. See [`use_children`].
@@ -1112,6 +1123,7 @@ impl LayoutRuntime {
             next_relayout_hook: 0,
             css_reads: FxHashMap::default(),
             display_reads: FxHashMap::default(),
+            stacking_read: reactive_core::in_surface_world(|| signal(0u64)),
             parent_reads: FxHashMap::default(),
             children_reads: FxHashMap::default(),
             relinked: Vec::new(),

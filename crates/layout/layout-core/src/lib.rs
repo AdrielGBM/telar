@@ -16,8 +16,8 @@ mod tree;
 
 pub use css::Css;
 pub use engine::{
-    Displaced, HeldBox, LayoutEngine, MeasureFn, MeasureInput, Measured, NodeId, StickyAnchor,
-    Walked, changed_run,
+    Displaced, HeldBox, LayoutEngine, MeasureFn, MeasureInput, Measured, NodeId, StackingLevel,
+    StickyAnchor, Walked, changed_run,
 };
 pub use error::LayoutError;
 pub use geometry_core::Axis;

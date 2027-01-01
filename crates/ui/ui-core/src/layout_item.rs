@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use geometry_core::{BorderRadius, Rect, Transform};
 use layout_core::{LayoutError, LayoutStyle, NodeId};
-use layout_reactive::NodeRecording;
+use layout_reactive::{NodeRecording, StackingLevel};
 use motion_core::Curve;
 use platform_core::Event;
 use reactive_core::{OwnerId, ReadSignal, current_owner, dispose_owner, owner_scope, untrack};
@@ -262,14 +262,16 @@ pub(crate) fn dispose_child(child: &Child) {
 
 pub(crate) type TrackedChildren = Vec<Child>;
 
-/// The order `children` stack in, bottom first, as indices into what was given: the order given, but with every child that sticks above the in-flow siblings beside it, as a document stacks a `position: sticky` box over the content scrolling under it. `None` while none of them sticks, which leaves them as given.
+/// The order `children` stack in, bottom first, as indices into what was given: the order given, but with every child that sticks above the in-flow siblings beside it, as a document stacks a `position: sticky` box over the content scrolling under it, and a loop or a branch as the boxes it stands for. Followed as boxes start and cease to stick. `None` while none of them sticks, which leaves them as given.
 pub(crate) fn stacking_order<C: std::borrow::Borrow<Child>>(children: &[C]) -> Option<Vec<usize>> {
-    let sticky = |i: usize| layout_reactive::is_sticky(children[i].borrow().node());
-    if !(0..children.len()).any(sticky) {
+    let level = |child: &C| layout_reactive::use_stacking_level(child.borrow().node());
+    let levels = Vec::from_iter(children.iter().map(level));
+    if levels.iter().all(|&level| level == StackingLevel::Flow) {
         return None;
     }
-    let (flow, stuck): (Vec<usize>, Vec<usize>) = (0..children.len()).partition(|&i| !sticky(i));
-    Some(flow.into_iter().chain(stuck).collect())
+    let mut order = Vec::from_iter(0..children.len());
+    order.sort_by_key(|&i| levels[i]);
+    Some(order)
 }
 
 /// `children` in the order a target that draws them paints them: their [`stacking_order`], with every child `raised` names drawn after the rest, as a joined control hovered or holding focus is drawn over its neighbors. A document is handed them as given, which is the order it reads them in, and stacks a sticky box or a raised one over its siblings by itself.
