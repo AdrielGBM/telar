@@ -1022,7 +1022,7 @@ impl LayoutEngine {
         ))
     }
 
-    /// The box layout gave `node`, measured from where it was laid out, except for a scroll container's content, which covers everything it holds on the side its host scrolls toward: a block box fills its host's width however far its children run past it, so a line that does not wrap would otherwise leave nothing to scroll to. Under a host read right to left, that side is the left, where a line's end runs out, so the box starts left of where it was laid out.
+    /// The box layout gave `node`, measured from where it was laid out, except for a scroll container's content, which covers everything it holds, each child in the flow with its margin and the padding after it, on the side its host scrolls toward: a block box fills its host's width however far its children run past it, so a line that does not wrap would otherwise leave nothing to scroll to. Under a host read right to left, that side is the left, where a line's end runs out, so the box starts left of where it was laid out.
     fn laid_out_box(&self, node: NodeId, layout: &taffy::Layout) -> geometry_core::Rect {
         if !self.scroll_contents.contains(&node) {
             return geometry_core::Rect::new(0.0, 0.0, layout.size.width, layout.size.height);
@@ -1038,24 +1038,24 @@ impl LayoutEngine {
             if self.scroll_contents.contains(&child) || self.tree.stands_nowhere(child) {
                 continue;
             }
-            let padding = if self.tree.style(child).position == taffy::Position::Absolute {
+            let at = self.tree.layout(child);
+            let around = if self.tree.style(child).position == taffy::Position::Absolute {
                 taffy::Rect::zero()
             } else {
-                layout.padding
+                at.margin + layout.padding
             };
-            let at = self.tree.layout(child);
             let reach = self.tree.reach(child);
             if leftward {
                 left = left
-                    .min(at.location.x - padding.left)
+                    .min(at.location.x - around.left)
                     .min(at.location.x + reach.left);
             } else {
                 right = right
-                    .max(at.location.x + at.size.width + padding.right)
+                    .max(at.location.x + at.size.width + around.right)
                     .max(at.location.x + reach.right);
             }
             bottom = bottom
-                .max(at.location.y + at.size.height + padding.bottom)
+                .max(at.location.y + at.size.height + around.bottom)
                 .max(at.location.y + reach.bottom);
         }
         geometry_core::Rect::new(left, 0.0, right - left, bottom)

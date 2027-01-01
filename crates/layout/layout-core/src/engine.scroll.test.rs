@@ -406,6 +406,42 @@ fn a_scroll_sized_by_its_content_has_room_for_its_padding() {
     );
 }
 
+/// How tall what a scroll shows is, where its content is padded by 2 and holds one box 300 tall with `margin` under it, in a scroll 100 tall or as tall as it takes.
+fn scrolled_height(margin: f32, is_bounded: bool) -> f32 {
+    let mut engine = LayoutEngine::new();
+    let held = engine
+        .new_leaf(
+            LayoutStyle::new()
+                .height(300.0)
+                .shrink(0.0)
+                .margin_bottom(margin),
+        )
+        .unwrap();
+    let padded = LayoutStyle::new().flex_column().pad(2.0).max_height(100.0);
+    let content = match is_bounded {
+        true => engine.new_container(padded, &[held]),
+        false => engine.new_container(LayoutStyle::new().flex_column().pad(2.0), &[held]),
+    }
+    .unwrap();
+    let host = engine.new_scroll(LayoutStyle::new()).unwrap();
+    engine.set_scroll_content(host, content).unwrap();
+    let root = engine.new_container(LayoutStyle::new(), &[host]).unwrap();
+    lay_out_again(&mut engine, root);
+    engine.scroll_extent(content).unwrap().height
+}
+
+#[test]
+fn what_scrolls_ends_past_the_margin_of_the_last_box_and_the_padding_after_it() {
+    for is_bounded in [true, false] {
+        assert_eq!(scrolled_height(10.0, is_bounded), 2.0 + 300.0 + 10.0 + 2.0);
+        assert_eq!(
+            scrolled_height(-2.0, is_bounded),
+            2.0 + 300.0,
+            "a box drawn into the padding adds nothing to it"
+        );
+    }
+}
+
 #[test]
 fn a_sticky_box_sticks_inside_the_padding_of_its_scroll() {
     let mut engine = LayoutEngine::new();
