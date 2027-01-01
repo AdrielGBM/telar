@@ -266,3 +266,119 @@ fn a_sticky_box_standing_in_a_loop_or_a_branch_is_drawn_over_those_beside_it() {
     crate::context::relayout_if_dirty();
     assert_eq!(drawn(), [Color::BLACK, Color::WHITE]);
 }
+
+/// What stands outside a scroll says nothing of where its own content is, though it is stuck there itself.
+#[test]
+fn revealing_an_item_of_a_scroll_inside_a_stuck_box_scrolls_to_it() {
+    reset_layout_runtime();
+    let handed = std::rc::Rc::new(std::cell::Cell::new(None));
+    let given = handed.clone();
+    let last = block(LayoutStyle::new().height(40.0));
+    let item = last.layout_node();
+    let inner = LayoutScrollArea::new_with(
+        LayoutStyle::new().width(100.0).height(100.0),
+        move |viewport| {
+            given.set(Some(viewport));
+            let content = crate::container::Container::new(
+                LayoutStyle::new().flex_column(),
+                vec![
+                    Box::new(block(LayoutStyle::new().height(400.0))) as Box<dyn LayoutItem>,
+                    Box::new(last),
+                ],
+            )?;
+            Ok(Box::new(content))
+        },
+    )
+    .unwrap();
+    let side = crate::container::Container::new(
+        LayoutStyle::new().sticky().inset_top(0.0).height(100.0),
+        vec![Box::new(inner) as Box<dyn LayoutItem>],
+    )
+    .unwrap();
+    let content = crate::container::Container::new(
+        LayoutStyle::new().flex_column(),
+        vec![
+            Box::new(side) as Box<dyn LayoutItem>,
+            Box::new(block(LayoutStyle::new().height(1000.0))),
+        ],
+    )
+    .unwrap();
+    let page = LayoutScrollArea::new(
+        LayoutStyle::new().width(300.0).height(200.0),
+        Box::new(content),
+    )
+    .unwrap();
+    compute_layout(
+        page.layout_node(),
+        AvailableSpace::Definite(300.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    page.core.scroll_y.set(500.0);
+    let viewport = handed.take().expect("the scroll is built");
+    viewport.reveal(item, 0.0);
+    assert_eq!(viewport.peek_offset(), (0.0, 340.0));
+}
+
+/// A loop that gains its first sticky box, or is shown again with one, is stacked as it then stands.
+#[test]
+fn a_loop_is_stacked_again_as_sticky_boxes_come_to_it_and_go() {
+    use renderer_core::{Color, DrawCommand};
+    reset_layout_runtime();
+    let filled = |color: Color, style: LayoutStyle| {
+        crate::StyledContainer::new(
+            style.width(100.0).height(40.0),
+            move |_| {
+                renderer_core::ShapeStyle::with_fill(renderer_core::RectStyle::default(), color)
+            },
+            Vec::new(),
+        )
+        .unwrap()
+    };
+    let shown = reactive_core::signal(Vec::<i32>::new());
+    let rows = crate::reactive_list::ReactiveList::new(
+        LayoutStyle::new().contents(),
+        move || shown.get(),
+        |at: &i32| *at,
+        move |_| {
+            let stuck = LayoutStyle::new().sticky().inset_start(0.0);
+            Ok(Box::new(filled(Color::WHITE, stuck)))
+        },
+    )
+    .unwrap();
+    let list = rows.layout_node();
+    let row = crate::container::Container::new(
+        LayoutStyle::new().flex_row(),
+        vec![
+            Box::new(rows) as Box<dyn LayoutItem>,
+            Box::new(filled(Color::BLACK, LayoutStyle::new().margin_start(-50.0))),
+        ],
+    )
+    .unwrap();
+    compute_layout(
+        row.layout_node(),
+        AvailableSpace::Definite(300.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let tree = ui_tree::ComponentList::new(row);
+    let drawn = || {
+        crate::context::relayout_if_dirty();
+        let commands = tree.commands();
+        let fills = commands.iter().filter_map(|command| match command {
+            DrawCommand::Rect { style, .. } => style.fill.map(|paint| paint.solid_color()),
+            _ => None,
+        });
+        Vec::from_iter(fills)
+    };
+    assert_eq!(drawn(), [Color::BLACK]);
+    shown.set(vec![1]);
+    assert_eq!(drawn(), [Color::BLACK, Color::WHITE]);
+    shown.set(Vec::new());
+    assert_eq!(drawn(), [Color::BLACK]);
+    crate::context::set_display(list, false);
+    shown.set(vec![1]);
+    drawn();
+    crate::context::set_display(list, true);
+    assert_eq!(drawn(), [Color::BLACK, Color::WHITE]);
+}

@@ -929,11 +929,24 @@ pub fn use_display_none(node: NodeId) -> bool {
     hidden
 }
 
-/// How high `node` stacks among the boxes beside it, subscribing the caller to boxes starting and ceasing to stick. See [`LayoutEngine::stacking_level`](layout_core::LayoutEngine::stacking_level).
+/// How high `node` stacks among the boxes beside it, subscribing the caller to boxes starting and ceasing to stick, and, where it is a loop or a branch, to those it stands for coming, going, hiding and showing. See [`LayoutEngine::stacking_level`](layout_core::LayoutEngine::stacking_level).
 pub fn use_stacking_level(node: NodeId) -> StackingLevel {
     let (level, read) = with_runtime(|rt| (rt.engine.stacking_level(node), rt.stacking_read));
     let _ = read.get();
+    follow_standing(node);
     level
+}
+
+/// Subscribes the caller to what `node` stands for where it takes no part in layout: the boxes it holds, in turn, and which of them are shown.
+fn follow_standing(node: NodeId) {
+    if !with_runtime_ref(|rt| rt.engine.is_contents(node)) {
+        return;
+    }
+    use_display_none(node);
+    for child in use_children(node) {
+        use_display_none(child);
+        follow_standing(child);
+    }
 }
 
 /// Whether `node` sticks to the edges of the view it is seen through, which stacks it above the boxes beside it. See [`LayoutStyle::sticky`](layout_core::LayoutStyle::sticky).

@@ -256,10 +256,15 @@ impl LayoutTree {
         self.node(node).parent
     }
 
+    /// Whether `node` takes no part in layout, hidden or not.
+    pub(crate) fn is_contents(&self, node: NodeId) -> bool {
+        self.node(node).arrangement.contents
+    }
+
     /// Whether `node` is shown and takes no part in layout, its children laid out by the box above it.
     pub(crate) fn passes_through(&self, node: NodeId) -> bool {
         let data = self.node(node);
-        data.arrangement.contents && data.style.display != Display::None
+        self.is_contents(node) && data.style.display != Display::None
     }
 
     /// Whether `node` has no place of its own: it is hidden, or takes no part in layout and holds nothing that has one.

@@ -829,6 +829,11 @@ impl LayoutEngine {
         self.sticky.contains_key(&node)
     }
 
+    /// Whether `node` takes no part in layout, as a loop or a branch does, its children laid out by the box above it: hidden or not.
+    pub fn is_contents(&self, node: NodeId) -> bool {
+        self.is_alive(node) && self.tree.is_contents(node)
+    }
+
     /// How high `node` stacks among the boxes beside it: one that takes no part in layout as what it stands for does.
     pub fn stacking_level(&self, node: NodeId) -> StackingLevel {
         if self.is_sticky(node) {
