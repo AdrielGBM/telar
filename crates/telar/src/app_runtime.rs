@@ -7,7 +7,7 @@
 //! **It is not part of [`App`]**, so the trait an application implements carries only the methods an author writes; nothing here is reachable from application code.
 
 use platform_core::{
-    AppContext, Event, RedrawWaker, SystemPreferences, WindowCommand, WindowConfig,
+    AppContext, ColorScheme, Event, RedrawWaker, SystemPreferences, WindowCommand, WindowConfig,
 };
 use renderer_core::Color;
 use ui_tree::{PanelAnswer, PanelAsk};
@@ -18,6 +18,16 @@ use crate::tree::{LocalTree, UiTree};
 
 /// The accessibility reading of a frame drawn by a tree in this process, with the color behind it: [`crate::inspect::audit`].
 pub type AuditFn = fn(&[renderer_core::DrawCommand], Option<Color>) -> platform_core::AccessAudit;
+
+/// Whether an application of this runtime that clears to `clear` draws on a light ground or a dark one, by which of black and white reads better on it.
+pub(crate) fn ground_scheme(clear: Option<Color>) -> ColorScheme {
+    let surface = reactive_core::untrack(|| theme_core::use_theme_tokens().surface());
+    let ground = clear.map_or(surface, |clear| clear.over(surface));
+    match ground.most_readable(&[Color::BLACK, Color::WHITE]) == Color::BLACK {
+        true => ColorScheme::Light,
+        false => ColorScheme::Dark,
+    }
+}
 
 /// The application as the runner drives it: mount its tree, and reach the runtime that tree lives in.
 ///
@@ -32,6 +42,11 @@ pub trait AppRuntime: 'static {
 
     /// The color the surface is cleared to before each frame, or `None` to keep the backend's own.
     fn clear_color(&self) -> Option<Color>;
+
+    /// Whether the ground this application draws on is light or dark: its [`clear_color`](Self::clear_color), over the `surface` of the theme in force where it clears to none or to one that lets it show.
+    fn ground_scheme(&self) -> ColorScheme {
+        ground_scheme(self.clear_color())
+    }
 
     /// The window configuration this application asks for, or `None` to keep the runner's own.
     fn window_config(&self) -> Option<WindowConfig>;

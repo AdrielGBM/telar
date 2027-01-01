@@ -6,8 +6,8 @@ use platform_core::guest::{
 
 use i18n_core::LocaleTag;
 use platform_core::{
-    AccessAudit, AppAttention, Connection, Event, Location, PointerHover, SurfaceConventions,
-    SystemPreferences, UriSchemes, WindowCommand, WindowConfig,
+    AccessAudit, AppAttention, ColorScheme, Connection, Event, Location, PointerHover,
+    SurfaceConventions, SystemPreferences, UriSchemes, WindowCommand, WindowConfig,
 };
 use renderer_core::wire::{DrawList, Pixels};
 use renderer_core::{Color, FontFamily};
@@ -29,6 +29,7 @@ platform_core::entry_table! {
         release: fn(Handle<GuestApp>);
         window_config: fn(Handle<GuestApp>, *mut LentBytes<Option<WindowConfig>>);
         clear_color: fn(Handle<GuestApp>, *mut LentBytes<Option<Color>>);
+        ground_scheme: fn(Handle<GuestApp>, *mut LentBytes<ColorScheme>);
         on_frame: fn(Handle<GuestApp>, *mut FrameContext);
         mount: fn(Handle<GuestApp>, *mut Handle<HotTree>);
         tree_release: fn(Handle<HotTree>);

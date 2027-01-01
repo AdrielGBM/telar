@@ -7,6 +7,8 @@
 mod accessibility;
 #[cfg(target_os = "android")]
 mod adpf;
+#[cfg(target_os = "android")]
+mod bars;
 #[cfg(any(test, target_os = "android"))]
 mod dialog_requests;
 #[cfg(target_os = "android")]

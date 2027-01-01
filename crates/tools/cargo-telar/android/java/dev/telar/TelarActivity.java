@@ -14,6 +14,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.OpenableColumns;
 import android.util.Log;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.webkit.MimeTypeMap;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -77,6 +80,37 @@ public class TelarActivity extends NativeActivity {
 
     /** The person went back while the app answers it. Registered by the native code. */
     private static native void pressedBack();
+
+    /**
+     * Draws the clock, the icons and the buttons of the system's bars dark, over an app whose ground {@code isLight}, and light otherwise. Callable from any thread.
+     */
+    public void drawBarsOver(boolean isLight) {
+        runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                drawBarsByFlags(isLight);
+            } else {
+                BarAppearance.draw(getWindow(), isLight);
+            }
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private void drawBarsByFlags(boolean isLight) {
+        View decor = getWindow().getDecorView();
+        int dark = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int others = decor.getSystemUiVisibility() & ~dark;
+        decor.setSystemUiVisibility(isLight ? others | dark : others);
+    }
+
+    /** The one class to name the types Android 11 brought, so an earlier version, which never loads it, loads the activity. */
+    private static final class BarAppearance {
+        private static final int DARK =
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+
+        static void draw(Window window, boolean isLight) {
+            window.getInsetsController().setSystemBarsAppearance(isLight ? DARK : 0, DARK);
+        }
+    }
 
     /**
      * Tells the native code, through {@link #insetsChanged}, each time the system keeps another part of the window for itself: its bars, a cutout, the soft keyboard. Callable from any thread.

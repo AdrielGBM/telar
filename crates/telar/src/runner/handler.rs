@@ -84,6 +84,8 @@ where
     pub(super) hydration: Option<super::hydration::Hydration>,
     // What the window was last told about the field taking text, so it hears only a change.
     pub(super) ime_target: Option<platform_core::ImeTarget>,
+    // What the window was last told of the ground the app draws on, so it hears only a change.
+    pub(super) ground_scheme: Option<platform_core::ColorScheme>,
     // What the window was last told about Tab leaving the app, so it hears only a change.
     pub(super) tab_leaves: platform_core::TabLeaves,
     // What the window was last told the app and its overlay keep from the host, so it hears only a change.
@@ -188,6 +190,7 @@ where
         title: None,
         hydration: None,
         ime_target: None,
+        ground_scheme: None,
         tab_leaves: platform_core::TabLeaves::default(),
         consumed_keys: platform_core::SurfaceConsumedKeys::default(),
         conventions: platform_core::SurfaceConventions::default(),
@@ -343,6 +346,14 @@ where
             window.raise_keyboard();
         }
         self.ime_target = input;
+    }
+
+    /// Tells the window whether the app drew this frame on a light ground or a dark one, when that changed: a theme switched with the app running changes it.
+    fn report_ground_scheme(&mut self, window: &W) {
+        let scheme = self.app.ground_scheme();
+        if self.ground_scheme.replace(scheme) != Some(scheme) {
+            window.set_ground_scheme(scheme);
+        }
     }
 
     /// Tells the window which Tab would leave the app now that a frame settled, when that changed: a platform that decides about a Tab before the app hears it hands the key to its surroundings only for these.
@@ -1380,6 +1391,7 @@ where
             }
         }
         self.report_ime_target(window);
+        self.report_ground_scheme(window);
         self.report_tab_leaves(window);
         self.app.report_unusable_commands();
         self.report_consumed_keys(window);
@@ -1451,6 +1463,7 @@ where
         // Before the platform first shows the window, so a tree that asked for no decorations is never seen with them.
         self.apply_window_commands(window);
         self.ime_target = None;
+        self.ground_scheme = None;
         self.tab_leaves = platform_core::TabLeaves::default();
         self.consumed_keys = platform_core::SurfaceConsumedKeys::default();
         self.pacer.presentation_owed = true;
@@ -1614,6 +1627,10 @@ mod tests;
 #[cfg(test)]
 #[path = "handler.safe_area.test.rs"]
 mod safe_area_tests;
+
+#[cfg(test)]
+#[path = "handler.ground_scheme.test.rs"]
+mod ground_scheme_tests;
 
 #[cfg(all(test, feature = "dev", target_os = "linux"))]
 #[path = "handler.unload.test.rs"]

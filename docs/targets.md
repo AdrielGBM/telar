@@ -265,6 +265,13 @@ Reads color scheme, reduced motion, high contrast, the font scale and the locale
 Hands a screen reader the same accessibility tree the desktop does (see
 [docs/accessibility.md](accessibility.md#the-android-tree)); `a11y`, which `android` turns on, is what carries it.
 
+### The system's bars
+
+The app draws under the clock, the icons and the buttons of the system (see
+[the safe area](surface-size.md#the-safe-area)), which are drawn dark over a light app and light over a dark one. What
+the app draws on is its `clear_color`, or the `surface` of its theme where it clears to none, so they change with the
+theme as the app runs. This needs `TelarActivity`; in another activity they stay as its Android theme has them.
+
 ### Back
 
 The phone's back button or gesture closes the dialog or drawer on top, or else goes back a page, and leaves the app at

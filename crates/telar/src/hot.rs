@@ -263,6 +263,15 @@ impl crate::app_runtime::AppRuntime for HotApp {
             .flatten()
     }
 
+    fn ground_scheme(&self) -> platform_core::ColorScheme {
+        self.app
+            .and_then(|app| {
+                self.library()
+                    .read(|entries, scheme| unsafe { (entries.ground_scheme)(app, scheme) })
+            })
+            .unwrap_or_else(|| crate::app_runtime::ground_scheme(None))
+    }
+
     fn on_frame(&mut self, ctx: &mut platform_core::AppContext) {
         let Some(app) = self.app else {
             return;

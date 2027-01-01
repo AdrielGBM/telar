@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
-use platform_core::{Cursor, DropAnswer, ImeTarget, OutgoingDrag, SurfaceId, Window};
+use platform_core::{ColorScheme, Cursor, DropAnswer, ImeTarget, OutgoingDrag, SurfaceId, Window};
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
@@ -33,6 +33,7 @@ struct Inner {
     decorated: AtomicBool,
     ime_target: Mutex<Option<ImeTarget>>,
     keyboard_raised: AtomicBool,
+    ground_scheme: Mutex<Option<ColorScheme>>,
     seat: Mutex<Option<(HeadlessSeat, SurfaceId)>>,
     clock: Mutex<HeadlessClock>,
     wake: Mutex<Arc<Wake>>,
@@ -82,6 +83,7 @@ impl HeadlessWindow {
                 decorated: AtomicBool::new(true),
                 ime_target: Mutex::new(None),
                 keyboard_raised: AtomicBool::new(false),
+                ground_scheme: Mutex::new(None),
                 seat: Mutex::new(None),
                 clock: Mutex::new(HeadlessClock::new()),
                 wake: Mutex::default(),
@@ -123,6 +125,11 @@ impl HeadlessWindow {
     /// Puts the on-screen keyboard away, as a person does with its own button: the field keeps the keyboard, and the application is told nothing.
     pub fn put_keyboard_away(&self) {
         self.inner.keyboard_raised.store(false, Ordering::Relaxed);
+    }
+
+    /// Whether the application drew on a light ground or a dark one, as [`Window::set_ground_scheme`] last said: what a system draws its clock and icons over. `None` until a frame was drawn.
+    pub fn ground_scheme(&self) -> Option<ColorScheme> {
+        *lock(&self.inner.ground_scheme)
     }
 
     /// The time this window reads as [`Window::now`]: its own, starting when it was made, until [`run_on`](Self::run_on) puts it on a run's.
@@ -230,6 +237,9 @@ impl Window for HeadlessWindow {
     }
     fn raise_keyboard(&self) {
         self.inner.keyboard_raised.store(true, Ordering::Relaxed);
+    }
+    fn set_ground_scheme(&self, scheme: ColorScheme) {
+        *lock(&self.inner.ground_scheme) = Some(scheme);
     }
     fn is_offscreen(&self) -> bool {
         true

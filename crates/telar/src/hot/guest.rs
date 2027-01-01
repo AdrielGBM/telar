@@ -8,7 +8,9 @@ use platform_core::guest::{
     CWaker, CallOutcome, FrameContext, Handle, HostServices, LentBytes, Timestamp, WallTimestamp,
     guest_entry, host_epoch,
 };
-use platform_core::{AccessAudit, Event, Location, SystemPreferences, WindowCommand, WindowConfig};
+use platform_core::{
+    AccessAudit, ColorScheme, Event, Location, SystemPreferences, WindowCommand, WindowConfig,
+};
 use reactive_core::OpenBatch;
 use renderer_core::Color;
 use renderer_core::wire::{DrawList, Pixels};
@@ -109,6 +111,17 @@ pub(super) unsafe extern "C" fn clear_color(
     guest_entry(|| {
         let clear: Option<Color> = unsafe { app.get() }.app.clear_color();
         unsafe { color.write(LentBytes::answer(&clear)) };
+    })
+}
+
+pub(super) unsafe extern "C" fn ground_scheme(
+    app: Handle<GuestApp>,
+    scheme: *mut LentBytes<ColorScheme>,
+) -> CallOutcome {
+    guest_entry(|| {
+        let clear = unsafe { app.get() }.app.clear_color();
+        let ground = crate::app_runtime::ground_scheme(clear);
+        unsafe { scheme.write(LentBytes::answer(&ground)) };
     })
 }
 

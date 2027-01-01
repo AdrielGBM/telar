@@ -95,6 +95,10 @@ impl Window for AndroidWindow {
         self.surface.winit().set_ime_allowed(true);
     }
 
+    fn set_ground_scheme(&self, scheme: platform_core::ColorScheme) {
+        crate::bars::draw_over(&self.app, scheme);
+    }
+
     fn set_title(&self, title: &str) {
         if let Err(error) = describe_task(&self.app, title) {
             tracing::warn!(%error, "could not set the task description");
