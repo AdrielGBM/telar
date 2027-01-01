@@ -1675,7 +1675,7 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the icon loader this copy installed, which owns the signals it handed out",
     ),
     (
-        "plugins/telar-icons/src/icon.rs",
+        "plugins/telar-icons/src/artwork.rs",
         "EMPTY",
         "the app's own placeholder for an icon with nothing to draw yet",
     ),
