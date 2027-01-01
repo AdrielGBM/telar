@@ -489,6 +489,15 @@ fn snapped_offset(x: f32, y: f32) -> (f32, f32) {
     (grid.snap_pos_x(x), grid.snap_pos_y(y))
 }
 
+/// Whether `node`, or a box it is in within its scroll's content, is held off its place by sticking to an edge of the view, across and down.
+fn held_by_sticking(node: NodeId) -> (bool, bool) {
+    std::iter::successors(Some(node), |node| layout_reactive::parent(*node))
+        .map(layout_reactive::sticky_displacement)
+        .fold((false, false), |held, (dx, dy)| {
+            (held.0 || dx != 0.0, held.1 || dy != 0.0)
+        })
+}
+
 /// Read by the drawing, the pointer mapping and the input region alike, so all three agree on where the content sits.
 fn content_origin(viewport: Rect, scroll_x: f32, scroll_y: f32) -> (f32, f32) {
     let (sx, sy) = snapped_offset(scroll_x, scroll_y);
@@ -1612,16 +1621,23 @@ impl ScrollViewport {
     ///
     /// The view's edges are the ones the [`arrival_margin`](Self::arrival_margin) leaves, so a selection followed up a list never ends under a bar drawn over its top.
     ///
+    /// An item held against an edge by a box that [sticks](LayoutStyle::sticky) there, itself or one it is in, is in view that way already, so nothing moves along that axis.
+    ///
     /// This is what keyboard navigation needs and what a scroll offset alone cannot express: moving a selection down a list should follow it, without yanking the view when the item was on screen all along. `item` must be a node inside this scroll's content, so its tracked rect shares the content-local space the offset indexes into.
     pub fn reveal(&self, item: NodeId, margin: f32) {
         let Some(item_rect) = layout_signal(item) else {
             return;
         };
-        self.reveal_rect(item_rect.get(), margin);
+        self.reveal_apart_from(item_rect.get(), margin, held_by_sticking(item));
     }
 
     /// [`reveal`](Self::reveal) for a part of the content no node stands for — the caret of an editor, a row a virtual list has not built — given in the content-local space the offset indexes into.
     pub fn reveal_rect(&self, item: Rect, margin: f32) {
+        self.reveal_apart_from(item, margin, (false, false));
+    }
+
+    /// [`reveal_rect`](Self::reveal_rect), leaving the view where it is across or down where `held` says so.
+    fn reveal_apart_from(&self, item: Rect, margin: f32, held: (bool, bool)) {
         let viewport = self.rect.get();
         let arrival = self.arrival.get();
 
@@ -1654,6 +1670,8 @@ impl ScrollViewport {
             item.height,
             (arrival.top, arrival.bottom),
         ));
+        let x = if held.0 { at_x } else { x };
+        let y = if held.1 { at_y } else { y };
         if (x, y) != (at_x, at_y) {
             self.scroll_to(x, y);
         }

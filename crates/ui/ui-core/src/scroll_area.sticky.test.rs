@@ -169,3 +169,46 @@ fn a_press_on_a_stuck_box_is_its_own_and_not_the_content_s_under_it() {
     tap(&mut tree, 150.0, 120.0);
     assert_eq!((header.get(), rows.get()), (1, 1));
 }
+
+/// A box stuck to the top of the view is in it already, wherever that is scrolled to and however much of the top an arrival keeps clear.
+#[test]
+fn revealing_a_stuck_box_or_one_inside_it_leaves_the_view_where_it_is() {
+    reset_layout_runtime();
+    let handed = std::rc::Rc::new(std::cell::Cell::new(None));
+    let given = handed.clone();
+    let scroll = LayoutScrollArea::new_with(
+        LayoutStyle::new().width(300.0).height(200.0),
+        move |viewport| {
+            let inner = block(LayoutStyle::new().height(40.0));
+            let node = inner.layout_node();
+            let bar = crate::container::Container::new(
+                LayoutStyle::new().sticky().inset_top(0.0).height(40.0),
+                vec![Box::new(inner) as Box<dyn LayoutItem>],
+            )?;
+            given.set(Some((viewport, node)));
+            let content = crate::container::Container::new(
+                LayoutStyle::new().flex_column(),
+                vec![
+                    Box::new(bar) as Box<dyn LayoutItem>,
+                    Box::new(block(LayoutStyle::new().height(1000.0))),
+                ],
+            )?;
+            Ok(Box::new(content))
+        },
+    )
+    .unwrap()
+    .arrival_margin(|| geometry_core::Insets {
+        top: 60.0,
+        ..Default::default()
+    });
+    compute_layout(
+        scroll.layout_node(),
+        AvailableSpace::Definite(300.0),
+        AvailableSpace::Definite(200.0),
+    )
+    .unwrap();
+    let (viewport, inner) = handed.take().expect("the scroll is built");
+    viewport.scroll_to(0.0, 500.0);
+    viewport.reveal(inner, 0.0);
+    assert_eq!(viewport.peek_offset(), (0.0, 500.0));
+}
