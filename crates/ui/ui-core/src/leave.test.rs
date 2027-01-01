@@ -314,3 +314,13 @@ fn a_question_is_up_while_the_application_keeps_what_answers_it() {
     page.question().go();
     assert!(!is_up(), "answered, whoever still keeps it");
 }
+
+#[test]
+fn what_holds_work_to_lose_is_named_by_the_owner_it_was_made_under() {
+    let (first, second) = (Page::new(), Page::new());
+    assert_eq!(holds_in_force(), [second.owner, first.owner]);
+    second.unsaved.set(false);
+    assert_eq!(holds_in_force(), [first.owner]);
+    dispose_owner(first.owner);
+    assert!(holds_in_force().is_empty());
+}

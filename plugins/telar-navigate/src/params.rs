@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use telar::{Binding, HoldsParams, Location, Memo, OwnerCell, Route, RouteParams, memo};
 
+use crate::moves::Cause;
 use crate::{PageEntry, PageIdentity};
 
 /// The parameters of a page, as [`PageEntry::params`] hands them: a `Copy` handle that reads them as they change and changes them, whatever the route type they stand in.
@@ -153,7 +154,7 @@ impl<P: RouteParams, R: PageIdentity + Route + HoldsParams<P>> Entry<P> for Page
         }
         match step {
             Step::Update => nav.replace_at(at, route),
-            Step::Visit => nav.visit(route),
+            Step::Visit => nav.visit(Cause::App, route),
         }
     }
 

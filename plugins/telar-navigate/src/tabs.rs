@@ -16,6 +16,7 @@ use crate::Route;
 use crate::around::{Around, Frame, Sections, Unsectioned};
 use crate::follow::{Stacks, follow};
 use crate::host::{HostSettings, NavHost, filled, filling};
+use crate::moves::Cause;
 use crate::navigator::Navigator;
 use crate::page::{PageEntry, PageIdentity, PagePolicy};
 use crate::panel::{Switches, TabsPanel};
@@ -35,7 +36,7 @@ type TabWaiting<T> = dyn Fn(&T) -> Result<Box<dyn LayoutItem>, LayoutError>;
 pub struct TabHostProps<
     T: Clone + Debug + Eq + 'static,
     R: PageIdentity,
-    S: Clone + PartialEq + 'static = Unsectioned,
+    S: Clone + Debug + PartialEq + 'static = Unsectioned,
 > {
     /// The tabs, their stacks and which one is active. Selecting a tab or navigating inside one is done on it, from anywhere that holds a copy.
     pub stacks: TabStacks<T, R>,
@@ -74,7 +75,7 @@ pub struct TabHostProps<
 pub fn tab_host<
     T: Clone + Debug + Eq + 'static,
     R: PageIdentity,
-    S: Clone + PartialEq + 'static,
+    S: Clone + Debug + PartialEq + 'static,
 >(
     props: TabHostProps<T, R, S>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
@@ -136,7 +137,7 @@ impl<T, R, S> Default for TabSettings<T, R, S> {
 }
 
 /// One tab's navigation stack, plus the [`NavHost`] rendering it inside what the tab shows around it — minted on the tab's first visit, then kept for the life of the host. That is the whole point of nested stacks: a tab you leave is still standing where you left it, several screens deep, without any per-route keep-alive policy holding it up.
-struct BuiltTab<T, R: PageIdentity, S: Clone + PartialEq + 'static> {
+struct BuiltTab<T, R: PageIdentity, S: Clone + Debug + PartialEq + 'static> {
     tab: T,
     host: Rc<NavHost<R, S>>,
 }
@@ -333,12 +334,12 @@ impl<T: Clone + Eq + 'static, R: Clone + 'static> TabStacks<T, R> {
         if telar::dismiss_top(telar::CloseCause::Back) {
             return true;
         }
-        self.step_back()
+        self.step_back(Cause::App)
     }
 
     /// [`back`](Self::back) with no regard for what is open over the pages.
-    pub(crate) fn step_back(&self) -> bool {
-        self.navigator().pop() || self.pop_tab_history()
+    pub(crate) fn step_back(&self, cause: Cause) -> bool {
+        self.navigator().pop_as(cause) || self.pop_tab_history()
     }
 
     /// Reactive read of whether [`back`](Self::back) would move the user: a screen to pop in the active tab, or — with tab history on — a tab to return to. Does *not* count an open dialog; read `use_dismiss_depth` alongside this for a control that lights up for that too.
@@ -425,7 +426,7 @@ impl<T: Clone + Eq + 'static, R: PageIdentity + Route> TabsByAddress<T, R> {
             if !is_root {
                 open(nav, route);
             } else if !nav.is_showing(&[address]) {
-                nav.reset(route);
+                nav.reset_as(Cause::Link, route);
             }
             self.stacks.switch_to(tab);
         });
@@ -482,7 +483,7 @@ impl<T: Clone + Eq + 'static, R: PageIdentity + Route> Stacks for TabsByAddress<
     }
 
     fn push(&self, route: R) {
-        self.open(route, |nav, route| nav.visit(route));
+        self.open(route, |nav, route| nav.visit(Cause::Link, route));
     }
 
     fn replace(&self, route: R) {
@@ -490,8 +491,8 @@ impl<T: Clone + Eq + 'static, R: PageIdentity + Route> Stacks for TabsByAddress<
             .tab_of(&route)
             .is_none_or(|tab| tab == self.stacks.peek_active());
         self.open(route, |nav, route| match is_here {
-            true => nav.replace(route),
-            false => nav.visit(route),
+            true => nav.replace_as(Cause::Link, route),
+            false => nav.visit(Cause::Link, route),
         });
     }
 
@@ -502,7 +503,7 @@ impl<T: Clone + Eq + 'static, R: PageIdentity + Route> Stacks for TabsByAddress<
     }
 
     fn back(&self) -> bool {
-        self.stacks.step_back()
+        self.stacks.step_back(Cause::App)
     }
 
     fn can_back(&self) -> bool {
@@ -516,7 +517,7 @@ impl<T: Clone + Eq + 'static, R: PageIdentity + Route> Stacks for TabsByAddress<
 pub(crate) struct TabHost<
     T: Clone + Debug + Eq + 'static,
     R: PageIdentity,
-    S: Clone + PartialEq + 'static = Unsectioned,
+    S: Clone + Debug + PartialEq + 'static = Unsectioned,
 > {
     stacks: TabStacks<T, R>,
     factory: Rc<TabPageFactory<T, R>>,
@@ -526,14 +527,14 @@ pub(crate) struct TabHost<
     on_navigate: Option<Handler>,
     content_area: NodeId,
     shown: Rc<RefCell<Shown<T, R, S>>>,
-    /// Where the switches it settles are written down for the devtools, and the moves inside its tabs.
+    /// Where the switches it settles are written down for the devtools.
     switches: Switches,
     /// The owner every tab is built under, minted here for the reason [`NavHost`] mints its own: a tab is built during a reconcile, and whatever happens to be running then is no owner for something that lives as long as this host.
     owner: Option<OwnerId>,
 }
 
 /// Everything a reconcile moves, behind one cell, so the view can settle before it renders. No borrow of it is held while a tab's host runs, since a page is the app's code and may select a tab.
-pub(crate) struct Shown<T, R: PageIdentity, S: Clone + PartialEq + 'static> {
+pub(crate) struct Shown<T, R: PageIdentity, S: Clone + Debug + PartialEq + 'static> {
     tabs: Vec<BuiltTab<T, R, S>>,
     /// The tab currently displayed — the shadow reconciled against `stacks.active()`.
     current: T,
@@ -541,7 +542,7 @@ pub(crate) struct Shown<T, R: PageIdentity, S: Clone + PartialEq + 'static> {
     failed_tab: Option<T>,
 }
 
-impl<T: PartialEq, R: PageIdentity, S: Clone + PartialEq + 'static> Shown<T, R, S> {
+impl<T: PartialEq, R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Shown<T, R, S> {
     /// `tab`'s host, once it has been built.
     pub(crate) fn host_of(&self, tab: &T) -> Option<Rc<NavHost<R, S>>> {
         let built = self.tabs.iter().find(|built| built.tab == *tab)?;
@@ -549,7 +550,7 @@ impl<T: PartialEq, R: PageIdentity, S: Clone + PartialEq + 'static> Shown<T, R, 
     }
 }
 
-impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 'static>
+impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + Debug + PartialEq + 'static>
     TabHost<T, R, S>
 {
     /// Starts a host over `stacks`, building the active tab's host at once, so a factory or frame error surfaces here rather than on the first tab switch.
@@ -600,11 +601,13 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
         self.shown.borrow().host_of(tab)
     }
 
-    /// Writes the moves it settles from now on in `log`, those of its tabs among them, which is told once.
+    /// Writes the switches it settles from now on in `log`, which is told once, and the moves of every tab, built or not.
     pub(crate) fn record_in(&self, log: Log) {
         self.switches.tell_in(log);
-        for built in &self.shown.borrow().tabs {
-            built.host.record_in(log, Some(&built.tab));
+        for tab in self.stacks.tabs() {
+            if let Some(nav) = self.stacks.navigator_for(tab) {
+                nav.tell_moves_in(log, || Some(format!("{tab:?}")));
+            }
         }
     }
 
@@ -636,7 +639,6 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
                 return Err(error);
             }
         };
-        self.switches.read(|log| host.record_in(log, Some(tab)));
         let nodes: Vec<NodeId> = {
             let mut shown = self.shown.borrow_mut();
             shown.tabs.push(BuiltTab {
@@ -749,8 +751,8 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
     }
 }
 
-impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 'static> Component
-    for TabHost<T, R, S>
+impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + Debug + PartialEq + 'static>
+    Component for TabHost<T, R, S>
 {
     fn view(&self) -> RenderNode {
         // Subscribing to the active tab makes this run again on every switch, however it was made, and settling first is what makes the tab it renders the one that is active.
@@ -774,15 +776,15 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
     }
 }
 
-impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 'static> LayoutItem
-    for TabHost<T, R, S>
+impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + Debug + PartialEq + 'static>
+    LayoutItem for TabHost<T, R, S>
 {
     fn layout_node(&self) -> NodeId {
         self.content_area
     }
 }
 
-impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 'static> Drop
+impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Drop
     for TabHost<T, R, S>
 {
     /// Releases the owner [`new`](Self::new) minted, and every tab built under it. A host built outside any scope is a root with no ancestor to be uprooted by, so nothing else would ever free it.

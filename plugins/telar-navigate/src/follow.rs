@@ -3,8 +3,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use telar::{Adoption, HistoryFollower, Location, ask_to_leave, batch, untrack};
+use telar::{Adoption, HistoryFollower, Location, LocationFormat, batch, untrack};
 
+use crate::moves::Cause;
 use crate::{Navigator, Route};
 
 /// The stacks an app shows its pages on, one of them at a time on screen, as its address reaches them.
@@ -92,8 +93,23 @@ fn route_at<R: Route>(location: &Location) -> Option<R> {
     R::from_location(location).or_else(|| R::not_found(location.clone()))
 }
 
+impl<S: Stacks> Follower<S> {
+    /// Tells the devtools of `location` where the routes know no page for it, whatever is shown there.
+    fn tell_unknown(&self, cause: Cause, location: &Location) {
+        if S::Route::from_location(location).is_none() {
+            let shown = self.stacks.navigator(&untrack(|| self.stacks.on_screen()));
+            shown
+                .moves()
+                .unknown(cause, || LocationFormat::root().format(location));
+        }
+    }
+}
+
 impl<S: Stacks> HistoryFollower for Follower<S> {
     fn adopt(&self, history: &[Location]) -> Adoption {
+        if let Some(location) = history.last() {
+            self.tell_unknown(Cause::Platform, location);
+        }
         let routes: Vec<S::Route> = history.iter().filter_map(route_at).collect();
         let (key, placed) = match routes.is_empty() {
             true => (untrack(|| self.stacks.on_screen()), None),
@@ -108,15 +124,17 @@ impl<S: Stacks> HistoryFollower for Follower<S> {
                 stack.clone_from(placed);
             }
         };
-        let (routes, leaving) = nav
-            .moved(&arrive)
-            .unwrap_or_else(|| (nav.peek_stack(<[S::Route]>::to_vec), Vec::new()));
+        let asked_for = nav.asked_for(Cause::Platform, &arrive);
+        let (routes, leaving) = nav.moved(&arrive).unwrap_or_else(|| {
+            asked_for.endless();
+            (nav.peek_stack(<[S::Route]>::to_vec), Vec::new())
+        });
         let shown: Vec<Location> = routes.iter().map(Route::to_location).collect();
         let is_asking = {
             let (stacks, key, answered) = (self.stacks.clone(), key.clone(), leaving.clone());
-            ask_to_leave(leaving, move || {
+            asked_for.ask(leaving, move || {
                 batch(|| {
-                    nav.move_past(answered, arrive);
+                    nav.move_past(Cause::Platform, answered, arrive);
                     stacks.bring(&key);
                 });
             })
@@ -132,6 +150,7 @@ impl<S: Stacks> HistoryFollower for Follower<S> {
         }
         batch(|| {
             if !nav.is_showing(&shown) {
+                asked_for.settled(&routes);
                 nav.write(routes);
             }
             self.stacks.bring(&key);
@@ -140,12 +159,14 @@ impl<S: Stacks> HistoryFollower for Follower<S> {
     }
 
     fn push(&self, location: &Location) -> bool {
+        self.tell_unknown(Cause::Link, location);
         route_at(location)
             .map(|route| self.stacks.push(route))
             .is_some()
     }
 
     fn replace(&self, location: &Location) -> bool {
+        self.tell_unknown(Cause::Link, location);
         route_at(location)
             .map(|route| self.stacks.replace(route))
             .is_some()

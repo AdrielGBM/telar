@@ -36,6 +36,7 @@ mod around;
 mod follow;
 mod guard;
 mod host;
+mod moves;
 mod navigator;
 mod page;
 mod panel;

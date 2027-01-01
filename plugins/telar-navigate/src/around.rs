@@ -1,5 +1,6 @@
 //! What stands around the pages of a host: the frame of a tab, and the sections its routes sit in.
 
+use std::fmt::Debug;
 use std::rc::{Rc, Weak};
 
 use telar::{
@@ -20,6 +21,16 @@ pub(crate) enum Layer<S> {
     /// What stands around every page, and around what is shown while one waits.
     Frame,
     Section(S),
+}
+
+impl<S: Debug> Layer<S> {
+    /// What the devtools call it.
+    pub(crate) fn told(&self) -> String {
+        match self {
+            Self::Frame => "the frame".to_owned(),
+            Self::Section(section) => format!("{section:?}"),
+        }
+    }
 }
 
 /// Builds a frame around the pages it is handed.
@@ -105,19 +116,19 @@ impl<R, S> Around<R, S> {
 pub(crate) type Path<S> = Vec<Layer<S>>;
 
 /// The place inside a layer where its pages go: it shows the next layer in, or the page itself where there is none.
-pub(crate) struct Area<R: PageIdentity, S: Clone + PartialEq + 'static> {
+pub(crate) struct Area<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> {
     pages: Weak<Pages<R, S>>,
     path: Path<S>,
     node: NodeId,
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> Area<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Area<R, S> {
     pub(crate) fn new(pages: Weak<Pages<R, S>>, path: Path<S>, node: NodeId) -> Self {
         Self { pages, path, node }
     }
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> Component for Area<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Component for Area<R, S> {
     fn view(&self) -> RenderNode {
         let Some(pages) = self.pages.upgrade() else {
             return RenderNode::Empty;
@@ -136,7 +147,7 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Component for Area<R, S> {
     }
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> LayoutItem for Area<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> LayoutItem for Area<R, S> {
     fn layout_node(&self) -> NodeId {
         self.node
     }

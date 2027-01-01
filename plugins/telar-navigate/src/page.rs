@@ -2,7 +2,7 @@
 
 use std::fmt::Debug;
 
-use telar::{HoldsParams, OwnerCell, Route, RouteParams};
+use telar::{HoldsParams, LocationFormat, OwnerCell, Route, RouteParams};
 
 use crate::{Navigator, PageParams};
 
@@ -32,12 +32,40 @@ pub trait PageIdentity: Clone + PartialEq + Debug + 'static {
     fn is_same_page(&self, other: &Self) -> bool {
         self == other
     }
+
+    /// What the devtools call the page, apart from its parameters: the path of its address for a [`Route`], and otherwise the value as `Debug` writes it.
+    fn page_name(&self) -> String {
+        format!("{self:?}")
+    }
+
+    /// What they write its parameters as, right after its name: the rest of its address for a [`Route`], and nothing otherwise.
+    fn page_parameters(&self) -> String {
+        String::new()
+    }
+}
+
+/// The address of `route`, and where its path ends.
+fn address_of(route: &impl Route) -> (String, usize) {
+    let address = LocationFormat::root().format(&route.to_location());
+    let end = address.find(['?', '#']).unwrap_or(address.len());
+    (address, end)
 }
 
 impl<R: Route + PartialEq + Debug + 'static> PageIdentity for R {
     fn is_same_page(&self, other: &Self) -> bool {
         // A location is built only for routes that differ, since a host asks this of its whole stack.
         self == other || self.to_location().segments() == other.to_location().segments()
+    }
+
+    fn page_name(&self) -> String {
+        let (mut address, end) = address_of(self);
+        address.truncate(end);
+        address
+    }
+
+    fn page_parameters(&self) -> String {
+        let (address, end) = address_of(self);
+        address[end..].to_owned()
     }
 }
 

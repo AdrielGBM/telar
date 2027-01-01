@@ -230,6 +230,13 @@ pub fn place_holds(place: impl HoldPlace + 'static) {
     )));
 }
 
+/// The owner each hold with work to lose was made under, the last made first, subscribing nobody: what says where in an application the work lies that leaving would ask about.
+pub fn holds_in_force() -> Vec<OwnerId> {
+    let holds: Vec<Hold> = HOLDS.with(|holds| holds.borrow().clone());
+    let in_force = holds.iter().rev().filter(|hold| hold.is_in_force());
+    in_force.filter_map(|hold| hold.owner).collect()
+}
+
 /// What is being left, which says whose holds are asked.
 #[derive(Clone)]
 enum Left {

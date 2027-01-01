@@ -1,60 +1,21 @@
-//! What the devtools are told of a host: its stack, or one per tab, with which of their pages are built, how to move them, and every move it settled.
+//! What the devtools are told of a host: its stack, or one per tab, what it made of their pages, the work held on them, how to move them, and which tab it came to show.
 
 use std::any::type_name;
 use std::cell::{OnceCell, RefCell};
-use std::cmp::Ordering;
 use std::fmt::Debug;
 use std::rc::Weak;
 
-use telar::panels::{Entry, Kept, Log, Panel, PanelCell, PanelTone, View};
+use telar::panels::{self, Entry, Log, Panel, PanelCell, PanelTone, Row, View};
 
 use crate::host::Pages;
+use crate::moves::{Cause, from_to};
 use crate::tabs::Shown;
 use crate::{Navigator, PageIdentity, TabStacks};
-
-/// Where a host writes the moves it settles, once it has a panel to write them in, and which tab it shows where it is one of several.
-#[derive(Default)]
-pub(crate) struct Moves {
-    told_in: Kept<OnceCell<(Log, Option<String>)>>,
-}
-
-impl Moves {
-    /// Writes them in `log` from now on, as those of `tab` where that is one of several.
-    pub(crate) fn tell_in<T: Debug>(&self, log: Log, tab: Option<&T>) {
-        self.told_in.read(|told_in| {
-            told_in.set((log, tab.map(|tab| format!("{tab:?}")))).ok();
-        });
-    }
-
-    /// Writes down that a stack that was `left` came to the one `stack` answers, whose top is another page.
-    pub(crate) fn record<R: Debug>(&self, left: &Kept<Vec<R>>, stack: impl FnOnce() -> Vec<R>) {
-        left.read(|left| {
-            self.told_in.read(|told_in| {
-                if let Some((log, tab)) = told_in.get() {
-                    log.record(|| moved(left, &stack(), tab.as_deref()));
-                }
-            });
-        });
-    }
-}
-
-fn moved<R: Debug>(left: &[R], stack: &[R], tab: Option<&str>) -> Entry {
-    let what = match stack.len().cmp(&left.len()) {
-        Ordering::Greater => "Pushed",
-        Ordering::Less => "Went back",
-        Ordering::Equal => "Replaced",
-    };
-    let moved = from_to(&left[left.len() - 1], &stack[stack.len() - 1]);
-    Entry::new(what).with(match tab {
-        Some(tab) => format!("{tab}: {moved}"),
-        None => moved,
-    })
-}
 
 /// Where a host of tabs writes which of them comes on screen, once it has a panel to write it in.
 #[derive(Default)]
 pub(crate) struct Switches {
-    told_in: Kept<OnceCell<Log>>,
+    told_in: panels::Kept<OnceCell<Log>>,
 }
 
 impl Switches {
@@ -64,25 +25,17 @@ impl Switches {
         });
     }
 
-    /// Hands on where they are written, for what else is told there.
-    pub(crate) fn read(&self, read: impl FnOnce(Log)) {
-        self.told_in.read(|told_in| {
-            if let Some(log) = told_in.get() {
-                read(*log);
-            }
-        });
-    }
-
     /// Writes down that the tab on screen went from `from` to `to`.
-    pub(crate) fn record<T: Debug>(&self, from: &Kept<T>, to: &T) {
+    pub(crate) fn record<T: Debug>(&self, from: &panels::Kept<T>, to: &T) {
         from.read(|from| {
-            self.read(|log| log.record(|| Entry::new("Switched tab").with(from_to(from, to))));
+            self.told_in.read(|told_in| {
+                if let Some(log) = told_in.get() {
+                    let moved = || from_to(&format!("{from:?}"), &format!("{to:?}"));
+                    log.record(|| Entry::new("Switched tab").with(moved()));
+                }
+            });
         });
     }
-}
-
-fn from_to<T: Debug>(from: &T, to: &T) -> String {
-    format!("{from:?} → {to:?}")
 }
 
 /// What a host has made of one entry of its stack.
@@ -113,13 +66,37 @@ impl Stage {
     }
 }
 
+/// What a host has made of its stack.
+#[derive(Default)]
+pub(crate) struct Made {
+    /// Of each entry, as `sections` is.
+    pub(crate) stages: Vec<Stage>,
+    pub(crate) sections: Vec<String>,
+    /// The pages it keeps that have no entry.
+    pub(crate) kept: Vec<KeptPage>,
+    pub(crate) holding: Vec<Holding>,
+}
+
+/// A page a host keeps though it is off the stack.
+pub(crate) struct KeptPage {
+    pub(crate) page: String,
+    pub(crate) parameters: String,
+    pub(crate) sections: String,
+}
+
+/// Where unsaved work lies, and how many [holds](telar::hold_leave) are in force there.
+pub(crate) struct Holding {
+    pub(crate) lies_in: String,
+    pub(crate) count: usize,
+}
+
 /// The panel of a [`nav_host`](crate::nav_host).
-pub(crate) struct StackPanel<R: PageIdentity, S: Clone + PartialEq + 'static> {
+pub(crate) struct StackPanel<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> {
     pub(crate) nav: Navigator<R>,
     pub(crate) pages: Weak<Pages<R, S>>,
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> Panel for StackPanel<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Panel for StackPanel<R, S> {
     fn title(&self) -> String {
         title_of::<R>()
     }
@@ -127,18 +104,16 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Panel for StackPanel<R, S>
     fn describe(&self, view: &mut View) {
         let nav = self.nav;
         view.button("Back", move || {
-            nav.pop();
+            nav.pop_as(Cause::Devtools);
         })
         .disabled(!nav.can_pop());
         let stack = nav.peek_stack(<[R]>::to_vec);
-        let stages = self
-            .pages
-            .upgrade()
-            .map_or_else(Vec::new, |pages| pages.stages(&stack));
+        let pages = self.pages.upgrade();
+        let made = pages.map_or_else(Made::default, |pages| pages.made_of(&stack));
         let top = stack.len() - 1;
-        tell_stack(view, None, &stack, &stages, |index| {
+        tell_stack(view, None, &stack, &made, |index| {
             (index < top).then_some(move || {
-                nav.pop_to(index);
+                nav.pop_to_as(Cause::Devtools, index);
             })
         });
     }
@@ -148,13 +123,13 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Panel for StackPanel<R, S>
 pub(crate) struct TabsPanel<
     T: Clone + Debug + Eq + 'static,
     R: PageIdentity,
-    S: Clone + PartialEq + 'static,
+    S: Clone + Debug + PartialEq + 'static,
 > {
     pub(crate) stacks: TabStacks<T, R>,
     pub(crate) shown: Weak<RefCell<Shown<T, R, S>>>,
 }
 
-impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 'static> Panel
+impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Panel
     for TabsPanel<T, R, S>
 {
     fn title(&self) -> String {
@@ -166,7 +141,7 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
         view.fact("Tab", format!("{active:?}"));
         let stacks = self.stacks.clone();
         view.button("Back", move || {
-            stacks.step_back();
+            stacks.step_back(Cause::Devtools);
         })
         .disabled(!self.stacks.can_pop());
         for tab in self.stacks.tabs() {
@@ -177,20 +152,20 @@ impl<T: Clone + Debug + Eq + 'static, R: PageIdentity, S: Clone + PartialEq + 's
             let stack = nav.peek_stack(<[R]>::to_vec);
             let shown = self.shown.upgrade();
             let host = shown.and_then(|shown| shown.borrow().host_of(tab));
-            let mut stages = host.map_or_else(Vec::new, |host| host.stages(&stack));
+            let mut made = host.map_or_else(Made::default, |host| host.made_of(&stack));
             if !is_active {
-                stages
+                made.stages
                     .iter_mut()
                     .for_each(|stage| *stage = stage.off_screen());
             }
             let name = format!("{tab:?}");
             view.heading(&name);
             let top = stack.len() - 1;
-            tell_stack(view, Some(&name), &stack, &stages, |index| {
+            tell_stack(view, Some(&name), &stack, &made, |index| {
                 let (stacks, tab) = (self.stacks.clone(), tab.clone());
                 (!is_active || index < top).then_some(move || {
                     stacks.switch_to(tab.clone());
-                    nav.pop_to(index);
+                    nav.pop_to_as(Cause::Devtools, index);
                 })
             });
         }
@@ -205,35 +180,91 @@ fn title_of<T>() -> String {
     format!("Navigation ({short})")
 }
 
-/// Tells of `stack`, its root first: each entry with what the host made of it, `stages` holding none of one it has not built, and a button that does what `going_to` says, which cannot be pressed where that is nothing. A row is known by the depth of its entry, in `tab`.
-fn tell_stack<R: Debug, G: Fn() + 'static>(
+/// Tells of `stack`, its root first: each page with its parameters, the sections it sits in and what the host made of it, a run of entries that show one page as that page, opened to its entries; and after them the pages kept off the stack, and where the unsaved work lies. A button does what `going_to` says for the entry, and cannot be pressed where that is nothing. A row is known by the depth its page starts at, in `tab`.
+fn tell_stack<R: PageIdentity, G: Fn() + 'static>(
     view: &mut View,
     tab: Option<&str>,
     stack: &[R],
-    stages: &[Stage],
+    made: &Made,
     going_to: impl Fn(usize) -> Option<G>,
 ) {
-    view.table(["Route", "Depth", "Page"], |rows| {
-        for (index, route) in stack.iter().enumerate() {
-            let depth = index + 1;
-            let key = tab.map_or_else(|| depth.to_string(), |tab| format!("{tab}/{depth}"));
-            let stage = stages.get(index).copied().unwrap_or(Stage::NotBuilt);
-            let going = going_to(index);
-            let is_there = going.is_none();
+    let in_tab = |key: String| tab.map_or_else(|| key.clone(), |tab| format!("{tab}/{key}"));
+    view.table(["Page", "Parameters", "Depth", "In", "State"], |rows| {
+        let runs = stack.chunk_by(|a, b| a.is_same_page(b));
+        let mut start = 0;
+        for run in runs {
+            let entries = start..start + run.len();
+            let top = entries.end - 1;
+            start = entries.end;
+            let depth = match run.len() {
+                1 => (top + 1).into(),
+                _ => format!("{}–{}", entries.start + 1, entries.end).into(),
+            };
+            let stage = made.stages.get(top).copied().unwrap_or(Stage::NotBuilt);
+            let sections = made.sections.get(top).map_or("", String::as_str);
+            let mut row = rows.row(
+                in_tab((entries.start + 1).to_string()),
+                [
+                    stack[top].page_name().into(),
+                    stack[top].page_parameters().into(),
+                    depth,
+                    sections.into(),
+                    stage.told(),
+                ],
+            );
+            row_button(&mut row, going_to(top));
+            if run.len() > 1 {
+                row.detail(|view| {
+                    view.table(["Parameters", "Depth"], |rows| {
+                        for entry in entries {
+                            let cells = [stack[entry].page_parameters().into(), (entry + 1).into()];
+                            let mut row = rows.row(in_tab(format!("entry {}", entry + 1)), cells);
+                            row_button(&mut row, going_to(entry));
+                        }
+                    });
+                });
+            }
+        }
+        for (index, kept) in made.kept.iter().enumerate() {
             rows.row(
-                key,
-                [format!("{route:?}").into(), depth.into(), stage.told()],
-            )
-            .button("Go here", move || {
-                if let Some(go) = &going {
-                    go();
-                }
-            })
-            .disabled(is_there);
+                in_tab(format!("kept {index}")),
+                [
+                    kept.page.as_str().into(),
+                    kept.parameters.as_str().into(),
+                    "".into(),
+                    kept.sections.as_str().into(),
+                    PanelCell::state("kept off the stack", PanelTone::Neutral),
+                ],
+            );
         }
     });
+    if made.holding.is_empty() {
+        return;
+    }
+    view.table(["Unsaved work in", "Holds"], |rows| {
+        for (index, held) in made.holding.iter().enumerate() {
+            rows.row(
+                in_tab(format!("held {index}")),
+                [held.lies_in.as_str().into(), held.count.into()],
+            );
+        }
+    });
+}
+
+fn row_button<G: Fn() + 'static>(row: &mut Row<'_>, going: Option<G>) {
+    let is_there = going.is_none();
+    row.button("Go here", move || {
+        if let Some(go) = &going {
+            go();
+        }
+    })
+    .disabled(is_there);
 }
 
 #[cfg(test)]
 #[path = "panel.test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "panel.moves.test.rs"]
+mod moves_tests;

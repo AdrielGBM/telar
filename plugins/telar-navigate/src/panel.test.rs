@@ -24,7 +24,8 @@ enum Part {
     People,
 }
 
-struct Shown(Scoped<ComponentList>);
+/// A host on screen, and its panel.
+pub(super) struct Shown(pub(super) Scoped<ComponentList>);
 
 impl Shown {
     fn stack(nav: Navigator<Screen>, policy: PagePolicy) -> Self {
@@ -65,13 +66,13 @@ impl Shown {
         self
     }
 
-    fn draw(&self) {
+    pub(super) fn draw(&self) {
         relayout_if_dirty();
         self.0.commands();
     }
 
     /// The one panel there is, once what is on screen has settled.
-    fn told(&self) -> (PanelAnswer, telar::backend::PanelActions) {
+    pub(super) fn told(&self) -> (PanelAnswer, telar::backend::PanelActions) {
         self.draw();
         let listed = read_panels(&PanelAsk::default()).answer.panels;
         assert_eq!(listed.len(), 1, "one for the whole host");
@@ -88,19 +89,25 @@ impl Shown {
 
     /// Every entry of every stack: its route and what the host has made of it.
     fn entries(&self) -> Vec<(String, String)> {
-        let cell = |cell: &PanelCell| match cell {
-            PanelCell::Text(text) => text.shown.clone(),
-            PanelCell::State(name, _) => name.clone(),
-            other => panic!("a route and a state are words: {other:?}"),
-        };
-        rows(&self.blocks())
-            .iter()
-            .map(|row| (cell(&row.cells[0]), cell(&row.cells[2])))
-            .collect()
+        let tables = tables(&self.blocks());
+        let entries = tables.into_iter().flatten().map(|mut row| {
+            let state = row.pop().expect("a state");
+            (row.swap_remove(0), state)
+        });
+        entries.collect()
+    }
+
+    /// What the cells of the table at `index` say, row by row: none where the panel has no such table.
+    pub(super) fn table(&self, index: usize) -> Vec<Vec<String>> {
+        let mut tables = tables(&self.blocks());
+        match index < tables.len() {
+            true => tables.swap_remove(index),
+            false => Vec::new(),
+        }
     }
 
     /// Presses the button `label`: of the panel, or of the entry at `row`.
-    fn press(&self, label: &str, row: Option<usize>) {
+    pub(super) fn press(&self, label: &str, row: Option<usize>) {
         let (answer, actions) = self.told();
         let blocks = answer.shown.expect("it is registered").blocks;
         let controls = match row {
@@ -125,7 +132,7 @@ impl Shown {
         })
     }
 
-    fn moves(&self) -> Vec<(String, String)> {
+    pub(super) fn moves(&self) -> Vec<(String, String)> {
         let report = self.told().0.shown.expect("it is registered");
         report
             .history
@@ -134,6 +141,22 @@ impl Shown {
             .map(|entry| (entry.what.clone(), entry.with.clone().unwrap_or_default()))
             .collect()
     }
+}
+
+/// What the cells of each table say, row by row.
+pub(super) fn tables(blocks: &[PanelBlock]) -> Vec<Vec<Vec<String>>> {
+    let cell = |cell: &PanelCell| match cell {
+        PanelCell::Text(text) => text.shown.clone(),
+        PanelCell::State(name, _) => name.clone(),
+        PanelCell::Number(number) => number.to_string(),
+        other => panic!("words, a state or a number: {other:?}"),
+    };
+    let row = |row: &PanelRow| row.cells.iter().map(cell).collect();
+    let tables = blocks.iter().filter_map(|block| match block {
+        PanelBlock::Table(table) => Some(table.rows.iter().map(row).collect()),
+        _ => None,
+    });
+    tables.collect()
 }
 
 fn controls_of(block: &PanelBlock) -> Vec<PanelControl> {
@@ -194,9 +217,9 @@ fn a_move_says_what_it_left_and_what_it_shows() {
     assert_eq!(
         shown.moves(),
         told(&[
-            ("Pushed", "Inbox → Message"),
-            ("Replaced", "Message → Reply"),
-            ("Went back", "Reply → Inbox"),
+            ("Pushed", "Inbox → Message · app · made"),
+            ("Replaced", "Message → Reply · app · made"),
+            ("Went back", "Reply → Inbox · devtools · made"),
         ])
     );
 }
@@ -262,10 +285,10 @@ fn tabs_are_told_in_one_panel_and_an_entry_of_another_tab_brings_it_on_screen() 
     assert_eq!(
         shown.moves(),
         told(&[
-            ("Pushed", "Mail: Inbox → Message"),
+            ("Pushed", "Mail: Inbox → Message · app · made"),
             ("Switched tab", "Mail → People"),
+            ("Went back", "Mail: Message → Inbox · devtools · made"),
             ("Switched tab", "People → Mail"),
-            ("Went back", "Mail: Message → Inbox"),
         ])
     );
 }

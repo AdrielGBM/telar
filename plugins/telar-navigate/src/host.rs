@@ -4,19 +4,19 @@ use std::cell::{Cell, RefCell};
 use std::fmt::Debug;
 use std::rc::{Rc, Weak};
 
-use telar::panels::{Kept, Log};
 use telar::{
     Children, Component, Container, Event, EventResult, Handler, HoldPlace, LayoutError,
     LayoutItem, LayoutStyle, Movable, NodeId, OwnerId, Props, RenderNode, RwSignal, SizeDimension,
-    Template, box_item, dispose_owner, effect, mark_dirty, new_container, owner_scope, place_holds,
-    remove_node, set_children, set_display, signal, use_absolute_rect, with_owner,
+    Template, box_item, dispose_owner, effect, holds_in_force, mark_dirty, new_container,
+    owner_scope, owner_within, place_holds, remove_node, set_children, set_display, signal,
+    use_absolute_rect, with_owner,
 };
 
 use crate::around::{Area, Around, Layer, Path, Sections, Unsectioned};
 use crate::guard::Standing;
 use crate::navigator::{Navigator, Shows};
 use crate::page::{KeptPages, PageEntry, PageIdentity, PageKey, PagePolicy};
-use crate::panel::{Moves, StackPanel, Stage};
+use crate::panel::{Holding, KeptPage, Made, StackPanel, Stage};
 use crate::transition::{Entrance, NavTransition};
 
 /// Builds a page on its first visit, or a [`LayoutError`] if the page's widgets fail to construct.
@@ -106,7 +106,7 @@ struct Seen<R, S> {
     is_unsettled: bool,
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq> Seen<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq> Seen<R, S> {
     /// Makes the page filed under `key` the one on screen, and the last one shown.
     fn show(&mut self, key: PageKey<R>) {
         if let Some(at) = self.pages.iter().position(|page| page.key.is_same(&key)) {
@@ -175,7 +175,7 @@ impl<R: PageIdentity, S: Clone + PartialEq> Seen<R, S> {
     }
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> Shows<R> for Pages<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Shows<R> for Pages<R, S> {
     fn leaving(&self, now: &[R], next: &[R]) -> Vec<OwnerId> {
         let seen = self.seen.borrow();
         let pages = seen
@@ -227,13 +227,13 @@ impl<R: PageIdentity, F: Fn(&[R]) -> Option<usize>> HoldPlace for StackPlace<R, 
 
 /// What a [`nav_host`] is handed.
 #[derive(Props)]
-pub struct NavHostProps<R: PageIdentity, S: Clone + PartialEq + 'static = Unsectioned> {
+pub struct NavHostProps<R: PageIdentity, S: Clone + Debug + PartialEq + 'static = Unsectioned> {
     /// The stack whose top the host shows. Navigating is done on it, from anywhere that holds a copy.
     pub navigator: Navigator<R>,
     /// What a page holds, built from its [`PageEntry`] on its first visit, and again only as [`policy`](Self::policy) says: a route that changes its parameters alone stays on the page it is. Every page fills the host.
     #[props(default)]
     pub page: Template<PageEntry<R>>,
-    /// The sections the page of a route sits in, outermost first, for an area of an application that has UI of its own around its pages, as a settings screen has a menu. What it answers depends on the page and not on its parameters: two routes that show one page sit in the same sections. None by default.
+    /// The sections the page of a route sits in, outermost first, for an area of an application that has UI of its own around its pages, as a settings screen has a menu. What it answers depends on the page and not on its parameters: two routes that show one page sit in the same sections. The devtools call one what its `Debug` writes. None by default.
     #[props(some, default, retypes)]
     pub sections: Option<Handler<fn(R) -> Vec<S>>>,
     /// What a section shows around its pages, handed the section and what goes inside it, which it places with `children pages`: the next section in, or the page. It is built once, on the first visit to one of its pages, and lives while the stack or a page kept has one, so moving between them changes only what is inside. Not handed (the default), the pages are shown alone, whatever [`sections`](Self::sections) says.
@@ -256,7 +256,7 @@ pub struct NavHostProps<R: PageIdentity, S: Clone + PartialEq + 'static = Unsect
 /// Shows the top of a [`Navigator`]'s stack as a page.
 ///
 /// Pages are built lazily on first visit, and kept as [`policy`](NavHostProps::policy) says. All built pages live in the host, or in the section they sit in; only the active one is displayed, so the rest take no space, and a page left and come back to is as it was left.
-pub fn nav_host<R: PageIdentity, S: Clone + PartialEq + 'static>(
+pub fn nav_host<R: PageIdentity, S: Clone + Debug + PartialEq + 'static>(
     props: NavHostProps<R, S>,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let NavHostProps {
@@ -287,7 +287,7 @@ pub fn nav_host<R: PageIdentity, S: Clone + PartialEq + 'static>(
         nav: navigator,
         pages: Rc::downgrade(&host.0),
     });
-    host.record_in(log, None::<&()>);
+    navigator.tell_moves_in(log, || None);
     Ok(box_item(host))
 }
 
@@ -327,14 +327,22 @@ impl<R, S> Default for HostSettings<R, S> {
     }
 }
 
+/// The sections among `path`, outermost first, as the panel writes them.
+fn sections_in<S: Debug>(path: &[Layer<S>]) -> String {
+    let sections = path
+        .iter()
+        .filter(|layer| matches!(layer, Layer::Section(_)));
+    sections.map(Layer::told).collect::<Vec<_>>().join(" / ")
+}
+
 /// The host [`nav_host`] builds: the stack's pages, and the reconcile that keeps the one on screen the one the stack names.
 ///
 /// What happens to a page once built is the host's [`PagePolicy`]. A navigation change is reconciled against the navigator whenever the host is asked for either half of itself — an event or a view — and drives the optional [`NavTransition`] on the incoming page. See `Seen` for why one of those was not enough.
-pub(crate) struct NavHost<R: PageIdentity, S: Clone + PartialEq + 'static = Unsectioned>(
+pub(crate) struct NavHost<R: PageIdentity, S: Clone + Debug + PartialEq + 'static = Unsectioned>(
     Rc<Pages<R, S>>,
 );
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> NavHost<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> NavHost<R, S> {
     /// Starts a host over `nav`, building its current page at once, so a factory error surfaces here rather than on the first navigation.
     pub(crate) fn new(
         nav: Navigator<R>,
@@ -344,14 +352,9 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> NavHost<R, S> {
         Pages::open(nav, Box::new(factory), settings).map(Self)
     }
 
-    /// Writes the moves it settles from now on in `log`, as those of `tab` where it shows one of several.
-    pub(crate) fn record_in<T: Debug>(&self, log: Log, tab: Option<&T>) {
-        self.0.moves_told.tell_in(log, tab);
-    }
-
-    /// [`Pages::stages`], for the panel of a [`TabHost`](crate::tabs::TabHost) around it.
-    pub(crate) fn stages(&self, stack: &[R]) -> Vec<Stage> {
-        self.0.stages(stack)
+    /// [`Pages::made_of`], for the panel of a [`TabHost`](crate::tabs::TabHost) around it.
+    pub(crate) fn made_of(&self, stack: &[R]) -> Made {
+        self.0.made_of(stack)
     }
 
     /// [`Pages::sync`], for a [`TabHost`](crate::tabs::TabHost) around it.
@@ -381,7 +384,7 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> NavHost<R, S> {
 }
 
 /// The pages of a [`NavHost`] and what is around them. Each [`Area`] inside it holds it weakly, since it is what builds and keeps them.
-pub(crate) struct Pages<R: PageIdentity, S: Clone + PartialEq + 'static> {
+pub(crate) struct Pages<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> {
     nav: Navigator<R>,
     factory: Box<PageFactory<R>>,
     waiting: Rc<WaitingFactory>,
@@ -393,8 +396,6 @@ pub(crate) struct Pages<R: PageIdentity, S: Clone + PartialEq + 'static> {
     entered_at: Cell<usize>,
     /// Counts the moves settled, for each [`Area`] to render again after them.
     moves: RwSignal<usize>,
-    /// Where they are written down for the devtools.
-    moves_told: Moves,
     policy: PagePolicy,
     on_navigate: Option<Handler>,
     /// The owner every page is built under: one the host mints for itself, parented to whatever built the host.
@@ -407,7 +408,7 @@ pub(crate) struct Pages<R: PageIdentity, S: Clone + PartialEq + 'static> {
     owner: OwnerId,
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Pages<R, S> {
     fn open(
         nav: Navigator<R>,
         factory: Box<PageFactory<R>>,
@@ -439,7 +440,6 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
             entrance: Entrance::new(settings.transition, Some(owner)),
             entered_at: Cell::new(0),
             moves: with_owner(Some(owner), || signal(0)),
-            moves_told: Moves::default(),
             policy: settings.policy,
             on_navigate: settings.on_navigate,
             owner,
@@ -479,8 +479,55 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
         stack.iter().rposition(is_within)
     }
 
+    /// What the host has made of `stack`, for its panel.
+    pub(crate) fn made_of(&self, stack: &[R]) -> Made {
+        let seen = self.seen.borrow();
+        let kept = seen.pages.iter().filter(|page| !page.key.is_on(stack));
+        let sections_of = |route: &R| sections_in(&self.around.of(route.clone()));
+        Made {
+            stages: self.stages(stack),
+            sections: stack.iter().map(sections_of).collect(),
+            kept: kept
+                .map(|page| KeptPage {
+                    page: page.key.route().page_name(),
+                    parameters: page.key.route().page_parameters(),
+                    sections: sections_in(&page.path),
+                })
+                .collect(),
+            holding: self.holding(),
+        }
+    }
+
+    /// Where the unsaved work held in the host lies, a page or what is around some.
+    fn holding(&self) -> Vec<Holding> {
+        let held = holds_in_force();
+        let seen = self.seen.borrow();
+        let place_of = |held: OwnerId| {
+            let page = seen
+                .pages
+                .iter()
+                .find(|page| owner_within(held, page.built.owner));
+            let around = || {
+                let holds = |layer: &&BuiltLayer<S>| owner_within(held, layer.built.owner);
+                seen.layers.iter().rfind(holds)
+            };
+            match page {
+                Some(page) => Some(crate::moves::place_of(page.key.route())),
+                None => around().and_then(|layer| Some(layer.path.last()?.told())),
+            }
+        };
+        let mut holding: Vec<Holding> = Vec::new();
+        for lies_in in held.into_iter().filter_map(place_of) {
+            match holding.iter_mut().find(|held| held.lies_in == lies_in) {
+                Some(held) => held.count += 1,
+                None => holding.push(Holding { lies_in, count: 1 }),
+            }
+        }
+        holding
+    }
+
     /// What the host has made of each entry of `stack`.
-    pub(crate) fn stages(&self, stack: &[R]) -> Vec<Stage> {
+    fn stages(&self, stack: &[R]) -> Vec<Stage> {
         let seen = self.seen.borrow();
         let shown = seen.current_key.entry_in(stack);
         let stage_of = |index| {
@@ -689,7 +736,7 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
                 return false;
             }
         };
-        let (left, forward, is_another, waited) = {
+        let (forward, is_another, waited) = {
             let mut seen = self.seen.borrow_mut();
             let forward = stack.len() >= seen.stack.len();
             let is_another = !key.is_same(&seen.current_key);
@@ -701,12 +748,11 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
                     .take_while(|(a, b)| a == b);
                 self.entered_at.set(stays.count());
             }
-            let left = Kept::new(|| std::mem::take(&mut seen.stack));
             seen.stack = stack;
             seen.shown_in = shown_in;
             seen.show(key);
             let waited = if waits { None } else { seen.waiting.take() };
-            (left, forward, is_another, waited)
+            (forward, is_another, waited)
         };
         if is_another || is_new || waited.is_some() {
             if let Some(waited) = waited {
@@ -725,8 +771,6 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
             return false;
         }
 
-        self.moves_told
-            .record(&left, || self.seen.borrow().stack.clone());
         self.entrance.play(forward);
 
         self.prune();
@@ -832,7 +876,7 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
     }
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> Component for NavHost<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Component for NavHost<R, S> {
     fn view(&self) -> RenderNode {
         // Reconciled here as well as in `on_event`, and this is the half that catches everything else. Subscribing to the navigator makes this run again on every navigation, and settling first is what makes the page it renders the one the navigator names.
         self.sync();
@@ -844,13 +888,13 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Component for NavHost<R, S
     }
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> LayoutItem for NavHost<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> LayoutItem for NavHost<R, S> {
     fn layout_node(&self) -> NodeId {
         self.0.content_area
     }
 }
 
-impl<R: PageIdentity, S: Clone + PartialEq + 'static> Drop for Pages<R, S> {
+impl<R: PageIdentity, S: Clone + Debug + PartialEq + 'static> Drop for Pages<R, S> {
     /// Releases the owner [`open`](Self::open) minted, and every page owner under it. A host built outside any scope is a root with no ancestor to be uprooted by, so nothing else would ever free it.
     fn drop(&mut self) {
         dispose_owner(self.owner);

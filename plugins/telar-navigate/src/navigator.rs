@@ -4,13 +4,14 @@ use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 use serde::{Deserialize, Serialize};
+use telar::panels::Log;
 use telar::{
-    Location, OwnerCell, OwnerId, ReadSignal, RwSignal, ask_to_leave, effect, hot_signal, memo,
-    signal, untrack,
+    Location, OwnerCell, OwnerId, ReadSignal, RwSignal, effect, hot_signal, memo, signal, untrack,
 };
 
 use crate::follow::{Stacks, follow};
 use crate::guard::{Asked, Guard, Standing};
+use crate::moves::{Cause, Move, Moves};
 use crate::prefetch::{Prefetch, Prefetching};
 use crate::{PageIdentity, Passage, Route};
 
@@ -30,6 +31,8 @@ pub struct Navigator<R: Clone + 'static> {
     guard: RwSignal<Option<Guard<R>>>,
     prefetching: OwnerCell<Option<Rc<dyn Prefetch<R>>>>,
     hosts: OwnerCell<Vec<Weak<dyn Shows<R>>>>,
+    /// Where its moves are told for the devtools.
+    moves: OwnerCell<Moves<R>>,
 }
 
 impl<R: Clone + 'static> Clone for Navigator<R> {
@@ -54,21 +57,39 @@ impl<R: Clone + 'static> Navigator<R> {
             guard: signal(None),
             prefetching: OwnerCell::new(None),
             hosts: OwnerCell::new(Vec::new()),
+            moves: OwnerCell::new(Moves::default()),
         }
     }
 
-    /// Moves to the stack `change` makes of the one it is on, as the guard leaves it: the way it moves, whoever moves it. Where that takes away a page with [unsaved work](telar::hold_leave) it asks first, and makes the change, of the stack as it is by then, once the person has chosen to leave. `false` where the guard leaves nothing to move to.
-    fn move_with(&self, change: impl Fn(&mut Vec<R>) + 'static) -> bool {
-        self.move_past(Vec::new(), change)
+    /// Moves to the stack `change` makes of the one it is on, as the guard leaves it: the way it moves, whoever moves it, as `cause` says. Where that takes away a page with [unsaved work](telar::hold_leave) it asks first, and makes the change, of the stack as it is by then, once the person has chosen to leave. `false` where the guard leaves nothing to move to.
+    fn move_with(&self, cause: Cause, change: impl Fn(&mut Vec<R>) + 'static) -> bool {
+        self.move_past(cause, Vec::new(), change)
+    }
+
+    pub(crate) fn moves(&self) -> Moves<R> {
+        self.moves.with(Clone::clone)
+    }
+
+    /// The move `cause` asks for, which `change` makes of the stack, for the devtools to be told what becomes of it.
+    pub(crate) fn asked_for(&self, cause: Cause, change: impl FnOnce(&mut Vec<R>)) -> Move<R> {
+        self.moves().asked_for(cause, || {
+            let from = self.peek_stack(<[R]>::to_vec);
+            let mut to = from.clone();
+            change(&mut to);
+            (from, to)
+        })
     }
 
     /// [`move_with`](Self::move_with) once the person has answered for the pages `answered`.
     pub(crate) fn move_past(
         &self,
+        cause: Cause,
         answered: Vec<OwnerId>,
         change: impl Fn(&mut Vec<R>) + 'static,
     ) -> bool {
+        let asked_for = self.asked_for(cause, &change);
         let Some((next, leaving)) = self.moved(&change) else {
+            asked_for.endless();
             return false;
         };
         // The pages asked about may have gone by another way since, which leaves nothing to take away.
@@ -81,10 +102,11 @@ impl<R: Clone + 'static> Navigator<R> {
             .collect();
         let nav = *self;
         let answered = [answered, unasked.clone()].concat();
-        let is_asking = ask_to_leave(unasked, move || {
-            nav.move_past(answered, change);
+        let is_asking = asked_for.ask(unasked, move || {
+            nav.move_past(cause, answered, change);
         });
         if !is_asking {
+            asked_for.settled(&next);
             self.write(next);
         }
         true
@@ -116,8 +138,13 @@ impl<R: Clone + 'static> Navigator<R> {
     /// Takes away what stands over the entry at `index`, whose person has answered for the work on it, and says whether there was anything.
     pub(crate) fn uncover(&self, index: usize) -> bool {
         let (under, depth) = self.peek_stack(|stack| (stack[..=index].to_vec(), stack.len()));
-        let settled = self.settled(under).filter(|under| under.len() < depth);
-        settled.map(|settled| self.write(settled)).is_some()
+        let Some(settled) = self.settled(under).filter(|under| under.len() < depth) else {
+            return false;
+        };
+        self.asked_for(Cause::Question, |stack| stack.truncate(index + 1))
+            .settled(&settled);
+        self.write(settled);
+        true
     }
 
     pub(crate) fn write(&self, settled: Vec<R>) {
@@ -167,13 +194,21 @@ impl<R: Clone + 'static> Navigator<R> {
 
     /// Pushes a page onto the stack, making it the new current page (adds a history entry).
     pub fn push(&self, route: R) {
-        self.move_with(move |stack| stack.push(route.clone()));
+        self.push_as(Cause::App, route);
+    }
+
+    fn push_as(&self, cause: Cause, route: R) {
+        self.move_with(cause, move |stack| stack.push(route.clone()));
     }
 
     /// Pops the current page, returning to the one beneath. No-op returning `false` when already at the root (the stack always keeps at least the root). `true` too where the page [holds unsaved work](telar::hold_leave) and stays up while the person is asked.
     pub fn pop(&self) -> bool {
+        self.pop_as(Cause::App)
+    }
+
+    pub(crate) fn pop_as(&self, cause: Cause) -> bool {
         let depth = self.peek_stack(<[R]>::len);
-        depth > 1 && self.pop_to(depth - 2)
+        depth > 1 && self.pop_to_as(cause, depth - 2)
     }
 
     /// One "back" as the user means it: asks the frontmost open dialog or drawer to close if there is one, otherwise pops a page. Reports whether anything happened, so a caller wiring a hardware/gesture back can let the gesture fall through to the OS (exiting the app) when this returns `false` at the root with nothing open. A page that asks before it goes has answered the press, so that is `true` as well.
@@ -190,15 +225,23 @@ impl<R: Clone + 'static> Navigator<R> {
 
     /// Pops every page above the one at `index`, counted from the root at 0, in one step, making it the current page: what a breadcrumb built from the stack does as one of its levels is pressed. No-op returning `false` when that page is the current one already or the stack holds no page there, and `true` too where a page above it [holds unsaved work](telar::hold_leave) and the person is asked first.
     pub fn pop_to(&self, index: usize) -> bool {
+        self.pop_to_as(Cause::App, index)
+    }
+
+    pub(crate) fn pop_to_as(&self, cause: Cause, index: usize) -> bool {
         if self.peek_stack(<[R]>::len) <= index + 1 {
             return false;
         }
-        self.move_with(move |stack| stack.truncate(index + 1))
+        self.move_with(cause, move |stack| stack.truncate(index + 1))
     }
 
     /// Replaces the current page in place, without adding a history entry, once the person has answered for any [unsaved work](telar::hold_leave) on it.
     pub fn replace(&self, route: R) {
-        self.move_with(move |stack| {
+        self.replace_as(Cause::App, route);
+    }
+
+    pub(crate) fn replace_as(&self, cause: Cause, route: R) {
+        self.move_with(cause, move |stack| {
             stack.pop();
             stack.push(route.clone());
         });
@@ -206,12 +249,16 @@ impl<R: Clone + 'static> Navigator<R> {
 
     /// Puts `route` in place of the entry at `index`, one the stack holds, wherever it stands.
     pub(crate) fn replace_at(&self, index: usize, route: R) {
-        self.move_with(move |stack| stack[index] = route.clone());
+        self.move_with(Cause::App, move |stack| stack[index] = route.clone());
     }
 
     /// Clears the whole stack down to a single `root` page, once the person has answered for any [unsaved work](telar::hold_leave) on the pages that takes away.
     pub fn reset(&self, root: R) {
-        self.move_with(move |stack| *stack = vec![root.clone()]);
+        self.reset_as(Cause::App, root);
+    }
+
+    pub(crate) fn reset_as(&self, cause: Cause, root: R) {
+        self.move_with(cause, move |stack| *stack = vec![root.clone()]);
     }
 
     /// Reactive read of the current (top) page.
@@ -293,6 +340,8 @@ impl<R: PageIdentity> Navigator<R> {
                     return;
                 };
                 if self.peek_stack(|stack| stack != settled) {
+                    self.asked_for(Cause::Guard, |stack| stack.clone_from(&settled))
+                        .settled(&settled);
                     self.write(settled);
                 }
             });
@@ -336,6 +385,13 @@ impl<R: PageIdentity> Navigator<R> {
         self
     }
 
+    /// Writes its moves from now on in `log`, as those of `tab` where it is one of several.
+    pub(crate) fn tell_moves_in(&self, log: Log, tab: impl FnOnce() -> Option<String>) {
+        let nav = *self;
+        let waits = move |route: &R| untrack(|| nav.standing(route)) == Standing::Waiting;
+        self.moves().tell_in(log, tab, waits);
+    }
+
     /// Reactive read of whether the page on screen is the one `route` shows, whatever the parameters of either: what a link to that page reads for its `current:`.
     pub fn is_at(&self, route: &R) -> bool {
         self.stack
@@ -358,7 +414,7 @@ impl<R: Clone + Serialize + Deserialize<'static> + 'static> Navigator<R> {
 
 impl<R: Route + 'static> Navigator<R> {
     /// Opens `route` as a link to it does: a new entry, unless it is the place already shown.
-    pub(crate) fn visit(&self, route: R) {
+    pub(crate) fn visit(&self, cause: Cause, route: R) {
         let address = route.to_location();
         let is_shown = self.peek_stack(|stack| {
             stack
@@ -366,7 +422,7 @@ impl<R: Route + 'static> Navigator<R> {
                 .is_some_and(|shown| shown.to_location() == address)
         });
         if !is_shown {
-            self.push(route);
+            self.push_as(cause, route);
         }
     }
 
@@ -428,11 +484,11 @@ impl<R: Route + 'static> Stacks for Navigator<R> {
     }
 
     fn push(&self, route: R) {
-        self.visit(route);
+        self.visit(Cause::Link, route);
     }
 
     fn replace(&self, route: R) {
-        Navigator::replace(self, route);
+        self.replace_as(Cause::Link, route);
     }
 
     fn prepare(&self, route: R) {

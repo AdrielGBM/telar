@@ -5,8 +5,11 @@ is one stack shown as a page; `TabStacks` shown by `tab_host` is one stack per t
 tab you left several screens deep until you come back to it. How a stack follows the app's address is in
 [docs/location.md](location.md).
 
-Each host has a [panel in the devtools](plugins.md#a-panel-in-the-devtools), named by the type of its routes: its stack, or one per tab, with which pages
-are built and which are kept, buttons to go back or back to a page of it, and every move it made.
+Each host has a [panel in the devtools](plugins.md#a-panel-in-the-devtools), named by the type of its routes: its stack, or
+one per tab, each page with its parameters, the sections it sits in and whether it is built; the pages kept off the
+stack; where unsaved work is held; buttons to go back or back to a page of it, which ask as any other way back does; and
+every move, with who asked for it (the app, a link, the platform, the guard) and how it ended: made, redirected and to
+where, waiting, asked about unsaved work, stayed, or an address no route knows.
 
 ## One stack
 
