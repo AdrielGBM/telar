@@ -74,7 +74,7 @@ let sign_out = Handler::from(move |_: Press| {
 [view]
 col gap:12
     if let Some(notice) = $notice
-        text "{notice}"
+        text "{$notice}"
     match $session
         Session::Opening
             spinner label:"Opening your session"
