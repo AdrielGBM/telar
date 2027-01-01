@@ -1253,6 +1253,16 @@ fn svg_generates_src_color_and_layout() {
 }
 
 #[test]
+fn an_svg_draws_its_strokes_in_pixels_while_the_attribute_reads_true() {
+    let src = "[view]\ncol\n    svg src:props.icon stroke_width:2 stroke_in_pixels:true\n";
+    let code = transpile_source(src, "demo", None, None).unwrap().rust_code;
+    assert!(
+        code.contains(".stroke_in_pixels(") && !code.contains("compile_error!"),
+        "{code}"
+    );
+}
+
+#[test]
 fn svg_color_signal_reads_reactively_and_clones_into_the_closure() {
     let src = "[logic]\nlet accent = signal(Color::WHITE);\n[view]\ncol\n    svg src:props.icon color:$accent width:24 height:24\n";
     let code = transpile_source(src, "demo", None, None).unwrap().rust_code;

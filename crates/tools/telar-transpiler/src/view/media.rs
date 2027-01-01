@@ -107,6 +107,8 @@ impl ViewGen<'_> {
             None => String::new(),
         };
 
+        let pixels_call = self.predicate_call(el, "stroke_in_pixels");
+
         let fit = fit_closure(&el.attributes);
 
         let layout_style = self.make_layout_style("svg", &el.attributes);
@@ -120,7 +122,7 @@ impl ViewGen<'_> {
              {pad}        {data_fn},\n\
              {pad}        {color_fn},\n\
              {pad}        {fit},\n\
-             {pad}    )?{styled_by}{stroke_call}\n\
+             {pad}    )?{styled_by}{stroke_call}{pixels_call}\n\
              {pad}}};"
         );
 

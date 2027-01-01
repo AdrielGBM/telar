@@ -2026,6 +2026,9 @@ pub fn tag_attr_specs(tag: &str) -> Vec<AttrSpec> {
             AttrSpec::num("stroke_width").doc(
                 "How wide every stroke the picture draws is, over the widths it was drawn with and in the same units. A picture with no stroke, for every shape of it is filled or it uses a filter, a mask, a pattern or another feature that is drawn as pixels, is drawn as it is, which the bake warns of.",
             ),
+            AttrSpec::boolean("stroke_in_pixels").doc(
+                "Whether `stroke_width:` is a width in px, and the dashes of a stroke are as long, whatever size the picture is drawn at, rather than in the units it was drawn in, which grow with it.",
+            ),
             AttrSpec::keywords("fit", FIT_VALUES).doc("How the picture is scaled into its box: `contain` (the default) shows all of it, `cover` fills the box and cuts what runs past, `fill` stretches it, `contain_integer` scales it by whole numbers alone, and `tile` repeats it at its own size."),
             COPIES,
             COPIED_AS,
