@@ -30,7 +30,7 @@ struct Composite<'a> {
     label: &'static str,
 }
 
-// A layer currently being rendered into: its two textures and views, the viewport bind group its draws bind, where in the window its textures lie, at the bucket size they were allocated at, and what confines its draws.
+// A layer currently being rendered into: its two textures and views, the viewport bind group its draws bind, what of the window it holds, and what confines its draws.
 struct LayerTarget {
     msaa_texture: wgpu::Texture,
     msaa_view: wgpu::TextureView,
@@ -47,54 +47,6 @@ struct Confined {
     /// The rounded clip.
     clip: wgpu::BindGroup,
     scissor: Option<Rect>,
-}
-
-/// Where an offscreen texture lies in the window: on its whole pixels, so what is drawn in it lands there pixel for pixel wherever it starts and however much of it there is.
-#[derive(Clone, Copy)]
-struct TexturePlacement {
-    left: u32,
-    top: u32,
-    width: u32,
-    height: u32,
-}
-
-impl TexturePlacement {
-    /// The size of the pooled texture that holds it.
-    fn bucket(self) -> (u32, u32) {
-        (bucket_size(self.width), bucket_size(self.height))
-    }
-
-    fn attachment(self) -> Attachment {
-        let (width, height) = self.bucket();
-        Attachment {
-            left: self.left,
-            top: self.top,
-            width,
-            height,
-        }
-    }
-
-    fn viewport(self, scale: f32) -> Viewport {
-        let (width, height) = self.bucket();
-        Viewport::new(
-            [width as f32, height as f32],
-            [self.left as f32, self.top as f32],
-            scale,
-        )
-    }
-
-    /// How much of the pooled texture it takes.
-    fn uv_scale(self) -> [f32; 2] {
-        let (width, height) = self.bucket();
-        [
-            self.width as f32 / width as f32,
-            self.height as f32 / height as f32,
-        ]
-    }
-
-    fn logical(self, scale: f32) -> [f32; 4] {
-        [self.left, self.top, self.width, self.height].map(|at| at as f32 / scale)
-    }
 }
 
 // One entry of the clip stack, shaped as what its `PopClip` has to undo.
@@ -829,11 +781,11 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
     }
 
     /// The texture an offscreen pass over `area` draws into: the pixels of the surface under it, or `None` when there are none.
-    fn texture_over(&self, area: Rect) -> Option<TexturePlacement> {
+    fn texture_over(&self, area: Rect) -> Option<Attachment> {
         let shown = self.on_surface().pixels_under(area)?;
         let pixel = |at: f32| (at * self.scale_factor).round() as u32;
         let (left, top) = (pixel(shown.x), pixel(shown.y));
-        Some(TexturePlacement {
+        Some(Attachment {
             left,
             top,
             width: pixel(shown.x + shown.width) - left,
@@ -875,8 +827,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         if accum.mask != LayerMask::Source
             && let (Some(whole), Some(parent)) = (whole, layer_accum_stack.last_mut())
         {
-            let [x, y, width, height] = whole.logical(self.scale_factor);
-            parent.extend(Rect::new(x, y, width, height));
+            parent.extend(whole.area(self.scale_factor));
         }
         if matches!(accum.source, Some(MaskSource::Empty)) {
             self.rewind_to(&accum);
@@ -885,13 +836,13 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         // A layer with nothing drawn again, or drawn wholly off the surface, composites nothing, so it costs no texture and no pass. One with a backdrop blur is kept without content of its own, since it shows what is behind it.
         let drew_nothing =
             self.pending_steps.len() == accum.begin_step_index && accum.backdrop_blur.is_none();
-        // Only the part of it drawn again needs a texture.
+        // Only the part of it drawn again needs a texture, and the paths there whole: the GPU moves an edge it has to cut by less than it tells apart, which is enough to leave a sample on its other side.
         let placement = whole.filter(|_| !drew_nothing).and_then(|whole| {
             let Some(damage) = dirty_scissor else {
                 return Some(whole);
             };
-            let [x, y, width, height] = whole.logical(self.scale_factor);
-            self.texture_over(Rect::new(x, y, width, height).intersect(damage)?)
+            let drawn = whole.area(self.scale_factor).intersect(damage)?;
+            self.texture_over(accum.outlined.map_or(drawn, |paths| drawn.union(paths)))
         });
         let (Some(whole), Some(placement)) = (whole, placement) else {
             self.rewind_to(&accum);
@@ -975,7 +926,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                     resolve_texture,
                     resolve_view,
                     viewport_bind_group: layer_vp_bg,
-                    attachment: placement.attachment(),
+                    attachment: placement,
                     backdrop_blur: accum.backdrop_blur,
                 }),
             );
@@ -1101,7 +1052,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 resolve_texture,
                 resolve_view,
                 viewport_bind_group: layer_vp_bg,
-                attachment: placement.attachment(),
+                attachment: placement,
                 backdrop_blur: None,
             }));
         // Pool return for clip layer textures is handled by the `EndLayerComposite` path.
@@ -1231,6 +1182,10 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 }
                 if cull_bounds(bounds, current_scissor, dirty_scissor) {
                     continue;
+                }
+                if let (DrawCommand::Path { .. }, Some(accum)) = (cmd, layer_accum_stack.last_mut())
+                {
+                    accum.outlined = renderer_core::extend_bounds(accum.outlined, bounds);
                 }
             }
 
@@ -1604,6 +1559,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                         blend: *blend,
                         begin_step_index: self.pending_steps.len(),
                         bounds: backdrop_blur.map(|blur| blur.area),
+                        outlined: None,
                         matrix: self.draw_state.cumulative_matrix,
                         clip: self.draw_state.current_clip(),
                         command_start: cmd_idx + 1,
@@ -2137,6 +2093,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         attachment: Attachment,
         confined: &mut Confined,
     ) {
+        attachment.confine(render_pass);
         render_pass.set_bind_group(CLIP_GROUP, &confined.clip, &[]);
         self.set_scissor(render_pass, confined.scissor, dirty_scissor, attachment);
         for step in draw_steps {
@@ -2245,6 +2202,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         blur: BackdropBlur,
         layer_msaa_view: &wgpu::TextureView,
         viewport_bind_group: &wgpu::BindGroup,
+        attachment: Attachment,
     ) {
         // Always from the root MSAA: layers above this point are transparent right now, so blurring their content would yield nothing, while the root holds the fully rendered app content.
         let (parent_w, parent_h) = (self.width, self.height);
@@ -2355,6 +2313,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                 crate::pass::load_store(),
             );
             backdrop_pass.set_pipeline(&self.composite_pipeline.pipeline);
+            attachment.confine(&mut backdrop_pass);
             bind_place(&mut backdrop_pass, viewport_bind_group, &self.unclipped);
             backdrop_pass.set_bind_group(1, &backdrop_bg, &[]);
             backdrop_pass.draw(0..6, 0..1);
@@ -2415,6 +2374,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
             Some(_) => blit.set_pipeline(self.composite_pipeline.mask_pipeline(composite.blend)),
             None => blit.set_pipeline(self.composite_pipeline.blend_pipeline(composite.blend)),
         }
+        attachment.confine(&mut blit);
         bind_place(&mut blit, viewport_bind_group, composite.clip);
         blit.set_bind_group(1, composite.bind_group, &[]);
         if let Some(group) = composite.mask.or(backdrop_group.as_ref()) {
@@ -2438,9 +2398,8 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
         parent: Option<&LayerTarget>,
         root_view: &wgpu::TextureView,
     ) -> (wgpu::Texture, wgpu::TextureView) {
-        let (width, height) = parent.map_or((self.width, self.height), |layer| {
-            (layer.attachment.width, layer.attachment.height)
-        });
+        let (width, height) =
+            parent.map_or((self.width, self.height), |layer| layer.attachment.bucket());
         let copy = self.take_backdrop(width.max(1), height.max(1));
         if self.msaa_samples > 1 {
             let samples = parent.map_or(root_view, |layer| &layer.msaa_view);
@@ -2748,6 +2707,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             blur,
                             &layer_msaa_view,
                             &viewport_bind_group,
+                            attachment,
                         );
                     }
 
@@ -2813,7 +2773,7 @@ impl<W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static> HardwareRend
                             .insert(hash, (layer.resolve_texture, layer.resolve_view));
                     } else {
                         self.layer_texture_pool.give(
-                            (layer.attachment.width, layer.attachment.height),
+                            layer.attachment.bucket(),
                             LayerTextures {
                                 msaa_texture: layer.msaa_texture,
                                 msaa_view: layer.msaa_view,

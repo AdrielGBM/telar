@@ -31,7 +31,9 @@ pub(crate) mod pool;
 pub(crate) mod shadow;
 mod steps;
 
-use pool::{BackdropPool, LayerTexturePool, UniformPool, preferred_format, uniform_bind_group};
+use pool::{
+    BackdropPool, LayerTexturePool, UniformPool, bucket_size, preferred_format, uniform_bind_group,
+};
 use shadow::{ShadowCacheKey, ShadowOp};
 use steps::{DrawStep, ImageBatchKey, flush_batch, flush_image_batch};
 
@@ -356,7 +358,7 @@ fn bind_place(pass: &mut wgpu::RenderPass<'_>, viewport: &wgpu::BindGroup, clip:
     pass.set_bind_group(CLIP_GROUP, clip, &[]);
 }
 
-/// A texture a pass draws into, as it lies in the window, in its pixels: the frame's target at the window's corner, a layer's where its texture starts.
+/// What a pass draws into, as it lies in the window, in its pixels: the frame's target at the window's corner, a layer's where its texture starts. It lies on whole pixels, so what is drawn in it lands there pixel for pixel wherever it starts and however much of it there is.
 #[derive(Clone, Copy)]
 struct Attachment {
     left: u32,
@@ -373,6 +375,42 @@ impl Attachment {
             width,
             height,
         }
+    }
+
+    /// The size of the pooled texture that holds it, in its corner.
+    fn bucket(self) -> (u32, u32) {
+        (bucket_size(self.width), bucket_size(self.height))
+    }
+
+    fn viewport(self, scale: f32) -> Viewport {
+        Viewport::new(
+            [self.width as f32, self.height as f32],
+            [self.left as f32, self.top as f32],
+            scale,
+        )
+    }
+
+    /// How much of the pooled texture it takes.
+    fn uv_scale(self) -> [f32; 2] {
+        let (width, height) = self.bucket();
+        [
+            self.width as f32 / width as f32,
+            self.height as f32 / height as f32,
+        ]
+    }
+
+    fn logical(self, scale: f32) -> [f32; 4] {
+        [self.left, self.top, self.width, self.height].map(|at| at as f32 / scale)
+    }
+
+    fn area(self, scale: f32) -> Rect {
+        let [x, y, width, height] = self.logical(scale);
+        Rect::new(x, y, width, height)
+    }
+
+    /// Draws `pass` in this much of its texture, past which the GPU cuts every shape: at the pooled texture's own edges, each place a layer starts from would cut it elsewhere.
+    fn confine(self, pass: &mut wgpu::RenderPass<'_>) {
+        pass.set_viewport(0.0, 0.0, self.width as f32, self.height as f32, 0.0, 1.0);
     }
 
     /// The physical scissor of this texture that covers `rect`, a clip planned in the window's logical pixels: empty where the two do not meet.

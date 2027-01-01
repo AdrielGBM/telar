@@ -123,6 +123,8 @@ pub(super) struct LayerAccum {
     pub(super) begin_step_index: usize,
     /// What all it holds paints, whether or not the frame draws it again.
     pub(super) bounds: Option<Rect>,
+    /// What the paths drawn again in it cover, whole.
+    pub(super) outlined: Option<Rect>,
     /// The matrix it was opened under.
     pub(super) matrix: Transform,
     /// The clip it was opened in.

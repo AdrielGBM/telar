@@ -181,6 +181,90 @@ fn a_layer_stays_in_place_however_little_of_it_is_drawn_again() {
     }
 }
 
+/// Spikes of every slant from `x` to `right`, whose sides pass by some sample of a pixel as close as a cut anywhere along them moves them.
+fn spikes(x: f32, right: f32) -> DrawCommand {
+    let path = (0..14u8).fold(PathData::new(), |path, at| {
+        let at = f32::from(at);
+        let y = 2.3 + 4.1 * at;
+        path.move_to(Point::new(x, y))
+            .line_to(Point::new(right, y + 0.37 * at))
+            .line_to(Point::new(x, y + 2.2))
+            .close()
+    });
+    DrawCommand::Path {
+        data: Arc::new(path),
+        style: Arc::new(PathStyle::default().with_fill(INK)),
+    }
+}
+
+#[test]
+fn a_path_in_a_layer_keeps_its_edges_where_only_part_of_it_is_drawn_again() {
+    for left in 5..45u8 {
+        let frame = |lamp| {
+            vec![
+                layer(1.0, BlendMode::Multiply),
+                spikes(3.7, 91.2),
+                filled(Rect::new(f32::from(left), 0.0, 40.0, 64.0), lamp),
+                DrawCommand::PopLayer,
+            ]
+        };
+        assert_shows_the_same(
+            1.0,
+            &frame(Color::from_rgba_u8(0, 200, 0, 20)),
+            &frame(Color::from_rgba_u8(0, 0, 200, 20)),
+        );
+    }
+}
+
+#[test]
+fn a_path_running_off_the_surface_keeps_its_edges_when_its_layer_grows() {
+    let frame = |beside: f32| {
+        vec![
+            layer(1.0, BlendMode::Multiply),
+            filled(Rect::new(beside, 2.0, 5.0, 60.0), INK),
+            spikes(40.3, 171.9),
+            DrawCommand::PopLayer,
+        ]
+    };
+    for beside in [1.0, 9.0, 17.0, 26.0] {
+        assert_shows_the_same(1.0, &frame(33.0), &frame(beside));
+    }
+}
+
+/// Squares whose corners lie halfway between two of the positions a GPU tells apart, where the least error takes them to one or the other.
+#[test]
+fn a_path_in_a_layer_keeps_its_edges_wherever_its_layer_starts() {
+    let between = 0.125 + 1.0 / 512.0;
+    let squares = (0..16u8)
+        .flat_map(|column| (0..14u8).map(move |row| (column, row)))
+        .fold(PathData::new(), |path, (column, row)| {
+            let (x, y) = (
+                30.0 + 4.0 * f32::from(column) + between,
+                5.0 + 4.0 * f32::from(row) + between,
+            );
+            path.move_to(Point::new(x, y))
+                .line_to(Point::new(x + 2.0, y))
+                .line_to(Point::new(x + 2.0, y + 2.0))
+                .line_to(Point::new(x, y + 2.0))
+                .close()
+        });
+    let squares = DrawCommand::Path {
+        data: Arc::new(squares),
+        style: Arc::new(PathStyle::default().with_fill(INK)),
+    };
+    let frame = |beside: f32| {
+        vec![
+            layer(1.0, BlendMode::Multiply),
+            filled(Rect::new(beside, beside / 8.0, 3.0, 3.0), INK),
+            squares.clone(),
+            DrawCommand::PopLayer,
+        ]
+    };
+    for beside in [1.0, 9.0, 11.0, 19.0] {
+        assert_shows_the_same(1.0, &frame(25.0), &frame(beside));
+    }
+}
+
 #[test]
 fn a_layer_moved_by_less_than_a_pixel_is_drawn_where_it_is() {
     let at = |x| {

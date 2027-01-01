@@ -10,11 +10,12 @@ struct Viewport {
 
 @group(0) @binding(0) var<uniform> viewport: Viewport;
 
+// The positions within a pixel a GPU tells a vertex apart by. Put on one of them before its attachment's offset is taken, a vertex is on the same one in every attachment, where rounding after it would depend on the offset.
+const POSITIONS: f32 = 256.0;
+
 fn to_ndc(px: f32, py: f32) -> vec2<f32> {
-    return vec2<f32>(
-        (px * viewport.scale - viewport.offset.x) / viewport.size.x * 2.0 - 1.0,
-        1.0 - (py * viewport.scale - viewport.offset.y) / viewport.size.y * 2.0,
-    );
+    let at = round(vec2<f32>(px, py) * viewport.scale * POSITIONS) / POSITIONS - viewport.offset;
+    return vec2<f32>(at.x / viewport.size.x * 2.0 - 1.0, 1.0 - at.y / viewport.size.y * 2.0);
 }
 
 fn quad_uv(vertex_index: u32) -> vec2<f32> {
