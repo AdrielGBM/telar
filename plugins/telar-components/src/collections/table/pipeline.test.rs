@@ -69,8 +69,11 @@ impl Watched {
     }
 
     fn order(&self) -> Vec<Named> {
-        self.rows
-            .with(|rows| rows.iter().map(|row| row.id).collect())
+        self.rows.with(|rows| {
+            rows.iter()
+                .filter_map(|row| row.row_key().copied())
+                .collect()
+        })
     }
 
     fn read(&self) -> Vec<String> {
@@ -250,7 +253,11 @@ fn folder_of(
 }
 
 fn keys_of(rows: Memo<Lines<Named, Named>>) -> Vec<Named> {
-    rows.with(|rows| rows.iter().map(|row| row.id).collect())
+    rows.with(|rows| {
+        rows.iter()
+            .filter_map(|row| row.row_key().copied())
+            .collect()
+    })
 }
 
 /// A shut row costs what one row does however many it holds: the first of them alone is written, to know that it opens.

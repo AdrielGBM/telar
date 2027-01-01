@@ -32,6 +32,12 @@ pub trait RowKey: Clone + Eq + Hash + 'static {}
 
 impl<K: Clone + Eq + Hash + 'static> RowKey for K {}
 
+/// What the rows of a grid of columns are named by.
+pub(crate) trait GridRow: RowKey {
+    /// Whether the row is one cell, the same whichever column the cursor comes along.
+    fn is_one_cell(&self) -> bool;
+}
+
 /// Where a cursor stands among rows that may have a head before them, such as a table's column headers: on the head, or on a row named by `T`, its index by default or its key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Line<T = usize> {
@@ -179,6 +185,15 @@ impl RowPlaces {
         self.rows.update(|rows| *rows = None);
     }
 
+    /// Measures each row from now on, those on one line still at the row height: for a list that comes to hold something taller among them, whose loop of rows is built again right after. Rows measured already stay as they are.
+    pub(crate) fn measure(&self) {
+        if self.measured.get() {
+            return;
+        }
+        self.measured.update(|measured| *measured = true);
+        self.rows.update(|rows| *rows = None);
+    }
+
     /// Rows under a header `height` px tall held at the top of the view: a table's column headings.
     pub(crate) fn under_header(self, height: f32) -> Self {
         Self {
@@ -229,11 +244,6 @@ impl RowPlaces {
     /// The size of the list the rows are drawn at.
     pub(crate) fn size(&self) -> ControlSize {
         self.size
-    }
-
-    /// Whether the rows are measured, and so may each be a different height.
-    pub(crate) fn is_measured(&self) -> bool {
-        self.measured.get()
     }
 
     /// How tall a row stands, for rows on one line: exactly the list's row height. `None` for rows that wrap, which stand at least as tall as it ([`min_height`](Self::min_height)) and grow to hold what runs onto more lines, kept off the row's top and bottom edges by [`pad_y`](Self::pad_y).

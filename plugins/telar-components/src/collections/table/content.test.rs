@@ -41,7 +41,7 @@ fn listed(content: &TableContent<&'static str, Named>) -> Vec<(&'static str, Vec
                 .filter_map(|column| row.cell(&column.key))
                 .map(|cell| cell.text.get())
                 .collect();
-            (row.id, texts)
+            (row.row_key().copied().expect("a row"), texts)
         })
         .collect()
 }

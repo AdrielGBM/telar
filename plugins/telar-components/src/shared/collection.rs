@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::ops::Deref;
 use std::rc::Rc;
 
@@ -14,7 +15,7 @@ use telar::{
 
 use crate::shared::activation::Activation;
 use crate::shared::declared_rows::RowKind;
-use crate::shared::rows::{BuiltRows, Line, RowKey, RowPlaces};
+use crate::shared::rows::{BuiltRows, GridRow, Line, RowKey, RowPlaces};
 use crate::shared::search::Found;
 use crate::shared::selection::{Binds, Gesture, RowSelection};
 use crate::shared::type_ahead::TypeAhead;
@@ -135,8 +136,8 @@ impl<K: RowKey> Stop<K> for K {
     fn across(&self) {}
 }
 
-/// A cell of a grid of entries under a head of columns, where a table's cursor rests: the head or a row by its entry's key, and a column by its own, so the cursor stays on both while others come, go and move.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+/// A cell of a grid of entries under a head of columns, where a table's cursor rests: the head or a row by its entry's key, and a column by its own, so the cursor stays on both while others come, go and move. On a row that is [one cell](GridRow::is_one_cell) the column is the one the cursor came along, and no part of which cell it is.
+#[derive(Clone, Debug)]
 pub(crate) struct GridCell<K, C> {
     /// The head, or the row of the entry by key.
     pub(crate) row: Line<K>,
@@ -144,7 +145,30 @@ pub(crate) struct GridCell<K, C> {
     pub(crate) column: C,
 }
 
-impl<K: RowKey, C: RowKey> Stop<K> for GridCell<K, C> {
+impl<K: GridRow, C: RowKey> GridCell<K, C> {
+    /// Its column, `None` in a row that is one cell.
+    fn of_column(&self) -> Option<&C> {
+        let row = self.row.as_ref().entry();
+        (!row.is_some_and(GridRow::is_one_cell)).then_some(&self.column)
+    }
+}
+
+impl<K: GridRow, C: RowKey> PartialEq for GridCell<K, C> {
+    fn eq(&self, other: &Self) -> bool {
+        self.row == other.row && self.of_column() == other.of_column()
+    }
+}
+
+impl<K: GridRow, C: RowKey> Eq for GridCell<K, C> {}
+
+impl<K: GridRow, C: RowKey> Hash for GridCell<K, C> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.row.hash(state);
+        self.of_column().hash(state);
+    }
+}
+
+impl<K: GridRow, C: RowKey> Stop<K> for GridCell<K, C> {
     type Across = C;
 
     fn on(key: &K, column: C) -> Self {

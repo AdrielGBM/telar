@@ -1,6 +1,7 @@
 //! The cells of a [`table`](crate::table) as a person chooses them: by a press, a stroke of the mouse or of a finger held on one, and the keys.
 
 use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use telar::{
@@ -10,8 +11,9 @@ use telar::{
 };
 
 use crate::collections::table::cell_ranges::{CellRange, CellRanges, Chosen};
+use crate::collections::table::content::{LineKey, TableLine};
 use crate::collections::table::pipeline::Lines;
-use crate::collections::table::table_state::{Columns, Table};
+use crate::collections::table::table_state::{CellAt, Columns, Table};
 use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace};
 use crate::shared::collection::GridCell;
 use crate::shared::rows::{Line, RowKey, selects_all};
@@ -24,7 +26,8 @@ const SETTLES_AFTER: Duration = Duration::from_millis(500);
 pub(crate) struct CellChoice<K: RowKey, C: RowKey> {
     pub(crate) ranges: Binding<CellRanges<K, C>>,
     chosen: Memo<Chosen>,
-    rows: Memo<Lines<K, C>>,
+    /// The rows, whatever else the table shows among them.
+    pub(crate) rows: Memo<Lines<K, C>>,
     columns: Columns<K, C>,
     stroke: OwnerCell<Option<HeldStroke>>,
     said: RwSignal<Announcement>,
@@ -44,13 +47,14 @@ impl<K: RowKey, C: RowKey> Clone for CellChoice<K, C> {
 impl<K: RowKey, C: RowKey> Copy for CellChoice<K, C> {}
 
 impl<K: RowKey, C: RowKey> CellChoice<K, C> {
-    /// What `ranges` chooses of `rows`, on whatever page, in `columns`, told to a reader through `said`.
+    /// What `ranges` chooses of the rows among `lines`, on whatever page, in `columns`, told to a reader through `said`.
     pub(crate) fn new(
         ranges: Binding<CellRanges<K, C>>,
-        rows: Memo<Lines<K, C>>,
+        lines: Memo<Lines<K, C>>,
         columns: Columns<K, C>,
         said: RwSignal<Announcement>,
     ) -> Self {
+        let rows = rows_among(lines);
         let settling = Pace::debounce(SETTLES_AFTER).run(AtDisposal::Cancel, move |()| {
             say_size(&untrack(|| cells_of(ranges, rows, columns)), said)
         });
@@ -68,7 +72,7 @@ impl<K: RowKey, C: RowKey> CellChoice<K, C> {
     }
 
     /// Whether the cell `at` is chosen, followed.
-    pub(crate) fn holds(&self, at: &GridCell<K, C>) -> bool {
+    pub(crate) fn holds(&self, at: &CellAt<K, C>) -> bool {
         let row = at.row.as_ref().entry();
         let row = row.and_then(|row| self.rows.with(|rows| rows.position(row)));
         let column = self
@@ -116,7 +120,7 @@ impl<K: RowKey, C: RowKey> CellChoice<K, C> {
     }
 
     /// Chooses the cell `at` beside the others, or takes it away from them where it is chosen.
-    fn turn(&self, at: &GridCell<K, C>) {
+    fn turn(&self, at: &CellAt<K, C>) {
         let Some((row, column)) = corner(Some(at)) else {
             return;
         };
@@ -129,7 +133,7 @@ impl<K: RowKey, C: RowKey> CellChoice<K, C> {
     }
 
     /// Chooses the cell `at` alone, as the cursor walks to it. The header is no cell to choose, and leaves those chosen.
-    pub(crate) fn follow(&self, at: &GridCell<K, C>) {
+    pub(crate) fn follow(&self, at: &CellAt<K, C>) {
         if let Some((row, column)) = corner(Some(at)) {
             self.only(CellRange::cell(row, column));
         }
@@ -138,8 +142,8 @@ impl<K: RowKey, C: RowKey> CellChoice<K, C> {
     /// What a press on the cell `at` with `modifiers` held does, the cursor resting `on` a cell before it: chooses it alone, or stretches the last range to it with Shift, or with the primary modifier turns it, answering whether it chose it alone.
     pub(crate) fn press(
         &self,
-        at: &GridCell<K, C>,
-        on: Option<&GridCell<K, C>>,
+        at: &CellAt<K, C>,
+        on: Option<&CellAt<K, C>>,
         modifiers: ModifiersState,
     ) -> bool {
         if modifiers.is_shift {
@@ -157,7 +161,7 @@ impl<K: RowKey, C: RowKey> CellChoice<K, C> {
     }
 
     /// Whether the press `by` a pointer on the cell `at` is the end of the stroke that chose what it chose, and so chooses nothing more.
-    pub(crate) fn ends_stroke(&self, at: &GridCell<K, C>, by: PressedBy) -> bool {
+    pub(crate) fn ends_stroke(&self, at: &CellAt<K, C>, by: PressedBy) -> bool {
         let by_pointer = matches!(by, PressedBy::Mouse | PressedBy::Touch);
         if !by_pointer || corner(Some(at)).is_none() {
             return false;
@@ -179,6 +183,17 @@ impl<K: RowKey, C: RowKey> CellChoice<K, C> {
     }
 }
 
+/// The rows among `lines`, or the very lines where they are all rows.
+fn rows_among<K: RowKey, C: RowKey>(lines: Memo<Lines<K, C>>) -> Memo<Lines<K, C>> {
+    let is_row = |line: &Rc<TableLine<K, C>>| line.row_key().is_some();
+    memo(move || {
+        lines.with(|lines| match lines.iter().all(is_row) {
+            true => lines.clone(),
+            false => lines.view(is_row),
+        })
+    })
+}
+
 /// The cells `ranges` chooses of `rows` in `columns`, followed.
 fn cells_of<K: RowKey, C: RowKey>(
     ranges: Binding<CellRanges<K, C>>,
@@ -190,16 +205,18 @@ fn cells_of<K: RowKey, C: RowKey>(
     ranges.with(|ranges| {
         Chosen::of(
             ranges,
-            (rows.len(), &|key| rows.position(key)),
+            (rows.len(), &|key: &K| {
+                rows.position(&LineKey::Row(key.clone()))
+            }),
             (columns.len(), &column),
         )
     })
 }
 
-/// The row and the column of a cell under the header.
-fn corner<K, C>(at: Option<&GridCell<K, C>>) -> Option<(&K, &C)> {
+/// The row and the column of a cell of a row.
+fn corner<K, C>(at: Option<&CellAt<K, C>>) -> Option<(&K, &C)> {
     let at = at?;
-    Some((at.row.as_ref().entry()?, &at.column))
+    Some((at.row.as_ref().entry()?.row()?, &at.column))
 }
 
 /// Tells a reader how many rows and columns the last range holds, where that is more than one cell and it chooses them.
@@ -280,7 +297,7 @@ impl Stretch {
 enum Began<K, C> {
     /// The mouse pressed with these modifiers held, the cursor on a cell before it.
     Pressed {
-        on: Option<GridCell<K, C>>,
+        on: Option<CellAt<K, C>>,
         modifiers: ModifiersState,
     },
     /// A finger held where it landed.
@@ -300,7 +317,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         let modifiers = telar::modifiers();
         let columns = self.columns.peek();
         let of_column = &columns[column].key;
-        let of_row = line.entry().map(|at| &rows[at].id);
+        let of_row = line.entry().and_then(|at| rows[at].row_key());
         match (key, of_row) {
             (Key::Char(_), _) if selects_all() => {
                 cells.only(CellRange::every());
@@ -336,7 +353,14 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
                 };
                 let (to, across) = self.stretched(stretch, rows, line, column);
                 let to_column = &columns[across].key;
-                cells.stretch((row, of_column), (&rows[to].id, to_column));
+                let onward = to >= line.entry().unwrap_or(0);
+                let is_row = |at: usize| rows[at].row_key().is_some();
+                let Some(to) = rows.nearest_where(to, onward, &is_row) else {
+                    return true;
+                };
+                if let Some(reached) = rows[to].row_key() {
+                    cells.stretch((row, of_column), (reached, to_column));
+                }
                 let grid = self.grid();
                 let to = Line::Entry(to);
                 grid.walk_line(rows, to, to_column.clone(), line.entry(), false);
@@ -430,7 +454,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         &self,
         cells: CellChoice<K, C>,
         within: NodeId,
-        (from, pressed): (GridCell<K, C>, (f32, f32)),
+        (from, pressed): (CellAt<K, C>, (f32, f32)),
         began: Began<K, C>,
     ) {
         let grid = self.grid();
@@ -488,8 +512,8 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         cells.stroke.update(|stroke| *stroke = Some(held));
     }
 
-    /// The cell in view nearest `point`, on the surface, the rows standing in `within`. `None` while there are none.
-    fn cell_at(&self, within: NodeId, point: (f32, f32)) -> Option<GridCell<K, C>> {
+    /// The cell in view nearest `point`, on the surface, the rows standing in `within`. `None` while there are none, or where what is there is no row.
+    fn cell_at(&self, within: NodeId, point: (f32, f32)) -> Option<CellAt<K, C>> {
         let laid = layout_signal(within)?;
         let drawn = telar::anchor_rect(within, &laid);
         let laid = laid.peek();
@@ -515,6 +539,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             })
             // A column held in view is drawn over those scrolled under it.
             .min_by(|one, other| one.1.total_cmp(&other.1).then(one.2.cmp(&other.2)))?;
+        rows[row].row_key()?;
         Some(GridCell {
             row: Line::Entry(rows[row].id.clone()),
             column: nearest.0.clone(),

@@ -19,7 +19,7 @@ use crate::collections::table::cell_ranges::CellRange;
 use crate::collections::table::column_order::{Arranged, HeaderDrag};
 use crate::collections::table::column_pins::{ColumnPins, Held, Pin};
 use crate::collections::table::content::{
-    ColumnDecl, ColumnWidth, Declared, ListedColumn, Nesting, TableLine,
+    ColumnDecl, ColumnWidth, Declared, LineKey, ListedColumn, Nesting, TableLine,
 };
 use crate::collections::table::paging::Paging;
 use crate::layout::resizable::resize_handle::ResizableTokens;
@@ -28,7 +28,7 @@ use crate::overlays::menu::context_menu::{MenuPlace, TargetCommand, focused_rect
 use crate::shared;
 use crate::shared::collection::{Collection, CollectionState, GridCell};
 use crate::shared::row_cells::{AcrossRow, HeldControls, across_row, corner_keys};
-use crate::shared::rows::{Line, RowKey, RowPlaces, RowState, row_fill, selects_all};
+use crate::shared::rows::{GridRow, Line, RowKey, RowPlaces, RowState, row_fill, selects_all};
 use crate::shared::selection::{Gesture, every_key};
 use crate::strings;
 use telar::{Binding, ControlSize};
@@ -158,10 +158,10 @@ fn rows_over<K: RowKey, C: RowKey>(
     above: &mut Vec<K>,
 ) -> bool {
     rows.iter().any(|row| {
-        if row.id == *key {
+        if row.row_key() == Some(key) {
             return true;
         }
-        above.push(row.id.clone());
+        above.extend(row.row_key().cloned());
         let inside = row.rows_inside();
         let found = inside.is_ok_and(|inside| rows_over(&inside, key, above));
         if !found {
@@ -500,7 +500,10 @@ pub(crate) fn sort_words<K: RowKey, C: RowKey>(
     }
 }
 
-pub(crate) type Grid<K, C> = CollectionState<Rc<TableLine<K, C>>, GridCell<K, C>>;
+pub(crate) type Grid<K, C> = CollectionState<Rc<TableLine<K, C>>, CellAt<K, C>>;
+
+/// A cell of a table, where its cursor rests.
+pub(crate) type CellAt<K, C> = GridCell<LineKey<K>, C>;
 
 /// The rows a table shows and where they stand among all there are, one value for each row to follow its place by.
 #[derive(PartialEq)]
@@ -547,6 +550,8 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) paging: Option<Paging>,
     /// Whether a column's cells may run onto more lines than one, or one's have while the table stood: rows once measured stay so.
     pub(crate) wraps: Memo<bool>,
+    /// Whether a row holds something to show under it, or one has while the table stood: its rows, no longer alike in height, are then measured each.
+    pub(crate) details: Memo<bool>,
     pub(crate) places: RowPlaces,
     /// The cursor, the selection and activation of a table its caller made a grid.
     pub(crate) grid: Option<Grid<K, C>>,
@@ -565,7 +570,7 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     /// The cells chosen of a grid whose cells are, rather than its rows.
     pub(crate) cells: Option<CellChoice<K, C>>,
     /// The cells that hold controls.
-    pub(crate) controls: HeldControls<GridCell<K, C>>,
+    pub(crate) controls: HeldControls<CellAt<K, C>>,
     /// What the rows are sorted by, which tells a reader and the caller of each change written through it: the person's.
     pub(crate) sort: Binding<Vec<TableSort<C>>>,
     /// The menu of a header, asked for on one at a time.
@@ -606,8 +611,15 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         bar_lane(self.direction.get())
     }
 
+    /// How much of the width of the view the rows' cells have between the lanes at their ends, followed: what a line of one cell takes, however far the columns run past it. `None` until the scroll is laid out.
+    pub(crate) fn width_in_view(&self) -> Option<f32> {
+        let view = self.places.viewport().rect().get().width;
+        let lane = self.bar_lane();
+        (view > 0.0).then(|| (view - lane.start - lane.end).max(0.0))
+    }
+
     /// The keys of the rows built wherever the view is: in a grid that of the row the keys act on, and in a table, whose reader walks only the rows that exist, every one.
-    pub(crate) fn kept_rows(&self) -> Vec<(K, usize)> {
+    pub(crate) fn kept_rows(&self) -> Vec<(LineKey<K>, usize)> {
         self.rows.with(|rows| match self.grid {
             Some(_) => {
                 let acting = self.acting_row(rows).map(|at| rows[at].built_under());
@@ -618,16 +630,18 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// The row the application keyed `key`, by what it is built under now.
-    pub(crate) fn sought(&self, key: &K) -> Sought<(K, usize)> {
+    pub(crate) fn sought(&self, key: &K) -> Sought<(LineKey<K>, usize)> {
+        let named = LineKey::Row(key.clone());
         if let Some(row) = self
             .rows
-            .with(|rows| Some(rows[rows.position(key)?].built_under()))
+            .with(|rows| Some(rows[rows.position(&named)?].built_under()))
         {
             return Sought::Row(row);
         }
-        let elsewhere = self.paging.zip(self.all.with(|rows| rows.position(key)));
+        let elsewhere = self.paging.zip(self.all.with(|rows| rows.position(&named)));
         if let Some((paging, at)) = elsewhere {
-            return Sought::Shut(Rc::new(move || paging.turn_to_row(at)));
+            let all = self.all;
+            return Sought::Shut(Rc::new(move || paging.turn_to_line(&all.peek(), at)));
         }
         let mut above = Vec::new();
         let listed = self.listed;
@@ -636,14 +650,14 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         if !inside {
             return Sought::Gone;
         }
-        let (table, key) = (*self, key.clone());
+        let table = *self;
         Sought::Shut(Rc::new(move || {
             table
                 .expanded
                 .update(|open| open.extend(above.iter().cloned()));
-            let at = untrack(|| table.all.with(|rows| rows.position(&key)));
+            let at = untrack(|| table.all.with(|rows| rows.position(&named)));
             if let Some((paging, at)) = table.paging.zip(at) {
-                paging.turn_to_row(at);
+                paging.turn_to_line(&table.all.peek(), at);
             }
         }))
     }
@@ -653,32 +667,32 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.grid.is_some() && self.nests.get()
     }
 
-    pub(crate) fn is_open(&self, id: &K) -> bool {
-        self.expanded.with(|open| open.contains(id))
+    pub(crate) fn is_open(&self, id: &LineKey<K>) -> bool {
+        let key = id.row();
+        key.is_some_and(|key| self.expanded.with(|open| open.contains(key)))
     }
 
-    fn open(&self, id: &K) {
-        self.expanded.update(|open| {
-            open.insert(id.clone());
-        });
+    fn open(&self, id: &LineKey<K>) {
+        self.expanded.update(|open| open.extend(id.row().cloned()));
     }
 
     /// Shuts the row `id` and every one open beneath it, so opening it again shows the rows inside it shut.
-    fn shut(&self, id: &K) {
+    fn shut(&self, id: &LineKey<K>) {
         let rows = self.all.peek();
         let beneath = |row: &Rc<TableLine<K, C>>| {
             std::iter::successors(row.parent_row(), |row| row.parent_row()).any(|row| row.id == *id)
         };
         self.expanded.update(|open| {
-            open.remove(id);
-            for row in rows.iter().filter(|row| beneath(row)) {
-                open.remove(&row.id);
+            let beneath = rows.iter().filter(|row| beneath(row));
+            let shut = beneath.map(|row| &row.id).chain([id]);
+            for key in shut.filter_map(LineKey::row) {
+                open.remove(key);
             }
         });
     }
 
     /// Opens or shuts the row `id`, as a press on its mark does, the cursor of a grid and the keyboard going to its first cell.
-    pub(crate) fn toggle(&self, id: &K) {
+    pub(crate) fn toggle(&self, id: &LineKey<K>) {
         if let Some(grid) = self.grid {
             if let Some(first) = self.columns.peek().first() {
                 grid.put_cursor(&GridCell {
@@ -688,14 +702,14 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             }
             grid.take_focus();
         }
-        match self.expanded.peek_with(|open| open.contains(id)) {
+        match untrack(|| self.is_open(id)) {
             true => self.shut(id),
             false => self.open(id),
         }
     }
 
     /// What the row `id` of a grid is washed with, at the theme's strengths: the selection's wash while it is chosen, else the pointer's while `hovered`, and nothing where cells are chosen rather than rows.
-    pub(crate) fn wash(&self, id: &K, hovered: bool) -> Option<Color> {
+    pub(crate) fn wash(&self, id: &LineKey<K>, hovered: bool) -> Option<Color> {
         if self.cells.is_some() {
             return None;
         }
@@ -703,12 +717,12 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// The keyboard's ring on the cell `at` of a grid while the cursor rests there.
-    pub(crate) fn ring(&self, at: &GridCell<K, C>) -> Option<FocusRing> {
+    pub(crate) fn ring(&self, at: &CellAt<K, C>) -> Option<FocusRing> {
         self.grid().shows_cursor(at).then(shared::focus_ring)
     }
 
     /// Where the row `id` stands among the rows as they are ordered now, its header counted first, or in a grid whose rows open among those beside it and how deep: worked out again as the rows change, and heard by the row only where it moved or their number changed. A row no longer among them stays where it last stood.
-    pub(crate) fn place_of(&self, id: K) -> Memo<SetPosition> {
+    pub(crate) fn place_of(&self, id: LineKey<K>) -> Memo<SetPosition> {
         let (counted, nested) = (self.counted, self.grid.is_some());
         let last = Cell::new(line_place(0, None));
         memo(move || {
@@ -732,7 +746,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// How many rows deep the row `id` is, one for a row inside none, and as deep as it last was once it is no longer listed.
-    pub(crate) fn level_of(&self, id: K) -> Memo<u32> {
+    pub(crate) fn level_of(&self, id: LineKey<K>) -> Memo<u32> {
         let counted = self.counted;
         let last = Cell::new(1);
         memo(move || {
@@ -758,7 +772,11 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// Scrolls the least distance across that brings the cell `at` into view, clear of the columns pinned at its edges and once it is built; its row's place brings it into view down.
-    pub(crate) fn reveal_across(&self, at: &GridCell<K, C>) {
+    pub(crate) fn reveal_across(&self, at: &CellAt<K, C>) {
+        // One that is the whole of its row stays in view by itself.
+        if at.row.as_ref().entry().is_some_and(GridRow::is_one_cell) {
+            return;
+        }
         let Some(cell) = self
             .grid()
             .built()
@@ -783,7 +801,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// Puts the cursor on the cell `at` and the keyboard on the grid, as a reader moving to that cell asks.
-    pub(crate) fn reach(&self, at: &GridCell<K, C>) {
+    pub(crate) fn reach(&self, at: &CellAt<K, C>) {
         self.grid().reach(at);
         self.reveal_across(at);
     }
@@ -942,7 +960,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// What a press on the cell `at` of a grid does: anywhere but on the header chooses its row, or the cell itself where cells are chosen, as the modifiers held say, activating the row on a double press.
-    pub(crate) fn press(&self, at: &GridCell<K, C>, by: PressedBy) {
+    pub(crate) fn press(&self, at: &CellAt<K, C>, by: PressedBy) {
         let (grid, on) = (self.grid(), self.grid().cursor());
         if self.cells.is_some_and(|cells| cells.ends_stroke(at, by)) {
             return;
@@ -967,9 +985,14 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         width: usize,
     ) -> (Line, usize) {
         let row = line.entry().map(|at| &rows[at]);
+        // The cursor came along another column than the first where the line is one cell, and goes on along it.
+        let one_cell = row.is_some_and(|row| row.id.is_one_cell());
+        if one_cell && onward {
+            return (line, column);
+        }
         let opens = row.filter(|row| row.opens());
         let open = opens.map(|row| self.is_open(&row.id));
-        match (across_row(onward, column == 0, open), row) {
+        match (across_row(onward, one_cell || column == 0, open), row) {
             (AcrossRow::Open, Some(row)) => self.open(&row.id),
             (AcrossRow::Shut, Some(row)) => self.shut(&row.id),
             (AcrossRow::Step, _) if onward => return (line, (column + 1).min(width - 1)),
@@ -992,7 +1015,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         let grid = self.grid();
         let rows = grid.entries();
         let acting = self.acting_row(&rows).map_or(Line::Head, Line::Entry);
-        let place = |at: &GridCell<K, C>| columns.iter().position(|column| column.key == at.column);
+        let place = |at: &CellAt<K, C>| columns.iter().position(|column| column.key == at.column);
         let (line, column) = grid
             .cursor()
             .and_then(|at| Some((rows.line_of(&at)?, place(&at)?)))

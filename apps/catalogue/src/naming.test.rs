@@ -8,7 +8,7 @@ use telar_components::{
     AccordionItemProps, BreadcrumbItemProps, CaptionedProps, CarouselItemProps, CellProps,
     DisclosureChevronProps, NavigationMenuItemProps, NavigationMenuLinkProps, OptionProps,
     RadioProps, ResizeHandleProps, StepProps, SubmenuProps, TabProps, TableColumnProps,
-    TableRowProps, ToggleItemProps, TreeLabelProps,
+    TableRowPanelProps, TableRowProps, ToggleItemProps, TreeLabelProps,
 };
 use telar_devtools::{
     AccessibilityPanelProps, FailurePanelProps, InspectionMarksProps, InspectionTogglesProps,
@@ -49,6 +49,7 @@ fn schemas() -> Vec<&'static PropsSchema> {
         OptionProps::<&'static str>::schema(),
         SubmenuProps::<&'static str>::schema(),
         TableColumnProps::<&'static str>::schema(),
+        TableRowPanelProps::schema(),
         TableRowProps::<&'static str, &'static str>::schema(),
         AccessibilityPanelProps::schema(),
         FailurePanelProps::schema(),

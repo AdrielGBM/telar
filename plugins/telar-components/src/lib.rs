@@ -319,7 +319,8 @@ pub use collections::table::cell_ranges::{CellRange, CellRanges, CellSpan};
 pub use collections::table::column_pins::ColumnPins;
 pub use collections::table::content::{
     CellProps, CellValue, ColumnWidth, MIN_COLUMN_WIDTH, RowContent, TableColumnProps,
-    TableContent, TableRowProps, cell, table_column, table_row,
+    TableContent, TableRowPanelProps, TableRowProps, cell, table_column, table_row,
+    table_row_panel,
 };
 pub use collections::table::table::{TableProps, table};
 pub use collections::table::table_state::{ColumnWidths, TableSort, TableTokens};

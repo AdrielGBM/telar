@@ -29,6 +29,7 @@ let placed =
 let drawn = memo(move || {
     (
         table.wraps.get(),
+        table.details.get(),
         table.heading.with(|columns| !columns.is_empty()),
         table.pinned.get(),
         // Rows that open unfold as they come, and those of another page do not.

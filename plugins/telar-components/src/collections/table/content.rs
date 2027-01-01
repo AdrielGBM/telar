@@ -21,7 +21,8 @@ use crate::collections::table::pipeline::{Lines, SortValue};
 use crate::shared::collection::{Collection, Entry};
 use crate::shared::declared_rows::{DeclaredRow, Unkeyed};
 use crate::shared::declaring::{Block, Piece, Refused, Within, Written, last_listed};
-use crate::shared::rows::RowKey;
+use crate::shared::rows::{GridRow, RowKey};
+use crate::shared::selection::Binds;
 
 /// The narrowest a resize leaves a column unless its `narrowest` says otherwise, in logical px.
 pub const MIN_COLUMN_WIDTH: f32 = 48.0;
@@ -152,7 +153,7 @@ pub struct TableRowProps<C: RowKey, R: RowKey, K: Clone + 'static = Unkeyed> {
     /// Whether the row opens before it holds any row, as one whose rows are fetched once it is [open](crate::TableProps::expanded) does. Off by default: a row opens while it holds others.
     #[props(into, default)]
     pub expandable: Reactive<bool>,
-    /// Its cells, one at most per column, in any order: a column none of them names is blank in this row, and a cell naming a column that is not shown is not drawn. After them, the rows it opens, each a `table_row` written here or in a `for … key` loop, which are listed only while it is open.
+    /// Its cells, one at most per column, in any order: a column none of them names is blank in this row, and a cell naming a column that is not shown is not drawn. After them, what it opens to show, a [`table_row_panel`] at most and rows, each a `table_row` written here or in a `for … key` loop, which are listed only while it is open.
     #[props(default)]
     pub children: RowContent<R, C>,
 }
@@ -161,6 +162,19 @@ pub struct TableRowProps<C: RowKey, R: RowKey, K: Clone + 'static = Unkeyed> {
 pub fn table_row<C: RowKey, R: RowKey, K: Clone + 'static>(
     _: TableRowProps<C, R, K>,
 ) -> Result<DeclaredRow, LayoutError> {
+    DeclaredRow::written()
+}
+
+/// What a [`table_row`] shows under it, across every column, while it is open: a longer text, a form, a chart.
+#[derive(Props)]
+pub struct TableRowPanelProps {
+    /// What it holds, as tall as it asks to be, built only while the row is open and, in a grid, in view.
+    #[props(default)]
+    pub children: Children,
+}
+
+/// What a row of a [`table`](crate::table) opens to show under it, before the rows it holds: written in the row, one at most, and under an `if` for a row that has one only at times. A row with one opens as one holding rows does. In a grid it is a row of one cell, which the cursor walks to and a reader hears as inside the row: a control in it is pressed from there, and several, or one that keeps the keyboard, are entered with Enter or F2 and left with Escape. It is as wide as the view and stays there while the columns scroll sideways. The table draws it, so it is never built where it is written, and it does not compile anywhere else.
+pub fn table_row_panel(_: TableRowPanelProps) -> Result<DeclaredRow, LayoutError> {
     DeclaredRow::written()
 }
 
@@ -244,9 +258,20 @@ impl<C: RowKey> DeclaredCell<C> {
     }
 }
 
+/// What a row opens to show under it, as its markup declares it. Equal only to itself.
+#[derive(Clone)]
+pub struct DeclaredPanel(Rc<TableRowPanelProps>);
+
+impl PartialEq for DeclaredPanel {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
 /// One thing a row's markup declares.
 pub enum RowEntry<K: 'static, C: RowKey> {
     Cell(DeclaredCell<C>),
+    Panel(DeclaredPanel),
     Row(Rc<RowDecl<K, C>>),
     /// A loop with a `key`, whose items each write cells or rows.
     Loop(RowLoop<K, C>),
@@ -380,11 +405,11 @@ impl<K: RowKey, C: RowKey> RowSink<K, C> {
     }
 }
 
-/// What a row's markup may write outside a loop: a [`cell`], or a [`table_row`] that states its key.
+/// What a row's markup may write outside a loop: a [`cell`], a [`table_row_panel`], or a [`table_row`] that states its key.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is no cell, and no row keyed by `{K}`, of a table's row",
     label = "not part of a row here",
-    note = "a `table_row` holds `cell`s that name their column, and the `table_row`s it opens; one of those written outside a `for … key` loop states its own `key:`, of the type its table's other rows are keyed by"
+    note = "a `table_row` holds `cell`s that name their column, and the `table_row_panel` and the `table_row`s it opens; one of those written outside a `for … key` loop states its own `key:`, of the type its table's other rows are keyed by"
 )]
 pub trait RowPart<K: RowKey, C: RowKey> {
     /// Declares this part into `sink`.
@@ -402,6 +427,14 @@ impl<K: RowKey, C: RowKey> RowPart<K, C> for CellProps<C> {
 impl<K: RowKey, C: RowKey> RowPart<K, C> for TableRowProps<C, K, K> {
     fn declare(self, sink: &mut RowSink<K, C>) -> Result<(), LayoutError> {
         sink.0.push(row(self.key, self.expandable, &self.children)?);
+        Ok(())
+    }
+}
+
+impl<K: RowKey, C: RowKey> RowPart<K, C> for TableRowPanelProps {
+    fn declare(self, sink: &mut RowSink<K, C>) -> Result<(), LayoutError> {
+        let panel = RowEntry::Panel(DeclaredPanel(Rc::new(self)));
+        sink.0.push(Piece::One(panel));
         Ok(())
     }
 }
@@ -507,7 +540,7 @@ impl<K: RowKey, C: RowKey> CellsNow<K, C> {
         for piece in pieces {
             match piece {
                 Piece::One(RowEntry::Cell(cell)) => self.cells.push(cell.clone()),
-                Piece::One(RowEntry::Row(_)) => {}
+                Piece::One(RowEntry::Row(_) | RowEntry::Panel(_)) => {}
                 Piece::One(RowEntry::Loop(written)) => match written.holds.get() {
                     LoopHolds::Nothing | LoopHolds::Rows | LoopHolds::SomeRows => {}
                     LoopHolds::Cells | LoopHolds::Either => self.list(written.items(), within)?,
@@ -546,7 +579,10 @@ impl<K: RowKey, C: RowKey> RowCells<K, C> {
     fn of(pieces: &Rc<[RowPiece<K, C>]>) -> Result<Self, LayoutError> {
         let first = CellsNow::of(pieces)?;
         let fixed = |piece: &RowPiece<K, C>| {
-            matches!(piece, Piece::One(RowEntry::Cell(_) | RowEntry::Row(_)))
+            matches!(
+                piece,
+                Piece::One(RowEntry::Cell(_) | RowEntry::Panel(_) | RowEntry::Row(_))
+            )
         };
         if pieces.iter().all(fixed) {
             return Ok(Self::Fixed(first));
@@ -610,8 +646,10 @@ struct RowsInside<K: 'static, C: RowKey> {
 impl<K: RowKey, C: RowKey> RowsInside<K, C> {
     /// Those `pieces` declare, `None` where nothing in them ever declares one.
     fn of(pieces: &Rc<[RowPiece<K, C>]>) -> Option<Self> {
-        let cell = |piece: &RowPiece<K, C>| matches!(piece, Piece::One(RowEntry::Cell(_)));
-        if pieces.iter().all(cell) {
+        let holds_none = |piece: &RowPiece<K, C>| {
+            matches!(piece, Piece::One(RowEntry::Cell(_) | RowEntry::Panel(_)))
+        };
+        if pieces.iter().all(holds_none) {
             return None;
         }
         let (any, listed) = (Rc::clone(pieces), Rc::clone(pieces));
@@ -633,7 +671,7 @@ impl<K: RowKey, C: RowKey> RowsInside<K, C> {
         let of_block =
             |block: &Leased<Block<RowEntry<K, C>>>| block.pieces().is_ok_and(Self::any_of);
         pieces.iter().any(|piece| match piece {
-            Piece::One(RowEntry::Cell(_)) => false,
+            Piece::One(RowEntry::Cell(_) | RowEntry::Panel(_)) => false,
             Piece::One(RowEntry::Row(_)) => true,
             Piece::One(RowEntry::Loop(written)) => match written.holds.get() {
                 LoopHolds::Nothing | LoopHolds::Cells => false,
@@ -652,7 +690,7 @@ impl<K: RowKey, C: RowKey> RowsInside<K, C> {
     ) -> Result<(), Refused> {
         for piece in pieces {
             match piece {
-                Piece::One(RowEntry::Cell(_)) => {}
+                Piece::One(RowEntry::Cell(_) | RowEntry::Panel(_)) => {}
                 Piece::One(RowEntry::Row(row)) => {
                     rows.push(Rc::new(TableLine::new(row, within.held())));
                 }
@@ -675,6 +713,64 @@ impl<K: RowKey, C: RowKey> RowsInside<K, C> {
         }
         Ok(())
     }
+}
+
+/// What a row opens to show under it now, as it is listed.
+#[derive(Clone)]
+struct ListedPanel {
+    panel: DeclaredPanel,
+    /// The branch it is declared in, which stays for as long as it is shown.
+    within: Option<Rc<dyn Any>>,
+}
+
+/// Equal where one declaration made both.
+impl PartialEq for ListedPanel {
+    fn eq(&self, other: &Self) -> bool {
+        self.panel == other.panel
+    }
+}
+
+/// What a row's markup declares it shows under it now, or why it is refused.
+type PanelNow = Result<Option<ListedPanel>, Refused>;
+
+/// What `pieces` declare under their row, `None` where nothing in them ever does.
+fn panel_of<K: RowKey, C: RowKey>(pieces: &Rc<[RowPiece<K, C>]>) -> Option<Memo<PanelNow>> {
+    fn list<K: RowKey, C: RowKey>(
+        pieces: &[RowPiece<K, C>],
+        within: &Within<RowEntry<K, C>>,
+        found: &mut Vec<ListedPanel>,
+    ) -> Result<(), Refused> {
+        for piece in pieces {
+            match piece {
+                Piece::One(RowEntry::Panel(panel)) => found.push(ListedPanel {
+                    panel: panel.clone(),
+                    within: within.held(),
+                }),
+                Piece::Region { held, .. } => {
+                    let taken = held.taken();
+                    list(taken.pieces()?, &within.inside(&taken), found)?;
+                }
+                Piece::One(_) | Piece::Loop(_) => {}
+            }
+        }
+        Ok(())
+    }
+    let may_hold = |piece: &RowPiece<K, C>| {
+        matches!(piece, Piece::One(RowEntry::Panel(_)) | Piece::Region { .. })
+    };
+    pieces.iter().any(may_hold).then(|| {
+        let pieces = Rc::clone(pieces);
+        memo(move || {
+            let mut found = Vec::new();
+            list(&pieces, &Within::nothing(), &mut found)?;
+            match found.len() {
+                0 | 1 => Ok(found.pop()),
+                _ => refused(String::from(
+                    "a `table_row` holds two `table_row_panel`s: write what it opens to show in one",
+                )),
+            }
+        })
+    })
 }
 
 /// What a [`table`](crate::table) holds, its rows keyed by `K` and its columns by `C`: the columns and the rows as their markup declares them, run once and followed from then on, each row kept while its key is there, and never built by being declared.
@@ -809,6 +905,7 @@ pub struct RowDecl<K: 'static, C: RowKey> {
     cells: Rc<RowCells<K, C>>,
     expandable: Reactive<bool>,
     inside: Option<RowsInside<K, C>>,
+    panel: Option<Memo<PanelNow>>,
     /// What its cells sort it by, by their column: each worked out the first time the rows are sorted by that column, and again only as the cell changes.
     values: RefCell<HashMap<C, Memo<Rc<SortValue>>>>,
     /// What the row is declared under, which its values go with.
@@ -828,80 +925,191 @@ pub(crate) struct Nesting<K: 'static, C: RowKey> {
     pub(crate) among: usize,
 }
 
-/// One row as it is listed: what its cells say is read from its declaration when it is asked for, so an edit of one is heard by whoever drew it and by nothing else.
+/// What a line of a table is named by: one of its rows by the caller's key, or what the table shows among them.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum LineKey<K> {
+    Row(K),
+    /// What the row opens to show under it.
+    Panel(K),
+}
+
+impl<K> LineKey<K> {
+    /// The caller's key, for one of its rows.
+    pub(crate) fn row(&self) -> Option<&K> {
+        match self {
+            Self::Row(key) => Some(key),
+            Self::Panel(_) => None,
+        }
+    }
+}
+
+impl<K: RowKey> Binds<K> for LineKey<K> {
+    fn bound(&self) -> Option<&K> {
+        self.row()
+    }
+}
+
+impl<K: RowKey> GridRow for LineKey<K> {
+    fn is_one_cell(&self) -> bool {
+        matches!(self, Self::Panel(_))
+    }
+}
+
+/// What a line of a table shows.
+enum Holds<K: 'static, C: RowKey> {
+    Row(Rc<RowDecl<K, C>>),
+    /// What an open row shows under it.
+    Panel(DeclaredPanel),
+}
+
+impl<K, C: RowKey> Clone for Holds<K, C> {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Row(declared) => Self::Row(Rc::clone(declared)),
+            Self::Panel(panel) => Self::Panel(panel.clone()),
+        }
+    }
+}
+
+/// Equal where one declaration made both: what it says is read where it is shown, never compared.
+impl<K, C: RowKey> PartialEq for Holds<K, C> {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Row(row), Self::Row(other)) => Rc::ptr_eq(row, other),
+            (Self::Panel(panel), Self::Panel(other)) => panel == other,
+            _ => false,
+        }
+    }
+}
+
+/// One line as it is listed, a row or what the table shows among them: what a row's cells say is read from its declaration when it is asked for, so an edit of one is heard by whoever drew it and by nothing else.
 pub(crate) struct TableLine<K: 'static, C: RowKey> {
-    pub(crate) id: K,
-    declared: Rc<RowDecl<K, C>>,
-    /// Where it stands among the rows inside others, `None` in a table none of whose rows open.
+    pub(crate) id: LineKey<K>,
+    holds: Holds<K, C>,
+    /// Where it stands among the lines inside others, `None` in a table none of whose rows open.
     pub(crate) nesting: Option<Nesting<K, C>>,
-    /// The item of a loop or the branch it is declared in, which stays for as long as the row is shown.
+    /// The item of a loop or the branch it is declared in, which stays for as long as the line is shown.
     _within: Option<Rc<dyn Any>>,
 }
 
 impl<K: RowKey, C: RowKey> TableLine<K, C> {
     fn new(declared: &Rc<RowDecl<K, C>>, within: Option<Rc<dyn Any>>) -> Self {
         Self {
-            id: declared.id.clone(),
-            declared: Rc::clone(declared),
+            id: LineKey::Row(declared.id.clone()),
+            holds: Holds::Row(Rc::clone(declared)),
             nesting: None,
             _within: within,
         }
     }
 
-    /// The same row, standing where `nesting` says.
+    /// The same line, standing where `nesting` says.
     pub(crate) fn nested(&self, nesting: Nesting<K, C>) -> Self {
         Self {
             id: self.id.clone(),
-            declared: Rc::clone(&self.declared),
+            holds: self.holds.clone(),
             nesting: Some(nesting),
             _within: self._within.clone(),
         }
     }
 
-    /// Whether the row opens now: one that holds rows, or says it will.
+    /// What declares it, for a row.
+    fn declared(&self) -> Option<&Rc<RowDecl<K, C>>> {
+        match &self.holds {
+            Holds::Row(declared) => Some(declared),
+            Holds::Panel(_) => None,
+        }
+    }
+
+    /// The caller's key, for a row.
+    pub(crate) fn row_key(&self) -> Option<&K> {
+        self.id.row()
+    }
+
+    /// Whether it is a row that opens now: one that holds rows or something to show under it, or says it will.
     pub(crate) fn opens(&self) -> bool {
-        let inside = self.declared.inside.as_ref();
-        self.declared.expandable.get() || inside.is_some_and(|inside| inside.any.get())
+        self.declared().is_some_and(|declared| {
+            let inside = declared.inside.as_ref();
+            declared.expandable.get()
+                || inside.is_some_and(|inside| inside.any.get())
+                || self.has_panel()
+        })
+    }
+
+    /// Whether it is a row that holds something to show under it, open or not.
+    pub(crate) fn has_panel(&self) -> bool {
+        let shows = |now: &PanelNow| matches!(now, Ok(Some(_)));
+        let panel = self.declared().and_then(|declared| declared.panel);
+        panel.is_some_and(|panel| panel.with(shows))
+    }
+
+    /// The line under the row that shows what it holds to be shown there, `None` where it holds nothing.
+    pub(crate) fn panel_line(&self) -> Result<Option<Self>, Refused> {
+        let Some(declared) = self.declared() else {
+            return Ok(None);
+        };
+        let now = declared.panel.map_or(Ok(None), |panel| panel.get())?;
+        Ok(now.map(|shown| Self {
+            id: LineKey::Panel(declared.id.clone()),
+            holds: Holds::Panel(shown.panel),
+            nesting: None,
+            _within: shown.within.or_else(|| self._within.clone()),
+        }))
+    }
+
+    /// What the line under a row shows, `None` for any other.
+    pub(crate) fn shown_under(&self) -> Option<&Children> {
+        match &self.holds {
+            Holds::Panel(panel) => Some(&panel.0.children),
+            Holds::Row(_) => None,
+        }
     }
 
     /// The rows inside it, as its markup lists them now.
     pub(crate) fn rows_inside(&self) -> Result<Lines<K, C>, Refused> {
-        let inside = self.declared.inside.as_ref();
+        let inside = self
+            .declared()
+            .and_then(|declared| declared.inside.as_ref());
         let rows = inside.map_or(Ok(Vec::new()), |inside| inside.listed.get().get());
         rows.map(Collection::new)
     }
 
-    /// The row it is inside, `None` at the top.
+    /// The line it is inside, `None` at the top.
     pub(crate) fn parent_row(&self) -> Option<&Rc<Self>> {
         self.nesting.as_ref()?.parent.as_ref()
     }
 
-    /// What the row is built under: its id, and its declaration, so a row another part of the markup now declares is built again from what that says.
-    pub(crate) fn built_under(&self) -> (K, usize) {
-        let declared: *const RowDecl<K, C> = Rc::as_ptr(&self.declared);
-        (self.id.clone(), declared as usize)
+    /// What the line is built under: its id, and its declaration, so one another part of the markup now declares is built again from what that says.
+    pub(crate) fn built_under(&self) -> (LineKey<K>, usize) {
+        let declared = match &self.holds {
+            Holds::Row(declared) => Rc::as_ptr(declared) as usize,
+            Holds::Panel(panel) => Rc::as_ptr(&panel.0) as usize,
+        };
+        (self.id.clone(), declared)
     }
 
-    /// The cell in `column`, `None` where the row has none there, followed only in a row whose cells come and go.
+    /// The cell in `column`, `None` where the line has none there, followed only in a row whose cells come and go.
     pub(crate) fn shown_in(self: &Rc<Self>, column: &C) -> Reactive<Option<DeclaredCell<C>>> {
-        match &*self.declared.cells {
-            RowCells::Fixed(_) => Reactive::constant(self.cell(column)),
-            RowCells::Following(_) => {
+        let cells = self.declared().map(|declared| &*declared.cells);
+        match cells {
+            Some(RowCells::Following(_)) => {
                 let (row, column) = (Rc::clone(self), column.clone());
                 let shown = memo(move || row.cell(&column));
                 Reactive::of(move || shown.get())
             }
+            Some(RowCells::Fixed(_)) | None => Reactive::constant(self.cell(column)),
         }
     }
 
-    /// The cell in `column` now, `None` where the row has none there.
+    /// The cell in `column` now, `None` where the line has none there.
     pub(crate) fn cell(&self, column: &C) -> Option<DeclaredCell<C>> {
-        self.declared.cells.cell(column)
+        self.declared()?.cells.cell(column)
     }
 
     /// The text of the first cell written in the row, which names the row to whoever wrote it.
     pub(crate) fn first_text(&self) -> String {
-        let first = self.declared.cells.with(|now| now.cells.first().cloned());
+        let first = self
+            .declared()
+            .and_then(|declared| declared.cells.with(|now| now.cells.first().cloned()));
         first.map_or_else(String::new, |cell| cell.text.get())
     }
 
@@ -915,7 +1123,9 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
 
     /// What the cell in `column` sorts the row by now.
     pub(crate) fn sort_value(&self, column: &C) -> Rc<SortValue> {
-        let declared = &self.declared;
+        let Some(declared) = self.declared() else {
+            return Rc::new(SortValue::Empty);
+        };
         let kept = declared.values.borrow().get(column).copied();
         let value = kept.unwrap_or_else(|| {
             let (cells, column) = (Rc::clone(&declared.cells), column.clone());
@@ -930,18 +1140,18 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
     }
 }
 
-/// Equal where one declaration made both: what it says is read where it is shown, never compared.
+/// Equal where one declaration made both.
 impl<K, C: RowKey> PartialEq for TableLine<K, C> {
     fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.declared, &other.declared)
+        self.holds == other.holds
     }
 }
 
 impl<K: RowKey, C: RowKey> Entry for TableLine<K, C> {
-    type Key = K;
+    type Key = LineKey<K>;
     type Bound = K;
 
-    fn key(&self) -> &K {
+    fn key(&self) -> &LineKey<K> {
         &self.id
     }
 
@@ -953,7 +1163,7 @@ impl<K: RowKey, C: RowKey> Entry for TableLine<K, C> {
         false
     }
 
-    fn parent(&self) -> Option<&K> {
+    fn parent(&self) -> Option<&LineKey<K>> {
         self.parent_row().map(|parent| &parent.id)
     }
 }
@@ -1052,6 +1262,7 @@ fn row<K: RowKey, C: RowKey, D: From<Rc<RowDecl<K, C>>>>(
         cells: Rc::new(RowCells::of(&pieces)?),
         expandable,
         inside: RowsInside::of(&pieces),
+        panel: panel_of(&pieces),
         values: RefCell::default(),
         owner: owner_in_force(),
     };
@@ -1068,12 +1279,16 @@ fn refused<T>(why: String) -> Result<T, Refused> {
     Err(Refused::new(why))
 }
 
-/// Refuses `row` of a table of `columns` where two of its cells stand in one of them, or where its markup is refused.
+/// Refuses `row` of a table of `columns` where two of its cells stand in one of them, it holds more than one thing to show under it, or where its markup is refused.
 pub(crate) fn check_cells<K: RowKey, C: RowKey>(
     columns: &[Rc<ListedColumn<K, C>>],
     row: &TableLine<K, C>,
 ) -> Result<(), Refused> {
-    row.declared.cells.with(|now| {
+    let Some(declared) = row.declared() else {
+        return Ok(());
+    };
+    row.panel_line()?;
+    declared.cells.with(|now| {
         if let Some(refused) = &now.refused {
             return Err(refused.clone());
         }

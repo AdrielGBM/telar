@@ -1,0 +1,597 @@
+frame 800x600 lang=en
+element group
+  rect 0,0 800x600 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element treegrid
+                clip 190,140 420x320
+                  matrix 1,0,0,1,190,140
+                    element group
+                      element group
+                        element group
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,46
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,36 69x36
+                                      matrix 1,0,0,1,28,36
+                                        text 0,10 69x16.8 "file_000.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,36 29x36
+                                      matrix 1,0,0,1,224,36
+                                        text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 360,36 36x36
+                                      matrix 1,0,0,1,360,36
+                                        text 0,10 36.17x16.8 "120 B" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,82
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,72 82x36
+                                      matrix 1,0,0,1,28,72
+                                        text 0,10 82.06x16.8 "file_037.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,72 57x36
+                                      matrix 1,0,0,1,224,72
+                                        text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 353,72 43x36
+                                      matrix 1,0,0,1,353,72
+                                        text 0,10 43.38x16.8 "8.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                rect 0,108 412x36 fill=#00000014 radius=6
+                                element rowheader
+                                  rect 0,108 220x36 border=2 border-color=#171a2eff radius=6
+                                  rect 2,110 216x32 border=1 border-color=#ffffffff radius=4
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,118
+                                          matrix 1,0,0,1,0,0
+                                            path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,108 75x36
+                                      matrix 1,0,0,1,28,108
+                                        text 0,10 75x16.8 "file_074.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,108 70x36
+                                      matrix 1,0,0,1,224,108
+                                        text 0,10 70x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 347,108 49x36
+                                      matrix 1,0,0,1,347,108
+                                        text 0,10 49x16.8 "16.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element row
+                              element gridcell
+                                element group
+                                  element group
+                                    element group
+                                      matrix 1,0,0,1,28,148
+                                        text 0,0 368x33.6 "file_074.md is part of the project. Whoever opens it finds its history here, and a button that puts it away." size=14 family=sans-serif weight=400 color=#171a2eff lang=en
+                                      end
+                                    end
+                                    element group
+                                      element button
+                                        rect 28,190 62x24 fill=#4261edff border=1.5 border-color=#00000000 radius=10
+                                        element group
+                                          matrix 1,0,0,1,37,190
+                                            text 0,5 44x14.7 "Archive" size=12.25 family=sans-serif weight=400 color=#ffffffff wrap=none lang=en
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,228
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,218 72x36
+                                      matrix 1,0,0,1,28,218
+                                        text 0,10 72x16.8 "file_111.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,218 41x36
+                                      matrix 1,0,0,1,224,218
+                                        text 0,10 41x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 344,218 52x36
+                                      matrix 1,0,0,1,344,218
+                                        text 0,10 52x16.8 "23.9 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,264
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,254 72x36
+                                      matrix 1,0,0,1,28,254
+                                        text 0,10 72.42x16.8 "file_148.rsx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,254 32x36
+                                      matrix 1,0,0,1,224,254
+                                        text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 347,254 49x36
+                                      matrix 1,0,0,1,347,254
+                                        text 0,10 49.23x16.8 "31.8 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,300
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,290 64x36
+                                      matrix 1,0,0,1,28,290
+                                        text 0,10 64x16.8 "file_185.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,290 29x36
+                                      matrix 1,0,0,1,224,290
+                                        text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 345,290 51x36
+                                      matrix 1,0,0,1,345,290
+                                        text 0,10 51.25x16.8 "39.7 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,336
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,326 85x36
+                                      matrix 1,0,0,1,28,326
+                                        text 0,10 85x16.8 "file_222.toml" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,326 57x36
+                                      matrix 1,0,0,1,224,326
+                                        text 0,10 57.08x16.8 "Manifest" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 346,326 50x36
+                                      matrix 1,0,0,1,346,326
+                                        text 0,10 50.09x16.8 "47.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,372
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,362 77x36
+                                      matrix 1,0,0,1,28,362
+                                        text 0,10 77x16.8 "file_259.md" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,362 70x36
+                                      matrix 1,0,0,1,224,362
+                                        text 0,10 70x16.8 "Markdown" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 345,362 51x36
+                                      matrix 1,0,0,1,345,362
+                                        text 0,10 51.11x16.8 "55.6 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,408
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,398 81x36
+                                      matrix 1,0,0,1,28,398
+                                        text 0,10 81.41x16.8 "file_296.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,398 41x36
+                                      matrix 1,0,0,1,224,398
+                                        text 0,10 41x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 344,398 52x36
+                                      matrix 1,0,0,1,344,398
+                                        text 0,10 52x16.8 "63.5 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,444
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,434 76x36
+                                      matrix 1,0,0,1,28,434
+                                        text 0,10 76x16.8 "file_333.rsx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,434 32x36
+                                      matrix 1,0,0,1,224,434
+                                        text 0,10 32.42x16.8 "View" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 347,434 49x36
+                                      matrix 1,0,0,1,347,434
+                                        text 0,10 49.2x16.8 "71.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,8,480
+                                          matrix 1,0,0,1,0,0
+                                            path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#171a2eb3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 28,470 67x36
+                                      matrix 1,0,0,1,28,470
+                                        text 0,10 67.41x16.8 "file_370.rs" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 224,470 29x36
+                                      matrix 1,0,0,1,224,470
+                                        text 0,10 29.27x16.8 "Rust" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 345,470 51x36
+                                      matrix 1,0,0,1,345,470
+                                        text 0,10 51x16.8 "79.3 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                          end
+                        end
+                      end
+                      element row
+                        rect 0,0 412x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                        element columnheader
+                          element group
+                            clip 8,0 40x36
+                              matrix 1,0,0,1,8,0
+                                text 0,10 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                rect 215,4 2x28 fill=#dbdeedff radius=1
+                              end
+                            end
+                          end
+                        end
+                        element columnheader
+                          element group
+                            clip 224,0 31x36
+                              matrix 1,0,0,1,224,0
+                                text 0,10 31x16.8 "Kind" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                rect 311,4 2x28 fill=#dbdeedff radius=1
+                              end
+                            end
+                          end
+                        end
+                        element columnheader
+                          element group
+                            clip 367,0 29x36
+                              matrix 1,0,0,1,367,0
+                                text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                rect 602,140 6x24 fill=#a8adc2ff radius=3
+              end
+            end
+            element group
+            end
+            element group
+            end
+            element status
+            end
+          end
+          element group
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

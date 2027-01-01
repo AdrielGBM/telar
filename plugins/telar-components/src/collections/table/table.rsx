@@ -5,7 +5,7 @@ use crate::collections::table::cell_choice::CellChoice;
 use crate::collections::table::cell_ranges::CellRanges;
 use crate::collections::table::column_order::{HeaderDrag, arranged};
 use crate::collections::table::column_pins::{ColumnPins, Held};
-use crate::collections::table::content::TableContent;
+use crate::collections::table::content::{TableContent, TableLine};
 use crate::collections::table::header_menu::{HeaderMenuProps, header_menu};
 use crate::collections::table::paging::Paging;
 use crate::collections::table::pipeline::{expanded, ordered};
@@ -44,7 +44,7 @@ use telar::{
 ///
 /// A grid handed [`cell_selection`](Self::cell_selection) or [`on_cell_selection_change`](Self::on_cell_selection_change) chooses cells rather than rows, in ranges. A press chooses the cell under it, one dragged by the mouse every cell from there to the pointer, scrolling as it goes past an edge; Shift with a press stretches the last range to it, and Ctrl (Command on a Mac) adds the cell, or the range dragged from it, or takes it away where it was chosen. A finger held on a cell starts a range that dragging it stretches, while one that moves at once scrolls; lifted without moving, it asks for the [`context_menu`](crate::context_menu) around the table. The arrows choose the cell they reach, and with Shift, as Home, End, Page Up and Page Down do with it, stretch the range, with Ctrl too to the first or the last row or column; Ctrl+A chooses every cell, Ctrl+Space the column, Shift+Space the row, and Escape leaves the cursor's cell alone. The menu of every header chooses its column. Copied, the way a field's text is or by a menu's [`EditCommand::Copy`](telar::EditCommand), they go to the clipboard as spreadsheets take them: the [`text`](crate::CellProps::text) of each, whether or not its row is in view, a tab between one and the next and a row to a line, in the order both are shown; quoted where that text holds a tab, a line break or a quote, and with a blank line between one range and the next. While none is chosen, the cursor's cell is copied. The text is copied as it is written: a spreadsheet takes one that begins with `=`, `+`, `-` or `@` for a formula, so a table that shows what strangers wrote decides what such a cell says. Each cell says whether it is chosen, and a reader hears how many rows and columns a range takes once it settles.
 ///
-/// A [`table_row`](crate::table_row) that holds more of them after its cells opens to show them and shuts again, as [`expanded`](Self::expanded) says, with a mark at the start of its first cell: a press there opens or shuts it, and in a grid, which a reader then hears as a tree of rows saying how deep each is, so does the arrow toward the end on the first cell, and the one toward the start shuts it or goes up to the row it is inside. In a table that is read the mark is a button, a Tab stop that says whether the row is open. The rows inside another are sorted among themselves, counted in the page they are shown on, and chosen apart from it.
+/// A [`table_row`](crate::table_row) that holds more of them after its cells, or a [`table_row_panel`](crate::table_row_panel) with a text, a form or a chart of its own, opens to show them under it and shuts again, as [`expanded`](Self::expanded) says, with a mark at the start of its first cell: a press there opens or shuts it, and in a grid, which a reader then hears as a tree of rows saying how deep each is, so does the arrow toward the end on the first cell, and the one toward the start shuts it or goes up to the row it is inside. In a table that is read the mark is a button, a Tab stop that says whether the row is open. The rows inside another are sorted among themselves, counted in the page they are shown on, and chosen apart from it, and a panel goes wherever its row does.
 ///
 /// Every row stands at [`TableTokens::row_height`](crate::TableTokens::row_height), unless a column [wraps](crate::TableColumnProps::wrap): then each row is as tall as its tallest cell.
 ///
@@ -81,7 +81,7 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// How many rows there are in all, for a table that holds a part of them. `None` (the default) is what the table holds, or, with [`rows_before`](Self::rows_before), a number nobody knows, as where a server only says whether there are more, which a reader is told as one.
     #[props(some, into, default, excludes(page_size))]
     pub rows_total: Option<Reactive<usize>>,
-    /// The rows open, by key, of those that hold rows: a signal or a part of a value one holds, which a press or a key on such a row sets. A row shut takes those open inside it with it, and a key no row has opens nothing. `None` (the default) is a table that keeps its own, starting with every row shut.
+    /// The rows open, by key, of those that hold rows or a panel: a signal or a part of a value one holds, which a press or a key on such a row sets. A row shut takes those open inside it with it, and a key no row has opens nothing. `None` (the default) is a table that keeps its own, starting with every row shut.
     #[props(some, into, default)]
     pub expanded: Option<Binding<HashSet<K>>>,
     /// Runs with the keys of the rows open each time the person opens or shuts one. A change written through `expanded` by the app does not run it.
@@ -188,9 +188,11 @@ let open = shared::heard(
     props.on_expanded_change,
 );
 let all = expanded(listed, top, sorts, nests, open)?;
+let details =
+    latched(move || nests.get() && all.with(|lines| lines.iter().any(|line| line.has_panel())));
 let paging = props
     .page_size
-    .map(|size| Paging::new(props.page, size, all));
+    .map(|size| Paging::new(props.page, size, all, details));
 let rows = paging.map_or(all, |paging| paging.rows(all));
 if let Some((pages, paging)) = props.track_pages.zip(paging) {
     effect(move || pages.set(paging.pages.get()));
@@ -206,7 +208,7 @@ let counted = memo(move || {
     };
     let before = match (paging, rows_before) {
         (Some(_), _) if by_level => 0,
-        (Some(paging), _) => paging.before(),
+        (Some(paging), _) => paging.before.get(),
         (None, Some(before)) => before.get(),
         (None, None) => 0,
     };
@@ -225,11 +227,14 @@ let wraps = latched(move || columns.with(|columns| columns.iter().any(|column| c
 if wraps.peek() {
     places.wrap();
 }
+if details.peek() {
+    places.measure();
+}
 let grid = walked.then(|| {
     CollectionState::starting(
         move || rows.get(),
         RowSelection::new(Selection::heard(selection, on_change)),
-        |_| true,
+        |line: &Rc<TableLine<K, C>>| line.row_key().is_some(),
         places,
         on_activate,
         move || columns.with(|columns| columns.first().map(|column| column.key.clone())),
@@ -252,6 +257,7 @@ let table = Table {
     nests,
     paging,
     wraps,
+    details,
     places,
     grid,
     order,

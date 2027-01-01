@@ -3521,3 +3521,6 @@ mod column_order;
 
 #[path = "table.column_pins.test.rs"]
 mod column_pins;
+
+#[path = "table.details.test.rs"]
+mod details;

@@ -2,7 +2,7 @@
 use crate::{CellRanges, ColumnPins, TableProps, TableSort, strings};
 use std::collections::HashSet;
 use telar::preview::by_role;
-use telar::{Align, Key, NamedKey, Role, SortDirection};
+use telar::{Align, ControlSize, Key, NamedKey, Role, SortDirection};
 
 /// A file of the project, by its key.
 #[derive(Clone, PartialEq)]
@@ -545,6 +545,38 @@ canvas.press(Key::Named(back.clone()))?;
 canvas.expect_cursor(row("views"))?;
 canvas.press(Key::Named(back))?;
 canvas.expect_absent(row("home.rsx"))?;
+canvas.expect_accessible()?;
+
+[preview "Rows with details" signals(open:HashSet::from([String::from("file-1")])) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Files" on_activate:(|_| {}) expanded:open width:420 height:320
+    table_column key:FileColumn::Name label:"Name" flex:1.0 heads_rows sortable
+    table_column key:FileColumn::Kind label:"Kind" fixed:96.0 sortable
+    table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable
+    for file in files() key file.id.clone()
+        table_row
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:($file.kind)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
+            table_row_panel
+                col gap:8
+                    text "{$file.name} is part of the project. Whoever opens it finds its history here, and a button that puts it away."
+                    row
+                        button label:"Archive" size:(ControlSize::Small)
+
+[play]
+let row = |name: &'static str| by_role(Role::RowHeader).named(name);
+let (onward, back) = canvas.line_arrows();
+canvas.expect(by_role(Role::TreeGrid).named("Files"))?;
+canvas.click(row("file_037.toml"))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(by_role(Role::Button).named("Archive"))?;
+canvas.press(Key::Named(back.clone()))?;
+canvas.expect_cursor(row("file_037.toml"))?;
+canvas.press(Key::Named(back))?;
+canvas.expect_absent(by_role(Role::Button).named("Archive"))?;
+canvas.click(row("file_074.md"))?;
+canvas.press(Key::Named(onward))?;
+canvas.expect(by_role(Role::Button).named("Archive"))?;
 canvas.expect_accessible()?;
 
 [preview "Rows that open, read as a table" tags:[stateful]]

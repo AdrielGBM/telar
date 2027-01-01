@@ -4,8 +4,8 @@ use telar::{copy_to_clipboard, untrack};
 
 use crate::collections::table::cell_choice::CellChoice;
 use crate::collections::table::pipeline::Lines;
-use crate::collections::table::table_state::Table;
-use crate::shared::rows::{Line, RowKey};
+use crate::collections::table::table_state::{CellAt, Table};
+use crate::shared::rows::RowKey;
 use crate::strings;
 
 /// A block of cells by what each says, a row of them after another.
@@ -42,7 +42,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// The cells chosen, a block for each range that chooses some with those taken away from it left blank, or the one under the cursor of the grid while none is, each said as it is now whether or not its row is built.
     fn copied_cells(&self, cells: CellChoice<K, C>) -> Vec<Block> {
-        let rows = self.all.peek();
+        let rows = cells.rows.peek();
         let chosen = cells.chosen_now();
         let of_range = chosen.blocks().filter_map(|block| {
             let across = || block.columns.clone();
@@ -76,7 +76,8 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     /// Whether copying finds a cell, followed: one chosen, or the one under the cursor.
     pub(crate) fn has_cells_to_copy(&self, cells: CellChoice<K, C>) -> bool {
         let cursor = self.grid().cursor();
-        cells.chooses_any() || cursor.is_some_and(|at| at.row != Line::Head)
+        let on_a_row = |at: CellAt<K, C>| at.row.entry().is_some_and(|row| row.row().is_some());
+        cells.chooses_any() || cursor.is_some_and(on_a_row)
     }
 
     /// Puts the cells chosen on the clipboard, and tells a reader it did.

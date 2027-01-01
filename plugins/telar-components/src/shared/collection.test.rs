@@ -234,6 +234,12 @@ fn walking_with_shift_chooses_from_the_anchor_and_the_rule_says_what_can_be_chos
     assert_eq!(state.cursor(), Some("date"));
 }
 
+impl GridRow for &'static str {
+    fn is_one_cell(&self) -> bool {
+        false
+    }
+}
+
 type Grid = CollectionState<Fruit, GridCell<&'static str, usize>>;
 
 /// A state over what `shown` holds whose cursor walks cells under a head, choosing many entries and telling `heard` of every entry activated, and the signal its entries chosen are kept in.

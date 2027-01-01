@@ -1,4 +1,4 @@
-//! What a [`table`](crate::table)'s rows go through between its markup and its view, each stage a memo over the one before: listed as they are declared, then ordered, then those inside the open ones listed among them. A stage with nothing to do hands on the very list it was given.
+//! What a [`table`](crate::table)'s rows go through between its markup and its view, each stage a memo over the one before: listed as they are declared, then ordered, then what the open ones show listed under them, those inside them too. A stage with nothing to do hands on the very list it was given.
 
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -9,7 +9,7 @@ use telar::i18n::{CollationKey, collation_key};
 use telar::{Binding, LayoutError, Memo, SortDirection, memo};
 
 use crate::collections::table::content::{
-    CellValue, Declared, ListedColumn, Nesting, TableLine, check_cells, check_key,
+    CellValue, Declared, LineKey, ListedColumn, Nesting, TableLine, check_cells, check_key,
 };
 use crate::collections::table::table_state::TableSort;
 use crate::shared::collection::Collection;
@@ -117,7 +117,7 @@ pub(crate) fn ordered<K: RowKey, C: RowKey>(
     memo(move || valued.with(Valued::ordered))
 }
 
-/// The rows of `listed` in `ordered`'s order, and after each that is `open` those inside it, in the order `sort` puts them in among themselves, to any depth; `ordered` itself while none of the rows `nests`. Refused, as [`last_listed`] says, where the rows inside break what a table holds.
+/// The rows of `listed` in `ordered`'s order, and after each that is `open` what it shows under it and those inside it, in the order `sort` puts them in among themselves, to any depth; `ordered` itself while none of the rows `nests`. Refused, as [`last_listed`] says, where the rows inside break what a table holds.
 pub(crate) fn expanded<K: RowKey, C: RowKey>(
     listed: Memo<Declared<K, C>>,
     ordered: Memo<Lines<K, C>>,
@@ -139,7 +139,7 @@ pub(crate) fn expanded<K: RowKey, C: RowKey>(
                 keys: HashSet::with_capacity(top.len()),
                 lines: Vec::with_capacity(top.len()),
             };
-            opened.list(&top, None, NonZeroU32::MIN)?;
+            opened.list(&top, None, NonZeroU32::MIN, 0)?;
             Ok(Collection::new(opened.lines))
         })
     })
@@ -150,16 +150,18 @@ struct Opened<'a, K: RowKey, C: RowKey> {
     open: &'a HashSet<K>,
     sort: Vec<TableSort<C>>,
     columns: &'a [Rc<ListedColumn<K, C>>],
-    keys: HashSet<K>,
+    keys: HashSet<LineKey<K>>,
     lines: Vec<Rc<TableLine<K, C>>>,
 }
 
 impl<K: RowKey, C: RowKey> Opened<'_, K, C> {
+    /// Lists `rows`, and under each open one what it shows, standing inside `parent` after the `ahead` lines listed there already.
     fn list(
         &mut self,
         rows: &Lines<K, C>,
         parent: Option<&Rc<TableLine<K, C>>>,
         level: NonZeroU32,
+        ahead: usize,
     ) -> Result<(), Refused> {
         for (at, row) in rows.iter().enumerate() {
             check_key(&mut self.keys, row.id.clone(), row)?;
@@ -169,13 +171,24 @@ impl<K: RowKey, C: RowKey> Opened<'_, K, C> {
             let line = Rc::new(row.nested(Nesting {
                 level,
                 parent: parent.cloned(),
-                at,
-                among: rows.len(),
+                at: ahead + at,
+                among: ahead + rows.len(),
             }));
             self.lines.push(Rc::clone(&line));
-            if self.open.contains(&line.id) && line.opens() {
+            let is_open = line.row_key().is_some_and(|key| self.open.contains(key));
+            if is_open && line.opens() {
                 let inside = Valued::of(line.rows_inside()?, self.sort.clone()).ordered();
-                self.list(&inside, Some(&line), level.saturating_add(1))?;
+                let (panel, level) = (line.panel_line()?, level.saturating_add(1));
+                let ahead = usize::from(panel.is_some());
+                if let Some(panel) = panel {
+                    self.lines.push(Rc::new(panel.nested(Nesting {
+                        level,
+                        parent: Some(Rc::clone(&line)),
+                        at: 0,
+                        among: ahead + inside.len(),
+                    })));
+                }
+                self.list(&inside, Some(&line), level, ahead)?;
             }
         }
         Ok(())
