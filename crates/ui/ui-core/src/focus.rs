@@ -10,7 +10,8 @@ use geometry_core::Rect;
 use layout_core::NodeId;
 use platform_core::{
     ActionSupport, Axis, Chord, ConsumedKeys, Event, FocusBoundary, Key, KeyPress,
-    KeyboardConvention, ModifiersState, NamedKey, TabLeaves, Toggled, Value, keyboard_convention,
+    KeyboardConvention, ModifiersState, NamedKey, PointerSource, TAP_SLOP, TabLeaves, Toggled,
+    Value, keyboard_convention,
 };
 use reactive_core::{RwSignal, effect, memo, signal};
 use renderer_core::Focusable;
@@ -293,6 +294,8 @@ struct FocusState {
     keyboard_asks: RwSignal<u32>,
     // What held focus as the pointer press under way began. See [`press_began`].
     before_press: Option<Option<FocusId>>,
+    // A finger down on nothing that wants the keyboard, which may be tapping or about to scroll. See [`press_landed`].
+    tapping_away: Option<TappingAway>,
     // In registration order; Tab walks it in document order (see `in_document_order`).
     order: Roster<FocusId, Entry>,
     // Regions that can hide their contents without unregistering them; consulted when stepping.
@@ -366,6 +369,7 @@ impl FocusState {
             pointer_focus: signal(true),
             keyboard_asks: signal(0),
             before_press: None,
+            tapping_away: None,
             order: Roster::default(),
             scopes: Roster::default(),
             scopes_at: FxHashMap::default(),
@@ -1000,9 +1004,12 @@ pub(crate) fn reach_changed() {
 ///
 /// Asked before the press is dispatched, so a focusable that is pressed takes focus back on its way through and only a press with no focusable under it clears anything. The test is the on-screen shape — where the widget is drawn rather than where it was laid out — so a field inside a scrolled viewport answers about the place the pointer actually is.
 pub fn blur_from_pointer(x: f32, y: f32) {
-    if current().is_none() {
-        return;
+    if current().is_some() && !lands_on_a_focusable(x, y) {
+        clear();
     }
+}
+
+fn lands_on_a_focusable(x: f32, y: f32) -> bool {
     // Collected before the rects are asked for: reading layout under the focus borrow would hold one runtime across a call into another. A scroll area is left out: one that is a stop takes focus from the press itself, as it reaches it. So is a region announced around content, such as a tab panel, which nobody presses.
     let shapes: Vec<(NodeId, Option<Rc<dyn AmongWords>>)> = with_focus_ref(|s| {
         s.order
@@ -1012,7 +1019,7 @@ pub fn blur_from_pointer(x: f32, y: f32) {
             .filter_map(|entry| Some((entry.node?, entry.among_words.clone())))
             .collect()
     });
-    let on_a_focusable = shapes.into_iter().any(|(node, link)| match link {
+    shapes.into_iter().any(|(node, link)| match link {
         None => crate::input_region::pointable(node, x, y),
         Some(link) => {
             crate::input_region::pointable(node, x, y)
@@ -1021,9 +1028,49 @@ pub fn blur_from_pointer(x: f32, y: f32) {
                     .into_iter()
                     .any(|rect| crate::input_region::is_drawn_at(node, rect, x, y))
         }
-    });
-    if !on_a_focusable {
-        clear();
+    })
+}
+
+/// A finger that landed at `from`, on nothing that wants the keyboard `held` by a control.
+#[derive(Clone, Copy)]
+struct TappingAway {
+    from: (f32, f32),
+    held: FocusId,
+}
+
+/// A primary press of `source` going down at `at`, before the tree hears it: a mouse on nothing that wants the keyboard takes it away at once ([`blur_from_pointer`]), and a finger as it [lifts](follow_tap), since until then it may be about to scroll the page under a field still being written in.
+pub(crate) fn press_landed(source: &PointerSource, at: (f32, f32)) {
+    let tapping_away = match source {
+        PointerSource::Mouse => {
+            blur_from_pointer(at.0, at.1);
+            None
+        }
+        PointerSource::Touch { .. } => current()
+            .filter(|_| !lands_on_a_focusable(at.0, at.1))
+            .map(|held| TappingAway { from: at, held }),
+    };
+    with_focus(|s| s.tapping_away = tapping_away);
+}
+
+/// Hears a finger that [landed](press_landed) on nothing that wants the keyboard: lifted where it landed it takes the keyboard from the control that held it, unless the press moved it on, and moved away it scrolled and takes nothing.
+pub(crate) fn follow_tap(event: &Event) {
+    match event {
+        Event::PointerMoved { x, y, .. } => {
+            let (x, y) = (*x as f32, *y as f32);
+            with_focus(|s| {
+                s.tapping_away = s
+                    .tapping_away
+                    .filter(|tap| (x - tap.from.0).hypot(y - tap.from.1) <= TAP_SLOP);
+            });
+        }
+        Event::PointerReleased { .. } => {
+            let tap = with_focus(|s| s.tapping_away.take());
+            if tap.is_some_and(|tap| focused_signal().peek() == Some(tap.held)) {
+                clear();
+            }
+        }
+        Event::FocusChanged { is_focused: false } => with_focus(|s| s.tapping_away = None),
+        _ => {}
     }
 }
 

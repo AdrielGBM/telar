@@ -52,6 +52,50 @@ fn a_press_on_nothing_lets_the_keyboard_go() {
     assert!(focus::current().is_none(), "el clic fuera no soltó el foco");
 }
 
+/// A page is scrolled with a finger from wherever it lands, often with a field still being written in: only a finger that lifts where it landed is a tap away from it.
+#[test]
+fn a_finger_on_nothing_lets_the_keyboard_go_only_as_a_tap() {
+    let finger = || PointerSource::Touch { id: 1 };
+    let (x, y) = (300.0, 200.0);
+    let button = PointerButton::Primary;
+    let down = Event::PointerPressed {
+        x,
+        y,
+        button,
+        source: finger(),
+        count: None,
+    };
+    let moved_to = |y: f64| Event::PointerMoved {
+        x,
+        y,
+        source: finger(),
+    };
+    let lifted_at = |y: f64| Event::PointerReleased {
+        x,
+        y,
+        button,
+        source: finger(),
+        delivery: platform_core::Delivery::Direct,
+    };
+    let mut root = window_with_a_focused_field();
+    let held = focus::current();
+
+    root.on_event(&down);
+    root.on_event(&moved_to(y - 80.0));
+    root.on_event(&moved_to(y));
+    root.on_event(&lifted_at(y));
+    assert_eq!(
+        focus::current(),
+        held,
+        "a finger that scrolled and came back"
+    );
+
+    root.on_event(&down);
+    assert_eq!(focus::current(), held, "one that may yet scroll");
+    root.on_event(&lifted_at(y));
+    assert!(focus::current().is_none(), "one that tapped");
+}
+
 /// And the other half, which is what keeps the rule from being a nuisance: a press that lands *on* the field leaves it exactly where it was.
 #[test]
 fn a_press_on_the_field_leaves_it_holding_the_keyboard() {
