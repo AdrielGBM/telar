@@ -14,7 +14,8 @@ use crate::strings;
 use telar::__markup::Leased;
 use telar::focus::{self, FocusId};
 use telar::{
-    Align, Clip, CommandScope, JustifyContent, Press, Size, SortDirection, commands, untrack,
+    Align, Clip, CommandScope, JustifyContent, Press, Side, Size, SortDirection, commands,
+    untrack,
 };
 
 /// The header of a column of a table, named by the column's label alone, so a reader does not hear its splitter's name in it too: in a grid a cell the cursor rests on, in a table a cell holding the button that sorts by it where it is sortable.
@@ -176,7 +177,7 @@ else
 
 [view "ground"]
 if let Some(column) = ground
-    pin_ground table:table column:column heads:true
+    pin_ground table:table column:column ruled:Side::Below
 
 [view "words"]
 text "{$label}" shrink:1 min_width:0 text_wrap:nowrap clip:(Clip::both()) font_size:(size.text_scale())em font_weight:(shared::strong_weight())

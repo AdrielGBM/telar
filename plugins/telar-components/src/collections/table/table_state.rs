@@ -508,6 +508,19 @@ pub(crate) struct Counted<K: RowKey, C: RowKey> {
 }
 
 impl<K: RowKey, C: RowKey> Counted<K, C> {
+    /// Where the totals stand, after every row of every page: among those inside no other in a grid whose rows open, else counted as a line under the header.
+    fn totals_place(&self, line: usize, by_level: bool) -> SetPosition {
+        let last = self.total.unwrap_or(line);
+        match by_level {
+            true => SetPosition {
+                level: NonZeroU32::MIN,
+                position: NonZeroU32::new(last as u32).unwrap_or(NonZeroU32::MIN),
+                size: self.total.and_then(|total| NonZeroU32::new(total as u32)),
+            },
+            false => line_place(last, self.total),
+        }
+    }
+
     /// Where a row nested as `nesting` says stands among those beside it, and how deep: those inside no other counted among all there are, where the table holds a part of them.
     fn nested_place(&self, nesting: &Nesting<K, C>) -> SetPosition {
         let (before, among) = match nesting.parent {
@@ -546,6 +559,8 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) groups: Memo<Groups<K, C>>,
     /// Those shut.
     pub(crate) collapsed: Binding<HashSet<GroupPath<C>>>,
+    /// The last row, where the table has one and rows to sum up.
+    pub(crate) totals: Memo<Option<Rc<TableLine<K, C>>>>,
     /// Whether a row holds something to show under it, or one has while the table stood: its rows, no longer alike in height, are then measured each.
     pub(crate) details: Memo<bool>,
     pub(crate) places: RowPlaces,
@@ -606,6 +621,14 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     pub(crate) fn width_in_view(&self) -> Option<f32> {
         let view = self.places.viewport().rect().get().width;
         (view > 0.0).then(|| (view - bar_lane()).max(0.0))
+    }
+
+    /// How much of the bottom of the view the totals are held over, which what is brought into view stops short of, followed.
+    pub(crate) fn footer_height(&self) -> f32 {
+        match self.totals.with(Option::is_some) {
+            true => self.row_height,
+            false => 0.0,
+        }
     }
 
     /// The keys of the rows built wherever the view is: in a grid that of the row the keys act on, and in a table, whose reader walks only the rows that exist, every one.
@@ -677,7 +700,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         match id {
             LineKey::Row(key) => self.expanded.with(|open| open.contains(key)),
             LineKey::Group(path) => self.collapsed.with(|collapsed| !collapsed.contains(path)),
-            LineKey::Panel(_) => false,
+            LineKey::Panel(_) | LineKey::Totals => false,
         }
     }
 
@@ -689,7 +712,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             LineKey::Group(path) => self.collapsed.update(|collapsed| {
                 collapsed.remove(path);
             }),
-            LineKey::Panel(_) => {}
+            LineKey::Panel(_) | LineKey::Totals => {}
         }
     }
 
@@ -731,9 +754,9 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         }
     }
 
-    /// What the row `id` of a grid is washed with, at the theme's strengths: the selection's wash while it is chosen, else the pointer's while `hovered`, and nothing where cells are chosen rather than rows.
+    /// What the row `id` of a grid is washed with, at the theme's strengths: the selection's wash while it is chosen, else the pointer's while `hovered`, and nothing where cells are chosen rather than rows, nor for the totals, which a press does nothing to.
     pub(crate) fn wash(&self, id: &LineKey<K, C>, hovered: bool) -> Option<Color> {
-        if self.cells.is_some() {
+        if self.cells.is_some() || *id == LineKey::Totals {
             return None;
         }
         wash(self.grid().selection().is_selected(id), hovered)
@@ -746,14 +769,23 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// Where the row `id` stands among the rows as they are ordered now, its header counted first, or in a grid whose rows open among those beside it and how deep: worked out again as the rows change, and heard by the row only where it moved or their number changed. A row no longer among them stays where it last stood.
     pub(crate) fn place_of(&self, id: LineKey<K, C>) -> Memo<SetPosition> {
-        let (counted, nested) = (self.counted, self.grid.is_some());
+        let (counted, nests, nested) = (self.counted, self.nests, self.grid.is_some());
         let last = Cell::new(line_place(0, None));
         memo(move || {
             counted.with(|counted| {
                 if let Some(at) = counted.rows.position(&id) {
                     let nesting = counted.rows[at].nesting.as_ref();
+                    let by_level = nested && nests.get();
                     last.set(match nesting.filter(|_| nested) {
                         Some(nesting) => counted.nested_place(nesting),
+                        None if id == LineKey::Totals => {
+                            let over = counted.rows.iter().take(at);
+                            let beside = over.filter(|row| {
+                                !by_level
+                                    || row.nesting.as_ref().is_some_and(|row| row.parent.is_none())
+                            });
+                            counted.totals_place(counted.before + beside.count() + 1, by_level)
+                        }
                         None => line_place(counted.before + at + 1, counted.total),
                     });
                 }

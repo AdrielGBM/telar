@@ -8,7 +8,7 @@ use telar::SortDirection;
 use crate::collections::table::content::CellValue;
 use crate::collections::table::pipeline::SortValue;
 
-/// What the cells of a column come to together, in a table that gathers its rows in [`groups`](crate::TableProps::groups): what its [`aggregate`](crate::TableColumnProps::aggregate) is set to.
+/// What the cells of a column come to together, in a table that gathers its rows in [`groups`](crate::TableProps::groups) or shows their [`totals`](crate::TableProps::totals): what its [`aggregate`](crate::TableColumnProps::aggregate) is set to.
 ///
 /// Each is worked out from what the cells hold, leaving out those that hold nothing, and where none is left holds nothing itself, except [`Count`](Self::Count), which is then zero.
 #[derive(Clone)]

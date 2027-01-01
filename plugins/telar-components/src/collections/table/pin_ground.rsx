@@ -4,7 +4,7 @@ use crate::collections::table::table_state::{Column, Table, TableTokens, bar_lan
 use crate::shared;
 use crate::shared::rows::RowKey;
 use telar::__markup::Leased;
-use telar::{Border, Color, Direction, ShapeStyle};
+use telar::{Border, Color, Direction, ShapeStyle, Side};
 
 /// What a cell pinned at an edge of the view stands on, drawn under what it shows: the table's surface, which nothing scrolled under it shows through, washed as its row or the cell is, and on the innermost a line along its inner edge while something is scrolled under it. The one at the edge runs on under the lane of the scroll's bar.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
@@ -15,12 +15,12 @@ pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// What the row or the cell is washed with.
     #[props(some, default)]
     pub wash: Option<Reactive<Option<Color>>>,
-    /// Whether the line under the headers runs along its bottom.
-    #[props(default)]
-    pub heads: bool,
+    /// The side the line between its row and those that scroll runs along, for a header and the totals.
+    #[props(some, default)]
+    pub ruled: Option<Side>,
 }
 
-let (table, heads) = (props.table, props.heads);
+let (table, across) = (props.table, props.ruled);
 let wash = props.wash.unwrap_or_else(|| Reactive::constant(None));
 let place = props.column.cell;
 let pin = memo(move || place.get().pin);
@@ -49,12 +49,12 @@ let ruled = Handler::from(move |style: RectStyle, _: Rect| {
             0.0
         }
     };
-    let bottom = if heads { width } else { 0.0 };
+    let along = |side: Side| if across == Some(side) { width } else { 0.0 };
     style.with_border(Border::per_side(
         shared::border(),
-        0.0,
+        along(Side::Above),
         side(true),
-        bottom,
+        along(Side::Below),
         side(false),
     ))
 });

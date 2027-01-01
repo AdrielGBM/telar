@@ -116,6 +116,7 @@ pub(crate) struct RowPlaces {
     size: ControlSize,
     row_height: f32,
     header: f32,
+    footer: f32,
     /// Whether each row stands at the height it was measured at rather than at the row height.
     measured: OwnerCell<bool>,
     /// Made as they are first asked for, once the scroll is built, beside the box of that scroll: one built anew holds others.
@@ -140,6 +141,7 @@ impl RowPlaces {
             size,
             row_height,
             header: 0.0,
+            footer: 0.0,
             measured: OwnerCell::new(false),
             rows: OwnerCell::new(None),
             owner: owner_in_force(),
@@ -199,6 +201,15 @@ impl RowPlaces {
         Self {
             rows: OwnerCell::new(None),
             header: height,
+            ..self
+        }
+    }
+
+    /// Rows over a footer `height` px tall held at the bottom of the view: a table's totals. What brings a row into view stops clear of it by the [arrival margin](ScrollViewport::arrival_margin) of the scroll.
+    pub(crate) fn over_footer(self, height: f32) -> Self {
+        Self {
+            rows: OwnerCell::new(None),
+            footer: height,
             ..self
         }
     }
@@ -284,11 +295,11 @@ impl RowPlaces {
         self.rows().rekeyed()
     }
 
-    /// The row of `count` in view nearest `y` in what the scroll holds, below the header held over them. `None` while there are none.
+    /// The row of `count` in view nearest `y` in what the scroll holds, clear of the header and the footer held over them. `None` while there are none.
     pub(crate) fn in_view_at(&self, y: f32, count: usize) -> Option<usize> {
         let viewport = self.viewport();
         let (_, top) = viewport.peek_offset();
-        let end = top + viewport.rect().peek().height - WHOLE_SLACK;
+        let end = top + viewport.rect().peek().height - self.footer - WHOLE_SLACK;
         let at = self.rows().row_at(y.min(end).max(top + self.header));
         Some(at.min(count.checked_sub(1)?))
     }
@@ -323,10 +334,10 @@ impl RowPlaces {
         });
     }
 
-    /// Where Page Down (`forward`) or Page Up takes the cursor from `from` among `count` rows: on by as many rows as the view shows whole under the header, counting a row not yet built at the row height, and at least one. Going up from a row a page or less below the header reaches the header, and a list without one stops at its first row; `None` while there are no rows.
+    /// Where Page Down (`forward`) or Page Up takes the cursor from `from` among `count` rows: on by as many rows as the view shows whole between the header and the footer, counting a row not yet built at the row height, and at least one. Going up from a row a page or less below the header reaches the header, and a list without one stops at its first row; `None` while there are no rows.
     pub(crate) fn page(&self, from: Line, count: usize, forward: bool) -> Option<Line> {
         let last = count.checked_sub(1)?;
-        let view = self.viewport().rect().peek().height - self.header;
+        let view = self.viewport().rect().peek().height - self.header - self.footer;
         if forward {
             let reach = match from {
                 Line::Head => self.header,

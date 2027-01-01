@@ -152,6 +152,17 @@ pub(crate) fn expanded<K: RowKey, C: RowKey>(
     })
 }
 
+/// `rows` with `last` after them, or the very ones given where there is none.
+pub(crate) fn ended_by<K: RowKey, C: RowKey>(
+    rows: Lines<K, C>,
+    last: Option<Rc<TableLine<K, C>>>,
+) -> Lines<K, C> {
+    match last {
+        Some(last) => Collection::new(rows.iter().cloned().chain([last]).collect()),
+        None => rows,
+    }
+}
+
 /// Which rows of a table are open and which of its groups are not.
 #[derive(Clone, Copy)]
 pub(crate) struct Opening<K: RowKey, C: RowKey> {

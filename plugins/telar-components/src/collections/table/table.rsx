@@ -9,7 +9,7 @@ use crate::collections::table::content::{TableContent, TableLine};
 use crate::collections::table::groups::{GroupPath, grouped};
 use crate::collections::table::header_menu::{HeaderMenuProps, header_menu};
 use crate::collections::table::paging::Paging;
-use crate::collections::table::pipeline::{Opening, expanded, ordered};
+use crate::collections::table::pipeline::{Opening, ended_by, expanded, ordered};
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
     ColumnWidths, Counted, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
@@ -45,7 +45,9 @@ use telar::{
 ///
 /// A grid handed [`cell_selection`](Self::cell_selection) or [`on_cell_selection_change`](Self::on_cell_selection_change) chooses cells rather than rows, in ranges. A press chooses the cell under it, one dragged by the mouse every cell from there to the pointer, scrolling as it goes past an edge; Shift with a press stretches the last range to it, and Ctrl (Command on a Mac) adds the cell, or the range dragged from it, or takes it away where it was chosen. A finger held on a cell starts a range that dragging it stretches, while one that moves at once scrolls; lifted without moving, it asks for the [`context_menu`](crate::context_menu) around the table. The arrows choose the cell they reach, and with Shift, as Home, End, Page Up and Page Down do with it, stretch the range, with Ctrl too to the first or the last row or column; Ctrl+A chooses every cell, Ctrl+Space the column, Shift+Space the row, and Escape leaves the cursor's cell alone. The menu of every header chooses its column. Copied, the way a field's text is or by a menu's [`EditCommand::Copy`](telar::EditCommand), they go to the clipboard as spreadsheets take them: the [`text`](crate::CellProps::text) of each, whether or not its row is in view, a tab between one and the next and a row to a line, in the order both are shown; quoted where that text holds a tab, a line break or a quote, and with a blank line between one range and the next. While none is chosen, the cursor's cell is copied. The text is copied as it is written: a spreadsheet takes one that begins with `=`, `+`, `-` or `@` for a formula, so a table that shows what strangers wrote decides what such a cell says. Each cell says whether it is chosen, and a reader hears how many rows and columns a range takes once it settles.
 ///
-/// Its rows are gathered under what they hold in the columns [`groups`](Self::groups) names, each group under a row that says what its rows hold, how many they are and what their cells come to in every column with an [`aggregate`](crate::TableColumnProps::aggregate), worked out again as they change: a press, Enter or Space on that row, or the arrows along the line, shut and open it, a row whose value changes goes to its new group with the cursor on it, and a shut group is opened for a row in it to be brought into view. A group's row is never chosen nor activated, and counts as one of a page's.
+/// Its rows are gathered under what they hold in the columns [`groups`](Self::groups) names, each group under a row that says what its rows hold, how many they are and what their cells come to in every column with an [`aggregate`](crate::TableColumnProps::aggregate), worked out again as they change: a press, Enter or Space on that row, or the arrows along the line, shut and open it, a row whose value changes goes to its new group with the cursor on it, and a shut group is opened for a row in it to be brought into view. A group's row is never chosen, by a range of cells neither, nor activated, and counts as one of a page's.
+///
+/// [`totals`](Self::totals) adds a last row that says what every row comes to in those columns, at the bottom of the view while the others scroll under it.
 ///
 /// A [`table_row`](crate::table_row) that holds more of them after its cells, or a [`table_row_panel`](crate::table_row_panel) with a text, a form or a chart of its own, opens to show them under it and shuts again, as [`expanded`](Self::expanded) says, with a mark at the start of its first cell: a press there opens or shuts it, and in a grid, which a reader then hears as a tree of rows saying how deep each is, so does the arrow toward the end on the first cell, and the one toward the start shuts it or goes up to the row it is inside. In a table that is read the mark is a button, a Tab stop that says whether the row is open. The rows inside another are sorted among themselves, counted in the page they are shown on, and chosen apart from it, and a panel goes wherever its row does.
 ///
@@ -99,6 +101,9 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// Runs with the groups shut each time the person opens or shuts one. A change written through `collapsed_groups` by the app does not run it.
     #[props(some, default)]
     pub on_collapsed_groups_change: Option<Handler<fn(HashSet<GroupPath<C>>)>>,
+    /// Whether a last row says what every row comes to in each column with an [`aggregate`](crate::TableColumnProps::aggregate), followed as they change: all the table lists, those of other pages and of groups shut among them, and none of those inside another, which the one over them is taken to answer for. It stays at the bottom of the view while the rows scroll, the last however they are sorted, and is walked to as they are, with the cell under the cursor copied, but never chosen, by a range of cells neither, nor activated. Not shown while the table has no rows. Off by default.
+    #[props(default)]
+    pub totals: bool,
     /// The order the columns stand in, by key, a signal or a part of a value one holds, which moving a [movable](crate::TableColumnProps::movable) one sets. Columns it leaves out stand after those it names, as they are declared, and a key no column shown has is passed over, and kept where it is as others move, so an order saved before a column was added or taken away still holds. `None` (the default) is a table that keeps its own, starting with the columns as they are declared.
     #[props(some, into, default)]
     pub order: Option<Binding<Vec<C>>>,
@@ -180,7 +185,9 @@ let pins = shared::heard(
 let arranged = arranged(listed, order, pins);
 let row_height = TableTokens::current().row_height(size);
 let view: RwSignal<Option<ScrollViewport>> = signal(None);
-let places = RowPlaces::fixed(view, size, row_height).under_header(row_height);
+let places = RowPlaces::fixed(view, size, row_height)
+    .under_header(row_height)
+    .over_footer(if props.totals { row_height } else { 0.0 });
 let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
 let held = Held::of(arranged, widths, places);
@@ -224,9 +231,20 @@ let rows = paging.map_or(all, |paging| paging.rows(all));
 if let Some((pages, paging)) = props.track_pages.zip(paging) {
     effect(move || pages.set(paging.pages.get()));
 }
+let sums_up = props.totals;
+let totals = memo(move || {
+    listed.with(|listed| {
+        let some = sums_up && !listed.rows.is_empty();
+        some.then(|| Rc::new(TableLine::totals(listed.rows.iter().cloned().collect())))
+    })
+});
+let lines = match sums_up {
+    true => memo(move || ended_by(rows.get(), totals.get())),
+    false => rows,
+};
 let (rows_before, rows_total) = (props.rows_before, props.rows_total);
 let counted = memo(move || {
-    let rows = rows.get();
+    let (rows, last) = (lines.get(), usize::from(totals.with(Option::is_some)));
     let by_level = walked && nests.get();
     let held = match (paging, by_level) {
         (_, true) => groups.with(|groups| match groups.top() {
@@ -234,7 +252,7 @@ let counted = memo(move || {
             None => top.with(|rows| rows.len()),
         }),
         (Some(_), false) => all.with(|rows| rows.len()),
-        (None, false) => rows.len(),
+        (None, false) => rows.len() - last,
     };
     let before = match (paging, rows_before) {
         (Some(_), _) if by_level => 0,
@@ -247,6 +265,7 @@ let counted = memo(move || {
         (None, Some(total)) => Some(total.get().max(before + held)),
         (None, None) => rows_before.is_none().then_some(held),
     };
+    let total = total.map(|total| total + last);
     Counted {
         rows,
         before,
@@ -262,7 +281,7 @@ if details.peek() {
 }
 let grid = walked.then(|| {
     CollectionState::starting(
-        move || rows.get(),
+        move || lines.get(),
         RowSelection::new(Selection::heard(selection, on_change)),
         |line: &Rc<TableLine<K, C>>| line.row_key().is_some(),
         places,
@@ -286,6 +305,7 @@ let table = Table {
     expanded: open,
     groups,
     collapsed,
+    totals,
     nests,
     paging,
     wraps,
@@ -349,10 +369,10 @@ rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone
                 scroll grow:1 role:(if is_tree.peek() { Role::TreeGrid } else { Role::Grid }) reserve_bar multiselectable:(table.chooses_several()) a11y_label:$label
                         consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
                         focus_ring:(None) active_descendant:(grid.cursor_control())
-                        track_viewport:view track_focus_id:list arrival_margin_start:(table.covered().start) arrival_margin_end:(table.covered().end)
+                        track_viewport:view track_focus_id:list arrival_margin_bottom:(table.footer_height()) arrival_margin_start:(table.covered().start) arrival_margin_end:(table.covered().end)
                     table_lines table:table
     else
-        scroll grow:1 reserve_bar a11y_label:$label track_viewport:view arrival_margin_start:(table.covered().start) arrival_margin_end:(table.covered().end)
+        scroll grow:1 reserve_bar a11y_label:$label track_viewport:view arrival_margin_bottom:(table.footer_height()) arrival_margin_start:(table.covered().start) arrival_margin_end:(table.covered().end)
             table_lines table:table label:label
     header_menu table:table host:host
     if $moves

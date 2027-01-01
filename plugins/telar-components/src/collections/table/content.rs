@@ -182,7 +182,7 @@ pub struct TableColumnProps<C: RowKey> {
     /// The narrowest a resize leaves it, in logical px.
     #[props(default = MIN_COLUMN_WIDTH)]
     pub narrowest: f32,
-    /// What its cells come to together, shown in the row over each of the table's [`groups`](crate::TableProps::groups), and what the groups are sorted by where the rows are by this column. Not shown where the column is the first, whose cell there says what the row is. `None` (the default) shows nothing.
+    /// What its cells come to together, shown in the row over each of the table's [`groups`](crate::TableProps::groups) and in that of its [`totals`](crate::TableProps::totals), and what the groups are sorted by where the rows are by this column. Not shown where the column is the first, whose cell there says what the row is. `None` (the default) shows nothing.
     #[props(some, default)]
     pub aggregate: Option<Aggregate>,
     /// How what its `aggregate` comes to is said, in place of the number or the words themselves: a size in MB, a price with its currency. What it reads is followed. Not asked where it comes to nothing, which is said as a blank.
@@ -998,6 +998,8 @@ pub(crate) enum LineKey<K, C> {
     Panel(K),
     /// The row over a group of them.
     Group(GroupPath<C>),
+    /// The last row, which says what all of them come to.
+    Totals,
 }
 
 impl<K, C> LineKey<K, C> {
@@ -1005,7 +1007,7 @@ impl<K, C> LineKey<K, C> {
     pub(crate) fn row(&self) -> Option<&K> {
         match self {
             Self::Row(key) => Some(key),
-            Self::Panel(_) | Self::Group(_) => None,
+            Self::Panel(_) | Self::Group(_) | Self::Totals => None,
         }
     }
 }
@@ -1028,6 +1030,8 @@ enum Holds<K: 'static, C: RowKey> {
     /// What an open row shows under it.
     Panel(DeclaredPanel),
     Group(Rc<Group<K, C>>),
+    /// Every row, what they come to being shown.
+    Totals(Gathered<K, C>),
 }
 
 impl<K, C: RowKey> Clone for Holds<K, C> {
@@ -1036,6 +1040,7 @@ impl<K, C: RowKey> Clone for Holds<K, C> {
             Self::Row(declared) => Self::Row(Rc::clone(declared)),
             Self::Panel(panel) => Self::Panel(panel.clone()),
             Self::Group(group) => Self::Group(Rc::clone(group)),
+            Self::Totals(rows) => Self::Totals(rows.clone()),
         }
     }
 }
@@ -1047,6 +1052,7 @@ impl<K, C: RowKey> PartialEq for Holds<K, C> {
             (Self::Row(row), Self::Row(other)) => Rc::ptr_eq(row, other),
             (Self::Panel(panel), Self::Panel(other)) => panel == other,
             (Self::Group(group), Self::Group(other)) => Rc::ptr_eq(group, other),
+            (Self::Totals(rows), Self::Totals(other)) => rows == other,
             _ => false,
         }
     }
@@ -1082,6 +1088,16 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
         }
     }
 
+    /// The last row of a table, over `rows`, every one it lists.
+    pub(crate) fn totals(rows: Gathered<K, C>) -> Self {
+        Self {
+            id: LineKey::Totals,
+            holds: Holds::Totals(rows),
+            nesting: None,
+            _within: None,
+        }
+    }
+
     /// The same line, standing where `nesting` says.
     pub(crate) fn nested(&self, nesting: Nesting<K, C>) -> Self {
         Self {
@@ -1096,7 +1112,7 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
     fn declared(&self) -> Option<&Rc<RowDecl<K, C>>> {
         match &self.holds {
             Holds::Row(declared) => Some(declared),
-            Holds::Panel(_) | Holds::Group(_) => None,
+            Holds::Panel(_) | Holds::Group(_) | Holds::Totals(_) => None,
         }
     }
 
@@ -1104,13 +1120,17 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
     pub(crate) fn group(&self) -> Option<&Rc<Group<K, C>>> {
         match &self.holds {
             Holds::Group(group) => Some(group),
-            Holds::Row(_) | Holds::Panel(_) => None,
+            Holds::Row(_) | Holds::Panel(_) | Holds::Totals(_) => None,
         }
     }
 
     /// The rows it sums up, for one the table shows of its own over some of them.
     pub(crate) fn summed(&self) -> Option<&Gathered<K, C>> {
-        self.group().map(|group| &group.rows)
+        match &self.holds {
+            Holds::Group(group) => Some(&group.rows),
+            Holds::Totals(rows) => Some(rows),
+            Holds::Row(_) | Holds::Panel(_) => None,
+        }
     }
 
     /// The caller's key, for a row.
@@ -1154,7 +1174,7 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
     pub(crate) fn shown_under(&self) -> Option<&Children> {
         match &self.holds {
             Holds::Panel(panel) => Some(&panel.0.children),
-            Holds::Row(_) | Holds::Group(_) => None,
+            Holds::Row(_) | Holds::Group(_) | Holds::Totals(_) => None,
         }
     }
 
@@ -1177,7 +1197,7 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
         let declared = match &self.holds {
             Holds::Row(declared) => Rc::as_ptr(declared) as usize,
             Holds::Panel(panel) => Rc::as_ptr(&panel.0) as usize,
-            Holds::Group(_) => 0,
+            Holds::Group(_) | Holds::Totals(_) => 0,
         };
         (self.id.clone(), declared)
     }
@@ -1274,6 +1294,10 @@ impl<K: RowKey, C: RowKey> Entry for TableLine<K, C> {
 
     fn disabled(&self) -> bool {
         false
+    }
+
+    fn stays_in_view(&self) -> bool {
+        matches!(self.id, LineKey::Totals)
     }
 
     fn parent(&self) -> Option<&LineKey<K, C>> {

@@ -614,6 +614,28 @@ if groups(canvas) < 2 {
 canvas.hover(by_role(Role::RowHeader).nth(1))?;
 canvas.expect_accessible()?;
 
+[preview "A row of totals" tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Files" on_activate:(|_| {}) totals width:420 height:320
+    table_column key:FileColumn::Name label:"Name" flex:1.0 heads_rows sortable
+    table_column key:FileColumn::Kind label:"Kind" fixed:96.0 sortable aggregate:Aggregate::Count
+    table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable aggregate:Aggregate::Sum aggregate_text:total_text
+    for file in files() key file.id.clone()
+        table_row
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:($file.kind)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
+
+[play]
+let total = canvas.within(|| strings::text(strings::TOTAL));
+let last = by_role(Role::RowHeader).named(total.as_str());
+canvas.click(by_role(Role::ColumnHeader).named("Size"))?;
+canvas.expect(last.clone())?;
+canvas.click(last.clone())?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.expect_cursor(last)?;
+canvas.expect_accessible()?;
+
 [preview "Rows that open, read as a table" tags:[stateful]]
 table label:"Project" width:420 height:260
     table_column key:FileColumn::Name label:"Name" flex:1.0 heads_rows

@@ -1,4 +1,4 @@
-//! What the rows a [`table`](crate::table) shows of its own say, which no markup declares: the one over each group of its rows, in cells made as those of a declared row are and followed as its rows change.
+//! What the rows a [`table`](crate::table) shows of its own say, which no markup declares: the one over each group of its rows and the last, with their totals, in cells made as those of a declared row are and followed as its rows change.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -33,8 +33,10 @@ impl<K: RowKey, C: RowKey> Clone for Summary<K, C> {
 
 /// What the row `id` says `rows`, those it is over, hold.
 fn name_of<K: RowKey, C: RowKey>(id: &LineKey<K, C>, rows: &[Rc<TableLine<K, C>>]) -> String {
-    let LineKey::Group(path) = id else {
-        return String::new();
+    let path = match id {
+        LineKey::Group(path) => path,
+        LineKey::Totals => return strings::text(strings::TOTAL),
+        LineKey::Row(_) | LineKey::Panel(_) => return String::new(),
     };
     match path.steps().last() {
         None | Some((_, CellValue::Empty)) => strings::text(strings::NO_VALUE),
@@ -47,8 +49,11 @@ fn name_of<K: RowKey, C: RowKey>(id: &LineKey<K, C>, rows: &[Rc<TableLine<K, C>>
     }
 }
 
-/// What the row `id` is called: what `rows`, those it is over, hold, and how many they are.
+/// What the row `id` is called: what `rows`, those it is over, hold, and how many they are, or for the last that it is their total.
 fn words_of<K: RowKey, C: RowKey>(id: &LineKey<K, C>, rows: &[Rc<TableLine<K, C>>]) -> String {
+    if *id == LineKey::Totals {
+        return name_of(id, rows);
+    }
     let (name, rows) = (name_of(id, rows), counted_rows(rows.len()));
     strings::text_with(strings::GROUP_OF_ROWS, &[("name", &name), ("rows", &rows)])
 }
@@ -70,7 +75,7 @@ impl<K: RowKey, C: RowKey> Summary<K, C> {
         match leads {
             true => {
                 let (said, drawn) = (self.clone(), self.clone());
-                let size = self.table.size();
+                let (size, counts) = (self.table.size(), self.id != LineKey::Totals);
                 let named = Children::new(move || {
                     let (name, count) = (drawn.clone(), drawn.clone());
                     let props = GroupNameProps::props()
@@ -78,8 +83,8 @@ impl<K: RowKey, C: RowKey> Summary<K, C> {
                         .name(Reactive::of(move || {
                             name.rows.with(|rows| name_of(&name.id, rows))
                         }))
-                        .count(Reactive::of(move || {
-                            counted_rows(count.rows.with(|rows| rows.len()))
+                        .count(counts.then(|| {
+                            Reactive::of(move || counted_rows(count.rows.with(|rows| rows.len())))
                         }));
                     Ok(vec![group_name(props.build())?])
                 });

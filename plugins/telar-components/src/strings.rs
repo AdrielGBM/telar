@@ -168,6 +168,7 @@ pub(crate) const TITLED_MESSAGE: &str = "titled_message";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
 pub(crate) const TOGGLE_SIDEBAR: &str = "toggle_sidebar";
 pub(crate) const TOO_LONG: &str = "too_long";
+pub(crate) const TOTAL: &str = "total";
 pub(crate) const UNPIN: &str = "unpin";
 pub(crate) const UNSAVED_CHANGES: &str = "unsaved_changes";
 pub(crate) const UPLOAD_FAILED: &str = "upload_failed";
@@ -2428,6 +2429,14 @@ static CATALOG: Catalog = Catalog {
                         Part::Lit(" caracteres."),
                     ]),
                 ),
+            ],
+        },
+        Entry {
+            key: TOTAL,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("الإجمالي")),
+                (locale_tag!("en"), Message::Plain("Total")),
+                (locale_tag!("es"), Message::Plain("Total")),
             ],
         },
         Entry {

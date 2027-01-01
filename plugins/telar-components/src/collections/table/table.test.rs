@@ -3527,3 +3527,6 @@ mod details;
 
 #[path = "table.groups.test.rs"]
 mod groups;
+
+#[path = "table.totals.test.rs"]
+mod totals;

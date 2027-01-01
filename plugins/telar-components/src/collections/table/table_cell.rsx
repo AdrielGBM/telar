@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use crate::collections::table::column_order::LineEnd;
 use crate::collections::table::column_pins::Pin;
-use crate::collections::table::content::{DeclaredCell, TableLine};
+use crate::collections::table::content::{DeclaredCell, LineKey, TableLine};
 use crate::collections::table::pin_ground::{PinGroundProps, pin_ground};
 use crate::collections::table::row_opener::{RowOpenerProps, row_opener};
 use crate::collections::table::table_state::{Column, Table, TableTokens, wash};
@@ -12,7 +12,7 @@ use crate::shared::row_cells::{CellContent, cell_content};
 use crate::shared::rows::{Line, RowKey};
 use telar::__markup::Leased;
 use telar::focus::FocusId;
-use telar::{Align, Clip, JustifyContent, Press, Role, TextAlign, untrack};
+use telar::{Align, Clip, JustifyContent, Press, Role, Side, TextAlign, untrack};
 
 /// A cell of a row of a table, read rather than operated, or of a grid, ringed while the keyboard's cursor is on it and pressed like the row it is in, or chosen itself and washed where the grid's cells are, squared off so those beside each other read as one block. It draws what its declaration holds, named by its text, as a reader would otherwise hear whatever it draws, or else that text, on as many lines as its width needs where its column wraps; nothing, where the row has no cell in its column. In the first column of a table whose rows open it stands under the row's own, set in by how deep the row is, after the mark that opens the row or the place one without leaves for it. A control in it is pressed from the grid with the cursor on it, or worked once the cell is entered, and stays a Tab stop of its own in a table read.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
@@ -74,6 +74,7 @@ let fill = {
     move || wash(chosen.as_ref()?.get(), false)
 };
 let ground = untrack(|| table.pinned.get()).then(|| column.clone());
+let rule = (row.id == LineKey::Totals).then_some(Side::Above);
 let over = {
     let (id, chosen, hovered) = (row.id.clone(), chosen.clone(), props.hovered);
     Reactive::of(move || match (&chosen, table.grid) {
@@ -150,7 +151,7 @@ else
 
 [view "shown"]
 if let Some(column) = ground
-    pin_ground table:table column:column wash:over
+    pin_ground table:table column:column wash:over ruled:rule
 if nests
     if $leads
         row_opener table:table row:(Rc::clone(&row))

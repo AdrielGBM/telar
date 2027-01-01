@@ -42,6 +42,11 @@ pub(crate) trait Entry {
         RowKind::Item
     }
 
+    /// Whether the entry is drawn in view wherever the others are scrolled to, after the last of them, so no scroll brings it there.
+    fn stays_in_view(&self) -> bool {
+        false
+    }
+
     /// The entry whose rows this one is among, by key: none, by default, for an entry at the top.
     fn parent(&self) -> Option<&Self::Key> {
         None
@@ -71,6 +76,10 @@ impl<E: Entry> Entry for Rc<E> {
 
     fn kind(&self) -> RowKind {
         E::kind(self)
+    }
+
+    fn stays_in_view(&self) -> bool {
+        E::stays_in_view(self)
     }
 
     fn parent(&self) -> Option<&Self::Key> {
@@ -760,7 +769,7 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
         if let Line::Entry(index) = line
             && self.focus_shows()
         {
-            self.places.show(index);
+            self.show(&entries, index);
         }
     }
 
@@ -783,6 +792,12 @@ impl<E: Entry + 'static, C: Stop<E::Key>> CollectionState<E, C> {
             self.cursor.set(Some(stop));
         }
         if let Line::Entry(index) = to {
+            self.show(entries, index);
+        }
+    }
+
+    fn show(&self, entries: &Collection<E>, index: usize) {
+        if !entries[index].stays_in_view() {
             self.places.show(index);
         }
     }
