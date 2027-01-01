@@ -1240,10 +1240,10 @@ impl LayoutEngine {
         self.alive(root)?;
         if self.is_scroll_content(root) {
             let laid = self.laid_out_box(root, self.tree.layout(root));
-            let around = self.scroll_padding(root);
+            let (x, y) = self.scroll_start(root);
             return Ok(geometry_core::Rect::new(
-                laid.x + around.left,
-                laid.y + around.top,
+                laid.x + x,
+                laid.y + y,
                 laid.width,
                 laid.height,
             ));
@@ -1284,6 +1284,21 @@ impl LayoutEngine {
             .map_or(taffy::Rect::zero(), |host| self.tree.layout(host).padding)
     }
 
+    /// Where the box of `content`, a scroll container's, starts in the space its scroll offset indexes into: inside the container's padding, against the edge its host is read from, so one wider than the host runs on toward the edge the host is read to.
+    fn scroll_start(&self, content: NodeId) -> (f32, f32) {
+        let around = self.scroll_padding(content);
+        let host = self
+            .tree
+            .parent(content)
+            .filter(|&host| self.tree.style(host).direction == taffy::Direction::Rtl);
+        let past = host.map_or(0.0, |host| {
+            let host = self.tree.layout(host);
+            let room = host.size.width - host.scrollbar_size.width - around.left - around.right;
+            room - self.tree.layout(content).size.width
+        });
+        (around.left + past, around.top)
+    }
+
     /// What the sticky nodes under `root` stick to the edges of while it is seen through `view`: the view, inside the padding of the scroll container showing `root`, as a document has it.
     fn sticking_view(&self, root: NodeId, view: geometry_core::Rect) -> geometry_core::Rect {
         let around = self.scroll_padding(root);
@@ -1299,8 +1314,8 @@ impl LayoutEngine {
         let mut visit = Visit::root(root);
         if self.is_scroll_content(root) {
             let location = self.tree.layout(root).location;
-            let around = self.scroll_padding(root);
-            visit.origin = (around.left - location.x, around.top - location.y);
+            let (x, y) = self.scroll_start(root);
+            visit.origin = (x - location.x, y - location.y);
         }
         Ok(visit)
     }

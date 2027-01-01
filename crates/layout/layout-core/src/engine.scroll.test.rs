@@ -316,6 +316,51 @@ fn a_scroll_content_read_right_to_left_keeps_its_end_padding_past_its_last_box()
     );
 }
 
+/// A content wider than its host by its own width, rather than by what runs past it, starts at the edge its host is read from too.
+#[test]
+fn a_scroll_content_of_its_own_width_starts_where_its_host_is_read_from() {
+    for (direction, width, start) in [
+        (Direction::Ltr, 1000.0, 0.0),
+        (Direction::Rtl, 1000.0, -400.0),
+        (Direction::Ltr, 200.0, 0.0),
+        (Direction::Rtl, 200.0, 400.0),
+    ] {
+        let mut engine = LayoutEngine::new();
+        engine.set_direction(direction);
+        let first = engine
+            .new_leaf(LayoutStyle::new().width(100.0).height(20.0))
+            .unwrap();
+        let content = engine
+            .new_container(LayoutStyle::new().flex_row().width(width), &[first])
+            .unwrap();
+        let host = engine.new_scroll(LayoutStyle::new()).unwrap();
+        engine.set_scroll_content(host, content).unwrap();
+        let root = engine
+            .new_container(
+                LayoutStyle::new().flex_column().width(600.0).height(400.0),
+                &[host],
+            )
+            .unwrap();
+        lay_out_again(&mut engine, root);
+        let content = (content, engine.root_rect(content).unwrap());
+        assert_eq!((content.1.x, content.1.width), (start, width));
+        let mut placed = None;
+        engine
+            .walk_in_view(content.0, content.1, &mut |node, rect| {
+                if node == first {
+                    placed = Some(rect.x);
+                }
+                true
+            })
+            .unwrap();
+        let at = match direction {
+            Direction::Ltr => 0.0,
+            Direction::Rtl => 500.0,
+        };
+        assert_eq!(placed, Some(at), "its first box stands at that edge");
+    }
+}
+
 #[test]
 fn a_scroll_content_reaches_only_toward_the_side_its_line_runs_to() {
     let (ltr, row, _) = scroll_over_row_in(Direction::Ltr, 0.0);
