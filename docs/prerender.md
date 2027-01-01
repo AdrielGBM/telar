@@ -2,8 +2,9 @@
 
 `cargo telar build --target web --prerender` writes every page of a browser build ahead of time: the
 document the browser would first show at each location, in each locale, readable before the module has
-loaded — by a person on a slow connection, a reader with scripts off, and a crawler. Each page also carries
-the inputs it was built from, so a client can start from the same ones.
+loaded — by a person on a slow connection, a reader with scripts off, and a crawler. It is one file for
+everybody, and its stylesheet [fits it](#one-page-every-reader) to the color scheme and the width of whoever
+opens it. Each page also carries the inputs it was built from, so a client can start from the same ones.
 
 Prerendering is web packaging, so it lives in the CLI and in `[telar.web.prerender]`, never in `.rsx`. The
 one thing an application says about it is which pages it has, and that is a property of its routes that
@@ -17,9 +18,9 @@ cargo telar build --target web --renderer dom --prerender
 
 ```toml
 [telar.web.prerender]
-width = 1280                # the surface a page is laid out on, in CSS pixels; default shown
-height = 800                # default shown
-color_scheme = "light"      # "light" or "dark"; left out, unknown
+widths = [1280, 320, 360, 390, 430, 768, 1024, 1536, 1920]  # the surfaces a page fits, in CSS pixels, its own first; default shown
+height = 800                # how tall each of them is; default shown
+color_schemes = ["light", "dark"]  # the schemes a page fits, its own first; default shown
 reduced_motion = false      # left out, unknown
 high_contrast = false       # left out, unknown
 locales = ["en"]            # the system locales assumed, most preferred first; left out, none
@@ -28,8 +29,15 @@ dead_links = "warn"         # "deny" fails the build on a link that leads nowher
 wait = 10                   # how long a page waits for the data it is to have, in seconds; default shown
 ```
 
-Every key is optional. A value left out is one the page is built not knowing, which is what a browser that
-has not answered yet reports too. The table is inherited from a workspace `telar.toml` key by key.
+Every key is optional. A preference left out is one the page is built not knowing, which is what a browser that
+has not answered yet reports too. The table is inherited from a workspace `telar.toml` key by key, a list as a
+whole.
+
+The first width and the first scheme are the page's own: what its markup says, what a crawler that applies no
+stylesheet reads, and the [inputs](#the-determinism-contract) the client starts from. Every other is somebody the page
+[is fitted to](#one-page-every-reader). A list of one writes the page for that one alone, as an app with a single
+scheme wants: `color_schemes = ["dark"]`. Put first the width whose elements most readers should be served where the
+app builds other ones on another width, since those are what a stylesheet cannot bring.
 
 The pages an app has are the ones its route type lists in `Route::pages`, while a navigator built on it
 follows the app's address:
@@ -112,7 +120,8 @@ Each is the page template expanded as for a plain build, with:
 - `%telar.state%`: the inputs, as `<script type="application/json" id="telar-state">`;
 - `%telar.meta%`: the tags that describe the page (its description, canonical and alternate-language links,
   link-preview tags; see [Describing the site](web-packaging.md#describing-the-site)), followed by the
-  stylesheet the boxes need to look as they will once the app runs;
+  stylesheet that [fits the page to its readers](#one-page-every-reader) and the one the boxes need to look as they
+  will once the app runs;
 - `%telar.lang%`, `%telar.dir%` and `%telar.title%` from the page itself: its locale and the surface title the
   app derived for it (see [docs/surface-title.md](surface-title.md)).
 
@@ -124,10 +133,10 @@ the path its addresses and its files live under, the same one it reads from the 
 ## How a page is written
 
 The build compiles the app once more, for the machine running it, with the frontend the web build names
-and `telar/prerender`, then starts that binary once per page with `TELAR_PRERENDER` holding the request.
-The binary's `run()` sees the request and, instead of opening a window, builds the tree the way every
-runner does, lets it settle and writes back what it drew. One process per page, because one browser tab is
-one fresh start, and so is the client that will take the page over.
+and `telar/prerender`, then starts that binary once per page with `TELAR_PRERENDER` holding the request, and once
+more per page and width to see what everybody else is shown. The binary's `run()` sees the request and, instead of
+opening a window, builds the tree the way every runner does, lets it settle and writes back what it drew. One process
+each, because one browser tab is one fresh start, and so is the client that will take the page over.
 
 A page is written from the frame the app **settled** on: frames are run on the runner's own clock until two
 in a row compose the same commands and nothing animates, ten seconds of motion at most. An entrance animation
@@ -151,6 +160,54 @@ same functions, so a page written ahead of time and the page the app then draws 
 the same attributes. `src/prerender_parity.test.rs` checks it in a real browser: one frame, reconciled into one
 host and written as markup into another, read back as the same document.
 
+## One page, every reader
+
+A page is written for one reader: its own width and scheme. What another is shown is asked of the app too, and the page
+is fitted to them by a stylesheet, so nobody waits for the module to see their own colors or a page as wide as their
+phone.
+
+**What they are shown** is what the client will draw for them. The app starts from the page's own inputs, as the client
+does, and is then told of the other reader: their size, then their preferences. A box both trees have has one id in
+both, so it is known in the page by its `data-telar-id`. The remote data the page was written with is restored, and
+nobody is asked for it again. Each width is a process, which shows its schemes one after the other.
+
+**What differs becomes a rule.** Each element of the page is compared with the one of its id, tag and parent, or with the
+one the app built again in its place, the same but for how it looks: its inline style, the attributes that say how a shape is drawn, and the host's background and color scheme. Only a difference is
+written, in one `<style id="telar-readers">` ahead of the page's other styles, over the inline ones:
+
+```html
+<style id="telar-readers">
+@media (width<1024px){[data-telar-id="12"]{width:768px!important}}
+@media (width<768px){[data-telar-id="12"]{width:430px!important}}
+@media (prefers-color-scheme:dark){[data-telar]{background-color:#101112!important}}
+</style>
+```
+
+- **A width serves from itself up to the next.** What is sized by the surface is then never wider than it: a phone of
+  412 pixels shows the page written at 390, a little narrow rather than cut. Widths above the page's own take over from
+  themselves up, and the narrowest serves whatever is under it. The widths by default are the narrowest phone in use,
+  the sizes most phones come in, a large phone, a tablet upright and on its side, and the two sizes most larger screens
+  come in.
+- **A scheme and a width are told apart.** The page's own scheme is fitted at every width, then the other scheme at the
+  page's own width, and each further pair is compared with what the rules before it already make of the page. Only what
+  neither explains, such as a color used on a phone alone, is written under both conditions.
+- **An element a reader is not shown** is taken out of sight, unless another stands in its place.
+
+**What a stylesheet cannot say** stays the page's own until the app runs: other words, another address or label, another
+order, an element the page lacks, a drawing with other shapes. The build names each, with the page and the widths it is
+so at:
+
+```text
+[cargo-telar] until the app runs, some readers see what is written for another:
+[cargo-telar]   the page at /: <button> "Menu" is not there, at 320, 360, 390, 430 px (and on 3 more page(s))
+```
+
+An element the page has and the reader's own has not is left in sight where something stands in its place, since a menu
+taken away with nothing to open it is worse than a wide one. The way out is to build the same elements at every width and
+let the style decide, which is a rule: `max_width:`, `flex_wrap:`, a size worked out from the surface. The page does not
+carry both forms with one out of sight: each box would then be there twice under ids the client never gives, for it to
+take one away as it starts, and a crawler or a reader mode would read the page twice.
+
 ## The determinism contract
 
 A prerendered page names every element by its `data-telar-id`, which is the layout node the widget was built
@@ -164,8 +221,8 @@ the same inputs carries the same ids — on the host that wrote the page and in 
 | `version` | The format; a client reading another builds from nothing. |
 | `location` | The address the app settled on, with no base path (`/es/projects`). `null` on `404.html`. |
 | `locale` | The locale the app was in. |
-| `preferences` | The system preferences assumed (`[telar.web.prerender]`). |
-| `surface` | The size the page was laid out at. |
+| `preferences` | The system preferences of the page's own reader (`[telar.web.prerender]`). |
+| `surface` | The size the page's own reader sees it at. |
 | `signals` | The value of every keyed signal the tree read (`hot_signal`), and the theme's mode and scheme preference, as JSON by key, with the remote data kept in pages. |
 
 **The order** is the runner's. Before the tree is built: the assumed preferences are reported, the surface
@@ -223,6 +280,9 @@ takes each box's element from there instead of creating one:
   siblings are still adopted: the host is never rebuilt whole.
 - **Paint that is not a box** (the host's own panels, the presentation pieces inside a box) is adopted in
   order, the same way.
+- **The rules for readers go with it.** `telar-readers` is over every inline style, so the frame takes it out as it
+  starts, before anything is measured, and says the reader's own values itself. Both happen before the browser paints.
+  A frame that could not be drawn leaves the page with its rules.
 - **Swept once its parent is in order.** Nothing served is removed while the frame may still claim it: what an
   element held and the frame did not claim goes once every box under it has been brought in line, since only
   those could have claimed it.
@@ -253,11 +313,14 @@ When the primary scroll stops being the document's, the host is given back witho
 served with (`height`, `touch-action`, `overflow-x`), as if the app had set them itself.
 
 `crates/renderer/renderer-dom/src/hydration.test.rs` checks the first frame in a real browser: the same nodes
-before and after, no structural mutation on a clean take-over (`MutationObserver`), attributes and text patched
+before and after, no structural mutation on a clean take-over (`MutationObserver`), a page written for another width and
+scheme that shows the browser's own before the frame and the same after it, attributes and text patched
 where they stand, a subtree rebuilt alone, `to:` and the keyboard on adopted elements, and scroll and focus
 kept. `crates/telar/src/runner/hydration.test.rs` checks the order: a tree whose shape depends on the scheme is
 built under the page's and opens the page's ids, then shows this browser's scheme, the page's keyed signal and
-its entrance at its end in the first frame.
+its entrance at its end in the first frame, and what the build writes for another reader is that reader's first frame.
+`crates/tools/cargo-telar/src/prerendered_site.test.rs` opens every page of a built site on a phone and a desktop in each
+scheme, with scripts off and then with the app.
 
 ## Every target
 
@@ -265,15 +328,27 @@ Prerendering means something only to a browser, and a page is written once whate
 
 | Target | What happens |
 | --- | --- |
-| web-dom | The page is the document the reconcile would build, and the client takes it over in place from the inputs it carries. |
-| web canvas | The page is readable until the canvas draws its first frame, which then replaces it. On a browser that cannot draw, it stays. |
+| web-dom | The page is the document the reconcile would build, fitted to whoever opens it, and the client takes it over in place from the inputs it carries. |
+| web canvas | The page, fitted the same way, is readable until the canvas draws its first frame, which then replaces it and its rules. On a browser that cannot draw, it stays. |
 | desktop, TUI, Android, headless | Not applicable: there is no page to serve. `Route::pages` means the same there — the places an app has — for any tool that visits them. |
 
 ## Limits
 
-- The first tree is built under the page's assumed preferences and size, so a reader whose browser differs
-  sees the difference arrive with the first frame (the colors of another scheme, the layout of another
-  width) rather than in the served page.
+- A page fits the widths and the schemes it was written for, as far as a stylesheet can. Where the app builds other
+  elements or says other words for a reader, they arrive with the first frame; the build
+  [says which](#one-page-every-reader).
+- Between two widths a page shows the narrower one's sizes, and under the narrowest, that one's: what the app draws at
+  the surface's edge, such as the thumb of a scrollbar, stands at the narrower one's edge. A width of the project's own
+  readers can be added to `widths`. What is sized by the surface's height is the one `height`'s on every screen.
+- A media query counts a scrollbar that takes room as part of the width, and the app does not. On a desktop with one, a
+  page sized by the surface is wider than it by the scrollbar at exactly one of its widths, until the first frame.
+- The scheme is the browser's. Only the app knows a scheme the reader chose in it, or a theme of the app's own it keeps
+  for them, so either arrives with the first frame. A theme worked out from the scheme, for the whole app or for a box
+  with `theme:`, is fitted like everything else.
+- A page is written for one answer about reduced motion and high contrast. Settled, a page with less motion is the same
+  page; one with more contrast arrives with the first frame.
+- A drawing whose outline differs, such as a rounded panel as wide as the surface, is redrawn through the `d` property.
+  A browser without it shows the page's own outline in the reader's colors.
 - A page assumes no date: it is written once and read on any day, so `use_today()` is `None` while it is built,
   and the reader's date arrives with the browser's first snapshot, like any other preference that differs.
 - A page served at an address other than the one it was written for (`404.html` at any path, a host that

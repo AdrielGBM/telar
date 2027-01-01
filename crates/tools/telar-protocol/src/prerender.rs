@@ -2,6 +2,8 @@
 //!
 //! The packager starts the app's own binary once per page with [`PRERENDER_ENV`] holding a [`PrerenderRequest`]; the app runs headless at that address, writes a [`PrerenderedPage`] where the request says, and exits. One process per page, because a page is what one browser tab loads: every page is built from nothing, the way the client that adopts it will be.
 //!
+//! A page is for whoever opens it, and what each of them sees is the app's to say. So once a page is written the app is started again for it with [`PrerenderRequest::views`]: it starts from the page as a client does, is told who is looking, and writes what each [`Reader`] is shown in a list of [`PageDocument`]s, for the packager to fit the page to them all.
+//!
 //! [`PrerenderState`] is the half the client reads back. It goes into the page as `<script type="application/json" id="telar-state">`, and holds every input the page was built from that the client could not otherwise know to be the same.
 
 use std::collections::BTreeMap;
@@ -52,6 +54,27 @@ pub struct PrerenderRequest {
     /// How long the page waits for the remote data it is to have, in seconds.
     #[serde(default = "default_wait")]
     pub wait: u64,
+    /// What to write in place of the page: how it is shown to others, as a list of [`PageDocument`]s.
+    #[serde(default)]
+    pub views: Option<PageViews>,
+}
+
+/// A page already written, and who else is to be shown it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct PageViews {
+    /// The file that holds the [`PrerenderState`] the page was written with, as JSON.
+    pub state: PathBuf,
+    /// Who is shown the page, one after another: each as the change a running app is told of.
+    pub readers: Vec<Reader>,
+}
+
+/// Whoever a page is shown to.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Reader {
+    /// The surface they see it on.
+    pub surface: Surface,
+    /// What they prefer.
+    pub preferences: Preferences,
 }
 
 fn default_wait() -> u64 {
@@ -157,6 +180,17 @@ pub struct Preferences {
     pub regional: platform_core::RegionalPreferences,
 }
 
+/// What a page shows one reader.
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
+pub struct PageDocument {
+    /// The attributes the element the app fills carries, escaped and each with a leading space, as they are written inside its start tag.
+    pub host_attributes_html: String,
+    /// What the page's `<head>` needs for the content to look as it will once the app runs.
+    pub head: String,
+    /// The content of the element the app fills.
+    pub markup: String,
+}
+
 /// One page, as the app built it.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct PrerenderedPage {
@@ -164,12 +198,8 @@ pub struct PrerenderedPage {
     pub lang: Option<LocaleTag>,
     /// The surface's title as the platform would show it: the app's, or the page's within it.
     pub title: String,
-    /// The attributes the element the app fills carries, escaped and each with a leading space, as they are written inside its start tag.
-    pub host_attributes_html: String,
-    /// What the page's `<head>` needs for the content to look as it will once the app runs.
-    pub head: String,
-    /// The content of the element the app fills.
-    pub markup: String,
+    /// What the page shows.
+    pub document: PageDocument,
     /// Every input the page was built from, for the client to start from the same ones.
     pub state: PrerenderState,
     /// The page the address settled on, which is another than the one asked for where the app sends whoever opens it elsewhere. `None` for the page an address with no page of its own is served.

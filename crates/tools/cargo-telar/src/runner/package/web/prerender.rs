@@ -1,6 +1,6 @@
 //! `cargo telar build --target web --prerender`: every page of the site written ahead of time, by the app itself.
 //!
-//! The app is built once more for the machine running the build, with `telar/prerender`, and started once per page with the request in [`PRERENDER_ENV`]. What it writes back is filled into the same template the build already expanded, so a prerendered page differs from the plain one only in what the host element holds, the state it carries and the page's own language and title.
+//! The app is built once more for the machine running the build, with `telar/prerender`, and started once per page with the request in [`PRERENDER_ENV`], and once more for each width the page is fitted to. What it writes back is filled into the same template the build already expanded, so a prerendered page differs from the plain one only in what the host element holds, the state it carries and the page's own language and title.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroUsize;
@@ -9,12 +9,16 @@ use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use telar_project::{DeadLinks, PrerenderSection};
-use telar_protocol::{PRERENDER_ENV, PageLocation, PageRequest, PrerenderRequest, PrerenderedPage};
+use telar_protocol::{
+    PRERENDER_ENV, PageDocument, PageLocation, PageRequest, PageViews, PrerenderRequest,
+    PrerenderState, PrerenderedPage, Reader,
+};
 
 use crate::runner::artifacts::{self, build_with_diagnostics, with_json_messages};
 use crate::runner::config::ResolvedPackage;
 
 use super::assets;
+use super::fitting;
 use super::in_order::in_order;
 use super::negotiation;
 use super::page::Page;
@@ -74,7 +78,7 @@ fn plan(discovered: &PrerenderedPage) -> Vec<PageLocation> {
         .collect()
 }
 
-/// Runs the app once for each page of the site and writes them into `out`; see [`write_site`].
+/// Runs the app for each page of the site and writes them into `out`; see [`write_site`].
 pub(super) fn write_pages(
     out: &Path,
     base: &Page,
@@ -84,34 +88,92 @@ pub(super) fn write_pages(
     settings: &PrerenderSection,
     site: &Site,
 ) -> Result<SitePages, String> {
-    let scratch_dir = crate::runner::scratch::scratch_dir("prerender")?;
-    let scratch = scratch_dir.path();
-    let started = AtomicUsize::new(0);
-    let run = |page: &PageRequest| {
-        let index = started.fetch_add(1, Ordering::Relaxed);
-        let request = PrerenderRequest {
-            out: scratch.join(format!("page-{index}.json")),
-            page: page.clone(),
-            surface: settings.surface(),
-            preferences: settings.preferences(),
-            base: site.base().to_string(),
-            wait: settings.wait(),
-        };
-        prerender(binary, package_root, &request)
+    let scratch = crate::runner::scratch::scratch_dir("prerender")?;
+    let app = HostApp {
+        binary,
+        package_root,
+        scratch: scratch.path(),
+        settings,
+        base: site.base(),
+        started: AtomicUsize::new(0),
     };
     let threads = std::thread::available_parallelism().unwrap_or(NonZeroUsize::MIN);
-    write_site(
-        out,
-        base,
-        template,
-        site,
-        settings.dead_links(),
-        threads,
-        run,
-    )
+    write_site(out, base, template, site, settings, threads, app)
 }
 
-/// Writes every page `run` gives for the site into `out`, over the plain `index.html` the build already wrote, and a `404.html`, and says which it wrote.
+/// Who says what each page of a site shows.
+trait PageSource: Sync {
+    /// The page `request` names, as it is written.
+    fn page(&self, request: &PageRequest) -> Result<PrerenderedPage, String>;
+
+    /// What each of `readers` is shown of the page `request` names, which was written with `state`.
+    fn views(
+        &self,
+        request: &PageRequest,
+        state: &PrerenderState,
+        readers: &[Reader],
+    ) -> Result<Vec<PageDocument>, String>;
+}
+
+/// The app's own binary, started once for each thing asked of it.
+struct HostApp<'a> {
+    binary: &'a Path,
+    package_root: &'a Path,
+    scratch: &'a Path,
+    settings: &'a PrerenderSection,
+    base: &'a str,
+    started: AtomicUsize,
+}
+
+impl HostApp<'_> {
+    fn run<T: serde::de::DeserializeOwned>(
+        &self,
+        page: &PageRequest,
+        index: usize,
+        views: Option<PageViews>,
+    ) -> Result<T, String> {
+        let request = PrerenderRequest {
+            out: self.scratch.join(format!("page-{index}.json")),
+            page: page.clone(),
+            surface: self.settings.surface(),
+            preferences: self.settings.preferences(),
+            base: self.base.to_string(),
+            wait: self.settings.wait(),
+            views,
+        };
+        prerender(self.binary, self.package_root, &request)
+    }
+
+    fn next_index(&self) -> usize {
+        self.started.fetch_add(1, Ordering::Relaxed)
+    }
+}
+
+impl PageSource for HostApp<'_> {
+    fn page(&self, request: &PageRequest) -> Result<PrerenderedPage, String> {
+        self.run(request, self.next_index(), None)
+    }
+
+    fn views(
+        &self,
+        request: &PageRequest,
+        state: &PrerenderState,
+        readers: &[Reader],
+    ) -> Result<Vec<PageDocument>, String> {
+        let index = self.next_index();
+        let held = self.scratch.join(format!("state-{index}.json"));
+        let json = serde_json::to_vec(state).map_err(|e| e.to_string())?;
+        std::fs::write(&held, json)
+            .map_err(|e| format!("could not write {}: {e}", held.display()))?;
+        let views = PageViews {
+            state: held,
+            readers: readers.to_vec(),
+        };
+        self.run(request, index, Some(views))
+    }
+}
+
+/// Writes every page `source` gives for the site into `out`, over the plain `index.html` the build already wrote, and a `404.html`, each fitted to every reader of the `settings`, and says which it wrote.
 ///
 /// Under an address that carries a locale, `/` is no page of its own: the root page negotiates the reader's locale and sends them to its root.
 ///
@@ -121,11 +183,11 @@ fn write_site(
     base: &Page,
     template: &str,
     site: &Site,
-    dead_links: DeadLinks,
+    settings: &PrerenderSection,
     threads: NonZeroUsize,
-    run: impl Fn(&PageRequest) -> Result<PrerenderedPage, String> + Sync,
+    source: impl PageSource,
 ) -> Result<SitePages, String> {
-    let root = run(&asking_for(&PageLocation::root()))?;
+    let root = source.page(&asking_for(&PageLocation::root()))?;
     let mut pages = site_pages(&root);
     let locations = std::mem::take(&mut pages.pages);
     let is_root = |location: &PageLocation| *location == PageLocation::root();
@@ -135,7 +197,7 @@ fn write_site(
         .map(asking_for)
         .chain([PageRequest::NotFound])
         .collect();
-    let mut results = in_order(&requests, threads, run)?;
+    let mut results = in_order(&requests, threads, |request| source.page(request))?;
     let not_found = results
         .pop()
         .expect("the page for a missing address is asked for last");
@@ -177,22 +239,24 @@ fn write_site(
     for link in &dead {
         eprintln!("[cargo-telar] {link}");
     }
-    if dead_links == DeadLinks::Deny && !dead.is_empty() {
+    if settings.dead_links() == DeadLinks::Deny && !dead.is_empty() {
         return Err(format!(
             "{} link(s) lead nowhere, which `[telar.web.prerender] dead_links = \"deny\"` does not allow",
             dead.len()
         ));
     }
+    let stylesheets = fit(&written, &not_found, settings, threads, &source)?;
     pages.pages = written.iter().map(|(at, _)| at.clone()).collect();
     let mut root_titles = BTreeMap::new();
-    for (location, page) in &written {
+    for ((location, page), stylesheet) in written.iter().zip(&stylesheets) {
         if let (Some(locale), true) = (&location.locale, location.segments.is_empty()) {
             root_titles.insert(locale.clone(), page.title.clone());
         }
         let Some(file) = location.file() else {
             continue;
         };
-        let filled = page_for(base, page, site, Some(location), &pages);
+        let mut filled = page_for(base, page, site, Some(location), &pages);
+        filled.head.insert(0, stylesheet.clone());
         write_page(
             &out.join(file),
             &filled,
@@ -205,9 +269,48 @@ fn write_site(
         std::fs::write(out.join("index.html"), html)
             .map_err(|e| format!("could not write {}: {e}", out.join("index.html").display()))?;
     }
-    let filled = page_for(base, &not_found, site, None, &pages);
+    let mut filled = page_for(base, &not_found, site, None, &pages);
+    filled.head.splice(0..0, stylesheets.last().cloned());
     write_page(&out.join(NOT_FOUND_FILE), &filled, template, false)?;
     Ok(pages)
+}
+
+/// The stylesheet that fits each page of the site to every reader of the `settings`, the last the one for a missing address, telling what each leaves as it was written.
+fn fit(
+    written: &[(PageLocation, PrerenderedPage)],
+    not_found: &PrerenderedPage,
+    settings: &PrerenderSection,
+    threads: NonZeroUsize,
+    source: &impl PageSource,
+) -> Result<Vec<String>, String> {
+    let readers = settings.readers();
+    let pages: Vec<(PageRequest, &PrerenderedPage)> = written
+        .iter()
+        .map(|(location, page)| (asking_for(location), page))
+        .chain([(PageRequest::NotFound, not_found)])
+        .collect();
+    let asked: Vec<_> = pages
+        .iter()
+        .flat_map(|(request, page)| readers.iter().map(move |at| (request, &page.state, at)))
+        .collect();
+    let mut views = in_order(&asked, threads, |(request, state, readers)| {
+        let shown = source.views(request, state, readers)?;
+        Ok::<_, String>(readers.iter().cloned().zip(shown).collect::<Vec<_>>())
+    })?
+    .into_iter();
+    let mut misfits = Vec::new();
+    let mut stylesheets = Vec::new();
+    for (request, page) in &pages {
+        let shown: Vec<(Reader, PageDocument)> =
+            views.by_ref().take(readers.len()).flatten().collect();
+        let fitted = fitting::fit(page, &shown);
+        stylesheets.push(fitted.stylesheet);
+        misfits.push((describe(request), fitted.misfits));
+    }
+    for said in fitting::told(&misfits) {
+        eprintln!("[cargo-telar] {said}");
+    }
+    Ok(stylesheets)
 }
 
 /// What is said of each page that was to have remote data and has not: written as it stands, it would show an error to whoever opens it.
@@ -338,12 +441,12 @@ fn site_pages(root: &PrerenderedPage) -> SitePages {
     }
 }
 
-/// Runs the app once for `request` and reads back the page it wrote.
-fn prerender(
+/// Runs the app once for `request` and reads back what it wrote.
+fn prerender<T: serde::de::DeserializeOwned>(
     binary: &Path,
     package_root: &Path,
     request: &PrerenderRequest,
-) -> Result<PrerenderedPage, String> {
+) -> Result<T, String> {
     let encoded = serde_json::to_string(request).map_err(|e| e.to_string())?;
     let status = Command::new(binary)
         .env(PRERENDER_ENV, encoded)
@@ -412,9 +515,9 @@ fn page_for(
         location,
         pages,
     });
-    filled.host = page.host_attributes_html.clone();
-    filled.head.push(page.head.clone());
-    filled.prerendered = page.markup.clone();
+    filled.host = page.document.host_attributes_html.clone();
+    filled.head.push(page.document.head.clone());
+    filled.prerendered = page.document.markup.clone();
     filled.state = serde_json::to_value(&page.state).ok();
     filled
 }

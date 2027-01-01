@@ -13,6 +13,7 @@ repository = { workspace = true }
 [dependencies]
 fs-atomic = { workspace = true }
 i18n-core = { workspace = true, features = ["runtime-catalog"] }
+platform-core = { workspace = true }
 renderer-core = { workspace = true }
 renderer-dom = { workspace = true }
 telar-baker = { workspace = true }
@@ -56,6 +57,10 @@ path = "src/path_library.test.rs"
 [[test]]
 name = "workshop_export"
 path = "src/workshop_export.test.rs"
+
+[[test]]
+name = "prerendered_site"
+path = "src/prerendered_site.test.rs"
 
 [[test]]
 name = "workshop_audit"

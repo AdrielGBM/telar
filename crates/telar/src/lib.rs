@@ -499,8 +499,6 @@ pub use hot_state::hot_signal;
 pub use hot_state::{hot_restore_json, hot_snapshot_json};
 #[cfg(all(feature = "android-bare", target_os = "android"))]
 pub use platform_android::AndroidApp;
-#[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
-pub use runner::prerender_page;
 #[cfg(all(
     feature = "runtime",
     feature = "desktop-bare",
@@ -508,6 +506,8 @@ pub use runner::prerender_page;
     not(target_arch = "wasm32")
 ))]
 pub use runner::{open_window, run_desktop_app, run_multi_window_app};
+#[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
+pub use runner::{prerender_page, prerender_views};
 #[cfg(all(feature = "android-bare", target_os = "android"))]
 pub use runner::{run_android_app, run_android_app_with_devtools};
 #[cfg(feature = "runtime")]

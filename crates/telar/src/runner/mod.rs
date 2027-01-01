@@ -133,7 +133,7 @@ pub use host::SurfaceWindow;
 pub use hot_host::run_hot_reload_host;
 pub use multi::{build_surface_handler, run_multi_with_platform};
 #[cfg(all(feature = "prerender", not(target_arch = "wasm32")))]
-pub use prerender::prerender_page;
+pub use prerender::{prerender_page, prerender_views};
 #[cfg(feature = "tui")]
 pub use tui::{TuiOptions, run_tui_app};
 #[cfg(all(feature = "web-dom", target_arch = "wasm32"))]

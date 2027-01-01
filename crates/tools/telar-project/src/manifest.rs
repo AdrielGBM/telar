@@ -9,7 +9,7 @@ use icons_core::{IconId, IconIdError};
 use platform_core::AppId;
 use semantics_core::LocaleTag;
 use serde::Deserialize;
-use telar_protocol::{Preferences, RendererChoice, Surface, WindowSection};
+use telar_protocol::{Preferences, Reader, RendererChoice, Surface, WindowSection};
 
 use crate::assets::{AssetKind, IdBaking};
 use crate::fonts::FontDeclaration;
@@ -192,16 +192,16 @@ impl WebSection {
     }
 }
 
-/// `[telar.web.prerender]`: the reader a page written ahead of time is written for, before anybody has asked the browser. Each value left out is one the page is built not knowing, as a browser that has not answered yet would report it.
+/// `[telar.web.prerender]`: the readers a page written ahead of time is written for, before anybody has asked the browser. The page itself is the first width and the first color scheme's, and is fitted to every other. Each preference left out is one the page is built not knowing, as a browser that has not answered yet would report it.
 #[derive(Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct PrerenderSection {
-    /// The surface width in CSS pixels. Default 1280.
-    pub width: Option<u32>,
-    /// The surface height in CSS pixels. Default 800.
+    /// The surface widths in CSS pixels, the page's own first. Each serves from itself up to the next. Default [`Self::DEFAULT_WIDTHS`]; read through [`Self::widths`].
+    pub widths: Option<Vec<u32>>,
+    /// The surface height in CSS pixels, at every width. Default 800.
     pub height: Option<u32>,
-    /// The color scheme the reader prefers; unset leaves it unknown.
-    pub color_scheme: Option<platform_core::ColorScheme>,
+    /// The color schemes readers prefer, the page's own first. Default both, light first; read through [`Self::color_schemes`].
+    pub color_schemes: Option<Vec<platform_core::ColorScheme>>,
     /// Whether the reader asks for reduced motion; unset leaves it unknown.
     pub reduced_motion: Option<bool>,
     /// Whether the reader asks for higher contrast; unset leaves it unknown.
@@ -230,6 +230,21 @@ pub enum DeadLinks {
 }
 
 impl PrerenderSection {
+    /// The widths a page is written for where the project names none: the page's own, then the narrowest phone in use, the sizes most phones come in, a large phone, a tablet upright and on its side, and the two sizes most larger screens come in.
+    pub const DEFAULT_WIDTHS: [u32; 9] = [1280, 320, 360, 390, 430, 768, 1024, 1536, 1920];
+
+    /// The surface widths a page is written for, its own first.
+    pub fn widths(&self) -> &[u32] {
+        self.widths.as_deref().unwrap_or(&Self::DEFAULT_WIDTHS)
+    }
+
+    /// The color schemes a page is written for, its own first.
+    pub fn color_schemes(&self) -> &[platform_core::ColorScheme] {
+        self.color_schemes
+            .as_deref()
+            .unwrap_or(&platform_core::ColorScheme::ALL)
+    }
+
     /// What a link that leads nowhere does to the build.
     pub fn dead_links(&self) -> DeadLinks {
         self.dead_links.unwrap_or_default()
@@ -243,17 +258,61 @@ impl PrerenderSection {
     /// The surface a page is laid out on.
     pub fn surface(&self) -> Surface {
         let fallback = Surface::default();
+        self.surface_at(self.widths().first().copied().unwrap_or(fallback.width))
+    }
+
+    fn surface_at(&self, width: u32) -> Surface {
         Surface {
-            width: self.width.unwrap_or(fallback.width),
-            height: self.height.unwrap_or(fallback.height),
+            width,
+            height: self.height.unwrap_or(Surface::default().height),
         }
+    }
+
+    /// Everybody else a page is shown to, by the width they see it at: each color scheme at each width, but for the one the page is written for.
+    pub fn readers(&self) -> Vec<Vec<Reader>> {
+        let own = (self.surface(), self.preferences());
+        let at_width = |width: &u32| -> Vec<Reader> {
+            let schemes = self.color_schemes().iter();
+            schemes
+                .map(|scheme| (self.surface_at(*width), self.preferring(Some(*scheme))))
+                .filter(|reader| *reader != own)
+                .map(|(surface, preferences)| Reader {
+                    surface,
+                    preferences,
+                })
+                .collect()
+        };
+        let widths = self.widths().iter().map(at_width);
+        widths.filter(|readers| !readers.is_empty()).collect()
+    }
+
+    /// Everything wrong with the table that the schema alone cannot see, one message each.
+    pub(crate) fn problems(&self) -> Vec<String> {
+        fn is_repeated<T: PartialEq>(values: &[T]) -> bool {
+            (1..values.len()).any(|at| values[..at].contains(&values[at]))
+        }
+        let widths = self.widths();
+        let schemes = self.color_schemes();
+        let mut problems = Vec::new();
+        if widths.is_empty() || widths.contains(&0) || is_repeated(widths) {
+            problems.push(format!(
+                "`[telar.web.prerender] widths = {widths:?}` is not a list of different widths, like [1280, 390], with the page's own first"
+            ));
+        }
+        if schemes.is_empty() || is_repeated(schemes) {
+            problems.push(
+                "`[telar.web.prerender] color_schemes` is not a list of different schemes, like [\"light\", \"dark\"], with the page's own first"
+                    .to_string(),
+            );
+        }
+        problems
     }
 
     fn over(self, base: Self) -> Self {
         Self {
-            width: self.width.or(base.width),
+            widths: self.widths.or(base.widths),
             height: self.height.or(base.height),
-            color_scheme: self.color_scheme.or(base.color_scheme),
+            color_schemes: self.color_schemes.or(base.color_schemes),
             reduced_motion: self.reduced_motion.or(base.reduced_motion),
             high_contrast: self.high_contrast.or(base.high_contrast),
             locales: if self.locales.is_empty() {
@@ -269,8 +328,12 @@ impl PrerenderSection {
 
     /// The preferences a page is built under.
     pub fn preferences(&self) -> Preferences {
+        self.preferring(self.color_schemes().first().copied())
+    }
+
+    fn preferring(&self, color_scheme: Option<platform_core::ColorScheme>) -> Preferences {
         Preferences {
-            color_scheme: self.color_scheme,
+            color_scheme,
             reduced_motion: self.reduced_motion,
             high_contrast: self.high_contrast,
             locales: self.locales.clone(),

@@ -357,11 +357,11 @@ fn a_package_naming_any_face_replaces_the_workspace_set_whole() {
 }
 
 #[test]
-fn a_prerender_table_names_the_reader_pages_are_written_for() {
+fn a_prerender_table_names_the_readers_pages_are_written_for() {
     let root = package(
         "web_prerender",
         Some(
-            "[telar.web.prerender]\nwidth = 390\ncolor_scheme = \"dark\"\nlocales = [\"es-CL\"]\nregional = \"fw-mon-hc-h23\"\ndead_links = \"deny\"\nwait = 30\n",
+            "[telar.web.prerender]\nwidths = [390, 1280]\ncolor_schemes = [\"dark\"]\nlocales = [\"es-CL\"]\nregional = \"fw-mon-hc-h23\"\ndead_links = \"deny\"\nwait = 30\n",
         ),
     );
     let prerender = TelarManifest::load(&root).unwrap().telar.web.prerender;
@@ -387,13 +387,57 @@ fn a_prerender_table_names_the_reader_pages_are_written_for() {
     assert_eq!(preferences.reduced_motion, None);
     assert_eq!(preferences.locales, [semantics_core::locale_tag!("es-CL")]);
     assert_eq!(preferences.regional.to_string(), "fw-mon-hc-h23");
+    let readers = prerender.readers();
+    assert_eq!(readers.len(), 1, "the page's own reader is not told again");
+    assert_eq!(readers[0].len(), 1);
+    assert_eq!(readers[0][0].surface.width, 1280);
+    assert_eq!(readers[0][0].preferences, preferences);
+}
+
+#[test]
+fn a_page_is_written_for_every_width_in_both_schemes_unless_the_project_says_so() {
+    let readers = crate::PrerenderSection::default().readers();
+    let narrowest = readers.iter().flatten().map(|reader| reader.surface.width);
+    assert_eq!(narrowest.min(), Some(320));
+    let (own, others) = readers.split_first().unwrap();
+    assert_eq!(own.len(), 1);
+    assert_eq!(
+        own[0].preferences.color_scheme,
+        Some(platform_core::ColorScheme::Dark)
+    );
+    assert!(others.iter().all(|readers| readers.len() == 2));
+}
+
+#[test]
+fn a_prerender_table_with_no_reader_or_one_twice_is_refused() {
+    for (name, table, key) in [
+        ("none", "widths = []", "widths"),
+        ("zero", "widths = [1280, 0]", "widths"),
+        ("twice", "widths = [390, 1280, 390]", "widths"),
+        ("no_scheme", "color_schemes = []", "color_schemes"),
+        (
+            "scheme_twice",
+            "color_schemes = [\"dark\", \"dark\"]",
+            "color_schemes",
+        ),
+    ] {
+        let root = package(
+            &format!("web_prerender_{name}"),
+            Some(&format!("[telar.web.prerender]\n{table}\n")),
+        );
+        let error = TelarManifest::load(&root).unwrap_err().to_string();
+        assert!(
+            error.contains(&format!("[telar.web.prerender] {key}")),
+            "{error}"
+        );
+    }
 }
 
 #[test]
 fn a_prerender_color_scheme_no_reader_has_is_an_error_naming_it() {
     let root = package(
         "web_prerender_scheme",
-        Some("[telar.web.prerender]\ncolor_scheme = \"drak\"\n"),
+        Some("[telar.web.prerender]\ncolor_schemes = [\"drak\"]\n"),
     );
     let error = TelarManifest::load(&root).unwrap_err().to_string();
     assert!(error.contains("`drak`"), "{error}");

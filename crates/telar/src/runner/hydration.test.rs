@@ -180,10 +180,15 @@ fn the_first_tree_has_the_data_the_page_was_written_with_and_asks_for_it_after()
             preferences: Preferences::default(),
             base: "/".to_string(),
             wait: 10,
+            views: None,
         };
         let config = crate::app_config::AppConfig::default();
         let page = crate::runner::prerender_page(config, Paper, paper_identity(), &request);
-        assert!(page.markup.contains("edition Some(1)"), "{}", page.markup);
+        assert!(
+            page.document.markup.contains("edition Some(1)"),
+            "{}",
+            page.document.markup
+        );
         page.state
     })
     .join()
@@ -241,6 +246,7 @@ fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
         },
         base: "/".to_string(),
         wait: 0,
+        views: None,
     };
     let page = crate::runner::prerender_page(
         crate::app_config::AppConfig::default(),
@@ -252,6 +258,7 @@ fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
         &request,
     );
     let written_main = page
+        .document
         .markup
         .split("<main data-telar-id=\"")
         .nth(1)
@@ -319,4 +326,162 @@ fn the_first_tree_is_built_from_the_page_and_then_follows_the_browser() {
         ["visits 7 at 1"],
         "the keyed signal is the page's and the entrance has already played"
     );
+}
+
+/// A theme of one color.
+#[derive(Clone)]
+struct Ink(renderer_core::Color);
+
+impl theme_core::ThemeTokens for Ink {
+    fn primary(&self) -> renderer_core::Color {
+        self.0
+    }
+}
+
+/// An app in a theme of its own, with a sidebar where there is room for one and a menu where there is not. Its title is as large as the surface is wide, in a theme that follows the scheme as what stands behind it does.
+struct Adapting;
+
+fn line(words: &'static str, size: impl Fn() -> f32 + 'static) -> Box<dyn ui_core::LayoutItem> {
+    let style =
+        move || renderer_core::TextStyle::new(size(), theme_core::use_theme_tokens().primary());
+    let layout = layout_core::LayoutStyle::new();
+    Box::new(ui_core::Text::new(move || words.to_string(), layout, style).unwrap())
+}
+
+impl crate::app::App for Adapting {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        ui_core::reset_layout_runtime();
+        theme_core::set_theme(Ink(renderer_core::Color::rgb(1.0, 0.0, 0.0)));
+        let titled = theme_core::follow_theme(|| match theme_core::use_resolved_scheme() {
+            ColorScheme::Dark => Ink(renderer_core::Color::WHITE),
+            ColorScheme::Light => Ink(renderer_core::Color::BLACK),
+        });
+        let title = ui_core::provide_theme(titled, || {
+            Ok(line("Welcome", || ui_core::use_surface_width() / 10.0))
+        });
+        let side = ui_core::Region::new(
+            layout_core::LayoutStyle::new(),
+            || ui_core::use_surface_width() >= 600.0,
+            |is_wide| Ok(line(if is_wide { "Sidebar" } else { "Menu" }, || 16.0)),
+        );
+        let children: Vec<Box<dyn ui_core::LayoutItem>> =
+            vec![Box::new(side.unwrap()), Box::new(title.unwrap())];
+        let main = ui_core::Container::new(layout_core::LayoutStyle::new().flex_column(), children);
+        Box::new(main.unwrap().role(renderer_core::Role::Main))
+    }
+
+    fn clear_color(&self) -> Option<renderer_core::Color> {
+        Shaped.clear_color()
+    }
+}
+
+#[test]
+fn what_a_page_is_written_for_another_reader_is_what_their_first_frame_shows() {
+    let narrow = Surface {
+        width: 390,
+        height: HEIGHT,
+    };
+    let identity = || {
+        let name = "telar-hydration-adapting-test";
+        crate::AppIdentity::new(name, crate::AppId::for_package(name))
+    };
+    let preferring = |scheme| Preferences {
+        color_scheme: Some(scheme),
+        ..Preferences::default()
+    };
+    let request = telar_protocol::PrerenderRequest {
+        out: std::env::temp_dir().join("telar-hydration-adapting.json"),
+        page: telar_protocol::PageRequest::At {
+            location: telar_protocol::PageLocation::root(),
+        },
+        surface: Surface {
+            width: 1280,
+            height: HEIGHT,
+        },
+        preferences: preferring(ColorScheme::Light),
+        base: "/".to_string(),
+        wait: 0,
+        views: None,
+    };
+    let in_a_process_of_its_own = |work: Box<dyn FnOnce() -> String + Send>| {
+        std::thread::spawn(work).join().expect("the app ran")
+    };
+    let asked = request.clone();
+    let state = in_a_process_of_its_own(Box::new(move || {
+        let config = crate::app_config::AppConfig::default();
+        let page = crate::runner::prerender_page(config, Adapting, identity(), &asked);
+        assert!(page.document.markup.contains("Sidebar"));
+        serde_json::to_string(&page.state).unwrap()
+    }));
+    let state: PrerenderState = serde_json::from_str(&state).unwrap();
+    let held = state.clone();
+    let shown = in_a_process_of_its_own(Box::new(move || {
+        let readers =
+            [ColorScheme::Light, ColorScheme::Dark].map(|scheme| telar_protocol::Reader {
+                surface: narrow,
+                preferences: preferring(scheme),
+            });
+        let config = crate::app_config::AppConfig::default();
+        let views =
+            crate::runner::prerender_views(config, Adapting, identity(), &request, held, &readers);
+        let [light, dark] = views.as_slice() else {
+            panic!("one page for each reader");
+        };
+        assert!(
+            light
+                .host_attributes_html
+                .contains("background-color:#ffffff")
+        );
+        assert!(
+            dark.host_attributes_html
+                .contains("background-color:#000000")
+        );
+        for (page, title) in [(light, "color:#000000"), (dark, "color:#ffffff")] {
+            assert!(page.markup.contains(title), "{}", page.markup);
+            assert!(page.markup.contains("color:#ff0000"), "{}", page.markup);
+        }
+        dark.markup.clone()
+    }));
+    assert!(
+        shown.contains("Menu") && !shown.contains("Sidebar"),
+        "{shown}"
+    );
+
+    let hydration = Hydration::new(
+        state.version,
+        platform_core::SystemPreferences {
+            color_scheme: state.preferences.color_scheme,
+            ..platform_core::SystemPreferences::default()
+        },
+        (state.surface.width, state.surface.height),
+        state.locale,
+        state.signals.into_iter().collect(),
+    );
+    let recording = renderer_record::Recording::new();
+    super::super::generic::run_on_platform::<_, Adapting, ()>(
+        platform_headless::HeadlessPlatform::new(narrow.width, narrow.height)
+            .as_document()
+            .with_location([platform_core::Location::root()])
+            .with_system_preferences(platform_core::SystemPreferences {
+                color_scheme: Some(ColorScheme::Dark),
+                ..platform_core::SystemPreferences::default()
+            })
+            .with_frames(2),
+        crate::app_config::AppConfig::default(),
+        std::sync::Arc::new(services_core::NoPaths),
+        Adapting,
+        identity(),
+        super::super::host::SurfaceRenderer::installed(renderer_record::RecordingFactory::new(
+            recording.clone(),
+            std::sync::Arc::new(renderer_text::ShaperMetrics),
+        )),
+        None,
+        hydration,
+    )
+    .expect("headless run failed");
+    let frames = recording.frames();
+    let first = frames.first().expect("a first frame");
+    let size = geometry_core::Size::new(narrow.width as f32, narrow.height as f32);
+    let taken_over = renderer_dom::prerender(size, &first.commands, first.clear);
+    assert_eq!(taken_over.markup, shown);
 }

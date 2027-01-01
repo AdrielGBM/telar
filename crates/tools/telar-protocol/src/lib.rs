@@ -19,9 +19,9 @@ pub use page::{
     HOST_ELEMENT_ID, PageRenderer, RENDERER_SETTING,
 };
 pub use prerender::{
-    AnchorLink, DEFAULT_SURFACE, DEFAULT_WAIT, PRERENDER_ENV, PageLink, PageLocation, PageRequest,
-    Preferences, PrerenderRequest, PrerenderState, PrerenderedPage, STATE_ELEMENT_ID,
-    STATE_VERSION, Surface, is_contained_segment,
+    AnchorLink, DEFAULT_SURFACE, DEFAULT_WAIT, PRERENDER_ENV, PageDocument, PageLink, PageLocation,
+    PageRequest, PageViews, Preferences, PrerenderRequest, PrerenderState, PrerenderedPage, Reader,
+    STATE_ELEMENT_ID, STATE_VERSION, Surface, is_contained_segment,
 };
 
 /// The line every error that leaves a package without its modules ends with: `app!` and `rsx_modules!` wired nothing, so each name the package reaches through them is unresolved too. It tells whoever reads rustc's own output which error to fix, and `cargo telar` which of a package's errors to show.

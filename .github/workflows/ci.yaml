@@ -392,6 +392,26 @@ jobs:
         env:
           TELAR_WORKSHOP_SITE: ${{ runner.temp }}/catalogue-site
 
+  # The landing app's site written ahead of time, opened in Chrome by a phone and a desktop in each scheme, without the app and with it; see `crates/tools/cargo-telar/src/prerendered_site.test.rs`.
+  prerendered-site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: ./.github/actions/wasm-bindgen
+      - run: cargo run -q -p cargo-telar -- build -p landing --target web --renderer dom --prerender
+      - name: Open every page as each reader
+        run: |
+          export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
+          cargo test -p cargo-telar --test prerendered_site -- --ignored --nocapture
+        env:
+          TELAR_PRERENDERED_SITE: target/telar-dist/landing/web
+
   # `cargo telar build` per host OS: the raw binary everywhere plus each platform's native installer formats.
   package:
     strategy:
@@ -477,6 +497,7 @@ jobs:
       - test
       - previews
       - workshop-audit
+      - prerendered-site
       - package
     runs-on: ubuntu-24.04
     timeout-minutes: 5

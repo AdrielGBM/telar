@@ -915,6 +915,7 @@ dependencies = [
  "telar-geometry-core",
  "telar-i18n-core",
  "telar-parser",
+ "telar-platform-core",
  "telar-project",
  "telar-protocol",
  "telar-renderer-core",

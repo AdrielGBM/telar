@@ -102,6 +102,7 @@ fn request(page: PageRequest) -> PrerenderRequest {
         },
         base: BASE.to_string(),
         wait: 10,
+        views: None,
     }
 }
 
@@ -149,8 +150,8 @@ fn ids_of(commands: &[telar::DrawCommand]) -> Vec<u64> {
 fn the_runner_builds_the_tree_the_page_was_written_from() {
     let page = written(docs());
     assert!(page.settled);
-    let prerendered = ids_in(&page.markup);
-    assert!(prerendered.len() >= 4, "{}", page.markup);
+    let prerendered = ids_in(&page.document.markup);
+    assert!(prerendered.len() >= 4, "{}", page.document.markup);
 
     let recording = Recording::new();
     let at = LocationFormat::root().parse("/docs").unwrap();
@@ -195,24 +196,28 @@ fn a_page_carries_what_it_was_built_from() {
         page.state.signals.get("site::visits").map(String::as_str),
         Some("3")
     );
-    assert!(page.markup.contains("Page /docs"), "{}", page.markup);
     assert!(
-        page.markup.contains("Welcome &amp; &lt;hello&gt;"),
+        page.document.markup.contains("Page /docs"),
         "{}",
-        page.markup
+        page.document.markup
     );
     assert!(
-        page.markup.starts_with("<main data-telar-id="),
+        page.document.markup.contains("Welcome &amp; &lt;hello&gt;"),
         "{}",
-        page.markup
+        page.document.markup
     );
-    assert!(page.head.starts_with("<style id=\"telar-reset\">"));
     assert!(
-        page.host_attributes_html.contains(
+        page.document.markup.starts_with("<main data-telar-id="),
+        "{}",
+        page.document.markup
+    );
+    assert!(page.document.head.starts_with("<style id=\"telar-reset\">"));
+    assert!(
+        page.document.host_attributes_html.contains(
             " style=\"position:relative;anchor-name:--telar-host;background-color:#ffffff;"
         ),
         "{}",
-        page.host_attributes_html
+        page.document.host_attributes_html
     );
 }
 
@@ -220,7 +225,7 @@ fn a_page_carries_what_it_was_built_from() {
 fn the_page_for_an_address_with_none_names_no_location() {
     let page = written(PageRequest::NotFound);
     assert_eq!(page.state.location, None);
-    assert!(!page.markup.is_empty());
+    assert!(!page.document.markup.is_empty());
 }
 
 #[test]
@@ -247,9 +252,9 @@ fn a_page_whose_address_the_app_leaves_says_which_it_went_to() {
 fn a_page_links_under_the_base_it_is_served_at() {
     let page = written(docs());
     assert!(
-        page.markup.contains("href=\"/site/docs\""),
+        page.document.markup.contains("href=\"/site/docs\""),
         "{}",
-        page.markup
+        page.document.markup
     );
     assert_eq!(page.state.location.as_deref(), Some("/docs"));
     assert_eq!(page.base_locale, None);
@@ -269,9 +274,9 @@ fn a_page_says_which_locale_its_address_falls_back_to() {
     assert_eq!(page.base_locale, Some(telar::locale_tag!("es")));
     assert_eq!(page.state.location.as_deref(), Some("/es/docs"));
     assert!(
-        page.markup.contains("href=\"/site/es/docs\""),
+        page.document.markup.contains("href=\"/site/es/docs\""),
         "{}",
-        page.markup
+        page.document.markup
     );
 }
 
@@ -363,10 +368,11 @@ fn a_page_is_written_with_the_data_it_is_to_have_and_shows_the_rest_loading() {
     let page = paper(1, 10);
     assert_eq!(page.unanswered, [""; 0]);
     assert!(
-        page.markup
+        page.document
+            .markup
             .contains("Storm in town. Asking for the weather"),
         "{}",
-        page.markup
+        page.document.markup
     );
     let held = &page.state.signals["@telar/remote"];
     assert!(held.contains("Storm in town"), "{held}");
@@ -376,7 +382,11 @@ fn a_page_is_written_with_the_data_it_is_to_have_and_shows_the_rest_loading() {
 fn a_page_waits_for_what_is_asked_for_again() {
     let page = paper(2, 10);
     assert_eq!(page.unanswered, [""; 0]);
-    assert!(page.markup.contains("Calm again"), "{}", page.markup);
+    assert!(
+        page.document.markup.contains("Calm again"),
+        "{}",
+        page.document.markup
+    );
 }
 
 #[test]
@@ -516,6 +526,10 @@ fn a_page_is_written_at_the_same_date_whenever_it_is_built() {
     };
     let first = write();
     telar::testing::advance_clock(std::time::Duration::from_secs(60 * 60 * 24));
-    assert_eq!(write().markup, first.markup);
-    assert!(first.markup.contains("Built at"), "{}", first.markup);
+    assert_eq!(write().document.markup, first.document.markup);
+    assert!(
+        first.document.markup.contains("Built at"),
+        "{}",
+        first.document.markup
+    );
 }

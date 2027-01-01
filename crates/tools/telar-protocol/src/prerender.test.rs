@@ -66,6 +66,16 @@ fn a_request_reads_back_as_it_was_written() {
         },
         base: "/docs/".to_string(),
         wait: 10,
+        views: Some(PageViews {
+            state: PathBuf::from("/tmp/state.json"),
+            readers: vec![Reader {
+                surface: Surface {
+                    width: 390,
+                    height: 800,
+                },
+                preferences: Preferences::default(),
+            }],
+        }),
     };
     let written = serde_json::to_string(&request).unwrap();
     assert!(written.contains("\"kind\":\"at\""), "{written}");

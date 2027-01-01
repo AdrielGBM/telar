@@ -647,6 +647,7 @@ pointer_position
 preference_store
 prepare_location
 prerender_page
+prerender_views
 preview
 provide
 provide_theme

@@ -16,9 +16,11 @@ fn written(pages: Vec<PageLocation>, locales: &[&str]) -> PrerenderedPage {
     PrerenderedPage {
         lang: Some(i18n_core::locale_tag!("es")),
         title: "Proyectos — Portafolio".to_string(),
-        host_attributes_html: " data-telar=\"\" style=\"position:relative;\"".to_string(),
-        head: "<style id=\"telar-reset\"></style>".to_string(),
-        markup: "<main data-telar-id=\"4\">Hola</main>".to_string(),
+        document: PageDocument {
+            host_attributes_html: " data-telar=\"\" style=\"position:relative;\"".to_string(),
+            head: "<style id=\"telar-reset\"></style>".to_string(),
+            markup: "<main data-telar-id=\"4\">Hola</main>".to_string(),
+        },
         state: PrerenderState {
             version: STATE_VERSION,
             location: Some("/es/projects".to_string()),
@@ -41,6 +43,23 @@ fn written(pages: Vec<PageLocation>, locales: &[&str]) -> PrerenderedPage {
             .map(|locale| i18n_core::LocaleTag::parse(locale).unwrap()),
         settled: true,
         unanswered: Vec::new(),
+    }
+}
+
+/// An app that shows every reader the same.
+impl<F: Fn(&PageRequest) -> Result<PrerenderedPage, String> + Sync> PageSource for F {
+    fn page(&self, request: &PageRequest) -> Result<PrerenderedPage, String> {
+        self(request)
+    }
+
+    fn views(
+        &self,
+        request: &PageRequest,
+        _state: &PrerenderState,
+        readers: &[Reader],
+    ) -> Result<Vec<PageDocument>, String> {
+        let document = self(request)?.document;
+        Ok(readers.iter().map(|_| document.clone()).collect())
     }
 }
 
@@ -80,7 +99,7 @@ fn write(
         &base(),
         DEFAULT_TEMPLATE,
         site,
-        DeadLinks::Warn,
+        &PrerenderSection::default(),
         NonZeroUsize::MIN,
         run,
     )
@@ -113,9 +132,9 @@ fn a_page_without_the_data_it_is_to_have_fails_the_build_and_is_named() {
         &base(),
         DEFAULT_TEMPLATE,
         &site(""),
-        DeadLinks::Warn,
+        &PrerenderSection::default(),
         NonZeroUsize::MIN,
-        |request| {
+        |request: &PageRequest| {
             let mut page = answered(request)?;
             let is_asked = |name: &str| *request == asking_for(&at(&[name]));
             if is_asked("projects") || is_asked("members") {
@@ -408,7 +427,10 @@ fn a_dead_link_fails_the_build_only_where_the_project_denies_them() {
             &base(),
             DEFAULT_TEMPLATE,
             &site(""),
-            dead_links,
+            &PrerenderSection {
+                dead_links: Some(dead_links),
+                ..PrerenderSection::default()
+            },
             NonZeroUsize::MIN,
             run,
         )
@@ -450,7 +472,7 @@ fn a_site_is_the_same_files_however_many_pages_are_run_at_once() {
             &base(),
             DEFAULT_TEMPLATE,
             &site,
-            DeadLinks::Warn,
+            &PrerenderSection::default(),
             NonZeroUsize::new(threads).unwrap(),
             app(listed.clone(), &["en", "es"]),
         );
@@ -459,6 +481,85 @@ fn a_site_is_the_same_files_however_many_pages_are_run_at_once() {
     let (files, pages) = write(1);
     assert_eq!(files.len(), 2 * 41 + 2, "every page, the root and the 404");
     assert_eq!(write(8), (files, pages));
+}
+
+/// An app that is dark for whoever prefers it, and has a menu on a phone.
+struct Adapting;
+
+impl PageSource for Adapting {
+    fn page(&self, request: &PageRequest) -> Result<PrerenderedPage, String> {
+        app(Vec::new(), &[])(request)
+    }
+
+    fn views(
+        &self,
+        request: &PageRequest,
+        _state: &PrerenderState,
+        readers: &[Reader],
+    ) -> Result<Vec<PageDocument>, String> {
+        let written = self.page(request)?.document;
+        let shown = |reader: &Reader| {
+            let is_dark = reader.preferences.color_scheme == Some(platform_core::ColorScheme::Dark);
+            let color = if is_dark { "white" } else { "black" };
+            let menu = match reader.surface.width < 768 {
+                true => "<nav data-telar-id=\"9\">Menú</nav>",
+                false => "",
+            };
+            PageDocument {
+                markup: format!(
+                    "<main data-telar-id=\"4\" style=\"color:{color}\">Hola</main>{menu}"
+                ),
+                ..written.clone()
+            }
+        };
+        Ok(readers.iter().map(shown).collect())
+    }
+}
+
+#[test]
+fn a_page_carries_what_fits_it_to_every_reader_ahead_of_its_other_styles() {
+    let out = tempfile::tempdir().unwrap();
+    let settings = PrerenderSection::default();
+    write_site(
+        out.path(),
+        &base(),
+        DEFAULT_TEMPLATE,
+        &site(""),
+        &settings,
+        NonZeroUsize::MIN,
+        Adapting,
+    )
+    .unwrap();
+    for file in ["index.html", "404.html"] {
+        let html = read(&out, file).unwrap();
+        let fits = html.find("<style id=\"telar-readers\">").expect(file);
+        assert!(fits < html.find("<style id=\"telar-reset\">").unwrap());
+        assert!(html.contains(
+            "@media (prefers-color-scheme:dark){[data-telar-id=\"4\"]{color:white!important}}"
+        ));
+        assert!(!html.contains("Menú"), "what the page lacks is only told");
+    }
+}
+
+#[test]
+fn a_page_for_one_reader_alone_is_written_as_it_is() {
+    let out = tempfile::tempdir().unwrap();
+    let settings = PrerenderSection {
+        widths: Some(vec![1280]),
+        color_schemes: Some(vec![platform_core::ColorScheme::Light]),
+        ..PrerenderSection::default()
+    };
+    write_site(
+        out.path(),
+        &base(),
+        DEFAULT_TEMPLATE,
+        &site(""),
+        &settings,
+        NonZeroUsize::MIN,
+        Adapting,
+    )
+    .unwrap();
+    assert!(!read(&out, "index.html").unwrap().contains("telar-readers"));
 }
 
 #[test]

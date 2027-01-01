@@ -131,6 +131,7 @@ impl WebSection {
                 self.base.as_deref().unwrap_or_default()
             ));
         }
+        problems.extend(self.prerender.problems());
         problems
     }
 }
