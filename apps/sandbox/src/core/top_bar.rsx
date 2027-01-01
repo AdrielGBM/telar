@@ -30,7 +30,7 @@ row role:banner width:100% height:56 shrink:0 align:center gap:12 pad_x:16 fill:
     sidebar_trigger sidebar:contents label:t!("shell.contents")
     row gap:8 align:center grow:1 min_width:0
         if $wide
-            icon name:"lucide:triangle" icon_size:20 color:$theme.ink a11y:hidden
+            svg src:"telar.svg" width:24 height:24 a11y:hidden
         text "Telar" font_size:18 font_weight:700 color:$theme.ink
         if $wide
             text "{t!("shell.subtitle")}" font_size:14 color:$theme.muted max_lines:1 ellipsis

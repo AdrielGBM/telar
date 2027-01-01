@@ -11,8 +11,8 @@ pub fn make_icon() -> Arc<SvgData> {
     Arc::new(SvgData::from_str(src).expect("valid icon svg"))
 }
 
-/// A multi-path mark, exercising fills and groups.
-pub fn make_logo() -> Arc<SvgData> {
+/// Overlapping shapes, exercising fills and a gradient.
+pub fn make_shapes() -> Arc<SvgData> {
     let src = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <defs>
 <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
@@ -24,7 +24,7 @@ pub fn make_logo() -> Arc<SvgData> {
 <path d="M24 40a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z" fill="#ffe66d" fill-opacity="0.85"/>
 <path d="M12 50L32 14L52 50Z" fill="#1a535c" fill-opacity="0.55"/>
 </svg>"##;
-    Arc::new(SvgData::from_str(src).expect("valid logo svg"))
+    Arc::new(SvgData::from_str(src).expect("valid shapes svg"))
 }
 
 /// Artwork with a filter, which forces the raster fallback.

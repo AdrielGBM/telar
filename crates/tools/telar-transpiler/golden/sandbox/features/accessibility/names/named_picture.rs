@@ -7,7 +7,6 @@
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
 #[allow(unused_imports)] use crate::*;
-#[allow(unused_imports)] use crate::shared::demo_svgs::make_icon;
 
 #[derive(::telar::Props)]
 pub struct NamedPictureProps {}
@@ -17,25 +16,21 @@ pub fn named_picture(props: NamedPictureProps) -> Result<Box<dyn LayoutItem>, La
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let star = make_icon();
-
     let __row_0 = {
         let __svg_0 = {
-            let __src = Reactive::follow({ let star = star.clone(); move || star.clone() });
             Svg::new(
                 LayoutStyle::new().width(40.0).height(40.0),
-                move || __src.get(),
+                move || crate::__rsx_assets::ASSET_1F7ABA81.get(),
                 || None,
                 move || ObjectFit::Contain,
             )?
         };
         let __svg_0 = __svg_0.a11y_hidden();
         let __svg_1 = {
-            let __src = Reactive::follow({ let star = star.clone(); move || star.clone() });
             Svg::new(
                 LayoutStyle::new().width(40.0).height(40.0),
-                move || __src.get(),
-                { let theme = theme.clone(); move || Some(theme.get().primary) },
+                move || crate::__rsx_assets::ASSET_1F7ABA81.get(),
+                || None,
                 move || ObjectFit::Contain,
             )?
         };

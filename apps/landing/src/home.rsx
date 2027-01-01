@@ -58,8 +58,8 @@ col @page selectable
     box @navband fill:$theme.surface
         row @navwrap wrap gap:12
             row gap:8 align:center
-                icon name:"lucide:triangle" icon_size:20 color:$theme.dark
-                text "rsx" font_size:20 color:$theme.dark
+                svg src:"telar.svg" width:24 height:24 a11y:hidden
+                text "Telar" font_size:20 color:$theme.dark
             row gap:24 align:center wrap
                 text "Features" font_size:14 color:$theme.muted
                 text "Gallery" font_size:14 color:$theme.muted
@@ -70,7 +70,7 @@ col @page selectable
             row gap:48 wrap align:center
                 col grow:1 min_width:320 gap:20
                     text "Native UIs in Rust, without the boilerplate" font_size:40 color:$theme.dark
-                    text "rsx compiles declarative .rsx markup to GPU-accelerated widgets — signals, layout and theming included, from desktop to Android." font_size:18 color:$theme.muted
+                    text "Telar compiles .rsx markup to GPU-accelerated widgets — signals, layout and theming included, from desktop to Android." font_size:18 color:$theme.muted
                     row gap:12 wrap
                         button label:"Get started" tone:PRIMARY on_press:(|_| signups.update(|n| *n += 1))
                         button label:"Read the docs" variant:outline tone:PRIMARY
@@ -144,8 +144,8 @@ col @page selectable
         row @footwrap
             col gap:8 grow:1 min_width:200
                 row gap:8 align:center
-                    icon name:"lucide:triangle" icon_size:18 color:$theme.on_primary
-                    text "rsx" font_size:18 color:$theme.on_primary
+                    svg src:"telar.svg" width:22 height:22 a11y:hidden
+                    text "Telar" font_size:18 color:$theme.on_primary
                 text "Native UI framework for Rust." font_size:13 color:$theme.on_dark
             col gap:6 min_width:140
                 text "Product" font_size:13 color:$theme.on_primary

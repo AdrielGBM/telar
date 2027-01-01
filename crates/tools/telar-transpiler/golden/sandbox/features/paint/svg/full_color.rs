@@ -7,7 +7,7 @@
 #[allow(unused_imports)] use telar_icons::*;
 #[allow(unused_imports)] use telar_navigate::*;
 #[allow(unused_imports)] use crate::*;
-#[allow(unused_imports)] use crate::shared::demo_svgs::{make_blurred, make_logo};
+#[allow(unused_imports)] use crate::shared::demo_svgs::{make_blurred, make_shapes};
 
 #[derive(::telar::Props)]
 pub struct FullColorProps {}
@@ -17,13 +17,13 @@ pub fn full_color(props: FullColorProps) -> Result<Box<dyn LayoutItem>, LayoutEr
     let __owner = telar::owner_scope();
     #[allow(unused_imports)] use telar::use_theme;
     #[allow(unused_variables)] let theme = telar::Theme::<core::theme::SandboxTheme>::default();
-    let logo = make_logo();
+    let shapes = make_shapes();
     let blurred = make_blurred();
 
     let __row_0 = {
         let __col_0 = {
             let __svg_0 = {
-                let __src = Reactive::follow(move || logo.clone());
+                let __src = Reactive::follow(move || shapes.clone());
                 Svg::new(
                     LayoutStyle::new().width(88.0).height(88.0),
                     move || __src.get(),

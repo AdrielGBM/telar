@@ -8,16 +8,24 @@ element group
           rect 0,0 800x60 fill=#ffffffff
           element group
             element group
-              element group
-                element drawing
-                  matrix 1,0,0,1,24,20
-                    path M11.44,3.33 C11.14,2.82 10.59,2.5 10,2.5 C9.41,2.5 8.86,2.82 8.56,3.33 L1.89,15 C1.59,15.52 1.59,16.15 1.89,16.67 C2.19,17.18 2.74,17.5 3.33,17.5 L16.67,17.5 C17.26,17.5 17.81,17.18 18.11,16.67 C18.41,16.15 18.41,15.52 18.11,15 Z stroke=1.67 stroke-color=#171a2eff cap=round join=round
-                  end
+              element drawing
+                matrix 1,0,0,1,24,18
+                  path M5.25,0 L18.75,0 C21.65,0 24,2.35 24,5.25 L24,18.75 C24,21.65 21.65,24 18.75,24 L5.25,24 C2.35,24 0,21.65 0,18.75 L0,5.25 C0,2.35 2.35,0 5.25,0 Z fill=#2e3440ff
+                  path M3.75,6.38 L20.25,6.38 stroke=2.25 stroke-color=#ebcb8bff cap=round
+                  path M3.75,12 L20.25,12 stroke=2.25 stroke-color=#ebcb8bff cap=round
+                  path M3.75,17.63 L20.25,17.63 stroke=2.25 stroke-color=#ebcb8bff cap=round
+                  path M6.38,3.75 L6.38,20.25 stroke=2.25 stroke-color=#88c0d0ff cap=round
+                  path M12,3.75 L12,20.25 stroke=2.25 stroke-color=#88c0d0ff cap=round
+                  path M17.63,3.75 L17.63,20.25 stroke=2.25 stroke-color=#88c0d0ff cap=round
+                  path M4.31,12 L8.44,12 stroke=2.25 stroke-color=#ebcb8bff cap=round
+                  path M9.94,6.38 L14.06,6.38 stroke=2.25 stroke-color=#ebcb8bff cap=round
+                  path M9.94,17.63 L14.06,17.63 stroke=2.25 stroke-color=#ebcb8bff cap=round
+                  path M15.56,12 L19.69,12 stroke=2.25 stroke-color=#ebcb8bff cap=round
                 end
               end
               element group
-                matrix 1,0,0,1,52,18
-                  text 0,0 29.02x24 "rsx" size=20 family=sans-serif weight=400 color=#171a2eff lang=en
+                matrix 1,0,0,1,56,18
+                  text 0,0 47x24 "Telar" size=20 family=sans-serif weight=400 color=#171a2eff lang=en
                 end
               end
             end
@@ -60,7 +68,7 @@ element group
                 end
                 element group
                   matrix 1,0,0,1,24,240
-                    text 0,0 752x43.2 "rsx compiles declarative .rsx markup to GPU-accelerated widgets — signals, layout and theming included, from desktop to Android." size=18 family=sans-serif weight=400 color=#545973ff lang=en
+                    text 0,0 752x43.2 "Telar compiles .rsx markup to GPU-accelerated widgets — signals, layout and theming included, from desktop to Android." size=18 family=sans-serif weight=400 color=#545973ff lang=en
                   end
                 end
                 element group
@@ -405,16 +413,24 @@ element group
           element group
             element group
               element group
-                element group
-                  element drawing
-                    matrix 1,0,0,1,24,3172
-                      path M10.3,3 C10.03,2.54 9.53,2.25 9,2.25 C8.47,2.25 7.97,2.54 7.7,3 L1.7,13.5 C1.43,13.96 1.43,14.54 1.7,15 C1.97,15.46 2.46,15.75 3,15.75 L15,15.75 C15.54,15.75 16.03,15.46 16.3,15 C16.57,14.54 16.57,13.96 16.3,13.5 Z stroke=1.5 stroke-color=#ffffffff cap=round join=round
-                    end
+                element drawing
+                  matrix 1,0,0,1,24,3170
+                    path M4.81,0 L17.19,0 C19.85,0 22,2.15 22,4.81 L22,17.19 C22,19.85 19.85,22 17.19,22 L4.81,22 C2.15,22 0,19.85 0,17.19 L0,4.81 C0,2.15 2.15,0 4.81,0 Z fill=#2e3440ff
+                    path M3.44,5.84 L18.56,5.84 stroke=2.06 stroke-color=#ebcb8bff cap=round
+                    path M3.44,11 L18.56,11 stroke=2.06 stroke-color=#ebcb8bff cap=round
+                    path M3.44,16.16 L18.56,16.16 stroke=2.06 stroke-color=#ebcb8bff cap=round
+                    path M5.84,3.44 L5.84,18.56 stroke=2.06 stroke-color=#88c0d0ff cap=round
+                    path M11,3.44 L11,18.56 stroke=2.06 stroke-color=#88c0d0ff cap=round
+                    path M16.16,3.44 L16.16,18.56 stroke=2.06 stroke-color=#88c0d0ff cap=round
+                    path M3.95,11 L7.73,11 stroke=2.06 stroke-color=#ebcb8bff cap=round
+                    path M9.11,5.84 L12.89,5.84 stroke=2.06 stroke-color=#ebcb8bff cap=round
+                    path M9.11,16.16 L12.89,16.16 stroke=2.06 stroke-color=#ebcb8bff cap=round
+                    path M14.27,11 L18.05,11 stroke=2.06 stroke-color=#ebcb8bff cap=round
                   end
                 end
                 element group
-                  matrix 1,0,0,1,50,3170
-                    text 0,0 26.11x21.6 "rsx" size=18 family=sans-serif weight=400 color=#ffffffff lang=en
+                  matrix 1,0,0,1,54,3170
+                    text 0,0 42x21.6 "Telar" size=18 family=sans-serif weight=400 color=#ffffffff lang=en
                   end
                 end
               end

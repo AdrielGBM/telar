@@ -32,15 +32,23 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
         let __sbox_0 = {
             let __row_0 = {
                 let __row_1 = {
-                    let __node_0 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::__markup::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().dark }).build())?;
+                    let __svg_0 = {
+                        Svg::new(
+                            LayoutStyle::new().width(24.0).height(24.0),
+                            move || crate::__rsx_assets::ASSET_1F7ABA81.get(),
+                            || None,
+                            move || ObjectFit::Contain,
+                        )?
+                    };
+                    let __svg_0 = __svg_0.a11y_hidden();
                     let __text_0 = {
                         Text::declaring(
-                            || "rsx".to_string(),
+                            || "Telar".to_string(),
                             LayoutStyle::new(),
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(20.0).with_color(theme.get().dark) },
                         )?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__node_0, __text_0])?
+                    Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__svg_0, __text_0])?
                 };
                 let __row_2 = {
                     let __text_1 = {
@@ -64,8 +72,8 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().muted) },
                         )?
                     };
-                    let __node_1 = button(ButtonProps::props().label("Get started").__forward_tone(PRIMARY).on_press({ let signups = signups.clone(); move |_| signups.update(|n| *n += 1) }).build())?;
-                    Container::new(LayoutStyle::new().flex_row().gap(24.0).align(AlignItems::CENTER).wrap(), children![__text_1, __text_2, __text_3, __node_1])?
+                    let __node_0 = button(ButtonProps::props().label("Get started").__forward_tone(PRIMARY).on_press({ let signups = signups.clone(); move |_| signups.update(|n| *n += 1) }).build())?;
+                    Container::new(LayoutStyle::new().flex_row().gap(24.0).align(AlignItems::CENTER).wrap(), children![__text_1, __text_2, __text_3, __node_0])?
                 };
                 Container::new(LayoutStyle::new().flex_row().flex_row().width(SizeDimension::Percent(1.0)).max_width(1120.0).align(AlignItems::CENTER).justify(JustifyContent::SPACE_BETWEEN).wrap().gap(12.0), children![__row_1, __row_2])?
             };
@@ -84,15 +92,15 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         };
                         let __text_5 = {
                             Text::declaring(
-                                || "rsx compiles declarative .rsx markup to GPU-accelerated widgets — signals, layout and theming included, from desktop to Android.".to_string(),
+                                || "Telar compiles .rsx markup to GPU-accelerated widgets — signals, layout and theming included, from desktop to Android.".to_string(),
                                 LayoutStyle::new(),
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(18.0).with_color(theme.get().muted) },
                             )?
                         };
                         let __row_4 = {
-                            let __node_2 = button(ButtonProps::props().label("Get started").__forward_tone(PRIMARY).on_press({ let signups = signups.clone(); move |_| signups.update(|n| *n += 1) }).build())?;
-                            let __node_3 = button(ButtonProps::props().label("Read the docs").variant(::telar::__markup::kw::outline).__forward_tone(PRIMARY).build())?;
-                            Container::new(LayoutStyle::new().flex_row().gap(12.0).wrap(), children![__node_2, __node_3])?
+                            let __node_1 = button(ButtonProps::props().label("Get started").__forward_tone(PRIMARY).on_press({ let signups = signups.clone(); move |_| signups.update(|n| *n += 1) }).build())?;
+                            let __node_2 = button(ButtonProps::props().label("Read the docs").variant(::telar::__markup::kw::outline).__forward_tone(PRIMARY).build())?;
+                            Container::new(LayoutStyle::new().flex_row().gap(12.0).wrap(), children![__node_1, __node_2])?
                         };
                         let __text_6 = {
                             Text::declaring(
@@ -224,7 +232,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     Container::new(LayoutStyle::new().flex_column().gap(8.0), children![__text_16, __text_17])?
                 };
                 let __row_6 = {
-                    let __node_4 = {
+                    let __node_3 = {
                         let __recipe_icon = ::telar::__markup::markup(
                             {
                                 let theme = theme.clone();
@@ -236,7 +244,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         feature_card(FeatureCardProps::props().title("Fast").body("Software and wgpu renderers with dirty-tracking and scroll-blit detection.").icon(__recipe_icon).build())?
                     };
-                    let __node_6 = {
+                    let __node_5 = {
                         let __recipe_icon = ::telar::__markup::markup(
                             {
                                 let theme = theme.clone();
@@ -248,7 +256,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         feature_card(FeatureCardProps::props().title("Composable").body("Signals, memos and reusable .rsx components compose right inside the markup.").icon(__recipe_icon).build())?
                     };
-                    let __node_8 = {
+                    let __node_7 = {
                         let __recipe_icon = ::telar::__markup::markup(
                             {
                                 let theme = theme.clone();
@@ -260,7 +268,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         feature_card(FeatureCardProps::props().title("Themeable").body("Semantic color tokens resolve reactively, so dark mode is a single swap.").icon(__recipe_icon).build())?
                     };
-                    let __node_10 = {
+                    let __node_9 = {
                         let __recipe_icon = ::telar::__markup::markup(
                             {
                                 let theme = theme.clone();
@@ -272,7 +280,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                         );
                         feature_card(FeatureCardProps::props().title("Cross-platform").body("One codebase targets desktop and Android with native event loops.").icon(__recipe_icon).build())?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(24.0).wrap(), children![__node_4, __node_6, __node_8, __node_10])?
+                    Container::new(LayoutStyle::new().flex_row().gap(24.0).wrap(), children![__node_3, __node_5, __node_7, __node_9])?
                 };
                 Container::new(LayoutStyle::new().flex_column().flex_column().width(SizeDimension::Percent(1.0)).max_width(1120.0).gap(28.0), children![__col_6, __row_6])?
             };
@@ -388,7 +396,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             )?
                         };
                         let __row_9 = {
-                            let __node_12 = icon(IconProps::props().name(("lucide:arrow-right", crate::__rsx_assets::ASSET_6866DA5D.get(), true)).icon_size(::telar::__markup::Int(16)).__forward_color(PRIMARY).build())?;
+                            let __node_11 = icon(IconProps::props().name(("lucide:arrow-right", crate::__rsx_assets::ASSET_6866DA5D.get(), true)).icon_size(::telar::__markup::Int(16)).__forward_color(PRIMARY).build())?;
                             let __text_25 = {
                                 Text::declaring(
                                     || "signal, memo, effect".to_string(),
@@ -396,7 +404,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                                     move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(PRIMARY),
                                 )?
                             };
-                            Container::new(LayoutStyle::new().flex_row().gap(6.0).align(AlignItems::CENTER), children![__node_12, __text_25])?
+                            Container::new(LayoutStyle::new().flex_row().gap(6.0).align(AlignItems::CENTER), children![__node_11, __text_25])?
                         };
                         Container::new(LayoutStyle::new().flex_column().grow(1.0).min_width(300.0).gap(14.0), children![__text_23, __text_24, __row_9])?
                     };
@@ -423,7 +431,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                     )?
                 };
                 let __row_10 = {
-                    let __node_13 = button(ButtonProps::props().label("Reserve a seat").__follow_tone({ let theme = theme.clone(); move || theme.get().accent }).on_press({ let signups = signups.clone(); move |_| signups.update(|n| *n += 1) }).build())?;
+                    let __node_12 = button(ButtonProps::props().label("Reserve a seat").__follow_tone({ let theme = theme.clone(); move || theme.get().accent }).on_press({ let signups = signups.clone(); move |_| signups.update(|n| *n += 1) }).build())?;
                     let __text_28 = {
                         Text::declaring(
                             { let signups = signups.clone(); move || format!("{} developers reserved", signups.get()) },
@@ -431,7 +439,7 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
                             { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(14.0).with_color(theme.get().on_primary) },
                         )?
                     };
-                    Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER).wrap(), children![__node_13, __text_28])?
+                    Container::new(LayoutStyle::new().flex_row().gap(12.0).align(AlignItems::CENTER).wrap(), children![__node_12, __text_28])?
                 };
                 Container::new(LayoutStyle::new().flex_column().flex_column().width(SizeDimension::Percent(1.0)).max_width(1120.0).align(AlignItems::CENTER).gap(16.0), children![__text_26, __text_27, __row_10])?
             };
@@ -441,15 +449,23 @@ pub fn home(props: HomeProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             let __row_11 = {
                 let __col_16 = {
                     let __row_12 = {
-                        let __node_14 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::__markup::Int(18)).__follow_color({ let theme = theme.clone(); move || theme.get().on_primary }).build())?;
+                        let __svg_1 = {
+                            Svg::new(
+                                LayoutStyle::new().width(22.0).height(22.0),
+                                move || crate::__rsx_assets::ASSET_1F7ABA81.get(),
+                                || None,
+                                move || ObjectFit::Contain,
+                            )?
+                        };
+                        let __svg_1 = __svg_1.a11y_hidden();
                         let __text_29 = {
                             Text::declaring(
-                                || "rsx".to_string(),
+                                || "Telar".to_string(),
                                 LayoutStyle::new(),
                                 { let theme = theme.clone(); move |__inherited: TextStyle| __inherited.with_font_size(18.0).with_color(theme.get().on_primary) },
                             )?
                         };
-                        Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__node_14, __text_29])?
+                        Container::new(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER), children![__svg_1, __text_29])?
                     };
                     let __text_30 = {
                         Text::declaring(

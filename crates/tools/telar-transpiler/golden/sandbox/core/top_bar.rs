@@ -46,18 +46,24 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             let mut __slots: Vec<ChildSlot> = Vec::new();
             __slots.extend({
                 let wide = wide.clone();
-                let theme = theme.clone();
                 ::telar::__markup::branches(
                 {
                 let wide = wide.clone();
                 move || (wide.get(), ())
                 },
-                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); let theme = ::core::clone::Clone::clone(&theme); 
+                move |_| -> Result<Vec<ChildSlot>, LayoutError> { let wide = ::core::clone::Clone::clone(&wide); 
                     let mut __slots: Vec<ChildSlot> = Vec::new();
                     if wide.get() {
-                        let __node_1 = icon(IconProps::props().name(("lucide:triangle", crate::__rsx_assets::ASSET_1FFBD581.get(), true)).icon_size(::telar::__markup::Int(20)).__follow_color({ let theme = theme.clone(); move || theme.get().ink }).build())?;
-                        let __node_1 = __node_1.a11y_hidden();
-                        __slots.push(ChildSlot::stat(box_item(__node_1)));
+                        let __svg_0 = {
+                            Svg::new(
+                                LayoutStyle::new().width(24.0).height(24.0),
+                                move || crate::__rsx_assets::ASSET_1F7ABA81.get(),
+                                || None,
+                                move || ObjectFit::Contain,
+                            )?
+                        };
+                        let __svg_0 = __svg_0.a11y_hidden();
+                        __slots.push(ChildSlot::stat(box_item(__svg_0)));
                     }
                     Ok(__slots)
                 },
@@ -97,7 +103,7 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             });
             Container::from_slots(LayoutStyle::new().flex_row().gap(8.0).align(AlignItems::CENTER).grow(1.0).min_width(0.0), __slots)?
         };
-        let __node_2 = {
+        let __node_1 = {
             let __recipe_children = ::telar::__markup::markup(
                 move |__m| {
                     ::telar::__markup::MarkupEach::each(
@@ -115,8 +121,8 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             );
             select(::telar::__markup::in_flow(SelectProps::props().__follow_label(move || t!("shell.theme")).label_hidden(true).__forward_value(theme_choice).size(::telar::__markup::kw::small).on_change(move |mode: ModeId| set_mode(&mode)).children(__recipe_children).build()))?
         };
-        place_item(__node_2.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
-        let __node_4 = {
+        place_item(__node_1.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
+        let __node_3 = {
             let __recipe_children = ::telar::__markup::markup(
                 move |__m| {
                     ::telar::__markup::MarkupCall::call(__m, OptionProps::props().__follow_value(move || locale_tag!("en")).label("English").build(), option)?;
@@ -127,8 +133,8 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             );
             select(::telar::__markup::in_flow(SelectProps::props().__follow_label(move || t!("shell.language")).label_hidden(true).__forward_value(language).size(::telar::__markup::kw::small).on_change(move |locale: LocaleTag| set_locale(locale)).children(__recipe_children).build()))?
         };
-        place_item(__node_4.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
-        StyledContainer::new(LayoutStyle::new().flex_row().width(SizeDimension::Percent(1.0)).height(56.0).shrink(0.0).align(AlignItems::CENTER).gap(12.0).pad_x(16.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__node_0, __row_1, __node_2, __node_4])?.role(::telar::Role::Banner)
+        place_item(__node_3.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
+        StyledContainer::new(LayoutStyle::new().flex_row().width(SizeDimension::Percent(1.0)).height(56.0).shrink(0.0).align(AlignItems::CENTER).gap(12.0).pad_x(16.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__node_0, __row_1, __node_1, __node_3])?.role(::telar::Role::Banner)
     };
     Ok(Box::new(__row_0))
 }
