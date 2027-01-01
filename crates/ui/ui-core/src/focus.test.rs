@@ -1135,6 +1135,34 @@ fn a_move_of_focus_reaches_only_the_boxes_it_enters_and_leaves() {
 }
 
 #[test]
+fn what_a_box_was_asked_about_focus_goes_with_what_built_it() {
+    use crate::LayoutItem;
+
+    crate::context::reset_layout_runtime();
+    clear();
+    let signals_left = || {
+        let view = reactive_core::owner_scope();
+        let control = laid_out_box().on_focus(|_| {});
+        let (id, node) = (
+            control.focus_id().expect("focusable"),
+            control.layout_node(),
+        );
+        let asking = reactive_core::owner_scope();
+        assert!(!holds_focus_within(node));
+        reactive_core::dispose_owner(asking.id());
+        drop(asking);
+        request(id);
+        assert!(holds_focus_within(node), "it outlives who asked first");
+        clear();
+        drop(control);
+        reactive_core::dispose_owner(view.id());
+        reactive_core::live_signal_count()
+    };
+    let after_one = signals_left();
+    assert_eq!(signals_left(), after_one);
+}
+
+#[test]
 fn a_tracked_node_is_read_again_when_the_control_registers_gains_its_node_or_leaves() {
     crate::context::reset_layout_runtime();
     let (node, _) = crate::context::new_leaf(layout_core::LayoutStyle::new()).unwrap();

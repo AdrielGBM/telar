@@ -10,6 +10,7 @@ mod arrival_margin;
 #[cfg(feature = "async-assets")]
 mod async_asset;
 mod border;
+mod box_signals;
 mod breakpoints;
 mod canvas;
 mod cap_band;

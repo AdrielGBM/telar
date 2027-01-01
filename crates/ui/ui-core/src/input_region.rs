@@ -5,9 +5,10 @@ use std::rc::Rc;
 use geometry_core::{Insets, Point, Rect, Transform};
 use layout_core::NodeId;
 use platform_core::Event;
-use reactive_core::{OwnerGuard, OwnerId, ReadSignal, RwSignal, owner_scope, signal};
+use reactive_core::{ReadSignal, RwSignal};
 use ui_tree::EventResult;
 
+use crate::box_signals::{self, BoxSignals};
 use crate::surface_context::HomeSurface;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -94,10 +95,8 @@ struct Registry {
     placements: HashMap<NodeId, Vec<(u64, Placement)>>,
     links: HashMap<NodeId, Link>,
     links_made: u64,
-    /// A generation per box a tracked climb passed, bumped when the box is linked or its link withdrawn, with the owner it lives in. See [`use_link_of`].
-    link_reads: HashMap<NodeId, (OwnerId, RwSignal<u64>)>,
-    /// How many boxes `link_reads` may hold before the ones freed since are dropped from it.
-    link_reads_sweep_at: usize,
+    /// A generation per box a tracked climb passed, bumped when the box is linked or its link withdrawn. See [`use_link_of`].
+    link_reads: BoxSignals<u64>,
     outsets: HashMap<NodeId, Outset>,
     /// How many pointer dispatches into this surface are running, one inside another.
     dispatching: usize,
@@ -125,10 +124,7 @@ reactive_core::dropless_thread_local! {
 
 /// Node ids can be recycled by the layout runtime, so stale registrations under a reused id must be cleared first.
 pub(crate) fn reset() {
-    let reads = with_input(|r| std::mem::take(r).link_reads);
-    for (owner, _) in reads.into_values() {
-        reactive_core::dispose_owner(owner);
-    }
+    box_signals::dispose(with_input(|r| std::mem::take(r).link_reads.take_all()));
 }
 
 /// Entries carry the handle's token, so a widget outliving a reset cannot withdraw what a newer widget registered under a recycled node id.
@@ -343,49 +339,15 @@ fn use_link_of(node: NodeId) -> Option<Link> {
     link_of(node)
 }
 
-/// How many boxes [`use_link_of`] keeps a generation for before it looks for freed ones to drop.
-const LINK_READS_SWEEP_FLOOR: usize = 64;
-
-/// The generation [`use_link_of`] follows for `node`, made the first time a climb tracks the box and kept until the box is freed.
+/// The generation [`use_link_of`] follows for `node`, made the first time a climb tracks the box.
 fn link_read(node: NodeId) -> RwSignal<u64> {
-    if let Some((_, read)) = with_input_ref(|r| r.link_reads.get(&node).copied())
-        && read.is_alive()
-    {
+    if let Some(read) = with_input_ref(|r| r.link_reads.get(node)) {
         return read;
     }
-    sweep_link_reads();
-    let made_in = |scope: OwnerGuard| (scope.id(), signal(0u64));
-    // Under what built the box, or apart from everything: whoever asks first may be a view re-run and disposed long before the box is freed.
-    let builder = layout_reactive::node_builder(node);
-    let made = match builder.filter(|&builder| reactive_core::owner_is_alive(builder)) {
-        Some(builder) => reactive_core::with_owner(Some(builder), || made_in(owner_scope())),
-        None => made_in(reactive_core::root_scope()),
-    };
-    with_input(|r| r.link_reads.insert(node, made));
-    made.1
-}
-
-/// Drops the generations of freed boxes once there are twice as many as the last sweep left, so tracking a box costs the same however many have come and gone.
-fn sweep_link_reads() {
-    if with_input_ref(|r| r.link_reads.len() < r.link_reads_sweep_at) {
-        return;
-    }
-    let tracked: Vec<NodeId> = with_input_ref(|r| r.link_reads.keys().copied().collect());
-    let freed: Vec<NodeId> = tracked
-        .into_iter()
-        .filter(|&node| layout_reactive::layout_signal(node).is_none())
-        .collect();
-    let owners: Vec<OwnerId> = with_input(|r| {
-        let owners = freed
-            .iter()
-            .filter_map(|node| r.link_reads.remove(node).map(|(owner, _)| owner))
-            .collect();
-        r.link_reads_sweep_at = (r.link_reads.len() * 2).max(LINK_READS_SWEEP_FLOOR);
-        owners
-    });
-    for owner in owners {
-        reactive_core::dispose_owner(owner);
-    }
+    let made = box_signals::made_for(node, 0);
+    let read = made.signal;
+    box_signals::dispose(with_input(|r| r.link_reads.keep(node, made)));
+    read
 }
 
 /// Tells every climb that tracked one of `nodes` that the box was linked or its link withdrawn.
@@ -393,10 +355,10 @@ fn relinked(nodes: impl IntoIterator<Item = NodeId>) {
     let reads: Vec<RwSignal<u64>> = with_input_ref(|r| {
         nodes
             .into_iter()
-            .filter_map(|node| r.link_reads.get(&node).map(|(_, read)| *read))
+            .filter_map(|node| r.link_reads.get(node))
             .collect()
     });
-    for read in reads.into_iter().filter(|read| read.is_alive()) {
+    for read in reads {
         read.update(|generation| *generation = generation.wrapping_add(1));
     }
 }

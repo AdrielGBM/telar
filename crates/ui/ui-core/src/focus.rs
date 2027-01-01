@@ -17,6 +17,7 @@ use renderer_core::Focusable;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::{Cell, RefCell};
 
+use crate::box_signals::{self, BoxSignals};
 use crate::roster::Roster;
 use ui_tree::EventResult;
 
@@ -307,12 +308,10 @@ struct FocusState {
     cursor_marks: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<bool>)>,
     // A generation per control whose node was tracked, bumped when it gains the node it registered without or leaves the order, with the owner it lives in. See [`use_node_of`].
     placed: FxHashMap<FocusId, (reactive_core::OwnerId, RwSignal<u64>)>,
-    // Whether focus is at or inside each box asked about, as a signal of its own with the owner it lives in. See [`shows_focus_within`].
-    within: FxHashMap<NodeId, (reactive_core::OwnerId, RwSignal<bool>)>,
+    // Whether focus is at or inside each box asked about, as a signal of its own. See [`shows_focus_within`].
+    within: BoxSignals<bool>,
     // The boxes in `within` whose signal says focus is inside them now: every one of them is on the focused control's lineage, as it was when focus reached it.
     inside: Vec<NodeId>,
-    // How many boxes `within` may hold before the ones freed since are dropped from it.
-    within_sweep_at: usize,
     // A set rather than a field on each entry, because it is the minority and the only kind anyone asks about.
     text_entries: FxHashSet<FocusId>,
     starts: FxHashSet<NodeId>,
@@ -373,9 +372,8 @@ impl FocusState {
             cursor_on: None,
             cursor_marks: FxHashMap::default(),
             placed: FxHashMap::default(),
-            within: FxHashMap::default(),
+            within: BoxSignals::default(),
             inside: Vec::new(),
-            within_sweep_at: WITHIN_SWEEP_FLOOR,
             text_entries: FxHashSet::default(),
             starts: FxHashSet::default(),
             autofocused: FxHashMap::default(),
@@ -487,10 +485,10 @@ fn set_focused(new: Option<FocusId>) {
         let entered: Vec<NodeId> = lineage
             .iter()
             .copied()
-            .filter(|node| s.within.contains_key(node) && !stays.contains(node))
+            .filter(|node| s.within.get(*node).is_some() && !stays.contains(node))
             .collect();
         s.inside = stays.into_iter().chain(entered.iter().copied()).collect();
-        let signal_of = |node: &NodeId| s.within.get(node).map(|(_, inside)| *inside);
+        let signal_of = |node: &NodeId| s.within.get(*node);
         (
             vacated.iter().filter_map(signal_of).collect::<Vec<_>>(),
             entered.iter().filter_map(signal_of).collect::<Vec<_>>(),
@@ -514,67 +512,32 @@ fn set_focused(new: Option<FocusId>) {
     });
 }
 
-/// How many boxes [`shows_focus_within`] keeps a signal for before it looks for freed ones to drop.
-const WITHIN_SWEEP_FLOOR: usize = 64;
-
-/// The signal saying whether focus is at or inside `node`, made the first time anyone asks and kept until the box is freed.
+/// The signal saying whether focus is at or inside `node`, made the first time anyone asks.
 fn within(node: NodeId) -> RwSignal<bool> {
-    if let Some((_, inside)) = with_focus_ref(|s| s.within.get(&node).copied()) {
+    if let Some(inside) = with_focus_ref(|s| s.within.get(node)) {
         return inside;
     }
-    sweep_within();
     let holds = focused_signal()
         .peek()
         .and_then(node_of)
         .is_some_and(|at| crate::input_region::is_inside(at, node));
-    // Owned apart from whoever asks first, which may be a view re-run and disposed long before the box is freed.
-    let scope = reactive_core::root_scope();
-    let inside = signal(holds);
-    let owner = scope.id();
-    drop(scope);
-    with_focus(|s| {
-        s.within.insert(node, (owner, inside));
-        if holds {
+    let made = box_signals::made_for(node, holds);
+    let inside = made.signal;
+    box_signals::dispose(with_focus(|s| {
+        if holds && !s.inside.contains(&node) {
             s.inside.push(node);
         }
-    });
+        s.within.keep(node, made)
+    }));
     inside
-}
-
-/// Drops the signals of freed boxes once there are twice as many as the last sweep left, so asking about a box costs the same however many have come and gone.
-fn sweep_within() {
-    if with_focus_ref(|s| s.within.len() < s.within_sweep_at) {
-        return;
-    }
-    let asked: Vec<NodeId> = with_focus_ref(|s| s.within.keys().copied().collect());
-    let freed: Vec<NodeId> = asked
-        .into_iter()
-        .filter(|&node| layout_reactive::layout_signal(node).is_none())
-        .collect();
-    let owners: Vec<reactive_core::OwnerId> = with_focus(|s| {
-        s.inside.retain(|node| !freed.contains(node));
-        let owners = freed
-            .iter()
-            .filter_map(|node| s.within.remove(node).map(|(owner, _)| owner))
-            .collect();
-        s.within_sweep_at = (s.within.len() * 2).max(WITHIN_SWEEP_FLOOR);
-        owners
-    });
-    for owner in owners {
-        reactive_core::dispose_owner(owner);
-    }
 }
 
 /// Frees every signal [`within`] made, for a layout runtime being replaced: the next tree is handed the same box ids.
 fn forget_within() {
-    let owners: Vec<reactive_core::OwnerId> = with_focus(|s| {
+    box_signals::dispose(with_focus(|s| {
         s.inside.clear();
-        s.within_sweep_at = WITHIN_SWEEP_FLOOR;
-        s.within.drain().map(|(_, (owner, _))| owner).collect()
-    });
-    for owner in owners {
-        reactive_core::dispose_owner(owner);
-    }
+        s.within.take_all()
+    }));
 }
 
 /// The signal saying whether `id` holds focus, made the first time anyone asks and kept until `id` leaves the order; `None` for an id not in the order.
