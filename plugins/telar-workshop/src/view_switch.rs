@@ -3,7 +3,7 @@
 use telar::{IconName, icon};
 
 use crate::keymap::Action;
-use crate::state::{ViewMode, WorkshopState};
+use crate::state::ViewMode;
 use crate::strings::{VIEW_CANVAS, VIEW_DOCS, VIEW_MATRIX};
 
 /// The views offered, in the order the tabs and Alt+1, Alt+2 and Alt+3 give them, each with its [`crate::strings`] key.

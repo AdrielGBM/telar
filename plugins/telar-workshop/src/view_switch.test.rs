@@ -8,6 +8,7 @@ use telar::{
 };
 
 use super::*;
+use crate::state::WorkshopState;
 use crate::test_support::{Shell, settle};
 
 fn blank(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
