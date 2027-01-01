@@ -27,10 +27,8 @@ element group
                                   end
                                 end
                                 element group
-                                  clip 32,10 140x16
-                                    matrix 1,0,0,1,32,10
-                                      text 0,0 140.34x16.8 "Brand refresh" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,32,10
+                                    text 0,0 140.34x16.8 "Brand refresh" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -92,7 +90,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,0
-                                    text 0,10 216x16.8 "Onboarding" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    text 0,10 216x16.8 "Onboarding" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -103,7 +101,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,36
-                                    text 0,10 216x16.8 "Pricing page" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    text 0,10 216x16.8 "Pricing page" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end

@@ -24,10 +24,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,10 200x16
-                                matrix 1,0,0,1,32,10
-                                  text 0,0 200x16.8 "Colors" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,10
+                                text 0,0 200x16.8 "Colors" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -52,10 +50,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,46 205x16
-                                matrix 1,0,0,1,32,46
-                                  text 0,0 205x16.8 "Text styles" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,46
+                                text 0,0 205x16.8 "Text styles" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -83,10 +79,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,82 200x16
-                                matrix 1,0,0,1,32,82
-                                  text 0,0 200x16.8 "Components" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,82
+                                text 0,0 200x16.8 "Components" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -110,10 +104,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,118 197x16
-                                matrix 1,0,0,1,32,118
-                                  text 0,0 197x16.8 "Icons" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,118
+                                text 0,0 197x16.8 "Icons" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group

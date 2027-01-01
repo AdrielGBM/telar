@@ -642,10 +642,8 @@ element group
                               element group
                                 element combobox
                                   element group
-                                    clip 246,-1000000 76x2000000
-                                      matrix 1,0,0,1,246,708
-                                        text 0,5 76.56x14.7 "Harbor Large" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                      end
+                                    matrix 1,0,0,1,246,708
+                                      text 0,5 76.56x14.7 "Harbor Large" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                     end
                                   end
                                 end
@@ -684,10 +682,8 @@ element group
                               element group
                                 element combobox
                                   element group
-                                    clip 138,-1000000 44x2000000
-                                      matrix 1,0,0,1,138,708
-                                        text 0,5 44.27x14.7 "متوازن" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                                      end
+                                    matrix 1,0,0,1,138,708
+                                      text 0,5 44.27x14.7 "متوازن" size=12.25 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                     end
                                   end
                                 end

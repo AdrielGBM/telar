@@ -97,7 +97,7 @@ element group
                         element group
                           element group
                             matrix 1,0,0,1,8,2
-                              text 0,0 37x14.28 "Vector" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                              text 0,0 37x14.28 "Vector" size=11.9 family=sans-serif weight=400 color=#171a2eb3 clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -107,10 +107,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,28 158x17
-                                matrix 1,0,0,1,8,28
-                                  text 0,0 158x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,28
+                                text 0,0 158x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end
@@ -120,10 +118,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,64 124x17
-                                matrix 1,0,0,1,8,64
-                                  text 0,0 124x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,64
+                                text 0,0 124x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -140,10 +136,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,100 158x17
-                                matrix 1,0,0,1,8,100
-                                  text 0,0 158x16.8 "EPS" size=14 family=sans-serif weight=400 color=#616680ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,100
+                                text 0,0 158x16.8 "EPS" size=14 family=sans-serif weight=400 color=#616680ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end

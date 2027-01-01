@@ -27,10 +27,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,10 220x16
-                                matrix 1,0,0,1,32,10
-                                  text 0,0 220x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,10
+                                text 0,0 220x16.8 "Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end
@@ -49,10 +47,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,46 220x16
-                                matrix 1,0,0,1,32,46
-                                  text 0,0 220x16.8 "Header" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,46
+                                text 0,0 220x16.8 "Header" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end
@@ -69,10 +65,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,82 220x16
-                                matrix 1,0,0,1,32,82
-                                  text 0,0 220x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,82
+                                text 0,0 220x16.8 "Logo" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end
@@ -91,10 +85,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,118 220x16
-                                matrix 1,0,0,1,32,118
-                                  text 0,0 220x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,118
+                                text 0,0 220x16.8 "Hero image" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end
@@ -113,10 +105,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,154 220x16
-                                matrix 1,0,0,1,32,154
-                                  text 0,0 220x16.8 "Title" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,154
+                                text 0,0 220x16.8 "Title" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end
@@ -140,10 +130,8 @@ element group
                               end
                             end
                             element group
-                              clip 32,199 220x16
-                                matrix 1,0,0,1,32,199
-                                  text 0,0 220x16.8 "Background" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,32,199
+                                text 0,0 220x16.8 "Background" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end

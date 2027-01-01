@@ -52,7 +52,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,0
-                                    text 0,10 82x16.8 "Theme" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    text 0,10 82x16.8 "Theme" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -84,7 +84,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,45
-                                    text 0,10 122x16.8 "Reduce motion" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    text 0,10 122x16.8 "Reduce motion" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -103,7 +103,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,81
-                                    text 0,10 122x16.8 "High contrast" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    text 0,10 122x16.8 "High contrast" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group

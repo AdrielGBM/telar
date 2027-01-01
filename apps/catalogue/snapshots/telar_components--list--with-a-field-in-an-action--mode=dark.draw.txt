@@ -18,10 +18,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,10 156x16
-                                  matrix 1,0,0,1,8,10
-                                    text 0,0 156x16.8 "Background" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,10
+                                  text 0,0 156x16.8 "Background" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -49,10 +47,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,46 156x16
-                                  matrix 1,0,0,1,8,46
-                                    text 0,0 156x16.8 "Shapes" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,46
+                                  text 0,0 156x16.8 "Shapes" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -81,10 +77,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,82 156x16
-                                  matrix 1,0,0,1,8,82
-                                    text 0,0 156x16.8 "Title" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,82
+                                  text 0,0 156x16.8 "Title" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end

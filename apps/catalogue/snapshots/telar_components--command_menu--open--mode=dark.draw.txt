@@ -57,7 +57,7 @@ element group
                             element group
                               element group
                                 matrix 1,0,0,1,32,2
-                                  text 0,0 21.22x14.28 "Edit" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                                  text 0,0 21.22x14.28 "Edit" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -77,7 +77,7 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,32,18
-                                  text 0,10 457.25x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  text 0,10 457.25x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                               element group
@@ -104,7 +104,7 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,32,54
-                                  text 0,10 457x16.8 "Group selection" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  text 0,10 457x16.8 "Group selection" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                               element group
@@ -127,7 +127,7 @@ element group
                             element group
                               element group
                                 matrix 1,0,0,1,32,101
-                                  text 0,0 28x14.28 "View" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 wrap=none lang=en
+                                  text 0,0 28x14.28 "View" size=11.9 family=sans-serif weight=400 color=#ebedf5b3 clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -146,7 +146,7 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,32,118
-                                  text 0,10 458x16.8 "Zoom in" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  text 0,10 458x16.8 "Zoom in" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                               element group
@@ -164,7 +164,7 @@ element group
                               end
                               element group
                                 matrix 1,0,0,1,32,154
-                                  text 0,10 468x16.8 "Show grid" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                  text 0,10 468x16.8 "Show grid" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                               element group
@@ -197,7 +197,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,32,199
-                              text 0,10 458x16.8 "Delete" size=14 family=sans-serif weight=400 color=#f06b70ff wrap=none lang=en
+                              text 0,10 458x16.8 "Delete" size=14 family=sans-serif weight=400 color=#f06b70ff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                           element group

@@ -50,10 +50,8 @@ element group
               element group
                 element combobox
                   element group
-                    clip 978,-1000000 50x2000000
-                      matrix 1,0,0,1,978,13
-                        text 0,8 50.52x14.7 "Midnight" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
-                      end
+                    matrix 1,0,0,1,978,13
+                      text 0,8 50.52x14.7 "Midnight" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff clamp=1 ellipsis=true wrap=none lang=en
                     end
                   end
                 end
@@ -79,10 +77,8 @@ element group
               element group
                 element combobox
                   element group
-                    clip 1094,-1000000 41x2000000
-                      matrix 1,0,0,1,1094,13
-                        text 0,8 41.77x14.7 "English" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff wrap=none lang=en
-                      end
+                    matrix 1,0,0,1,1094,13
+                      text 0,8 41.77x14.7 "English" size=12.25 family=sans-serif weight=400 color=#e7eaf3ff clamp=1 ellipsis=true wrap=none lang=en
                     end
                   end
                 end

@@ -66,10 +66,8 @@ element group
                         element group
                         end
                         element group
-                          clip 8,10 158x16
-                            matrix 1,0,0,1,8,10
-                              text 0,0 158x16.8 "Atlas Sans" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                            end
+                          matrix 1,0,0,1,8,10
+                            text 0,0 158x16.8 "Atlas Sans" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                           end
                         end
                       end
@@ -79,10 +77,8 @@ element group
                         element group
                         end
                         element group
-                          clip 8,46 158x16
-                            matrix 1,0,0,1,8,46
-                              text 0,0 158x16.8 "Harbor Grotesk" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                            end
+                          matrix 1,0,0,1,8,46
+                            text 0,0 158x16.8 "Harbor Grotesk" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                           end
                         end
                       end
@@ -92,10 +88,8 @@ element group
                         element group
                         end
                         element group
-                          clip 8,82 158x16
-                            matrix 1,0,0,1,8,82
-                              text 0,0 158x16.8 "Calder Display" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                            end
+                          matrix 1,0,0,1,8,82
+                            text 0,0 158x16.8 "Calder Display" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                           end
                         end
                       end
@@ -105,10 +99,8 @@ element group
                         element group
                         end
                         element group
-                          clip 8,118 158x16
-                            matrix 1,0,0,1,8,118
-                              text 0,0 158x16.8 "Marlow" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                            end
+                          matrix 1,0,0,1,8,118
+                            text 0,0 158x16.8 "Marlow" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                           end
                         end
                       end
@@ -118,10 +110,8 @@ element group
                         element group
                         end
                         element group
-                          clip 8,154 158x16
-                            matrix 1,0,0,1,8,154
-                              text 0,0 158x16.8 "Ledger Mono" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                            end
+                          matrix 1,0,0,1,8,154
+                            text 0,0 158x16.8 "Ledger Mono" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                           end
                         end
                       end
@@ -132,10 +122,8 @@ element group
                         element group
                         end
                         element group
-                          clip 8,190 158x16
-                            matrix 1,0,0,1,8,190
-                              text 0,0 158x16.8 "Tally Mono" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
-                            end
+                          matrix 1,0,0,1,8,190
+                            text 0,0 158x16.8 "Tally Mono" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                           end
                         end
                       end

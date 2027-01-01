@@ -21,10 +21,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,10 201x16
-                                  matrix 1,0,0,1,8,10
-                                    text 0,0 201x16.8 "Brand kit" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,10
+                                  text 0,0 201x16.8 "Brand kit" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end

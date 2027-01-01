@@ -77,10 +77,8 @@ element group
                         element group
                         end
                         element group
-                          clip 8,10 158x16
-                            matrix 1,0,0,1,8,10
-                              text 0,0 158x16.8 "Social card" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                            end
+                          matrix 1,0,0,1,8,10
+                            text 0,0 158x16.8 "Social card" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                           end
                         end
                       end
@@ -91,10 +89,8 @@ element group
                         element group
                         end
                         element group
-                          clip 8,46 158x16
-                            matrix 1,0,0,1,8,46
-                              text 0,0 158x16.8 "Slide deck" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                            end
+                          matrix 1,0,0,1,8,46
+                            text 0,0 158x16.8 "Slide deck" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                           end
                         end
                       end
@@ -104,10 +100,8 @@ element group
                         element group
                         end
                         element group
-                          clip 8,82 158x16
-                            matrix 1,0,0,1,8,82
-                              text 0,0 158x16.8 "Print proof" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                            end
+                          matrix 1,0,0,1,8,82
+                            text 0,0 158x16.8 "Print proof" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                           end
                         end
                       end

@@ -58,7 +58,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,0
-                              text 0,10 520x16.8 "Go to Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 1" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -69,7 +69,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,36
-                              text 0,10 520x16.8 "Go to Frame 2" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 2" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -80,7 +80,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,72
-                              text 0,10 520x16.8 "Go to Frame 3" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 3" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -91,7 +91,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,108
-                              text 0,10 520x16.8 "Go to Frame 4" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 4" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -102,7 +102,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,144
-                              text 0,10 520x16.8 "Go to Frame 5" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 5" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -113,7 +113,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,180
-                              text 0,10 520x16.8 "Go to Frame 6" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 6" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -124,7 +124,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,216
-                              text 0,10 520x16.8 "Go to Frame 7" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 7" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -135,7 +135,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,252
-                              text 0,10 520x16.8 "Go to Frame 8" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 8" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -146,7 +146,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,288
-                              text 0,10 520x16.8 "Go to Frame 9" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 9" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -157,7 +157,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,324
-                              text 0,10 520x16.8 "Go to Frame 10" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 10" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -168,7 +168,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,360
-                              text 0,10 520x16.8 "Go to Frame 11" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 11" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -179,7 +179,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,396
-                              text 0,10 520x16.8 "Go to Frame 12" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 12" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end
@@ -190,7 +190,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,8,432
-                              text 0,10 520x16.8 "Go to Frame 13" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 520x16.8 "Go to Frame 13" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end

@@ -77,7 +77,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,54,0
-                                    text 0,10 112.41x16.8 "Undo" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=en
+                                    text 0,10 112.41x16.8 "Undo" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group

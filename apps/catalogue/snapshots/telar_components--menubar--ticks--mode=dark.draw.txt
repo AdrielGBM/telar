@@ -71,7 +71,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,32,0
-                                    text 0,10 88.23x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    text 0,10 88.23x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -96,7 +96,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,32,36
-                                    text 0,10 134x16.8 "Snap to pixel grid" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    text 0,10 134x16.8 "Snap to pixel grid" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -114,7 +114,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,32,72
-                                    text 0,10 134x16.8 "Layout grid" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    text 0,10 134x16.8 "Layout grid" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end

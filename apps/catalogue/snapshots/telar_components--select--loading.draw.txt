@@ -18,10 +18,8 @@ element group
               element group
                 element combobox
                   element group
-                    clip 321,-1000000 41x2000000
-                      matrix 1,0,0,1,321,295
-                        text 0,8 41.28x16.8 "Select" size=14 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
-                      end
+                    matrix 1,0,0,1,321,295
+                      text 0,8 41.28x16.8 "Select" size=14 family=sans-serif weight=400 color=#171a2eb3 clamp=1 ellipsis=true wrap=none lang=en
                     end
                   end
                 end
@@ -68,10 +66,8 @@ element group
                                 element group
                                 end
                                 element group
-                                  clip 8,10 158x16
-                                    matrix 1,0,0,1,8,10
-                                      text 0,0 158x16.8 "Office laser" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,8,10
+                                    text 0,0 158x16.8 "Office laser" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -81,10 +77,8 @@ element group
                                 element group
                                 end
                                 element group
-                                  clip 8,46 158x16
-                                    matrix 1,0,0,1,8,46
-                                      text 0,0 158x16.8 "Studio inkjet" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,8,46
+                                    text 0,0 158x16.8 "Studio inkjet" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end

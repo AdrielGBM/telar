@@ -19,10 +19,8 @@ element group
                                 element group
                                 end
                                 element group
-                                  clip 8,10 244x16
-                                    matrix 1,0,0,1,8,10
-                                      text 0,0 244x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,8,10
+                                    text 0,0 244x16.8 "Design" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -37,10 +35,8 @@ element group
                                 element group
                                 end
                                 element group
-                                  clip 8,46 244x16
-                                    matrix 1,0,0,1,8,46
-                                      text 0,0 244x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,8,46
+                                    text 0,0 244x16.8 "Prototype" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -54,10 +50,8 @@ element group
                                 element group
                                 end
                                 element group
-                                  clip 8,82 224x16
-                                    matrix 1,0,0,1,8,82
-                                      text 0,0 224x16.8 "Assets" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,8,82
+                                    text 0,0 224x16.8 "Assets" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -88,10 +82,8 @@ element group
                                 element group
                                 end
                                 element group
-                                  clip 8,127 220x16
-                                    matrix 1,0,0,1,8,127
-                                      text 0,0 220x16.8 "Help center" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                    end
+                                  matrix 1,0,0,1,8,127
+                                    text 0,0 220x16.8 "Help center" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element drawing

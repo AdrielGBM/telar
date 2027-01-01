@@ -17,10 +17,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,10 224x16
-                                matrix 1,0,0,1,8,10
-                                  text 0,0 224x16.8 "Rename" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,10
+                                text 0,0 224x16.8 "Rename" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end
@@ -31,10 +29,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,46 224x16
-                                matrix 1,0,0,1,8,46
-                                  text 0,0 224x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,46
+                                text 0,0 224x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end
@@ -44,10 +40,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,82 224x16
-                                matrix 1,0,0,1,8,82
-                                  text 0,0 224x16.8 "Delete" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,82
+                                text 0,0 224x16.8 "Delete" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                           end

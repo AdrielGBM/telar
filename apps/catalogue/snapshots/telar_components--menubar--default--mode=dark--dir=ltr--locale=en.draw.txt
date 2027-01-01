@@ -75,7 +75,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,0
-                                    text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -93,7 +93,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,36
-                                    text 0,10 111x16.8 "Open…" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    text 0,10 111x16.8 "Open…" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -111,7 +111,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,72
-                                    text 0,10 112.25x16.8 "Save" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    text 0,10 112.25x16.8 "Save" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -134,7 +134,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,117
-                                    text 0,10 78x16.8 "Export…" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
+                                    text 0,10 78x16.8 "Export…" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group

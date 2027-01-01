@@ -52,7 +52,7 @@ element group
                                   element group
                                     element group
                                       matrix 1,0,0,1,32,2
-                                        text 0,0 31.13x14.28 "Layer" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                        text 0,0 31.13x14.28 "Layer" size=11.9 family=sans-serif weight=400 color=#171a2eb3 clamp=1 ellipsis=true wrap=none lang=en
                                       end
                                     end
                                   end
@@ -71,7 +71,7 @@ element group
                                     end
                                     element group
                                       matrix 1,0,0,1,32,18
-                                        text 0,10 87.25x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                        text 0,10 87.25x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                       end
                                     end
                                     element group
@@ -96,7 +96,7 @@ element group
                                     end
                                     element group
                                       matrix 1,0,0,1,32,54
-                                        text 0,10 134x16.8 "Add to favorites" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                        text 0,10 134x16.8 "Add to favorites" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                       end
                                     end
                                   end
@@ -107,7 +107,7 @@ element group
                                     end
                                     element group
                                       matrix 1,0,0,1,32,90
-                                        text 0,10 134x16.8 "Rename" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                        text 0,10 134x16.8 "Rename" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                       end
                                     end
                                   end
@@ -123,7 +123,7 @@ element group
                                   element group
                                     element group
                                       matrix 1,0,0,1,32,137
-                                        text 0,0 45.31x14.28 "Arrange" size=11.9 family=sans-serif weight=400 color=#171a2eb3 wrap=none lang=en
+                                        text 0,0 45.31x14.28 "Arrange" size=11.9 family=sans-serif weight=400 color=#171a2eb3 clamp=1 ellipsis=true wrap=none lang=en
                                       end
                                     end
                                   end
@@ -141,7 +141,7 @@ element group
                                     end
                                     element group
                                       matrix 1,0,0,1,32,154
-                                        text 0,10 134x16.8 "Move to folder…" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                        text 0,10 134x16.8 "Move to folder…" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                       end
                                     end
                                   end
@@ -162,7 +162,7 @@ element group
                                     end
                                     element group
                                       matrix 1,0,0,1,32,190
-                                        text 0,10 110x16.8 "Align" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                        text 0,10 110x16.8 "Align" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                       end
                                     end
                                     element group
@@ -196,7 +196,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,32,235
-                                    text 0,10 88x16.8 "Delete" size=14 family=sans-serif weight=400 color=#cc3342ff wrap=none lang=en
+                                    text 0,10 88x16.8 "Delete" size=14 family=sans-serif weight=400 color=#cc3342ff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group

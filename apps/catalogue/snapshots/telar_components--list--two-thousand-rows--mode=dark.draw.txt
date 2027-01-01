@@ -19,10 +19,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,10 215x16
-                                matrix 1,0,0,1,8,10
-                                  text 0,0 215x16.8 "Version 2000" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,10
+                                text 0,0 215x16.8 "Version 2000" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -39,10 +37,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,46 218x16
-                                matrix 1,0,0,1,8,46
-                                  text 0,0 218x16.8 "Version 1999" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,46
+                                text 0,0 218x16.8 "Version 1999" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -59,10 +55,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,82 217x16
-                                matrix 1,0,0,1,8,82
-                                  text 0,0 217.48x16.8 "Version 1998" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,82
+                                text 0,0 217.48x16.8 "Version 1998" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -79,10 +73,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,118 220x16
-                                matrix 1,0,0,1,8,118
-                                  text 0,0 220.44x16.8 "Version 1997" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,118
+                                text 0,0 220.44x16.8 "Version 1997" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -99,10 +91,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,154 217x16
-                                matrix 1,0,0,1,8,154
-                                  text 0,0 217.33x16.8 "Version 1996" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,154
+                                text 0,0 217.33x16.8 "Version 1996" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -119,10 +109,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,190 218x16
-                                matrix 1,0,0,1,8,190
-                                  text 0,0 218x16.8 "Version 1995" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,190
+                                text 0,0 218x16.8 "Version 1995" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -139,10 +127,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,226 218x16
-                                matrix 1,0,0,1,8,226
-                                  text 0,0 218x16.8 "Version 1994" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,226
+                                text 0,0 218x16.8 "Version 1994" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -159,10 +145,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,262 220x16
-                                matrix 1,0,0,1,8,262
-                                  text 0,0 220.47x16.8 "Version 1993" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,262
+                                text 0,0 220.47x16.8 "Version 1993" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -179,10 +163,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,298 217x16
-                                matrix 1,0,0,1,8,298
-                                  text 0,0 217.34x16.8 "Version 1992" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,298
+                                text 0,0 217.34x16.8 "Version 1992" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -199,10 +181,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,334 219x16
-                                matrix 1,0,0,1,8,334
-                                  text 0,0 219x16.8 "Version 1991" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,334
+                                text 0,0 219x16.8 "Version 1991" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -219,10 +199,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,370 219x16
-                                matrix 1,0,0,1,8,370
-                                  text 0,0 219x16.8 "Version 1990" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,370
+                                text 0,0 219x16.8 "Version 1990" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -239,10 +217,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,406 221x16
-                                matrix 1,0,0,1,8,406
-                                  text 0,0 221.48x16.8 "Version 1989" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,406
+                                text 0,0 221.48x16.8 "Version 1989" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group
@@ -259,10 +235,8 @@ element group
                             element group
                             end
                             element group
-                              clip 8,442 218x16
-                                matrix 1,0,0,1,8,442
-                                  text 0,0 218.38x16.8 "Version 1988" size=14 family=sans-serif weight=400 color=#ebedf5ff wrap=none lang=en
-                                end
+                              matrix 1,0,0,1,8,442
+                                text 0,0 218.38x16.8 "Version 1988" size=14 family=sans-serif weight=400 color=#ebedf5ff clamp=1 ellipsis=true wrap=none lang=en
                               end
                             end
                             element group

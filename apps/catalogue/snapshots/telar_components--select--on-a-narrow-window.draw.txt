@@ -18,10 +18,8 @@ element group
               element group
                 element combobox
                   element group
-                    clip 41,-1000000 29x2000000
-                      matrix 1,0,0,1,41,155
-                        text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                      end
+                    matrix 1,0,0,1,41,155
+                      text 0,8 29x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                     end
                   end
                 end
@@ -75,10 +73,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,10 216x16
-                                  matrix 1,0,0,1,8,10
-                                    text 0,0 216x16.8 "PNG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,10
+                                  text 0,0 216x16.8 "PNG" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -88,10 +84,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,46 216x16
-                                  matrix 1,0,0,1,8,46
-                                    text 0,0 216x16.8 "JPG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,46
+                                  text 0,0 216x16.8 "JPG" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -102,10 +96,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,82 216x16
-                                  matrix 1,0,0,1,8,82
-                                    text 0,0 216x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,82
+                                  text 0,0 216x16.8 "SVG" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -115,10 +107,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,118 216x16
-                                  matrix 1,0,0,1,8,118
-                                    text 0,0 216x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,118
+                                  text 0,0 216x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end

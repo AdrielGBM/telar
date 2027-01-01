@@ -2452,7 +2452,8 @@ fn a_filter_tag_in_an_action_is_a_cell_of_the_grid() {
     assert!(mounted.chosen().is_empty());
 }
 
-const LONG: &str = "A label that says far more than a list this narrow has the room to draw on one line";
+const LONG: &str =
+    "A label that says far more than a list this narrow has the room to draw on one line";
 
 #[test]
 fn a_label_and_a_heading_with_no_room_end_in_an_ellipsis() {
@@ -2462,7 +2463,10 @@ fn a_label_and_a_heading_with_no_room_end_in_an_ellipsis() {
             MarkupCall::call(rows, long.build(), item)
         });
         let heading = format!("Over: {LONG}");
-        let group = crate::GroupProps::props().label(heading).children(held).build();
+        let group = crate::GroupProps::props()
+            .label(heading)
+            .children(held)
+            .build();
         telar::__markup::markup(move |rows| MarkupCall::call(rows, group.clone(), crate::group))
     };
     let mounted = Mounted::declared(Vec::new(), 200.0, Selection::from(signal(None)), declared);

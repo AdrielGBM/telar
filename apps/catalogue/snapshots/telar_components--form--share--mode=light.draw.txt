@@ -57,10 +57,8 @@ element group
                   element group
                     element combobox
                       element group
-                        clip 252,-1000000 55x2000000
-                          matrix 1,0,0,1,252,226
-                            text 0,8 55.02x16.8 "Can edit" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                          end
+                        matrix 1,0,0,1,252,226
+                          text 0,8 55.02x16.8 "Can edit" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                         end
                       end
                     end

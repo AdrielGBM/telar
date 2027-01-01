@@ -55,7 +55,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,32,0
-                                    text 0,10 73x16.8 "Theme" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    text 0,10 73x16.8 "Theme" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -80,7 +80,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,32,36
-                                    text 0,10 110x16.8 "Zoom" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    text 0,10 110x16.8 "Zoom" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -112,7 +112,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,32,81
-                                    text 0,10 134x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    text 0,10 134x16.8 "Rulers" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                               end
@@ -157,7 +157,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,32,0
-                                      text 0,10 134x16.8 "System" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      text 0,10 134x16.8 "System" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                     end
                                   end
                                 end
@@ -175,7 +175,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,32,36
-                                      text 0,10 134x16.8 "Light" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      text 0,10 134x16.8 "Light" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                     end
                                   end
                                 end
@@ -186,7 +186,7 @@ element group
                                   end
                                   element group
                                     matrix 1,0,0,1,32,72
-                                      text 0,10 134x16.8 "Dark" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                      text 0,10 134x16.8 "Dark" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                     end
                                   end
                                 end

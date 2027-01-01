@@ -68,7 +68,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,32,0
-                              text 0,10 121.25x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 121.25x16.8 "Duplicate" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                           element group
@@ -95,7 +95,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,32,36
-                              text 0,10 121x16.8 "Group selection" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 121x16.8 "Group selection" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                           element group
@@ -121,7 +121,7 @@ element group
                           end
                           element group
                             matrix 1,0,0,1,32,72
-                              text 0,10 88x16.8 "Export…" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              text 0,10 88x16.8 "Export…" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                           element group

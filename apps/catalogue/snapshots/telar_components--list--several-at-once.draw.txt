@@ -19,10 +19,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,10 244x17
-                                  matrix 1,0,0,1,8,10
-                                    text 0,0 244x16.8 "Halden Sans" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,10
+                                  text 0,0 244x16.8 "Halden Sans" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -33,10 +31,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,46 244x17
-                                  matrix 1,0,0,1,8,46
-                                    text 0,0 244x16.8 "Mirro Mono" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,46
+                                  text 0,0 244x16.8 "Mirro Mono" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -47,10 +43,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,82 244x17
-                                  matrix 1,0,0,1,8,82
-                                    text 0,0 244x16.8 "Vessel Serif" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,82
+                                  text 0,0 244x16.8 "Vessel Serif" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -61,10 +55,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,118 244x17
-                                  matrix 1,0,0,1,8,118
-                                    text 0,0 244x16.8 "Quill Script" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,118
+                                  text 0,0 244x16.8 "Quill Script" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -76,10 +68,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,154 244x17
-                                  matrix 1,0,0,1,8,154
-                                    text 0,0 244x16.8 "Arbor Grotesk" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,154
+                                  text 0,0 244x16.8 "Arbor Grotesk" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end
@@ -90,10 +80,8 @@ element group
                               element group
                               end
                               element group
-                                clip 8,190 244x17
-                                  matrix 1,0,0,1,8,190
-                                    text 0,0 244x16.8 "Tessel Display" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                                  end
+                                matrix 1,0,0,1,8,190
+                                  text 0,0 244x16.8 "Tessel Display" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                 end
                               end
                             end

@@ -138,10 +138,8 @@ element group
                       element group
                         element combobox
                           element group
-                            clip 345,-1000000 29x2000000
-                              matrix 1,0,0,1,345,323
-                                text 0,8 29.94x16.8 "PNG" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
-                              end
+                            matrix 1,0,0,1,345,323
+                              text 0,8 29.94x16.8 "PNG" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                             end
                           end
                         end

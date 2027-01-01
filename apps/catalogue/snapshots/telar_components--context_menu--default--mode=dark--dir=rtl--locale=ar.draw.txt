@@ -56,7 +56,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,54,0
-                                    text 0,10 112.17x16.8 "Cut" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                    text 0,10 112.17x16.8 "Cut" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                   end
                                 end
                                 element group
@@ -74,7 +74,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,55,36
-                                    text 0,10 111.14x16.8 "Copy" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                    text 0,10 111.14x16.8 "Copy" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                   end
                                 end
                                 element group
@@ -92,7 +92,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,54,72
-                                    text 0,10 112.28x16.8 "Paste" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl wrap=none lang=ar
+                                    text 0,10 112.28x16.8 "Paste" size=14 family=sans-serif weight=400 color=#99a1b8ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                   end
                                 end
                                 element group
@@ -115,7 +115,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,32,117
-                                    text 0,10 134x16.8 "Share" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                    text 0,10 134x16.8 "Share" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
                                   end
                                 end
                                 element group

@@ -61,7 +61,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,0
-                                    text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    text 0,10 111x16.8 "New file" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
@@ -79,7 +79,7 @@ element group
                                 end
                                 element group
                                   matrix 1,0,0,1,8,36
-                                    text 0,10 111x16.8 "Open…" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                                    text 0,10 111x16.8 "Open…" size=14 family=sans-serif weight=400 color=#171a2eff clamp=1 ellipsis=true wrap=none lang=en
                                   end
                                 end
                                 element group
