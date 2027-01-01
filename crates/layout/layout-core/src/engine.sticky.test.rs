@@ -301,3 +301,19 @@ fn a_walk_of_what_moved_carries_a_sticky_box_with_the_view() {
     );
     assert_eq!(held, rects_in_view(&page, scrolled(300.0)).0);
 }
+
+/// A sticky box gone since the last walk, as a pinned cell of a list that builds only what is in view is once scrolled past, is no anchor of the walk for the view scrolled on.
+#[test]
+fn a_walk_of_what_moved_leaves_out_a_sticky_box_that_is_gone() {
+    let mut page = page(LayoutStyle::new().sticky().inset_top(10.0));
+    page.engine
+        .walk_moved(page.root, scrolled(0.0), &mut |_, _| true)
+        .unwrap();
+    page.engine.remove_child(page.section, page.bar).unwrap();
+    page.engine.remove(page.bar);
+    let walked = page
+        .engine
+        .walk_moved(page.root, scrolled(300.0), &mut |_, _| true)
+        .unwrap();
+    assert!(walked.anchors.is_empty());
+}

@@ -1169,6 +1169,7 @@ impl LayoutEngine {
             last.as_ref().filter(|last| last.view != view).map(|last| {
                 last.anchors
                     .iter()
+                    .filter(|anchor| self.is_alive(anchor.node))
                     .flat_map(|anchor| self.climb(anchor.node, root))
                     .collect()
             });
