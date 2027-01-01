@@ -1,7 +1,6 @@
 //! The panel of background tasks: what runs and what started it, with a button to cancel each, and how each of the last ones ended.
 
 use std::collections::{BTreeMap, HashMap};
-use std::panic::Location;
 
 use reactive_core::{
     Home, SurfaceHandle, TaskEnding, TaskEvent, TaskId, TaskInfo, TaskKind, TaskRegistration,
@@ -11,6 +10,7 @@ use reactive_core::{
 use ui_core::peek_surface_title;
 use web_time::UNIX_EPOCH;
 
+use crate::panels::place::place_of;
 use crate::panels::{self, Entry, Log, Panel, PanelCell, PanelTone, Rows, View, Work};
 
 reactive_core::dropless_thread_local! {
@@ -317,30 +317,6 @@ fn tone_of(how: TaskEnding) -> PanelTone {
         TaskEnding::OwnerGone => PanelTone::Warning,
         TaskEnding::WorkPanicked | TaskEnding::CallbackPanicked => PanelTone::Danger,
     }
-}
-
-/// Where `at` is as its author knows it: a file and a line, or for code generated from a `.rsx` that file alone, since the line is not one of its own.
-fn place_of(at: &Location<'_>) -> String {
-    rsx_of(at.file()).unwrap_or_else(|| format!("{}:{}", at.file(), at.line()))
-}
-
-/// The `.rsx` under its package's sources that the Rust in `file` was generated from, `None` for Rust a person wrote. A `..` is taken back off the name before it, as the compiler names a module by the path that reached it.
-fn rsx_of(file: &str) -> Option<String> {
-    let mut parts: Vec<&str> = Vec::new();
-    for part in file.split(['/', '\\']) {
-        match part {
-            "." => {}
-            ".." if parts.last().is_some_and(|last| *last != "..") => {
-                parts.pop();
-            }
-            part => parts.push(part),
-        }
-    }
-    let at = parts
-        .windows(2)
-        .position(|pair| pair[0] == ".telar" && pair[1].starts_with("build"))?;
-    let written = parts[at + 2..].join("/");
-    Some(format!("{}.rsx", written.strip_suffix(".rs")?))
 }
 
 #[cfg(test)]

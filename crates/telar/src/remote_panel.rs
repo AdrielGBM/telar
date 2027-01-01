@@ -9,6 +9,7 @@ use remote_core::engine::{
 };
 use remote_core::{Activity, RemoteCache};
 
+use crate::panels::place::place_of;
 use crate::panels::{self, Entry, Log, Panel, PanelCell, PanelTone, View};
 
 /// Has every cache of the thread have a panel, from when something is first asked through it.
@@ -117,7 +118,7 @@ impl Panel for RemotePanel {
 }
 
 fn tell_resource(view: &mut View, resource: &Resource) {
-    view.fact("First asked for at", resource.asked_at.to_string());
+    view.fact("First asked for at", place_of(resource.asked_at));
     if let Some(error) = &resource.error {
         view.fact("Last error", PanelCell::state(error, PanelTone::Danger));
     }
