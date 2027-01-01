@@ -25,8 +25,9 @@ use crate::panels::panel_tabs::{PanelTabsProps, panel_tabs};
 use crate::state::{PANEL_MAX_FRACTION, PANEL_MIN_SIZE, PanelPosition, ViewMode, WorkshopState};
 use crate::strings::{self, PANELS, PREVIEWS, RESIZE_PANELS, RESIZE_SIDEBAR, WORKSPACE};
 use crate::top_bar::Frame;
+use crate::top_bar::workshop_bar::{WorkshopBarProps, workshop_bar};
 use crate::view_switch::view_key;
-use crate::{panels, sidebar, top_bar};
+use crate::{panels, sidebar};
 
 pub(crate) fn shell(
     state: &WorkshopState,
@@ -42,7 +43,16 @@ pub(crate) fn shell_in(
     frame: Frame,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let keymap = Keymap::new(state);
-    let mut regions = vec![top_bar::top_bar(state, project_name, frame)?, body(state)?];
+    let mut regions = vec![
+        workshop_bar(
+            WorkshopBarProps::props()
+                .state(state.clone())
+                .project_name(project_name)
+                .frame(frame)
+                .build(),
+        )?,
+        body(state)?,
+    ];
     regions.extend(keymap.overlays()?);
     if frame == Frame::Own {
         regions.push(window_edges(WindowEdgesProps::props().build())?);

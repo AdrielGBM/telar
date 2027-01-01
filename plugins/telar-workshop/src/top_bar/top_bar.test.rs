@@ -2,13 +2,14 @@ use telar::backend::{AppRuntime, LocalApp, take_window_commands};
 use telar::focus;
 use telar::testing::{Scoped, center, counted_press, mount, moved, press, release, route, texts};
 use telar::{
-    AccessNode, App, ComponentList, Event, PressCount, Rect, Role, Size, WindowCommand, WindowEdge,
-    reset_layout_runtime,
+    AccessNode, App, ComponentList, ControlSize, Event, LayoutItem, PressCount, Rect, Role, Size,
+    WindowCommand, WindowEdge, reset_layout_runtime,
 };
 use telar_devtools::workbench_scope;
 
 use super::*;
 use crate::arrangement::FIND_FIELD_COMFORT;
+use crate::state::WorkshopState;
 use crate::test_support::{sample_previews, settle};
 
 const HEIGHT: u32 = 800;

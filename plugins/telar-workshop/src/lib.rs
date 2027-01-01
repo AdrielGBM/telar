@@ -37,7 +37,6 @@ mod snapshot;
 mod state;
 mod store;
 mod strings;
-mod tool_button;
 mod top_bar;
 mod view_switch;
 

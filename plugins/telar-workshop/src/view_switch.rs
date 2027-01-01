@@ -1,11 +1,10 @@
-//! The view switch in the top bar: icon tabs choosing what the area beside the sidebar shows, each named by a tooltip with the shortcut that picks it.
+//! The views the area beside the sidebar can show, and what stands for each in the top bar's switch.
 
-use telar::{Children, IconName, LayoutError, LayoutItem, icon};
-use telar_components::{TabProps, TabsProps, tab, tabs};
+use telar::{IconName, icon};
 
 use crate::keymap::Action;
 use crate::state::{ViewMode, WorkshopState};
-use crate::strings::{self, VIEW, VIEW_CANVAS, VIEW_DOCS, VIEW_MATRIX};
+use crate::strings::{VIEW_CANVAS, VIEW_DOCS, VIEW_MATRIX};
 
 /// The views offered, in the order the tabs and Alt+1, Alt+2 and Alt+3 give them, each with its [`crate::strings`] key.
 pub(crate) const VIEWS: [(ViewMode, &str); 3] = [
@@ -13,28 +12,6 @@ pub(crate) const VIEWS: [(ViewMode, &str); 3] = [
     (ViewMode::Matrix, VIEW_MATRIX),
     (ViewMode::Docs, VIEW_DOCS),
 ];
-
-pub(crate) fn view_switch(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    tabs(
-        TabsProps::props()
-            .value(state.view())
-            .label(strings::reactive(VIEW))
-            .children(Children::new(|| {
-                VIEWS
-                    .into_iter()
-                    .map(|(view, key)| {
-                        tab(TabProps::props()
-                            .value(view)
-                            .label(strings::reactive(key))
-                            .icon(view_icon(view))
-                            .command(shown_by(view))
-                            .build())
-                    })
-                    .collect()
-            }))
-            .build(),
-    )
-}
 
 /// What `view` is called, as a [`crate::strings`] key.
 pub(crate) fn view_key(view: ViewMode) -> &'static str {
@@ -44,7 +21,7 @@ pub(crate) fn view_key(view: ViewMode) -> &'static str {
         .map_or(VIEW_CANVAS, |(_, key)| key)
 }
 
-fn view_icon(view: ViewMode) -> IconName {
+pub(crate) fn view_icon(view: ViewMode) -> IconName {
     match view {
         ViewMode::Canvas => icon!("lucide:square-dashed"),
         ViewMode::Matrix => icon!("lucide:layout-grid"),
@@ -52,7 +29,7 @@ fn view_icon(view: ViewMode) -> IconName {
     }
 }
 
-fn shown_by(view: ViewMode) -> Action {
+pub(crate) fn shown_by(view: ViewMode) -> Action {
     match view {
         ViewMode::Canvas => Action::ShowCanvas,
         ViewMode::Matrix => Action::ShowMatrix,
