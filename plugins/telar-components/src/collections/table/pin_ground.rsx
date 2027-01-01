@@ -1,6 +1,6 @@
 [logic]
 use crate::collections::table::column_order::LineEnd;
-use crate::collections::table::table_state::{Column, Table, TableTokens};
+use crate::collections::table::table_state::{Column, Table, TableTokens, bar_lane};
 use crate::shared;
 use crate::shared::rows::RowKey;
 use telar::__markup::Leased;
@@ -25,18 +25,15 @@ let wash = props.wash.unwrap_or_else(|| Reactive::constant(None));
 let place = props.column.cell;
 let pin = memo(move || place.get().pin);
 let lined = memo(move || table.lined_edge(pin.get()));
-let outward = move |edge: LineEnd| {
-    let lane = table.bar_lane();
-    let out = match edge {
-        LineEnd::Start => lane.start,
-        LineEnd::End => lane.end,
-    };
-    let outermost = pin
-        .get()
-        .is_some_and(|pin| pin.outermost && pin.edge == edge);
-    (if outermost { -out } else { 0.0 }, outermost)
+let outermost = move |edge: LineEnd| {
+    pin.get()
+        .is_some_and(|pin| pin.outermost && pin.edge == edge)
 };
-let radius = move |edge| match outward(edge).1 && table.cells.is_none() {
+let under_the_bar = move || match outermost(LineEnd::End) {
+    true => -bar_lane(),
+    false => 0.0,
+};
+let radius = move |edge| match outermost(edge) && table.cells.is_none() {
     true => TableTokens::current().radius(),
     false => 0.0,
 };
@@ -63,6 +60,6 @@ let ruled = Handler::from(move |style: RectStyle, _: Rect| {
 });
 
 [view]
-box absolute input_transparent shown:($pin.is_some()) inset_top:0 inset_bottom:0 inset_start:(outward(LineEnd::Start).0) inset_end:(outward(LineEnd::End).0)
+box absolute input_transparent shown:($pin.is_some()) inset_top:0 inset_bottom:0 inset_start:0 inset_end:(under_the_bar())
         fill:(shared::surface()) surface:(Some(ruled))
     box absolute:fill input_transparent fill:$wash radius_start:(radius(LineEnd::Start)) radius_end:(radius(LineEnd::End))

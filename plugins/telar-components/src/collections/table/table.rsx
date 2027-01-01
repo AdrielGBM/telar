@@ -172,7 +172,7 @@ let places = RowPlaces::fixed(view, size, row_height).under_header(row_height);
 let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
 let held = Held::of(arranged, widths, places);
-let columns = columns_of(arranged, widths, size, held, direction);
+let columns = columns_of(arranged, widths, size, held);
 let pinned = latched(move || held.get() != Held::default());
 let sort = sort.on_set(move |sort| said.update(|said| said.say(sort_words(columns, &sort))));
 let sorts = move || match sort_rows {

@@ -185,13 +185,6 @@ pub(crate) fn line_place(line: usize, rows: Option<usize>) -> SetPosition {
     }
 }
 
-/// The space a row keeps at its start and its end.
-#[derive(Clone, Copy)]
-pub(crate) struct BarLane {
-    pub(crate) start: f32,
-    pub(crate) end: f32,
-}
-
 /// How a cell is laid out in its column, in the header or in a row: its width, and the space from its edges.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct CellBox {
@@ -326,13 +319,12 @@ impl<K: 'static, C: RowKey> Column<K, C> {
 
 pub(crate) type Columns<K, C> = Memo<Vec<Leased<Column<K, C>>>>;
 
-/// The columns `arranged`, in order, in a table of `size`, read in `direction`, whose columns were resized to `widths`, those pinned held as `held` says.
+/// The columns `arranged`, in order, in a table of `size` whose columns were resized to `widths`, those pinned held as `held` says.
 pub(crate) fn columns_of<K: RowKey, C: RowKey>(
     arranged: Arranged<K, C>,
     widths: Binding<ColumnWidths<C>>,
     size: ControlSize,
     held: Memo<Held>,
-    direction: Memo<Direction>,
 ) -> Columns<K, C> {
     lease_rows(
         move || arranged.with(|arranged| arranged.columns.to_vec()),
@@ -356,9 +348,8 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
                         fixed => fixed,
                     });
                     let after = at + 1 < columns.len();
-                    let lane = || bar_lane(direction.get());
                     Some(CellBox {
-                        pin: Pin::of(arranged, at, held.get(), widths, lane),
+                        pin: Pin::of(arranged, at, held.get(), widths),
                         ..CellBox::of(&columns[at], width, at > 0, after, size)
                     })
                 });
@@ -391,28 +382,13 @@ pub(crate) fn heading_of<K: RowKey, C: RowKey>(columns: Columns<K, C>) -> Memo<V
 pub(crate) fn least_width<K: RowKey, C: RowKey>(columns: Columns<K, C>) -> Memo<f32> {
     memo(move || {
         let least = |column: &Leased<Column<K, C>>| column.cell.with(CellBox::least_width);
-        columns.with(|columns| columns.iter().map(least).sum::<f32>()) + bar_width()
+        columns.with(|columns| columns.iter().map(least).sum::<f32>()) + bar_lane()
     })
 }
 
-/// How wide the lane is that the scroll draws its vertical bar in.
-fn bar_width() -> f32 {
+/// The space a row's cells stop short of its end by, where the scroll draws its vertical bar, so the bar never covers the last column or takes the press meant for its splitter, and the row's wash still runs under it.
+pub(crate) fn bar_lane() -> f32 {
     ScrollbarStyle::default().width
-}
-
-/// The space a row's cells stop short of its edges by, clear of the lane the scroll draws its vertical bar in, on the right in either direction, so the bar never covers the last column or takes the press meant for its splitter, and the row's wash still runs under it.
-fn bar_lane(direction: Direction) -> BarLane {
-    let width = bar_width();
-    match direction {
-        Direction::Ltr => BarLane {
-            start: 0.0,
-            end: width,
-        },
-        Direction::Rtl => BarLane {
-            start: width,
-            end: 0.0,
-        },
-    }
 }
 
 /// Keeps the cursor of `grid` on a column while those of `columns` change under it: when the one it rests on goes, it moves to the next of those that followed it and are still shown, else to the nearest before it.
@@ -606,16 +582,10 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.places.size()
     }
 
-    /// The space a row's cells stop short of its edges by.
-    pub(crate) fn bar_lane(&self) -> BarLane {
-        bar_lane(self.direction.get())
-    }
-
-    /// How much of the width of the view the rows' cells have between the lanes at their ends, followed: what a line of one cell takes, however far the columns run past it. `None` until the scroll is laid out.
+    /// How much of the width of the view the rows' cells have, followed: what a line of one cell takes, however far the columns run past it. `None` until the scroll is laid out.
     pub(crate) fn width_in_view(&self) -> Option<f32> {
         let view = self.places.viewport().rect().get().width;
-        let lane = self.bar_lane();
-        (view > 0.0).then(|| (view - lane.start - lane.end).max(0.0))
+        (view > 0.0).then(|| (view - bar_lane()).max(0.0))
     }
 
     /// The keys of the rows built wherever the view is: in a grid that of the row the keys act on, and in a table, whose reader walks only the rows that exist, every one.

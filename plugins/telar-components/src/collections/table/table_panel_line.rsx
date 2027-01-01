@@ -2,7 +2,7 @@
 use std::rc::Rc;
 
 use crate::collections::table::content::TableLine;
-use crate::collections::table::table_state::{Table, TableTokens};
+use crate::collections::table::table_state::{Table, TableTokens, bar_lane};
 use crate::shared;
 use crate::shared::collection::GridCell;
 use crate::shared::row_cells::{CellContent, cell_content};
@@ -71,16 +71,16 @@ let is_tree = untrack(|| table.is_tree());
 
 [view]
 if table.grid.is_some()
-    row role:(if is_tree { Role::TreeRow } else { Role::Row }) reached_by:(reach.clone()) positioned:$place shrink:0 pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
+    row role:(if is_tree { Role::TreeRow } else { Role::Row }) reached_by:(reach.clone()) positioned:$place shrink:0 pad_end:(bar_lane())
         row role:gridcell reached_by:reach keyboard_cursor:(ring()) track_focus_id:held on_press:press radius:(radius)
                 align:center min_height:(table.row_height) pad_y:(shared::gap_sm(size)) pad_start:(pad_start()) pad_end:(inset)
-                width:$width min_width:0 max_width:$width sticky inset_start:(table.bar_lane().start)
+                width:$width min_width:0 max_width:$width sticky inset_start:0
             view shown
 else
-    row role:row positioned:$place shrink:0 pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
+    row role:row positioned:$place shrink:0 pad_end:(bar_lane())
         row role:(Role::Cell)
                 align:center min_height:(table.row_height) pad_y:(shared::gap_sm(size)) pad_start:(pad_start()) pad_end:(inset)
-                width:$width min_width:0 max_width:$width sticky inset_start:(table.bar_lane().start)
+                width:$width min_width:0 max_width:$width sticky inset_start:0
             view shown
 
 [view "shown"]

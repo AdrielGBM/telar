@@ -1,7 +1,7 @@
 [logic]
 use crate::collections::table::column_header::{ColumnHeaderProps, column_header};
 use crate::collections::table::table_rows::{TableRowsProps, table_rows};
-use crate::collections::table::table_state::{Table, line_place};
+use crate::collections::table::table_state::{Table, bar_lane, line_place};
 use crate::shared;
 use crate::shared::rows::RowKey;
 use telar::{Border, NodeId, Role, ShapeStyle, untrack};
@@ -66,7 +66,7 @@ let holds = move || {
 [view]
 col role:(label.map(|_| Role::Table)) a11y_label:(label.map(|label| label.get())) min_width:(table.least_width.get())
     row role:(if is_tree { Role::TreeRow } else { Role::Row }) positioned:(placed()) track_node_id:header sticky inset_top:0 align:center shrink:0 height:(table.row_height)
-            pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end) fill:(shared::surface()) surface:(Some(ruled))
+            pad_end:(bar_lane()) fill:(shared::surface()) surface:(Some(ruled))
         for column in $columns key column.identity()
             match (table.has_menu(&column.peek()), column.peek().is_movable(), table.pinned.get()) as built key *built
                 _

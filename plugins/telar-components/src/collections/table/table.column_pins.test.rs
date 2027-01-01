@@ -4,7 +4,7 @@ use telar::testing::moved;
 
 type Pins = ColumnPins<&'static str>;
 
-/// The lane the scroll's bar is drawn in, which a row's cells stop short of on the right.
+/// The lane the scroll's bar is drawn in, which a row's cells stop short of at their end.
 fn lane() -> f32 {
     ScrollbarStyle::default().width
 }
@@ -155,10 +155,7 @@ fn a_pinned_column_stays_at_its_edge_while_the_others_scroll() {
         for (walked, cell) in [(Walked::Rows, Role::GridCell), (Walked::Read, Role::Cell)] {
             let mut table = Pinned::of(walked, direction, pins(&["kind"], &["name"]));
             assert_eq!(table.headers(), ["Kind", "Size", "Name"]);
-            let (start, end) = match direction {
-                Direction::Ltr => (0.0, 640.0 - lane()),
-                Direction::Rtl => (lane(), 640.0),
-            };
+            let (start, end) = (0.0, 640.0 - lane());
             let held = |table: &Pinned| {
                 assert_eq!(
                     table.across(Role::ColumnHeader, "Kind"),

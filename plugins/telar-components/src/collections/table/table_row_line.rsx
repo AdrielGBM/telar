@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use crate::collections::table::content::TableLine;
 use crate::collections::table::table_cell::{TableCellProps, table_cell};
-use crate::collections::table::table_state::{Table, TableTokens};
+use crate::collections::table::table_state::{Table, TableTokens, bar_lane};
 use crate::shared::collection::GridCell;
 use crate::shared::rows::{Line, RowKey};
 use telar::{Role, untrack};
@@ -61,16 +61,16 @@ let reach = move || {
 [view]
 if is_tree
     row role:(Role::TreeRow) on_hover:hovers reached_by:(reach.clone()) a11y_label:(name()) positioned:$place toggled:selected expanded:opened align:(align) shrink:0 height:(height)
-            pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
+            pad_end:(bar_lane())
             fill:(wash(false)) radius:(TableTokens::current().radius()) hover_style(fill:(wash(true)))
         view cells
 else if table.grid.is_some()
     row role:row on_hover:hovers reached_by:reach a11y_label:(name()) positioned:$place toggled:selected align:(align) shrink:0 height:(height)
-            pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
+            pad_end:(bar_lane())
             fill:(wash(false)) radius:(TableTokens::current().radius()) hover_style(fill:(wash(true)))
         view cells
 else
-    row role:row a11y_label:(name()) positioned:$place align:(align) shrink:0 height:(height) pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
+    row role:row a11y_label:(name()) positioned:$place align:(align) shrink:0 height:(height) pad_end:(bar_lane())
         view cells
 
 [view "cells"]

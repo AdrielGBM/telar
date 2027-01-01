@@ -9,7 +9,7 @@ use telar::{Axis, Binding, Direction, Memo, Rect, memo};
 
 use crate::collections::table::column_order::{Arranged, LineEnd, ListedColumns};
 use crate::collections::table::table_state::{
-    BarLane, Column, ColumnWidths, Table, least_width_of,
+    Column, ColumnWidths, Table, bar_lane, least_width_of,
 };
 use crate::shared::rows::{RowKey, RowPlaces};
 use crate::strings;
@@ -182,6 +182,12 @@ impl Held {
     }
 }
 
+/// How much of the view is covered at the edge a line is read from and at the one it is read to.
+pub(crate) struct Covered {
+    pub(crate) start: f32,
+    pub(crate) end: f32,
+}
+
 /// Where a column pinned is held.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Pin {
@@ -195,19 +201,18 @@ pub(crate) struct Pin {
 }
 
 impl Pin {
-    /// Where the column at `at` of those `arranged` is held, `None` where it scrolls, a row keeping `lane` at its ends.
+    /// Where the column at `at` of those `arranged` is held, `None` where it scrolls.
     pub(crate) fn of<K: RowKey, C: RowKey>(
         arranged: &Arrangement<K, C>,
         at: usize,
         held: Held,
         widths: Binding<ColumnWidths<C>>,
-        lane: impl Fn() -> BarLane,
     ) -> Option<Self> {
         let edge = arranged.edge(at)?;
         let count = arranged.columns.len();
         let (outside, held, lane) = match edge {
-            LineEnd::Start => (0..at, held.start, lane().start),
-            LineEnd::End => (at + 1..count, held.end, lane().end),
+            LineEnd::Start => (0..at, held.start, 0.0),
+            LineEnd::End => (at + 1..count, held.end, bar_lane()),
         };
         let rank = outside.len();
         let least = |at: usize| least_width_of(&arranged.columns[at], widths);
@@ -253,8 +258,8 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// How much of the view the columns held at each edge cover, which what is brought into view stops short of, followed.
-    pub(crate) fn covered(&self) -> BarLane {
-        let mut covered = BarLane {
+    pub(crate) fn covered(&self) -> Covered {
+        let mut covered = Covered {
             start: 0.0,
             end: 0.0,
         };
