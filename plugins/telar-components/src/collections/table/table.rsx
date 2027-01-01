@@ -2,14 +2,16 @@
 use crate::EmptyContent;
 use crate::collections::rows_handle::RowsHandle;
 use crate::collections::table::content::TableContent;
+use crate::collections::table::header_menu::{HeaderMenuProps, header_menu};
 use crate::collections::table::paging::Paging;
 use crate::collections::table::pipeline::ordered;
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
     ColumnWidths, Counted, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
-    follow_the_page, heading_of, least_width,
+    follow_the_page, heading_of, least_width, sort_words,
 };
 use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
+use crate::overlays::menu::asked_menu::AskedMenu;
 use crate::shared;
 use crate::shared::collection::{CollectionState, KeyboardOn};
 use crate::shared::row_cells::HeldControls;
@@ -26,7 +28,7 @@ use telar::{
 ///
 /// `C` names the columns, an enum of them as a rule: each column takes one as its [`key`](crate::TableColumnProps::key), and each cell says which it stands in, whatever order the row writes them in. A column under an `if` comes and goes with its cells, which stay under their own header; a column no cell of a row names is blank there. The view, the cursor and what the other columns' cells hold stay as they were while columns change.
 ///
-/// It fills the height its parent gives it and scrolls within it, header held at the top. A [sortable](crate::TableColumnProps::sortable) column's header sorts the rows by it, then the other way, then leaves them as they were listed; with Shift it does so after the columns they are sorted by already, which order them first, and each such header shows its place. A reader is told what the rows are sorted by as it changes. A [resizable](crate::TableColumnProps::resizable) one holds a splitter on its inline-end edge, the [`resize_handle`](crate::resize_handle) a reader hears as "Resize Name column" with the column's width as its value: dragged, or focused with Tab and stepped with the arrow keys, Home taking it to its narrowest and Escape putting a drag back. A column resized keeps the width it was given in [`widths`](Self::widths) as though it were fixed, so the flexible columns left share what the fixed ones leave, and columns that add up to more than the table scroll it sideways.
+/// It fills the height its parent gives it and scrolls within it, header held at the top. A [sortable](crate::TableColumnProps::sortable) column's header sorts the rows by it, then the other way, then leaves them as they were listed; with Shift it does so after the columns they are sorted by already, which order them first, and each such header shows its place. The context-menu key, Shift+F10, a secondary press or a long press on that header opens a menu of each way to sort, which also adds the column to those the rows are sorted by and stops sorting by it; a [`context_menu`](crate::context_menu) around the table goes on answering everywhere else. A reader is told what the rows are sorted by as it changes. A [resizable](crate::TableColumnProps::resizable) one holds a splitter on its inline-end edge, the [`resize_handle`](crate::resize_handle) a reader hears as "Resize Name column" with the column's width as its value: dragged, or focused with Tab and stepped with the arrow keys, Home taking it to its narrowest and Escape putting a drag back. A column resized keeps the width it was given in [`widths`](Self::widths) as though it were fixed, so the flexible columns left share what the fixed ones leave, and columns that add up to more than the table scroll it sideways.
 ///
 /// What it is to a reader follows what the caller hands it:
 ///
@@ -104,7 +106,10 @@ let listed = props.children.declared()?;
 let (selection, on_change, on_activate) = (props.selection, props.on_change, props.on_activate);
 let walked = selection.is_some() || on_change.is_some() || on_activate.is_some();
 let (size, sort_rows) = (props.size, props.sort_rows);
-let sort = props.sort.unwrap_or_else(|| signal(Vec::new()).into());
+let sort = shared::heard(
+    props.sort.unwrap_or_else(|| signal(Vec::new()).into()),
+    props.on_sort_change,
+);
 let said = signal(Announcement::default());
 let widths = shared::heard(
     props
@@ -113,6 +118,7 @@ let widths = shared::heard(
     props.on_widths_change,
 );
 let columns = columns_of(listed, widths, size);
+let sort = sort.on_set(move |sort| said.update(|said| said.say(sort_words(columns, &sort))));
 let all = ordered(listed, move || match sort_rows {
     true => sort.get(),
     false => Vec::new(),
@@ -183,8 +189,8 @@ let table = Table {
     grid,
     controls: HeldControls::new(),
     sort,
-    on_sort_change: props.on_sort_change,
-    said,
+    header_menu: AskedMenu::new(None, None),
+    asked_about: signal(None),
     widths,
     row_height,
     direction,
@@ -201,7 +207,7 @@ let nothing = Reactive::of(move || rows.with(|rows| rows.is_empty()));
 let label = props.label;
 
 [view]
-rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone()) track_node_id:host
+rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone()) commands:(table.commands()) track_node_id:host
     if let Some(grid) = grid
         scroll grow:1 role:grid reserve_bar multiselectable:(grid.selection().is_multiple()) a11y_label:$label
                 consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
@@ -211,4 +217,5 @@ rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone
     else
         scroll grow:1 reserve_bar a11y_label:$label track_viewport:view
             table_lines table:table label:label
+    header_menu table:table host:host
     box role:status absolute announces:$said

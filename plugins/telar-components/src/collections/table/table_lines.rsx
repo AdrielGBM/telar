@@ -39,7 +39,9 @@ col role:(label.map(|_| Role::Table)) a11y_label:(label.map(|label| label.get())
     row role:row positioned:(line_place(0, table.counted.with(|counted| counted.total))) sticky inset_top:0 align:center shrink:0 height:(table.row_height)
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end) fill:(shared::surface()) surface:(Some(ruled))
         for column in $columns key column.identity()
-            column_header table:table column:(column.peek())
+            match table.has_menu(&column.peek()) as has_menu key *has_menu
+                _
+                    column_header table:table column:(column.peek())
     match $drawn as drawn key *drawn
         _
             table_rows table:table

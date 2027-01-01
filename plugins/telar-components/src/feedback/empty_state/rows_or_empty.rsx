@@ -3,7 +3,7 @@ use crate::EmptyContent;
 use crate::feedback::empty_state::empty_place::{EmptyPlaceProps, empty_place};
 use crate::feedback::empty_state::host::{EmptyContentProps, empty_content};
 use crate::strings;
-use telar::{ControlSize, SizeDimension};
+use telar::{CommandTable, ControlSize, SizeDimension};
 
 /// The rows of a list or a table, and under them, while it has none, what `empty` holds, else an empty state titled by the localized `telar_components.nothing_to_show`.
 ///
@@ -17,6 +17,9 @@ pub(crate) struct Props {
     pub kept: f32,
     /// The empty state written for it.
     pub empty: EmptyContent,
+    /// What keys run while the keyboard is on the rows, beside those the rows keep themselves.
+    #[props(default)]
+    pub commands: Vec<CommandTable>,
     /// What scrolls the rows.
     #[props(default)]
     pub children: Children,
@@ -31,7 +34,7 @@ let height = move || match nothing.get() {
 
 [view]
 col grow:1 min_height:0
-    col min_height:0 height:(height()) grow:(if $nothing { 0.0 } else { 1.0 }) shrink:(if $nothing { 0.0 } else { 1.0 })
+    col min_height:0 height:(height()) grow:(if $nothing { 0.0 } else { 1.0 }) shrink:(if $nothing { 0.0 } else { 1.0 }) commands:(props.commands.clone())
         children props.children
     empty_place nothing:nothing
         empty_content empty:(props.empty.clone()) title:strings::NOTHING_TO_SHOW size:props.size

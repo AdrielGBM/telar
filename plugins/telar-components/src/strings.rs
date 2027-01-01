@@ -116,6 +116,10 @@ pub(crate) const SORTED_ASCENDING: &str = "sorted_ascending";
 pub(crate) const SORTED_DESCENDING: &str = "sorted_descending";
 pub(crate) const SORT_PLACE_ASCENDING: &str = "sort_place_ascending";
 pub(crate) const SORT_PLACE_DESCENDING: &str = "sort_place_descending";
+pub(crate) const SORT_ASCENDING: &str = "sort_ascending";
+pub(crate) const SORT_DESCENDING: &str = "sort_descending";
+pub(crate) const ADD_TO_SORT: &str = "add_to_sort";
+pub(crate) const STOP_SORTING: &str = "stop_sorting";
 pub(crate) const RESIZE_HEIGHT: &str = "resize_height";
 pub(crate) const RESIZE_WIDTH: &str = "resize_width";
 pub(crate) const RESTORE: &str = "restore";
@@ -163,6 +167,14 @@ static CATALOG: Catalog = Catalog {
     default_locale: locale_tag!("en"),
     // Sorted by key: a lookup is a binary search, and an entry out of order is never found.
     entries: &[
+        Entry {
+            key: ADD_TO_SORT,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إضافة إلى الترتيب")),
+                (locale_tag!("en"), Message::Plain("Add to the sort")),
+                (locale_tag!("es"), Message::Plain("Añadir al orden")),
+            ],
+        },
         Entry {
             key: ADDED,
             messages: &[
@@ -1655,6 +1667,22 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: SORT_ASCENDING,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("ترتيب تصاعدي")),
+                (locale_tag!("en"), Message::Plain("Sort ascending")),
+                (locale_tag!("es"), Message::Plain("Orden ascendente")),
+            ],
+        },
+        Entry {
+            key: SORT_DESCENDING,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("ترتيب تنازلي")),
+                (locale_tag!("en"), Message::Plain("Sort descending")),
+                (locale_tag!("es"), Message::Plain("Orden descendente")),
+            ],
+        },
+        Entry {
             key: SORT_PLACE_ASCENDING,
             messages: &[
                 (
@@ -1832,6 +1860,14 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("count"),
                     ]),
                 ),
+            ],
+        },
+        Entry {
+            key: STOP_SORTING,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إيقاف الترتيب")),
+                (locale_tag!("en"), Message::Plain("Stop sorting")),
+                (locale_tag!("es"), Message::Plain("Dejar de ordenar")),
             ],
         },
         Entry {

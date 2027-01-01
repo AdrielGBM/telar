@@ -196,6 +196,8 @@ element group
                 end
               end
             end
+            element group
+            end
             element status
             end
           end

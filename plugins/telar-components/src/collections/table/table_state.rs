@@ -7,9 +7,9 @@ use std::rc::Rc;
 
 use telar::__markup::{Leased, lease_rows};
 use telar::{
-    Align, Announcement, Color, ConsumedKeys, Direction, FocusRing, Handler, Key, KeyNav,
+    Align, Color, CommandScope, CommandTable, ConsumedKeys, Direction, FocusRing, Key, KeyNav,
     KeyNavMove, Memo, NamedKey, PressedBy, Reactive, ReadSignal, Rect, RwSignal, ScrollbarStyle,
-    SortDirection, Sought, Tone, effect,
+    SortDirection, Sought, Tone, commands_from, effect,
     focus::{self, SetPosition},
     layout_grid, layout_signal, memo, untrack,
 };
@@ -19,6 +19,8 @@ use crate::collections::table::content::{
 };
 use crate::collections::table::paging::Paging;
 use crate::layout::resizable::resize_handle::ResizableTokens;
+use crate::overlays::menu::asked_menu::AskedMenu;
+use crate::overlays::menu::context_menu::{MenuPlace, TargetCommand, focused_rect};
 use crate::shared;
 use crate::shared::collection::{Collection, CollectionState, GridCell};
 use crate::shared::row_cells::{HeldControls, corner_keys};
@@ -102,6 +104,27 @@ fn next_sort<C: RowKey>(sort: &[TableSort<C>], column: &C, adding: bool) -> Vec<
     let at = at.filter(|_| adding).unwrap_or(next.len());
     next.splice(at..(at + 1).min(next.len()), turned);
     next
+}
+
+/// What the rows are sorted by once `column` sorts them in `direction` while they are sorted by `sort`: turned that way where it stands among the columns they are sorted by already, by it alone where it is none of them, and no longer by it in no direction, the others left as they are.
+fn sort_in<C: RowKey>(
+    sort: &[TableSort<C>],
+    column: &C,
+    direction: Option<SortDirection>,
+) -> Vec<TableSort<C>> {
+    let at = sort.iter().position(|sort| sort.column == *column);
+    let turned = direction.map(|direction| TableSort {
+        column: column.clone(),
+        direction,
+    });
+    match (at, turned) {
+        (None, turned) => turned.into_iter().collect(),
+        (Some(at), turned) => {
+            let mut next = sort.to_vec();
+            next.splice(at..=at, turned);
+            next
+        }
+    }
 }
 
 /// What a table's grid keeps on top of its role's keys: Home and End with Ctrl or Command, Shift or not, for the first and the last cell, and in a table choosing several rows A with the primary modifier alone held, which chooses every one.
@@ -363,9 +386,35 @@ pub(crate) fn follow_the_page<K: RowKey, C: RowKey>(table: Table<K, C>) {
     });
 }
 
+/// What a reader is told the rows are sorted by, the columns by their labels, those no longer shown left out.
+pub(crate) fn sort_words<K: RowKey, C: RowKey>(
+    columns: Columns<K, C>,
+    sort: &[TableSort<C>],
+) -> String {
+    let columns = columns.peek();
+    let words = sort.iter().filter_map(|TableSort { column, direction }| {
+        let shown = columns.iter().find(|shown| shown.key == *column)?;
+        let label = untrack(|| shown.label());
+        let key = match direction {
+            SortDirection::Ascending => strings::SORTED_ASCENDING,
+            SortDirection::Descending => strings::SORTED_DESCENDING,
+        };
+        Some(strings::text_with(key, &[("label", &label)]))
+    });
+    let words = words.reduce(|columns, next| {
+        strings::text_with(
+            strings::SORTED_THEN,
+            &[("columns", &columns), ("next", &next)],
+        )
+    });
+    match words {
+        Some(columns) => strings::text_with(strings::SORTED_BY, &[("columns", &columns)]),
+        None => strings::text(strings::NOT_SORTED),
+    }
+}
+
 pub(crate) type Grid<K, C> = CollectionState<Rc<TableLine<K, C>>, GridCell<K, C>>;
 
-/// A table as its rows, its header and its keys use it.
 /// The rows a table shows and where they stand among all there are, one value for each row to follow its place by.
 #[derive(PartialEq)]
 pub(crate) struct Counted<K: RowKey, C: RowKey> {
@@ -376,6 +425,7 @@ pub(crate) struct Counted<K: RowKey, C: RowKey> {
     pub(crate) total: Option<usize>,
 }
 
+/// A table as its rows, its header and its keys use it.
 pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) columns: Columns<K, C>,
     pub(crate) counted: Memo<Counted<K, C>>,
@@ -395,10 +445,12 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) grid: Option<Grid<K, C>>,
     /// The cells that hold controls.
     pub(crate) controls: HeldControls<GridCell<K, C>>,
+    /// What the rows are sorted by, which tells a reader and the caller of each change written through it: the person's.
     pub(crate) sort: Binding<Vec<TableSort<C>>>,
-    pub(crate) on_sort_change: Option<Handler<fn(Vec<TableSort<C>>)>>,
-    /// What a reader is told of the sort as the person changes it.
-    pub(crate) said: RwSignal<Announcement>,
+    /// The menu of a header, asked for on one at a time.
+    pub(crate) header_menu: AskedMenu,
+    /// The column of the header its menu was last asked for on.
+    pub(crate) asked_about: RwSignal<Option<C>>,
     pub(crate) widths: Binding<ColumnWidths<C>>,
     /// The header's height, and the least a row stands at.
     pub(crate) row_height: f32,
@@ -541,37 +593,97 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         if !untrack(|| column.is_sortable()) {
             return;
         }
-        let sort = self.sort.peek();
-        let next = next_sort(&sort, &column.key, adding);
-        self.said.update(|said| said.say(self.sort_words(&next)));
-        self.sort.set(next.clone());
-        if let Some(on_sort_change) = self.on_sort_change {
-            on_sort_change.run(next);
+        self.sort
+            .set(next_sort(&self.sort.peek(), &column.key, adding));
+    }
+
+    pub(crate) fn is_sorted(&self) -> bool {
+        self.sort.with(|sort| !sort.is_empty())
+    }
+
+    /// Which way the column a header's menu was asked for on sorts the rows, `None` while it does not, as a value that can be written: see [`sort_in`].
+    pub(crate) fn asked_direction(&self) -> Binding<Option<SortDirection>> {
+        let about = self.asked_about;
+        self.sort.bind(
+            move |sort| {
+                let asked =
+                    |sort: &&TableSort<C>| about.with(|about| about.as_ref() == Some(&sort.column));
+                sort.iter().find(asked).map(|sort| sort.direction)
+            },
+            move |sort, direction| {
+                if let Some(column) = about.peek() {
+                    *sort = sort_in(sort, &column, direction);
+                }
+            },
+        )
+    }
+
+    /// Sorts the rows by the column a header's menu was asked for on too, ascending, after those they are sorted by.
+    pub(crate) fn add_asked_to_sort(&self) {
+        let Some(column) = self.asked_about.peek() else {
+            return;
+        };
+        self.sort.update(|sort| {
+            sort.push(TableSort {
+                column,
+                direction: SortDirection::Ascending,
+            });
+        });
+    }
+
+    /// Whether the header of `column` answers the context menu with one of its own, followed.
+    pub(crate) fn has_menu(&self, column: &Column<K, C>) -> bool {
+        column.is_sortable()
+    }
+
+    /// Opens the menu of the header of `column` as `place` says it was asked for.
+    pub(crate) fn ask_header(&self, column: &C, place: MenuPlace) {
+        self.asked_about.set(Some(column.clone()));
+        self.header_menu.ask(place);
+    }
+
+    /// Opens the menu of the header of `column` under it, for the keyboard, which is in it or has the cursor there.
+    pub(crate) fn ask_header_from_keyboard(&self, column: &C) {
+        let header = self.grid.and_then(|grid| {
+            let at = GridCell {
+                row: Line::Head,
+                column: column.clone(),
+            };
+            let node = focus::node_of(grid.built().get(&at)?)?;
+            Some(telar::anchor_rect(node, &layout_signal(node)?))
+        });
+        if let Some(under) = header.or_else(focused_rect) {
+            self.ask_header(column, MenuPlace::FromKeyboard(under));
         }
     }
 
-    /// What a reader is told the rows are sorted by, the columns by their labels, those no longer shown left out.
-    fn sort_words(&self, sort: &[TableSort<C>]) -> String {
+    /// The column whose header the cursor of a grid rests on, where that header has a menu.
+    fn asked_from_cursor(&self) -> Option<C> {
+        let cursor = self.grid?.cursor().filter(|at| at.row == Line::Head)?;
         let columns = self.columns.peek();
-        let words = sort.iter().filter_map(|TableSort { column, direction }| {
-            let shown = columns.iter().find(|shown| shown.key == *column)?;
-            let label = untrack(|| shown.label());
-            let key = match direction {
-                SortDirection::Ascending => strings::SORTED_ASCENDING,
-                SortDirection::Descending => strings::SORTED_DESCENDING,
-            };
-            Some(strings::text_with(key, &[("label", &label)]))
-        });
-        let words = words.reduce(|columns, next| {
-            strings::text_with(
-                strings::SORTED_THEN,
-                &[("columns", &columns), ("next", &next)],
-            )
-        });
-        match words {
-            Some(columns) => strings::text_with(strings::SORTED_BY, &[("columns", &columns)]),
-            None => strings::text(strings::NOT_SORTED),
+        let column = columns.iter().find(|column| column.key == cursor.column)?;
+        untrack(|| self.has_menu(column)).then_some(cursor.column)
+    }
+
+    /// What keys run while the keyboard is on the rows, beside those of the grid's own: the context-menu key on a header with a menu, left elsewhere to whatever is around the table.
+    pub(crate) fn commands(&self) -> Vec<CommandTable> {
+        let table = *self;
+        if table.grid.is_none() {
+            return Vec::new();
         }
+        let asks = commands_from(
+            CommandScope::Within,
+            move || match table.asked_from_cursor() {
+                Some(_) => vec![TargetCommand::Ask],
+                None => Vec::new(),
+            },
+            move |TargetCommand::Ask| {
+                if let Some(column) = table.asked_from_cursor() {
+                    table.ask_header_from_keyboard(&column);
+                }
+            },
+        );
+        vec![asks.into()]
     }
 
     /// What a press on the header of `column` in a grid does: sorts by it.

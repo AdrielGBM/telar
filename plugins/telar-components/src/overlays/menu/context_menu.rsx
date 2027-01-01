@@ -1,19 +1,12 @@
 [logic]
-use std::rc::Rc;
-
-use crate::overlays::menu::menu::MenuTokens;
-use crate::overlays::menu::menu_layer::{MenuLayerProps, menu_layer};
-use crate::overlays::menu::menu_panel::{Config, Placed, Spec, Stands, TabKey};
+use crate::overlays::menu::asked_menu::{AskedMenu, AskedMenuProps, asked_menu};
 use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
-use crate::shared::openings::Openings;
-use crate::shared::popup::PanelWidth;
 use crate::shared::rows::RowKey;
 use crate::strings;
 use telar::{
-    Align, Anchored, CloseRequest, CommandScope, Commands, ControlSize, Handler, Key,
-    Membership, NamedKey, NodeId, OwnerCell, Rect, Side, commands, focus, layout_signal, memo,
-    untrack,
+    Align, CommandScope, Commands, ControlSize, Handler, Key, Membership, NamedKey, NodeId,
+    OwnerCell, Rect, Side, commands, focus, layout_signal, untrack,
 };
 
 /// How a context menu was asked for, which says where it opens and where its cursor starts: with the pointer, a secondary press or a long press by a finger or a pen, where it was pressed and on no row, or from the keyboard, under the box of the control the keyboard is on and on its first row.
@@ -31,20 +24,19 @@ type KeyboardPlace = Handler<fn() -> Option<MenuPlace>>;
 /// The membership a [`context_menu`] gives what its `target` slot holds, which finds it with [`use_membership`](telar::use_membership): a widget that knows better than the menu where it was asked for, as a tree knows the row under the pointer or the one its cursor is on, opens it with [`ask`](Self::ask), closes it with [`close`](Self::close) and says where the context-menu key opens it with [`answers_keyboard`](Self::answers_keyboard). Anything else in the target opens it with a secondary press or a long press, where it was pressed, or the context-menu key, under the control the keyboard is on.
 #[derive(Clone, Copy, Membership)]
 pub struct ContextMenuContext {
-    asked: RwSignal<Option<MenuPlace>>,
+    asked: AskedMenu,
     keyboard: OwnerCell<Option<KeyboardPlace>>,
-    close: Handler,
 }
 
 impl ContextMenuContext {
     /// Opens the menu as `place` says it was asked for.
     pub fn ask(&self, place: MenuPlace) {
-        self.asked.set(Some(place));
+        self.asked.ask(place);
     }
 
     /// Closes the menu, as Escape or a press away from it does: the keyboard goes back to what held it, and the menu's `on_close` runs. Nothing while it is closed.
     pub fn close(&self) {
-        self.close.run();
+        self.asked.close();
     }
 
     /// Says where the menu opens when the context-menu key asks for it while the keyboard is in the target: `place` moves the widget's cursor onto what the menu is about and answers where, or `None` to leave it under the control the keyboard is on. Said by a widget being built, and withdrawn when it is cleaned up.
@@ -68,10 +60,10 @@ pub(crate) fn is_context_menu_key(key: &Key) -> bool {
     }
 }
 
-/// What the keyboard asks of the target of a menu while it is inside it.
+/// What the keyboard asks of whatever has a menu of its own while it is inside it.
 #[derive(Clone, Copy, PartialEq, Commands)]
 #[commands(name = "context_menu")]
-enum TargetCommand {
+pub(crate) enum TargetCommand {
     #[command(label = strings::text(strings::CONTEXT_MENU), keys("Shift+F10", "ContextMenu"))]
     Ask,
 }
@@ -124,26 +116,13 @@ pub struct Props<K: RowKey = NoKey> {
 
 // Refused where the menu is written, as a list refuses its rows, rather than as it first opens.
 untrack(|| props.children.flatten(Mode::Activating))?;
-let asked: RwSignal<Option<MenuPlace>> = signal(None);
 let area: RwSignal<Option<NodeId>> = signal(None);
-let size = props.size;
-let (side, align) = (props.side, props.align);
-let openings = Openings::new(
-    move || asked.with(Option::is_some),
-    props.on_open,
-    props.on_close,
-);
-let close = Handler::from(move || {
-    asked.set(None);
-    openings.end();
-});
-let on_dismiss = Handler::from(move |_: CloseRequest| close.run());
+let asked = AskedMenu::new(props.on_open, props.on_close);
 let context = ContextMenuContext {
     asked,
     keyboard: OwnerCell::new(None),
-    close,
 };
-let asks_at = move |x: f32, y: f32| asked.set(Some(MenuPlace::At((x, y))));
+let asks_at = move |x: f32, y: f32| asked.ask(MenuPlace::At((x, y)));
 let asks_from_keyboard = commands(
     CommandScope::Within,
     move |TargetCommand::Ask: TargetCommand| {
@@ -151,63 +130,14 @@ let asks_from_keyboard = commands(
             .keyboard_place()
             .or_else(|| focused_rect().map(MenuPlace::FromKeyboard));
         if let Some(place) = place {
-            asked.set(Some(place));
+            asked.ask(place);
         }
     },
 );
-let (width, within) = (props.panel_width, props.within);
-let config = Rc::new(Config {
-    opened_from: area,
-    width,
-    within: within,
-    style: props.style,
-    tone: Reactive::default_to(|| Tone::Ink),
-    close,
-    across: None,
-    tab: TabKey::MovesOn,
-    stands: Stands::OverPage,
-});
-let opened_at = move || {
-    asked
-        .peek()
-        .expect("a context menu opens where it is asked for")
-};
-let spec = {
-    let (rows, on_activate) = (props.children.clone(), props.on_activate);
-    move || Spec {
-        rows: rows.clone(),
-        size,
-        on_activate: on_activate,
-        seed: matches!(opened_at(), MenuPlace::FromKeyboard(_)),
-        search: None,
-        list: signal(None),
-        body: signal(None),
-    }
-};
-let beside = move || -> Placed {
-    let place = opened_at();
-    let offset = memo(move || MenuTokens::current().offset(size));
-    Reactive::of(move || {
-        let placed = match place {
-            MenuPlace::At(point) => {
-                Anchored::new(Rect::new(point.0, point.1, 0.0, 0.0), side).align(align)
-            }
-            MenuPlace::FromKeyboard(control) => {
-                Anchored::new(control, side).align(align).gap(offset.get())
-            }
-        };
-        placed.within(within.as_ref().and_then(Reactive::get))
-    })
-};
-let as_wide = {
-    let config = Rc::clone(&config);
-    move || PanelWidth::AtLeast(untrack(|| config.panel_width(size)))
-};
 
 [view]
 col
     col track_node_id:area grow:1 min_width:0 min_height:0 on_context_menu:asks_at commands:asks_from_keyboard
         children props.target member_of:context
-    if openings.opened()
-        overlay on_dismiss:on_dismiss press_away:dismisses_on_press owned_by:area
-            menu_layer spec:(spec()) config:(Rc::clone(&config)) anchored:(beside()) wide:(as_wide())
+    asked_menu asked:asked owner:area on_activate:props.on_activate panel_width:props.panel_width side:props.side align:props.align
+            size:props.size within:props.within style:props.style children:(props.children.clone())

@@ -3374,3 +3374,111 @@ fn a_row_stands_at_the_height_of_the_tokens_whether_its_cells_wrap_or_not() {
         assert_eq!(heights, [56.0; 4], "wrap {wrap}");
     }
 }
+
+/// A table, and whatever is around it, mounted in a window of its own, where what it opens over itself is drawn and heard too.
+struct Stage {
+    tree: Scoped<ComponentList>,
+}
+
+impl Stage {
+    fn new(build: impl FnOnce() -> Box<dyn LayoutItem>) -> Self {
+        crate::test_support::fresh_layout_runtime();
+        telar::focus::clear();
+        telar::testing::reset_keyboard();
+        let stage = Self {
+            tree: telar::testing::mount(build, 640, 480),
+        };
+        stage.settle();
+        stage
+    }
+
+    fn settle(&self) {
+        telar::testing::settle_motion();
+        for _ in 0..3 {
+            relayout_if_dirty();
+            let _ = self.tree.commands();
+        }
+    }
+
+    fn send(&mut self, event: Event) {
+        route(&mut self.tree, &event);
+        self.settle();
+    }
+
+    fn key(&mut self, key: NamedKey) {
+        self.send(named(key));
+    }
+
+    /// `key` pressed with `modifiers` held down around it, and let go of after.
+    fn chord(&mut self, key: Key, modifiers: telar::ModifiersState) {
+        self.send(Event::ModifiersChanged { modifiers });
+        self.send(telar::testing::key_with(key, modifiers));
+        self.send(Event::ModifiersChanged {
+            modifiers: telar::ModifiersState::default(),
+        });
+    }
+
+    fn shift(&mut self, key: NamedKey) {
+        self.chord(Key::Named(key), shift());
+    }
+
+    fn read(&self) -> Vec<AccessNode> {
+        telar::inspect::snapshot(&self.tree.commands())
+    }
+
+    fn node(&self, role: Role, name: &str) -> AccessNode {
+        self.read()
+            .into_iter()
+            .find(|node| node.role == role && node.name == name)
+            .unwrap_or_else(|| panic!("a {role:?} called `{name}`"))
+    }
+
+    /// What holds the keyboard as a reader is told it: the control itself, or the one it says its cursor rests on.
+    fn at(&self) -> Option<(Role, String)> {
+        let nodes = self.read();
+        let focused = nodes.iter().find(|node| node.focused)?;
+        let at = match focused.active_descendant {
+            Some(at) => nodes.iter().find(|node| node.id == Some(at))?,
+            None => focused,
+        };
+        Some((at.role.clone(), at.name.clone()))
+    }
+
+    fn focus(&mut self, role: Role) {
+        let control = telar::focus::exposed()
+            .into_iter()
+            .find(|exposed| exposed.role == role)
+            .unwrap_or_else(|| panic!("a {role:?}"));
+        telar::focus::request(control.id);
+        self.settle();
+    }
+
+    fn click(&mut self, role: Role, name: &str) {
+        let (x, y) = center(self.node(role, name).rect);
+        self.send(press(x, y));
+        self.send(release(x, y));
+    }
+
+    fn secondary_click(&mut self, role: Role, name: &str) {
+        let (x, y) = center(self.node(role, name).rect);
+        for event in telar::testing::secondary_click(x, y) {
+            self.send(event);
+        }
+    }
+
+    /// A finger held on it until it is a long press, and lifted.
+    fn long_press(&mut self, role: Role, name: &str) {
+        let (x, y) = center(self.node(role, name).rect);
+        self.hold_finger(x, y);
+        self.send(telar::testing::finger_release(x, y));
+    }
+
+    fn hold_finger(&mut self, x: f64, y: f64) {
+        self.send(telar::testing::finger_press(x, y));
+        telar::testing::advance_time(telar::use_theme_tokens().motion_long_press());
+        self.settle();
+    }
+}
+
+#[path = "table.header_menu.test.rs"]
+mod header_menu;

@@ -3,17 +3,20 @@ use crate::collections::table::table_state::{Column, Sorted, Table, TableTokens}
 use crate::layout::resizable::resize_handle::{
     ResizableTokens, ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
 };
+use crate::overlays::menu::context_menu::{MenuPlace, TargetCommand};
 use crate::shared::collection::GridCell;
 use crate::shared::rows::{Line, RowKey};
 use crate::shared::{self, Mark, MarkProps, mark};
 use crate::strings;
 use telar::__markup::Leased;
-use telar::focus::FocusId;
-use telar::{Align, Clip, JustifyContent, Press, Size, SortDirection};
+use telar::focus::{self, FocusId};
+use telar::{
+    Align, Clip, CommandScope, JustifyContent, Press, Size, SortDirection, commands, untrack,
+};
 
 /// The header of a column of a table, named by the column's label alone, so a reader does not hear its splitter's name in it too: in a grid a cell the cursor rests on, in a table a cell holding the button that sorts by it where it is sortable.
 ///
-/// On its inline-end edge stands the splitter a drag or a key step resizes the column by, where a canceled drag gives the widths back as they were before it, so a flexible column it took hold of flexes again; or, on a column not resized from there, the same rule drawn and not said, since a rule a reader heard would stand among the row's cells.
+/// Where it has a menu of its own, a secondary press, a long press or the context-menu key on it opens that. On its inline-end edge stands the splitter a drag or a key step resizes the column by, where a canceled drag gives the widths back as they were before it, so a flexible column it took hold of flexes again; or, on a column not resized from there, the same rule drawn and not said, since a rule a reader heard would stand among the row's cells.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -86,6 +89,27 @@ let double_press = {
     let at = at.clone();
     move || table.grid().double_press(&at)
 };
+let sorter: RwSignal<Option<FocusId>> = signal(None);
+let has_menu = untrack(|| table.has_menu(&column));
+let asks_at = has_menu.then(|| {
+    let at = at.clone();
+    Handler::from(move |x: f32, y: f32| {
+        if let Some(grid) = table.grid {
+            grid.put_cursor(&at);
+            grid.take_focus();
+        } else if let Some(sorter) = sorter.peek() {
+            focus::pass_to(sorter);
+        }
+        table.ask_header(&at.column, MenuPlace::At((x, y)));
+    })
+});
+let asks_from_keyboard = has_menu.then(|| {
+    let key = column.key.clone();
+    commands(
+        CommandScope::Within,
+        move |TargetCommand::Ask: TargetCommand| table.ask_header_from_keyboard(&key),
+    )
+});
 let reach = move || table.reach(&at);
 let laid = signal(Rect::default());
 let edits = {
@@ -98,17 +122,17 @@ let edits = {
 [view]
 if table.grid.is_some()
     row role:columnheader reached_by:reach a11y_label:$label sorted:$leads described:$follows keyboard_cursor:(ring()) track_focus_id:held track_rect:laid
-            on_press:press on_double_press:double_press radius:(TableTokens::current().radius())
+            on_press:press on_double_press:double_press on_context_menu:asks_at commands:asks_from_keyboard radius:(TableTokens::current().radius())
             align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
         view words
         view edge
 else
-    row role:columnheader a11y_label:$label sorted:$leads described:$follows track_rect:laid
+    row role:columnheader a11y_label:$label sorted:$leads described:$follows track_rect:laid on_context_menu:asks_at commands:asks_from_keyboard
             align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
         if $sortable
-            row role:button a11y_label:$label on_press:(move |_| sort()) align:center min_width:0 shrink:1
+            row role:button track_focus_id:sorter a11y_label:$label on_press:(move |_| sort()) align:center min_width:0 shrink:1
                     radius:(TableTokens::current().radius()) hover_style(fill:(shared::hover_wash()))
                 view words
         else
