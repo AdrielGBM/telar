@@ -1753,7 +1753,7 @@ impl StyledContainer {
             if let Some(id) = target()
                 && !focus::perform_by(id, focus::AccessAction::Activate, press.by)
             {
-                focus::perform(id, focus::AccessAction::Focus);
+                focus::focus_for_press(id);
             }
         }));
         self.mark_interactive(Answering::Operated);
@@ -1764,7 +1764,7 @@ impl StyledContainer {
     pub fn focuses(mut self, target: impl Fn() -> Option<FocusId> + 'static) -> Self {
         self.press.pass_on(KeptHandler::from(move |_: Press| {
             if let Some(id) = target() {
-                focus::perform(id, focus::AccessAction::Focus);
+                focus::focus_for_press(id);
             }
         }));
         self.mark_interactive(Answering::Watches);

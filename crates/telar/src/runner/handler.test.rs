@@ -2837,6 +2837,74 @@ fn a_keyboard_put_away_comes_back_only_as_the_field_is_tapped() {
     );
 }
 
+/// A field in the middle of a box that frames it, over the caption that names it, both handing their taps to the field.
+struct FramedField;
+
+impl App for FramedField {
+    fn root(&self) -> Box<dyn ui_core::LayoutItem> {
+        ui_core::reset_layout_runtime();
+        let field = ui_core::Input::new(
+            reactive_core::signal(String::from("ab")),
+            ui_core::Lines::One,
+            layout_core::LayoutStyle::new().width(40.0).height(20.0),
+            || renderer_core::TextStyle::new(14.0, renderer_core::Color::BLACK),
+        )
+        .expect("a field builds")
+        .focus_when_built();
+        let id = field.focus_id();
+        let boxed = |style, held| {
+            ui_core::StyledContainer::new(style, |_| renderer_core::RectStyle::default(), held)
+                .expect("a box builds")
+        };
+        let frame = boxed(
+            layout_core::LayoutStyle::new().width(100.0).pad_left(30.0),
+            vec![ui_core::box_item(field)],
+        )
+        .presses(move || Some(id));
+        let caption = boxed(
+            layout_core::LayoutStyle::new().width(100.0).height(20.0),
+            Vec::new(),
+        )
+        .focuses(move || Some(id));
+        ui_core::box_item(boxed(
+            layout_core::LayoutStyle::new().flex_column(),
+            vec![ui_core::box_item(frame), ui_core::box_item(caption)],
+        ))
+    }
+}
+
+/// What surrounds a field answers a tap as the field does: its frame, where an icon stands beside the text, and the caption that names it.
+#[test]
+fn a_keyboard_put_away_comes_back_as_the_frame_or_the_caption_of_the_field_is_tapped() {
+    let window = HeadlessWindow::new(120, 80);
+    let mut handler = build_app_handler::<HeadlessWindow, ()>(
+        Box::new(LocalApp(FramedField)),
+        Arc::new(services_core::NoPaths),
+        crate::runner::font_config::FontSetup::default(),
+        RendererChoice::Software,
+        renderer_core::DebugSettings::default(),
+        "text-input-test".to_string(),
+        SurfaceRenderer::builtin(),
+    );
+    handler.new_events();
+    assert!(handler.on_resume(&window));
+    run_a_pass(&mut handler, &window);
+
+    for (place, x, y) in [
+        ("before the text", 10.0, 10.0),
+        ("past the text", 90.0, 10.0),
+        ("the caption", 10.0, 30.0),
+    ] {
+        window.put_keyboard_away();
+        for event in a_tap(x, y) {
+            handler.on_event(event, window.now(), &window);
+        }
+        run_a_pass(&mut handler, &window);
+        assert!(window.ime_target().is_some(), "{place}: the field keeps it");
+        assert!(window.is_keyboard_raised(), "{place}: a tap asks for it");
+    }
+}
+
 /// A field that goes with its tree takes the input method with it, even when the next tree focuses one the window would hear about in the same words: a composition never carries from one tree into the next, as across a hot reload.
 #[test]
 fn a_tree_that_goes_takes_the_input_method_from_its_field() {

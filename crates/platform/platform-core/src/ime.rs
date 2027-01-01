@@ -20,7 +20,7 @@ pub struct ImeTarget {
     pub kind: TextKind,
     /// Whether it holds several lines, so the keyboard's Enter breaks the line rather than finishing.
     pub multiline: bool,
-    /// How many times the surface's keyboard was asked for again, by a tap on the field that already held it: what a platform whose keyboard the person can put away raises it on, where a caret that moved asks for nothing. Only a change of it says something.
+    /// How many times a press gave a control of the surface the keyboard, the field that already held it included: what a platform whose keyboard the person can put away raises it on, where a caret that moved asks for nothing. Only a change of it says something.
     pub asks: u32,
 }
 
