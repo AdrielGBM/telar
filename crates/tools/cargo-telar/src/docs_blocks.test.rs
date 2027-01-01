@@ -257,6 +257,21 @@ fn no_rust_documentation_holds_an_rsx_block() {
     assert_eq!(String::from_utf8_lossy(&found.stdout), "");
 }
 
+#[test]
+fn the_index_of_the_readme_leads_to_every_page_of_the_docs() {
+    let repo = repo_root();
+    let readme = std::fs::read_to_string(repo.join("README.md")).expect("read the README");
+    let index = readme
+        .split("\n## ")
+        .find_map(|section| section.strip_prefix("Find your way\n"))
+        .expect("the README has an index");
+    let unreached: Vec<String> = pages(&repo)
+        .into_iter()
+        .filter(|page| page.starts_with("docs/") && !index.contains(&format!("({page})")))
+        .collect();
+    assert_eq!(unreached, Vec::<String>::new());
+}
+
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()

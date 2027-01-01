@@ -11,6 +11,47 @@ Telar draws every pixel itself — there is no webview and no native widget tool
 
 > **Early days.** Telar is at `0.2.7`. The APIs work and are exercised by the apps in this repo, but they will keep moving before `1.0`.
 
+## Find your way
+
+| I want to | Read |
+| --- | --- |
+| **Begin** | |
+| Start a project, or add Telar to one | [Quick start](#quick-start) |
+| Learn to write a `.rsx` | [A component](#a-component), [One value grammar](#one-value-grammar), [Components are Rust paths](#components-are-rust-paths), [Classes](#classes), and `cargo telar docs` for every tag and prop |
+| Know why a value does not change, or why a part starts over | [When something is built again](docs/when-built-again.md) |
+| Choose where it runs: a window, a terminal, a browser, Android | [Targets](docs/targets.md) |
+| **Lay out and draw** | |
+| Fit a phone and a wide window | [Surface size and breakpoints](docs/surface-size.md) |
+| Scroll a page, keep a bar over it or a heading at its edge | [Primary scroll](docs/primary-scroll.md), [Fixed layer](docs/fixed-layer.md), [Sticky positioning](docs/sticky.md) |
+| Give it a look of its own, light and dark | [Themes](docs/themes.md), [Fonts](docs/fonts.md) |
+| Move things | [Animations](docs/animations.md) |
+| Blur, mask or dash | [Backdrop blur](docs/backdrop-blur.md), [Masks](docs/masks.md), [Dashed strokes](docs/dashed-strokes.md) |
+| Set text beyond plain words | [Case and underline](docs/text-case-and-underline.md), [Boxes among the words](docs/inline-boxes.md), [Ruby](docs/ruby.md) |
+| **Answer a person** | |
+| Use ready-made controls | [`telar-components`](plugins/telar-components) |
+| Handle keys and shortcuts | [Keyboard](docs/keyboard.md) |
+| Drag something from one place to another | [Drag session](docs/drag-session.md) |
+| Make it work with a screen reader | [Accessibility](docs/accessibility.md) |
+| Follow the system: dark mode, less motion, the day | [System preferences](docs/system-preferences.md) |
+| **Go from page to page** | |
+| Have several pages, and a back button | [Navigation](docs/navigation.md) |
+| Link to a page or out of the app, and open at an address | [Links](docs/links.md), [Location](docs/location.md) |
+| Name the window or the tab | [Surface title](docs/surface-title.md) |
+| **Bring data in, and keep it** | |
+| Show what a server answers, and write back to it | [Remote data](docs/remote-data.md) |
+| Run slow work without freezing the screen | [Background work](docs/background-work.md) |
+| Wait until the typing stops | [Timing](docs/timing.md) |
+| Remember what a person chose | [Preferences a person chose](docs/user-preferences.md) |
+| Keep someone signed in | [Keeping someone signed in](docs/secrets.md) |
+| **Check it, and ship it** | |
+| See a component in each of its states | [Previews](docs/previews.md) |
+| Test the whole application | [Testing and driving an application](docs/testing.md) |
+| Publish a website, its pages written ahead of time | [Web packaging](docs/web-packaging.md), [Prerendering](docs/prerender.md) |
+| Build faster, or smaller | [Build tuning](docs/build-tuning.md) |
+| Measure how long a frame takes | [Renderer performance](docs/performance-benchmarking.md) |
+| **Extend it** | |
+| Write a plugin, or add a panel to the devtools | [Writing a plugin](docs/plugins.md) |
+
 ## A component
 
 <!-- rsx file:feature_card.rsx -->
