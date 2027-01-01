@@ -163,6 +163,7 @@ fn mount() {
         host: None,
         autofocus: false,
         owns_gestures: true,
+        holds_finger: || false,
         owns_scroll: true,
         owns_context_menu: false,
         owns_keyboard: false,

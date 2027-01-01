@@ -294,6 +294,35 @@ fn a_stroke_held_at_an_edge_scrolls_and_goes_on_hearing_where_it_is() {
     assert_eq!(offset(), scrolled, "let go, it stays where it got to");
 }
 
+/// A finger that draws a held stroke scrolls nothing with it, and scrolls again once it is let go of; a wheel turned while a mouse draws one scrolls as ever.
+#[test]
+fn a_finger_scrolls_nothing_while_the_stroke_it_draws_is_held() {
+    let scrolled = || Event::Scrolled {
+        delta: platform_core::ScrollDelta::Pixels { x: 0.0, y: 20.0 },
+        x: 10.0,
+        y: 20.0,
+        delivery: Delivery::Direct,
+    };
+    let reaches_the_tree = || crate::dispatch_overlays(&scrolled()) == EventResult::Ignored;
+    let by_finger = Event::PointerPressed {
+        x: 10.0,
+        y: 20.0,
+        button: PointerButton::Primary,
+        source: PointerSource::Touch { id: 1 },
+        count: None,
+    };
+    crate::observe_pointer(&by_finger);
+    assert!(reaches_the_tree());
+    let (held, _) = holding();
+    assert!(!reaches_the_tree());
+    drop(held);
+    assert!(reaches_the_tree());
+
+    crate::observe_pointer(&press_at(10.0, 20.0));
+    let (_held, _) = holding();
+    assert!(reaches_the_tree());
+}
+
 #[test]
 fn an_axis_and_a_threshold_that_read_state_are_those_of_the_stroke_as_it_goes() {
     let threshold = reactive_core::signal(4.0f32);

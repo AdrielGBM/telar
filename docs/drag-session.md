@@ -322,6 +322,10 @@ the scroll areas that hold the boxes it is given, and tells `Moved` again as wha
 | `AndPast` | the same, and past the edge too: a finger stretching what it holds |
 | `Past` | from the edge on, faster the farther past it: a mouse, which points at the last row without asking for the next |
 
+While a finger's stroke is held it is no scroll: the finger pans nothing under it, natively or in a browser, and only
+`scrolling` moves it. So a stroke a finger starts is held from a long press, which leaves one that moves at once to
+scroll, and one a mouse starts from its press; `pointer_is_finger` says which it is.
+
 `confined` has the pointer count as standing somewhere else than where it is, on a line or inside a box.
 
 ## Ending a drag

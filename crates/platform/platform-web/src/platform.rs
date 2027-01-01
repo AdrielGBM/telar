@@ -194,6 +194,8 @@ pub struct WebPlatformConfig {
     pub autofocus: bool,
     /// Whether to set the host's `touch-action` and `overscroll-behavior` so a drag inside the app does not scroll or bounce the page. On by default; an app embedded in a scrolling document turns it off.
     pub owns_gestures: bool,
+    /// Whether the app holds the finger on the screen for a stroke of its own, such as one that chooses what it passes over, asked each time the finger moves: while it does the browser pans nothing under it, which would take the finger from the app.
+    pub holds_finger: fn() -> bool,
     /// Whether the *surface* scrolls its own regions, rather than the app scrolling them by redrawing.
     ///
     /// Set where the app is drawn as a document: the boxes that scroll are real scroll containers, and a wheel the platform claimed for the app would be a wheel the compositor never sees.
@@ -229,6 +231,7 @@ impl Default for WebPlatformConfig {
             host: None,
             autofocus: true,
             owns_gestures: true,
+            holds_finger: || false,
             owns_scroll: false,
             owns_context_menu: true,
             owns_keyboard: true,
@@ -474,6 +477,16 @@ fn install_listeners(
                 .is_some_and(|held| held.id == event.pointer_id());
             if is_held && !host.contains(landed.as_ref()) {
                 on_pointer(&window, &host, PointerKind::Up, delivery, &event);
+            }
+        }));
+    }
+
+    // Only where the browser pans under a finger at all, since it waits on this to start.
+    if config.owns_scroll || !config.owns_gestures {
+        let holds_finger = config.holds_finger;
+        listeners.push(listen(target, "touchmove", false, move |event| {
+            if holds_finger() {
+                event.prevent_default();
             }
         }));
     }

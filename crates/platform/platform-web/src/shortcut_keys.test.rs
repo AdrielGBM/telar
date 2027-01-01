@@ -97,6 +97,7 @@ fn a_chord_the_app_s_shortcuts_answer_is_kept_wherever_focus_is_and_the_focused_
         host: None,
         autofocus: false,
         owns_gestures: true,
+        holds_finger: || false,
         owns_scroll: true,
         owns_context_menu: false,
         owns_keyboard: false,

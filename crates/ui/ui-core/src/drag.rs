@@ -216,6 +216,12 @@ pub(crate) fn follow_held(event: &Event) {
     }
 }
 
+/// Whether a finger draws a stroke that is [held](HoldStroke), and so belongs to what holds it: it scrolls nothing under it, where the same finger would otherwise.
+pub fn finger_holds_stroke() -> bool {
+    crate::pointer::pointer_is_finger()
+        && LIVE.with(|l| l.borrow().iter().any(|live| live.follow.is_some()))
+}
+
 /// Withdraws the held strokes `which` picks, handing back what each is told through.
 fn take_held(which: impl Fn(&Live) -> bool) -> Vec<Rc<dyn Fn(StrokeEvent)>> {
     LIVE.with(|l| {

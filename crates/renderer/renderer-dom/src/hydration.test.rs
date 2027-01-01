@@ -79,6 +79,7 @@ fn host() -> web_sys::HtmlElement {
         host: None,
         autofocus: false,
         owns_gestures: false,
+        holds_finger: || false,
         owns_scroll: true,
         owns_context_menu: false,
         owns_keyboard: false,

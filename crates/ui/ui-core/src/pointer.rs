@@ -85,6 +85,11 @@ pub(crate) fn pointing_now() -> Pointing {
     POINTING.with(|pointing| pointing.peek())
 }
 
+/// Whether a finger or a pen on the screen is what the pointer last was, rather than a mouse: for a press that means another thing under each, as one that chooses a range with a mouse scrolls with a finger. Read where the press is heard, it follows nothing.
+pub fn pointer_is_finger() -> bool {
+    matches!(pointing_now(), Pointing::Touch(_))
+}
+
 fn set_pointing(now: Pointing) {
     POINTING.with(|pointing| {
         if pointing.peek() != now {

@@ -459,14 +459,14 @@ pub use ui_core::{
     line_box, mark_dirty, modifiers, new_container, new_leaf, on_relayout, open_overlay,
     overlay_signal, peek_character_shortcuts, peek_command_keys, peek_direction,
     peek_dismiss_depth, peek_hidden, peek_key_press, peek_pointer_hover, peek_rebound_keys,
-    place_holds, place_item, pointer_buttons, pointer_position, provide_theme, rebind_command,
-    relayout_if_dirty, remove_node, restore_command_keys, run_command, set_character_shortcuts,
-    set_children, set_direction, set_display, set_rebound_keys, set_sequence_timeout,
-    single_line_box, snap_landing, step_factor, style_follows, transform_pointer, undeclare,
-    use_absolute_rect, use_character_shortcuts, use_command, use_context, use_direction,
-    use_direction_at, use_dismiss_depth, use_hidden, use_inherited_text_style, use_inside,
-    use_membership, use_pending_keys, use_pointer_hover, use_rebound_keys, use_sequence_timeout,
-    use_text_selected, visible_rect,
+    place_holds, place_item, pointer_buttons, pointer_is_finger, pointer_position, provide_theme,
+    rebind_command, relayout_if_dirty, remove_node, restore_command_keys, run_command,
+    set_character_shortcuts, set_children, set_direction, set_display, set_rebound_keys,
+    set_sequence_timeout, single_line_box, snap_landing, step_factor, style_follows,
+    transform_pointer, undeclare, use_absolute_rect, use_character_shortcuts, use_command,
+    use_context, use_direction, use_direction_at, use_dismiss_depth, use_hidden,
+    use_inherited_text_style, use_inside, use_membership, use_pending_keys, use_pointer_hover,
+    use_rebound_keys, use_sequence_timeout, use_text_selected, visible_rect,
 };
 #[cfg(feature = "async-assets")]
 pub use ui_core::{AssetDecoder, AssetError, AssetKey, AssetLoader, AssetTransport};

@@ -187,7 +187,10 @@ pub use dismiss::{
     use_dismiss_depth,
 };
 pub use disposal::OwnedBuild;
-pub use drag::{DragAxis, DragStart, HeldStroke, HoldStroke, StrokeEvent, drag_start, drag_travel};
+pub use drag::{
+    DragAxis, DragStart, HeldStroke, HoldStroke, StrokeEvent, drag_start, drag_travel,
+    finger_holds_stroke,
+};
 pub use drag_drop::DropTarget;
 pub use drag_session::{
     AreaLayout, CarriedItem, DragItem, DragSession, DropArea, DropAreaId, DropPlace,
@@ -267,8 +270,8 @@ pub use path::Path;
 pub use pending_keys::{set_sequence_timeout, use_pending_keys, use_sequence_timeout};
 pub use pointer::{
     PointerButtons, covered, observe_pointer, peek_pointer_hover, pointer_buttons,
-    pointer_occluded, pointer_position, reset_pointer, set_pointer_hover, transform_pointer,
-    use_pointer_hover,
+    pointer_is_finger, pointer_occluded, pointer_position, reset_pointer, set_pointer_hover,
+    transform_pointer, use_pointer_hover,
 };
 pub use pointer_trace::{Place, PointerTrace, Reveal, Taker, TracedEvent, trace_pointer};
 pub use presence::{Presence, Transition, exits_in_flight_signal};
@@ -355,6 +358,11 @@ pub fn dispatch_overlays(event: &platform_core::Event) -> EventResult {
         return EventResult::Handled;
     }
     drag::follow_held(event);
+    if matches!(event, Event::Scrolled { .. } | Event::ScrollEnded { .. })
+        && drag::finger_holds_stroke()
+    {
+        return EventResult::Handled;
+    }
     let canceled_drag = match event {
         Event::PointerPressed { button, .. } => drag::cancel_live_by(button),
         _ => key == Some(&NamedKey::Escape) && drag::cancel_live(),

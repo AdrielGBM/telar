@@ -130,6 +130,7 @@ fn start<A: App, D: DevOverlay>(
         host: options.host,
         autofocus,
         owns_gestures,
+        holds_finger: ui_core::finger_holds_stroke,
         // The boxes that scroll are the document's own, and a wheel the app claimed would be a wheel the compositor never sees.
         owns_scroll: document,
         owns_context_menu: options.owns_context_menu.unwrap_or(!document),

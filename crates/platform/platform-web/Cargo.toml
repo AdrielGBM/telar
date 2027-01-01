@@ -127,6 +127,10 @@ name = "reserved_keys"
 path = "src/reserved_keys.test.rs"
 
 [[test]]
+name = "finger_hold"
+path = "src/finger_hold.test.rs"
+
+[[test]]
 name = "pointer_cancel"
 path = "src/pointer_cancel.test.rs"
 
