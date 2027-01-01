@@ -60,18 +60,17 @@
               ];
             }
           );
-          rustToolchain = pkgs.rust-bin.stable.latest.default.override {
-            targets = [
-              "aarch64-linux-android"
-              "wasm32-unknown-unknown"
-            ];
-            extensions = [
-              "rust-src"
-              "rust-analyzer"
-              "rustfmt"
-              "clippy"
-            ];
-          };
+          rustToolchainFor =
+            androidTargets:
+            pkgs.rust-bin.stable.latest.default.override {
+              targets = androidTargets ++ [ "wasm32-unknown-unknown" ];
+              extensions = [
+                "rust-src"
+                "rust-analyzer"
+                "rustfmt"
+                "clippy"
+              ];
+            };
           # The rules the browser tests audit the document with (MPL-2.0, `LICENSE` beside the script), fetched from npm by its published integrity so the version is pinned here and nowhere else.
           axeCore =
             pkgs.runCommand "axe-core-4.13.0"
@@ -117,7 +116,10 @@
             pkgs.libxrandr
           ];
           mkDevShell =
-            sdk:
+            { sdk, androidTargets }:
+            let
+              rustToolchain = rustToolchainFor androidTargets;
+            in
             pkgs.mkShell {
               packages = [
                 rustToolchain
@@ -159,8 +161,18 @@
             };
         in
         {
-          default = mkDevShell androidSdk;
-          emulator = mkDevShell emulatorSdk;
+          default = mkDevShell {
+            sdk = androidSdk;
+            androidTargets = [ "aarch64-linux-android" ];
+          };
+          # `cargo-apk` builds for the processor of the device it finds, which here is the emulator's own.
+          emulator = mkDevShell {
+            sdk = emulatorSdk;
+            androidTargets = [
+              "aarch64-linux-android"
+              "x86_64-linux-android"
+            ];
+          };
           miri = pkgs.mkShell {
             packages = [ miriToolchain ];
             MIRIFLAGS = "-Zmiri-ignore-leaks -Zmiri-disable-isolation";
