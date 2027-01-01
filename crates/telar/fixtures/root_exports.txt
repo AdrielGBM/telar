@@ -641,6 +641,7 @@ peek_thread_mode
 place_holds
 place_item
 pointer_buttons
+pointer_is_finger
 pointer_position
 preference_store
 prepare_location
