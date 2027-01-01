@@ -56,7 +56,12 @@ impl CanvasSurface {
 
     /// Takes away what the page was served with, now that a frame stands in its place. A canvas does not adopt a prerendered document the way the document renderer does; it replaces it.
     pub(crate) fn release_served(&self) {
-        for node in self.served.borrow_mut().drain(..) {
+        let served = self.served.take();
+        if served.is_empty() {
+            return;
+        }
+        renderer_dom::leave_readers_rules();
+        for node in served {
             if let Some(parent) = node.parent_node() {
                 let _ = parent.remove_child(&node);
             }
@@ -177,3 +182,7 @@ impl CanvasSurface {
 pub(crate) fn dom_window() -> web_sys::Window {
     web_sys::window().expect("a browser window")
 }
+
+#[cfg(test)]
+#[path = "canvas.test.rs"]
+mod tests;

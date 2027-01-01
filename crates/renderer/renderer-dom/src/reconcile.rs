@@ -410,6 +410,9 @@ impl Reconciler {
         }
         crate::order::arrange(&host, &wanted, |_| {});
         let adopting = self.served.take().is_some();
+        if adopting {
+            crate::readers::leave_readers_rules();
+        }
         self.retire();
         if frame.primary.is_none() {
             self.document_scroll = None;

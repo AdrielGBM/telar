@@ -172,11 +172,16 @@ box becomes names that box in `data-telar-id`.
 `src/prerender_parity.test.rs` holds the two writers to one document: a frame reconciled into one host and
 written as markup into another reads back as the same elements with the same attributes.
 
+A page is written for one reader and shown to all of them: [`fit_to_readers`](src/readers.rs) compares the markup
+written for each and says the difference as a stylesheet under media queries, over the inline styles of the page. What
+no stylesheet can say comes back named.
+
 A host served with a prerendered page is taken over in place ([`adopt.rs`](src/adopt.rs)): the first frame
 keeps every served element whose `data-telar-id`, tag and parent still match, patches the attributes, text and
 shapes that differ where they stand, rebuilds only the subtree under a box that no longer fits, and sweeps what
 each element held and it did not claim once every box under that element is in order. `src/hydration.test.rs`
-checks it in a real browser: the same nodes before and after, no structural mutation on a clean take-over,
+checks it in a real browser: the same nodes before and after, no structural mutation on a clean take-over, a page
+fitted to another width and scheme that looks the same before the frame and after it,
 patches in place, a rebuilt subtree, links and keys on the adopted elements, and the reader's scroll and focus
 kept. See
 [docs/prerender.md](https://github.com/AdrielGBM/telar/blob/main/docs/prerender.md).

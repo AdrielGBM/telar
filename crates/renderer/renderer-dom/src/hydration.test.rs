@@ -8,15 +8,17 @@ use std::sync::Arc;
 
 use geometry_core::{Rect, Size};
 use platform_core::{
-    Delivery, Destination, Event, EventHandler, Key, KeyPress, Location, NamedKey, Platform,
-    WindowConfig,
+    ColorScheme, Delivery, Destination, Event, EventHandler, Key, KeyPress, Location, NamedKey,
+    Platform, WindowConfig,
 };
 use platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
 use renderer_core::{
     Color, Declared, DrawCommand, Element, ElementId, Focusable, InlineBox, Link, RectStyle,
     RenderBackend, Role, Semantics, Span, TextStyle,
 };
-use telar_renderer_dom::{DomRenderer, ID_ATTRIBUTE, prerender};
+use telar_renderer_dom::{
+    DomRenderer, ID_ATTRIBUTE, Prerendered, Reader, Written, fit_to_readers, prerender,
+};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
@@ -513,6 +515,173 @@ fn a_clean_take_over_changes_nothing_inside_the_host() {
     let watch = Watch::start(&host);
     take_over(&commands, CLEAR);
     assert_eq!(watch.changes(&host), Vec::<String>::new());
+}
+
+/// A title as large as the surface is wide, a button and a drawing of one, in the colors of `scheme`.
+fn adapting(reader: Reader) -> (Vec<DrawCommand>, Option<Color>) {
+    let (ink, surface) = match reader.scheme {
+        ColorScheme::Light => (Color::BLACK, Color::WHITE),
+        ColorScheme::Dark => (Color::WHITE, Color::BLACK),
+    };
+    let width = reader.width as f32;
+    let row = |y: f32| Rect::new(0.0, y, width, 40.0);
+    let commands = vec![
+        boxed(
+            MAIN,
+            Semantics::of(Role::Main),
+            "display:flex;flex-direction:column;",
+            Rect::new(0.0, 0.0, width, 120.0),
+        ),
+        boxed(
+            HEADING,
+            Semantics::of(Role::Heading(HeadingLevel::One)),
+            "",
+            row(0.0),
+        ),
+        DrawCommand::Text {
+            text: Arc::from("Hola"),
+            spans: None,
+            rect: row(0.0),
+            style: Arc::new(TextStyle::new(width / 20.0, ink)),
+        },
+        DrawCommand::PopElement,
+        boxed(
+            DRAWING,
+            Semantics::drawing(),
+            &format!("width:{width}px;height:40px;"),
+            row(40.0),
+        ),
+        fill(row(40.0), ink),
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+    ];
+    (commands, Some(surface))
+}
+
+fn written_for(reader: Reader) -> Prerendered {
+    let (commands, clear) = adapting(reader);
+    let size = Size {
+        width: reader.width as f32,
+        ..PAGE_SIZE
+    };
+    prerender(size, &commands, clear)
+}
+
+/// How the browser shows what an adapting page is drawn with.
+fn shown() -> [String; 5] {
+    let style = |element: &web_sys::Element, property: &str| {
+        let style = window().get_computed_style(element).ok().flatten();
+        let style = style.expect("a computed style");
+        style.get_property_value(property).expect("a property")
+    };
+    let shape = element(DRAWING).first_element_child().expect("a shape");
+    [
+        style(host().as_ref(), "background-color"),
+        style(&element(HEADING), "font-size"),
+        style(&element(HEADING), "color"),
+        style(&shape, "width"),
+        style(&shape, "fill"),
+    ]
+}
+
+/// Serves an adapting page written for somebody narrower or wider than whoever this browser is, in the other scheme, and hands it over: it shows this browser's own from the start, and the first frame moves nothing.
+fn take_over_a_page_for_another(own_width: impl Fn(u32) -> u32) {
+    let inner = window().inner_width().expect("a width");
+    let width = inner.as_f64().expect("a number") as u32;
+    let prefers_dark = window().match_media("(prefers-color-scheme:dark)");
+    let is_dark = prefers_dark
+        .ok()
+        .flatten()
+        .is_some_and(|dark| dark.matches());
+    let (scheme, other) = match is_dark {
+        true => (ColorScheme::Dark, ColorScheme::Light),
+        false => (ColorScheme::Light, ColorScheme::Dark),
+    };
+    let here = Reader { scheme, width };
+    let own = Reader {
+        scheme: other,
+        width: own_width(width),
+    };
+    let readers = [
+        here,
+        Reader {
+            scheme: own.scheme,
+            ..here
+        },
+        Reader {
+            width: own.width,
+            ..here
+        },
+    ];
+    let pages: Vec<(Reader, Prerendered, String)> = readers
+        .into_iter()
+        .map(|reader| {
+            let page = written_for(reader);
+            let host = page.host_attributes_html();
+            (reader, page, host)
+        })
+        .collect();
+    let others: Vec<(Reader, Written)> = pages
+        .iter()
+        .map(|(reader, page, host_attributes)| {
+            let written = Written {
+                host_attributes,
+                head: &page.head,
+                markup: &page.markup,
+            };
+            (*reader, written)
+        })
+        .collect();
+    let (commands, clear) = adapting(here);
+    serve(&commands, clear);
+    let wanted = shown();
+
+    let page = written_for(own);
+    let host_attributes = page.host_attributes_html();
+    let written = Written {
+        host_attributes: &host_attributes,
+        head: &page.head,
+        markup: &page.markup,
+    };
+    let fitted = fit_to_readers(written, own, &others);
+    assert_eq!(fitted.misfits, []);
+    let (own_commands, own_clear) = adapting(own);
+    let host = serve(&own_commands, own_clear);
+    assert_ne!(shown(), wanted, "the page is written for somebody else");
+    let head = document().head().expect("a head");
+    head.insert_adjacent_html("afterbegin", &fitted.stylesheet)
+        .expect("the stylesheet went into the page");
+    assert_eq!(shown(), wanted, "{}", fitted.stylesheet);
+
+    let served = nodes_in(&host);
+    let watch = Watch::start(&host);
+    take_over(&commands, clear);
+    let changes = watch.changes(&host);
+    assert_eq!(shown(), wanted, "the first frame shows what the page did");
+    assert!(
+        changes
+            .iter()
+            .all(|change| change.starts_with("attributes")),
+        "{changes:?}"
+    );
+    for (kept, served) in nodes_in(&host).iter().zip(&served) {
+        assert!(same(kept, served), "{:?} was replaced", served.node_name());
+    }
+    assert!(
+        document().get_element_by_id("telar-readers").is_none(),
+        "a rule left behind would be over whatever the app draws next"
+    );
+    assert_eq!(without_entry(&host), built_from_nothing(&commands, clear));
+}
+
+#[wasm_bindgen_test]
+fn a_page_written_for_a_wider_reader_shows_this_one_theirs_before_and_after() {
+    take_over_a_page_for_another(|width| width + 400);
+}
+
+#[wasm_bindgen_test]
+fn a_page_written_for_a_narrower_reader_shows_this_one_theirs_before_and_after() {
+    take_over_a_page_for_another(|width| width / 2);
 }
 
 #[wasm_bindgen_test]

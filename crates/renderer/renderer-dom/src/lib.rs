@@ -4,7 +4,7 @@
 //!
 //! What this buys over drawing pixels is everything a document is and a canvas is not: text that can be selected and found, elements a screen reader can walk, native focus, and an input method that works.
 //!
-//! Only the halves that touch the browser are compiled off `wasm32`. What a frame says the document is — which elements, which attributes, which CSS and which SVG — is plain data worked out the same way everywhere, and on a host it is written out as markup instead: [`prerender`] writes the page the browser would first show, from the same functions the live reconcile reads.
+//! Only the halves that touch the browser are compiled off `wasm32`. What a frame says the document is — which elements, which attributes, which CSS and which SVG — is plain data worked out the same way everywhere, and on a host it is written out as markup instead: [`prerender`] writes the page the browser would first show, from the same functions the live reconcile reads, and [`fit_to_readers`] fits that one page to every reader it is served to.
 
 #![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
@@ -19,6 +19,8 @@ mod inline;
 mod markup;
 mod order;
 mod paint;
+mod read;
+mod readers;
 mod runs;
 mod vector;
 mod wrap;
@@ -61,5 +63,8 @@ pub use markup::escape_html;
 pub use metrics::{CanvasTextMetrics, remeasure_on_font_load};
 #[cfg(target_arch = "wasm32")]
 pub use mirror::AccessMirror;
+#[cfg(target_arch = "wasm32")]
+pub use readers::leave_readers_rules;
+pub use readers::{Fitted, Lack, Misfit, Reader, Written, fit_to_readers};
 #[cfg(target_arch = "wasm32")]
 pub use renderer::{DomRenderer, DomRendererFactory};
