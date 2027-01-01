@@ -11,8 +11,8 @@ use renderer_core::{Color, DrawCommand, ImageData, TextStyle};
 use crate::box_key::BoxKey;
 use crate::document::{
     self, ARRIVAL_ID, AUDIT_ATTRIBUTE, BoxNode, Content, DOCUMENT_SCROLL_OVERRIDES, HELD_ATTRIBUTE,
-    HOST_ATTRIBUTE, ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE, Surface,
-    Words,
+    HOST_ANCHOR, HOST_ATTRIBUTE, ID_ATTRIBUTE, Node, PaintNode, RESET, RESET_ID, SPOKEN_ATTRIBUTE,
+    Surface, Words,
 };
 use crate::inline::{Inline, InlineElement, Said, write_markup};
 use crate::markup::attribute;
@@ -54,6 +54,7 @@ pub fn prerender(size: Size, commands: &[DrawCommand], clear: Option<Color>) -> 
     };
     let frame = document::describe_frame(commands, clear, &mut surface, false);
     let mut style = String::from("position:relative;");
+    crate::paint::declare(&mut style, "anchor-name", HOST_ANCHOR);
     if let Some(color) = frame.background {
         crate::paint::declare(&mut style, "background-color", &crate::paint::color(color));
         crate::paint::declare(&mut style, "color-scheme", crate::paint::scheme_of(color));
@@ -113,6 +114,11 @@ impl Surface for PageAtRest {
 
     fn host_origin(&mut self) -> (f32, f32) {
         (0.0, 0.0)
+    }
+
+    /// The page was laid out with the host filling it.
+    fn viewport(&mut self) -> Option<Size> {
+        Some(self.size)
     }
 
     fn image_href(&mut self, data: &ImageData) -> Option<Rc<str>> {

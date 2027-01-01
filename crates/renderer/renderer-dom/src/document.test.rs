@@ -25,6 +25,10 @@ impl Surface for Fixed {
         (0.0, 0.0)
     }
 
+    fn viewport(&mut self) -> Option<Size> {
+        None
+    }
+
     fn image_href(&mut self, _data: &ImageData) -> Option<Rc<str>> {
         None
     }
@@ -1554,6 +1558,10 @@ impl Surface for Offset {
 
     fn host_origin(&mut self) -> (f32, f32) {
         (100.0, 200.0)
+    }
+
+    fn viewport(&mut self) -> Option<Size> {
+        None
     }
 
     fn image_href(&mut self, _data: &ImageData) -> Option<Rc<str>> {

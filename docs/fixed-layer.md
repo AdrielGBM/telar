@@ -81,7 +81,7 @@ puts a toolbar at the bottom center. Percentages and `sw`/`sh` resolve against t
 
 | Target | A layer is |
 | --- | --- |
-| web-dom | An element in the document where the layer was declared, so the browser's Tab order and a screen reader's reading order are the markup's, fixed against the viewport with `position: fixed`, `z-index: 1` and `pointer-events: none`; its children take `pointer-events: auto` back, so the browser too hands it the pointer only over its boxes. The layout root it sits in becomes a stacking context (`isolation: isolate`), so overlays, placed after that root, stay over it. Checked in Firefox by `crates/renderer/renderer-dom/src/fixed_layer.test.rs`. |
+| web-dom | An element in the document where the layer was declared, so the browser's Tab order and a screen reader's reading order are the markup's, fixed over the host with `position: fixed`, `z-index: 1` and `pointer-events: none`; its children take `pointer-events: auto` back, so the browser too hands it the pointer only over its boxes. The layout root it sits in becomes a stacking context (`isolation: isolate`), so overlays, placed after that root, stay over it. Checked in Firefox by `crates/renderer/renderer-dom/src/fixed_layer.test.rs`. |
 | Web canvas, desktop, Android | A layout root of its own, composed after the page and before the overlays, and hit-tested before the page but only within its boxes. |
 | TUI | The same, on the cell grid. |
 | headless | The same; its boxes publish their rects through `layout_signal`, in surface coordinates, for a test to read. |
@@ -91,8 +91,10 @@ puts a toolbar at the bottom center. Percentages and `sw`/`sh` resolve against t
 - **web-dom**: a layer declared inside a box that is moved (`translate_*`, `scale`, `rotate`), filtered or
   masked is placed against that box rather than the viewport, as `position: fixed` is in CSS. Declare
   layers outside such boxes; every other target draws them against the surface either way.
-- **web-dom**: the viewport the layer is fixed against is where the host is, which is the top-left of the
-  document in the built-in page.
+- **web-dom**: in a page with more in it than the app, the layer follows its host by CSS anchor positioning
+  (`anchor()`, `anchor-size()`), before the app runs and after. A browser without it places the layer where
+  the host was when the app last drew, and a page served before the app runs, as wide as the window where it
+  covers the page from edge to edge.
 
 ## Reading the page scroll from a layer
 

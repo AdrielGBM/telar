@@ -8,7 +8,7 @@ use std::sync::Arc;
 use geometry_core::{Rect, Size};
 use platform_core::{Destination, Location};
 use renderer_core::{
-    Color, ConsumedKeys, Declared, DrawCommand, Element, ElementId, Focusable, ImageData,
+    Color, ConsumedKeys, Declared, DrawCommand, Element, ElementId, FixedAt, Focusable, ImageData,
     InlineBox, Link, Picture, PictureFit, Raster, RectStyle, RenderBackend, Role, Semantics, Span,
     TextStyle,
 };
@@ -489,5 +489,111 @@ fn a_page_served_to_another_window_fills_it() {
     let root = served.first_element_child().expect("the page has its root");
     let placed = root.get_bounding_client_rect();
     assert_eq!((placed.width(), placed.height()), (390.0, 700.0));
+    served.remove();
+}
+
+/// A page the document scrolls with, over it, a layer holding a bar across its top, declared in an inset box of the page, and a panel drawn across the whole of its bottom.
+fn page_under_a_bar(size: Size) -> Vec<DrawCommand> {
+    let whole = Rect::new(0.0, 0.0, size.width, size.height);
+    let bar = Rect::new(0.0, 0.0, size.width, 48.0);
+    let layer = Element::new(
+        ElementId(23),
+        Semantics::group(),
+        "display:flex;flex-direction:column;",
+        whole,
+    )
+    .fixed_at(FixedAt::InPlaceOf(ElementId(22)));
+    vec![
+        open(
+            Element::new(
+                ElementId(20),
+                Semantics::of(Role::ScrollArea),
+                "display:flex;flex-direction:column;",
+                whole,
+            )
+            .as_primary_scroll(true),
+        ),
+        boxed(
+            21,
+            Semantics::group(),
+            "height:2400px;padding-left:40px;",
+            Rect::new(0.0, 0.0, size.width, 2400.0),
+        ),
+        boxed(22, Semantics::group(), "position:absolute;", whole),
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+        open(layer),
+        boxed(24, Semantics::group(), "width:100%;height:48px;", bar),
+        DrawCommand::PopElement,
+        DrawCommand::PopElement,
+        fill(
+            Rect::new(0.0, size.height - 40.0, size.width, 40.0),
+            Color::BLACK,
+        ),
+    ]
+}
+
+/// The left edge and the width of `element`, in the viewport.
+fn across(element: &web_sys::Element) -> (f64, f64) {
+    let placed = element.get_bounding_client_rect();
+    (placed.left(), placed.width())
+}
+
+fn serve_under_a_bar(host_style: &str) -> web_sys::HtmlElement {
+    let written = prerender(PAGE_SIZE, &page_under_a_bar(PAGE_SIZE), None);
+    let served = new_host();
+    for (name, value) in &written.host_attributes {
+        let value = match name.as_str() {
+            "style" => format!("{host_style}{value}"),
+            _ => value.clone(),
+        };
+        let _ = served.set_attribute(name, &value);
+    }
+    served.set_inner_html(&written.markup);
+    served
+}
+
+#[wasm_bindgen_test]
+fn what_is_fixed_over_a_page_served_to_another_window_is_as_wide_as_the_page() {
+    let embedded = [
+        "margin:30px 0 0 25px;width:390px;",
+        "margin:0 60px 0 110px;",
+        "",
+    ];
+    for host_style in embedded {
+        let served = serve_under_a_bar(host_style);
+        let host = across(&served);
+        let panel = served.last_element_child().expect("the panel");
+        assert_eq!(across(&box_of(&served, 24)), host, "the bar: {host_style}");
+        assert_eq!(across(&panel), host, "the panel: {host_style}");
+        served.remove();
+    }
+}
+
+#[wasm_bindgen_test]
+fn what_is_fixed_over_an_embedded_page_stays_where_it_is_as_the_app_takes_it_over() {
+    let served = serve_under_a_bar("margin:30px 60px 0 110px;");
+    let places = |host: &web_sys::HtmlElement| {
+        let bar = box_of(host, 24).get_bounding_client_rect();
+        (bar.left(), bar.top(), bar.width(), bar.height())
+    };
+    let before = places(&served);
+    let size = Size::new(
+        served.client_width() as f32,
+        document()
+            .document_element()
+            .expect("a root element")
+            .client_height() as f32,
+    );
+    let mut renderer = DomRenderer::new(served.clone()).expect("a renderer on the host");
+    renderer
+        .begin_frame(size.width as u32, size.height as u32, 1.0, 0)
+        .expect("a frame begins");
+    renderer
+        .render_frame(&page_under_a_bar(size), None)
+        .expect("the frame reconciled");
+    assert_eq!(places(&served), before);
+    drop(renderer);
     served.remove();
 }

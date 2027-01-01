@@ -289,6 +289,14 @@ impl Surface for LiveSurface<'_> {
         (rect.left() as f32, rect.top() as f32)
     }
 
+    fn viewport(&mut self) -> Option<Size> {
+        let root = self.host.owner_document()?.document_element()?;
+        Some(Size::new(
+            root.client_width() as f32,
+            root.client_height() as f32,
+        ))
+    }
+
     fn image_href(&mut self, data: &ImageData) -> Option<Rc<str>> {
         crate::bitmap::href(data)
     }
@@ -326,6 +334,7 @@ impl Reconciler {
     pub fn new(host: web_sys::HtmlElement) -> Result<Self, String> {
         // Layout roots are placed in it absolutely, so it has to be what they are placed relative to.
         set_host_property(&host, "position", "relative");
+        set_host_property(&host, "anchor-name", document::HOST_ANCHOR);
         let document = host
             .owner_document()
             .ok_or_else(|| "the host element is not in a document".to_string())?;

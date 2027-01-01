@@ -196,20 +196,23 @@ fn the_host_is_marked_as_the_apps_and_carries_the_surface_color() {
             ("data-telar".to_string(), String::new()),
             (
                 "style".to_string(),
-                "position:relative;background-color:#000000;color-scheme:dark;".to_string()
+                "position:relative;anchor-name:--telar-host;background-color:#000000;color-scheme:dark;".to_string()
             ),
         ]
     );
     assert_eq!(
         written.host_attributes_html(),
-        " data-telar=\"\" style=\"position:relative;background-color:#000000;color-scheme:dark;\""
+        " data-telar=\"\" style=\"position:relative;anchor-name:--telar-host;background-color:#000000;color-scheme:dark;\""
     );
 }
 
 #[test]
 fn a_transparent_surface_names_no_color() {
     let written = prerender(PAGE_SIZE, &page(), Some(Color::rgba(1.0, 1.0, 1.0, 0.0)));
-    assert_eq!(written.host_attributes[1].1, "position:relative;");
+    assert_eq!(
+        written.host_attributes[1].1,
+        "position:relative;anchor-name:--telar-host;"
+    );
 }
 
 #[test]

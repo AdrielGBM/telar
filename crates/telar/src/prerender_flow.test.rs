@@ -208,8 +208,9 @@ fn a_page_carries_what_it_was_built_from() {
     );
     assert!(page.head.starts_with("<style id=\"telar-reset\">"));
     assert!(
-        page.host_attributes_html
-            .contains(" style=\"position:relative;background-color:#ffffff;"),
+        page.host_attributes_html.contains(
+            " style=\"position:relative;anchor-name:--telar-host;background-color:#ffffff;"
+        ),
         "{}",
         page.host_attributes_html
     );

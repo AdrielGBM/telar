@@ -146,6 +146,35 @@ const UNSELECTABLE: &str = "-webkit-user-select:none;user-select:none;";
 /// How far apart two edges may be, in CSS pixels, and still be one: a surface is measured in whole device pixels.
 const SAME_PLACE: f32 = 1.0;
 
+/// The name the host goes by for the boxes fixed over it, which are placed by its edges.
+pub(crate) const HOST_ANCHOR: &str = "--telar-host";
+
+/// Whether `length` from `start` covers `whole` from edge to edge.
+fn covers(start: f32, length: f32, whole: f32) -> bool {
+    start.abs() < SAME_PLACE && (length - whole).abs() < SAME_PLACE
+}
+
+/// `length` from `start` as CSS, in a box `whole` long: all of it where it covers it, and its pixels elsewhere.
+fn extent(start: f32, length: f32, whole: Option<f32>) -> String {
+    match whole.is_some_and(|whole| covers(start, length, whole)) {
+        true => "100%".to_string(),
+        false => paint::px(length.max(0.0)),
+    }
+}
+
+fn place_at(style: &mut String, x: f32, y: f32) {
+    paint::declare(style, "left", &paint::px(x));
+    paint::declare(style, "top", &paint::px(y));
+}
+
+/// The place `offset` pixels in from the `side` of the host, as CSS.
+fn host_edge(side: &str, offset: f32) -> String {
+    match offset == 0.0 {
+        true => format!("anchor({HOST_ANCHOR} {side})"),
+        false => format!("calc(anchor({HOST_ANCHOR} {side}) + {})", paint::px(offset)),
+    }
+}
+
 /// What the walk has to ask of the document it is describing.
 pub(crate) trait Surface {
     /// The size the frame was laid out at, in CSS pixels; `None` where no frame said one.
@@ -159,6 +188,9 @@ pub(crate) trait Surface {
 
     /// Where the host is in the viewport while the document does not scroll the page, for a layer fixed over the surface, which is fixed against the viewport either way.
     fn host_origin(&mut self) -> (f32, f32);
+
+    /// The size of the viewport, in CSS pixels; `None` where no frame said one.
+    fn viewport(&mut self) -> Option<Size>;
 
     /// The address a bitmap drawn inside a drawing is loaded from, or `None` for one this document cannot show.
     fn image_href(&mut self, data: &ImageData) -> Option<Rc<str>>;
@@ -1401,57 +1433,71 @@ impl Walk<'_> {
         self.surfaces.last().is_some_and(|entered| entered.base > 1)
     }
 
-    /// Fixes a layer against the viewport, over the whole surface, wherever its element ends up. The layer spans the surface but takes no pointer of its own: its boxes take it back, and everywhere else a press reaches the page under it.
+    /// Fixes a layer over the whole surface, wherever its element ends up. The layer spans the surface but takes no pointer of its own: its boxes take it back, and everywhere else a press reaches the page under it.
     ///
     /// A surface drawn in a box has that box for its viewport: the box contains its layout, which makes it what a fixed element inside it is placed against.
-    fn fix_against_viewport(&mut self, style: &mut String, rect: Rect) {
-        let (x, y) = if self.in_frame_box() {
-            (0.0, 0.0)
+    fn fix_over_surface(&mut self, style: &mut String, rect: Rect) {
+        if self.in_frame_box() {
+            paint::declare(style, "position", "fixed");
+            place_at(style, rect.x, rect.y);
+            paint::declare(style, "width", &paint::px(rect.width));
+            paint::declare(style, "height", &paint::px(rect.height));
         } else {
-            match self.surface.fixed_origin() {
-                Some(origin) => origin,
-                None => self.surface.host_origin(),
-            }
-        };
-        paint::declare(style, "position", "fixed");
-        paint::declare(style, "left", &paint::px(rect.x + x));
-        paint::declare(style, "top", &paint::px(rect.y + y));
-        paint::declare(style, "width", &paint::px(rect.width));
-        paint::declare(style, "height", &paint::px(rect.height));
+            self.fix_over_host(style, rect);
+        }
         paint::declare(style, "pointer-events", "none");
     }
 
-    /// Places a box against the surface: inside the host, or against the viewport while the document scrolls the page, so what stands over the page stays put as it scrolls. A surface drawn in a box is placed inside that box, which no document scroll moves it against.
+    /// Places a layout root, or paint the surface carries at its own level, at `rect` of the surface: inside the host, or over it while the document scrolls the page, so what stands over the page stays put as it scrolls. A surface drawn in a box is placed inside that box, which no document scroll moves it against.
+    ///
+    /// On an axis it covers from edge to edge inside the host it takes all of the host rather than the pixels that came to, so a page served before the app runs fills whatever window it is read in.
     fn place_on_surface(&mut self, style: &mut String, rect: Rect) {
-        let fixed_origin = match self.in_frame_box() {
-            true => None,
-            false => self.surface.fixed_origin(),
-        };
-        let (position, x, y) = match fixed_origin {
-            Some((x, y)) => ("fixed", rect.x + x, rect.y + y),
-            None => ("absolute", rect.x, rect.y),
-        };
-        paint::declare(style, "position", position);
-        paint::declare(style, "left", &paint::px(x));
-        paint::declare(style, "top", &paint::px(y));
+        let in_host = !self.in_frame_box();
+        if in_host && self.surface.fixed_origin().is_some() {
+            self.fix_over_host(style, rect);
+            return;
+        }
+        let host = self.surface.size().filter(|_| in_host);
+        paint::declare(style, "position", "absolute");
+        place_at(style, rect.x, rect.y);
+        let width = extent(rect.x, rect.width, host.map(|host| host.width));
+        let height = extent(rect.y, rect.height, host.map(|host| host.height));
+        paint::declare(style, "width", &width);
+        paint::declare(style, "height", &height);
     }
 
-    /// The width and height of a layout root at `rect`, as CSS. On an axis it covers from edge to edge inside the host it takes all of the host rather than the pixels that came to, so a page served before the app runs fills whatever window it is read in.
-    fn root_size(&mut self, rect: Rect) -> (String, String) {
-        let in_host = !self.in_frame_box() && self.surface.fixed_origin().is_none();
-        let host = self.surface.size().filter(|_| in_host);
-        let along = |start: f32, length: f32, host: Option<f32>| {
-            let covers = host
-                .is_some_and(|host| start.abs() < SAME_PLACE && (length - host).abs() < SAME_PLACE);
-            match covers {
-                true => "100%".to_string(),
-                false => paint::px(length),
-            }
+    /// Fixes what stands at `rect` of the surface against the viewport, over the host. The viewport is not the host in a page with more in it, so the place is said twice: in the viewport as it is known here, and after it by the host's own edges, which a browser that places a box by another's reads in its place at whatever width the page is.
+    ///
+    /// While the document scrolls the page the surface is as tall as the viewport and holds still; otherwise it is the host, which goes wherever the page it is in scrolls it.
+    fn fix_over_host(&mut self, style: &mut String, rect: Rect) {
+        let scrolled = self.surface.fixed_origin();
+        let (x, y) = scrolled.unwrap_or_else(|| self.surface.host_origin());
+        let surface = self.surface.size();
+        let viewport = self.surface.viewport();
+        let wide = surface.is_some_and(|surface| covers(rect.x, rect.width, surface.width));
+        let tall = surface.is_some_and(|surface| covers(rect.y, rect.height, surface.height));
+        paint::declare(style, "position", "fixed");
+        place_at(style, rect.x + x, rect.y + y);
+        let width = extent(rect.x + x, rect.width, viewport.map(|it| it.width));
+        paint::declare(style, "width", &width);
+        let height = match scrolled.is_some() && tall {
+            true => "100%".to_string(),
+            false => extent(rect.y + y, rect.height, viewport.map(|it| it.height)),
         };
-        (
-            along(rect.x, rect.width, host.map(|host| host.width)),
-            along(rect.y, rect.height, host.map(|host| host.height)),
-        )
+        paint::declare(style, "height", &height);
+        if scrolled.is_none() {
+            paint::declare(style, "position-anchor", HOST_ANCHOR);
+        }
+        paint::declare(style, "left", &host_edge("left", rect.x));
+        paint::declare(style, "top", &host_edge("top", rect.y));
+        if wide {
+            let host = format!("anchor-size({HOST_ANCHOR} width)");
+            paint::declare(style, "width", &host);
+        }
+        if tall && scrolled.is_none() {
+            let host = format!("anchor-size({HOST_ANCHOR} height)");
+            paint::declare(style, "height", &host);
+        }
     }
 
     /// A box for paint a surface carries at its own top level: the window's, in the host, and a nested surface's, in the box it is drawn in.
@@ -1462,8 +1508,6 @@ impl Walk<'_> {
     fn paint_at_surface_level(&mut self, rect: Rect, painted: &str, text: &str) {
         let mut style = String::new();
         self.place_on_surface(&mut style, rect);
-        paint::declare(&mut style, "width", &paint::px(rect.width.max(0.0)));
-        paint::declare(&mut style, "height", &paint::px(rect.height.max(0.0)));
         // This answers no pointer: the boxes do, and a pane of paint across them would swallow every press meant for what is underneath.
         paint::declare(&mut style, "pointer-events", "none");
         style.push_str(UNSELECTABLE);
@@ -1710,15 +1754,11 @@ impl Walk<'_> {
         }
         // A layout root (parent is the host or a nested surface's box) has no parent expressing where it goes, so it takes its computed rect, except the primary scroll, which stays in the flow so the document grows tall enough to scroll.
         if fixed.is_some() {
-            self.fix_against_viewport(&mut style, element.rect);
+            self.fix_over_surface(&mut style, element.rect);
         } else if primary {
             paint::declare(&mut style, "min-height", &paint::px(element.rect.height));
         } else if self.opens_layout_root() {
-            let rect = element.rect;
-            self.place_on_surface(&mut style, rect);
-            let (width, height) = self.root_size(rect);
-            paint::declare(&mut style, "width", &width);
-            paint::declare(&mut style, "height", &height);
+            self.place_on_surface(&mut style, element.rect);
         }
         if scrolls {
             // The host declines touch gestures so a drag inside the app does not pan the page; a box that scrolls has to take them back, or a finger moves nothing at all.
