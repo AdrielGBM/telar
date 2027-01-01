@@ -9,9 +9,9 @@ use telar::preview::{
 };
 use telar::testing::{Scoped, center, mount, named as named_key, press, release, route, texts};
 use telar::{
-    AccessNode, App, Color, ColorScheme, ComponentList, Delivery, Direction, DrawCommand, Event,
-    LayoutError, LayoutItem, LayoutStyle, ModeId, NamedKey, Rect, Role, Size, SystemPreferences,
-    Text, TextStyle, box_item, focus, reset_layout_runtime,
+    AccessNode, Accessible, App, Color, ColorScheme, ComponentList, Delivery, Direction,
+    DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, ModeId, NamedKey, Rect, Role, Size,
+    SystemPreferences, Text, TextStyle, box_item, focus, reset_layout_runtime,
 };
 use telar_components::{ButtonProps, DialogProps, button, dialog};
 

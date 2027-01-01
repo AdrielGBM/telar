@@ -6,7 +6,10 @@ use telar::preview::host::ArgState;
 use telar::preview::{Axis, MATRIX_CELL_CAP, Matrices, Matrix, MatrixCell, PreviewEntry};
 
 use crate::settings::PRESET_VIEWPORTS;
-use crate::strings::{DIRECTION, LOCALE, MODE, VIEWPORT};
+use crate::strings::{
+    self, DIRECTION, LOCALE, MATRIX_CAPPED, MATRIX_EMPTY, MATRIX_INVALID, MATRIX_LARGE,
+    MATRIX_NONE, MATRIX_PICK, MODE, VIEWPORT,
+};
 
 /// Past this many cells the view says a matrix takes a while to mount, short of the cap that stops it.
 pub(crate) const MATRIX_WARN_AT: usize = 48;
@@ -203,6 +206,18 @@ pub(crate) enum Problem {
     Empty,
 }
 
+impl Problem {
+    /// What is missing, as the view titles the place of the cells.
+    pub(crate) fn text(&self) -> String {
+        match self {
+            Self::NoMatrix => strings::text(MATRIX_NONE),
+            Self::NoAxes => strings::text(MATRIX_PICK),
+            Self::Invalid(error) => strings::text_with(MATRIX_INVALID, error),
+            Self::Empty => strings::text(MATRIX_EMPTY),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Plan {
     /// At most [`MATRIX_CELL_CAP`], the first axis outermost.
@@ -215,6 +230,21 @@ pub(crate) struct Plan {
 impl Plan {
     pub(crate) fn capped(&self) -> bool {
         self.total > self.cells.len()
+    }
+
+    /// That the cap left cells out, or that there are enough for the matrix to take a while to mount.
+    pub(crate) fn warning(&self) -> Option<String> {
+        if self.capped() {
+            return Some(strings::text_with_values(
+                MATRIX_CAPPED,
+                &[
+                    ("shown", &self.cells.len().to_string()),
+                    ("total", &self.total.to_string()),
+                ],
+            ));
+        }
+        (self.total > MATRIX_WARN_AT)
+            .then(|| strings::text_with(MATRIX_LARGE, &self.total.to_string()))
     }
 
     /// Whether `cell` runs the preview's play: every cell of the preview's own matrix does, since its author declared the play holds across it, and a cell of one built from the axes picked only where its args are the preview's defaults, which are what the play was written against.

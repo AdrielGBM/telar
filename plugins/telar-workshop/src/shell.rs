@@ -19,11 +19,12 @@ use telar_devtools::{use_workbench_tokens, workbench_card, workbench_fill};
 
 use crate::canvas::canvas_area::{CanvasAreaProps, canvas_area};
 use crate::keymap::{Action, Keymap};
+use crate::matrix::matrix_view::{MatrixViewProps, matrix_view};
 use crate::state::{PANEL_MAX_FRACTION, PANEL_MIN_SIZE, PanelPosition, ViewMode, WorkshopState};
 use crate::strings::{self, PANELS, PREVIEWS, RESIZE_PANELS, RESIZE_SIDEBAR, WORKSPACE};
 use crate::top_bar::Frame;
 use crate::view_switch::view_key;
-use crate::{docs, matrix, panels, sidebar, top_bar};
+use crate::{docs, panels, sidebar, top_bar};
 
 pub(crate) fn shell(
     state: &WorkshopState,
@@ -176,7 +177,9 @@ fn canvas_pane(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError
             ViewMode::Canvas => {
                 canvas_area(CanvasAreaProps::props().state(building.clone()).build())
             }
-            ViewMode::Matrix => matrix::matrix(&building),
+            ViewMode::Matrix => {
+                matrix_view(MatrixViewProps::props().state(building.clone()).build())
+            }
             ViewMode::Docs => docs::docs(&building),
         },
     )?;
