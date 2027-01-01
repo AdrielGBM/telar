@@ -83,6 +83,40 @@ fn a_running_task_says_what_started_it_how_and_when() {
 }
 
 #[test]
+fn what_a_task_is_said_to_be_once_it_runs_is_told_as_it_is_said() {
+    hold_work();
+    let (told, _registration) = observed();
+    let elsewhere = Location::caller();
+    let task = spawn_task(|| (), |()| {}).named("save");
+    let at = running_tasks()[0].origin.at;
+    task.with_origin(elsewhere);
+    let said: Vec<_> = told
+        .borrow()
+        .iter()
+        .filter_map(|event| match event {
+            TaskEvent::Described(task) => Some((task.id, task.origin.name, task.origin.at)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        said,
+        [
+            (task.id(), Some("save"), at),
+            (task.id(), Some("save"), elsewhere),
+        ]
+    );
+
+    task.cancel();
+    let before = told.borrow().len();
+    task.named("late");
+    assert_eq!(
+        told.borrow().len(),
+        before,
+        "one that ended is said no more"
+    );
+}
+
+#[test]
 fn a_running_stream_counts_what_it_has_delivered() {
     hold_work();
     let kept: Rc<RefCell<Option<Emitter<u8>>>> = Rc::default();

@@ -136,6 +136,21 @@ fn a_root_scope_opened_inside_another_belongs_to_its_surface_and_not_to_that_sco
 
 /// A process-wide cache first reached during one window's build: closing that window must not free what every other window still reads from it.
 #[test]
+fn an_owner_is_a_root_until_it_is_disposed_when_nothing_is_above_it() {
+    let root = owner_in_force().expect("the ambient root");
+    let component = owner_scope();
+    let canvas = root_scope();
+    let (component_id, canvas_id) = (component.id(), canvas.id());
+    drop(canvas);
+    drop(component);
+    assert!(owner_is_root(root));
+    assert!(owner_is_root(canvas_id));
+    assert!(!owner_is_root(component_id));
+    dispose_owner(canvas_id);
+    assert!(!owner_is_root(canvas_id));
+}
+
+#[test]
 fn an_owner_opened_detached_outlives_the_surface_that_was_active() {
     let first = handle(43);
     let second = handle(44);

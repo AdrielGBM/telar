@@ -39,6 +39,17 @@ impl History {
         }
     }
 
+    /// Puts the words of `said` on the entry numbered `id`, unless it is one let go of.
+    pub(super) fn retell(&mut self, id: u64, said: PanelEntry) {
+        if let Some((_, entry)) = self.entries.iter_mut().rev().find(|(of, _)| *of == id) {
+            *entry = PanelEntry {
+                at: entry.at,
+                course: entry.course,
+                ..said
+            };
+        }
+    }
+
     pub(super) fn told(&self) -> PanelHistory {
         PanelHistory {
             entries: self

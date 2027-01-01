@@ -79,6 +79,8 @@ mod stored;
 mod surface;
 #[cfg(feature = "runtime")]
 mod system_locale;
+#[cfg(feature = "panels")]
+mod tasks_panel;
 #[cfg(all(feature = "runtime", feature = "testing"))]
 pub mod testing;
 #[cfg(feature = "hardware")]

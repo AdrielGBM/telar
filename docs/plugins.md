@@ -1453,8 +1453,9 @@ left.read(|left| log.record(|| Entry::new("Went back").with(format!("{left:?} â†
 
 [`telar-navigate`](../plugins/telar-navigate) registers one for each host of pages, which is an example to read
 (`plugins/telar-navigate/src/panel.rs`), and `telar` has one for each cache of
-[remote data](remote-data.md#seeing-it-while-it-runs) and one for the
-[shortcuts](keyboard.md#seeing-what-each-key-does-while-the-app-runs) of each surface.
+[remote data](remote-data.md#seeing-it-while-it-runs), one for the
+[shortcuts](keyboard.md#seeing-what-each-key-does-while-the-app-runs) of each surface and one for the
+[background tasks](background-work.md#seeing-what-is-running).
 
 ## Data from a server
 

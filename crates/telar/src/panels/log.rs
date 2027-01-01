@@ -81,6 +81,12 @@ pub struct Work {
 }
 
 impl Work {
+    /// Says otherwise what the work is, for what is known only once it is under way or over.
+    #[cfg(feature = "panels")]
+    pub(crate) fn retell(&self, said: impl FnOnce() -> Entry) {
+        registry::retell(self.entry, said);
+    }
+
     /// Ends the work, and says how it went.
     pub fn finish(mut self, tone: PanelTone) {
         self.tone = tone;

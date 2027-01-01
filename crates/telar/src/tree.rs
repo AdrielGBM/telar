@@ -75,6 +75,7 @@ impl OwnedTree {
         {
             crate::keys_panel::watch();
             crate::remote_panel::watch();
+            crate::tasks_panel::watch();
         }
         let (list, built) = OwnedBuild::run(|| {
             crate::batch(|| {

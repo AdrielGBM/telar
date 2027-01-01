@@ -2,7 +2,8 @@
 # Checks that a shipping build carries nothing of the panels the devtools show.
 #
 # `apps/sandbox` is the app checked because it uses `telar-navigate`, which registers a panel wherever a stack is
-# shown, and remote data, which has one for each cache, and because it binds commands, which have one for each surface.
+# shown, and remote data, which has one for each cache, because it binds commands, which have one for each surface,
+# and because it starts background tasks.
 # Without `telar-devtools` all of them compile to nothing: the `panels` feature of `telar` is off, and no word of any
 # panel is in the module. The words are first looked for in a
 # development build, where they have to be, so the check cannot pass by looking for ones that no panel says any more.
@@ -15,6 +16,7 @@ declare -A WORDS=(
   [navigation]="waiting for the guard"
   ["remote data"]="nothing says how to write it"
   [shortcuts]="No command is bound where a key would find it now"
+  ["background tasks"]="Work already under way on a thread is not interrupted"
 )
 TARGET="wasm32-unknown-unknown"
 failed=0

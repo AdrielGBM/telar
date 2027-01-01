@@ -426,8 +426,8 @@ fn refresh(feeds: Vec<(&'static str, RwSignal<usize>)>) {
 }
 ```
 
-`observe_tasks` is told of each task as it starts and ends, and how it ended: delivered, canceled, its owner gone, or
-a panic.
+`observe_tasks` is told of each task as it starts, as it is named and as it ends, and how it ended: delivered, canceled,
+its owner gone, or a panic.
 
 ## Doing something later
 
@@ -502,3 +502,23 @@ canvas.expect_text("Up to date")?;
 ```
 
 See [Play](previews.md#play) for everything else a play can do.
+
+## Seeing what is running
+
+What still runs after the page was left, and what was started and never answered? The **State** tab of the
+[devtools](plugins.md#a-panel-in-the-devtools) has a **Background tasks** panel from when the first task starts, with
+nothing to register.
+
+It lists every task that runs: its [name](#naming-a-task), or the line that started it, its kind, for how long, how many
+values it has delivered, and what it lasts as long as: a component, its surface, or the application for detached work. Work
+started in a `.rsx` shows that file without a line, since the line is one of the Rust generated from it: name the tasks of
+a file that starts several.
+
+A task that was canceled, or whose component is gone, stays in the list as still working until its thread is done with
+it. Each running one has a button that cancels it, which does what [`cancel()`](#the-work-itself-goes-on) does.
+
+The history tells how each of the last tasks ended and how long it took: delivered, canceled, never answered because what
+it belonged to is gone, or a panic in the work or in the callback. What the panic said is not shown, as it may be private.
+
+The panel tells of the tasks of every window. Each canvas of the component workshop has one more, of the work started in
+that canvas alone.

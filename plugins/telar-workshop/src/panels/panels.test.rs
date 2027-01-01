@@ -1,5 +1,6 @@
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use telar::Variant;
 use telar::backend::{AppRuntime, LocalApp, for_each_with_matrix, transform_clip_rect};
@@ -24,6 +25,7 @@ const LIVE: &str = "fake--badge--live";
 const BARE: &str = "fake--badge--bare";
 const FIRING: &str = "fake--fire--all";
 const TELLING: &str = "fake--socket--telling";
+const WAITING: &str = "fake--feed--waiting";
 
 #[derive(Clone, Copy, Debug, PartialEq, telar::PreviewArg)]
 enum Tone {
@@ -188,6 +190,15 @@ fn telling(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
     line("a socket".to_string())
 }
 
+fn wait_for_an_answer(name: &'static str) {
+    telar::spawn_future(telar::wait(Duration::from_secs(3600)), |()| {}).named(name);
+}
+
+fn waiting(_: &PreviewContext) -> Result<Box<dyn LayoutItem>, LayoutError> {
+    wait_for_an_answer("the socket answers");
+    line("a socket".to_string())
+}
+
 fn entries() -> Vec<PreviewEntry> {
     vec![
         PreviewEntry::new(BADGE, "badge", "All", badge)
@@ -197,6 +208,7 @@ fn entries() -> Vec<PreviewEntry> {
         PreviewEntry::new(BARE, "badge", "Bare", bare),
         PreviewEntry::new(FIRING, "fire", "All", firing),
         PreviewEntry::new(TELLING, "socket", "Telling", telling),
+        PreviewEntry::new(WAITING, "feed", "Waiting", waiting),
     ]
 }
 
@@ -1054,7 +1066,7 @@ fn a_panel_on_show_follows_state_that_draws_nothing() {
     let mut workshop = Workshop::open(entries(), TELLING);
     workshop.click(Role::Tab, "State");
     RECEIVED.set(3);
-    telar::testing::advance_time(std::time::Duration::from_millis(100));
+    telar::testing::advance_time(Duration::from_millis(100));
     settle(&workshop.tree);
     assert!(workshop.draws("3 messages"));
 }
@@ -1071,4 +1083,23 @@ fn another_preview_drops_the_panels_of_the_last() {
     assert_eq!(state.panels().count(), 0);
     let shown = texts(&tree);
     assert!(shown.iter().any(|text| text == "No panels"), "{shown:?}");
+}
+
+#[test]
+fn the_work_a_preview_starts_is_listed_and_canceled_on_its_tab_and_the_workshop_s_own_is_not() {
+    wait_for_an_answer("the workshop loads");
+    let mut workshop = Workshop::open(entries(), WAITING);
+    assert_eq!(workshop.texts_in(Role::Tab, "State"), ["State", "1"]);
+    workshop.click(Role::Tab, "State");
+    assert!(workshop.draws("running"));
+    assert!(!workshop.draws("the workshop loads"));
+
+    workshop.press_text("the socket answers");
+    workshop.click(Role::Button, "Cancel and drop it where it waits");
+    assert!(workshop.draws("No background task is running."));
+    let left: Vec<_> = telar::running_tasks()
+        .iter()
+        .map(|task| task.origin.name)
+        .collect();
+    assert_eq!(left, [Some("the workshop loads")]);
 }

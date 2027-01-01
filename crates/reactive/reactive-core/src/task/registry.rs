@@ -82,8 +82,10 @@ pub enum TaskEnding {
 /// What [`observe_tasks`] is told.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum TaskEvent {
-    /// A task started. Its origin is the call itself: a [name](TaskOrigin::name), or [another origin](crate::Task::with_origin), is given to the handle that call returns.
+    /// A task started. Its origin is the call itself: a [name](TaskOrigin::name), or [another origin](crate::Task::with_origin), is given to the handle that call returns, and told of as [`Described`](Self::Described).
     Started(TaskInfo),
+    /// What started a running task was said otherwise, by [`Task::named`](crate::Task::named) or [`Task::with_origin`](crate::Task::with_origin).
+    Described(TaskInfo),
     /// A task ended: nothing more of it is delivered.
     Ended(TaskInfo, TaskEnding),
     /// The work of a task, which no ending interrupts, is done as well. Not told of a [future](TaskKind::Future), which goes as its task ends.
@@ -390,11 +392,15 @@ pub(super) fn register_future(at: &'static Location<'static>, poll: PollFuture) 
 
 /// Changes what the task `id` says started it, if it is still running.
 pub(super) fn describe(id: TaskId, change: impl FnOnce(&mut TaskOrigin)) {
-    TASKS.with(|t| {
-        if let Some(task) = t.borrow_mut().pending.get_mut(&id) {
-            change(&mut task.origin);
-        }
+    let described = TASKS.with(|t| {
+        let mut registry = t.borrow_mut();
+        let task = registry.pending.get_mut(&id)?;
+        change(&mut task.origin);
+        Some(task.info(id))
     });
+    if let Some(task) = described {
+        report(TaskEvent::Described(task));
+    }
 }
 
 /// The task started last, which every one started from now on comes after.
@@ -727,7 +733,7 @@ pub fn cancel_task(id: TaskId) -> bool {
     end(id, TaskEnding::Canceled)
 }
 
-/// Runs `on` as each task of this thread starts and ends, and as its work is done, until the registration drops. It runs untracked, where it was registered, and may itself start and end tasks. Nothing is kept of what happened before: [`running_tasks`] says what is running already.
+/// Runs `on` as each task of this thread starts, is described and ends, and as its work is done, until the registration drops. It runs untracked, where it was registered, and may itself start and end tasks. Nothing is kept of what happened before: [`running_tasks`] says what is running already.
 #[must_use = "dropping the registration stops it"]
 pub fn observe_tasks(on: impl Fn(&TaskEvent) + 'static) -> TaskRegistration {
     let home = Home::here();

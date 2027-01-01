@@ -138,7 +138,7 @@ impl Globals {
         }
     }
 
-    /// Builds `build`'s content on a new canvas of `size` already in this environment, following its links as `links` says and with remote data of its own, and keeps the canvas in step with these globals; see [`PreviewContext::canvas`](super::PreviewContext::canvas).
+    /// Builds `build`'s content on a new canvas of `size` already in this environment, following its links as `links` says, with remote data of its own and a panel of its own background work, and keeps the canvas in step with these globals; see [`PreviewContext::canvas`](super::PreviewContext::canvas).
     pub(super) fn canvas(
         &self,
         size: Size,
@@ -147,6 +147,8 @@ impl Globals {
     ) -> Result<Rc<NestedCanvas>, LayoutError> {
         let canvas = Rc::new(NestedCanvas::new_in(size, &self.env(links), || {
             remote_core::open_surface_cache(remote_core::engine::Leaves::Nothing);
+            #[cfg(feature = "panels")]
+            crate::tasks_panel::open_canvas();
             build()
         })?);
         self.bind(&canvas);

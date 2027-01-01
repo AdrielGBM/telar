@@ -156,6 +156,19 @@ pub(super) fn end(entry: EntryId, tone: PanelTone) {
     });
 }
 
+/// Runs `said` with the registry free, as [`write`] does.
+pub(super) fn retell(entry: EntryId, said: impl FnOnce() -> Entry) {
+    let Some((panel, entry)) = entry.0 else {
+        return;
+    };
+    let Entry(said) = untrack(said);
+    PANELS.with(|panels| {
+        if let Some(history) = panels.borrow().history_of(panel) {
+            history.borrow_mut().retell(entry, said);
+        }
+    });
+}
+
 /// What a build hands the one swapped in for it: how long the panels have been kept, and what has happened in each, spelled from the types a library lends its answer in, so the contract between them refuses one that spells a history otherwise.
 #[cfg(feature = "dev")]
 type Carried = (Duration, Vec<(PanelKey, PanelHistory)>);

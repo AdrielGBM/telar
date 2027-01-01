@@ -33,8 +33,8 @@ pub use owner::{
     OwnerGuard, OwnerId, PanicCatch, PanicPayload, context_provided_here, current_owner,
     dispose_owner, dispose_surface, dispose_surface_owners, find_context, in_surface_world,
     live_effect_count, live_owner_count, live_signal_count, on_cleanup, owner_in_force,
-    owner_is_alive, owner_scope, owner_within, provide_context, root_scope, set_panic_catch,
-    with_context, with_owner,
+    owner_is_alive, owner_is_root, owner_scope, owner_within, provide_context, root_scope,
+    set_panic_catch, with_context, with_owner,
 };
 pub(crate) use owner::{
     OwnerKey, answered_above, contain, home_in_force, is_surface_disposed, resume_unless_unwinding,

@@ -107,6 +107,15 @@ pub fn owner_is_alive(owner: OwnerId) -> bool {
     RUNTIME.with(|rt| rt.borrow().owners.contains_key(owner.key))
 }
 
+/// Whether nothing is above `owner`, so it goes with its surface or with whoever holds it, and with no component. `false` once it has been disposed.
+pub fn owner_is_root(owner: OwnerId) -> bool {
+    RUNTIME.with(|rt| {
+        let rt = rt.borrow();
+        let entry = rt.owners.get(owner.key);
+        entry.is_some_and(|entry| entry.parent.is_none())
+    })
+}
+
 /// Whether `owner` is `ancestor` or sits anywhere beneath it. `false` once either has been disposed.
 pub fn owner_within(owner: OwnerId, ancestor: OwnerId) -> bool {
     RUNTIME.with(|rt| {

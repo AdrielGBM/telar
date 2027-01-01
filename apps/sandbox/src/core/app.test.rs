@@ -1,3 +1,4 @@
+use telar::backend::{LocalTree, PanelAsk, PanelBlock, read_panels};
 use telar::testing::{HeadlessPlatform, PlayResult, Query, Scoped, Visitor, by_role, mount, texts};
 use telar::{AccessNode, ComponentList, CurrentKind, HeadingLevel, Insets, Link, Location, Role};
 
@@ -307,4 +308,33 @@ fn a_computation_started_again_is_busy_until_the_new_one_answers() {
 
     assert!(telar::testing::find_text(&tree, "2000001000000"));
     assert!(!is_announced(&tree, "Computing"));
+}
+
+/// A page written in `.rsx` runs as the Rust generated from it, whose lines nobody wrote.
+#[test]
+fn work_a_page_starts_is_told_in_the_devtools_by_the_rsx_it_is_written_in() {
+    let any_tree_of_an_application = LocalTree::new(|| {
+        let empty = telar::Container::new(telar::LayoutStyle::new(), Vec::new());
+        telar::box_item(empty.expect("an empty box builds"))
+    });
+    drop(any_tree_of_an_application);
+    let tree = page_of(Section::BackgroundWork);
+    press_button(&tree, "Compute");
+
+    let listed = read_panels(&PanelAsk::default()).answer.panels;
+    let tasks = listed
+        .iter()
+        .find(|panel| panel.title == "Background tasks");
+    let read = read_panels(&PanelAsk {
+        shown: Some(tasks.expect("the page started one").key),
+        open_row: None,
+    });
+    let report = read.answer.shown.expect("it is registered");
+    let Some(PanelBlock::Table(table)) = report.blocks.first() else {
+        panic!("what runs comes first: {report:?}");
+    };
+    assert_eq!(
+        table.rows[0].cells[0],
+        "features/platform/background_work/one_result.rsx".into()
+    );
 }

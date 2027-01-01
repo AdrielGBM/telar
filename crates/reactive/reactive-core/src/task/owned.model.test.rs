@@ -1624,6 +1624,9 @@ impl World {
         };
         match event {
             TaskEvent::Started(_) => {}
+            TaskEvent::Described(info) => {
+                self.expect(false, || format!("nothing says otherwise what {info:?} is"));
+            }
             TaskEvent::Ended(info, how) => {
                 let Some(task) = task_of(info.id) else {
                     return self.expect(false, || format!("{info:?} ended and never started"));

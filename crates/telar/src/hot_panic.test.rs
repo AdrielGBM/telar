@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
 use telar::backend::{
-    AppRuntime, PanelAnswer, PanelAsk, PanelBlock, PanelCell, PanelControl, PanelReport,
+    AppRuntime, PanelAnswer, PanelAsk, PanelBlock, PanelCell, PanelControl, PanelReport, PanelRow,
+    PanelTone,
 };
 use telar::hot::{HotApp, load_hot_app};
 use telar::{
@@ -225,6 +226,45 @@ fn a_panel_of_a_hot_guest_is_pressed_from_its_host_and_keeps_its_history_across_
     next.press_panel(press, &mut |_| panic!("the host pressed its own"));
     assert_eq!(shown_panel(&next).0.history.entries.len(), 2);
     assert_eq!(next.take_stop(), None);
+}
+
+/// The guest's tasks are in its own copy of the runtime, which the host's knows nothing of.
+#[test]
+#[ignore = "builds a cdylib against this checkout: run it with `cargo test -p telar --features dev --test hot_panic -- --ignored`"]
+#[cfg(target_os = "linux")]
+fn a_task_of_a_hot_guest_is_listed_and_canceled_from_its_host() {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let library = build_fixture();
+    load_the_host_fonts();
+    let mut app = load(&library).expect("the guest loads");
+    let mut tree = app.mount();
+    assert!(telar::running_tasks().is_empty());
+    tree.on_event(&secondary_release());
+
+    let row = listed_task(&app).expect("it is listed");
+    assert!(matches!(&row.cells[0], PanelCell::Text(at) if at.shown.starts_with("src/lib.rs:")));
+    assert_eq!(row.cells[2], PanelCell::state("running", PanelTone::Info));
+    let [PanelControl::Button { action, .. }] = row.controls[..] else {
+        panic!("it can be canceled: {row:?}");
+    };
+    app.press_panel(action, &mut |_| panic!("the host pressed its own"));
+    let canceled = listed_task(&app).expect("its work goes on");
+    assert_eq!(
+        canceled.cells[2],
+        PanelCell::state("canceled, still working", PanelTone::Neutral)
+    );
+    while listed_task(&app).is_some() {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        app.drain_tasks();
+    }
+    assert_eq!(app.take_stop(), None);
+    drop(tree);
+    drop(app);
+    assert_eq!(
+        mapped_guests(),
+        0,
+        "and nothing of it keeps the library mapped"
+    );
 }
 
 /// The language is chosen in the guest's own copy, and what the host draws over it, or tells a reader of the window, is in the host's.
@@ -480,6 +520,24 @@ fn run_a_session(library: &Path) {
 fn read_panels(app: &HotApp, ask: &PanelAsk) -> PanelAnswer {
     app.read_panels(ask, &mut |_| panic!("the host read its own panels"))
         .expect("the guest answers for its panels")
+}
+
+/// The one task in the guest's panel of them, if it is there.
+#[cfg(target_os = "linux")]
+fn listed_task(app: &HotApp) -> Option<PanelRow> {
+    let listed = read_panels(app, &PanelAsk::default()).panels;
+    let tasks = listed
+        .iter()
+        .find(|panel| panel.title == "Background tasks");
+    let ask = PanelAsk {
+        shown: Some(tasks.expect("it came with the first task").key),
+        open_row: None,
+    };
+    let report = read_panels(app, &ask).shown.expect("it is registered");
+    report.blocks.into_iter().find_map(|block| match block {
+        PanelBlock::Table(mut table) => table.rows.pop(),
+        _ => None,
+    })
 }
 
 /// The one panel the guest registers, and the number of its button.

@@ -1274,6 +1274,11 @@ const GUEST_OWN: &[(&str, &str, &str)] = &[
         "the panels of this copy's own components, each holding their signals",
     ),
     (
+        "crates/telar/src/tasks_panel.rs",
+        "WATCH",
+        "the tasks of this copy as its own panels tell of them, which each copy hears of from its own runtime",
+    ),
+    (
         "crates/ui/theme-core/src/mode.rs",
         "mode",
         "the app's own surface-scoped theme mode",
