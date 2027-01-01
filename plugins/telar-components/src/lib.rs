@@ -56,6 +56,9 @@ mod carousel_test;
 #[path = "controls/checkbox/checkbox.test.rs"]
 mod checkbox_test;
 #[cfg(test)]
+#[path = "clipboard_support.test.rs"]
+mod clipboard_support;
+#[cfg(test)]
 #[path = "controls/code_input/code_input.test.rs"]
 mod code_input_test;
 #[cfg(test)]

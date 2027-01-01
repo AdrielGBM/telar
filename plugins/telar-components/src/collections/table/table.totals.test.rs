@@ -228,7 +228,7 @@ fn the_totals_stand_beside_the_groups() {
 /// The cell of the totals under the cursor is copied, and a range of cells stretched over them is of the rows alone.
 #[test]
 fn the_totals_are_copied_from_and_never_in_a_range() {
-    crate::test_support::install_thread_clipboard();
+    crate::clipboard_support::install_thread_clipboard();
     let mut stage = Stage::new(|| {
         crate::test_support::keyboard(telar::KeyboardConvention::Pc);
         let props = TableProps::props()
@@ -245,9 +245,9 @@ fn the_totals_are_copied_from_and_never_in_a_range() {
         stage.send(Event::ModifiersChanged {
             modifiers: telar::ModifiersState::default(),
         });
-        crate::test_support::take_copied();
+        crate::clipboard_support::take_copied();
         stage.chord(Key::Char('c'), ctrl());
-        crate::test_support::take_copied().map(|content| content.text)
+        crate::clipboard_support::take_copied().map(|content| content.text)
     };
     assert_eq!(copied("3", "3").as_deref(), Some("3"));
     assert_eq!(copied("Row 1", "2").as_deref(), Some("Row 1\t1\nRow 2\t2"));

@@ -1538,7 +1538,7 @@ struct Shown(telar::SurfaceCanvas);
 impl Shown {
     fn new(props: CodeViewProps) -> Self {
         crate::test_support::fresh_layout_runtime();
-        crate::test_support::install_thread_clipboard();
+        crate::clipboard_support::install_thread_clipboard();
         telar::set_locale(telar::locale_tag!("en"));
         let size = telar::Size::new(600.0, 400.0);
         let shown = Self(telar::SurfaceCanvas::new(size, || code_view(props)).unwrap());
@@ -1585,7 +1585,7 @@ impl Shown {
     }
 
     fn copied_content(&self) -> Option<telar::ClipboardContent> {
-        crate::test_support::take_copied()
+        crate::clipboard_support::take_copied()
     }
 }
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::test_support::{install_thread_clipboard, take_copied};
+use crate::clipboard_support::{install_thread_clipboard, take_copied};
 
 /// What the copy chord, the one a field answers, puts on the clipboard.
 fn copied_from(stage: &mut Stage) -> Option<String> {
