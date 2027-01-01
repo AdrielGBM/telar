@@ -4,7 +4,7 @@ use std::any::Any;
 use std::borrow::Cow;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
-use std::hash::Hash;
+use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
 use std::num::NonZeroU32;
 use std::ops::Deref;
@@ -13,10 +13,13 @@ use std::sync::Arc;
 
 use telar::__markup::{Leased, Markup, MarkupCall, MarkupEach, MarkupFlow};
 use telar::{
-    Align, Children, IntoReactive, LayoutError, Memo, OwnerId, Props, Reactive, ReactiveSource,
-    ReadSignal, RowItem, RowSource, memo, owner_in_force, signal, untrack, with_owner,
+    Align, Children, Handler, IntoReactive, LayoutError, Memo, OwnerId, Props, Reactive,
+    ReactiveSource, ReadSignal, RowItem, RowSource, memo, owner_in_force, signal, untrack,
+    with_owner,
 };
 
+use crate::collections::table::aggregate::Aggregate;
+use crate::collections::table::groups::{Gathered, Group, GroupPath};
 use crate::collections::table::pipeline::{Lines, SortValue};
 use crate::shared::collection::{Collection, Entry};
 use crate::shared::declared_rows::{DeclaredRow, Unkeyed};
@@ -36,10 +39,10 @@ pub enum ColumnWidth {
     Flex(f32),
 }
 
-/// What a cell holds, apart from how it says it: what its column sorts it by.
+/// What a cell holds, apart from how it says it: what its column sorts it by, what its row is grouped by and what an [`Aggregate`](crate::Aggregate) works out of.
 ///
 /// Made from any number, from words, and from an `Option` of either, whose `None` is a cell with nothing in it. Numbers come before words, and what holds nothing comes last whichever way the rows are sorted, a number that is none, such as a division by zero, included.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub enum CellValue {
     /// Nothing.
     Empty,
@@ -49,7 +52,54 @@ pub enum CellValue {
     Text(Arc<str>),
 }
 
+/// Two numbers that are none are equal, as zero is to minus zero.
+impl PartialEq for CellValue {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Empty, Self::Empty) => true,
+            (Self::Number(a), Self::Number(b)) => a == b || (a.is_nan() && b.is_nan()),
+            (Self::Text(a), Self::Text(b)) => a == b,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for CellValue {}
+
+impl Hash for CellValue {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        std::mem::discriminant(self).hash(state);
+        match self {
+            Self::Empty => {}
+            Self::Number(number) if number.is_nan() => f64::NAN.to_bits().hash(state),
+            Self::Number(number) => (number + 0.0).to_bits().hash(state),
+            Self::Text(text) => text.hash(state),
+        }
+    }
+}
+
 impl CellValue {
+    /// The same, a blank text and a number that is none being nothing.
+    pub(crate) fn settled(self) -> Self {
+        match self {
+            Self::Number(number) if number.is_nan() => Self::Empty,
+            Self::Text(text) if text.trim().is_empty() => Self::Empty,
+            held => held,
+        }
+    }
+
+    /// What it holds as it is said where nothing says it otherwise: a number in as few digits as tell it from others twelve digits long, past what adding fractions up leaves behind.
+    pub(crate) fn in_words(self) -> String {
+        match self {
+            Self::Empty => String::new(),
+            Self::Number(number) => {
+                let rounded: f64 = format!("{number:.11e}").parse().unwrap_or(number);
+                format!("{rounded}")
+            }
+            Self::Text(text) => text.to_string(),
+        }
+    }
+
     /// What a cell saying `text` holds when it states nothing else: nothing where it is blank, else the number it reads as, else its words.
     pub(crate) fn of_text(text: &str) -> Self {
         let said = text.trim();
@@ -132,6 +182,12 @@ pub struct TableColumnProps<C: RowKey> {
     /// The narrowest a resize leaves it, in logical px.
     #[props(default = MIN_COLUMN_WIDTH)]
     pub narrowest: f32,
+    /// What its cells come to together, shown in the row over each of the table's [`groups`](crate::TableProps::groups), and what the groups are sorted by where the rows are by this column. Not shown where the column is the first, whose cell there says what the row is. `None` (the default) shows nothing.
+    #[props(some, default)]
+    pub aggregate: Option<Aggregate>,
+    /// How what its `aggregate` comes to is said, in place of the number or the words themselves: a size in MB, a price with its currency. What it reads is followed. Not asked where it comes to nothing, which is said as a blank.
+    #[props(some, default)]
+    pub aggregate_text: Option<Handler<fn(CellValue) -> String>>,
     /// Whether its cells may run onto more lines than one: their text wraps at the column's width instead of being cut off where the cell ends, and what a cell draws is given the height it asks for, the row growing to hold its tallest cell. A table with such a column measures each row as it is built; one without stands every row at [`TableTokens::row_height`](crate::TableTokens::row_height).
     #[props(default)]
     pub wrap: bool,
@@ -252,6 +308,11 @@ impl<C: RowKey> Deref for DeclaredCell<C> {
 }
 
 impl<C: RowKey> DeclaredCell<C> {
+    /// A cell no markup declares, of a row the table shows of its own.
+    pub(crate) fn made(props: CellProps<C>) -> Self {
+        Self(Rc::new(props))
+    }
+
     /// Which declaration it is, told apart from any other standing.
     pub(crate) fn id(&self) -> usize {
         Rc::as_ptr(&self.0) as usize
@@ -876,6 +937,8 @@ pub struct ColumnDecl<C: RowKey> {
     pub(crate) min_width: f32,
     pub(crate) wrap: bool,
     pub(crate) heads_rows: bool,
+    pub(crate) aggregate: Option<Aggregate>,
+    pub(crate) aggregate_text: Option<Handler<fn(CellValue) -> String>>,
 }
 
 /// One column as it is listed. Equal where one declaration made both.
@@ -906,6 +969,8 @@ pub struct RowDecl<K: 'static, C: RowKey> {
     expandable: Reactive<bool>,
     inside: Option<RowsInside<K, C>>,
     panel: Option<Memo<PanelNow>>,
+    /// What its cells hold, by their column: kept as what they sort it by is.
+    held: RefCell<HashMap<C, Memo<CellValue>>>,
     /// What its cells sort it by, by their column: each worked out the first time the rows are sorted by that column, and again only as the cell changes.
     values: RefCell<HashMap<C, Memo<Rc<SortValue>>>>,
     /// What the row is declared under, which its values go with.
@@ -927,29 +992,31 @@ pub(crate) struct Nesting<K: 'static, C: RowKey> {
 
 /// What a line of a table is named by: one of its rows by the caller's key, or what the table shows among them.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum LineKey<K> {
+pub(crate) enum LineKey<K, C> {
     Row(K),
     /// What the row opens to show under it.
     Panel(K),
+    /// The row over a group of them.
+    Group(GroupPath<C>),
 }
 
-impl<K> LineKey<K> {
+impl<K, C> LineKey<K, C> {
     /// The caller's key, for one of its rows.
     pub(crate) fn row(&self) -> Option<&K> {
         match self {
             Self::Row(key) => Some(key),
-            Self::Panel(_) => None,
+            Self::Panel(_) | Self::Group(_) => None,
         }
     }
 }
 
-impl<K: RowKey> Binds<K> for LineKey<K> {
+impl<K: RowKey, C: RowKey> Binds<K> for LineKey<K, C> {
     fn bound(&self) -> Option<&K> {
         self.row()
     }
 }
 
-impl<K: RowKey> GridRow for LineKey<K> {
+impl<K: RowKey, C: RowKey> GridRow for LineKey<K, C> {
     fn is_one_cell(&self) -> bool {
         matches!(self, Self::Panel(_))
     }
@@ -960,6 +1027,7 @@ enum Holds<K: 'static, C: RowKey> {
     Row(Rc<RowDecl<K, C>>),
     /// What an open row shows under it.
     Panel(DeclaredPanel),
+    Group(Rc<Group<K, C>>),
 }
 
 impl<K, C: RowKey> Clone for Holds<K, C> {
@@ -967,6 +1035,7 @@ impl<K, C: RowKey> Clone for Holds<K, C> {
         match self {
             Self::Row(declared) => Self::Row(Rc::clone(declared)),
             Self::Panel(panel) => Self::Panel(panel.clone()),
+            Self::Group(group) => Self::Group(Rc::clone(group)),
         }
     }
 }
@@ -977,6 +1046,7 @@ impl<K, C: RowKey> PartialEq for Holds<K, C> {
         match (self, other) {
             (Self::Row(row), Self::Row(other)) => Rc::ptr_eq(row, other),
             (Self::Panel(panel), Self::Panel(other)) => panel == other,
+            (Self::Group(group), Self::Group(other)) => Rc::ptr_eq(group, other),
             _ => false,
         }
     }
@@ -984,7 +1054,7 @@ impl<K, C: RowKey> PartialEq for Holds<K, C> {
 
 /// One line as it is listed, a row or what the table shows among them: what a row's cells say is read from its declaration when it is asked for, so an edit of one is heard by whoever drew it and by nothing else.
 pub(crate) struct TableLine<K: 'static, C: RowKey> {
-    pub(crate) id: LineKey<K>,
+    pub(crate) id: LineKey<K, C>,
     holds: Holds<K, C>,
     /// Where it stands among the lines inside others, `None` in a table none of whose rows open.
     pub(crate) nesting: Option<Nesting<K, C>>,
@@ -1002,6 +1072,16 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
         }
     }
 
+    /// The row over `group`.
+    pub(crate) fn over(group: &Rc<Group<K, C>>) -> Self {
+        Self {
+            id: LineKey::Group(group.path.clone()),
+            holds: Holds::Group(Rc::clone(group)),
+            nesting: None,
+            _within: None,
+        }
+    }
+
     /// The same line, standing where `nesting` says.
     pub(crate) fn nested(&self, nesting: Nesting<K, C>) -> Self {
         Self {
@@ -1016,8 +1096,21 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
     fn declared(&self) -> Option<&Rc<RowDecl<K, C>>> {
         match &self.holds {
             Holds::Row(declared) => Some(declared),
-            Holds::Panel(_) => None,
+            Holds::Panel(_) | Holds::Group(_) => None,
         }
+    }
+
+    /// The group it stands over, for the row over one.
+    pub(crate) fn group(&self) -> Option<&Rc<Group<K, C>>> {
+        match &self.holds {
+            Holds::Group(group) => Some(group),
+            Holds::Row(_) | Holds::Panel(_) => None,
+        }
+    }
+
+    /// The rows it sums up, for one the table shows of its own over some of them.
+    pub(crate) fn summed(&self) -> Option<&Gathered<K, C>> {
+        self.group().map(|group| &group.rows)
     }
 
     /// The caller's key, for a row.
@@ -1025,14 +1118,15 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
         self.id.row()
     }
 
-    /// Whether it is a row that opens now: one that holds rows or something to show under it, or says it will.
+    /// Whether it opens now: a row that holds rows or something to show under it, or says it will, and the one over a group.
     pub(crate) fn opens(&self) -> bool {
-        self.declared().is_some_and(|declared| {
-            let inside = declared.inside.as_ref();
-            declared.expandable.get()
-                || inside.is_some_and(|inside| inside.any.get())
-                || self.has_panel()
-        })
+        self.group().is_some()
+            || self.declared().is_some_and(|declared| {
+                let inside = declared.inside.as_ref();
+                declared.expandable.get()
+                    || inside.is_some_and(|inside| inside.any.get())
+                    || self.has_panel()
+            })
     }
 
     /// Whether it is a row that holds something to show under it, open or not.
@@ -1060,7 +1154,7 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
     pub(crate) fn shown_under(&self) -> Option<&Children> {
         match &self.holds {
             Holds::Panel(panel) => Some(&panel.0.children),
-            Holds::Row(_) => None,
+            Holds::Row(_) | Holds::Group(_) => None,
         }
     }
 
@@ -1078,11 +1172,12 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
         self.nesting.as_ref()?.parent.as_ref()
     }
 
-    /// What the line is built under: its id, and its declaration, so one another part of the markup now declares is built again from what that says.
-    pub(crate) fn built_under(&self) -> (LineKey<K>, usize) {
+    /// What the line is built under: its id, and its declaration, so one another part of the markup now declares is built again from what that says. The row over a group stays as its rows come and go.
+    pub(crate) fn built_under(&self) -> (LineKey<K, C>, usize) {
         let declared = match &self.holds {
             Holds::Row(declared) => Rc::as_ptr(declared) as usize,
             Holds::Panel(panel) => Rc::as_ptr(&panel.0) as usize,
+            Holds::Group(_) => 0,
         };
         (self.id.clone(), declared)
     }
@@ -1121,23 +1216,41 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
         (!said.is_empty()).then(|| said.join(" "))
     }
 
+    /// What the cell in `column` holds now, nothing where it holds nothing that says anything.
+    pub(crate) fn held_in(&self, column: &C) -> CellValue {
+        let Some(declared) = self.declared() else {
+            return CellValue::Empty;
+        };
+        let value = kept(&declared.held, declared, column, CellValue::settled);
+        value.get()
+    }
+
     /// What the cell in `column` sorts the row by now.
     pub(crate) fn sort_value(&self, column: &C) -> Rc<SortValue> {
         let Some(declared) = self.declared() else {
             return Rc::new(SortValue::Empty);
         };
-        let kept = declared.values.borrow().get(column).copied();
-        let value = kept.unwrap_or_else(|| {
-            let (cells, column) = (Rc::clone(&declared.cells), column.clone());
-            let named = column.clone();
-            let value = with_owner(declared.owner, || {
-                memo(move || Rc::new(cells.value(&named).into()))
-            });
-            declared.values.borrow_mut().insert(column, value);
-            value
+        let value = kept(&declared.values, declared, column, |value| {
+            Rc::new(value.into())
         });
         value.get()
     }
+}
+
+/// What `make` makes of what the cell of `row` in `column` holds, kept in `within` from the first time it is asked for.
+fn kept<K: RowKey, C: RowKey, T: Clone + PartialEq + 'static>(
+    within: &RefCell<HashMap<C, Memo<T>>>,
+    row: &RowDecl<K, C>,
+    column: &C,
+    make: impl Fn(CellValue) -> T + 'static,
+) -> Memo<T> {
+    if let Some(value) = within.borrow().get(column) {
+        return *value;
+    }
+    let (cells, named) = (Rc::clone(&row.cells), column.clone());
+    let value = with_owner(row.owner, || memo(move || make(cells.value(&named))));
+    within.borrow_mut().insert(column.clone(), value);
+    value
 }
 
 /// Equal where one declaration made both.
@@ -1148,10 +1261,10 @@ impl<K, C: RowKey> PartialEq for TableLine<K, C> {
 }
 
 impl<K: RowKey, C: RowKey> Entry for TableLine<K, C> {
-    type Key = LineKey<K>;
+    type Key = LineKey<K, C>;
     type Bound = K;
 
-    fn key(&self) -> &LineKey<K> {
+    fn key(&self) -> &LineKey<K, C> {
         &self.id
     }
 
@@ -1163,7 +1276,7 @@ impl<K: RowKey, C: RowKey> Entry for TableLine<K, C> {
         false
     }
 
-    fn parent(&self) -> Option<&LineKey<K>> {
+    fn parent(&self) -> Option<&LineKey<K, C>> {
         self.parent_row().map(|parent| &parent.id)
     }
 }
@@ -1263,6 +1376,7 @@ fn row<K: RowKey, C: RowKey, D: From<Rc<RowDecl<K, C>>>>(
         expandable,
         inside: RowsInside::of(&pieces),
         panel: panel_of(&pieces),
+        held: RefCell::default(),
         values: RefCell::default(),
         owner: owner_in_force(),
     };
@@ -1406,6 +1520,8 @@ impl<K: RowKey, C: RowKey> TablePart<K, C> for TableColumnProps<C> {
                 min_width: self.narrowest,
                 wrap: self.wrap,
                 heads_rows: self.heads_rows,
+                aggregate: self.aggregate,
+                aggregate_text: self.aggregate_text,
             }))));
         Ok(())
     }

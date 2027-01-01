@@ -6,9 +6,10 @@ use crate::collections::table::cell_ranges::CellRanges;
 use crate::collections::table::column_order::{HeaderDrag, arranged};
 use crate::collections::table::column_pins::{ColumnPins, Held};
 use crate::collections::table::content::{TableContent, TableLine};
+use crate::collections::table::groups::{GroupPath, grouped};
 use crate::collections::table::header_menu::{HeaderMenuProps, header_menu};
 use crate::collections::table::paging::Paging;
-use crate::collections::table::pipeline::{expanded, ordered};
+use crate::collections::table::pipeline::{Opening, expanded, ordered};
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
     ColumnWidths, Counted, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
@@ -43,6 +44,8 @@ use telar::{
 /// - **A grid**, one Tab stop walked cell by cell, once it takes any of them. It builds only the rows on screen and the row of the keyboard's cursor, so thousands of rows cost what a screenful does. The arrows, Home and End move along a row, Ctrl with them to the table's corners, Page Up and Page Down by a screenful; Enter, Space or a press on a row's cell chooses the row, and on a sortable column's header sorts by it, after the others with Shift. Bound to a [`Selection::Many`], the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter on a row, or a second press on it soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
 ///
 /// A grid handed [`cell_selection`](Self::cell_selection) or [`on_cell_selection_change`](Self::on_cell_selection_change) chooses cells rather than rows, in ranges. A press chooses the cell under it, one dragged by the mouse every cell from there to the pointer, scrolling as it goes past an edge; Shift with a press stretches the last range to it, and Ctrl (Command on a Mac) adds the cell, or the range dragged from it, or takes it away where it was chosen. A finger held on a cell starts a range that dragging it stretches, while one that moves at once scrolls; lifted without moving, it asks for the [`context_menu`](crate::context_menu) around the table. The arrows choose the cell they reach, and with Shift, as Home, End, Page Up and Page Down do with it, stretch the range, with Ctrl too to the first or the last row or column; Ctrl+A chooses every cell, Ctrl+Space the column, Shift+Space the row, and Escape leaves the cursor's cell alone. The menu of every header chooses its column. Copied, the way a field's text is or by a menu's [`EditCommand::Copy`](telar::EditCommand), they go to the clipboard as spreadsheets take them: the [`text`](crate::CellProps::text) of each, whether or not its row is in view, a tab between one and the next and a row to a line, in the order both are shown; quoted where that text holds a tab, a line break or a quote, and with a blank line between one range and the next. While none is chosen, the cursor's cell is copied. The text is copied as it is written: a spreadsheet takes one that begins with `=`, `+`, `-` or `@` for a formula, so a table that shows what strangers wrote decides what such a cell says. Each cell says whether it is chosen, and a reader hears how many rows and columns a range takes once it settles.
+///
+/// Its rows are gathered under what they hold in the columns [`groups`](Self::groups) names, each group under a row that says what its rows hold, how many they are and what their cells come to in every column with an [`aggregate`](crate::TableColumnProps::aggregate), worked out again as they change: a press, Enter or Space on that row, or the arrows along the line, shut and open it, a row whose value changes goes to its new group with the cursor on it, and a shut group is opened for a row in it to be brought into view. A group's row is never chosen nor activated, and counts as one of a page's.
 ///
 /// A [`table_row`](crate::table_row) that holds more of them after its cells, or a [`table_row_panel`](crate::table_row_panel) with a text, a form or a chart of its own, opens to show them under it and shuts again, as [`expanded`](Self::expanded) says, with a mark at the start of its first cell: a press there opens or shuts it, and in a grid, which a reader then hears as a tree of rows saying how deep each is, so does the arrow toward the end on the first cell, and the one toward the start shuts it or goes up to the row it is inside. In a table that is read the mark is a button, a Tab stop that says whether the row is open. The rows inside another are sorted among themselves, counted in the page they are shown on, and chosen apart from it, and a panel goes wherever its row does.
 ///
@@ -87,6 +90,15 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// Runs with the keys of the rows open each time the person opens or shuts one. A change written through `expanded` by the app does not run it.
     #[props(some, default)]
     pub on_expanded_change: Option<Handler<fn(HashSet<K>)>>,
+    /// The columns the rows are gathered by, by key, the outermost first: the rows that hold one value in the first stand under a row of their own that says it and how many they are, inside it those that hold one value in the second, and so on. What a cell holds is its [`value`](crate::CellProps::value), and a column need not be shown to group by it; the rows that hold nothing in it are one group, the last. The others stand in the order their first rows are listed, or as the rows are [sorted](Self::sort): by what they hold, where it is by the column they are groups of, and by what its [`aggregate`](crate::TableColumnProps::aggregate) comes to in each where it is by another. Empty (the default) groups nothing.
+    #[props(into, default)]
+    pub groups: Reactive<Vec<C>>,
+    /// The groups shut, by what their rows hold: a signal or a part of a value one holds, which a press or a key on a group's row sets. One no group is now is kept for when it is again. `None` (the default) is a table that keeps its own, starting with every group open.
+    #[props(some, into, default)]
+    pub collapsed_groups: Option<Binding<HashSet<GroupPath<C>>>>,
+    /// Runs with the groups shut each time the person opens or shuts one. A change written through `collapsed_groups` by the app does not run it.
+    #[props(some, default)]
+    pub on_collapsed_groups_change: Option<Handler<fn(HashSet<GroupPath<C>>)>>,
     /// The order the columns stand in, by key, a signal or a part of a value one holds, which moving a [movable](crate::TableColumnProps::movable) one sets. Columns it leaves out stand after those it names, as they are declared, and a key no column shown has is passed over, and kept where it is as others move, so an order saved before a column was added or taken away still holds. `None` (the default) is a table that keeps its own, starting with the columns as they are declared.
     #[props(some, into, default)]
     pub order: Option<Binding<Vec<C>>>,
@@ -180,14 +192,29 @@ let sorts = move || match sort_rows {
     false => Vec::new(),
 };
 let top = ordered(listed, sorts);
-let nests = latched(move || listed.with(|listed| listed.rows.iter().any(|row| row.opens())));
+let gathers = props.groups;
+let groups = grouped(listed, top, move || gathers.get(), sorts);
+let nests = latched(move || {
+    groups.with(|groups| groups.top().is_some())
+        || listed.with(|listed| listed.rows.iter().any(|row| row.opens()))
+});
 let open = shared::heard(
     props
         .expanded
         .unwrap_or_else(|| signal(HashSet::new()).into()),
     props.on_expanded_change,
 );
-let all = expanded(listed, top, sorts, nests, open)?;
+let collapsed = shared::heard(
+    props
+        .collapsed_groups
+        .unwrap_or_else(|| signal(HashSet::new()).into()),
+    props.on_collapsed_groups_change,
+);
+let opening = Opening {
+    rows: open,
+    collapsed,
+};
+let all = expanded(listed, top, groups, sorts, nests, opening)?;
 let details =
     latched(move || nests.get() && all.with(|lines| lines.iter().any(|line| line.has_panel())));
 let paging = props
@@ -202,7 +229,10 @@ let counted = memo(move || {
     let rows = rows.get();
     let by_level = walked && nests.get();
     let held = match (paging, by_level) {
-        (_, true) => top.with(|rows| rows.len()),
+        (_, true) => groups.with(|groups| match groups.top() {
+            Some(groups) => groups.len(),
+            None => top.with(|rows| rows.len()),
+        }),
         (Some(_), false) => all.with(|rows| rows.len()),
         (None, false) => rows.len(),
     };
@@ -254,6 +284,8 @@ let table = Table {
     rows,
     all,
     expanded: open,
+    groups,
+    collapsed,
     nests,
     paging,
     wraps,

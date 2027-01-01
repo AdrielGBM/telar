@@ -7,6 +7,7 @@ use telar::{Reactive, RwSignal, signal};
 
 use super::*;
 use crate::collections::table::content::{RowContent, TableContent};
+use crate::collections::table::groups::grouped;
 use crate::{CellProps, TableColumnProps, TableRowProps, cell, table_column, table_row};
 
 type Named = &'static str;
@@ -242,12 +243,17 @@ fn folder_of(
     });
     let listed = content.declared().expect("the rows are declared");
     let nests = memo(move || listed.with(|listed| listed.rows.iter().any(|row| row.opens())));
+    let rows = ordered(listed, Vec::new);
     expanded(
         listed,
-        ordered(listed, Vec::new),
+        rows,
+        grouped(listed, rows, Vec::new, Vec::new),
         Vec::new,
         nests,
-        open.into(),
+        Opening {
+            rows: open.into(),
+            collapsed: signal(HashSet::new()).into(),
+        },
     )
     .expect("the rows are listed")
 }

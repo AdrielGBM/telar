@@ -5,7 +5,7 @@ use telar::{copy_to_clipboard, untrack};
 use crate::collections::table::cell_choice::CellChoice;
 use crate::collections::table::pipeline::Lines;
 use crate::collections::table::table_state::{CellAt, Table};
-use crate::shared::rows::RowKey;
+use crate::shared::rows::{GridRow, RowKey};
 use crate::strings;
 
 /// A block of cells by what each says, a row of them after another.
@@ -65,10 +65,15 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             return blocks;
         }
         let under_the_cursor = self.grid().cursor().and_then(|at| {
-            let row = rows.position(at.row.as_ref().entry()?)?;
+            let lines = self.grid().entries();
+            let line = &lines[lines.position(at.row.as_ref().entry()?)?];
             let columns = self.columns.peek();
             let column = columns.iter().position(|column| column.key == at.column)?;
-            Some(vec![vec![self.text_at(&rows, row, column)]])
+            let said = self.summed_text(line, column).unwrap_or_else(|| {
+                let cell = line.cell(&columns[column].key);
+                cell.map_or_else(String::new, |cell| cell.text.get())
+            });
+            line.shown_under().is_none().then(|| vec![vec![said]])
         });
         Vec::from_iter(under_the_cursor)
     }
@@ -76,8 +81,8 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     /// Whether copying finds a cell, followed: one chosen, or the one under the cursor.
     pub(crate) fn has_cells_to_copy(&self, cells: CellChoice<K, C>) -> bool {
         let cursor = self.grid().cursor();
-        let on_a_row = |at: CellAt<K, C>| at.row.entry().is_some_and(|row| row.row().is_some());
-        cells.chooses_any() || cursor.is_some_and(on_a_row)
+        let says = |at: CellAt<K, C>| at.row.entry().is_some_and(|row| !row.is_one_cell());
+        cells.chooses_any() || cursor.is_some_and(says)
     }
 
     /// Puts the cells chosen on the clipboard, and tells a reader it did.

@@ -1,5 +1,5 @@
 [logic]
-use crate::{CellRanges, ColumnPins, TableProps, TableSort, strings};
+use crate::{Aggregate, CellRanges, CellValue, ColumnPins, TableProps, TableSort, strings};
 use std::collections::HashSet;
 use telar::preview::by_role;
 use telar::{Align, ControlSize, Key, NamedKey, Role, SortDirection};
@@ -41,6 +41,14 @@ fn matching(query: &str) -> Vec<File> {
         .into_iter()
         .filter(|file| file.name.contains(query))
         .collect()
+}
+
+/// What the sizes of several files come to.
+fn total_text(bytes: CellValue) -> String {
+    match bytes {
+        CellValue::Number(bytes) => size_text(bytes as u32),
+        _ => String::new(),
+    }
 }
 
 /// A folder of the project and the files in it, or a file beside them, which holds none.
@@ -577,6 +585,33 @@ canvas.expect_absent(by_role(Role::Button).named("Archive"))?;
 canvas.click(row("file_074.md"))?;
 canvas.press(Key::Named(onward))?;
 canvas.expect(by_role(Role::Button).named("Archive"))?;
+canvas.expect_accessible()?;
+
+[preview "Rows in groups" tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Files" on_activate:(|_| {}) groups:(vec![FileColumn::Kind]) width:420 height:320
+    table_column key:FileColumn::Name label:"Name" flex:1.0 sortable
+    table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable aggregate:(Aggregate::Sum) aggregate_text:total_text
+    for file in files().into_iter().take(12).collect::<Vec<_>>() key file.id.clone()
+        table_row
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:($file.kind)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
+
+[play]
+let groups =
+    |canvas: &mut telar::preview::Play| canvas.find_all(&by_role(Role::RowHeader)).len();
+let name = |name: &'static str| by_role(Role::GridCell).named(name);
+canvas.expect(by_role(Role::TreeGrid).named("Files"))?;
+canvas.expect(name("file_000.rs"))?;
+canvas.click(by_role(Role::RowHeader).nth(0))?;
+canvas.expect_absent(name("file_000.rs"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+canvas.expect(name("file_000.rs"))?;
+canvas.press(Key::Named(NamedKey::Enter))?;
+if groups(canvas) < 2 {
+    return Err(telar::preview::PlayError::new("the other groups are gone"));
+}
+canvas.hover(by_role(Role::RowHeader).nth(1))?;
 canvas.expect_accessible()?;
 
 [preview "Rows that open, read as a table" tags:[stateful]]

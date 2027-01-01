@@ -230,12 +230,20 @@ fn say_size(chosen: &Chosen, said: RwSignal<Announcement>) {
     }
 }
 
-fn size_words(rows: usize, columns: usize) -> String {
-    let counted = |count: usize, one: &str, many: &str| match count {
+fn counted(count: usize, one: &str, many: &str) -> String {
+    match count {
         1 => strings::text(one),
         count => strings::text_with(many, &[("count", &count.to_string())]),
-    };
-    let rows = counted(rows, strings::ONE_ROW, strings::ROWS);
+    }
+}
+
+/// `rows` in words.
+pub(crate) fn counted_rows(rows: usize) -> String {
+    counted(rows, strings::ONE_ROW, strings::ROWS)
+}
+
+fn size_words(rows: usize, columns: usize) -> String {
+    let rows = counted_rows(rows);
     let columns = counted(columns, strings::ONE_COLUMN, strings::COLUMNS);
     strings::text_with(strings::CELLS_BY, &[("rows", &rows), ("columns", &columns)])
 }

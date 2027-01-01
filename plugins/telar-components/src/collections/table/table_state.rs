@@ -19,8 +19,9 @@ use crate::collections::table::cell_ranges::CellRange;
 use crate::collections::table::column_order::{Arranged, HeaderDrag};
 use crate::collections::table::column_pins::{ColumnPins, Held, Pin};
 use crate::collections::table::content::{
-    ColumnDecl, ColumnWidth, Declared, LineKey, ListedColumn, Nesting, TableLine,
+    CellValue, ColumnDecl, ColumnWidth, Declared, LineKey, ListedColumn, Nesting, TableLine,
 };
+use crate::collections::table::groups::{GroupPath, Groups};
 use crate::collections::table::paging::Paging;
 use crate::layout::resizable::resize_handle::ResizableTokens;
 use crate::overlays::menu::asked_menu::AskedMenu;
@@ -311,6 +312,21 @@ impl<K: 'static, C: RowKey> Column<K, C> {
         self.listed.with(|column| column.pinnable)
     }
 
+    /// What `held`, what its cells in some rows hold, comes to, as the column says it: blank where it comes to nothing, or the column sums nothing up.
+    pub(crate) fn said_of(&self, held: Vec<CellValue>) -> String {
+        self.listed.with(|column| {
+            let comes_to = column
+                .aggregate
+                .as_ref()
+                .map(|aggregate| aggregate.of(held));
+            let comes_to = comes_to.filter(|value| *value != CellValue::Empty);
+            comes_to.map_or_else(String::new, |value| match &column.aggregate_text {
+                Some(say) => say.run(value),
+                None => value.in_words(),
+            })
+        })
+    }
+
     /// The narrowest a resize leaves it.
     pub(crate) fn min_width(&self) -> f32 {
         self.listed.with(|column| column.min_width)
@@ -479,7 +495,7 @@ pub(crate) fn sort_words<K: RowKey, C: RowKey>(
 pub(crate) type Grid<K, C> = CollectionState<Rc<TableLine<K, C>>, CellAt<K, C>>;
 
 /// A cell of a table, where its cursor rests.
-pub(crate) type CellAt<K, C> = GridCell<LineKey<K>, C>;
+pub(crate) type CellAt<K, C> = GridCell<LineKey<K, C>, C>;
 
 /// The rows a table shows and where they stand among all there are, one value for each row to follow its place by.
 #[derive(PartialEq)]
@@ -526,6 +542,10 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) paging: Option<Paging>,
     /// Whether a column's cells may run onto more lines than one, or one's have while the table stood: rows once measured stay so.
     pub(crate) wraps: Memo<bool>,
+    /// The groups its rows are gathered in, `None` inside while they are in none.
+    pub(crate) groups: Memo<Groups<K, C>>,
+    /// Those shut.
+    pub(crate) collapsed: Binding<HashSet<GroupPath<C>>>,
     /// Whether a row holds something to show under it, or one has while the table stood: its rows, no longer alike in height, are then measured each.
     pub(crate) details: Memo<bool>,
     pub(crate) places: RowPlaces,
@@ -589,7 +609,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// The keys of the rows built wherever the view is: in a grid that of the row the keys act on, and in a table, whose reader walks only the rows that exist, every one.
-    pub(crate) fn kept_rows(&self) -> Vec<(LineKey<K>, usize)> {
+    pub(crate) fn kept_rows(&self) -> Vec<(LineKey<K, C>, usize)> {
         self.rows.with(|rows| match self.grid {
             Some(_) => {
                 let acting = self.acting_row(rows).map(|at| rows[at].built_under());
@@ -600,7 +620,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// The row the application keyed `key`, by what it is built under now.
-    pub(crate) fn sought(&self, key: &K) -> Sought<(LineKey<K>, usize)> {
+    pub(crate) fn sought(&self, key: &K) -> Sought<(LineKey<K, C>, usize)> {
         let named = LineKey::Row(key.clone());
         if let Some(row) = self
             .rows
@@ -620,11 +640,14 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         if !inside {
             return Sought::Gone;
         }
-        let table = *self;
+        let (table, top) = (*self, above.first().unwrap_or(key).clone());
         Sought::Shut(Rc::new(move || {
-            table
-                .expanded
-                .update(|open| open.extend(above.iter().cloned()));
+            table.open_groups_over(&top);
+            if !above.is_empty() {
+                table
+                    .expanded
+                    .update(|open| open.extend(above.iter().cloned()));
+            }
             let at = untrack(|| table.all.with(|rows| rows.position(&named)));
             if let Some((paging, at)) = table.paging.zip(at) {
                 paging.turn_to_line(&table.all.peek(), at);
@@ -637,17 +660,47 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.grid.is_some() && self.nests.get()
     }
 
-    pub(crate) fn is_open(&self, id: &LineKey<K>) -> bool {
-        let key = id.row();
-        key.is_some_and(|key| self.expanded.with(|open| open.contains(key)))
+    /// Opens the groups the row `key`, inside no other, stands in.
+    fn open_groups_over(&self, key: &K) {
+        let over = self
+            .groups
+            .peek_with(|groups| groups.over(&|row| row.row_key() == Some(key)));
+        let shut =
+            |collapsed: &HashSet<GroupPath<C>>| over.iter().any(|group| collapsed.contains(group));
+        if self.collapsed.peek_with(shut) {
+            self.collapsed
+                .update(|collapsed| collapsed.retain(|group| !over.contains(group)));
+        }
     }
 
-    fn open(&self, id: &LineKey<K>) {
-        self.expanded.update(|open| open.extend(id.row().cloned()));
+    pub(crate) fn is_open(&self, id: &LineKey<K, C>) -> bool {
+        match id {
+            LineKey::Row(key) => self.expanded.with(|open| open.contains(key)),
+            LineKey::Group(path) => self.collapsed.with(|collapsed| !collapsed.contains(path)),
+            LineKey::Panel(_) => false,
+        }
     }
 
-    /// Shuts the row `id` and every one open beneath it, so opening it again shows the rows inside it shut.
-    fn shut(&self, id: &LineKey<K>) {
+    fn open(&self, id: &LineKey<K, C>) {
+        match id {
+            LineKey::Row(key) => self.expanded.update(|open| {
+                open.insert(key.clone());
+            }),
+            LineKey::Group(path) => self.collapsed.update(|collapsed| {
+                collapsed.remove(path);
+            }),
+            LineKey::Panel(_) => {}
+        }
+    }
+
+    /// Shuts the row `id` and every one open beneath it, so opening it again shows the rows inside it shut, or the group `id`, which opens again as it was.
+    fn shut(&self, id: &LineKey<K, C>) {
+        if let LineKey::Group(path) = id {
+            self.collapsed.update(|collapsed| {
+                collapsed.insert(path.clone());
+            });
+            return;
+        }
         let rows = self.all.peek();
         let beneath = |row: &Rc<TableLine<K, C>>| {
             std::iter::successors(row.parent_row(), |row| row.parent_row()).any(|row| row.id == *id)
@@ -662,7 +715,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// Opens or shuts the row `id`, as a press on its mark does, the cursor of a grid and the keyboard going to its first cell.
-    pub(crate) fn toggle(&self, id: &LineKey<K>) {
+    pub(crate) fn toggle(&self, id: &LineKey<K, C>) {
         if let Some(grid) = self.grid {
             if let Some(first) = self.columns.peek().first() {
                 grid.put_cursor(&GridCell {
@@ -679,7 +732,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// What the row `id` of a grid is washed with, at the theme's strengths: the selection's wash while it is chosen, else the pointer's while `hovered`, and nothing where cells are chosen rather than rows.
-    pub(crate) fn wash(&self, id: &LineKey<K>, hovered: bool) -> Option<Color> {
+    pub(crate) fn wash(&self, id: &LineKey<K, C>, hovered: bool) -> Option<Color> {
         if self.cells.is_some() {
             return None;
         }
@@ -692,7 +745,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// Where the row `id` stands among the rows as they are ordered now, its header counted first, or in a grid whose rows open among those beside it and how deep: worked out again as the rows change, and heard by the row only where it moved or their number changed. A row no longer among them stays where it last stood.
-    pub(crate) fn place_of(&self, id: LineKey<K>) -> Memo<SetPosition> {
+    pub(crate) fn place_of(&self, id: LineKey<K, C>) -> Memo<SetPosition> {
         let (counted, nested) = (self.counted, self.grid.is_some());
         let last = Cell::new(line_place(0, None));
         memo(move || {
@@ -716,7 +769,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// How many rows deep the row `id` is, one for a row inside none, and as deep as it last was once it is no longer listed.
-    pub(crate) fn level_of(&self, id: LineKey<K>) -> Memo<u32> {
+    pub(crate) fn level_of(&self, id: LineKey<K, C>) -> Memo<u32> {
         let counted = self.counted;
         let last = Cell::new(1);
         memo(move || {
@@ -929,8 +982,12 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         grid_keys(self.chooses_several()) | of_cells | self.controls.kept(grid.cursor().as_ref())
     }
 
-    /// What a press on the cell `at` of a grid does: anywhere but on the header chooses its row, or the cell itself where cells are chosen, as the modifiers held say, activating the row on a double press.
+    /// What a press on the cell `at` of a grid does: on the row over a group opens or shuts it, and anywhere else but on the header chooses its row, or the cell itself where cells are chosen, as the modifiers held say, activating the row on a double press.
     pub(crate) fn press(&self, at: &CellAt<K, C>, by: PressedBy) {
+        if let Line::Entry(id @ LineKey::Group(_)) = &at.row {
+            self.toggle(id);
+            return;
+        }
         let (grid, on) = (self.grid(), self.grid().cursor());
         if self.cells.is_some_and(|cells| cells.ends_stroke(at, by)) {
             return;
@@ -992,6 +1049,13 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             .unwrap_or((acting, 0));
         let cursor = grid.cursor();
         if self.controls.act(cursor.as_ref(), key) {
+            return true;
+        }
+        if let (Line::Entry(at), Key::Named(NamedKey::Enter | NamedKey::Space)) = (line, key)
+            && rows[at].group().is_some()
+            && telar::modifiers().is_plain()
+        {
+            self.toggle(&rows[at].id);
             return true;
         }
         if let Some(cells) = self.cells

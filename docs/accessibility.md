@@ -956,7 +956,9 @@ A `table` whose rows hold others is a `treegrid` once a cursor walks it: each ro
 the rows beside it and whether it is open, and its header row, which is none of them, says no place. Read with a
 reader's own table commands it stays a `table`, every row shown counted among them all, and the mark that opens a row is
 a button named as its row is that says `aria-expanded`. What a row holds to show under it, a `table_row_panel`, is a
-row of one cell inside it, which the arrows go through and whose controls are worked as those of any cell are.
+row of one cell inside it, which the arrows go through and whose controls are worked as those of any cell are. The row
+over a group of a table's rows is a row that opens, named by what those hold and how many they are (`Music, 3 rows`),
+its first cell a `rowheader`, which Enter, Space or a press shuts and no choice takes.
 
 A `group` with a `label` in a `list`, a `select`, a `combobox`, a `menu`, a `context_menu` or the `command_menu` is
 a group named by its label around its rows, and each row counts its place among the group's rows alone (`2 of 3`

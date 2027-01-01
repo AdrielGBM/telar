@@ -114,13 +114,17 @@ let (across, justify) = match column.align {
     Align::Center => (TextAlign::Center, JustifyContent::CENTER),
     Align::End => (TextAlign::End, JustifyContent::END),
 };
-let role = match column.heads_rows {
+let heads = match row.row_key() {
+    Some(_) => column.heads_rows,
+    None => untrack(|| table.leads(&column.key)),
+};
+let role = match heads {
     true => Role::RowHeader,
     false => Role::Cell,
 };
 
 [view]
-if table.grid.is_some() && column.heads_rows
+if table.grid.is_some() && heads
     row role:rowheader reached_by:reach a11y_label:(name()) keyboard_cursor:(ring()) track_focus_id:held on_press:press on_double_press:double_press
             toggled:chosen fill:(fill()) radius:(radius())
             align:center justify:(justify) height:(places.height()) min_height:(places.min_height()) pad_y:(places.pad_y())

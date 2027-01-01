@@ -8,7 +8,7 @@ use crate::shared::collection::GridCell;
 use crate::shared::rows::{Line, RowKey};
 use telar::{Role, untrack};
 
-/// A row of a table, or of a grid, whose rows are chosen and washed under the pointer unless its cells are chosen instead: a cell for each column, saying where it stands among the rows as they are ordered now.
+/// A row of a table, one it declares or one of the table's own over some of those, or of a grid, whose rows are chosen and washed under the pointer unless its cells are chosen instead: a cell for each column, saying where it stands among the rows as they are ordered now.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -32,16 +32,18 @@ let wash = {
 // A cell held over those that scroll is washed by itself, and hears what hovers the row.
 let hovered = untrack(|| table.pinned.get()).then(|| signal(false));
 let hovers = hovered.map(|hovered| Handler::from(move |over: bool| hovered.set(over)));
-let selected = table.cells.is_none().then(|| {
+let summary = table.summary_of(&row);
+let selected = (table.cells.is_none() && row.row_key().is_some()).then(|| {
     let id = id.clone();
     Reactive::of(move || table.grid().selection().is_selected(&id))
 });
 let headed = !table.heading.peek().is_empty();
 let name = {
-    let row = Rc::clone(&row);
-    move || match headed {
-        true => table.heading.with(|columns| row.said_in(columns)),
-        false => None,
+    let (row, summary) = (Rc::clone(&row), summary.clone());
+    move || match (&summary, headed) {
+        (Some(summary), _) => Some(summary.words()),
+        (None, true) => table.heading.with(|columns| row.said_in(columns)),
+        (None, false) => None,
     }
 };
 let is_tree = untrack(|| table.is_tree());
@@ -74,8 +76,14 @@ else
         view cells
 
 [view "cells"]
-for column in $columns key column.identity()
-    let shown = row.shown_in(&column.peek().key)
-    match $shown as shown key shown.as_ref().map(|cell| cell.id())
-        shown
-            table_cell table:table row:(Rc::clone(&row)) column:(column.peek()) cell:(shown.peek()) hovered:hovered
+if let Some(summary) = summary.clone()
+    for column in $columns key column.identity()
+        match table.leads(&column.peek().key) as leads key *leads
+            leads
+                table_cell table:table row:(Rc::clone(&row)) column:(column.peek()) cell:(Some(summary.cell(column.peek(), leads))) hovered:hovered
+else
+    for column in $columns key column.identity()
+        let shown = row.shown_in(&column.peek().key)
+        match $shown as shown key shown.as_ref().map(|cell| cell.id())
+            shown
+                table_cell table:table row:(Rc::clone(&row)) column:(column.peek()) cell:(shown.peek()) hovered:hovered

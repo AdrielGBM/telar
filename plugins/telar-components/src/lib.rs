@@ -315,6 +315,7 @@ pub use collections::reorder_zones::reorder_zones::{
 };
 pub use collections::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use collections::rows_handle::RowsHandle;
+pub use collections::table::aggregate::Aggregate;
 pub use collections::table::cell_ranges::{CellRange, CellRanges, CellSpan};
 pub use collections::table::column_pins::ColumnPins;
 pub use collections::table::content::{
@@ -322,6 +323,7 @@ pub use collections::table::content::{
     TableContent, TableRowPanelProps, TableRowProps, cell, table_column, table_row,
     table_row_panel,
 };
+pub use collections::table::groups::GroupPath;
 pub use collections::table::table::{TableProps, table};
 pub use collections::table::table_state::{ColumnWidths, TableSort, TableTokens};
 pub use collections::tree_view::tree::{

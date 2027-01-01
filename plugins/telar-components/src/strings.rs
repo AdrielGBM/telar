@@ -66,6 +66,7 @@ pub(crate) const GO_TO_SLIDE: &str = "go_to_slide";
 pub(crate) const GO_TO_NEXT_PAGE: &str = "go_to_next_page";
 pub(crate) const GO_TO_PREVIOUS_PAGE: &str = "go_to_previous_page";
 pub(crate) const GREEN: &str = "green";
+pub(crate) const GROUP_OF_ROWS: &str = "group_of_rows";
 pub(crate) const HEX: &str = "hex";
 pub(crate) const HIDE_PASSWORD: &str = "hide_password";
 pub(crate) const HOUR: &str = "hour";
@@ -121,6 +122,7 @@ pub(crate) const REQUIRED: &str = "required";
 pub(crate) const RESET: &str = "reset";
 pub(crate) const RESIZE: &str = "resize";
 pub(crate) const RESIZE_COLUMN: &str = "resize_column";
+pub(crate) const NO_VALUE: &str = "no_value";
 pub(crate) const NOT_SORTED: &str = "not_sorted";
 pub(crate) const SORTED_BY: &str = "sorted_by";
 pub(crate) const SORTED_THEN: &str = "sorted_then";
@@ -961,6 +963,23 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: GROUP_OF_ROWS,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("name"), Part::Lit("، "), Part::Arg("rows")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("name"), Part::Lit(", "), Part::Arg("rows")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("name"), Part::Lit(", "), Part::Arg("rows")]),
+                ),
+            ],
+        },
+        Entry {
             key: HEX,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("الرمز الست عشري")),
@@ -1284,6 +1303,14 @@ static CATALOG: Catalog = Catalog {
                     Message::Plain("That time does not exist."),
                 ),
                 (locale_tag!("es"), Message::Plain("Esa hora no existe.")),
+            ],
+        },
+        Entry {
+            key: NO_VALUE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("بلا قيمة")),
+                (locale_tag!("en"), Message::Plain("No value")),
+                (locale_tag!("es"), Message::Plain("Sin valor")),
             ],
         },
         Entry {
