@@ -1,13 +1,9 @@
 //! The marks the panels draw over what is inspected: every component's box, the selected one's box model with its size and distances, and the row chosen in the accessibility panel.
 
-use std::cell::OnceCell;
-use std::rc::Rc;
-
 use telar::backend::transform_clip_rect;
 use telar::{
-    Accessible, Border, BorderRadius, Canvas, Container, Insets, LayoutError, LayoutItem,
-    LayoutStyle, ReadSignal, Rect, RectStyle, RenderNode, ShapeStyle, TextStyle, TextWrap,
-    Transform, box_item, children, layout_signal, use_theme_tokens,
+    Border, BorderRadius, Insets, Rect, RectStyle, RenderNode, ShapeStyle, TextStyle, TextWrap,
+    Transform, use_theme_tokens,
 };
 
 use super::accessibility::chosen_rect;
@@ -27,37 +23,17 @@ const LABEL_GAP: f32 = 4.0;
 /// How wide a monospace glyph is for its size, to size a label's pill without shaping it.
 const GLYPH_ASPECT: f32 = 0.62;
 
-/// A layer that fills the box it is given and draws the inspection's marks over what is inspected, through the source's placement, clipped to that box. It answers no pointer and tells a reader nothing, so whatever it covers keeps both.
-///
-/// The selection is marked while an inspector panel is mounted, and the accessibility panel's chosen row while one of those is; the outline and the measure follow their toggles.
-#[telar::component]
-pub fn inspection_marks(
-    /// What the marks are drawn over.
-    inspection: Inspection,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let placed_at: Rc<OnceCell<ReadSignal<Rect>>> = Rc::default();
-    let origin = Rc::clone(&placed_at);
-    let canvas = Canvas::new(LayoutStyle::new().absolute_fill(), move |area| {
-        let offset = origin.get().map(|rect| rect.get()).unwrap_or_default();
-        let to_local = inspection
-            .placement
-            .get()
-            .then(Transform::translate(-offset.x, -offset.y));
-        let marks = marks(inspection, to_local);
-        if marks.is_empty() {
-            return RenderNode::Empty;
-        }
-        RenderNode::clip(area, BorderRadius::zero(), marks)
-    })?;
-    if let Some(rect) = layout_signal(canvas.layout_node()) {
-        let _ = placed_at.set(rect);
+/// The marks over what `inspection` follows, for a layer laid out at `origin` that paints them in `area`, clipped to it.
+pub(super) fn drawn_over(inspection: Inspection, origin: Rect, area: Rect) -> RenderNode {
+    let to_local = inspection
+        .placement
+        .get()
+        .then(Transform::translate(-origin.x, -origin.y));
+    let marks = marks(inspection, to_local);
+    if marks.is_empty() {
+        return RenderNode::Empty;
     }
-    let layer = Container::new(
-        LayoutStyle::new().absolute_fill(),
-        children![canvas.a11y_hidden()],
-    )?
-    .input_transparent();
-    Ok(box_item(layer))
+    RenderNode::clip(area, BorderRadius::zero(), marks)
 }
 
 fn marks(inspection: Inspection, to_local: Transform) -> Vec<RenderNode> {

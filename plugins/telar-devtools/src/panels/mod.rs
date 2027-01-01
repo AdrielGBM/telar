@@ -11,9 +11,9 @@ mod told;
 mod tree_menu;
 
 pub use accessibility_panel::{AccessibilityPanelProps, accessibility_panel};
+pub use inspection_marks::{InspectionMarksProps, inspection_marks};
 pub use inspection_toggles::{InspectionTogglesProps, inspection_toggles};
 pub use inspector_panel::{InspectorPanelProps, inspector_panel};
-pub use marks::{InspectionMarksProps, inspection_marks};
 pub use state_panel::{StatePanelProps, state_panel};
 
 pub(crate) use accessibility::{READER_ROW, VIOLATIONS_ROW};
