@@ -1,6 +1,7 @@
 //! [`Rows`], what a list, a select or a menu holds: rows declared rather than built, each saying from its own props what it is to its host — its key, its kind, its label and the words it is found by, whether it is disabled — and flattened, in the order the markup writes them, into the [`Collection`] the host walks, searches and builds only the shown rows of.
 
 use std::borrow::Cow;
+use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::mem;
@@ -20,7 +21,7 @@ use crate::shared::can_run;
 use crate::shared::collection::{Collection, Entry, Mode};
 use crate::shared::declaring::{Block, Piece, Refused, Region, Within, Written, last_listed};
 use crate::shared::rows::RowKey;
-use crate::shared::search::{self, Found};
+use crate::shared::search::{self, Found, Rank};
 use crate::shared::selection::Binds;
 
 /// What a row written with no `key:` holds in its key's place: the loop it is written in names it by the loop's `key`, and a row of a menu whose place cannot change is named by that place.
@@ -1024,7 +1025,7 @@ impl<K: RowKey> RowCollection<K> {
             .filter(|(_, row)| row.kind.is_stop())
             .filter_map(|(index, row)| {
                 let headings = chain(row.group.as_ref(), |row| row.group.as_ref());
-                let ranges = search::find(query, &row.text, &row.keywords, headings)?;
+                let (rank, ranges) = search::find(query, &row.text, &row.keywords, headings)?;
                 let mut path: Vec<String> = chain(row.parent.as_ref(), |row| row.parent.as_ref())
                     .into_iter()
                     .map(str::to_string)
@@ -1032,6 +1033,7 @@ impl<K: RowKey> RowCollection<K> {
                 path.reverse();
                 Some(Found {
                     index,
+                    rank,
                     ranges,
                     path,
                 })
@@ -1094,6 +1096,66 @@ impl<K: RowKey> RowCollection<K> {
             RowKind::Heading => headed.contains(&row.id),
             RowKind::Rule => row.parent.is_none(),
         })
+    }
+
+    /// What [`found_view`](Self::found_view) shows, the best match first: the rows of a group by how well the query matched each, and the groups by the best row each holds, the rows in no group standing together as one more of them. What matched alike stays as declared, and the rules go between one group and the next for as long as there are any.
+    pub(crate) fn ranked_view(&self, found: &[Found]) -> Self {
+        type Standing = (Reverse<Rank>, usize);
+        fn stand<Of: Hash + Eq>(best: &mut HashMap<Of, Standing>, of: Of, standing: Standing) {
+            best.entry(of)
+                .and_modify(|best| *best = standing.min(*best))
+                .or_insert(standing);
+        }
+        let shown = self.found_view(found);
+        let at: HashMap<&RowId<K>, &Rc<Row<K>>> = self.iter().map(|row| (&row.id, row)).collect();
+        let over = |heading: Option<&RowId<K>>| {
+            let mut headings: Vec<&RowId<K>> =
+                std::iter::successors(heading.and_then(|id| at.get(id)), |row| {
+                    at.get(row.group.as_ref()?)
+                })
+                .map(|row| &row.id)
+                .collect();
+            headings.reverse();
+            headings
+        };
+        let (mut rows, mut groups, mut ungrouped) =
+            (HashMap::new(), HashMap::new(), HashMap::new());
+        for found in found {
+            let row = &self[found.index];
+            let standing = (Reverse(found.rank), found.index);
+            rows.insert(&row.id, standing);
+            stand(&mut ungrouped, row.group.as_ref(), standing);
+            for heading in over(row.group.as_ref()) {
+                stand(&mut groups, heading, standing);
+            }
+        }
+        // A heading's place begins that of each row under it, so it sorts right before them.
+        let place = |row: &Rc<Row<K>>| -> Option<Vec<Standing>> {
+            let innermost = match row.kind {
+                RowKind::Heading => Some(&row.id),
+                RowKind::Rule => return None,
+                RowKind::Item | RowKind::Branch => row.group.as_ref(),
+            };
+            let mut place: Vec<Standing> = over(innermost).iter().map(|id| groups[*id]).collect();
+            if row.kind.is_stop() {
+                place.extend([ungrouped[&row.group.as_ref()], rows[&row.id]]);
+            }
+            Some(place)
+        };
+        let mut placed: Vec<(Vec<Standing>, &Rc<Row<K>>)> = shown
+            .iter()
+            .filter_map(|row| Some((place(row)?, row)))
+            .collect();
+        placed.sort_by(|(one, _), (other, _)| one.cmp(other));
+        let mut rules = shown.iter().filter(|row| row.kind == RowKind::Rule);
+        let mut ranked: Vec<Rc<Row<K>>> = Vec::with_capacity(shown.len());
+        for section in placed.chunk_by(|(one, _), (other, _)| one[0] == other[0]) {
+            if !ranked.is_empty() {
+                ranked.extend(rules.next().cloned());
+            }
+            ranked.extend(section.iter().map(|(_, row)| Rc::clone(row)));
+        }
+        Collection::new(ranked)
     }
 
     /// `shown`, the rows a host shows of these, followed by the row it offers for `typed`, the text typed into it with the spaces at its ends left out: named [`RowId::Query`] and drawn as `item`, which says that text. Offered only while `typed` holds more than spaces and none of these rows the cursor stops on is called exactly that.

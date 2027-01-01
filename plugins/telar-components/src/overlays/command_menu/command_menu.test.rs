@@ -1,4 +1,8 @@
-use crate::{CommandMenuProps, CommandMenuTokens, NoKey, Rows, command_menu};
+use crate::{
+    CommandMenuProps, CommandMenuTokens, GroupProps, ItemProps, NoKey, Rows, SeparatorProps,
+    command_menu, group, item, separator,
+};
+use telar::__markup::{Markup, MarkupCall, markup};
 use telar::testing::{key_with, route};
 use telar::{
     AccessNode, AvailableSpace, BorderRadius, Color, ComponentList, ControlSize, DrawCommand,
@@ -18,6 +22,10 @@ struct Mounted {
 
 impl Mounted {
     fn opened() -> Self {
+        Self::opened_over(rows())
+    }
+
+    fn opened_over(rows: Rows<NoKey>) -> Self {
         crate::test_support::fresh_layout_runtime();
         telar::set_locale(telar::locale_tag!("en"));
         telar::testing::reset_keyboard();
@@ -27,7 +35,7 @@ impl Mounted {
             CommandMenuProps::props()
                 .label("Commands")
                 .open(open)
-                .children(rows())
+                .children(rows)
                 .build(),
         )
         .unwrap();
@@ -314,4 +322,104 @@ fn each_opening_of_a_command_menu_is_told_once_whoever_opens_and_closes_it() {
     settle();
     assert!(!open.peek(), "the person closed it");
     assert_eq!(told.so_far(), ["open", "close", "open", "close"]);
+}
+
+type Sink = <Rows<NoKey> as Markup>::Sink;
+
+fn row(rows: &mut Sink, label: &'static str, keywords: &[&str]) -> Result<(), telar::LayoutError> {
+    let keywords: Vec<String> = keywords.iter().map(|word| word.to_string()).collect();
+    let row = ItemProps::props().label(label).keywords(keywords).build();
+    MarkupCall::call(rows, row, item)
+}
+
+fn grouped(
+    rows: &mut Sink,
+    label: &'static str,
+    held: impl Fn(&mut Sink) -> Result<(), telar::LayoutError> + 'static,
+) -> Result<(), telar::LayoutError> {
+    let held = GroupProps::props()
+        .label(label)
+        .children(markup(held))
+        .build();
+    MarkupCall::call(rows, held, group::<NoKey>)
+}
+
+/// Rows a search for "button" finds all but one of: by letters spread over a label, by a keyword, by a word inside a label, by how a label starts, and by a group's name.
+fn searched_rows() -> Rows<NoKey> {
+    markup(|rows| {
+        grouped(rows, "Navigation", |rows| {
+            row(rows, "Go home", &["button"])?;
+            row(rows, "Bluntest option", &[])?;
+            row(rows, "Go back", &[])
+        })?;
+        MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
+        grouped(rows, "Inputs", |rows| {
+            row(rows, "Icon button", &[])?;
+            row(rows, "Button", &[])?;
+            row(rows, "Button group", &[])
+        })?;
+        MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
+        grouped(rows, "Buttons", |rows| row(rows, "Icon", &[]))?;
+        MarkupCall::call(rows, SeparatorProps::props().build(), separator)?;
+        row(rows, "Press a button", &[])
+    })
+}
+
+impl Mounted {
+    fn menu_rows(&self) -> Vec<AccessNode> {
+        let mut nodes = self.nodes();
+        nodes.retain(|node| node.role == Role::MenuItem);
+        nodes
+    }
+
+    fn row_names(&self) -> Vec<String> {
+        self.menu_rows().into_iter().map(|row| row.name).collect()
+    }
+
+    /// The headings drawn, from the top.
+    fn headings(&self) -> Vec<String> {
+        let drawn = telar::testing::texts(&self.tree);
+        drawn
+            .into_iter()
+            .filter(|text| ["Navigation", "Inputs", "Buttons"].contains(&text.as_str()))
+            .collect()
+    }
+}
+
+/// The best match comes first, among the rows of a group and among the groups, a match of a label before one of a keyword and that before one of a group's name; rows matched alike stay as written, and the rows in no group stand as one more group.
+#[test]
+fn what_is_typed_puts_the_best_match_first() {
+    let mut mounted = Mounted::opened_over(searched_rows());
+    assert_eq!(mounted.row_names()[0], "Go home", "as written until then");
+    mounted.type_text("button");
+    assert_eq!(
+        mounted.row_names(),
+        [
+            "Button",
+            "Button group",
+            "Icon button",
+            "Press a button",
+            "Bluntest option",
+            "Go home",
+            "Icon",
+        ]
+    );
+    assert_eq!(mounted.headings(), ["Inputs", "Navigation", "Buttons"]);
+}
+
+/// The cursor starts on the best match, which is what Enter then runs, and a reader hears where each row stands as it is shown.
+#[test]
+fn the_cursor_and_a_reader_s_count_follow_the_order_shown() {
+    let mut mounted = Mounted::opened_over(searched_rows());
+    mounted.type_text("button");
+    let rows = mounted.menu_rows();
+    assert_eq!(mounted.field().active_descendant, rows[0].id);
+    let counted: Vec<_> = rows[..3]
+        .iter()
+        .map(|row| {
+            let at = row.position.expect("a row of a menu is counted");
+            (at.position.get(), at.size.map(|size| size.get()))
+        })
+        .collect();
+    assert_eq!(counted, [(1, Some(3)), (2, Some(3)), (3, Some(3))]);
 }

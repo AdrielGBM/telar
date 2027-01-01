@@ -10,7 +10,7 @@ use crate::shared::collection::Mode;
 use crate::shared::declared_rows::{NoKey, Rows};
 use crate::shared::openings::Openings;
 use crate::shared::rows::RowKey;
-use crate::shared::search::Searching;
+use crate::shared::search::{FoundOrder, Searching};
 use crate::shared::trigger::TriggerContext;
 use crate::strings;
 use telar::{CloseRequest, ControlSize, LayoutItem, NodeId, OverlayOpen, untrack};
@@ -46,7 +46,7 @@ impl CommandMenuTokens {
 
 /// A [`menu`](crate::menu) searched by typing, standing in a dialog near the top of the window over a scrim that dims the page: a search field, and under it the rows that match what was typed, for finding a command by part of its name and running it. Its rows are its children, exactly as a menu's are — `item`, `separator`, `group` and `submenu` — each with its shortcut, its icon, its tick or its tone, and an `item`'s `keywords` find it by words its label does not say.
 ///
-/// It is built each time it opens and taken out as it closes, so what was typed is gone the next time it opens, which shows every row. It takes the keyboard into its field as it opens, and the keyboard stays there while the rows are walked: the cursor starts on the first row, the arrows move it down and up the rows shown, wrapping at the ends and passing over disabled rows, Home and End take it to either end, and typing narrows the rows to every one that matches at any depth, in the order they are written, a row found inside a submenu led by the labels of the submenus it is in and a group showing its heading only while it holds a match, and puts the cursor back on the first of them. Enter, or a press on a row, runs the row as a menu runs it: the command menu closes, `on_activate` fires with the row's key where it has one, then the row's own `on_press` runs, so what the row does happens with the command menu gone. Escape, Back or a press on the scrim closes it without running anything. Every way it closes runs `on_close` and gives the keyboard back to where it was. While nothing matches there is no list, only what `empty` shows under the field.
+/// It is built each time it opens and taken out as it closes, so what was typed is gone the next time it opens, which shows every row. It takes the keyboard into its field as it opens, and the keyboard stays there while the rows are walked: the cursor starts on the first row, the arrows move it down and up the rows shown, wrapping at the ends and passing over disabled rows, Home and End take it to either end, and typing narrows the rows to every one that matches at any depth, a row found inside a submenu led by the labels of the submenus it is in and a group showing its heading only while it holds a match, and puts the cursor back on the first of them. The best match comes first, so Enter runs it: rows stand in their group by how well what was typed matches each, its label before one of its `keywords` and that before the label of its group, and the groups by the best row each holds, the rows in no group together as one more, while those that match alike keep the order they are written in. Enter, or a press on a row, runs the row as a menu runs it: the command menu closes, `on_activate` fires with the row's key where it has one, then the row's own `on_press` runs, so what the row does happens with the command menu gone. Escape, Back or a press on the scrim closes it without running anything. Every way it closes runs `on_close` and gives the keyboard back to where it was. While nothing matches there is no list, only what `empty` shows under the field.
 ///
 /// It opens from the control in its `trigger` slot, when it has one, any control that joins it ([`TriggerMember`](crate::TriggerMember)), which it makes the control that opens it and gives the keyboard back to as it closes, or from its `open` alone, as an application's shortcut opens it.
 ///
@@ -111,6 +111,7 @@ let searching = Searching::new(
     props.placeholder,
     props.empty.clone(),
     strings::SEARCH_COMMANDS,
+    FoundOrder::BestFirst,
 )?;
 let config = Rc::new(Config {
     opened_from: stood,

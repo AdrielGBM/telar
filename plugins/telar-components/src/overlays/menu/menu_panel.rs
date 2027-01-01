@@ -25,7 +25,7 @@ use crate::shared::dropdown::Tabbed;
 use crate::shared::hover::{HoverGroup, PointerTrail};
 use crate::shared::popup::PanelPaint;
 use crate::shared::rows::{RowKey, RowPlaces};
-use crate::shared::search::Searching;
+use crate::shared::search::{FoundOrder, Searching};
 use crate::shared::selection::{RowSelection, Selection};
 use crate::shared::sheet::Presentation;
 use crate::shared::type_ahead::is_typed;
@@ -255,9 +255,15 @@ impl<K: RowKey> Menu<K> {
             Some((query, _)) => state.searched(*query, |rows, query| rows.search(query)),
             None => state,
         };
+        let order = search
+            .as_ref()
+            .map_or(FoundOrder::Declared, |(_, searching)| searching.order);
         let top = state.shown(
             |rows| rows.children_of(None),
-            |rows, found| rows.found_view(found),
+            move |rows, found| match order {
+                FoundOrder::Declared => rows.found_view(found),
+                FoundOrder::BestFirst => rows.ranked_view(found),
+            },
         );
         let root = Panel::new(0, size, top, places, view, list, body);
         let menu = Rc::new(Self {

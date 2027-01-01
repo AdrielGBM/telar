@@ -600,7 +600,7 @@ on a Mac.
 
 | Keys | Action |
 | --- | --- |
-| `/`, Mod+K | Command menu: every preview and command |
+| `/`, Mod+K | Command menu: every preview and command, the best match for what is typed first |
 | `?` | Shortcuts |
 | Alt+↑ / ↓ | Previous / next preview |
 | Alt+← / → | Previous / next component |
