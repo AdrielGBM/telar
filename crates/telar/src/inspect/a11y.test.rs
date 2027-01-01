@@ -86,6 +86,19 @@ fn found(report: &Report, rule: Rule) -> usize {
 }
 
 #[test]
+fn a_cell_of_a_grid_may_be_blank() {
+    fn blank(_: &PreviewContext) -> Built {
+        let cell = StyledContainer::new(
+            LayoutStyle::new().width(40.0).height(40.0),
+            |_| RectStyle::default(),
+            Vec::new(),
+        )?;
+        column(vec![box_item(cell.stop(Role::GridCell).on_press(|_| {}))])
+    }
+    assert_eq!(found(&report(blank), Rule::UnnamedControl), 0);
+}
+
+#[test]
 fn a_control_that_draws_no_words_is_unnamed() {
     fn icon_only(_: &PreviewContext) -> Built {
         column(vec![button(None, 40.0, 40.0)])

@@ -372,7 +372,13 @@ fn inside_edge(rect: Rect, [top, right, bottom, left]: [f32; 4]) -> Rect {
 
 fn unnamed_controls(snapshot: &[AccessNode], out: &mut Vec<Violation>) {
     for node in snapshot {
-        if node.id.is_some() && node.role.is_control() && node.name.trim().is_empty() {
+        // A cell with nothing in it is read as blank, under the column and the row it is in.
+        let may_be_blank = node.role == Role::GridCell;
+        if node.id.is_some()
+            && node.role.is_control()
+            && !may_be_blank
+            && node.name.trim().is_empty()
+        {
             out.push(Violation::new(
                 Rule::UnnamedControl,
                 format!(

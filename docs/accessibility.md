@@ -166,7 +166,8 @@ owns is left out, and a paragraph holding a link is kept to be read around the l
 A named box never names a control inside it, whatever it holds: a box with no role of its own around one
 control is read under its own name, as any named box is, and the control is named as it would be without
 the box. A control of the catalog is named by its required `label`; a built-in control tag, such as an `input`, by
-an `a11y_label:` of its own. The accessibility check reports a control left with no name as `unnamed-control`.
+an `a11y_label:` of its own. The accessibility check reports a control left with no name as `unnamed-control`,
+but for a cell of a grid, which may be blank.
 
 ## Ruby
 
