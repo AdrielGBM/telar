@@ -35,7 +35,7 @@ pub(crate) struct Props {
 
 let size = props.size;
 let tile = memo(crate::TileTokens::current);
-let band = shared::control_height(size) * COVER_HEIGHTS;
+let band = shared::control_width(size) * COVER_HEIGHTS;
 let look = ToneLook::shown(props.tone, Variant::Soft);
 let band_icon = match size {
     ControlSize::Small => ControlSize::Regular,

@@ -6,8 +6,8 @@ use telar::{ControlSize, Tone, Variant};
 /// The tile an icon stands on before a title, which a theme supplies through a `#[theme(extension)]` field: a [`card`](crate::card)'s, a [`control_card`](crate::control_card)'s, a [`dialog`](crate::dialog)'s and a [`drawer`](crate::drawer)'s, an [`empty_state`](crate::empty_state)'s, a [`notice`](crate::notice)'s and a toast's, so every icon of the catalog that pictures what it stands beside is set alike.
 #[derive(Clone, Debug, Default, PartialEq, telar::ComponentTokens)]
 pub struct TileTokens {
-    /// The side of the square tile, at the regular size, scaled with the size of the component it stands in. `None` is [`metrics::control_height`](crate::metrics::control_height), so a tile stands as tall as a control beside it.
-    #[token(or = shared::control_height, scaled)]
+    /// The side of the square tile, at the regular size, scaled with the size of the component it stands in. `None` is [`metrics::control_width`](crate::metrics::control_width), so a tile is the square of a control that shows an icon alone.
+    #[token(or = shared::control_width, scaled)]
     pub side: Option<f32>,
 }
 

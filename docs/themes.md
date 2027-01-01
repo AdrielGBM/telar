@@ -225,7 +225,7 @@ across, for a profile or a lock screen, its corner, initials, icon and indicator
 ## Drawing like the catalog
 
 `telar_components::metrics` is what the catalog draws from, public for an application's own controls:
-`control_height`, `control_pad_x`, `row_height`, `panel_pad`, `popup_offset`, `gap_xs/sm/md/lg/xl`, `spacing`, `icon_size`,
+`control_height`, `control_width`, `control_pad_x`, `row_height`, `panel_pad`, `popup_offset`, `gap_xs/sm/md/lg/xl`, `spacing`, `icon_size`,
 `icon_pad`, `measure`, the radius roles and `pill`, `border_width(_strong)`, `focus_ring`, `hover_wash`/`held_wash`/
 `pressed_wash`, `hovered_fill`/`pressed_fill`, `thumb_on`, `strong_weight`, `heading_scale`, `control_text`, `ink_on`,
 `readable_on` and `drawn_mark`, which draws a `telar_components::Mark`. Each length takes the `ControlSize` it is for, and the heights and `measure` are in whole pixels. `focus_ring` is the
@@ -234,7 +234,8 @@ theme's `FocusRing`, which a control of an application's own draws on the item i
 same ring itself with `LayoutScrollArea::focus_ring` while it has no row for the cursor to rest on. A control of an
 application's own draws its boundary at rest in the theme's `control_border`. Every single-line control is
 `control_height` tall and centers its line in it, so a button, a field, a select, a tab and a number input stand level
-in one row; every row of a list, a menu, a select, a tree or a context menu is `row_height` tall; and a panel that drops
+in one row, and a control that shows an icon alone is `control_width` across, which is the same length everywhere but in
+[a terminal](targets.md#terminal), where a control is one row; every row of a list, a menu, a select, a tree or a context menu is `row_height` tall; and a panel that drops
 from a control — a menu's, a select's — stands `popup_offset` away from it, on whichever side it opens.
 
 The rules every catalog component follows, and a control of an application's own should too:
@@ -339,7 +340,7 @@ box radius:$tokens.radius() { … }
 | `TabsTokens` | `radius` (a segmented bar's tabs, its track rounded to match) → `radius_control`; `pad_x` → `control_pad_x`; `inset` (between a segmented track and its tabs) → `gap_xs`; `line_width` (the line under a line bar's chosen tab) → `border_width_strong` |
 | `TagTokens` | `radius` → `radius_item` (a pill is `radius:full` in a class); `pad_x` → `gap_md`; `border_width` (an outline's frame, and an unselected filter's) → `border_width` |
 | `TextInputTokens` | a `text_input`'s frame, of one line or several, and every `input_frame`'s, a `number_input`'s and a `select`'s included: `radius` → `radius_control`; `pad_x` → `control_pad_x`; `border_width` → `border_width`; `width` → `measure(21.5)` |
-| `TileTokens` | the tile an icon stands on before a title, one for every component that draws one (`card`, `control_card`, `dialog` and `drawer`, `empty_state`, `notice` and each toast): `side` → `control_height` |
+| `TileTokens` | the tile an icon stands on before a title, one for every component that draws one (`card`, `control_card`, `dialog` and `drawer`, `empty_state`, `notice` and each toast): `side` → `control_width` |
 | `ToastTokens` | `width` → `measure(26)`; `close_always_shown` (rather than while the pointer or the keyboard is on the notice) → `false`; each notice is drawn from `NoticeTokens` |
 | `SwitchTokens` | `knob` → `icon_size`; `inset` → `gap_xs`; `radius` → a pill. A menu row's switch draws the same track as tall as `icon_size`, its knob what the inset leaves |
 | `TooltipTokens` | `radius` → `radius_surface`; `pad_x` → `gap_md`; `pad_y` → `gap_sm`; `max_width` → `measure(17)`; `text_scale` (its name line, times the text around it) → `0.85` |

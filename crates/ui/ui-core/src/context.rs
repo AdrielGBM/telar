@@ -26,7 +26,7 @@ pub fn reset_layout_runtime() {
     layout_reactive::reset_layout_runtime();
 }
 pub use layout_reactive::{
-    NodeId, RelayoutHook, after_layout, layout_generation, layout_grid, layout_signal,
+    NodeId, RelayoutHook, after_layout, frames_rows, layout_generation, layout_grid, layout_signal,
     live_node_count, mark_dirty, measure_again, new_container, new_container_holding,
     new_drawn_leaf, new_leaf, new_measured_leaf, node_builder, on_relayout, peek_direction,
     peek_surface_size, record_nodes, remove_node, remove_nodes, set_children, set_direction,

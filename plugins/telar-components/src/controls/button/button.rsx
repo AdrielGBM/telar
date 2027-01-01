@@ -191,11 +191,7 @@ let corner = move || {
 // Drawn content fills the square as the caller sized it, so its own size sets how far it stands from the edge.
 let face = memo(
     move || match shared::face(size, square, tokens.get().pad_x(size)) {
-        face if drawn => shared::Face {
-            pad_x: 0.0,
-            pad_y: 0.0,
-            ..face
-        },
+        face if drawn => shared::Face { pad_x: 0.0, ..face },
         face => face,
     },
 );
@@ -203,7 +199,7 @@ let face = memo(
 [view]
 tooltip text:hint shortcut:keys names_trigger size:size side:hint_side
     row align:center justify:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
-            pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
+            pad_x:($face.pad_x) min_width:($face.min_width)
             text_wrap:nowrap font_size:($face.font_scale)em
             look:look radius:(corner()) stroke_width:($tokens.border_width())
             color:(if unavailable() { shared::muted() } else { look.ink($text.ink) })

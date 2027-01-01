@@ -23,7 +23,7 @@ pub use surface_size::{
 pub use context::{
     Ancestors, HostsContext, LayoutContext, NodeRecording, ParentsContext, RelayoutHook,
     after_layout, ancestors, box_model, children, compute_layout, declared_css, detach_node,
-    free_with, inherits_from, is_descendant_of, is_sticky, lay_out_against_surface,
+    frames_rows, free_with, inherits_from, is_descendant_of, is_sticky, lay_out_against_surface,
     layout_generation, layout_passes, layout_signal, live_node_builders, live_node_count,
     mark_dirty, measure_again, name_contents, new_container, new_container_holding, new_drawn_leaf,
     new_leaf, new_measured_leaf, new_scroll, node_builder, on_relayout, parent, peek_display_none,

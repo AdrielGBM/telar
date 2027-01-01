@@ -123,7 +123,7 @@ let set = {
         let layout = move || {
             if distribute {
                 let column = TemplateTrack::minmax(
-                    TemplateTrack::px(shared::control_height(size)),
+                    TemplateTrack::px(shared::control_width(size)),
                     TemplateTrack::fr(1.0),
                 );
                 return LayoutStyle::new()

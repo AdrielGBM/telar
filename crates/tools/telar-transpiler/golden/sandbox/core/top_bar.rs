@@ -134,7 +134,7 @@ pub fn top_bar(props: TopBarProps) -> Result<Box<dyn LayoutItem>, LayoutError> {
             select(::telar::__markup::in_flow(SelectProps::props().__follow_label(move || t!("shell.language")).label_hidden(true).__forward_value(language).size(::telar::__markup::kw::small).on_change(move |locale: LocaleTag| set_locale(locale)).children(__recipe_children).build()))?
         };
         place_item(__node_3.layout_node(), move |__style: LayoutStyle| __style.width(104.0))?;
-        StyledContainer::new(LayoutStyle::new().flex_row().width(SizeDimension::Percent(1.0)).height(56.0).shrink(0.0).align(AlignItems::CENTER).gap(12.0).pad_x(16.0).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__node_0, __row_1, __node_1, __node_3])?.role(::telar::Role::Banner)
+        StyledContainer::new(LayoutStyle::new().flex_row().width(SizeDimension::Percent(1.0)).height(56.0).shrink(0.0).align(AlignItems::CENTER).gap(12.0).pad_x(16.0).bordered_edges([0.0, 0.0, 1.0, 0.0], None, None), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__node_0, __row_1, __node_1, __node_3])?.role(::telar::Role::Banner)
     };
     Ok(Box::new(__row_0))
 }

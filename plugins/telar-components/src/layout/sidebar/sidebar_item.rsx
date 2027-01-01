@@ -211,7 +211,7 @@ col min_width:0
     if branches
         col shown:$shown role:group a11y_label:$props.label reached_by:reach track_focus_id:content_id track_node_id:content_node
                 presence:(shared::motion::collapsing())
-                margin_start:(shared::control_height(size) / 2.0) pad_start:(shared::gap_sm(size)) pad_top:(shared::gap_xs(size)) gap:(shared::gap_xs(size))
+                margin_start:(shared::control_width(size) / 2.0) pad_start:(shared::gap_sm(size)) pad_top:(shared::gap_xs(size)) gap:(shared::gap_xs(size))
                 stroke:(shared::border()) stroke_width_start:(shared::border_width())
             if $ever_shown
                 children props.children

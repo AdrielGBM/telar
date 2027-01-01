@@ -45,6 +45,10 @@ const FROM_RUST_ONLY: &[(&str, &str)] = &[
         "added for a box with a `stroke:`, whose frame needs the cell",
     ),
     (
+        "bordered_edges",
+        "added for a box with a stroke on edges of its own, each of which needs the cell",
+    ),
+    (
         "centers_in_its_height",
         "how a text says it draws, which the `text` tag says itself",
     ),

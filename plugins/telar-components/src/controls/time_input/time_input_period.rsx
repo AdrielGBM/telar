@@ -128,7 +128,7 @@ let width = move || {
         .max()
         .unwrap_or(2)
         .max(2);
-    (shared::control_height(size) * 0.35 * longest as f32 + shared::gap_xs(size))
+    (shared::control_width(size) * 0.35 * longest as f32 + shared::gap_xs(size))
         .max(telar::MIN_TARGET)
 };
 let described = props.described;

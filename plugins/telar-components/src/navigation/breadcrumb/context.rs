@@ -117,7 +117,7 @@ impl BreadcrumbContext {
         let gap = move || {
             gap_width
                 .get()
-                .unwrap_or_else(|| 2.0 * shared::control_height(size))
+                .unwrap_or_else(|| 2.0 * shared::control_width(size))
         };
         let left_out = memo(move || {
             widths

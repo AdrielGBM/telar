@@ -4173,3 +4173,30 @@ fn a_dollar_in_a_literal_is_its_text_and_outside_one_a_reading() {
         "{code}"
     );
 }
+
+/// What a stroke costs layout is the edges it is drawn on: a rule under a header takes a row of a surface of whole cells, where a frame takes one on every side.
+#[test]
+fn a_stroke_named_by_its_edges_reserves_room_on_those_alone() {
+    let framed = paint_code("box stroke:#ff0000 stroke_width:2");
+    assert!(framed.contains(".bordered()"), "{framed}");
+    let ruled = paint_code("box stroke:#ff0000 stroke_width_bottom:1");
+    assert!(
+        ruled.contains(".bordered_edges([0.0, 0.0, 1.0, 0.0], None, None)"),
+        "{ruled}"
+    );
+    let started = paint_code("box stroke:#ff0000 stroke_width_start:1");
+    assert!(
+        started.contains(".bordered_edges([0.0, 0.0, 0.0, 0.0], Some(1.0), None)"),
+        "{started}"
+    );
+}
+
+/// An edge whose width follows state takes its room and gives it back with it, which a style built once would not.
+#[test]
+fn the_room_an_edge_takes_follows_its_width() {
+    let ruled = paint_code("box stroke:#ff0000 stroke_width_bottom:(rule())");
+    assert!(
+        ruled.contains(".styled_by(") && ruled.contains(".bordered_edges("),
+        "{ruled}"
+    );
+}

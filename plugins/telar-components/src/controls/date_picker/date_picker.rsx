@@ -336,7 +336,7 @@ let rows = memo(move || match view.get() {
 let shown_day = move || shown.get().first();
 let week_numbers = props.week_numbers;
 let columns: u16 = if week_numbers { 8 } else { 7 };
-let grid_width = shared::control_height(size) * f32::from(columns)
+let grid_width = shared::control_width(size) * f32::from(columns)
     + shared::gap_xs(size) * f32::from(columns - 1);
 let unavailable = move || disabled();
 
@@ -377,7 +377,7 @@ row gap:(shared::gap_lg(size)) align:start justify:center wrap
                                         if week_numbers
                                             text "{strings::text(strings::WEEK)}" text_align:center color:(shared::muted()) font_size:(shared::CAPTION_RATIO)em a11y:hidden
                                         for weekday in calendar().weekdays().to_vec()
-                                            box role:columnheader a11y_label:(weekday.long().to_string()) min_width:(shared::control_height(size)) justify:center
+                                            box role:columnheader a11y_label:(weekday.long().to_string()) min_width:(shared::control_width(size)) justify:center
                                                 text "{weekday.narrow()}" text_align:center color:(shared::muted())
                                     for week in month.weeks(&calendar())
                                         box role:row contents

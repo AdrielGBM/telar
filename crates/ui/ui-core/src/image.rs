@@ -19,7 +19,7 @@ use ui_tree::{Component, EventResult, RenderNode};
 use crate::annotation::Accessible;
 use crate::impl_leaf_widget;
 use crate::inherit::use_inherited_text_style;
-use crate::input_region::control_height;
+use crate::input_region::control_width;
 use crate::layout_item::{Clip, ClippedItem, LayoutItem, box_item};
 use crate::layout_leaf::{LayoutLeaf, PictureBox};
 use crate::loading::Loading;
@@ -109,7 +109,7 @@ impl ImageSource {
                 (data.width() as f32, data.height() as f32)
             }
             _ => {
-                let side = control_height(ControlSize::Regular);
+                let side = control_width(ControlSize::Regular);
                 (side, side)
             }
         }

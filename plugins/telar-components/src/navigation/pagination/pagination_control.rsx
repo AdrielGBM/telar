@@ -68,7 +68,7 @@ let press = move |pressed: Press| {
 [view]
 row role:button to:props.to current:$props.current disabled:$props.disabled on_press:press track_focus_id:held reached_by:reach
         a11y_label:$props.name align:center justify:center gap:(shared::gap_sm(size))
-        min_width:(shared::control_height(size)) min_height:(shared::control_height(size))
+        min_width:(shared::control_width(size)) min_height:(shared::control_height(size))
         pad_x:(if $props.words { shared::gap_md(size) } else { shared::gap_sm(size) })
         text_wrap:nowrap font_size:(size.text_scale())em radius:(shared::radius_control())
         font_weight:(if $props.current { Some($theme.font_weight_strong) } else { None })

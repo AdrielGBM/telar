@@ -46,7 +46,7 @@ let context = AvatarGroupContext {
     size,
     overlap: Reactive::of(overlap),
 };
-let side = move || shared::control_height(size);
+let side = move || shared::control_width(size);
 let more = props.more;
 let counted = move || strings::text_with(strings::MORE, &[("count", &more.get().to_string())]);
 let wash = ToneLook::shown(Reactive::default_to(|| Tone::Neutral), Variant::Soft);

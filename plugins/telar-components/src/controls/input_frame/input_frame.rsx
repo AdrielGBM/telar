@@ -147,7 +147,7 @@ let (header, footer) = (apart(&props.header), apart(&props.footer));
 [view]
 col align:stretch
         width:(width()) max_width:(if bounded() { SizeDimension::Percent(1.0) } else { SizeDimension::Auto })
-        min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto })
+        min_width:(if bounded() { SizeDimension::Px(0.0) } else { SizeDimension::Auto }) min_height:(shared::control_height(size))
         fill:(shared::surface_alt()) stroke:(edge_ink()) stroke_width:($tokens.border_width()) radius:($tokens.radius())
         surface:props.style track_node_id:frame_node frames_focus_of:(framed())
         presses:(framed())

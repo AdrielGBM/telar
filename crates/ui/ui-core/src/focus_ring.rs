@@ -100,17 +100,19 @@ impl FocusRing {
         Some(self.band.with_alpha(0.35).into())
     }
 
-    /// The ring over a box of `rect` and `radius`, `offset` inside its edge: the band that lands on the edge itself, which takes the place of the box's own border, and a rect for every band standing inside it.
+    /// The ring over a box of `rect` and `radius`, `offset` inside its edge, each band drawn as `drawn` makes it: the band that lands on the edge itself, which takes the place of the box's own border, and a rect for every band standing inside it.
     pub(crate) fn place(
         self,
         rect: Rect,
         radius: BorderRadius,
         offset: f32,
         fill: Option<&Paint>,
+        drawn: impl Fn(Border) -> Border,
     ) -> (Option<Border>, Vec<RenderNode>) {
         let mut edge = None;
         let mut inside = Vec::new();
         for (border, inset) in self.bands(fill) {
+            let border = drawn(border);
             let inset = offset + inset;
             if inset > 0.0 {
                 inside.extend(band_inside(rect, radius, border, inset));
@@ -137,7 +139,7 @@ impl FocusRing {
         radius: BorderRadius,
         offset: f32,
     ) -> Vec<RenderNode> {
-        let (edge, inside) = self.place(within, radius, offset, None);
+        let (edge, inside) = self.place(within, radius, offset, None, |band| band);
         edge.map(|border| {
             RenderNode::rect(
                 rect,

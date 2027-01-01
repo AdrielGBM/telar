@@ -11,11 +11,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 use ui_core::accessibility::{Artwork, FrameReading};
 use ui_core::focus::{self, TabStop};
+use ui_core::least_target;
 
 use crate::backend::{for_each_with_matrix, transform_clip_rect};
 use crate::{
-    AccessNode, Color, ContrastLevel, ContrastUse, Direction, DrawCommand, MIN_TARGET, NodeId,
-    Paint, Point, Rect, Role, Size, Span, Transform,
+    AccessNode, Color, ContrastLevel, ContrastUse, Direction, DrawCommand, LayoutGrid, MIN_TARGET,
+    NodeId, Paint, Point, Rect, Role, Size, Span, Transform,
 };
 
 use super::{Frame, structure};
@@ -137,7 +138,7 @@ pub(crate) fn check_over(
     structure::check(snapshot, &mut violations);
     contrast(snapshot, &walk, behind, &mut violations);
     boundary_contrast(snapshot, reading, &walk, behind, &mut violations);
-    target_sizes(snapshot, &mut violations);
+    target_sizes(snapshot, frame.grid, &mut violations);
     let stops = tab_stops(tab_order, snapshot, &walk);
     hidden_focusables(&stops, &mut violations);
     focus_order(frame.direction, &stops, &walk, reading, &mut violations);
@@ -666,7 +667,18 @@ fn area(rect: Rect) -> f32 {
     rect.width * rect.height
 }
 
-fn target_sizes(snapshot: &[AccessNode], out: &mut Vec<Violation>) {
+/// A target is found a step of its surface at a time, so on a grid of cells what is measured down is rows: each length there counts as if the least target were as tall as [`MIN_TARGET`].
+fn target_sizes(snapshot: &[AccessNode], grid: LayoutGrid, out: &mut Vec<Violation>) {
+    let least = least_target(grid);
+    let (across, down) = (MIN_TARGET / least.width, MIN_TARGET / least.height);
+    let counted = |rect: Rect| {
+        Rect::new(
+            rect.x * across,
+            rect.y * down,
+            rect.width * across,
+            rect.height * down,
+        )
+    };
     let targets: Vec<&AccessNode> = snapshot
         .iter()
         .filter(|node| node.id.is_some() && node.enabled && node.role.is_control())
@@ -674,30 +686,33 @@ fn target_sizes(snapshot: &[AccessNode], out: &mut Vec<Violation>) {
     let small =
         |rect: Rect| rect.width + EPSILON < MIN_TARGET || rect.height + EPSILON < MIN_TARGET;
     let radius = MIN_TARGET / 2.0;
-    let bands = Bands::new(targets.iter().map(|target| target.rect));
+    let rects: Vec<Rect> = targets.iter().map(|target| counted(target.rect)).collect();
+    let bands = Bands::new(rects.iter().copied());
     for (index, target) in targets.iter().enumerate() {
-        if !small(target.rect) {
+        if !small(rects[index]) {
             continue;
         }
-        let (x, y) = center(target.rect);
+        let (x, y) = center(rects[index]);
         let crowded = bands
             .crossing(y - MIN_TARGET - EPSILON, y + MIN_TARGET + EPSILON)
             .into_iter()
             .filter(|other| *other != index)
-            .map(|other| targets[other])
+            .map(|other| rects[other])
             .any(|other| {
-                let (ox, oy) = center(other.rect);
-                distance_to_rect(x, y, other.rect) + EPSILON < radius
-                    || (small(other.rect) && (x - ox).hypot(y - oy) + EPSILON < MIN_TARGET)
+                let (ox, oy) = center(other);
+                distance_to_rect(x, y, other) + EPSILON < radius
+                    || (small(other) && (x - ox).hypot(y - oy) + EPSILON < MIN_TARGET)
             });
         if crowded {
             out.push(Violation::new(
                 Rule::TargetSize,
                 format!(
-                    "{} is {:.0}×{:.0}, smaller than {MIN_TARGET}×{MIN_TARGET} with another target within reach",
+                    "{} is {:.0}×{:.0}, smaller than {:.0}×{:.0} with another target within reach",
                     describe(target),
                     target.rect.width,
-                    target.rect.height
+                    target.rect.height,
+                    least.width,
+                    least.height
                 ),
                 Some(target.rect),
             ));

@@ -299,7 +299,17 @@ struct Bars {
     direction: Direction,
 }
 
-/// Where the thumbs of `bars` are drawn, down and across, each `None` while the content fits along its axis.
+/// Whether the bar along `axis` has a step of the surface beside what `viewport` shows. In a viewport a single row or column of cells across, it would stand over all of the content and take the pointer from it.
+fn has_lane(viewport: Rect, axis: Axis) -> bool {
+    let grid = crate::layout_grid();
+    grid.is_unit()
+        || match axis {
+            Axis::Horizontal => viewport.height > grid.y(),
+            Axis::Vertical => viewport.width > grid.x(),
+        }
+}
+
+/// Where the thumbs of `bars` are drawn, down and across, each `None` while the content fits along its axis or there is no lane for the bar.
 fn thumb_rects(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> [Option<Rect>; 2] {
     let Bars {
         viewport,
@@ -322,6 +332,7 @@ fn thumb_rects(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> [Option<Rect>; 
         down,
         scroll_y,
     )
+    .filter(|_| has_lane(viewport, Axis::Vertical))
     .map(|thumb| {
         Rect::new(
             bar_x,
@@ -339,6 +350,7 @@ fn thumb_rects(bars: &Bars, scrollbar_style: &ScrollbarStyle) -> [Option<Rect>; 
         across,
         scroll_x,
     )
+    .filter(|_| has_lane(viewport, Axis::Horizontal))
     .map(|thumb| {
         Rect::new(
             thumb.start,
@@ -850,8 +862,9 @@ impl ScrollCore {
         let (across, down) = self.travels(viewport, content);
         let width = self.scrollbar_style().width;
         let (lane_from, lane_to) = vertical_lane(viewport, width, self.direction());
-        let on_vertical = x >= lane_from && x < lane_to;
-        let on_horizontal = y >= viewport.y + viewport.height - width;
+        let on_vertical = has_lane(viewport, Axis::Vertical) && x >= lane_from && x < lane_to;
+        let on_horizontal =
+            has_lane(viewport, Axis::Horizontal) && y >= viewport.y + viewport.height - width;
 
         // The vertical bar wins the corner they share, matching where it is drawn.
         let (axis, along, origin, extent, content_extent, offsets, offset) = if on_vertical {
@@ -921,8 +934,10 @@ impl ScrollCore {
         let width = self.scrollbar_style().width;
         let (wide, tall) = overflow_axes(viewport, content);
         let (lane_from, lane_to) = vertical_lane(viewport, width, self.direction());
-        (tall && x >= lane_from && x < lane_to)
-            || (wide && y >= viewport.y + viewport.height - width)
+        (tall && has_lane(viewport, Axis::Vertical) && x >= lane_from && x < lane_to)
+            || (wide
+                && has_lane(viewport, Axis::Horizontal)
+                && y >= viewport.y + viewport.height - width)
     }
 
     fn drag_bar(&mut self, viewport: Rect, x: f32, y: f32) {

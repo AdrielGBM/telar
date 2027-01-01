@@ -47,26 +47,29 @@ fn line_width(line: u32, count: u32) -> SizeDimension {
     }
 }
 
-/// How wide and how tall a skeleton stands, and how far it shrinks in a row too narrow for it: lines and a rectangle fill the width they are given, a circle keeps its side.
+/// How wide and how tall a skeleton stands, and how far it shrinks in a row too narrow for it: lines and a rectangle fill the width they are given, a circle keeps the side of an icon's square.
 fn room(
     lines: Option<u32>,
     shape: SkeletonShape,
-    side: f32,
+    size: ControlSize,
 ) -> (SizeDimension, SizeDimension, f32) {
     match (lines, shape) {
         (Some(_), _) => (SizeDimension::Percent(1.0), SizeDimension::Auto, 1.0),
-        (None, SkeletonShape::Rectangle) => {
-            (SizeDimension::Percent(1.0), SizeDimension::Px(side), 1.0)
-        }
+        (None, SkeletonShape::Rectangle) => (
+            SizeDimension::Percent(1.0),
+            SizeDimension::Px(shared::control_height(size)),
+            1.0,
+        ),
         (None, SkeletonShape::Circle) => {
-            (SizeDimension::Px(side), SizeDimension::Px(side), 0.0)
+            let side = SizeDimension::Px(shared::control_width(size));
+            (side, side, 0.0)
         }
     }
 }
 
 let size = props.size;
 let lines = props.lines;
-let (width, height, shrink) = room(lines, props.shape, shared::control_height(size));
+let (width, height, shrink) = room(lines, props.shape, size);
 let corner = match props.shape {
     SkeletonShape::Rectangle => shared::radius_control(),
     SkeletonShape::Circle => BorderRadius::FULL,

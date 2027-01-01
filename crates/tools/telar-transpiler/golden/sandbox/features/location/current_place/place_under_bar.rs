@@ -72,7 +72,7 @@ pub fn place_under_bar(props: PlaceUnderBarProps) -> Result<Box<dyn LayoutItem>,
                 )?
             };
             let __text_3 = __text_3.a11y_hidden();
-            StyledContainer::new(LayoutStyle::new().flex_row().sticky().inset_top(0.0).height(BAR).width(SizeDimension::Percent(1.0)).gap(8.0).pad_x(12.0).align(AlignItems::CENTER).bordered(), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__sbox_0, __sbox_1, __sbox_2, __text_3])?.role(::telar::Role::Navigation)
+            StyledContainer::new(LayoutStyle::new().flex_row().sticky().inset_top(0.0).height(BAR).width(SizeDimension::Percent(1.0)).gap(8.0).pad_x(12.0).align(AlignItems::CENTER).bordered_edges([0.0, 0.0, 1.0, 0.0], None, None), { let theme = theme.clone(); move |_| RectStyle { fill: Some(Paint::Solid(theme.get().surface)), border: Some(Border::new(Paint::Solid(theme.get().border), [0.0, 0.0, 1.0, 0.0])), shadow: None, radius: BorderRadius::zero() } }, children![__sbox_0, __sbox_1, __sbox_2, __text_3])?.role(::telar::Role::Navigation)
         };
         let __row_0 = __row_0.a11y_label(|| "Places");
         let __col_1 = {

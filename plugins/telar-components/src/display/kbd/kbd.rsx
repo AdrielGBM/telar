@@ -124,6 +124,6 @@ row role:keyboardinput a11y_label:(shown_chord(&shortcut)) track_rect:laid
                         text @caption "{separator}"
                     // Never narrower than it is tall, so a one-letter key is a square.
                     row @caption align:center justify:center look:look surface:props.style
-                            min_width:(1lh + shared::gap_xs(size) * 2.0) pad_x:(shared::gap_sm(size)) pad_y:(shared::gap_xs(size))
+                            min_width:(1lh + shared::gap_xs(size) * 2.0) min_height:1lh pad_x:(shared::gap_sm(size)) pad_y:(shared::gap_xs(size))
                             radius:(corner_in(framed.as_ref(), $tokens.radius(), cap_height($text.em, size))) stroke_width:($tokens.border_width())
                         text "{key}"

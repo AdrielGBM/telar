@@ -78,7 +78,7 @@ pub(crate) fn body_height(size: ControlSize, pressable: bool) -> f32 {
     let height =
         (shared::control_height(size) / 2.0 + shared::spacing(ControlSize::Regular)).round();
     match pressable {
-        true => height.max(shared::MIN_TARGET),
+        true => height.max(shared::least_height(size)),
         false => height,
     }
 }
@@ -173,7 +173,7 @@ let frame = move |around: Color| match (unavailable(), look.disabled_frame()) {
 [view]
 row align:stretch font_size:(size.text_scale() * shared::CAPTION_RATIO)em text_wrap:nowrap surface:props.style track_rect:laid
         fill:(fill($text.ink)) stroke:(frame($text.ink)) disabled:(unavailable())
-        radius:(corner()) stroke_width:($tokens.border_width())
+        radius:(corner()) stroke_width:($tokens.border_width()) min_height:(body_height(size, pressable))
     row @body role:(pressable.then_some(Role::Button)) toggled:toggle cursor:pointer on_press:press
             track_focus_id:held reached_by:reach on_key:answer consumes_keys:(kept())
             min_height:(body_height(size, pressable)) min_width:(min_width)

@@ -196,13 +196,7 @@ impl ViewGen<'_> {
     ///
     /// The one width is emitted as written, never parsed: `stroke_width:$theme.border_width` is a read the closure re-runs, where parsing it as a literal had it drawn one pixel wide whatever the theme said.
     pub(super) fn border_widths_expr(&self, pattrs: &[Attr]) -> String {
-        let edges = crate::edges::collect(
-            pattrs,
-            "stroke_width",
-            "stroke_width_",
-            crate::edges::side_target,
-            self.theme_access,
-        );
+        let edges = self.stroke_edges(pattrs);
         if let Some(all) = edges.uniform {
             return format!("[{all}; 4]");
         }
@@ -376,9 +370,37 @@ impl ViewGen<'_> {
         }
         // `stroke` stays a paint key everywhere else — the registry offers it as one and `rect_style_pieces` emits it as one. It is added here rather than through `layout_prop_call` for exactly that reason: what a stroke costs is a property of the surface, not of the attribute, and only `LayoutStyle::bordered` knows the surface.
         if attrs.iter().any(|a| a.key == "stroke") {
-            expr.push_str(".bordered()");
+            expr.push_str(&self.border_reservation(attrs));
         }
         expr
+    }
+
+    /// The call that reserves the room the stroke of `attrs` takes: every edge's while the author named none apart, each edge's own by its width once one is.
+    fn border_reservation(&self, attrs: &[Attr]) -> String {
+        let edges = self.stroke_edges(attrs);
+        if edges.uniform.is_some() || edges.is_empty() {
+            return ".bordered()".to_string();
+        }
+        let [top, right, bottom, left] = edges.resolved("0.0");
+        let (start, end) = edges.logical_args();
+        format!(".bordered_edges([{top}, {right}, {bottom}, {left}], {start}, {end})")
+    }
+
+    fn stroke_edges(&self, attrs: &[Attr]) -> crate::edges::Edges {
+        crate::edges::collect(
+            attrs,
+            "stroke_width",
+            "stroke_width_",
+            crate::edges::side_target,
+            self.theme_access,
+        )
+    }
+
+    /// Whether the width `attr` gives the stroke of `attrs` decides which edges layout reserves room on.
+    fn is_reserved_width(&self, attrs: &[Attr], attr: &Attr) -> bool {
+        (attr.key == "stroke_width" || super::signals::is_side_key(&attr.key))
+            && attrs.iter().any(|a| a.key == "stroke")
+            && self.stroke_edges(attrs).uniform.is_none()
     }
 
     /// Whether `attr` of `tag` is a literal, which cannot change.
@@ -394,10 +416,11 @@ impl ViewGen<'_> {
             .iter()
             .filter(|a| !self.is_fixed_value(tag, a))
             .filter(|a| {
-                matches!(
-                    layout_prop_call(&a.key, a.value.text(), self.theme_access),
-                    PropCall::Call(_)
-                )
+                self.is_reserved_width(attrs, a)
+                    || matches!(
+                        layout_prop_call(&a.key, a.value.text(), self.theme_access),
+                        PropCall::Call(_)
+                    )
             })
             .map(|a| a.value.text().to_string())
             .collect()

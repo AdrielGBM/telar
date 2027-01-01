@@ -102,7 +102,7 @@ impl Room {
             let tools = tools.with(|widths| widths.get(&shown.get()).copied().unwrap_or(0.0));
             let spare = spare.get();
             // Folding swaps the tools for the menu, one square tool, so the spare room changes by the difference between them.
-            let menu = metrics::control_height(ControlSize::Regular);
+            let menu = metrics::control_width(ControlSize::Regular);
             let fold = match folded.peek() {
                 false => tools > 0.0 && spare < 1.0,
                 true => tools > 0.0 && spare - (tools - menu) < 1.0,

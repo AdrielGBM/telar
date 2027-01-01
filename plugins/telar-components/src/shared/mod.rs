@@ -41,8 +41,8 @@ use telar::focus::{self, FocusId};
 use telar::{
     AlignItems, AnyCommand, BODY_TEXT_CONTRAST, Binding, BorderRadius, BoxText, Color, Container,
     Handler, IconName, KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST,
-    NodeId, Reactive, Rect, RwSignal, TextStyle, Tone, box_item, effect, memo, on_cleanup,
-    use_theme_tokens,
+    NodeId, Reactive, Rect, RwSignal, TextStyle, Tone, box_item, effect, layout_grid, memo,
+    on_cleanup, use_theme_tokens,
 };
 
 pub(crate) use intent::Intent;
@@ -359,7 +359,7 @@ pub fn gap_xl(size: ControlSize) -> f32 {
     use_theme_tokens().spacing_xl() * size.scale()
 }
 
-pub use telar::control_height;
+pub use telar::{control_height, control_width};
 /// The space between a single-line control's edge and its label or value.
 pub fn control_pad_x(size: ControlSize) -> f32 {
     gap_lg(size)
@@ -368,28 +368,25 @@ pub fn control_pad_x(size: ControlSize) -> f32 {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Face {
     pub pad_x: f32,
-    pub pad_y: f32,
     pub min_width: f32,
     pub font_scale: f32,
 }
-/// How a control of `size` lays out its face: an icon fills a square [`control_height`] across at the icon's own size, and words sit `words_pad_x` from its edges at the size's text scale, their line centered in the control's height.
+/// How a control of `size` lays out its face: an icon fills a square [`control_width`] across at the icon's own size, and words sit `words_pad_x` from its edges at the size's text scale, either centered in the control's height.
 pub(crate) fn face(size: ControlSize, icon: bool, words_pad_x: f32) -> Face {
     match icon {
         true => Face {
             pad_x: icon_pad(size),
-            pad_y: icon_pad(size),
-            min_width: control_height(size),
+            min_width: control_width(size),
             font_scale: 1.0,
         },
         false => Face {
             pad_x: words_pad_x,
-            pad_y: 0.0,
             min_width: 0.0,
             font_scale: size.text_scale(),
         },
     }
 }
-/// The padding around an icon that is the whole face of a control, so every such control of one size is the same square, [`control_height`] across.
+/// The padding around an icon that is the whole face of a control, so every such control of one size is the same square, [`control_width`] across.
 pub fn icon_pad(size: ControlSize) -> f32 {
     spacing(size)
 }
@@ -399,15 +396,26 @@ pub fn icon_size(size: ControlSize) -> f32 {
 }
 /// How far from its start a control that shows its words after an icon keeps the icon, so it stands where it would in a square control holding it alone.
 pub(crate) fn beside_lone_icon(size: ControlSize) -> f32 {
-    (control_height(size) - icon_size(size)) / 2.0
+    (control_width(size) - icon_size(size)) / 2.0
 }
 /// The side of a box that centers `content` with at least `margin` round it: the margin rounded up to whole pixels, since layout puts every edge on a whole pixel and a box an odd number of pixels wider than what it centers holds it half a pixel to one side.
 pub(crate) fn side_around(content: f32, margin: f32) -> f32 {
     content + 2.0 * margin.ceil()
 }
-/// The height of a row in a list, a menu or a tree: a control's height and the step that separates one row's wash from the next, in whole pixels like [`control_height`] so every list's rows snap to the same edges.
+/// The least height of a control drawn smaller than the rest, a chip or a dot, in a set of `size`: [`MIN_TARGET`], or a control's own where the surface draws one shorter.
+pub(crate) fn least_height(size: ControlSize) -> f32 {
+    MIN_TARGET.min(control_height(size))
+}
+/// How tall a control of `size` draws a mark `side` tall at its end, a switch's track or a checkbox's box: as it is, but no taller than the control where a surface of whole cells would round it to more rows than that.
+pub(crate) fn mark_height(side: f32, size: ControlSize) -> f32 {
+    match layout_grid().is_unit() {
+        true => side,
+        false => side.min(control_height(size)),
+    }
+}
+/// The height of a row in a list, a menu or a tree: a control's height and the step that separates one row's wash from the next, in whole pixels like [`control_height`] so every list's rows snap to the same edges. A surface of whole cells has no row to spare for that step, so rows stand against each other there, each a control's height.
 pub fn row_height(size: ControlSize) -> f32 {
-    (control_height(size) + gap_sm(size)).round()
+    (control_height(size) + layout_grid().snap_space_y(gap_sm(size))).round()
 }
 /// The padding between a floating panel's edge and the rows inside it.
 pub fn panel_pad(size: ControlSize) -> f32 {

@@ -2,7 +2,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use geometry_core::{Insets, Point, Rect, Transform};
+use geometry_core::{Insets, LayoutGrid, Point, Rect, Size, Transform};
 use layout_core::NodeId;
 use platform_core::Event;
 use reactive_core::{ReadSignal, RwSignal};
@@ -33,11 +33,33 @@ pub const MIN_TARGET: f32 = 24.0;
 pub const DRAG_THRESHOLD: f32 = 4.0;
 
 /// The height every single-line control of `size` is drawn at — a button, a field, a select or menu trigger, a tab, a number input — so any of them stand in one row edge to edge: the theme's icon with a spacing unit either side, in whole pixels so every control snaps to the same edge, and never below [`MIN_TARGET`].
+///
+/// A surface of whole cells draws a line of text in one row whatever its size, and has no room to spare for air above and below it, so there a control of every size is that row.
 pub fn control_height(size: theme_core::ControlSize) -> f32 {
-    let tokens = theme_core::use_theme_tokens();
-    ((tokens.icon_size() + tokens.spacing() * 2.0) * size.scale())
-        .max(MIN_TARGET)
-        .round()
+    let grid = crate::layout_grid();
+    match grid.is_unit() {
+        true => control_width(size),
+        false => grid.y(),
+    }
+}
+
+/// The width of a control of `size` that shows an icon or a digit alone: [`control_height`] across, so it is a square, but on a surface of whole cells, where the icon and the space on either side of it take the columns layout gives each.
+pub fn control_width(size: theme_core::ControlSize) -> f32 {
+    let (tokens, grid) = (theme_core::use_theme_tokens(), crate::layout_grid());
+    let icon = grid.snap_size_x(tokens.icon_size() * size.scale());
+    let air = grid.snap_space_x(tokens.spacing() * size.scale());
+    (icon + air * 2.0).max(least_target(grid).width).round()
+}
+
+/// The smallest a box a person operates with the pointer is drawn on a surface that resolves to `grid`: [`MIN_TARGET`] each way, and a single row of a surface of whole cells, which the pointer points at a row at a time.
+pub fn least_target(grid: LayoutGrid) -> Size {
+    Size::new(
+        grid.snap_space_x(MIN_TARGET),
+        match grid.is_unit() {
+            true => MIN_TARGET,
+            false => grid.y(),
+        },
+    )
 }
 
 /// What a box that answers the pointer is to it.
@@ -1098,14 +1120,15 @@ pub(crate) fn is_operated(node: NodeId) -> bool {
     })
 }
 
-/// How far past each edge of `laid` the pointer finds `node`: the outset it declared, and on each axis an operated box is laid out shorter than [`MIN_TARGET`], at least half the difference on either side. A box laid out with no area is drawn nowhere, so there is nothing to grow.
+/// How far past each edge of `laid` the pointer finds `node`: the outset it declared, and on each axis an operated box is laid out shorter than [`MIN_TARGET`], at least half the difference on either side; on a surface of whole cells, shorter than the [`least_target`] there. A box laid out with no area is drawn nowhere, so there is nothing to grow.
 fn reach(node: NodeId, laid: Rect) -> Insets {
     let declared = outset_of(node).unwrap_or_default();
     if laid.width <= 0.0 || laid.height <= 0.0 || !is_operated(node) {
         return declared;
     }
-    let across = ((MIN_TARGET - laid.width) / 2.0).max(0.0);
-    let down = ((MIN_TARGET - laid.height) / 2.0).max(0.0);
+    let least = least_target(crate::layout_grid());
+    let across = ((least.width - laid.width) / 2.0).max(0.0);
+    let down = ((least.height - laid.height) / 2.0).max(0.0);
     Insets::new(
         declared.top.max(down),
         declared.right.max(across),

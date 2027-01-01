@@ -10,7 +10,7 @@ use i18n_core::Direction;
 
 use crate::error::LayoutError;
 use crate::sticky::StickyInsets;
-use crate::style::{AvailableSpace, Holds, LayoutStyle, Occupancy, taffy_direction};
+use crate::style::{AvailableSpace, Holds, LayoutStyle, Occupancy, length_of, taffy_direction};
 use crate::tree::{LayoutTree, PlacedFrom};
 
 /// A node in the layout tree. Ids are reused after a node is freed, so a stale one may name a live node.
@@ -822,6 +822,25 @@ impl LayoutEngine {
         self.styles
             .get(&node)
             .and_then(|style| style.logical.height_share)
+    }
+
+    /// Whether layout kept room for the top and for the bottom of the frame of `node`: always but on a surface of whole cells, for a [`bordered`](LayoutStyle::bordered) box framed at its sides alone or ruled on other edges. What is drawn on an edge with no room strikes through the lines the box holds.
+    pub fn frames_rows(&self, node: NodeId) -> (bool, bool) {
+        let bordered = self
+            .styles
+            .get(&node)
+            .is_some_and(|style| style.logical.bordered.is_some());
+        let Some(style) = self
+            .style_of(node)
+            .filter(|_| bordered && !self.grid.is_unit())
+        else {
+            return (true, true);
+        };
+        let roomy = |border, padding| length_of(border) + length_of(padding) >= self.grid.y();
+        (
+            roomy(style.border.top, style.padding.top),
+            roomy(style.border.bottom, style.padding.bottom),
+        )
     }
 
     /// Whether the node sticks to the edges of the view it is seen through: what stacks it above the boxes beside it, as a document stacks a `position: sticky` box.

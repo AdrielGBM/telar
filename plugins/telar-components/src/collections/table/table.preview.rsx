@@ -673,7 +673,9 @@ let name = |name: &'static str| by_role(Role::RowHeader).named(name);
 let kind = |kind: &'static str| by_role(Role::GridCell).named(kind).nth(0);
 let (onward, _) = canvas.line_arrows();
 canvas.expect(by_role(Role::Grid).named("Files"))?;
-canvas.drag(name("file_037.toml"), 0.0, 72.0)?;
+let down =
+    canvas.find(&name("file_111.png"))?.rect.y - canvas.find(&name("file_037.toml"))?.rect.y;
+canvas.drag(name("file_037.toml"), 0.0, down)?;
 canvas.expect_toggled(name("file_074.md"), true)?;
 canvas.expect_toggled(name("file_111.png"), true)?;
 canvas.expect_toggled(name("file_148.rsx"), false)?;

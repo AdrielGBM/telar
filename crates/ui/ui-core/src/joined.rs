@@ -15,11 +15,11 @@ use services_core::{AsMembership, Provided};
 use crate::border::logical_border_radius;
 use crate::focus::{self, FocusId};
 use crate::focus_ring::FocusRing;
-use crate::input_region::MIN_TARGET;
+use crate::input_region::least_target;
 
 /// The way a box that joins the controls it holds lays them, edge to edge: what the box takes with [`StyledContainer::joins`](crate::StyledContainer::joins), and what the boxes it holds may read as a membership (`children … member_of:joined`), as a rule written among them runs across the way they do.
 ///
-/// Each control the box holds is joined by its principal surface, the box it marks with [`StyledContainer::principal_surface`](crate::StyledContainer::principal_surface) (`surface:` in a view), wherever that stands inside it, so text drawn like a control is a box marked so. On each side a control meets a neighbor both corners are square, and the two frames there overlap by the narrower one's width, so one line stands between them; the control hovered, holding focus, under a cursor or turned on is drawn over its neighbors, so its whole frame and its focus ring show. Beside what a neighbor may cover each control keeps [`MIN_TARGET`] of its own, growing where it is smaller. A control at either end keeps the corners of that end, a hidden one gives its place up, and a joined box inside another takes the outer box's joined sides too. In a horizontal box the start side follows the writing direction, so in right-to-left text it is the right one; in a vertical box it is the top.
+/// Each control the box holds is joined by its principal surface, the box it marks with [`StyledContainer::principal_surface`](crate::StyledContainer::principal_surface) (`surface:` in a view), wherever that stands inside it, so text drawn like a control is a box marked so. On each side a control meets a neighbor both corners are square, and the two frames there overlap by the narrower one's width, so one line stands between them; the control hovered, holding focus, under a cursor or turned on is drawn over its neighbors, so its whole frame and its focus ring show. Beside what a neighbor may cover each control keeps [`least_target`] of its own, growing where it is smaller. A control at either end keeps the corners of that end, a hidden one gives its place up, and a joined box inside another takes the outer box's joined sides too. In a horizontal box the start side follows the writing direction, so in right-to-left text it is the right one; in a vertical box it is the top.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Joined {
     axis: Axis,
@@ -196,10 +196,22 @@ fn frame_of(member: &Member, axis: Axis) -> f32 {
     member
         .surfaces
         .iter()
-        .filter_map(|&node| surface_at(node))
-        .map(|surface| frame_along((surface.frame)(), axis))
+        .filter_map(|&node| Some((node, surface_at(node)?)))
+        .map(|(node, surface)| laid_frame(node, frame_along((surface.frame)(), axis), axis))
         .reduce(f32::min)
         .unwrap_or(0.0)
+}
+
+/// The room layout keeps along `axis` for a frame of `node` drawn `width` thick: a whole step of the surface it is drawn on, and none above or below a box it is framed only at the sides of.
+fn laid_frame(node: NodeId, width: f32, axis: Axis) -> f32 {
+    let grid = crate::layout_grid();
+    match axis {
+        Axis::Horizontal => grid.snap_size_x(width),
+        Axis::Vertical => match crate::context::frames_rows(node) {
+            (true, true) => grid.snap_size_y(width),
+            _ => 0.0,
+        },
+    }
 }
 
 fn raised(member: &Member) -> bool {
@@ -342,6 +354,11 @@ pub(crate) fn register_group(node: NodeId, joined: Joined) -> Registration {
             .map(|member| frame_of(member, joined.axis))
             .collect();
         let is_row = joined.axis == Axis::Horizontal;
+        let least = least_target(crate::layout_grid());
+        let least = match is_row {
+            true => least.width,
+            false => least.height,
+        };
         let overlap = |before: Option<usize>| {
             before
                 .and_then(|before| Some(frames[before].min(*frames.get(before + 1)?)))
@@ -351,11 +368,7 @@ pub(crate) fn register_group(node: NodeId, joined: Joined) -> Registration {
             let (leading, trailing) = (overlap(at.checked_sub(1)), overlap(Some(at)));
             crate::context::set_leading_margin(member.child, -leading);
             if !member.surfaces.is_empty() {
-                crate::context::set_least_extent(
-                    member.child,
-                    is_row,
-                    MIN_TARGET + leading + trailing,
-                );
+                crate::context::set_least_extent(member.child, is_row, least + leading + trailing);
             }
         }
     });

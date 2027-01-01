@@ -1,7 +1,9 @@
 //! Boxes, borders, lines and paths, in the characters a terminal has for them.
 
 use geometry_core::{Point, Rect};
-use renderer_core::{Color, FillRule, PathData, PathStyle, PathVerb, RectStyle, Stroke};
+use renderer_core::{
+    Border, BorderKind, Color, FillRule, PathData, PathStyle, PathVerb, RectStyle, Stroke,
+};
 
 use super::geom::{cell_center, mapped, sample};
 use super::{CellRect, Painter};
@@ -148,10 +150,10 @@ impl Painter<'_> {
                 }
             }
         }
-        if let Some((paint, widths)) = style.painted_border() {
-            let paint = mapped(&paint, self.grid_matrix());
+        if let Some(border) = style.border.filter(Border::paints) {
+            let paint = mapped(&border.paint, self.grid_matrix());
             if !self.mark(cells, style, &paint) {
-                self.border(cells, widths, &paint, style.radius);
+                self.border(cells, &border, &paint, style.radius);
             }
         }
     }
@@ -184,13 +186,19 @@ impl Painter<'_> {
     fn border(
         &mut self,
         cells: CellRect,
-        widths: [f32; 4],
+        border: &Border,
         paint: &renderer_core::Paint,
         radius: renderer_core::BorderRadius,
     ) {
-        // A border's weight is categorical here: a hairline and a two-pixel rule are both one cell of line, so the only distinction a terminal can carry is light versus heavy.
+        let widths = border.widths;
+        if cells.rows() == 1 && widths[2] > 0.0 && widths[1] <= 0.0 && widths[3] <= 0.0 {
+            self.underline(cells, paint);
+            return;
+        }
+        // A border's weight is categorical here: a hairline and a two-pixel rule are both one cell of line, so the only distinction a terminal can carry is light versus heavy. The keyboard's ring is heavy however thin it is, so it is told from the frame it takes the place of without its color.
         let thickest = widths.iter().copied().fold(0.0f32, f32::max) * self.scale();
-        let chars = if thickest >= self.cell.width() * 0.5 {
+        let heavy = border.kind == BorderKind::FocusRing || thickest >= self.cell.width() * 0.5;
+        let chars = if heavy {
             &HEAVY
         } else if radius.is_zero() {
             &LIGHT
@@ -256,6 +264,15 @@ impl Painter<'_> {
                 let color = sample(paint, p.x, p.y);
                 self.put_glyph(col, row, Grapheme::from(ch), color, Attrs::NONE);
             }
+        }
+    }
+
+    /// The rule under a box one row tall, which has no row below its content to stand on: a line under each of its cells, and under the text in them whether it is drawn before or after.
+    fn underline(&mut self, cells: CellRect, paint: &renderer_core::Paint) {
+        for col in cells.col0..cells.col1 {
+            let p = cell_center(col, cells.row0, self.cell);
+            let color = sample(paint, p.x, p.y);
+            self.rule_under(col, cells.row0, color);
         }
     }
 

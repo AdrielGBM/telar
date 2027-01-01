@@ -216,8 +216,8 @@ pub use inherit::{
 pub use inline_item::InlineItem;
 pub use input::Input;
 pub use input_region::{
-    DRAG_THRESHOLD, MIN_TARGET, control_height, interactive_rects, peek_hidden, use_hidden,
-    use_inside, visible_rect,
+    DRAG_THRESHOLD, MIN_TARGET, control_height, control_width, interactive_rects, least_target,
+    peek_hidden, use_hidden, use_inside, visible_rect,
 };
 pub use item_cursor::ItemCursor;
 pub use joined::Joined;

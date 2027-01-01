@@ -228,7 +228,28 @@ impl<'a> Painter<'a> {
         }
     }
 
-    /// Writes a glyph, taking its foreground from `color` and leaving the background as it is.
+    /// Draws a line under a cell: of `color` where it is blank, and of its text's own where it holds any, since a cell has one color for both.
+    pub(crate) fn rule_under(&mut self, col: i32, row: i32, color: Color) {
+        let (Ok(c), Ok(r)) = (u16::try_from(col), u16::try_from(row)) else {
+            return;
+        };
+        match self.buf.get_mut(c, r) {
+            Some(cell) if cell.glyph != crate::cell::Grapheme::SPACE => {
+                cell.attrs = cell.attrs | Attrs::UNDERLINE;
+            }
+            _ => {
+                self.put_glyph(
+                    col,
+                    row,
+                    crate::cell::Grapheme::SPACE,
+                    color,
+                    Attrs::UNDERLINE,
+                );
+            }
+        }
+    }
+
+    /// Writes a glyph, taking its foreground from `color` and leaving the background as it is, and the line under the cell where a rule drew one on it while it was blank.
     pub(crate) fn put_glyph(
         &mut self,
         col: i32,
@@ -241,7 +262,15 @@ impl<'a> Painter<'a> {
         let (Ok(c), Ok(r)) = (u16::try_from(col), u16::try_from(row)) else {
             return 1;
         };
-        let bg = self.buf.get(c, r).map(|cell| cell.bg).unwrap_or(Rgb::BLACK);
+        let under = self.buf.get(c, r);
+        let bg = under.map(|cell| cell.bg).unwrap_or(Rgb::BLACK);
+        let ruled = under.is_some_and(|cell| {
+            cell.glyph == crate::cell::Grapheme::SPACE && cell.attrs.contains(Attrs::UNDERLINE)
+        });
+        let attrs = match ruled {
+            true => attrs | Attrs::UNDERLINE,
+            false => attrs,
+        };
         let width = self.buf.put(c, r, glyph, bg.under(color), attrs);
         let link = self.link();
         if let Some(cell) = self.buf.get_mut(c, r) {

@@ -87,7 +87,7 @@ let tokens = memo(CheckboxTokens::current);
 let framed = use_membership::<FramedContext>();
 
 [view]
-row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
+row width:($tokens.size(size)) height:(shared::mark_height($tokens.size(size), size)) align:center justify:center
         fill:(box_fill(&look, $text.ink, lit(), $props.disabled)) stroke:(box_frame(&look, $text.ink, lit(), $props.disabled, $props.invalid))
         color:(mark_ink(&look, $text.ink, $props.disabled))
         stroke_width:($tokens.border_width()) radius:(corner_in(framed.as_ref(), $tokens.radius(size), $tokens.size(size))) surface:props.style

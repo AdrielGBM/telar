@@ -519,6 +519,7 @@ confirm_top
 consumes
 contrast_shortfalls
 control_height
+control_width
 copy_to_clipboard
 current_owner
 decimal_digit

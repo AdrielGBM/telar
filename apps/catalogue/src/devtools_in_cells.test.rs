@@ -241,3 +241,50 @@ fn a_panel_s_history_shows_everything_it_has_room_for() {
         assert!(screen.contains(what), "{what:?} is not on\n{screen}");
     }
 }
+
+/// A terminal of the usual size has few rows, so what stands above a panel's content may not take most of them.
+#[test]
+fn a_panel_s_state_and_its_history_are_read_at_once_in_eighty_by_twenty_four() {
+    let mut terminal = Terminal::new(80, 24);
+    terminal
+        .dev
+        .on_tree(&[component(0, "AppRoot", 0, [0.0, 0.0, 80.0, 24.0])]);
+    terminal.chord('i');
+    terminal.click("State");
+    let whats = [
+        "Opened",
+        "Joined",
+        "Lost",
+        "Retried",
+        "Joined again",
+        "Synced",
+        "Idle",
+        "Closed",
+    ];
+    let happened = |what: &str| PanelEntry {
+        what: what.into(),
+        with: None,
+        about: None,
+        at: Duration::ZERO,
+        course: PanelCourse::Moment,
+    };
+    let history = PanelHistory {
+        entries: whats.map(happened).to_vec(),
+        ..PanelHistory::default()
+    };
+    happens(&mut terminal.dev, &history);
+    let screen = terminal.screen();
+    for said in [
+        "Inspector",
+        "Sync",
+        "Search",
+        "Round trip",
+        "steady",
+        "Ping",
+    ] {
+        assert!(screen.contains(said), "{said:?} is not on\n{screen}");
+    }
+    for what in whats {
+        assert!(screen.contains(what), "{what:?} is not on\n{screen}");
+    }
+}

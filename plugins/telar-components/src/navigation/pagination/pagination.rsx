@@ -225,7 +225,7 @@ row role:navigation a11y_label:(label()) align:center surface:props.style
                                     current:(current() == page) disabled:false held:(signal(None)) stranded:stranded words:false
                                 text "{page}"
                     _
-                        row a11y:hidden align:center justify:center min_width:(shared::control_height(size)) min_height:(shared::control_height(size))
+                        row a11y:hidden align:center justify:center min_width:(shared::control_width(size)) min_height:(shared::control_height(size))
                                 font_size:(size.text_scale())em color:(shared::muted())
                             text "…"
         if arrows

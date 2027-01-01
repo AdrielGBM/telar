@@ -75,3 +75,49 @@ fn logical_padding_counts_whichever_side_it_lands_on() {
     assert_eq!(length_of(rtl.border.left), 8.0);
     assert_eq!(length_of(rtl.border.top), 0.0);
 }
+
+/// A rule under a header costs the header one row, not a frame's worth of them.
+#[test]
+fn a_stroke_on_one_edge_reserves_room_on_that_edge_alone() {
+    let ruled = LayoutStyle::new().bordered_edges([0.0, 0.0, 1.0, 0.0], None, None);
+    let resolved = ruled.resolve(Direction::Ltr, Size::ZERO, cell());
+    assert_eq!(length_of(resolved.border.bottom), 16.0);
+    assert_eq!(length_of(resolved.border.top), 0.0);
+    assert_eq!(length_of(resolved.border.left), 0.0);
+
+    let started = LayoutStyle::new().bordered_edges([0.0; 4], Some(1.0), None);
+    let rtl = started.resolve(Direction::Rtl, Size::ZERO, cell());
+    assert_eq!(length_of(rtl.border.right), 8.0);
+    assert_eq!(length_of(rtl.border.left), 0.0);
+}
+
+/// A box one row tall has no row for a top and a bottom that is not its content's, so a control of one line stays one line and its frame stands at its sides.
+#[test]
+fn a_box_one_row_tall_is_framed_at_its_sides_alone() {
+    for style in [
+        LayoutStyle::new().height(16.0),
+        LayoutStyle::new().min_height(16.0),
+    ] {
+        assert_eq!(border_of(style.clone().bordered()), (8.0, 0.0));
+        assert_eq!(
+            border_of(style.clone().pad_x(8.0).bordered()),
+            (0.0, 0.0),
+            "the frame stands in the column padded for it"
+        );
+        assert_eq!(
+            border_of(style.clone().pad_x(12.0).bordered()),
+            (8.0, 0.0),
+            "what is padded past the frame stays clear inside it"
+        );
+        assert_eq!(border_of(style.pad_x(16.0).bordered()), (0.0, 0.0));
+    }
+    for style in [
+        LayoutStyle::new().height(48.0),
+        LayoutStyle::new().min_height(0.0),
+        LayoutStyle::new()
+            .min_height(16.0)
+            .height(SizeDimension::Percent(1.0)),
+    ] {
+        assert_eq!(border_of(style.bordered()), (8.0, 16.0));
+    }
+}

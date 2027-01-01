@@ -100,7 +100,7 @@ impl From<SizeDimension> for LengthPercentage {
 ///
 /// Percentages and `auto` pass through untouched: both resolve against a container this cannot see, and a percentage of a snapped parent is the parent's problem, not this one's.
 /// The pixels a length resolves to, or zero for a percentage — which cannot be resolved without the containing block, and treating it as no room is the safe half of the guess: the border gets its cell and the box is a shade roomier than it had to be.
-fn length_of(v: LengthPercentage) -> f32 {
+pub(crate) fn length_of(v: LengthPercentage) -> f32 {
     let raw = v.into_raw();
     if raw.tag() == taffy::CompactLength::LENGTH_TAG {
         raw.value()
@@ -394,8 +394,8 @@ pub(crate) struct LogicalStyle {
     pub(crate) leading_margin: Option<f32>,
     /// Set by `LayoutEngine::set_least_extent`; `(is_row, px)`, raising the minimum the node declares along that axis.
     pub(crate) least_extent: Option<(bool, f32)>,
-    /// Set by [`LayoutStyle::bordered`]: on a surface that draws strokes in whole cells, the cell its frame needs is reserved at resolution from the padding the box actually resolved to.
-    pub(crate) bordered: bool,
+    /// Set by [`LayoutStyle::bordered`] and [`LayoutStyle::bordered_edges`]: on a surface that draws strokes in whole cells, the cells its frame needs are reserved at resolution from the padding the box actually resolved to.
+    pub(crate) bordered: Option<Bordered>,
     /// Set by [`LayoutStyle::sticky`] and [`LayoutStyle::sticky_when`]. Taffy has no sticky position and would read the insets as a relative offset, so they are taken out of what it is handed whether the node sticks right now or not.
     pub(crate) sticky: Sticky,
     /// Set by [`LayoutStyle::centers_in_its_height`].
@@ -404,6 +404,30 @@ pub(crate) struct LogicalStyle {
     pub(crate) contents: bool,
     /// Set by [`LayoutStyle::cols`], and cleared by [`LayoutStyle::col_tracks`].
     pub(crate) even_columns: Option<u16>,
+}
+
+/// The edges of a box a stroke is drawn on, in `[top, right, bottom, left]` order, with the two along the line that follow the writing direction kept apart until it is known.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Bordered {
+    edges: [bool; 4],
+    start: Option<bool>,
+    end: Option<bool>,
+}
+
+impl Bordered {
+    fn edges_in(self, direction: Direction) -> [bool; 4] {
+        let [top, right, bottom, left] = self.edges;
+        let (left_named, right_named) = match direction.is_rtl() {
+            true => (self.end, self.start),
+            false => (self.start, self.end),
+        };
+        [
+            top,
+            right_named.unwrap_or(right),
+            bottom,
+            left_named.unwrap_or(left),
+        ]
+    }
 }
 
 /// How many boxes a container is ever given to lay out, which decides what of a style means anything on it.
@@ -1289,9 +1313,31 @@ impl LayoutStyle {
     ///
     /// On a raster backend a stroke is drawn inside the box and costs no layout at all — a one-pixel rule overlaps the padding and nobody notices. A terminal has no sub-cell line: a border claims an entire cell on each side. A box laid out with no room for one therefore has its own frame and its content competing for the same row, and below three rows the text is drawn on top of the frame.
     ///
+    /// A box whose `height` or `min_height` is a single row is a line with a frame rather than a place that holds others, as every control is: its frame is drawn at its sides alone, `│ Save │`, and no row is reserved for the top and the bottom of it, however many lines what it holds then runs to. Columns are not scarce as rows are, so there what the box pads past the column its frame takes keeps a column of its own.
+    ///
     /// Nothing on a unit grid, so a desktop window keeps exactly the geometry it had.
     pub fn bordered(mut self) -> Self {
-        self.logical.bordered = true;
+        self.logical.bordered = Some(Bordered {
+            edges: [true; 4],
+            start: None,
+            end: None,
+        });
+        self
+    }
+
+    /// Reserves room as [`bordered`](Self::bordered) does for a stroke `widths` thick in `[top, right, bottom, left]` order, `start` and `end` over the edge the writing direction puts each on: an edge with no stroke reserves nothing.
+    pub fn bordered_edges(
+        mut self,
+        widths: [f32; 4],
+        start: Option<f32>,
+        end: Option<f32>,
+    ) -> Self {
+        let drawn = |width: f32| width > 0.0;
+        self.logical.bordered = Some(Bordered {
+            edges: widths.map(drawn),
+            start: start.map(drawn),
+            end: end.map(drawn),
+        });
         self
     }
 
@@ -1443,6 +1489,26 @@ impl LayoutStyle {
         style
     }
 
+    /// The padding written for the left and the right edge, in pixels, before any grid rounds it.
+    fn padding_across(&self, direction: Direction, surface: Size) -> [f32; 2] {
+        let px = |size: SizeDimension| match size.against(surface) {
+            SizeDimension::Px(px) => px,
+            _ => 0.0,
+        };
+        let written = |slot| {
+            let named = self.lengths.iter().find(|(named, _)| *named == slot);
+            named.map_or(0.0, |&(_, size)| px(size))
+        };
+        let (left, right) = match direction.is_rtl() {
+            true => (self.logical.padding_end, self.logical.padding_start),
+            false => (self.logical.padding_start, self.logical.padding_end),
+        };
+        [
+            left.map_or_else(|| written(Slot::PaddingLeft), px),
+            right.map_or_else(|| written(Slot::PaddingRight), px),
+        ]
+    }
+
     /// The physical edges a sticky node sticks by, resolved as [`resolve`](Self::resolve) would have resolved its insets; `None` for a node that does not stick.
     pub(crate) fn sticky_insets(
         &self,
@@ -1491,6 +1557,8 @@ impl LayoutStyle {
         if let Some(min_height) = logical.min_height_override {
             style.min_size.height = LengthPercentageAuto::length(min_height);
         }
+        // Read before a joined box lengthens what it holds, which it does by the room this frame takes.
+        let one_row = !grid.is_unit() && is_one_row(&style, grid);
         if let Some((is_row, px)) = logical.least_extent {
             let least = match is_row {
                 true => &mut style.min_size.width,
@@ -1528,20 +1596,44 @@ impl LayoutStyle {
         for (slot, tracks) in &self.tracks {
             slot.write(&mut style, tracks, surface);
         }
-        if logical.bordered && !grid.is_unit() {
+        if let Some(bordered) = logical.bordered.filter(|_| !grid.is_unit()) {
+            let [top, right, bottom, left] = bordered.edges_in(direction);
             // Only what the padding does not already give: a raster backend draws a stroke inside the box over its padding, and the cell equivalent is a frame in the outermost cell, so a box padded by a cell or more already has the room. Read from the resolved padding, logical and surface-relative edges included, so the builder order does not matter.
-            let short = |padding: LengthPercentage, step: f32| {
-                LengthPercentage::length((step - length_of(padding)).max(0.0))
+            let short = |drawn: bool, padding: LengthPercentage, step: f32, clear: f32| {
+                LengthPercentage::length(match drawn {
+                    true => (step + clear - length_of(padding)).clamp(0.0, step),
+                    false => 0.0,
+                })
+            };
+            let [left_clear, right_clear] = match one_row {
+                true => self
+                    .padding_across(direction, surface)
+                    .map(|written| ((written / grid.x()).ceil() - 1.0).max(0.0) * grid.x()),
+                false => [0.0; 2],
             };
             style.border = taffy::geometry::Rect {
-                left: short(style.padding.left, grid.x()),
-                right: short(style.padding.right, grid.x()),
-                top: short(style.padding.top, grid.y()),
-                bottom: short(style.padding.bottom, grid.y()),
+                left: short(left, style.padding.left, grid.x(), left_clear),
+                right: short(right, style.padding.right, grid.x(), right_clear),
+                top: short(top && !one_row, style.padding.top, grid.y(), 0.0),
+                bottom: short(bottom && !one_row, style.padding.bottom, grid.y(), 0.0),
             };
         }
         style
     }
+}
+
+/// Whether `style`, resolved on `grid`, makes a box one row tall, or at least one row: the height or the least height it declares is a single step.
+fn is_one_row(style: &Style, grid: LayoutGrid) -> bool {
+    let (height, least) = (
+        style.size.height.into_raw(),
+        style.min_size.height.into_raw(),
+    );
+    let px = |raw: taffy::CompactLength| match raw.tag() == taffy::CompactLength::LENGTH_TAG {
+        true => raw.value(),
+        false => 0.0,
+    };
+    let declared = px(height).max(px(least));
+    height.tag() != taffy::CompactLength::PERCENT_TAG && declared > 0.0 && declared <= grid.y()
 }
 
 /// `direction` as taffy spells it.

@@ -141,7 +141,7 @@ tooltip text:hint shortcut:keys names_trigger size:size side:(side_beside_items(
     row role:tab toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| press())
             roving:roving track_focus_id:held command:(command.clone()) controls:(controlled())
             align:center gap:(shared::gap_sm(size)) min_height:(shared::control_height(size))
-            pad_x:($face.pad_x) pad_y:($face.pad_y) min_width:($face.min_width)
+            pad_x:($face.pad_x) min_width:($face.min_width)
             text_wrap:nowrap font_size:($face.font_scale)em
             radius:(if appearance == TabsAppearance::Line { 0.0 } else { $tokens.radius() }) fill:(tab_fill(appearance, is_chosen(), State::Rest))
             stroke:(tab_frame(appearance, is_chosen()))

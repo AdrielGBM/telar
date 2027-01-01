@@ -560,6 +560,11 @@ pub fn box_model(node: NodeId) -> Option<geometry_core::BoxModel> {
     with_runtime_ref(|rt| rt.engine.box_model(node).ok())
 }
 
+/// Whether layout kept room for the top and for the bottom of the frame of `node`, which a surface of whole cells does not for a [`bordered`](layout_core::LayoutStyle::bordered) box one row tall. A plain read.
+pub fn frames_rows(node: NodeId) -> (bool, bool) {
+    with_runtime_ref(|rt| rt.engine.frames_rows(node))
+}
+
 /// The width `node` was laid out at before layout rounded its edges to whole pixels, or `None` for a node this runtime does not own.
 ///
 /// Subscribes the caller, which runs again even where the change was too small to move the node's rounded rect, and in the same batch as that rect where it was not.

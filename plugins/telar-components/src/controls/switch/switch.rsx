@@ -93,7 +93,7 @@ if let Some(card) = &card {
     card.holds(move || selected.get(), unavailable, props.tone);
     if label_follows {
         card.label_starts_at(move || {
-            let SwitchSize { knob, inset } = SwitchSize::control(size);
+            let SwitchSize { knob, inset, .. } = SwitchSize::control(size);
             knob * 2.0 + inset * 2.0 + shared::gap_md(size)
         });
     }
@@ -106,7 +106,7 @@ let part = PartMember::find();
 let reach = part.reached_by(held, move || !unavailable());
 if label_follows {
     member.label_starts_at(move || {
-        let SwitchSize { knob, inset } = SwitchSize::control(size);
+        let SwitchSize { knob, inset, .. } = SwitchSize::control(size);
         knob * 2.0 + inset * 2.0 + shared::gap_md(size)
     });
 }

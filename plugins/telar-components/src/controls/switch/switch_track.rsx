@@ -4,29 +4,33 @@ use crate::layout::framed::framed::concentric;
 use crate::shared::{self, Wash};
 use telar::{Color, ControlSize, Handler, NodeId, Rect, RectStyle, use_direction_at};
 
-/// The two lengths a switch is drawn from: the knob's diameter and the space round it inside the track.
+/// The lengths a switch is drawn from: the knob's diameter, the space round it inside the track, and how tall the track stands.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct SwitchSize {
     pub knob: f32,
     pub inset: f32,
+    pub height: f32,
 }
 
 impl SwitchSize {
     /// What a standalone switch of `size` is drawn from: the knob and inset its [`SwitchTokens`] name.
     pub(crate) fn control(size: ControlSize) -> Self {
         let tokens = SwitchTokens::current();
-        Self {
-            knob: tokens.knob(size),
-            inset: tokens.inset(size),
-        }
+        Self::around(tokens.knob(size), tokens.inset(size), size)
     }
 
     /// A switch at the end of a row of `size`: as tall as the tick column's icon, so a switch row stands as tall as a ticked one, with the knob taking what the inset leaves.
     pub(crate) fn row(size: ControlSize) -> Self {
         let inset = SwitchTokens::current().inset(size);
+        let knob = (shared::icon_size(size) - inset * 2.0).max(0.0);
+        Self::around(knob, inset, size)
+    }
+
+    fn around(knob: f32, inset: f32, size: ControlSize) -> Self {
         Self {
-            knob: (shared::icon_size(size) - inset * 2.0).max(0.0),
+            knob,
             inset,
+            height: shared::mark_height(knob + inset * 2.0, size),
         }
     }
 }
@@ -45,7 +49,7 @@ pub(crate) struct Props {
     /// Whether its frame says that what it holds is refused.
     #[props(into, default)]
     pub invalid: Reactive<bool>,
-    /// The two lengths it is drawn from.
+    /// The lengths it is drawn from.
     #[props(into)]
     pub measures: Reactive<SwitchSize>,
     /// Amends the paint of the track.
@@ -81,11 +85,11 @@ let travel = move || {
     }
 };
 let track_radius = move || {
-    let SwitchSize { knob, inset } = props.measures.get();
+    let SwitchSize { knob, inset, .. } = props.measures.get();
     tokens.get().radius.unwrap_or(knob / 2.0 + inset)
 };
 let knob_radius = move || {
-    let SwitchSize { knob, inset } = props.measures.get();
+    let SwitchSize { knob, inset, .. } = props.measures.get();
     tokens
         .get()
         .radius
@@ -94,9 +98,9 @@ let knob_radius = move || {
 
 [view]
 row shrink:0 align:center pad:($props.measures.inset)
-        width:($props.measures.knob * 2.0 + $props.measures.inset * 2.0) height:($props.measures.knob + $props.measures.inset * 2.0)
+        width:($props.measures.knob * 2.0 + $props.measures.inset * 2.0) height:$props.measures.height
         fill:(fill()) stroke:(frame()) stroke_width:(shared::border_width_strong()) surface:props.style
         radius:(track_radius())
-    box track_node_id:node width:($props.measures.knob) height:($props.measures.knob) translate_x:(travel())
+    box track_node_id:node width:($props.measures.knob) height:($props.measures.knob.min($props.measures.height)) translate_x:(travel())
             fill:(shared::thumb_on(fill().over(shared::surface())))
             radius:(knob_radius())

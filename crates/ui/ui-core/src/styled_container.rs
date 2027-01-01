@@ -2559,6 +2559,8 @@ impl StyledContainer {
         );
         let r = self.rect.get();
         let style = self.paint();
+        let rows = crate::context::frames_rows(self.node);
+        let drawn = move |border: Border| where_it_has_room(border, rows);
         let framed = self.frames_focus_of.as_ref().and_then(|inner| inner());
         let focused = [self.focusable.id, framed]
             .into_iter()
@@ -2569,13 +2571,17 @@ impl StyledContainer {
             Some(loading) => loading.box_style(style(r), r, self.node),
             None => style(r),
         });
+        let base = RectStyle {
+            border: base.border.map(drawn),
+            ..base
+        };
         let (painted, inside) = match (&self.state.focus, focused) {
             (Some(FocusPaint::Theme), Some(control)) if !self.is_ringed_by_frame() => {
-                wear_ring(r, base, ring_of(control))
+                wear_ring(r, base, ring_of(control), drawn)
             }
-            (Some(FocusPaint::Drawn(ring)), Some(_)) => wear_drawn_ring(r, base, ring(r)),
+            (Some(FocusPaint::Drawn(ring)), Some(_)) => wear_drawn_ring(r, base, ring(r), drawn),
             _ => match self.state.keyboard_cursor.as_ref().and_then(|ring| ring()) {
-                Some(ring) => wear_ring(r, base, ring),
+                Some(ring) => wear_ring(r, base, ring, drawn),
                 None => (base, Vec::new()),
             },
         };
@@ -2907,11 +2913,29 @@ impl Drop for StyledContainer {
     }
 }
 
-/// The box's paint with `ring` worn over it, and the bands of the ring that stand inside the box's edge.
-fn wear_ring(rect: Rect, base: RectStyle, ring: FocusRing) -> (RectStyle, Vec<RenderNode>) {
+/// `border` without the top and the bottom that layout kept no row for, which would strike through the lines the box holds. A rule on a box with no sides stays, as the line under its text.
+fn where_it_has_room(border: Border, (above, below): (bool, bool)) -> Border {
+    let [top, right, bottom, left] = border.widths;
+    if right <= 0.0 && left <= 0.0 {
+        return border;
+    }
+    let kept = |width: f32, room: bool| if room { width } else { 0.0 };
+    Border {
+        widths: [kept(top, above), right, kept(bottom, below), left],
+        ..border
+    }
+}
+
+/// The box's paint with `ring` worn over it, each band as `drawn` makes it, and the bands of the ring that stand inside the box's edge.
+fn wear_ring(
+    rect: Rect,
+    base: RectStyle,
+    ring: FocusRing,
+    drawn: impl Fn(Border) -> Border,
+) -> (RectStyle, Vec<RenderNode>) {
     let offset = use_theme_tokens().focus_ring_offset();
     let within = crate::element::painted_within(rect);
-    let (edge, inside) = ring.place(within, base.radius, offset, base.fill.as_ref());
+    let (edge, inside) = ring.place(within, base.radius, offset, base.fill.as_ref(), drawn);
     let painted = RectStyle {
         fill: base.fill.or_else(|| ring.cell_tint()),
         border: edge.or(base.border),
@@ -2920,10 +2944,15 @@ fn wear_ring(rect: Rect, base: RectStyle, ring: FocusRing) -> (RectStyle, Vec<Re
     (painted, inside)
 }
 
-/// The box's paint with a ring the caller drew composed over it: only what the ring names is applied, and its frame stands inside the box's edge when the theme's offset says so.
-fn wear_drawn_ring(rect: Rect, base: RectStyle, ring: RectStyle) -> (RectStyle, Vec<RenderNode>) {
+/// The box's paint with a ring the caller drew composed over it: only what the ring names is applied, its frame as `drawn` makes it, and that frame stands inside the box's edge when the theme's offset says so.
+fn wear_drawn_ring(
+    rect: Rect,
+    base: RectStyle,
+    ring: RectStyle,
+    drawn: impl Fn(Border) -> Border,
+) -> (RectStyle, Vec<RenderNode>) {
     let ring = RectStyle {
-        border: ring.border.map(Border::as_focus_ring),
+        border: ring.border.map(Border::as_focus_ring).map(drawn),
         ..ring
     };
     let offset = use_theme_tokens().focus_ring_offset();

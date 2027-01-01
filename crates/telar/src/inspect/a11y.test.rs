@@ -1423,3 +1423,22 @@ fn a_play_that_checks_itself_still_fails_on_what_the_audit_finds() {
     let error = play.run().expect_err("the canvas has unnamed controls");
     assert!(error.message.contains("not accessible"), "{error}");
 }
+
+/// The pointer of a terminal points at a whole row, so a button one row tall is found wherever it shows however close the next one stands; across, a control narrower than the minimum target is still crowded by its neighbor.
+#[test]
+fn a_row_of_cells_is_as_tall_as_a_target_has_to_be() {
+    fn stacked(_: &PreviewContext) -> Built {
+        column(vec![
+            button(Some("Save"), 80.0, 16.0),
+            button(Some("Cancel"), 80.0, 16.0),
+        ])
+    }
+    fn beside(_: &PreviewContext) -> Built {
+        row(
+            LayoutStyle::new().flex_row(),
+            vec![button(Some("A"), 8.0, 16.0), button(Some("B"), 8.0, 16.0)],
+        )
+    }
+    assert_eq!(found(&report_in_cells(stacked), Rule::TargetSize), 0);
+    assert_eq!(found(&report_in_cells(beside), Rule::TargetSize), 2);
+}

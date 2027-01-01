@@ -14,7 +14,7 @@ use super::BuildFlavor;
 use crate::{ArtifactWriter, AssetContext, PreludeEntry, Unusable, UnusableAssets};
 
 /// Bumped whenever the generated Rust changes shape in a way an older `telar-macros` cannot wire — an output path convention, a preview const's name or module, how a baked asset is read, how a component takes its props and children, how a loop hands each row its item. Any mismatch is refused, by a tool before it writes and by the macro before it wires. The `Cargo.toml` of `telar` declares it too, which is where a tool reads it.
-pub const BUILD_ARTIFACT_FORMAT: u32 = 50;
+pub const BUILD_ARTIFACT_FORMAT: u32 = 51;
 
 /// One `.rsx` the artifact was written from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

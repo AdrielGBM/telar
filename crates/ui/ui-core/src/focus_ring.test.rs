@@ -70,6 +70,7 @@ fn hairline_placed_on(ring: FocusRing, fill: Color) -> Color {
         BorderRadius::zero(),
         0.0,
         Some(&Paint::Solid(fill)),
+        |band| band,
     );
     inside
         .into_iter()

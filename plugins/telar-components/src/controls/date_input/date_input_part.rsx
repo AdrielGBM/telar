@@ -146,7 +146,7 @@ let name = move || {
     })
 };
 let placeholder = "\u{2013}".repeat(field.digits());
-let width = (shared::control_height(size) * 0.3 * field.digits() as f32 + shared::gap_xs(size))
+let width = (shared::control_width(size) * 0.3 * field.digits() as f32 + shared::gap_xs(size))
     .max(telar::MIN_TARGET);
 let described = props.described;
 let invalid = props.invalid;

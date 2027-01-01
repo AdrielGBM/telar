@@ -312,7 +312,7 @@ col role:section a11y_label:$props.label role_description:(strings::text(strings
                     row track_node_id:dots align:center
                         for position in 0..positions()
                             box role:button a11y_label:(dot_name(position)) current:(resting() == position)
-                                    width:(shared::MIN_TARGET) height:(shared::MIN_TARGET) align:center justify:center
+                                    width:(shared::MIN_TARGET) height:(shared::least_height(size)) align:center justify:center
                                     radius:(BorderRadius::FULL) cursor:pointer on_press:(move |_| go_to(position))
                                 box a11y:hidden radius:(BorderRadius::FULL) width:(dot(size, resting() == position).0) height:(dot(size, resting() == position).1)
                                         fill:(if resting() == position { shared::ink() } else { shared::ink().with_alpha(shared::ink().a * shared::QUIET_ALPHA) })

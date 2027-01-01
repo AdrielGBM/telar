@@ -5,7 +5,7 @@ use std::sync::Arc;
 use geometry_core::CellSize;
 use geometry_core::Rect;
 use renderer_core::{BorderRadius, Color, DrawCommand, RectStyle, ShapeStyle, TextStyle};
-use telar_renderer_tui::{CellBuffer, Painter, Rgb};
+use telar_renderer_tui::{Attrs, CellBuffer, Painter, Rgb};
 
 const FILL: Color = Color {
     r: 60.0 / 255.0,
@@ -186,4 +186,64 @@ fn a_marks_state_is_its_background_not_its_glyph() {
         },
         "and shows its state behind it"
     );
+}
+
+/// The ring takes the place of the frame, so a terminal that shows no color still has to tell one from the other.
+#[test]
+fn the_keyboard_s_ring_is_heavier_than_the_frame_it_takes_the_place_of() {
+    let ringed = |border: renderer_core::Border| {
+        let command = DrawCommand::Rect {
+            rect: Rect::new(0.0, 0.0, 112.0, 16.0),
+            style: Arc::new(RectStyle::default().with_border(border)),
+        };
+        row_text(&draw(14, 1, &[command]), 0, 14)
+    };
+    let frame = renderer_core::Border::uniform(Color::WHITE, 1.0);
+    assert!(ringed(frame).starts_with('\u{2502}'));
+    assert!(ringed(frame.as_focus_ring()).starts_with('\u{2503}'));
+}
+
+/// A rule under one row of text, as marks the chosen tab of a bar, has no row of its own, so it is the line a terminal draws under text.
+#[test]
+fn a_rule_under_a_box_one_row_tall_underlines_what_it_holds() {
+    let rule = DrawCommand::Rect {
+        rect: Rect::new(0.0, 0.0, 112.0, 16.0),
+        style: Arc::new(
+            RectStyle::default().with_border(renderer_core::Border::per_side(
+                Color::WHITE,
+                0.0,
+                0.0,
+                2.0,
+                0.0,
+            )),
+        ),
+    };
+    for drawn in [
+        [rule.clone(), text("Outline", 0.0)],
+        [text("Outline", 0.0), rule.clone()],
+    ] {
+        let buf = draw(16, 1, &drawn);
+        assert!(row_text(&buf, 0, 16).starts_with("Outline"));
+        let underlined = |col: u16| {
+            let cell = buf.get(col, 0).unwrap();
+            cell.attrs.contains(Attrs::UNDERLINE)
+        };
+        assert!((0..14).all(underlined));
+        assert!(!underlined(14));
+    }
+}
+
+/// A frame in a clear paint shows nothing, so the sides of a filled or a ghost control are not characters somebody copying the screen finds.
+#[test]
+fn a_frame_in_a_clear_paint_puts_no_characters_down() {
+    let clear = DrawCommand::Rect {
+        rect: Rect::new(0.0, 0.0, 112.0, 48.0),
+        style: Arc::new(
+            RectStyle::default()
+                .with_fill(FILL)
+                .with_border(renderer_core::Border::uniform(Color::TRANSPARENT, 1.0)),
+        ),
+    };
+    let buf = draw(14, 3, &[clear]);
+    assert!((0..3).all(|row| row_text(&buf, row, 14).trim().is_empty()));
 }

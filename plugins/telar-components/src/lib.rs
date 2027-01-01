@@ -508,11 +508,12 @@ pub mod markup {
 /// Read them inside the closure that builds the style, so a theme switch re-runs it. Every control height is at least [`MIN_TARGET`](telar::MIN_TARGET), and the runtime finds anything a pointer operates across at least that much each way, however small it is drawn.
 pub mod metrics {
     pub use crate::shared::{
-        border_width, border_width_strong, control_height, control_pad_x, control_text, drawn_mark,
-        focus_ring, gap_lg, gap_md, gap_sm, gap_xl, gap_xs, heading_scale, held_wash, hover_wash,
-        hovered_fill, icon_pad, icon_size, ink_on, measure, panel_pad, pill, pill_radius,
-        popup_offset, pressed_fill, pressed_wash, radius_control, radius_dialog, radius_item,
-        radius_surface, readable_on, row_height, spacing, strong_weight, thumb_on,
+        border_width, border_width_strong, control_height, control_pad_x, control_text,
+        control_width, drawn_mark, focus_ring, gap_lg, gap_md, gap_sm, gap_xl, gap_xs,
+        heading_scale, held_wash, hover_wash, hovered_fill, icon_pad, icon_size, ink_on, measure,
+        panel_pad, pill, pill_radius, popup_offset, pressed_fill, pressed_wash, radius_control,
+        radius_dialog, radius_item, radius_surface, readable_on, row_height, spacing,
+        strong_weight, thumb_on,
     };
 }
 telar::__previews! {

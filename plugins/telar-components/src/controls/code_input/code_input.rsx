@@ -208,7 +208,7 @@ let ring_depth = move || {
 let ring_corner = {
     let style = props.style;
     move |radius: f32| {
-        let side = shared::control_height(size);
+        let side = shared::control_width(size);
         let cell = telar::amend_surface(
             RectStyle::default().with_radius(BorderRadius::all(radius)),
             Rect::new(0.0, 0.0, side, side),
@@ -251,7 +251,7 @@ captioned size:size label:caption placement:(props.label_placement) note:(props.
                     text "–" color:(shared::muted())
                 row gap:(shared::gap_sm(size))
                     for cell in group
-                        col width:(shared::control_height(size)) height:(shared::control_height(size))
+                        col width:(shared::control_width(size)) height:(shared::control_height(size))
                                 font_size:(size.text_scale() * CodeInputTokens::current().text_scale())em
                                 fill:(shared::surface_alt()) stroke:(edge_ink(cell))
                                 surface:props.style

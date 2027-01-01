@@ -62,7 +62,7 @@ impl SidebarTokens {
 
     /// How wide the strip of icons is that the panel of a sidebar of `size` folds to: a control and the space on either side of it.
     pub fn strip_width(&self, size: ControlSize) -> f32 {
-        (shared::control_height(size) + 2.0 * self.pad(size)).round()
+        (shared::control_width(size) + 2.0 * self.pad(size)).round()
     }
 }
 

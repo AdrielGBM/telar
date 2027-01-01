@@ -128,7 +128,7 @@ col font_size:(size.text_scale())em color:(if unavailable() { shared::muted() } 
         role:radio toggled:(is_chosen()) disabled:(unavailable()) a11y_label:$props.label on_press:(move |_| { part.pressed(); press() })
         described:(described()) roving:roving reached_by:reach ringed_by_frame:(carded) track_focus_id:held
     control_label label:props.label label_hidden:props.label_hidden description:props.description size:size
-        row width:($tokens.size(size)) height:($tokens.size(size)) align:center justify:center
+        row width:($tokens.size(size)) height:(shared::mark_height($tokens.size(size), size)) align:center justify:center
                 fill:(shared::surface()) stroke:(ring_frame(&tone.get(), $text.ink, is_chosen(), unavailable(), invalid()))
                 stroke_width:($tokens.border_width()) radius:($tokens.size(size) / 2.0) surface:props.style
             box width:(dot_side($tokens.size(size), size)) height:(dot_side($tokens.size(size), size))

@@ -136,6 +136,19 @@ Boxes, fills, strokes and text render; anything that needs subpixel geometry (gr
 paths, images) is approximated or dropped, because a cell is the smallest thing a terminal can color — a
 picture comes back as half blocks, two colors to a cell.
 
+Rows are what a terminal is short of, so every control is one row whatever its size, its frame drawn at its sides alone:
+`│ Save │`, `│ Ana │`. A control of several lines, such as a multi-line field, is as many rows as its lines, with the same two
+sides; a place that holds others (a card, a dialog, a drawer, a popover, a menu's panel) keeps its whole frame. Rows of a
+list, a tree, a menu and a table stand against each other. On that one row an outlined control has its sides, a filled one
+its color and a ghost one its words alone; the keyboard's ring is the same two sides in a heavier line, `┃ Save ┃`; an
+invalid control's sides are in the danger tone and a disabled one's muted; and the line under the chosen tab is an underline.
+
+It is the step of the surface that decides, not the component: a box whose `height` or `min_height` is a single row is
+framed at its sides, and any other with a `stroke` takes a row above and below for it. An application's own control gets the
+same by standing at `min_height:(metrics::control_height(size))`, and an icon's square takes `metrics::control_width(size)`
+across, since a column is not a row. A stroke on some edges alone (`stroke_width_bottom`) takes room on those. A
+scroll area one row tall, as a bar of tabs is, scrolls with no bar of its own, which would stand over what it holds.
+
 Reads `COLORFGBG` for color scheme and the environment for locales, like Linux desktop; reduced motion and
 high contrast are unknown here, a terminal keeps those to itself, and text is unscaled (see
 [docs/system-preferences.md](system-preferences.md)). Its surface size is the terminal's columns and rows,
