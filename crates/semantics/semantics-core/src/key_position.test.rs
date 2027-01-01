@@ -10,8 +10,8 @@ fn a_document_s_code_names_the_key_that_writes_its_character_in_the_us() {
         ("Backslash", '\\'),
     ] {
         assert_eq!(
-            KeyPosition::of_dom_code(code).map(KeyPosition::us_character),
-            Some(character),
+            KeyPosition::of_dom_code(code).map(KeyPosition::us_key),
+            Some(Key::Char(character)),
             "{code}"
         );
     }
@@ -24,7 +24,7 @@ fn a_code_that_writes_nothing_names_no_position() {
         "ArrowUp",
         "Enter",
         "ShiftLeft",
-        "Numpad1",
+        "NumLock",
         "IntlBackslash",
         "KeyAB",
         "Key",
@@ -34,11 +34,28 @@ fn a_code_that_writes_nothing_names_no_position() {
 }
 
 #[test]
-fn no_two_positions_write_the_same_character() {
+fn no_two_positions_on_the_keypad_or_off_it_type_the_same() {
     for (at, position) in KeyPosition::ALL.iter().enumerate() {
-        let twin = KeyPosition::ALL[at + 1..]
-            .iter()
-            .find(|other| other.us_character() == position.us_character());
+        let twin = KeyPosition::ALL[at + 1..].iter().find(|other| {
+            other.us_key() == position.us_key() && other.is_keypad() == position.is_keypad()
+        });
         assert_eq!(twin, None, "{position:?}");
     }
+}
+
+#[test]
+fn a_key_struck_on_the_keypad_is_the_one_that_types_it() {
+    for position in KeyPosition::ALL.iter().filter(|key| key.is_keypad()) {
+        assert_eq!(KeyPosition::of_keypad(&position.us_key()), Some(*position));
+        assert_eq!(
+            KeyPosition::of_dom_code(&format!("{position:?}")),
+            Some(*position)
+        );
+    }
+    assert_eq!(
+        KeyPosition::of_keypad(&Key::Char(',')),
+        Some(KeyPosition::NumpadDecimal),
+        "a locale may write its decimals with a comma"
+    );
+    assert_eq!(KeyPosition::of_keypad(&Key::Named(NamedKey::Home)), None);
 }

@@ -536,6 +536,20 @@ fn a_press_on_a_row_the_bottom_edge_cuts_leaves_the_view_where_it_stands() {
     assert_eq!(mounted.chosen(), [name.replace("Row ", "row-")]);
 }
 
+#[test]
+fn enter_of_the_keypad_chooses_a_row_and_its_arrows_walk_them() {
+    let mut mounted = windowed(fruit(), 300);
+    mounted.key(NamedKey::Tab);
+    let down = telar::KeyPress::typed(telar::Key::Named(NamedKey::ArrowDown));
+    mounted.send(Event::KeyPressed(
+        down.with_position(telar::KeyPosition::Numpad2),
+    ));
+    mounted.send(crate::test_support::on_the_keypad(telar::Key::Named(
+        NamedKey::Enter,
+    )));
+    assert_eq!(mounted.chosen(), ["blueberry"]);
+}
+
 /// Enter presses the row under the cursor as a reader activating it does, choosing it, and the ring stays drawn; a tap on a row chooses it and hides the ring, which the next arrow brings back.
 #[test]
 fn the_ring_follows_the_input_that_pressed_a_row() {

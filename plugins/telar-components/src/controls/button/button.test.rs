@@ -541,6 +541,23 @@ fn exposed_button() -> telar::focus::Exposed {
         .expect("the button is exposed as a button")
 }
 
+#[test]
+fn enter_of_the_keypad_presses_a_button() {
+    let fired = Rc::new(Cell::new(0));
+    telar::focus::clear();
+    let sink = fired.clone();
+    let mut tree = laid_out(
+        ButtonProps::props()
+            .label("OK")
+            .on_press(move |_| sink.set(sink.get() + 1))
+            .build(),
+    );
+    telar::focus::focus_next();
+    let enter = telar::Key::Named(telar::NamedKey::Enter);
+    tree.on_event(&crate::test_support::on_the_keypad(enter));
+    assert_eq!(fired.get(), 1);
+}
+
 /// A disabled button is announced as unavailable, is not a tab stop, and neither a tap nor Enter fires it; once enabled again it fires.
 #[test]
 fn a_disabled_button_is_announced_as_unavailable_and_does_not_fire() {

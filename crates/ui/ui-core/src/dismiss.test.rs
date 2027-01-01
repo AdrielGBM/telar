@@ -113,7 +113,9 @@ mod transactions {
     use std::rc::Rc;
 
     use layout_core::{AvailableSpace, LayoutStyle};
-    use platform_core::{Delivery, Event, Key, KeyPress, NamedKey, PointerButton, PointerSource};
+    use platform_core::{
+        Delivery, Event, Key, KeyPosition, KeyPress, NamedKey, PointerButton, PointerSource,
+    };
     use reactive_core::{RwSignal, Transaction, dispose_owner, owner_scope, signal};
     use renderer_core::RectStyle;
 
@@ -264,17 +266,21 @@ mod transactions {
     }
 
     #[test]
-    fn enter_commits() {
-        let p = popover();
-        p.open.set(true);
-        p.tx.preview(|v| *v = 9).unwrap();
+    fn enter_commits_on_the_keypad_or_off_it() {
+        let enter = KeyPress::typed(Key::Named(NamedKey::Enter));
+        let on_the_keypad = enter.clone().with_position(KeyPosition::NumpadEnter);
+        for press in [enter, on_the_keypad] {
+            let p = popover();
+            p.open.set(true);
+            p.tx.preview(|v| *v = 9).unwrap();
 
-        assert_eq!(
-            crate::dispatch_overlays(&key(NamedKey::Enter)),
-            EventResult::Handled
-        );
-        assert!(!p.open.get());
-        assert_eq!(*p.commits.borrow(), vec![(1, 9)]);
+            assert_eq!(
+                crate::dispatch_overlays(&Event::KeyPressed(press)),
+                EventResult::Handled
+            );
+            assert!(!p.open.get());
+            assert_eq!(*p.commits.borrow(), vec![(1, 9)]);
+        }
     }
 
     #[test]

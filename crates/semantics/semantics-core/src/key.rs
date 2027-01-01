@@ -3,7 +3,7 @@
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 /// A key with a name rather than a character: the arrows, Enter, Escape and the rest.
 pub enum NamedKey {
-    /// The main Enter key, not the keypad's.
+    /// Enter, on the keypad or off it.
     Enter,
     /// Deletes backward.
     Backspace,
@@ -85,43 +85,10 @@ pub enum NamedKey {
     CapsLock,
     /// The key that opens the context menu of whatever has the focus, beside the right-hand Ctrl; Shift+F10 is the chord a keyboard without one uses instead.
     ContextMenu,
-    /// The numeric keypad, kept apart from the row of digits above the letters because an application that binds it (a modeler's orthographic views, a till, a calculator) means *that* key and not the digit. Only reported while Num Lock is on: with it off the OS says the key is `End`/`ArrowDown`/…, and overriding that would steal the arrows from someone navigating a list with the keypad.
-    /// The keypad's 0 key.
-    Numpad0,
-    /// The keypad's 1 key.
-    Numpad1,
-    /// The keypad's 2 key.
-    Numpad2,
-    /// The keypad's 3 key.
-    Numpad3,
-    /// The keypad's 4 key.
-    Numpad4,
-    /// The keypad's 5 key.
-    Numpad5,
-    /// The keypad's 6 key.
-    Numpad6,
-    /// The keypad's 7 key.
-    Numpad7,
-    /// The keypad's 8 key.
-    Numpad8,
-    /// The keypad's 9 key.
-    Numpad9,
-    /// The keypad's `+` key.
-    NumpadAdd,
-    /// The keypad's `-` key.
-    NumpadSubtract,
-    /// The keypad's `*` key.
-    NumpadMultiply,
-    /// The keypad's `/` key.
-    NumpadDivide,
-    /// The keypad's decimal separator key.
-    NumpadDecimal,
-    /// The keypad's Enter key.
-    NumpadEnter,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-/// A key press: either a character the layout produced, or a [`NamedKey`].
+/// What a key types: either a character the layout produced, or a [`NamedKey`]. A key of the keypad types what any other key that types the same does, a digit while Num Lock is on and an arrow or `Home` while it is off; [`KeyPosition`](crate::KeyPosition) says it was the keypad's.
 pub enum Key {
     /// A character, as the keyboard layout produced it under the modifiers held.
     Char(char),

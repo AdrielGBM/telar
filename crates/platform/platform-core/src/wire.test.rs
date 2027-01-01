@@ -90,7 +90,8 @@ fn every_event() -> Vec<Event> {
                 .repeated(),
         ),
         Event::KeyPressed(
-            KeyPress::typed(Key::Named(NamedKey::NumpadEnter))
+            KeyPress::typed(Key::Named(NamedKey::Enter))
+                .with_position(KeyPosition::NumpadEnter)
                 .with_delivery(Delivery::Document)
                 .through_alt_graph(),
         ),
@@ -341,12 +342,12 @@ fn every_event_round_trips() {
 
 #[test]
 fn every_named_key_has_a_tag_of_its_own() {
-    every_tag_decodes_to_a_value_of_its_own::<NamedKey>(57, "NamedKey");
+    every_tag_decodes_to_a_value_of_its_own::<NamedKey>(41, "NamedKey");
 }
 
 #[test]
 fn every_key_position_has_a_tag_of_its_own() {
-    every_tag_decodes_to_a_value_of_its_own::<KeyPosition>(47, "KeyPosition");
+    every_tag_decodes_to_a_value_of_its_own::<KeyPosition>(63, "KeyPosition");
 }
 
 #[test]
@@ -693,22 +694,6 @@ fn the_bytes_of_every_platform_value_are_pinned_to_the_wire_version() {
             NamedKey::Insert,
             NamedKey::CapsLock,
             NamedKey::ContextMenu,
-            NamedKey::Numpad0,
-            NamedKey::Numpad1,
-            NamedKey::Numpad2,
-            NamedKey::Numpad3,
-            NamedKey::Numpad4,
-            NamedKey::Numpad5,
-            NamedKey::Numpad6,
-            NamedKey::Numpad7,
-            NamedKey::Numpad8,
-            NamedKey::Numpad9,
-            NamedKey::NumpadAdd,
-            NamedKey::NumpadSubtract,
-            NamedKey::NumpadMultiply,
-            NamedKey::NumpadDivide,
-            NamedKey::NumpadDecimal,
-            NamedKey::NumpadEnter,
         ],
     );
     put_each(

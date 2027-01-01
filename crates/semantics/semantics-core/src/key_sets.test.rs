@@ -68,7 +68,6 @@ fn a_button_keeps_what_presses_it() {
     let keys = Role::Button.consumed_keys();
     assert!(alone(keys, &named(NamedKey::Space)));
     assert!(alone(keys, &named(NamedKey::Enter)));
-    assert!(alone(keys, &named(NamedKey::NumpadEnter)));
     assert!(!alone(keys, &named(NamedKey::ArrowDown)));
 }
 
@@ -287,7 +286,17 @@ fn a_symbol_chord_is_kept_however_shift_typed_it_and_a_letter_chord_only_as_name
 #[test]
 fn a_chord_on_a_key_no_host_acts_on_keeps_nothing() {
     assert!(chord("Alt+Insert", KeyboardConvention::Pc).is_empty());
-    assert!(chord("Alt+NumAdd", KeyboardConvention::Pc).is_empty());
+}
+
+/// A host is told no more than what a key types, so the browser leaves the keypad's plus to the app that zooms with it.
+#[test]
+fn a_chord_on_the_keypad_is_kept_as_what_its_key_types() {
+    let pc = KeyboardConvention::Pc;
+    let zoom = KeyPress::typed(Key::Char('+'))
+        .with_modifiers(CTRL)
+        .with_position(crate::KeyPosition::NumpadAdd);
+    assert!(consumes(chord("Ctrl+NumAdd", pc), &zoom, pc));
+    assert!(!consumes(chord("Ctrl+NumSubtract", pc), &zoom, pc));
 }
 
 #[test]

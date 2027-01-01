@@ -268,6 +268,21 @@ fn a_menu_can_be_opened_and_driven_from_the_keyboard() {
     );
 }
 
+#[test]
+fn enter_of_the_keypad_opens_a_menu_and_chooses_its_row() {
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let seen = signal(None::<&'static str>);
+    let mut tree = ComponentList::new(reporting(rows(&["Rename", "Duplicate"]), seen));
+    let enter = crate::test_support::on_the_keypad(telar::Key::Named(NamedKey::Enter));
+    telar::focus::focus_next();
+    route(&mut tree, &enter);
+    relayout_if_dirty();
+    route(&mut tree, &named(NamedKey::ArrowDown));
+    route(&mut tree, &enter);
+    assert_eq!(seen.get(), Some("Rename"));
+}
+
 /// Escape closes it even though the trigger holds focus: only a focused field gets Escape before the dismiss stack, and a trigger is the control the menu belongs to.
 #[test]
 fn escape_closes_a_menu_whose_trigger_holds_focus() {

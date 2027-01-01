@@ -3,7 +3,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use crate::{Key, KeyPress, KeyReading, ModifiersState, NamedKey};
+use crate::{Key, KeyPosition, KeyPress, KeyReading, ModifiersState, NamedKey};
 
 /// Which platform's keyboard a shortcut is shown and matched for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -88,10 +88,12 @@ impl ModifiersState {
 
 /// A key and the modifiers held with it, written portably: `"Mod+Z"` is Command+Z on a Mac and Ctrl+Z elsewhere.
 ///
-/// Parsed from text such as `"Mod+Shift+Z"`, `"Ctrl+K"`, `"Alt+↑"`, `"F5"` or `"⇧⌘Z"`. `Mod` is the primary modifier of the convention in force; `Ctrl`, `Cmd` (`Meta`, `Super`), `Alt` (`Option`) and `Shift` name one key everywhere. A key that is itself `+` is written last, `"Ctrl++"`, or by its name, `"Ctrl+Plus"`. [`Display`](fmt::Display) writes it back as portably, `Mod+Shift+Z`, for a file or a setting to keep, and [`text`](Self::text) the way a platform shows it.
+/// Parsed from text such as `"Mod+Shift+Z"`, `"Ctrl+K"`, `"Alt+↑"`, `"F5"` or `"⇧⌘Z"`. `Mod` is the primary modifier of the convention in force; `Ctrl`, `Cmd` (`Meta`, `Super`), `Alt` (`Option`) and `Shift` name one key everywhere. A key that is itself `+` is written last, `"Ctrl++"`, or by its name, `"Ctrl+Plus"`. `"Ctrl+7"` is pressed on either key that types a `7`, and `"Ctrl+Num7"`, `"Ctrl+NumAdd"` or `"NumEnter"` on the keypad's alone. [`Display`](fmt::Display) writes it back as portably, `Mod+Shift+Z`, for a file or a setting to keep, and [`text`](Self::text) the way a platform shows it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Chord {
     key: Key,
+    /// The key of the keypad the chord is pressed on, for one that names it: `key` is then what it types.
+    keypad: Option<KeyPosition>,
     primary: bool,
     ctrl: bool,
     alt: bool,
@@ -104,11 +106,20 @@ impl Chord {
     pub fn new(key: Key) -> Self {
         Self {
             key: fold(key),
+            keypad: None,
             primary: false,
             ctrl: false,
             alt: false,
             shift: false,
             meta: false,
+        }
+    }
+
+    /// The key of the keypad at `position` with no modifier held.
+    pub(crate) fn on_keypad(position: KeyPosition) -> Self {
+        Self {
+            keypad: Some(position),
+            ..Self::new(position.us_key())
         }
     }
 
@@ -156,8 +167,10 @@ impl Chord {
         if key.is_empty() {
             return Err(ChordError::NoKey(text.trim().to_string()));
         }
-        let key = key_named(key).ok_or_else(|| ChordError::UnknownKey(key.to_string()))?;
-        let mut chord = Self::new(key);
+        let on_its_key = keypad_named(key).map(Self::on_keypad);
+        let mut chord = on_its_key
+            .or_else(|| key_named(key).map(Self::new))
+            .ok_or_else(|| ChordError::UnknownKey(key.to_string()))?;
         for token in held {
             chord = chord.holding(token)?;
         }
@@ -180,7 +193,7 @@ impl Chord {
         }
     }
 
-    /// The key the chord is pressed on.
+    /// The key the chord is pressed on, as what it types.
     pub fn key(&self) -> &Key {
         &self.key
     }
@@ -205,16 +218,20 @@ impl Chord {
 
     /// Whether this chord is what `reading` reads a press as, under `convention`.
     ///
-    /// Ctrl, Alt and Command must be exactly the chord's. A letter matches in either case and Shift must be exactly the chord's; a symbol Shift typed matches without the chord naming Shift, so `?` needs no `Shift+`.
+    /// A chord naming a key of the keypad is that key alone, and any other is whatever key types it. Ctrl, Alt and Command must be exactly the chord's. A letter matches in either case and Shift must be exactly the chord's; a symbol Shift typed matches without the chord naming Shift, so `?` needs no `Shift+`.
     pub fn names(&self, reading: &KeyReading, convention: KeyboardConvention) -> bool {
         let wanted = self.modifiers(convention);
         let shifted = ModifiersState {
             is_shift: true,
             ..wanted
         };
-        self.key == reading.key
+        self.pressed_on() == (&reading.key, reading.keypad)
             && (wanted == reading.modifiers
                 || (reading.is_shift_spent && shifted == reading.modifiers))
+    }
+
+    fn pressed_on(&self) -> (&Key, Option<KeyPosition>) {
+        (&self.key, self.keypad)
     }
 
     /// The chord as `convention` shows it, one entry per key: `["Ctrl", "Shift", "Z"]`, or `["⇧", "⌘", "Z"]` on a Mac.
@@ -233,7 +250,10 @@ impl Chord {
                 KeyboardConvention::Mac => mac.to_string(),
                 KeyboardConvention::Pc => pc.to_string(),
             })
-            .chain([key_label(&self.key, convention)])
+            .chain([match self.keypad {
+                Some(position) => keypad_label(position, convention).to_string(),
+                None => key_label(&self.key, convention),
+            }])
             .collect()
     }
 
@@ -273,7 +293,10 @@ impl fmt::Display for Chord {
         for (_, name) in modifiers.into_iter().filter(|(held, _)| *held) {
             write!(f, "{name}+")?;
         }
-        f.write_str(&portable_key(&self.key))
+        match self.keypad.and_then(KeyPosition::keypad_name) {
+            Some(name) => f.write_str(name),
+            None => f.write_str(&portable_key(&self.key)),
+        }
     }
 }
 
@@ -342,7 +365,8 @@ impl KeySequence {
 
     /// Whether pressing `other` under `convention` presses this sequence on the way: `other` is it, or goes on from it. What binds both could never tell when to run the shorter one.
     pub fn begins(&self, other: &Self, convention: KeyboardConvention) -> bool {
-        let pressed = |chord: &Chord| (chord.key.clone(), chord.modifiers(convention));
+        let pressed =
+            |chord: &'_ Chord| (chord.key.clone(), chord.keypad, chord.modifiers(convention));
         self.then.len() <= other.then.len()
             && self
                 .steps()
@@ -540,39 +564,6 @@ const KEY_NAMES: &[(&str, NamedKey)] = &[
     ("⇪", NamedKey::CapsLock),
     ("menu", NamedKey::ContextMenu),
     ("contextmenu", NamedKey::ContextMenu),
-    ("num0", NamedKey::Numpad0),
-    ("numpad0", NamedKey::Numpad0),
-    ("num1", NamedKey::Numpad1),
-    ("numpad1", NamedKey::Numpad1),
-    ("num2", NamedKey::Numpad2),
-    ("numpad2", NamedKey::Numpad2),
-    ("num3", NamedKey::Numpad3),
-    ("numpad3", NamedKey::Numpad3),
-    ("num4", NamedKey::Numpad4),
-    ("numpad4", NamedKey::Numpad4),
-    ("num5", NamedKey::Numpad5),
-    ("numpad5", NamedKey::Numpad5),
-    ("num6", NamedKey::Numpad6),
-    ("numpad6", NamedKey::Numpad6),
-    ("num7", NamedKey::Numpad7),
-    ("numpad7", NamedKey::Numpad7),
-    ("num8", NamedKey::Numpad8),
-    ("numpad8", NamedKey::Numpad8),
-    ("num9", NamedKey::Numpad9),
-    ("numpad9", NamedKey::Numpad9),
-    ("numadd", NamedKey::NumpadAdd),
-    ("numpadadd", NamedKey::NumpadAdd),
-    ("numsubtract", NamedKey::NumpadSubtract),
-    ("numpadsubtract", NamedKey::NumpadSubtract),
-    ("nummultiply", NamedKey::NumpadMultiply),
-    ("numpadmultiply", NamedKey::NumpadMultiply),
-    ("numdivide", NamedKey::NumpadDivide),
-    ("numpaddivide", NamedKey::NumpadDivide),
-    ("numdecimal", NamedKey::NumpadDecimal),
-    ("numpaddecimal", NamedKey::NumpadDecimal),
-    ("numenter", NamedKey::NumpadEnter),
-    ("numpadenter", NamedKey::NumpadEnter),
-    ("num⏎", NamedKey::NumpadEnter),
 ];
 
 const FUNCTION_KEYS: [NamedKey; 24] = [
@@ -601,6 +592,29 @@ const FUNCTION_KEYS: [NamedKey; 24] = [
     NamedKey::F23,
     NamedKey::F24,
 ];
+
+/// The key of the keypad `name` is: `Num7` or `Numpad7`, and `Num⏎` as a Mac shows its Enter.
+fn keypad_named(name: &str) -> Option<KeyPosition> {
+    let lower = name.to_lowercase();
+    let key = lower
+        .strip_prefix("numpad")
+        .or_else(|| lower.strip_prefix("num"))?;
+    if key == "⏎" {
+        return Some(KeyPosition::NumpadEnter);
+    }
+    KeyPosition::ALL.iter().copied().find(|position| {
+        position
+            .keypad_name()
+            .is_some_and(|known| known["Num".len()..].to_lowercase() == key)
+    })
+}
+
+fn keypad_label(position: KeyPosition, convention: KeyboardConvention) -> &'static str {
+    match (position, convention) {
+        (KeyPosition::NumpadEnter, KeyboardConvention::Mac) => "Num⏎",
+        _ => position.keypad_name().unwrap_or_default(),
+    }
+}
 
 fn key_named(name: &str) -> Option<Key> {
     let lower = name.to_lowercase();
@@ -669,22 +683,6 @@ fn named_label(named: &NamedKey, convention: KeyboardConvention) -> String {
         NamedKey::Space => ("Space", "Space"),
         NamedKey::CapsLock => ("⇪", "CapsLock"),
         NamedKey::ContextMenu => ("Menu", "Menu"),
-        NamedKey::Numpad0 => ("Num0", "Num0"),
-        NamedKey::Numpad1 => ("Num1", "Num1"),
-        NamedKey::Numpad2 => ("Num2", "Num2"),
-        NamedKey::Numpad3 => ("Num3", "Num3"),
-        NamedKey::Numpad4 => ("Num4", "Num4"),
-        NamedKey::Numpad5 => ("Num5", "Num5"),
-        NamedKey::Numpad6 => ("Num6", "Num6"),
-        NamedKey::Numpad7 => ("Num7", "Num7"),
-        NamedKey::Numpad8 => ("Num8", "Num8"),
-        NamedKey::Numpad9 => ("Num9", "Num9"),
-        NamedKey::NumpadAdd => ("NumAdd", "NumAdd"),
-        NamedKey::NumpadSubtract => ("NumSubtract", "NumSubtract"),
-        NamedKey::NumpadMultiply => ("NumMultiply", "NumMultiply"),
-        NamedKey::NumpadDivide => ("NumDivide", "NumDivide"),
-        NamedKey::NumpadDecimal => ("NumDecimal", "NumDecimal"),
-        NamedKey::NumpadEnter => ("Num⏎", "NumEnter"),
         NamedKey::F1
         | NamedKey::F2
         | NamedKey::F3
@@ -716,30 +714,13 @@ fn named_label(named: &NamedKey, convention: KeyboardConvention) -> String {
     }
 }
 
-/// The key as `aria-keyshortcuts` writes it: a character in capitals, `Space` and `Plus` spelled out because the grammar reserves their characters, and a keypad key as the character it types.
+/// The key as `aria-keyshortcuts` writes it: a character in capitals, `Space` and `Plus` spelled out because the grammar reserves their characters.
 fn aria_key(key: &Key) -> String {
-    let typed = match key {
-        Key::Named(NamedKey::Space) => "Space",
-        Key::Char('+') | Key::Named(NamedKey::NumpadAdd) => "Plus",
-        Key::Named(NamedKey::NumpadEnter) => "Enter",
-        Key::Named(NamedKey::NumpadSubtract) => "-",
-        Key::Named(NamedKey::NumpadMultiply) => "*",
-        Key::Named(NamedKey::NumpadDivide) => "/",
-        Key::Named(NamedKey::NumpadDecimal) => ".",
-        Key::Named(NamedKey::Numpad0) => "0",
-        Key::Named(NamedKey::Numpad1) => "1",
-        Key::Named(NamedKey::Numpad2) => "2",
-        Key::Named(NamedKey::Numpad3) => "3",
-        Key::Named(NamedKey::Numpad4) => "4",
-        Key::Named(NamedKey::Numpad5) => "5",
-        Key::Named(NamedKey::Numpad6) => "6",
-        Key::Named(NamedKey::Numpad7) => "7",
-        Key::Named(NamedKey::Numpad8) => "8",
-        Key::Named(NamedKey::Numpad9) => "9",
-        Key::Char(c) => return c.to_uppercase().collect(),
-        Key::Named(named) => return format!("{named:?}"),
-    };
-    typed.to_string()
+    match key {
+        Key::Char('+') => "Plus".to_string(),
+        Key::Char(c) => c.to_uppercase().collect(),
+        Key::Named(named) => format!("{named:?}"),
+    }
 }
 
 /// One value for each key: a letter in one case, so a chord written `K` and a press reporting `k` are the same, and the space bar by its name, whichever space it types.

@@ -462,6 +462,43 @@ fn what_a_field_takes_is_exactly_what_it_edits() {
     }
 }
 
+/// `Num7` turns a view and `7` picks a tool: each is one key until a field has the caret, which types with both.
+#[test]
+fn a_command_on_a_key_of_the_keypad_runs_on_that_key_alone_and_never_while_it_types() {
+    let ran = fresh();
+    let on = |name, keys| CommandTable::from(bound(CommandScope::Surface, name, keys, &ran));
+    let text = signal(String::new());
+    let field = Input::new(
+        text,
+        Lines::One,
+        LayoutStyle::new().width(100.0).height(20.0),
+        || TextStyle::new(14.0, Color::BLACK),
+    )
+    .unwrap();
+    let id = field.focus_id();
+    let root = boxed(vec![box_item(field)]).commands([
+        on("tool", "7"),
+        on("view", "Num7"),
+        on("start", "Home"),
+    ]);
+    let mut tree = window(root);
+    let mut press_all = || {
+        for press in [
+            letter('7').with_position(KeyPosition::Digit7),
+            letter('7').with_position(KeyPosition::Numpad7),
+            named(NamedKey::Home).with_position(KeyPosition::Numpad7),
+        ] {
+            send(&mut tree, press);
+        }
+        taken(&ran)
+    };
+    assert_eq!(press_all(), ["tool", "view", "start"]);
+    focus::request(id);
+    assert!(press_all().is_empty());
+    assert_eq!(text.get(), "77");
+    focus::clear();
+}
+
 struct Inside(ConsumedKeys);
 
 impl Keyboard for Inside {

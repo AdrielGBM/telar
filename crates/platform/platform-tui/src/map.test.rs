@@ -102,6 +102,53 @@ fn a_modifier_change_is_announced_once() {
     );
 }
 
+/// Only the extended protocol says a key was the keypad's; without it, it is any key that types the same.
+#[test]
+fn a_key_of_the_keypad_is_what_it_types_and_where_it_was_if_the_terminal_says() {
+    use crossterm::event::KeyEventState;
+    let enter = Key::Named(NamedKey::Enter);
+    let arrow = Key::Named(NamedKey::ArrowUp);
+    for (code, key, position) in [
+        (
+            KeyCode::Char('7'),
+            Key::Char('7'),
+            Some(KeyPosition::Numpad7),
+        ),
+        (
+            KeyCode::Char('.'),
+            Key::Char('.'),
+            Some(KeyPosition::NumpadDecimal),
+        ),
+        (
+            KeyCode::Char(','),
+            Key::Char(','),
+            Some(KeyPosition::NumpadDecimal),
+        ),
+        (
+            KeyCode::Char('+'),
+            Key::Char('+'),
+            Some(KeyPosition::NumpadAdd),
+        ),
+        (KeyCode::Enter, enter, Some(KeyPosition::NumpadEnter)),
+        (KeyCode::Up, arrow, None),
+    ] {
+        for (state, position) in [
+            (KeyEventState::KEYPAD, position),
+            (KeyEventState::NONE, None),
+        ] {
+            let event = KeyEvent {
+                state,
+                ..KeyEvent::new(code, KeyModifiers::NONE)
+            };
+            let pressed = KeyPress::typed(key.clone()).with_position(position);
+            assert_eq!(
+                events(&mut mapper(), TermEvent::Key(event))[0],
+                Event::KeyPressed(pressed)
+            );
+        }
+    }
+}
+
 #[test]
 fn a_paste_arrives_whole() {
     let out = events(&mut mapper(), TermEvent::Paste("hi there\nagain".into()));

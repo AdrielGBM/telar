@@ -6,13 +6,13 @@ use crate::{Chord, Delivery, Key, KeyPosition, KeyboardConvention, ModifiersStat
 /// A key going down, with everything the platform knows of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyPress {
-    /// What the key types under the modifiers held, so Option+T on a Mac is `†`.
+    /// What the key types under the modifiers held, so Option+T on a Mac is `†` and the keypad's 7 is `7` with Num Lock on and `Home` with it off.
     pub key: Key,
     /// The modifiers held when the key went down, without the Ctrl and Alt some systems hold for `AltGr`: see [`through_alt_graph`](Self::through_alt_graph).
     pub modifiers: ModifiersState,
     /// What the layout makes of the same key with no modifier held, or `None` where the platform cannot tell.
     pub unmodified: Option<Key>,
-    /// Which key it was, or `None` where the platform cannot tell or the key writes nothing on a US keyboard.
+    /// Which key it was, or `None` where the platform cannot tell or the key neither writes on a US keyboard nor is the keypad's.
     pub position: Option<KeyPosition>,
     /// Whether the key was already down and the system is repeating it.
     pub is_repeat: bool,
@@ -81,7 +81,7 @@ impl KeyPress {
 
     /// The ways this press can be read as a shortcut under `convention`, the surest first. Whoever holds several chords tries them all on one reading before going on to the next, as [`first_match`](Self::first_match) does, so a chord the key really prints never loses to one it only stands for.
     ///
-    /// First what the key types. With Alt held, the key without modifiers comes before it, since Alt may have composed another character, and with Shift held after it, so `Ctrl+Shift+1` is found where Shift types `!`. A Mac leaves Shift out of a symbol typed with Command and composes one typed with Option, so there the symbol a US keyboard writes with Shift is read too, on a key that prints what a US one does. With `AltGr` held only what the key types is read, and only where `AltGr` changed it.
+    /// First, for a key of the keypad that types what it does with Num Lock on, that key, which only a chord naming it (`Num7`) is. Then what the key types. With Alt held, the key without modifiers comes before it, since Alt may have composed another character, and with Shift held after it, so `Ctrl+Shift+1` is found where Shift types `!`. A Mac leaves Shift out of a symbol typed with Command and composes one typed with Option, so there the symbol a US keyboard writes with Shift is read too, on a key that prints what a US one does. With `AltGr` held only what the key types is read, and only where `AltGr` changed it.
     ///
     /// Last the [position](KeyPosition) on a US keyboard, and only where the key prints nothing a shortcut can name: a letter of another script; a key of the digit row that types no digit; an accented letter where a US keyboard has punctuation, with Ctrl or Command held; or a character Alt composed on a platform that cannot tell what from.
     pub fn readings(
@@ -90,6 +90,7 @@ impl KeyPress {
     ) -> impl Iterator<Item = KeyReading> + use<> {
         let typed = KeyReading {
             key: fold(self.key.clone()),
+            keypad: None,
             modifiers: self.modifiers,
             is_shift_spent: self.modifiers.is_shift
                 && matches!(self.key, Key::Char(c) if !c.is_alphabetic())
@@ -97,10 +98,11 @@ impl KeyPress {
         };
         let unspent = |key: Key| KeyReading {
             key: fold(key),
+            keypad: None,
             modifiers: self.modifiers,
             is_shift_spent: false,
         };
-        let mut readings: Vec<KeyReading> = Vec::with_capacity(4);
+        let mut readings: Vec<KeyReading> = Vec::with_capacity(5);
         if self.is_alt_graph {
             let changed = self.unmodified.clone().map(fold).as_ref() != Some(&typed.key);
             if changed || matches!(self.key, Key::Named(_)) {
@@ -108,6 +110,10 @@ impl KeyPress {
             }
             return readings.into_iter();
         }
+        readings.extend(self.keypad_key().map(|position| KeyReading {
+            keypad: Some(position),
+            ..unspent(position.us_key())
+        }));
         let plain = self.unmodified.clone().map(unspent);
         let shifted = self.symbol_hidden_by_a_mac(convention);
         let candidates = match (self.modifiers.is_alt, shifted) {
@@ -118,7 +124,8 @@ impl KeyPress {
         let positional = self.position_standing_in().map(|c| unspent(Key::Char(c)));
         for reading in candidates.into_iter().chain([positional]).flatten() {
             let is_known = readings.iter().any(|known| {
-                known.key == reading.key && known.is_shift_spent >= reading.is_shift_spent
+                (&known.key, known.keypad) == (&reading.key, reading.keypad)
+                    && known.is_shift_spent >= reading.is_shift_spent
             });
             if !is_known {
                 readings.push(reading);
@@ -144,7 +151,7 @@ impl KeyPress {
 
     /// The chord to keep for this press, as a person records a shortcut by pressing it: one that [matches](Chord::matches) the press under `convention` and means the same under the other, the primary modifier as `Mod`. `None` for what no shortcut can be: a character typed with `AltGr`, and a lock key.
     ///
-    /// It names the key by what it prints with no modifier where the platform says, so `Ctrl+Shift+1` rather than `Ctrl+!`, and a letter of another script by the Latin one a US keyboard has there.
+    /// It names the key by what it prints with no modifier where the platform says, so `Ctrl+Shift+1` rather than `Ctrl+!`, a key of the keypad as that key, `Num7`, and a letter of another script by the Latin one a US keyboard has there.
     pub fn chord(&self, convention: KeyboardConvention) -> Option<Chord> {
         if self.is_alt_graph || self.key == Key::Named(NamedKey::CapsLock) {
             return None;
@@ -162,7 +169,10 @@ impl KeyPress {
             .find(|reading| !(is_shortcut && reading.is_shift_spent))
             .or_else(|| readings.iter().find(names_it))
             .or(readings.first())?;
-        let mut chord = Chord::new(reading.key.clone());
+        let mut chord = match reading.keypad {
+            Some(position) => Chord::on_keypad(position),
+            None => Chord::new(reading.key.clone()),
+        };
         let primary = convention.primary();
         if held.is_primary(convention) {
             chord = chord.with_primary();
@@ -182,6 +192,21 @@ impl KeyPress {
         Some(chord)
     }
 
+    /// The key of the keypad this is a press of, while it types what it does with Num Lock on: with it off the key is the arrow or the `Home` it types, as any other that types the same.
+    fn keypad_key(&self) -> Option<KeyPosition> {
+        let types_its_own = matches!(self.key, Key::Char(_) | Key::Named(NamedKey::Enter));
+        self.position
+            .filter(|position| types_its_own && position.is_keypad())
+    }
+
+    /// The character a US keyboard writes on this key.
+    fn us_character(&self) -> Option<char> {
+        match self.position?.us_key() {
+            Key::Char(c) => Some(c),
+            Key::Named(_) => None,
+        }
+    }
+
     fn is_of_another_script(&self, printed: char) -> bool {
         printed.is_alphabetic() && !is_latin(printed)
     }
@@ -194,11 +219,14 @@ impl KeyPress {
     /// The symbol Shift writes on this key where a Mac reports it as if Shift were up, under Command, or composed into another character, under Option: known only on a key that prints what a US keyboard does.
     fn symbol_hidden_by_a_mac(&self, convention: KeyboardConvention) -> Option<KeyReading> {
         let held = self.modifiers;
-        if convention != KeyboardConvention::Mac || !held.is_shift || !(held.is_alt || held.is_meta)
+        if convention != KeyboardConvention::Mac
+            || !held.is_shift
+            || !(held.is_alt || held.is_meta)
+            || self.keypad_key().is_some()
         {
             return None;
         }
-        let us = self.position.map(KeyPosition::us_character);
+        let us = self.us_character();
         let plain = match (&self.unmodified, &self.key) {
             (Some(Key::Char(plain)), _) => *plain,
             (None, Key::Char(_)) if held.is_alt => us?,
@@ -210,6 +238,7 @@ impl KeyPress {
         }
         us_symbol_with_shift(plain).map(|symbol| KeyReading {
             key: Key::Char(symbol),
+            keypad: None,
             modifiers: held,
             is_shift_spent: true,
         })
@@ -217,7 +246,7 @@ impl KeyPress {
 
     /// What a US keyboard writes on this key, where the layout in force prints nothing on it a shortcut can name.
     fn position_standing_in(&self) -> Option<char> {
-        let us = self.position?.us_character();
+        let us = self.us_character()?;
         let Key::Char(typed) = self.key else {
             return None;
         };
@@ -245,6 +274,8 @@ impl KeyPress {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyReading {
     pub(crate) key: Key,
+    /// The key of the keypad the press is read as, for the reading that is that key and not what it types.
+    pub(crate) keypad: Option<KeyPosition>,
     pub(crate) modifiers: ModifiersState,
     /// Whether Shift went into typing the key, so a chord need not name it.
     pub(crate) is_shift_spent: bool,

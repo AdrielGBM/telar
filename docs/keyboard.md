@@ -165,15 +165,16 @@ A chord names what a key prints, not where it sits: `Mod+K` is the key that prin
 Dvorak keyboard keeps it. A press says more than the character it typed, since that one depends on the layout and on
 the modifiers held: `Event::KeyPressed` carries a `KeyPress` with the key typed, the modifiers, what the key types
 alone (`unmodified`), which key of the keyboard it was (`position`, a `KeyPosition` named after what a US keyboard
-prints there), whether the system is repeating it (`is_repeat`) and whether AltGr was held (`is_alt_graph`).
+prints there, or `Numpad7` for one of the keypad), whether the system is repeating it (`is_repeat`) and whether AltGr was held (`is_alt_graph`).
 
 `KeyPress::readings(convention)` lists the ways the press can be read as a shortcut, the surest first:
 
-1. What the key typed. A symbol typed with Shift is that symbol, so `?` is not `Shift+/` unless the chord names Shift,
+1. For [a key of the keypad](#the-keypad), that key, which only a chord naming it is.
+2. What the key typed. A symbol typed with Shift is that symbol, so `?` is not `Shift+/` unless the chord names Shift,
    and `Mod+?` and `Mod+/` are two chords. With Alt held the key without modifiers comes first, since Option+T
    types `†` on a Mac; with Shift held it comes after, so `Ctrl+Shift+1` is found where Shift types `!`. A Mac
    reports Command+Shift+/ as `/`, and there it is read as the `?` it stands for.
-2. The key's position on a US keyboard, only where the layout prints nothing there a chord can name: a letter of
+3. The key's position on a US keyboard, only where the layout prints nothing there a chord can name: a letter of
    another script (`Ctrl+K` on a Russian keyboard is the key that prints Л); a digit's key that types no digit, as a
    French one without Shift; an accented letter on a punctuation key, with Ctrl or Command held; and a character Alt
    composed where nothing says from what. A key that types a Latin letter is only ever that letter.
@@ -192,7 +193,7 @@ Not every target can tell all of it, and a press holds only what its target know
 | | desktop | Android | web | TUI |
 | --- | --- | --- | --- | --- |
 | `unmodified` | yes | no | on a Mac with Option held, for a letter | no |
-| `position` | yes | yes | yes, but for a key with no keyboard behind it, as an on-screen one's | no |
+| `position` | yes | yes | yes, but for a key with no keyboard behind it, as an on-screen one's | of a key of the keypad, from a terminal that speaks the extended keyboard protocol |
 | `is_repeat` | yes | yes | yes | from a terminal that tells key events apart; from any other, every repeat is a press |
 | `is_alt_graph` | from the key itself, where the layout has one | no | from the browser, but on a Mac, where Option is no AltGr | no |
 | a modifier alone | yes | yes | yes | no: a change shows with the next key or mouse event |
@@ -206,6 +207,20 @@ nothing, and the browser's own context menu takes the keyboard while it is open.
 as released when Command comes up on a Mac, when the page is hidden and when that menu opens, so `telar::key_held` does
 not stay true. On every target with a physical key, one that goes down twice without a repeat is released first as what
 it was (`KeyPairing`).
+
+### The keypad
+
+A key of the keypad is what it types, as any other key is: with Num Lock on a digit, a sign, the character the locale writes
+decimals with or Enter, and with it off an arrow, Home, End, Page Up, Page Down, Insert or Delete. So it types into a field,
+presses a button, chooses a row and runs a shortcut on `Mod+7` or `Enter` with nothing said of it. Where it was struck is
+the `position` of the press.
+
+A shortcut for a key of the keypad alone names it: `Num0` to `Num9`, `NumAdd`, `NumSubtract`, `NumMultiply`, `NumDivide`,
+`NumDecimal` and `NumEnter`. It wins over one on what the key types, so an application can turn a view with `Num7` and pick a
+tool with `7`; like any other character, neither runs while a field takes it as text. It answers only while Num Lock is on, and
+only where the target tells the keypad apart (`position` above). `key_recorder` records a key of the keypad by that name. The
+host is asked to leave the chord of what the key types, since that is all it knows a key by: with `Mod+NumAdd` bound, a browser
+zooms with neither plus.
 
 A layout that prints an ASCII symbol where a US keyboard has a letter runs the symbol's chord there: Q's key on a
 Hebrew keyboard is `/`, and on a Greek one `;`.
@@ -458,7 +473,7 @@ unstyled kernel primitive and shows only its caret, so the box around it should 
 
 A shortcut is written once, portably, and shown and matched the way the platform it runs on does. `Chord`
 (in `telar-platform-core`, re-exported as `telar::Chord`) reads it from text: `"Mod+Z"`, `"Mod+Shift+Z"`,
-`"Alt+↑"`, `"F5"`, `"Ctrl++"` (a key that is itself `+` comes last, or is written `Plus`). `Mod` is the primary modifier: Command
+`"Alt+↑"`, `"F5"`, `"Ctrl++"` (a key that is itself `+` comes last, or is written `Plus`), and `"Num7"` for [the keypad's](#the-keypad) alone. `Mod` is the primary modifier: Command
 on a Mac, Ctrl elsewhere. `Ctrl`, `Cmd` (or `Meta`, `Super`), `Alt` (or `Option`) and `Shift` name one key
 everywhere. A Mac's own symbols read back too, so `"⇧⌘Z"` is Shift+Command+Z.
 

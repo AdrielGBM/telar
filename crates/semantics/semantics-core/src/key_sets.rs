@@ -49,7 +49,7 @@ pub fn key_member(key: &Key) -> ConsumedKeys {
     match named {
         NamedKey::Tab => ConsumedKeys::TAB,
         NamedKey::Space => ConsumedKeys::SPACE,
-        NamedKey::Enter | NamedKey::NumpadEnter => ConsumedKeys::ENTER,
+        NamedKey::Enter => ConsumedKeys::ENTER,
         NamedKey::Backspace => ConsumedKeys::BACKSPACE,
         NamedKey::ArrowUp => ConsumedKeys::ARROW_UP,
         NamedKey::ArrowDown => ConsumedKeys::ARROW_DOWN,
@@ -145,7 +145,7 @@ fn held(modifiers: ModifiersState) -> Option<ChordModifiers> {
 impl Chord {
     /// The keys a shortcut table answering this chord keeps from the host under `convention`, so that every press that [`matches`](Self::matches) the chord is kept and as little else as a set can say.
     ///
-    /// A chord holding no modifier is kept as the key, which a set keeps alone and with Shift alike. Empty for a chord on a key no host acts on by default.
+    /// A chord holding no modifier is kept as the key, which a set keeps alone and with Shift alike. One on a key of the keypad is kept as what that key types, since a host is told no more. Empty for a chord on a key no host acts on by default.
     pub fn consumed_keys(&self, convention: KeyboardConvention) -> ConsumedKeys {
         let member = key_member(self.key());
         held(self.modifiers(convention)).map_or(member, |held| member.chord(held))

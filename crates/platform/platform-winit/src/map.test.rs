@@ -6,30 +6,86 @@ fn character(s: &str) -> WinitKey {
     WinitKey::Character(SmolStr::new(s))
 }
 
-/// The keypad and the digit row send the same logical key; only the location tells them apart. An application that binds Numpad 7 to a view means that key and not the 7 above the letters.
-#[test]
-fn the_keypad_is_its_own_set_of_keys() {
-    assert_eq!(
-        map_key(&character("7"), KeyLocation::Numpad),
-        Some(Key::Named(NamedKey::Numpad7))
-    );
-    assert_eq!(
-        map_key(&character("7"), KeyLocation::Standard),
-        Some(Key::Char('7'))
-    );
-    assert_eq!(
-        map_key(&WinitKey::Named(WinitNamedKey::Enter), KeyLocation::Numpad),
-        Some(Key::Named(NamedKey::NumpadEnter))
-    );
+fn on_the_keypad(code: KeyCode, types: WinitKey, alone: WinitKey) -> KeyPress {
+    let physical = PhysicalKey::Code(code);
+    let report = KeyReport::reading(&types, Some(alone), KeyLocation::Numpad, physical);
+    pressed_as(KeysDown::default().report(report, ModifiersState::default())).expect("a press")
 }
 
-/// With Num Lock off the OS says the keypad's 1 is `End`, and that is what it reports: overriding it would take the arrows away from someone navigating with the keypad.
+/// winit calls the key without modifiers what it is with Num Lock off.
 #[test]
-fn a_keypad_key_without_num_lock_stays_what_the_os_calls_it() {
-    assert_eq!(
-        map_key(&WinitKey::Named(WinitNamedKey::End), KeyLocation::Numpad),
-        Some(Key::Named(NamedKey::End))
-    );
+fn a_key_of_the_keypad_is_what_it_types_struck_on_the_keypad() {
+    for (code, types, alone, position) in [
+        (
+            KeyCode::Numpad7,
+            "7",
+            WinitKey::Named(WinitNamedKey::Home),
+            KeyPosition::Numpad7,
+        ),
+        (
+            KeyCode::NumpadAdd,
+            "+",
+            character("+"),
+            KeyPosition::NumpadAdd,
+        ),
+        (
+            KeyCode::NumpadDecimal,
+            ".",
+            WinitKey::Named(WinitNamedKey::Delete),
+            KeyPosition::NumpadDecimal,
+        ),
+        (
+            KeyCode::NumpadDecimal,
+            ",",
+            WinitKey::Named(WinitNamedKey::Delete),
+            KeyPosition::NumpadDecimal,
+        ),
+    ] {
+        let typed = types.chars().next().map(Key::Char);
+        let press = on_the_keypad(code, character(types), alone);
+        assert_eq!(Some(&press.key), typed.as_ref());
+        assert_eq!(press.unmodified, typed, "Num Lock is no modifier");
+        assert_eq!(press.position, Some(position));
+    }
+    let enter = WinitKey::Named(WinitNamedKey::Enter);
+    let press = on_the_keypad(KeyCode::NumpadEnter, enter.clone(), enter);
+    assert_eq!(press.key, Key::Named(NamedKey::Enter));
+    assert_eq!(press.position, Some(KeyPosition::NumpadEnter));
+}
+
+/// With Num Lock off the system says the keypad's 1 is `End`, and that is what it types: anything else would take the arrows away from someone navigating with the keypad.
+#[test]
+fn a_key_of_the_keypad_without_num_lock_stays_what_the_system_calls_it() {
+    for (code, named, key) in [
+        (KeyCode::Numpad1, WinitNamedKey::End, NamedKey::End),
+        (
+            KeyCode::Numpad4,
+            WinitNamedKey::ArrowLeft,
+            NamedKey::ArrowLeft,
+        ),
+        (KeyCode::Numpad0, WinitNamedKey::Insert, NamedKey::Insert),
+        (
+            KeyCode::NumpadDecimal,
+            WinitNamedKey::Delete,
+            NamedKey::Delete,
+        ),
+    ] {
+        let named = WinitKey::Named(named);
+        let press = on_the_keypad(code, named.clone(), named);
+        assert_eq!(press.key, Key::Named(key));
+    }
+}
+
+/// Android's key map names these by the character each writes.
+#[test]
+fn a_key_named_by_the_character_it_writes_is_the_key_it_is() {
+    for (written, key) in [
+        ("\n", NamedKey::Enter),
+        ("\t", NamedKey::Tab),
+        (" ", NamedKey::Space),
+    ] {
+        assert_eq!(map_key(&character(written)), Some(Key::Named(key)));
+    }
 }
 
 fn map_alone(event: WindowEvent) -> SurfaceIntent {
@@ -72,10 +128,7 @@ fn the_back_button_asks_to_go_back_once_per_press() {
 #[test]
 fn the_menu_key_maps() {
     assert_eq!(
-        map_key(
-            &WinitKey::Named(WinitNamedKey::ContextMenu),
-            KeyLocation::Standard
-        ),
+        map_key(&WinitKey::Named(WinitNamedKey::ContextMenu)),
         Some(Key::Named(NamedKey::ContextMenu))
     );
 }
@@ -329,6 +382,22 @@ fn every_writing_key_has_its_position() {
         KeyCode::Comma,
         KeyCode::Period,
         KeyCode::Slash,
+        KeyCode::Numpad0,
+        KeyCode::Numpad1,
+        KeyCode::Numpad2,
+        KeyCode::Numpad3,
+        KeyCode::Numpad4,
+        KeyCode::Numpad5,
+        KeyCode::Numpad6,
+        KeyCode::Numpad7,
+        KeyCode::Numpad8,
+        KeyCode::Numpad9,
+        KeyCode::NumpadAdd,
+        KeyCode::NumpadSubtract,
+        KeyCode::NumpadMultiply,
+        KeyCode::NumpadDivide,
+        KeyCode::NumpadDecimal,
+        KeyCode::NumpadEnter,
     ];
     let positions: Vec<_> = codes
         .into_iter()

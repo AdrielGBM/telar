@@ -1,12 +1,12 @@
 //! Terminal input, in Telar's event vocabulary.
 
 use crossterm::event::{
-    Event as TermEvent, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent,
-    MouseEventKind,
+    Event as TermEvent, KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers, MouseButton,
+    MouseEvent, MouseEventKind,
 };
 use platform_core::{
-    AppAttention, Delivery, Event, Key, KeyPress, ModifiersState, NamedKey, PointerButton,
-    PointerSource, ScrollDelta,
+    AppAttention, Delivery, Event, Key, KeyPosition, KeyPress, ModifiersState, NamedKey,
+    PointerButton, PointerSource, ScrollDelta,
 };
 
 /// Where a cell sits in the logical pixel space layout works in — its center, so a click lands unambiguously inside the cell the user aimed at rather than on its boundary.
@@ -154,9 +154,17 @@ impl Mapper {
         };
         match key.kind {
             KeyEventKind::Press | KeyEventKind::Repeat => {
+                // Only a terminal that speaks the extended protocol says a key was the keypad's.
+                let position = key
+                    .state
+                    .contains(KeyEventState::KEYPAD)
+                    .then(|| KeyPosition::of_keypad(&mapped))
+                    .flatten();
                 out.push(Event::KeyPressed(KeyPress {
                     is_repeat: key.kind == KeyEventKind::Repeat,
-                    ..KeyPress::typed(mapped.clone()).with_modifiers(modifiers)
+                    ..KeyPress::typed(mapped.clone())
+                        .with_modifiers(modifiers)
+                        .with_position(position)
                 }));
                 if self.synthesizes_releases {
                     out.push(Event::KeyReleased {

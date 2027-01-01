@@ -47,6 +47,28 @@ fn a_key_is_the_character_typed_and_the_position_it_was_typed_at() {
     assert!(!press.is_repeat && !press.is_alt_graph);
 }
 
+/// A browser says what a key of the keypad types, and by its `code` that it is the keypad's.
+#[test]
+fn a_key_of_the_keypad_is_what_it_types_struck_on_the_keypad() {
+    let enter = Key::Named(NamedKey::Enter);
+    for (key, code, typed, position) in [
+        ("7", "Numpad7", Key::Char('7'), KeyPosition::Numpad7),
+        (
+            ",",
+            "NumpadDecimal",
+            Key::Char(','),
+            KeyPosition::NumpadDecimal,
+        ),
+        ("Enter", "NumpadEnter", enter, KeyPosition::NumpadEnter),
+    ] {
+        let press = reported(key, code, 0).press(Pc).expect("a press");
+        assert_eq!((press.key, press.position), (typed, Some(position)));
+    }
+    assert!(runs("Num7", reported("7", "Numpad7", 103), Pc));
+    assert!(!runs("Num7", reported("Home", "Numpad7", 36), Pc));
+    assert!(runs("Home", reported("Home", "Numpad7", 36), Pc));
+}
+
 #[test]
 fn a_key_with_no_keyboard_behind_it_has_no_position() {
     let press = reported("л", "", 0).press(Pc).expect("a press");

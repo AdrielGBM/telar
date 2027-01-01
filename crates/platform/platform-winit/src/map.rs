@@ -10,48 +10,20 @@ use winit::keyboard::{
     Key as WinitKey, KeyCode, KeyLocation, NamedKey as WinitNamedKey, PhysicalKey,
 };
 
-/// Translates a winit logical key into a [`platform_core::Key`], resolving the keypad from `location`.
+/// Translates a winit logical key into the [`platform_core::Key`] it types, on the keypad or off it: the physical key says which of the two was struck.
 ///
-/// Both backends go through here so a key can never reach one and not the other. `location` is what separates the keypad from the digit row: winit reports `Numpad7` as the character `"7"` and only the location says which key was struck.
-pub fn map_key(key: &WinitKey, location: KeyLocation) -> Option<platform_core::Key> {
-    if location == KeyLocation::Numpad
-        && let Some(nk) = map_numpad(key)
-    {
-        return Some(platform_core::Key::Named(nk));
-    }
+/// Android names Enter, Tab and the space bar by the character each writes, and those are read as the keys they are.
+pub fn map_key(key: &WinitKey) -> Option<platform_core::Key> {
     match key {
-        WinitKey::Character(c) => c.as_str().chars().next().map(platform_core::Key::Char),
+        WinitKey::Character(c) => Some(match c.as_str().chars().next()? {
+            '\n' | '\r' => platform_core::Key::Named(platform_core::NamedKey::Enter),
+            '\t' => platform_core::Key::Named(platform_core::NamedKey::Tab),
+            ' ' => platform_core::Key::Named(platform_core::NamedKey::Space),
+            typed => platform_core::Key::Char(typed),
+        }),
         WinitKey::Named(named) => map_named_key(*named).map(platform_core::Key::Named),
         _ => None,
     }
-}
-
-fn map_numpad(key: &WinitKey) -> Option<platform_core::NamedKey> {
-    use platform_core::NamedKey as Nk;
-    let nk = match key {
-        WinitKey::Named(WinitNamedKey::Enter) => Nk::NumpadEnter,
-        WinitKey::Character(c) => match c.as_str() {
-            "0" => Nk::Numpad0,
-            "1" => Nk::Numpad1,
-            "2" => Nk::Numpad2,
-            "3" => Nk::Numpad3,
-            "4" => Nk::Numpad4,
-            "5" => Nk::Numpad5,
-            "6" => Nk::Numpad6,
-            "7" => Nk::Numpad7,
-            "8" => Nk::Numpad8,
-            "9" => Nk::Numpad9,
-            "+" => Nk::NumpadAdd,
-            "-" => Nk::NumpadSubtract,
-            "*" => Nk::NumpadMultiply,
-            "/" => Nk::NumpadDivide,
-            // The separator is a comma on a keyboard whose locale writes decimals that way.
-            "." | "," => Nk::NumpadDecimal,
-            _ => return None,
-        },
-        _ => return None,
-    };
-    Some(nk)
 }
 
 // Shared winit->platform_core translation used by every winit backend (desktop + android). Keeping the NamedKey table in one place avoids the two-backend hazard where a new key is added to one match only.
@@ -342,18 +314,20 @@ pub fn map_window_event(
         {
             back_on_press(event.state)
         }
-        WindowEvent::KeyboardInput { event, .. } => keys.report(
-            KeyReport {
-                physical: event.physical_key,
+        WindowEvent::KeyboardInput { event, .. } => {
+            let read = KeyReport::reading(
+                &event.logical_key,
+                key_without_modifiers(&event),
+                event.location,
+                event.physical_key,
+            );
+            let report = KeyReport {
                 state: event.state,
-                is_alt_graph: event.logical_key == WinitKey::Named(WinitNamedKey::AltGraph),
-                key: crate::map_key(&event.logical_key, event.location),
-                unmodified: key_without_modifiers(&event)
-                    .and_then(|key| crate::map_key(&key, event.location)),
                 is_repeat: event.repeat,
-            },
-            *modifiers,
-        ),
+                ..read
+            };
+            keys.report(report, *modifiers)
+        }
         WindowEvent::Ime(ime) => SurfaceIntent::Event(Event::Ime(map_ime(ime))),
         WindowEvent::ThemeChanged(_) => SurfaceIntent::RereadPreferences,
         _ => SurfaceIntent::Ignore,
@@ -376,6 +350,31 @@ struct KeyReport {
     key: Option<platform_core::Key>,
     unmodified: Option<platform_core::Key>,
     is_repeat: bool,
+}
+
+impl KeyReport {
+    /// The key at `physical` going down, which winit says types `logical`, and `alone` with no modifier held.
+    ///
+    /// On the keypad it types the same whatever is held: winit takes Num Lock for a modifier there, so it calls the 7 `Home`.
+    fn reading(
+        logical: &WinitKey,
+        alone: Option<WinitKey>,
+        location: KeyLocation,
+        physical: PhysicalKey,
+    ) -> Self {
+        let key = map_key(logical);
+        Self {
+            physical,
+            state: ElementState::Pressed,
+            is_alt_graph: *logical == WinitKey::Named(WinitNamedKey::AltGraph),
+            unmodified: match location {
+                KeyLocation::Numpad => key.clone(),
+                _ => alone.and_then(|alone| map_key(&alone)),
+            },
+            key,
+            is_repeat: false,
+        }
+    }
 }
 
 impl KeysDown {
@@ -425,7 +424,7 @@ impl KeysDown {
     }
 }
 
-/// The position of a physical key, or `None` for one that writes nothing on a US keyboard or that winit cannot name.
+/// The position of a physical key, or `None` for one that has none or that winit cannot name.
 fn position_of(physical: PhysicalKey) -> Option<KeyPosition> {
     let PhysicalKey::Code(code) = physical else {
         return None;
@@ -478,6 +477,22 @@ fn position_of(physical: PhysicalKey) -> Option<KeyPosition> {
         KeyCode::Comma => KeyPosition::Comma,
         KeyCode::Period => KeyPosition::Period,
         KeyCode::Slash => KeyPosition::Slash,
+        KeyCode::Numpad0 => KeyPosition::Numpad0,
+        KeyCode::Numpad1 => KeyPosition::Numpad1,
+        KeyCode::Numpad2 => KeyPosition::Numpad2,
+        KeyCode::Numpad3 => KeyPosition::Numpad3,
+        KeyCode::Numpad4 => KeyPosition::Numpad4,
+        KeyCode::Numpad5 => KeyPosition::Numpad5,
+        KeyCode::Numpad6 => KeyPosition::Numpad6,
+        KeyCode::Numpad7 => KeyPosition::Numpad7,
+        KeyCode::Numpad8 => KeyPosition::Numpad8,
+        KeyCode::Numpad9 => KeyPosition::Numpad9,
+        KeyCode::NumpadAdd => KeyPosition::NumpadAdd,
+        KeyCode::NumpadSubtract => KeyPosition::NumpadSubtract,
+        KeyCode::NumpadMultiply => KeyPosition::NumpadMultiply,
+        KeyCode::NumpadDivide => KeyPosition::NumpadDivide,
+        KeyCode::NumpadDecimal => KeyPosition::NumpadDecimal,
+        KeyCode::NumpadEnter => KeyPosition::NumpadEnter,
         _ => return None,
     })
 }

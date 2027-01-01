@@ -10,6 +10,7 @@ use telar::{
     RwSignal, Transaction, focus, relayout_if_dirty, set_locale, signal,
 };
 
+use crate::test_support::on_the_keypad;
 use crate::{ButtonProps, NumberInputProps, PopoverProps, button, number_input, popover};
 
 struct Mounted {
@@ -227,6 +228,18 @@ fn a_step_finer_than_three_decimals_adds_up_and_is_shown() {
     assert!(texts(&mounted.tree).iter().any(|text| text == "0.0003"));
     mounted.leave();
     assert_eq!(value.get(), 0.0003);
+}
+
+#[test]
+fn a_number_is_typed_on_the_keypad() {
+    let value = signal(5.0f32);
+    let mut mounted = Mounted::new(value);
+    mounted.click();
+    for key in ['-', '7', '.', '2'] {
+        mounted.send(on_the_keypad(Key::Char(key)));
+    }
+    mounted.send(on_the_keypad(Key::Named(NamedKey::Enter)));
+    assert_eq!(value.get(), -7.2);
 }
 
 #[test]

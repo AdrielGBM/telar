@@ -95,14 +95,6 @@ fn every_named_key_reads_back_from_how_it_is_shown() {
         NamedKey::Insert,
         NamedKey::CapsLock,
         NamedKey::ContextMenu,
-        NamedKey::Numpad0,
-        NamedKey::Numpad9,
-        NamedKey::NumpadAdd,
-        NamedKey::NumpadSubtract,
-        NamedKey::NumpadMultiply,
-        NamedKey::NumpadDivide,
-        NamedKey::NumpadDecimal,
-        NamedKey::NumpadEnter,
     ]
     .into_iter()
     .chain(FUNCTION_KEYS);
@@ -121,6 +113,32 @@ fn every_named_key_reads_back_from_how_it_is_shown() {
                 "{shown}"
             );
         }
+    }
+}
+
+#[test]
+fn every_key_of_the_keypad_reads_back_from_how_it_is_written() {
+    for position in KeyPosition::ALL.iter().filter(|key| key.is_keypad()) {
+        let name = position.keypad_name().expect("a name");
+        let shortcut = chord(&format!("Mod+{name}"));
+        assert_eq!(
+            chord(&name.replace("Num", "Ctrl+Numpad")).key(),
+            shortcut.key()
+        );
+        assert_eq!(shortcut.to_string(), format!("Mod+{name}"));
+        for convention in [Mac, Pc] {
+            let read = chord(&shortcut.text(convention));
+            assert_eq!(read.pressed_on(), shortcut.pressed_on(), "{name}");
+        }
+        let typed = Chord::new(position.us_key()).with_primary();
+        assert_ne!(shortcut, typed, "{name} is one key of those that type it");
+        let [own, any] = [shortcut, typed].map(KeySequence::from);
+        assert!(!own.begins(&any, Pc) && !any.begins(&own, Pc));
+    }
+    assert_eq!(chord("Num⏎"), chord("NumEnter"));
+    assert_eq!(chord("NumEnter").text(Mac), "Num⏎");
+    for unknown in ["Num", "NumLock", "Num77", "Numpad"] {
+        assert!(Chord::parse(unknown).is_err(), "{unknown}");
     }
 }
 
@@ -346,22 +364,10 @@ fn modifiers_are_read_without_a_key_their_primary_one_resolved() {
 #[test]
 fn every_key_reads_back_from_its_portable_text() {
     let characters = crate::member_keys().chain("éßñлω€".chars().map(Key::Char));
-    let named = [
-        NamedKey::Insert,
-        NamedKey::ContextMenu,
-        NamedKey::Numpad0,
-        NamedKey::Numpad5,
-        NamedKey::Numpad9,
-        NamedKey::NumpadAdd,
-        NamedKey::NumpadSubtract,
-        NamedKey::NumpadMultiply,
-        NamedKey::NumpadDivide,
-        NamedKey::NumpadDecimal,
-        NamedKey::NumpadEnter,
-    ]
-    .into_iter()
-    .chain(FUNCTION_KEYS)
-    .map(Key::Named);
+    let named = [NamedKey::Insert, NamedKey::ContextMenu]
+        .into_iter()
+        .chain(FUNCTION_KEYS)
+        .map(Key::Named);
     for key in characters.chain(named) {
         let plain = Chord::new(key);
         let held = plain.clone().with_primary().with_shift().with_alt();

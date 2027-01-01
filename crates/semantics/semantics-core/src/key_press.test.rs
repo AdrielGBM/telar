@@ -18,6 +18,86 @@ fn runs(chord: &str, press: &KeyPress, convention: KeyboardConvention) -> bool {
         .matches(press, convention)
 }
 
+fn on_the_keypad(key: Key, modifiers: &str, position: KeyPosition) -> KeyPress {
+    KeyPress::typed(key.clone())
+        .with_modifiers(held(modifiers))
+        .with_unmodified(key)
+        .with_position(position)
+}
+
+#[test]
+fn a_key_of_the_keypad_runs_the_shortcut_of_what_it_types_and_the_one_that_names_it() {
+    use KeyPosition::{Digit7, Numpad7, NumpadDecimal, NumpadEnter};
+    let seven = Key::Char('7');
+    for modifiers in ["", "Ctrl", "Alt", "Ctrl+Shift"] {
+        let chord = |key: &str| {
+            [modifiers, key]
+                .join("+")
+                .trim_start_matches('+')
+                .to_owned()
+        };
+        let keypad = on_the_keypad(seven.clone(), modifiers, Numpad7);
+        let row = on_the_keypad(seven.clone(), modifiers, Digit7);
+        for convention in [Mac, Pc] {
+            assert!(runs(&chord("7"), &keypad, convention), "{modifiers}");
+            assert!(runs(&chord("Num7"), &keypad, convention), "{modifiers}");
+            assert!(runs(&chord("7"), &row, convention), "{modifiers}");
+            assert!(!runs(&chord("Num7"), &row, convention), "{modifiers}");
+            assert!(!runs(&chord("Num8"), &keypad, convention), "{modifiers}");
+        }
+        let both = [chord("7"), chord("Num7")].map(|text| (Chord::parse(&text).unwrap(), text));
+        assert_eq!(
+            keypad.first_match(both, Pc),
+            Some(chord("Num7")),
+            "the shortcut that names the key is the surer one"
+        );
+    }
+    let enter = on_the_keypad(Key::Named(NamedKey::Enter), "", NumpadEnter);
+    assert!(runs("Enter", &enter, Pc) && runs("NumEnter", &enter, Pc));
+    let comma = on_the_keypad(Key::Char(','), "Ctrl", NumpadDecimal);
+    assert!(runs("Ctrl+NumDecimal", &comma, Pc) && runs("Ctrl+,", &comma, Pc));
+}
+
+#[test]
+fn a_key_of_the_keypad_with_num_lock_off_is_the_arrow_it_types() {
+    let home = on_the_keypad(Key::Named(NamedKey::Home), "", KeyPosition::Numpad7);
+    assert!(runs("Home", &home, Pc));
+    assert!(!runs("Num7", &home, Pc) && !runs("7", &home, Pc));
+    assert_eq!(recorded(&home, Pc).as_deref(), Some("Home"));
+}
+
+#[test]
+fn a_digit_of_another_script_on_the_keypad_stands_for_its_own() {
+    let press = on_the_keypad(Key::Char('٧'), "Ctrl", KeyPosition::Numpad7);
+    assert!(runs("Ctrl+7", &press, Pc));
+}
+
+/// Shift writes nothing else on the keypad.
+#[test]
+fn a_mac_hides_no_symbol_on_the_keypad() {
+    let press = on_the_keypad(Key::Char('-'), "Meta+Shift", KeyPosition::NumpadSubtract);
+    assert!(!runs("Cmd+_", &press, Mac));
+    assert!(runs("Cmd+Shift+NumSubtract", &press, Mac));
+}
+
+#[test]
+fn a_shortcut_recorded_on_the_keypad_names_its_key() {
+    for (key, modifiers, position, written) in [
+        (Key::Char('7'), "", KeyPosition::Numpad7, "Num7"),
+        (Key::Char('+'), "Ctrl", KeyPosition::NumpadAdd, "Mod+NumAdd"),
+        (
+            Key::Named(NamedKey::Enter),
+            "Shift",
+            KeyPosition::NumpadEnter,
+            "Shift+NumEnter",
+        ),
+    ] {
+        let press = on_the_keypad(key, modifiers, position);
+        assert_eq!(recorded(&press, Pc).as_deref(), Some(written));
+        assert!(runs(written, &press, Pc));
+    }
+}
+
 #[test]
 fn a_letter_of_another_script_stands_for_the_latin_one_of_its_position() {
     let web = typed('л', "Ctrl").with_position(KeyPosition::KeyK);
@@ -182,7 +262,7 @@ fn a_chord_the_key_prints_wins_over_one_it_stands_for_whatever_their_order() {
 /// A keyboard layout as far as its writing keys go: what each types alone and with Shift, and what some type with `AltGr`.
 struct Layout {
     name: &'static str,
-    /// The rows of [`KeyPosition::ALL`], in its order.
+    /// The rows of the [positions](KeyPosition::ALL) that are not the keypad's, in their order.
     alone: &'static str,
     shifted: &'static str,
     alt_graph: &'static [(KeyPosition, char)],
@@ -261,14 +341,13 @@ impl Layout {
             true => self.shifted,
             false => self.alone,
         };
-        assert_eq!(
-            written.chars().count(),
-            KeyPosition::ALL.len(),
-            "{}",
-            self.name
-        );
-        KeyPosition::ALL
+        let positions: Vec<&KeyPosition> = KeyPosition::ALL
             .iter()
+            .filter(|position| !position.is_keypad())
+            .collect();
+        assert_eq!(written.chars().count(), positions.len(), "{}", self.name);
+        positions
+            .into_iter()
             .zip(written.chars())
             .zip(self.alone.chars())
             .map(|((&position, typed), alone)| {

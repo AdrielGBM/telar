@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 
 use platform_core::{
-    Delivery, Event, EventHandler, Key, KeyPosition, KeyPress, ModifiersState, Platform,
+    Delivery, Event, EventHandler, Key, KeyPosition, KeyPress, ModifiersState, NamedKey, Platform,
     WindowConfig,
 };
 use telar_platform_web::{PageNames, WebPlatform, WebPlatformConfig, WebWindow};
@@ -149,6 +149,34 @@ async fn a_press_says_which_key_it_was_and_whether_the_browser_is_repeating_it()
     assert!(press.is_repeat);
     send("keyup", &init);
     heard().await;
+}
+
+#[wasm_bindgen_test]
+async fn a_key_of_the_keypad_is_what_it_types_struck_on_the_keypad() {
+    on("Win32");
+    let named = |key| Key::Named(key);
+    for (key, code, typed, position) in [
+        ("7", "Numpad7", Key::Char('7'), KeyPosition::Numpad7),
+        (
+            "Enter",
+            "NumpadEnter",
+            named(NamedKey::Enter),
+            KeyPosition::NumpadEnter,
+        ),
+        (
+            "Home",
+            "Numpad7",
+            named(NamedKey::Home),
+            KeyPosition::Numpad7,
+        ),
+    ] {
+        let init = reported(key, code, NONE);
+        send("keydown", &init);
+        let press = heard_press().await;
+        assert_eq!((press.key, press.position), (typed, Some(position)));
+        send("keyup", &init);
+        heard().await;
+    }
 }
 
 #[wasm_bindgen_test]

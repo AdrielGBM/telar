@@ -765,6 +765,12 @@ pub(crate) fn held_each_round<const N: usize>(round: impl Fn()) -> [(usize, usiz
     })
 }
 
+/// `key` struck on the keypad.
+pub(crate) fn on_the_keypad(key: telar::Key) -> telar::Event {
+    let position = telar::KeyPosition::of_keypad(&key).expect("a key of the keypad types it");
+    telar::Event::KeyPressed(telar::KeyPress::typed(key).with_position(position))
+}
+
 /// What a window hears as a screen reader activates the control `node` stands for.
 pub(crate) fn activated_by_a_reader(node: &telar::AccessNode) -> telar::Event {
     telar::Event::AccessAction {

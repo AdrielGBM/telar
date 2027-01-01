@@ -1438,6 +1438,30 @@ fn a_field_takes_a_press_exactly_when_it_does_something_with_it() {
     platform_core::set_keyboard_convention(KeyboardConvention::native());
 }
 
+/// The keypad types into a field as the row of digits does, and a shortcut on one of its keys waits while somebody types.
+#[test]
+fn the_keypad_types_into_a_field() {
+    use platform_core::KeyPosition;
+    let (mut input, value, _built) = field_under(KeyboardConvention::Pc, "", 0);
+    let sent = Rc::new(std::cell::Cell::new(0));
+    let counted = Rc::clone(&sent);
+    input = input.on_submit(move || counted.set(counted.get() + 1));
+    let mut strike = |key: Key, position: KeyPosition| {
+        assert!(focus::text_entry_takes_key(&key, ModifiersState::default()));
+        let press = KeyPress::typed(key).with_position(position);
+        assert_eq!(
+            input.on_event(&Event::KeyPressed(press)),
+            EventResult::Handled
+        );
+    };
+    strike(Key::Char('7'), KeyPosition::Numpad7);
+    strike(Key::Char(','), KeyPosition::NumpadDecimal);
+    strike(Key::Char('.'), KeyPosition::NumpadDecimal);
+    strike(Key::Char('+'), KeyPosition::NumpadAdd);
+    strike(Key::Named(NamedKey::Enter), KeyPosition::NumpadEnter);
+    assert_eq!((value.get().as_str(), sent.get()), ("7,.+", 1));
+}
+
 /// A command on Enter with the primary modifier sends a message from the field it is written in, so no field takes that press.
 #[test]
 fn enter_with_the_primary_modifier_leaves_the_field_as_it_is() {
