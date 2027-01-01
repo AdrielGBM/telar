@@ -80,11 +80,22 @@
 #![warn(rustdoc::broken_intra_doc_links)]
 #![warn(missing_docs)]
 
-mod icon;
+telar::rsx_modules!();
+
+mod artwork;
 mod licenses;
 mod runtime;
 
-pub use icon::{IconProps, IconTokens, artwork, icon};
+#[cfg(test)]
+#[path = "icon.test.rs"]
+mod icon_test;
+
+#[cfg(doctest)]
+#[path = "icon.props.test.rs"]
+mod props_tests;
+
+pub use artwork::{IconTokens, artwork};
+pub use icon::{IconProps, icon};
 pub use licenses::licenses;
 #[cfg(feature = "runtime")]
 pub use runtime::RuntimeIcons;

@@ -1,0 +1,5 @@
+[telar]
+library = true
+
+[telar.views]
+in_rust = "warn"

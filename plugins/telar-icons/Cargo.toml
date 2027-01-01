@@ -9,6 +9,19 @@ categories = ["gui", "multimedia::images"]
 readme = "README.md"
 license = { workspace = true }
 repository = { workspace = true }
+# A `[telar] library`: its transpiled `.rsx` ships in `.telar/`, which cargo leaves out of a package unless it is listed.
+include = [
+    "/README.md",
+    "/telar.toml",
+    "/src/**",
+    "!/src/**/.telar/modules-hot.rs",
+    "/.telar/build/**",
+    "/.telar/build.json",
+    "/.telar/i18n.rs",
+    "/.telar/i18n.json",
+    "/.telar/assets.rs",
+    "/.telar/assets.json",
+]
 
 [package.metadata.docs.rs]
 all-features = true

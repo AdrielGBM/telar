@@ -2,7 +2,7 @@
 //!
 //! With the `runtime` feature an application installs a [`RuntimeIcons`] — an Iconify-compatible provider, or any [`IconSource`](crate::IconSource) — and every id the `icon` tag holds that the bake did not answer for goes to it. Without one, such an id draws an empty box and says so once in the log.
 
-use crate::icon::Glyph;
+use crate::artwork::Glyph;
 
 /// The artwork for `id` if a runtime source has it now, `None` while it loads or when nothing can answer for it.
 pub(crate) fn resolve(id: &str) -> Option<Glyph> {
@@ -55,7 +55,7 @@ mod installed {
     };
     use telar_dynamic::{HttpTransport, SvgDecoder};
 
-    use crate::icon::Glyph;
+    use crate::artwork::Glyph;
 
     /// Written before an icon's SVG by [`SourceTransport`], which knows the icon's set, so the tint decision survives a transport and a cache that only move bytes. An XML comment, so the bytes stay an SVG document any reader takes.
     const MONOCHROME_MARK: &[u8] = b"<!--telar-icons:monochrome-->";
