@@ -13,8 +13,8 @@ use telar::{
 use telar_components::{LineMark, TokenKind};
 use tiny_skia::Pixmap;
 
-use super::panel::shown_diff;
 use super::review::{Loaded, parse};
+use super::shown_diff;
 use super::*;
 use crate::WorkshopApp;
 use crate::state::{ViewMode, WorkshopState};

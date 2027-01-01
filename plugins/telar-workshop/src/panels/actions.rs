@@ -1,62 +1,6 @@
-//! The actions panel: the calls the mounted preview's callbacks received, newest first, each with what it was called with, narrowed by a filter.
+//! What the actions panel lists of the calls the mounted preview's callbacks received.
 
-use telar::preview::{ActionCall, ActionLog};
-use telar::{
-    Accessible, Container, LayoutError, LayoutItem, LayoutScrollArea, LayoutStyle, Memo, Reactive,
-    ReactiveList, Region, Role, box_item, children, memo,
-};
-use telar_components::{TagProps, tag};
-use telar_devtools::{WORKBENCH_GRID, workbench_fill};
-
-use super::action_row::{ActionRowProps, action_row};
-use super::actions_tools::{ActionsToolsProps, actions_tools};
-use crate::empty_state::EmptyState;
-use crate::state::WorkshopState;
-use crate::strings::{self, ACTIONS, NO_ACTIONS, NO_ACTIONS_HINT, NO_MATCHING_ACTIONS};
-
-#[derive(Clone, Copy, PartialEq)]
-enum Shown {
-    Nothing,
-    NoMatches,
-    Calls,
-}
-
-/// What fills the panel while its tab is the one shown.
-pub(super) fn actions(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let log = state.actions();
-    let filter = state.actions_filter();
-    let listed = memo(move || matching(&log.calls(), &filter.get()));
-    let body = Region::new(
-        workbench_fill(),
-        move || match (log.last().is_some(), listed.with(Vec::is_empty)) {
-            (false, _) => Shown::Nothing,
-            (true, true) => Shown::NoMatches,
-            (true, false) => Shown::Calls,
-        },
-        move |shown| match shown {
-            Shown::Nothing => EmptyState::new(NO_ACTIONS).about(NO_ACTIONS_HINT).build(),
-            Shown::NoMatches => EmptyState::new(NO_MATCHING_ACTIONS).build(),
-            Shown::Calls => calls(listed),
-        },
-    )?;
-    let filtering = state.clone();
-    let bar = Region::when(
-        LayoutStyle::row().shrink(0.0),
-        move || log.last().is_some().then_some(()),
-        move |()| {
-            let bar = Container::new(
-                LayoutStyle::row()
-                    .grow(1.0)
-                    .pad_x(WORKBENCH_GRID * 1.5)
-                    .pad_y(WORKBENCH_GRID / 2.0),
-                vec![tools(&filtering)?],
-            )?;
-            Ok(box_item(bar))
-        },
-    )?;
-    let column = Container::new(workbench_fill(), vec![box_item(bar), box_item(body)])?;
-    Ok(box_item(column))
-}
+use telar::preview::ActionCall;
 
 /// The calls whose name or arguments contain `filter`, ignoring case, newest first. A blank filter keeps every call.
 pub(super) fn matching(calls: &[ActionCall], filter: &str) -> Vec<ActionCall> {
@@ -74,43 +18,4 @@ pub(super) fn matching(calls: &[ActionCall], filter: &str) -> Vec<ActionCall> {
         })
         .cloned()
         .collect()
-}
-
-/// The filter field and the button that empties the log, over the calls once there are any: in the panel rather than on the strip of tabs, where a field has no menu to fold into.
-fn tools(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    actions_tools(
-        ActionsToolsProps::props()
-            .filter(state.actions_filter())
-            .log(state.actions())
-            .build(),
-    )
-}
-
-/// How many calls `log` took since it was last emptied, for the panel's tab; nothing while there are none.
-pub(super) fn count_badge(log: ActionLog) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let count = Region::when(
-        LayoutStyle::row(),
-        move || (log.count() > 0).then_some(()),
-        move |()| {
-            tag(TagProps::props()
-                .label(Reactive::of(move || log.count().to_string()))
-                .build())
-        },
-    )?;
-    Ok(box_item(count))
-}
-
-fn calls(listed: Memo<Vec<ActionCall>>) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let rows = ReactiveList::new(
-        LayoutStyle::column(),
-        move || listed.get(),
-        |call: &ActionCall| call.seq,
-        |call| action_row(ActionRowProps::props().call(call.peek()).build()),
-    )?;
-    let log = Container::column(children![rows])?
-        .role(Role::Log)
-        .a11y_label(|| strings::text(ACTIONS));
-    let scroll = LayoutScrollArea::new(LayoutStyle::new().grow(1.0), box_item(log))?
-        .stop_label(|| strings::text(ACTIONS));
-    Ok(box_item(scroll))
 }

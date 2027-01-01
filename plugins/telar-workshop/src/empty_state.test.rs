@@ -1,8 +1,13 @@
 use telar::backend::{for_each_with_matrix, transform_clip_rect};
 use telar::testing::{Scoped, scoped};
-use telar::{AvailableSpace, ComponentList, DrawCommand, compute_layout, new_container};
+use telar::{
+    AvailableSpace, ComponentList, DrawCommand, LayoutItem, LayoutStyle, compute_layout,
+    new_container,
+};
+use telar_devtools::WORKBENCH_GRID;
 
 use super::*;
+use crate::empty_panel::{EmptyPanelProps, empty_panel};
 
 const EXAMPLES: &[Example] = &[
     Example {
@@ -15,12 +20,12 @@ const EXAMPLES: &[Example] = &[
     },
 ];
 
-/// `state` laid out in a `width`×`height` panel on a fresh layout runtime and mounted, owning everything its build made.
-fn in_panel(state: EmptyState, width: f32, height: f32) -> Scoped<ComponentList> {
+/// What `props` ask for laid out in a `width`×`height` panel on a fresh layout runtime and mounted, owning everything its build made.
+fn in_panel(props: EmptyPanelProps, width: f32, height: f32) -> Scoped<ComponentList> {
     telar::testing::install_test_face();
     telar::reset_layout_runtime();
     scoped(|| {
-        let state = state.build().unwrap();
+        let state = empty_panel(props).unwrap();
         let root = new_container(
             LayoutStyle::new().flex_column().width(width).height(height),
             &[state.layout_node()],
@@ -39,9 +44,11 @@ fn in_panel(state: EmptyState, width: f32, height: f32) -> Scoped<ComponentList>
 /// Where `needle` is drawn in an empty state laid out in a panel `height` px tall.
 fn drawn_at(height: f32, needle: &str) -> telar::Rect {
     let tree = in_panel(
-        EmptyState::new(crate::strings::NO_ARGS)
-            .about(crate::strings::NO_ARGS_HINT)
-            .examples(EXAMPLES),
+        EmptyPanelProps::props()
+            .title(crate::strings::NO_ARGS)
+            .about(Some(crate::strings::NO_ARGS_HINT))
+            .examples(EXAMPLES)
+            .build(),
         800.0,
         height,
     );
@@ -106,7 +113,10 @@ fn blocks(width: f32) -> (telar::Rect, telar::Rect) {
         },
     ];
     let tree = in_panel(
-        EmptyState::new(crate::strings::NO_ARGS).examples(examples),
+        EmptyPanelProps::props()
+            .title(crate::strings::NO_ARGS)
+            .examples(examples)
+            .build(),
         width,
         800.0,
     );
@@ -142,10 +152,13 @@ fn one_under_the_other_the_blocks_stand_as_wide_as_each_other() {
 #[test]
 fn code_wider_than_the_panel_keeps_its_block_inside_it() {
     let tree = in_panel(
-        EmptyState::new(crate::strings::NO_PLAY).examples(&[Example {
-            language: Snippet::Rust,
-            code: "canvas.click(by_role(Role::Button).named(\"Save\"))?;",
-        }]),
+        EmptyPanelProps::props()
+            .title(crate::strings::NO_PLAY)
+            .examples(&[Example {
+                language: Snippet::Rust,
+                code: "canvas.click(by_role(Role::Button).named(\"Save\"))?;",
+            }])
+            .build(),
         240.0,
         400.0,
     );
@@ -170,7 +183,10 @@ fn code_wider_than_the_panel_keeps_its_block_inside_it() {
 #[test]
 fn a_reader_hears_what_is_missing_as_a_status() {
     let tree = in_panel(
-        EmptyState::new(crate::strings::NO_ACTIONS).about(crate::strings::NO_ACTIONS_HINT),
+        EmptyPanelProps::props()
+            .title(crate::strings::NO_ACTIONS)
+            .about(Some(crate::strings::NO_ACTIONS_HINT))
+            .build(),
         800.0,
         600.0,
     );

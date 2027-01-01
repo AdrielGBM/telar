@@ -39,7 +39,7 @@ submenu label:(strings::text(choice.name)) detail:choice.shown
         group label:(strings::text(headed.heading))
             for offer in headed.offers
                 view offer with:offer
-    for other in choice.other
+    for other in choice.other.iter()
         item label:(strings::text(other.name)) on_press:other.ask
 
 [view "offer" with:(offer: Offer)]

@@ -2,22 +2,29 @@
 //!
 //! The play drives the canvas the workshop shows, through [`Play::attach`], so the canvas ends where the play left it and the actions panel lists what the preview's callbacks received on the way. It runs on the turn of the loop after the canvas first has a size, once every write before it has settled, so each step sees what the one before it changed.
 
+telar::rsx_modules!();
+
 mod frame;
 mod run;
-mod steps;
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::preview::{CaughtFailures, Frame, Play, PreviewContext, PreviewEntry};
-use telar::{NestedCanvas, RwSignal, batch, on_cleanup, signal};
+use telar::{Color, NestedCanvas, RwSignal, Size, batch, on_cleanup, signal, use_theme_tokens};
+use telar_components::Mark;
+use telar_devtools::{WORKBENCH_GRID, use_workbench_tokens};
 
-pub(crate) use frame::{FrameLayerProps, frame_layer};
 pub(crate) use run::{Run, Step, StepStatus, Verdict};
-pub(crate) use steps::{panel, tab_badge, tools};
 
 use crate::settle::run_when_sized;
 use crate::state::{ViewMode, WorkshopState};
+use crate::strings::{
+    self, PLAY_FAILED_AT, PLAY_NOT_RUN, PLAY_STEPS_PASSED, SHOWING_STEP, STEP, STEP_FAILED,
+    STEP_PASSED, STEP_PENDING,
+};
+
+const THUMBNAIL_MAX_WIDTH: f32 = WORKBENCH_GRID * 30.0;
 
 /// The play of the canvas the workshop shows: whether it runs as the canvas mounts, the steps of its last run, and the step the canvas shows in place of the live preview.
 ///
@@ -177,6 +184,123 @@ pub(crate) fn drive(
     }
     let play = Play::attach(entry, ctx, Rc::clone(canvas), failures);
     run_when_sized(play, move |play| interactions.record(mount, play));
+}
+
+/// What the panel shows for the selected preview.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Panel {
+    NothingSelected,
+    NoPlay,
+    NeedsCanvas,
+    NotRun,
+    /// The steps of the run on the canvas mounted as this.
+    Steps(u64),
+}
+
+fn panel(state: &WorkshopState) -> Panel {
+    let Some(entry) = state.selected() else {
+        return Panel::NothingSelected;
+    };
+    if entry.play.is_none() {
+        return Panel::NoPlay;
+    }
+    let interactions = state.interactions();
+    if interactions.mounted() != Some(entry.id) {
+        return Panel::NeedsCanvas;
+    }
+    match interactions.run().filter(|run| run.entry == entry.id) {
+        Some(run) => Panel::Steps(run.mount),
+        None => Panel::NotRun,
+    }
+}
+
+/// How the play of the selected preview went on the canvas, for the panel's tab: how many steps it took and its verdict; `None` until it has run there.
+pub(crate) fn outcome(state: &WorkshopState) -> Option<(usize, Verdict)> {
+    let Panel::Steps(_) = panel(state) else {
+        return None;
+    };
+    let run = state.interactions().run().filter(|run| run.ran)?;
+    Some((run.steps.len(), run.verdict()))
+}
+
+fn verdict_text(run: &Run) -> String {
+    match run.verdict() {
+        Verdict::NotRun => strings::text(PLAY_NOT_RUN),
+        Verdict::Passed => strings::text_with(PLAY_STEPS_PASSED, &run.steps.len().to_string()),
+        Verdict::Failed(index) => strings::text_with_values(
+            PLAY_FAILED_AT,
+            &[
+                ("step", &(index + 1).to_string()),
+                ("total", &run.steps.len().to_string()),
+            ],
+        ),
+    }
+}
+
+pub(crate) fn verdict_color(verdict: Verdict) -> Color {
+    let tokens = use_theme_tokens();
+    match verdict {
+        Verdict::NotRun => use_workbench_tokens().text_muted,
+        Verdict::Passed => tokens.success(),
+        Verdict::Failed(_) => tokens.error(),
+    }
+}
+
+fn mark_of(status: &StepStatus) -> Mark {
+    match status {
+        StepStatus::Pending => Mark::Ring,
+        StepStatus::Passed => Mark::Check,
+        StepStatus::Failed(_) => Mark::Close,
+    }
+}
+
+fn status_color(status: &StepStatus) -> Color {
+    let tokens = use_theme_tokens();
+    match status {
+        StepStatus::Pending => use_workbench_tokens().text_muted,
+        StepStatus::Passed => tokens.success(),
+        StepStatus::Failed(_) => tokens.error(),
+    }
+}
+
+/// What a reader is told of step `index`: its number, what it did and how that went.
+fn step_label(index: usize, step: &Step) -> impl Fn() -> String + Clone + 'static {
+    let (action, status) = (step.action.clone(), step.status.clone());
+    move || {
+        let status = match &status {
+            StepStatus::Pending => strings::text(STEP_PENDING),
+            StepStatus::Passed => strings::text(STEP_PASSED),
+            StepStatus::Failed(_) => strings::text(STEP_FAILED),
+        };
+        strings::text_with_values(
+            STEP,
+            &[
+                ("step", &(index + 1).to_string()),
+                ("action", &action),
+                ("status", &status),
+            ],
+        )
+    }
+}
+
+/// What the bar over a step's frame says: which step of how many, and what it did.
+fn showing_step(shown: &Shown) -> String {
+    strings::text_with_values(
+        SHOWING_STEP,
+        &[
+            ("step", &(shown.index + 1).to_string()),
+            ("total", &shown.total.to_string()),
+            ("action", &shown.step.action),
+        ],
+    )
+}
+
+/// How wide a frame `size` large stands `height` tall: no wider than its own proportions ask for, and no wider than a thumbnail is let be.
+fn thumbnail_width(size: Size, height: f32) -> f32 {
+    match size.height > 0.0 {
+        true => (height * size.width / size.height).min(THUMBNAIL_MAX_WIDTH),
+        false => height,
+    }
 }
 
 #[cfg(test)]

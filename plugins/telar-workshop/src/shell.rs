@@ -20,6 +20,7 @@ use telar_devtools::{use_workbench_tokens, workbench_card, workbench_fill};
 use crate::canvas::canvas_area::{CanvasAreaProps, canvas_area};
 use crate::keymap::{Action, Keymap};
 use crate::matrix::matrix_view::{MatrixViewProps, matrix_view};
+use crate::panels::panel_tabs::{PanelTabsProps, panel_tabs};
 use crate::state::{PANEL_MAX_FRACTION, PANEL_MIN_SIZE, PanelPosition, ViewMode, WorkshopState};
 use crate::strings::{self, PANELS, PREVIEWS, RESIZE_PANELS, RESIZE_SIDEBAR, WORKSPACE};
 use crate::top_bar::Frame;
@@ -201,7 +202,7 @@ fn canvas_pane(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError
 fn panels_pane(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let pane = area(
         || use_workbench_tokens().panel_background,
-        panels::panels(state)?,
+        panel_tabs(PanelTabsProps::props().state(state.clone()).build())?,
     )?
     .role(Role::Section)
     .a11y_label(|| strings::text(PANELS));

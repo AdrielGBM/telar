@@ -15,7 +15,7 @@ use telar::{
 };
 use telar_devtools::{WORKBENCH_GRID, workbench_fill, workbench_muted};
 
-use crate::panels::arg_table;
+use crate::panels::arg_table::{ArgTableProps, arg_table};
 use crate::state::WorkshopState;
 use crate::strings::{self, NO_PREVIEWS};
 
@@ -78,7 +78,7 @@ fn preview_controls(
     state: WorkshopState,
     entry: PreviewEntry,
 ) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    arg_table(state.args(&entry))
+    arg_table(ArgTableProps::props().args(state.args(&entry)).build())
 }
 
 /// A doc comment as Markdown. A name in brackets with no address, `[`Reactive`]`, is a link to an item, which the page has nowhere to lead to: it is given an empty address, so its words are drawn and its brackets are not.

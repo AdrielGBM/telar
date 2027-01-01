@@ -108,3 +108,36 @@ impl Step {
         matches!(self.status, StepStatus::Failed(_))
     }
 }
+
+/// A step of a run as the panel lists it.
+#[derive(Clone)]
+pub(crate) struct Listed {
+    pub(crate) mount: u64,
+    pub(crate) ran: bool,
+    pub(crate) index: usize,
+    steps: Rc<[Step]>,
+}
+
+impl Listed {
+    pub(crate) fn step(&self) -> &Step {
+        &self.steps[self.index]
+    }
+}
+
+/// Equal where both are the same step of the same run, whose steps never change.
+impl PartialEq for Listed {
+    fn eq(&self, other: &Self) -> bool {
+        self.index == other.index && Rc::ptr_eq(&self.steps, &other.steps)
+    }
+}
+
+pub(crate) fn listed(run: Run) -> Vec<Listed> {
+    (0..run.steps.len())
+        .map(|index| Listed {
+            mount: run.mount,
+            ran: run.ran,
+            index,
+            steps: Rc::clone(&run.steps),
+        })
+        .collect()
+}

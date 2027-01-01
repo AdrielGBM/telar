@@ -5,7 +5,7 @@ use telar::NestedCanvas;
 use telar_devtools::{InspectionMarksProps, inspection_marks};
 
 use crate::canvas::surface_frame::{SurfaceFrameProps, surface_frame};
-use crate::interactions::{FrameLayerProps, frame_layer};
+use crate::interactions::frame_layer::{FrameLayerProps, frame_layer};
 use crate::state::WorkshopState;
 
 /// The stage of a fullscreen preview: its canvas edge to edge, with no frame.

@@ -14,7 +14,7 @@ use crate::canvas::frame::{
 };
 use crate::canvas::guides::{self, Measured};
 use crate::canvas::surface_frame::{SurfaceFrameProps, surface_frame};
-use crate::interactions::{FrameLayerProps, frame_layer};
+use crate::interactions::frame_layer::{FrameLayerProps, frame_layer};
 use crate::state::WorkshopState;
 use crate::strings::{self, VIEWPORT_HEIGHT, VIEWPORT_WIDTH};
 
