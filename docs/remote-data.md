@@ -450,7 +450,7 @@ is what the application holds:
 | `invalidate(&key)`, `invalidate_all::<Todos>()`, `invalidate_where(\|todos: &Todos\| …)` | what is held may no longer be true: it is asked for again at once if something reads it, and otherwise when something next does |
 | `set(key, data)` | puts data in place of what is held, as fresh as if it had just arrived |
 | `peek(&key)` | what is held, however old, asking for nothing |
-| `prefetch(key)` | asks for it ahead of whatever will read it |
+| `prefetch(key)` | asks for it ahead of whatever will read it, as a route stack does [for its pages](navigation.md#what-a-page-reads) |
 | `load(key).await` | what is held if it is fresh, or what the request answers, for code that waits for it |
 | `clear()` | lets go of everything, the writes that have yet to end and what was left for the next run included, as when somebody signs out |
 

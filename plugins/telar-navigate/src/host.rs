@@ -416,6 +416,7 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
         let content_area = new_container(filling(), &[])?;
         let stack = nav.peek_stack(<[R]>::to_vec);
         let key = PageKey::of_top(&stack, settings.policy);
+        nav.prefetch_opened(&stack);
         let standing = telar::untrack(|| nav.standing(key.route()));
         // Minted here, not read off the ambient scope: mounting an app root runs outside every owner, so a host that only captured one would find `None` and go on parenting pages to the caller of the moment.
         let owner = owner_scope().id();
@@ -788,6 +789,7 @@ impl<R: PageIdentity, S: Clone + PartialEq + 'static> Pages<R, S> {
         let Some(stack) = unsettled else {
             return false;
         };
+        self.nav.prefetch_opened(&stack);
         let key = PageKey::of_top(&stack, self.policy);
         self.apply(key, stack, waits)
     }

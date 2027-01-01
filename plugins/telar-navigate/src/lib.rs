@@ -8,6 +8,8 @@
 //!
 //! [`Navigator::guarded`] asks an application which pages open before any of them is built, answered with a [`Passage`].
 //!
+//! [`Navigator::prefetching`] asks it what each page will read, so that is on its way before the page is built.
+//!
 //! [`TabStacks`] and [`tab_host`] are the same pair one level up: one stack *per tab* rather than one shared stack, which is the model native tab bars use, and what lets a tab you leave stay several screens deep until you come back to it.
 //!
 //! An application depends on it beside `telar`:
@@ -38,6 +40,7 @@ mod navigator;
 mod page;
 mod panel;
 mod params;
+mod prefetch;
 mod tabs;
 mod transition;
 

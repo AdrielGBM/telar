@@ -1,5 +1,6 @@
 //! [`Navigator`]: the route stack, and the push/pop/replace commands that move it.
 
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 use serde::{Deserialize, Serialize};
@@ -10,6 +11,7 @@ use telar::{
 
 use crate::follow::{Stacks, follow};
 use crate::guard::{Asked, Guard, Standing};
+use crate::prefetch::{Prefetch, Prefetching};
 use crate::{PageIdentity, Passage, Route};
 
 /// What shows the pages of a navigator's stack.
@@ -26,6 +28,7 @@ pub struct Navigator<R: Clone + 'static> {
     /// The page it was made with, wherever an address or a reset has begun it since.
     root: OwnerCell<R>,
     guard: RwSignal<Option<Guard<R>>>,
+    prefetching: OwnerCell<Option<Rc<dyn Prefetch<R>>>>,
     hosts: OwnerCell<Vec<Weak<dyn Shows<R>>>>,
 }
 
@@ -49,6 +52,7 @@ impl<R: Clone + 'static> Navigator<R> {
             stack,
             root: OwnerCell::new(root),
             guard: signal(None),
+            prefetching: OwnerCell::new(None),
             hosts: OwnerCell::new(Vec::new()),
         }
     }
@@ -118,6 +122,7 @@ impl<R: Clone + 'static> Navigator<R> {
 
     pub(crate) fn write(&self, settled: Vec<R>) {
         debug_assert!(!settled.is_empty(), "a navigator keeps at least one page");
+        self.prefetch_opened(&settled);
         self.stack.set(settled);
     }
 
@@ -134,6 +139,19 @@ impl<R: Clone + 'static> Navigator<R> {
         self.guard
             .with(Clone::clone)
             .map_or(Standing::Open, |guard| guard.standing(route))
+    }
+
+    /// Asks for what the pages of `stack` read, those the guard opens and that it was not asked for already: before the stack is written, and before a page is built, so what a page reads is on its way by then.
+    pub(crate) fn prefetch_opened(&self, stack: &[R]) {
+        if let Some(prefetching) = self.prefetching.with(Clone::clone) {
+            prefetching.opened(untrack(|| self.open_among(stack)));
+        }
+    }
+
+    /// The entries of `stack` the guard opens, subscribing the caller to what it reads.
+    fn open_among(&self, stack: &[R]) -> Vec<R> {
+        let is_open = |route: &&R| self.standing(route) == Standing::Open;
+        stack.iter().filter(is_open).cloned().collect()
     }
 
     /// Pushes a page onto the stack, making it the new current page (adds a history entry).
@@ -265,6 +283,42 @@ impl<R: PageIdentity> Navigator<R> {
                 };
                 if self.peek_stack(|stack| stack != settled) {
                     self.write(settled);
+                }
+            });
+        }
+        self
+    }
+
+    /// Has `ask` start what each page will read, before it is built, so that its requests and those of the parts of it built later start together rather than one after another.
+    ///
+    /// ```ignore
+    /// let nav = Navigator::new(Shop::Home)
+    ///     .prefetching(|route| {
+    ///         if let Shop::Product { id, .. } = route {
+    ///             remote_cache().prefetch(ProductById(*id));
+    ///         }
+    ///     })
+    ///     .follow_location();
+    /// ```
+    ///
+    /// It is handed the route of each entry a move adds, and of one whose parameters change, once the [guard](Self::guarded) opens it: never one that is refused or waits. The page the stack begins at is asked for as its host is built, and every entry an address opens with it. A move waits for nothing: the page opens at once, and what it reads says that it is on its way.
+    ///
+    /// It runs subscribing nobody to what it reads, and may run again for a page asked for already: what it calls is to do nothing for what is there. A later one takes the place of an earlier one.
+    pub fn prefetching(self, ask: impl Fn(&R) + 'static) -> Self {
+        let is_first = self.prefetching.with(Option::is_none);
+        let prefetching = Prefetching::new(ask);
+        self.prefetching
+            .update(|held| *held = Some(Rc::new(prefetching)));
+        if is_first {
+            let open = memo(move || self.open_among(&self.with_stack(<[R]>::to_vec)));
+            let is_later = Cell::new(false);
+            effect(move || {
+                let open = open.get();
+                // The page it begins at is its host's to ask for, since an address may put another in its place first.
+                if is_later.replace(true)
+                    && let Some(prefetching) = self.prefetching.with(Clone::clone)
+                {
+                    prefetching.opened(open);
                 }
             });
         }

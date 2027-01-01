@@ -197,6 +197,47 @@ nav_host navigator:nav
 
 A guard decides what is shown, and protects no data: what a page would show has to be refused by whoever serves it.
 
+## What a page reads
+
+A page that asks for its data as it is built asks late where a part of it is built later still: a list that waits for
+its page, a row that waits for its list. `prefetching` says what the page of each route will read, and the stack has it
+asked for before the page is built:
+
+```rust
+let nav = Navigator::new(Shop::Home)
+    .guarded(by_session(session))
+    .prefetching(|route| {
+        if let Shop::Product { id, .. } = route {
+            remote_cache().prefetch(ProductById(*id));
+        }
+    })
+    .follow_location();
+```
+
+- **When it runs.** For each entry a move adds, and for one whose parameters change, the entries beneath the page on
+  screen included when an address opens several. Not for going back to an entry that stood already, nor for a tab
+  nobody has visited.
+- **Only for a page the guard opens.** One it refuses is never asked for, and one that waits is asked for as soon as
+  the guard opens it, before it is built.
+- **The page opens at once.** Nothing waits for an answer: the page reads the same key, finds the request on its way
+  and shows that it is loading. Two that ask for one key make one request.
+- **It names no cache.** The function returns nothing and the stack keeps nothing of it. It can start anything that is
+  safe to start twice, as `prefetch` is: it does nothing for what is fresh or being asked for.
+
+A prerender and a test run it as the application does, so a page written ahead of time
+[holds what it asked for](prerender.md#pages-with-remote-data).
+
+A guard that signs people out moves them off the private pages, and leaves what those read in the cache. Let go of
+it where the session ends, so that what is asked for next is asked for the next person:
+
+```rust
+effect(move || {
+    if session.get() == Session::Out {
+        remote_cache().clear();
+    }
+});
+```
+
 ## Leaving
 
 A page with work that closing it would throw away keeps the person there until they have said what to do with it:
