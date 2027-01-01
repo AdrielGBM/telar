@@ -27,6 +27,8 @@ pub(crate) struct Growth {
 struct Settled {
     /// Where it ends, past the end of its last line.
     end: usize,
+    /// Where the lines end that closed it.
+    closed_by: usize,
     blocks: Vec<Rc<Block>>,
     links: Vec<Asked>,
     /// The footnotes it names, and whether each was defined when it was read.
@@ -34,11 +36,18 @@ struct Settled {
 }
 
 impl Settled {
-    fn of(source: &str, within: Range<usize>, reading: Reading, known: Known<'_>) -> Self {
+    fn of(
+        source: &str,
+        within: Range<usize>,
+        closed_by: usize,
+        reading: Reading,
+        known: Known<'_>,
+    ) -> Self {
         let end = within.end;
         let named = footnotes_named(&source[within]).into_iter();
         Self {
             end,
+            closed_by,
             blocks: reading.blocks.iter().map(|block| settled(block)).collect(),
             links: reading.asked,
             footnotes: named
@@ -85,7 +94,7 @@ impl Growth {
             let start = at.checked_sub(1).map_or(0, |above| self.settled[above].end);
             let within = start..self.settled[at].end;
             let reading = read(source, within.clone(), known, &mut self.given);
-            let mut again = Settled::of(source, within, reading, known);
+            let mut again = Settled::of(source, within, self.settled[at].closed_by, reading, known);
             let were = &self.settled[at].blocks;
             again.blocks = carry(&again.blocks, were, Change::none(source.len()));
             self.settled[at] = again;
@@ -110,10 +119,10 @@ impl Growth {
         self.settled.last().map_or(0, |last| last.end)
     }
 
-    /// Lets go of what a change from the byte `from` on may alter: a stretch stays where the one after it, which closed it, is whole before the change.
+    /// Lets go of what a change from the byte `from` on may alter: a stretch stays where the lines that closed it are whole before the change.
     fn unsettle_from(&mut self, from: usize) {
-        let whole = self.settled.partition_point(|held| held.end <= from);
-        self.settled.truncate(whole.saturating_sub(1));
+        let closed = self.settled.partition_point(|held| held.closed_by <= from);
+        self.settled.truncate(closed);
         let end = self.settled_to();
         self.defined = self.defined.split_before(end);
     }
@@ -139,14 +148,16 @@ impl Growth {
                 blocks,
                 ..Reading::default()
             };
-            stretches.push((start..ends.at, stretch));
+            stretches.push((start..ends.at, ends.closed_by, stretch));
             start = ends.at;
         }
         let known = [&self.defined, &reading.defined];
         let known = Known(&known);
         let stretches: Vec<Settled> = stretches
             .into_iter()
-            .map(|(within, stretch)| Settled::of(source, within, stretch, known))
+            .map(|(within, closed_by, stretch)| {
+                Settled::of(source, within, closed_by, stretch, known)
+            })
             .collect();
         self.settled.extend(stretches);
         let defined = reading.defined.split_before(self.settled_to());
@@ -157,40 +168,59 @@ impl Growth {
 /// Where a stretch that settles ends, and how many blocks it holds.
 struct Ends {
     at: usize,
+    /// Where the lines end that say so.
+    closed_by: usize,
     blocks: usize,
 }
 
-/// Where `reading` is cut into stretches that settle: after the last line of each block the next one closes for good.
+/// Where `reading` is cut into stretches that settle: after the last line of each block the next one closes for good, and the blank lines under it, which code left open in it holds.
 fn closed_lines(source: &str, reading: &Reading) -> Vec<Ends> {
     let whole_lines = source.rfind('\n').map_or(0, |last| last + 1);
     let mut ends = Vec::new();
     let mut held = 0;
     for pair in reading.blocks.windows(2).take(reading.sound) {
         let [block, next] = pair else { continue };
-        if opened_by(next, source) > whole_lines {
+        let closed_by = opened_by(next, source);
+        if closed_by > whole_lines {
             break;
         }
         held += 1;
         if is_apart(next, source) {
             let closes = block.source.end;
             let line_end = source[closes..].find('\n');
-            let at = line_end.map_or(source.len(), |line_end| closes + line_end + 1);
-            ends.push(Ends { at, blocks: held });
+            let under = line_end.map_or(source.len(), |line_end| closes + line_end + 1);
+            let between = source.get(under..next.source.start).unwrap_or_default();
+            let blank = between.split_inclusive('\n');
+            let blank = blank.take_while(|line| line.ends_with('\n') && line.trim().is_empty());
+            let at = under + blank.map(str::len).sum::<usize>();
+            ends.push(Ends {
+                at,
+                closed_by,
+                blocks: held,
+            });
             held = 0;
         }
     }
     ends
 }
 
-/// Where the lines end that say `block` starts where it does: its first, and of a table the one under its header too, without which the header goes on with the words above it.
+/// Where the lines end that say `block` starts where it does: its first, and the second too of a table, or of words right under another block, which only the row that line may be keeps from going on with what is above.
 fn opened_by(block: &Block, source: &str) -> usize {
     let lines = match block.kind {
         BlockKind::Table { .. } => 2,
+        BlockKind::Words(_) if is_right_under(block, source) => 2,
         _ => 1,
     };
     let written = &source[block.source.start..];
     let mut ends = written.match_indices('\n').map(|(at, _)| at + 1);
     block.source.start + ends.nth(lines - 1).unwrap_or(written.len() + 1)
+}
+
+/// Whether the line above `block` is not blank.
+fn is_right_under(block: &Block, source: &str) -> bool {
+    let above = source[..block.source.start].rsplit_once('\n');
+    let line = above.and_then(|(above, _)| above.rsplit('\n').next());
+    line.is_some_and(|line| !line.trim().is_empty())
 }
 
 /// Whether `block` reads the same without what is above it, which a footnote that starts inside a line does not: another's label or its margin stands before it there.

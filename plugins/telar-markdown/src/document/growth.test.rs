@@ -160,6 +160,35 @@ fn a_table_settles_the_words_above_it_only_once_the_line_under_its_header_is_who
 }
 
 #[test]
+fn words_that_may_be_a_table_settle_what_is_above_only_once_the_line_under_them_is_whole() {
+    for text in ["* Item\n|---\n    | - |", "Words\n  | a \\\n|-"] {
+        let (before, after) = grown(text, "x|\n");
+        assert!(!before[0].settled, "{text:?}");
+        assert_eq!(
+            outline_of(&after),
+            outline_of(&parse(&format!("{text}x|\n")))
+        );
+    }
+}
+
+#[test]
+fn an_edit_of_the_line_that_closed_a_block_opens_it_again() {
+    let after = "> Said\n|-|-|\n> ";
+    let document = following(&["> Said\n|-|-|\n> |-|-|\n", after]);
+    assert_eq!(outline_of(document.blocks()), outline_of(&parse(after)));
+}
+
+#[test]
+fn code_left_open_in_an_item_keeps_its_last_line_as_a_name_in_it_comes_to_be_defined() {
+    let text = "- ```\n  [^1]\n\nWords\n\n";
+    let (_, after) = grown(text, "[^1]: Who.\n");
+    assert_eq!(
+        outline_of(&after),
+        outline_of(&parse(&format!("{text}[^1]: Who.\n")))
+    );
+}
+
+#[test]
 fn a_footnote_set_in_under_another_is_still_one_as_the_text_grows() {
     let (_, after) = grown("Words\n[^1]: \n    [^2]: ", "\nMore\n\nLast");
     assert_eq!(
