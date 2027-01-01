@@ -801,18 +801,14 @@ fn reveal_focused(id: FocusId) {
         return;
     };
     reactive_core::untrack(|| {
-        let mut words = words_of(id);
-        let mut item = node;
+        let laid_out = || layout_reactive::layout_signal(node).map(|rect| rect.peek());
+        let Some(mut placed) = words_of(id).or_else(laid_out) else {
+            return;
+        };
+        if placed.width <= 0.0 && placed.height <= 0.0 {
+            return;
+        }
         for viewport in crate::scroll_viewports_of(node) {
-            let Some(placed) = words
-                .take()
-                .or_else(|| layout_reactive::layout_signal(item).map(|rect| rect.peek()))
-            else {
-                return;
-            };
-            if placed.width <= 0.0 && placed.height <= 0.0 {
-                return;
-            }
             let (x, y) = viewport.peek_offset();
             let view = viewport.rect().peek();
             let window = Rect::new(x, y, view.width, view.height);
@@ -820,7 +816,7 @@ fn reveal_focused(id: FocusId) {
             if fits || placed.intersect(window).is_none() {
                 viewport.reveal_rect(placed, 0.0);
             }
-            item = viewport.area();
+            placed = viewport.around(placed);
         }
     });
 }
@@ -1239,16 +1235,18 @@ pub(crate) fn focus_for_press(id: FocusId) {
     }
 }
 
-/// Brings `node`, or its `words` where only they are asked for, into view in the innermost scroll it sits in, then that scroll into view in the next one out, each moving no further than it has to.
-fn scroll_into_view(node: NodeId, words: Option<Rect>) -> bool {
-    let mut words = words;
-    let mut item = node;
-    for viewport in crate::scroll_viewports_of(node) {
-        match words.take() {
-            Some(words) => viewport.reveal_rect(words, 0.0),
-            None => viewport.reveal(item, 0.0),
+/// Brings `node`, or its `words` where only they are asked for, into view in every scroll it sits in, each moving no further than it has to.
+pub(crate) fn scroll_into_view(node: NodeId, words: Option<Rect>) -> bool {
+    let Some(laid_out) = layout_reactive::layout_signal(node) else {
+        return false;
+    };
+    let mut held = words.unwrap_or_else(|| laid_out.peek());
+    for (nth, viewport) in crate::scroll_viewports_of(node).iter().enumerate() {
+        match (nth, words) {
+            (0, None) => viewport.reveal(node, 0.0),
+            _ => viewport.reveal_rect(held, 0.0),
         }
-        item = viewport.area();
+        held = viewport.around(held);
     }
     true
 }

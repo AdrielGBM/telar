@@ -1677,6 +1677,19 @@ impl ScrollViewport {
         }
     }
 
+    /// Where `held`, a part of the content, stands among what is laid out around the area, as far as the view is scrolled now: the part of it the view shows, or all of it while it shows none. Without subscribing.
+    pub(crate) fn around(&self, held: Rect) -> Rect {
+        let view = self.rect.peek();
+        let (x, y) = self.peek_offset();
+        let stands = Rect::new(
+            view.x + held.x - x,
+            view.y + held.y - y,
+            held.width,
+            held.height,
+        );
+        stands.intersect(view).unwrap_or(stands)
+    }
+
     /// How far short of each edge of the view a reveal stops, read reactively: the strip along each edge that something drawn over the view covers, such as a bar fixed over the page. [`reveal_at_start`](Self::reveal_at_start) and [`reveal`](Self::reveal) leave it, an anchor arrived at lands below it, and a document makes it the scroller's `scroll-padding` so the browser's own scrolling into view does too.
     ///
     /// Zero unless declared ([`LayoutScrollArea::arrival_margin`], [`ScrollPage::arrival_margin`](crate::ScrollPage::arrival_margin), `scroll arrival_margin:` in a view) or, for a page, derived from the layers fixed over it.

@@ -52,17 +52,6 @@ impl Laid {
         let (now, before) = (self.shown(), before.shown());
         now.width < before.width - PAST_EDGE || now.height < before.height - PAST_EDGE
     }
-
-    /// `held`, a part of its content, where the content around the view is laid out.
-    fn around(&self, held: Rect) -> Rect {
-        let (x, y) = self.viewport.peek_offset();
-        Rect::new(
-            self.view.x + held.x - x,
-            self.view.y + held.y - y,
-            held.width,
-            held.height,
-        )
-    }
 }
 
 /// The focused control and every view it scrolls in, nearest first.
@@ -117,7 +106,7 @@ impl Held {
         };
         self.views.iter().all(|view| {
             let shows = view.shows(held);
-            held = view.around(held);
+            held = view.viewport.around(held);
             shows
         })
     }
@@ -143,7 +132,7 @@ impl Held {
         };
         for view in &self.views {
             view.viewport.reveal_rect(held, 0.0);
-            held = view.around(held);
+            held = view.viewport.around(held);
         }
     }
 }

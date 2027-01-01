@@ -999,6 +999,77 @@ fn scroll_into_view_brings_a_control_below_the_view_into_it() {
     clear();
 }
 
+/// Asks with `ask` for each of ten controls of a scroll taller than the one around it, under a title there, and checks that each is then seen whole.
+fn each_is_seen_through_a_scroll_taller_than_the_one_around_it(ask: fn(FocusId)) {
+    use crate::context::{compute_layout, relayout_if_dirty};
+    use crate::{Container, LayoutItem, LayoutScrollArea, StyledContainer, box_item};
+    use layout_core::{AvailableSpace, LayoutStyle};
+
+    const VIEW: f32 = 60.0;
+    crate::context::reset_layout_runtime();
+    clear();
+    let made: Rc<RefCell<Vec<(FocusId, NodeId)>>> = Rc::default();
+    let sink = Rc::clone(&made);
+    let outer =
+        LayoutScrollArea::new_with(LayoutStyle::new().width(100.0).height(VIEW), move |_| {
+            let title = Container::new(LayoutStyle::new().height(80.0).shrink(0.0), vec![])?;
+            let inner = LayoutScrollArea::new_with(
+                LayoutStyle::new().width(100.0).height(100.0).shrink(0.0),
+                move |_| {
+                    let mut controls: Vec<Box<dyn LayoutItem>> = Vec::new();
+                    for _ in 0..10 {
+                        let control = StyledContainer::new(
+                            LayoutStyle::new().width(50.0).height(20.0).shrink(0.0),
+                            |_r| renderer_core::RectStyle::default(),
+                            vec![],
+                        )?
+                        .stop(Role::Button);
+                        sink.borrow_mut().push((
+                            control.focus_id().expect("a control holds focus"),
+                            control.layout_node(),
+                        ));
+                        controls.push(box_item(control));
+                    }
+                    Ok(box_item(Container::new(LayoutStyle::column(), controls)?))
+                },
+            )?;
+            Ok(box_item(Container::new(
+                LayoutStyle::column(),
+                vec![box_item(title), box_item(inner)],
+            )?))
+        })
+        .unwrap();
+    compute_layout(
+        outer.layout_node(),
+        AvailableSpace::Definite(100.0),
+        AvailableSpace::Definite(VIEW),
+    )
+    .unwrap();
+    for (nth, &(id, control)) in made.borrow().iter().enumerate() {
+        ask(id);
+        relayout_if_dirty();
+        reactive_core::batch(|| {});
+        let at = crate::visible_rect(control).expect("the control is laid out");
+        assert!(
+            at.y >= 0.0 && at.y + at.height <= VIEW,
+            "control {nth}: {at:?}"
+        );
+    }
+    clear();
+}
+
+#[test]
+fn a_control_the_keyboard_reaches_in_a_scroll_taller_than_the_one_around_it_is_seen() {
+    each_is_seen_through_a_scroll_taller_than_the_one_around_it(request);
+}
+
+#[test]
+fn a_control_a_reader_asks_for_in_a_scroll_taller_than_the_one_around_it_is_seen() {
+    each_is_seen_through_a_scroll_taller_than_the_one_around_it(|id| {
+        assert!(perform(id, AccessAction::ScrollIntoView));
+    });
+}
+
 /// A column of `count` 40px controls in a scroll 200px tall, and the scroll's viewport.
 fn scrolled_controls(
     count: usize,

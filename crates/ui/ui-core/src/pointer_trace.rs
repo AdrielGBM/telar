@@ -217,15 +217,17 @@ impl Place {
 
 /// Scrolls `node` into view in every scroll of the active surface it sits in.
 fn reveal_on_its_surface(node: NodeId, reveal: Reveal) {
-    let mut item = node;
-    for viewport in scroll_viewports_of(node) {
-        match reveal {
-            Reveal::Nearest => viewport.reveal(item, 0.0),
-            Reveal::Centered => {
+    match reveal {
+        Reveal::Nearest => {
+            crate::focus::scroll_into_view(node, None);
+        }
+        Reveal::Centered => {
+            let mut item = node;
+            for viewport in scroll_viewports_of(node) {
                 let _ = viewport.reveal_at_center(item);
+                item = viewport.area();
             }
         }
-        item = viewport.area();
     }
 }
 
