@@ -1,5 +1,5 @@
 [logic]
-use crate::chrome::window_frame::window_edges::window_edges;
+use crate::chrome::window_frame::window_edges::{WindowEdgesProps, window_edges};
 use crate::layout::resizable::resize_handle::{ResizeCorner, ResizeEdge, SizeEdit};
 use crate::shared;
 use telar::{Binding, ControlSize, Direction, Handler, Rect, RectStyle, Size, peek_direction};
@@ -72,7 +72,6 @@ let rounded = move || {
         Direction::Rtl => painted.radius.bottom_left,
     }
 };
-let edges = Children::one(window_edges);
 
 [view]
 col width:100% height:100% fill:(shared::surface()) surface:props.style track_rect:card_rect
@@ -92,4 +91,4 @@ col width:100% height:100% fill:(shared::surface()) surface:props.style track_re
         if let Some(edits) = grip.clone()
             resize_handle edge:(ResizeEdge::End) content_size:(Reactive::of(card_size)) edits:edits min:(least) corner:corner radius:(Reactive::of(rounded))
     if props.moves_window
-        children edges
+        window_edges

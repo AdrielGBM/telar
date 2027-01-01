@@ -12,6 +12,7 @@ const REACH: f32 = 4.0;
 /// Handles along every edge and corner of the window, each asking the platform for an interactive resize from where it is pressed, with the pointer shape that says which way it pulls.
 ///
 /// For a window opened without decorations, which the window system then gives no border to resize it by. Place it last among the children of the window's root, so it lies over everything the root holds; outside the handles the pointer reaches whatever is under them.
+#[telar::component]
 pub fn window_edges() -> Result<Box<dyn LayoutItem>, LayoutError> {
     let handles = WindowEdge::ALL
         .into_iter()

@@ -17,7 +17,10 @@ fn window() -> Box<dyn LayoutItem> {
         StyledContainer::new(
             LayoutStyle::new().flex_column().width(WIDTH).height(HEIGHT),
             |_| RectStyle::default(),
-            vec![box_item(content), window_edges().unwrap()],
+            vec![
+                box_item(content),
+                window_edges(WindowEdgesProps::props().build()).unwrap(),
+            ],
         )
         .unwrap(),
     );
