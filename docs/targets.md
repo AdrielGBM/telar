@@ -410,7 +410,7 @@ its tags without a `use`:
 
 ```toml
 # Cargo.toml
-telar-components = "0.2.6"
+telar-components = "0.2.7"
 
 # telar.toml
 [telar]
@@ -426,7 +426,7 @@ them and the per-tab stacks are [`telar-navigate`](https://docs.rs/telar-navigat
 
 ```toml
 # Cargo.toml
-telar-navigate = "0.2.6"
+telar-navigate = "0.2.7"
 
 # telar.toml
 [telar]

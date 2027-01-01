@@ -87,8 +87,8 @@ an optional dependency, which `cargo telar new` writes:
 
 ```toml
 [dependencies]
-telar-devtools = { version = "0.2.6", optional = true }
-telar-workshop = { version = "0.2.6", optional = true }
+telar-devtools = { version = "0.2.7", optional = true }
+telar-workshop = { version = "0.2.7", optional = true }
 
 [features]
 telar-devtools = ["dep:telar-devtools"]
@@ -107,7 +107,7 @@ same name, which still installs the overlay only where `cargo telar dev` turns i
 
 ```toml
 [dependencies]
-telar-devtools = { version = "0.2.6" }
+telar-devtools = { version = "0.2.7" }
 
 [features]
 telar-devtools = []

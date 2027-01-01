@@ -16,7 +16,7 @@ on by default:
 
 ```toml
 # Cargo.toml
-telar-components = "0.2.6"
+telar-components = "0.2.7"
 ```
 
 Then list it in the app's `telar.toml`, so every `.rsx` file sees its components without a `use`:

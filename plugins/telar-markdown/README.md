@@ -11,7 +11,7 @@ facade, so one that shows no Markdown compiles no parser.
 
 ```toml
 # Cargo.toml
-telar-markdown = "0.2.6"
+telar-markdown = "0.2.7"
 ```
 
 Then list it in the app's `telar.toml`, so every `.rsx` file sees `markdown` and `MarkdownDocument` without a `use`:
