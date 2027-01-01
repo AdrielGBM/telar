@@ -5,16 +5,12 @@ use std::rc::Rc;
 
 use telar::preview::PreviewEntry;
 use telar::preview::host::{PreviewRequest, duplicate_ids, requested_preview, test_report_path};
-use telar::{
-    App, Color, LayoutError, LayoutItem, LayoutStyle, RectStyle, Region, ShapeStyle, SizeDimension,
-    StyledContainer, box_item, reset_layout_runtime, use_resolved_scheme,
-};
-use telar_devtools::{WorkbenchTheme, use_workbench_tokens, workbench_scope};
+use telar::{App, Color, LayoutItem, reset_layout_runtime, use_resolved_scheme};
+use telar_devtools::{WorkbenchTheme, workbench_scope};
 
-use crate::canvas::canvas_area::{CanvasAreaProps, canvas_area};
 use crate::canvas::env::follow_reduced_motion;
-use crate::shell::shell;
 use crate::state::WorkshopState;
+use crate::workshop::{WorkshopProps, workshop};
 use crate::{address, store};
 
 /// The component workshop: a sidebar listing `entries`, a canvas rendering the selected one, and panels to edit its args.
@@ -76,52 +72,18 @@ impl App for WorkshopApp {
         );
         follow_reduced_motion(&state);
         address::follow(&state);
-        let project_name = self.project_name.clone();
-        let chrome = workbench_scope(|| workshop(&state, project_name))
-            .expect("the workshop's chrome failed to build");
+        let props = WorkshopProps::props()
+            .state(state)
+            .project_name(self.project_name.clone())
+            .build();
+        let chrome =
+            workbench_scope(|| workshop(props)).expect("the workshop's chrome failed to build");
         Box::new(chrome)
     }
 
     fn clear_color(&self) -> Option<Color> {
         Some(WorkbenchTheme::for_scheme(use_resolved_scheme()).surface)
     }
-}
-
-/// The whole workshop, or the canvas alone while its address asks for no chrome.
-fn workshop(
-    state: &WorkshopState,
-    project_name: Option<String>,
-) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let chrome = state.chrome();
-    let building = state.clone();
-    let shown = Region::new(
-        LayoutStyle::column()
-            .width(SizeDimension::Percent(1.0))
-            .height(SizeDimension::Percent(1.0)),
-        move || chrome.get(),
-        move |chrome| match chrome {
-            true => shell(&building, project_name.clone()),
-            false => canvas_alone(&building),
-        },
-    )?;
-    Ok(box_item(shown))
-}
-
-fn canvas_alone(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
-    let pane = StyledContainer::new(
-        LayoutStyle::column()
-            .grow(1.0)
-            .min_width(0.0)
-            .min_height(0.0),
-        |_| RectStyle::default().with_fill(use_workbench_tokens().canvas_backdrop),
-        vec![canvas_area(
-            CanvasAreaProps::props()
-                .state(state.clone())
-                .bare(true)
-                .build(),
-        )?],
-    )?;
-    Ok(box_item(pane))
 }
 
 #[cfg(test)]

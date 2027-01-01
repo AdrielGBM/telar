@@ -12,7 +12,6 @@ use telar::{
     reset_layout_runtime, set_source_opener, set_uri_opener, signal,
 };
 use telar_components::{DialogProps, dialog};
-use telar_devtools::workbench_scope;
 
 use super::HEADER_HEIGHT;
 use super::canvas_area::{CanvasAreaProps, canvas_area};
@@ -60,14 +59,7 @@ fn workshop(entries: Vec<PreviewEntry>) -> (WorkshopState, Scoped<ComponentList>
     telar::testing::install_test_face();
     reset_layout_runtime();
     let state = WorkshopState::new(entries.into(), &Default::default());
-    let tree = mount(
-        || {
-            let chrome = workbench_scope(|| crate::shell::shell(&state, None)).unwrap();
-            box_item(chrome)
-        },
-        WIDTH,
-        HEIGHT,
-    );
+    let tree = mount(|| crate::test_support::chrome(&state), WIDTH, HEIGHT);
     relayout_if_dirty();
     (state, tree)
 }

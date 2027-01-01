@@ -31,7 +31,6 @@ mod panels;
 mod route;
 mod settings;
 mod settle;
-mod shell;
 mod sidebar;
 mod snapshot;
 mod state;
@@ -40,6 +39,9 @@ mod strings;
 mod top_bar;
 mod view_switch;
 
+#[cfg(test)]
+#[path = "shell.test.rs"]
+mod shell_test;
 #[cfg(test)]
 mod test_support;
 

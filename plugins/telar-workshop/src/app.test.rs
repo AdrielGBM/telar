@@ -9,6 +9,7 @@ use telar::{
 use telar_devtools::{WORKBENCH_SIDEBAR_WIDTH, WorkbenchTheme};
 
 use super::*;
+use crate::canvas::canvas_area::{CanvasAreaProps, canvas_area};
 use crate::state::{PANEL_DEFAULT_SIZE, PANEL_MAX_FRACTION, PANEL_MIN_SIZE};
 use crate::test_support::{AREA_GAP, keep_layout};
 

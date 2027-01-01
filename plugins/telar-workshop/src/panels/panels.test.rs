@@ -774,15 +774,7 @@ fn inspected(id: &str) -> (crate::state::WorkshopState, Scoped<ComponentList>) {
     keep_layout(&[("workshop.panel.size", "1000.0")]);
     let request = telar::preview::host::PreviewRequest::new(Some(id), None);
     let state = crate::state::WorkshopState::new(entries().into(), &request);
-    let tree = mount(
-        || {
-            let chrome =
-                telar_devtools::workbench_scope(|| crate::shell::shell(&state, None)).unwrap();
-            box_item(chrome)
-        },
-        WIDTH,
-        HEIGHT,
-    );
+    let tree = mount(|| crate::test_support::chrome(&state), WIDTH, HEIGHT);
     settle(&tree);
     (state, tree)
 }

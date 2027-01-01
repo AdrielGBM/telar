@@ -9,6 +9,7 @@ use telar_devtools::workbench_scope;
 
 use super::*;
 use crate::arrangement::FIND_FIELD_COMFORT;
+use crate::shell::{ShellProps, shell};
 use crate::state::WorkshopState;
 use crate::test_support::{sample_previews, settle};
 
@@ -26,7 +27,13 @@ struct Framed {
 impl App for Framed {
     fn root(&self) -> Box<dyn LayoutItem> {
         let chrome = workbench_scope(|| {
-            crate::shell::shell_in(&self.state, self.project.clone(), self.frame)
+            shell(
+                ShellProps::props()
+                    .state(self.state.clone())
+                    .project_name(self.project.clone())
+                    .frame(self.frame)
+                    .build(),
+            )
         })
         .expect("the chrome builds");
         Box::new(chrome)

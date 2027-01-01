@@ -7,7 +7,9 @@ use telar::{
 use telar_components::{ButtonProps, TagProps, button, tag};
 use telar_devtools::workbench_scope;
 
+use crate::shell::{ShellProps, shell};
 use crate::state::WorkshopState;
+use crate::top_bar::Frame;
 
 const SETTLE_ROUNDS: usize = 4;
 
@@ -17,10 +19,17 @@ pub struct Shell {
 
 impl App for Shell {
     fn root(&self) -> Box<dyn LayoutItem> {
-        let chrome =
-            workbench_scope(|| crate::shell::shell(&self.state, None)).expect("the chrome builds");
-        Box::new(chrome)
+        chrome(&self.state)
     }
+}
+
+/// The workshop over `state`, in a window framed as an application's is here.
+pub fn chrome(state: &WorkshopState) -> Box<dyn LayoutItem> {
+    let props = ShellProps::props()
+        .state(state.clone())
+        .frame(Frame::CURRENT)
+        .build();
+    Box::new(workbench_scope(|| shell(props)).expect("the chrome builds"))
 }
 
 /// A string as the window shows it: where it lands, and the clip it is drawn under.
