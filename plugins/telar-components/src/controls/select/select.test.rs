@@ -1317,3 +1317,21 @@ fn a_mouse_held_down_on_a_select_chooses_the_option_it_is_let_go_over() {
     assert_eq!(value.get(), Some(Size::Large));
     assert!(!is_open());
 }
+
+#[test]
+fn a_choice_wider_than_the_control_ends_in_an_ellipsis() {
+    const LONG: &str = "A choice that says far more than a control of the regular width can draw";
+    let tree = mounted(
+        SelectProps::props()
+            .value(signal(Some(1)))
+            .label("Size")
+            .label_hidden(true)
+            .children(options([(1, LONG.to_string())]))
+            .build(),
+    );
+    assert!(crate::test_support::cut_with_an_ellipsis(
+        &tree.commands(),
+        LONG,
+        regular_width()
+    ));
+}

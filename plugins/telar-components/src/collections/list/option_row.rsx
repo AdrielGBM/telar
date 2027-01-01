@@ -13,7 +13,7 @@ use crate::shared::rows::RowKey;
 use crate::shared::trigger::TriggerMember;
 use crate::shared::{Mark, MarkProps, mark};
 use telar::focus::{self, AccessAction, FocusId, ReachedBy};
-use telar::{AlignItems, Clip, LayoutStyle, LinkTarget, Press, ReadSignal, Role};
+use telar::{AlignItems, LayoutStyle, LinkTarget, Press, ReadSignal, Role};
 
 /// The row of an item of a list, drawn and heard as the list's [`Shape`] says: an option of a list box, a button of a list in a `trigger` slot, or a row of a grid.
 ///
@@ -161,7 +161,7 @@ row role:row reached_by:(reach.clone()) a11y_label:(label.get()) positioned:(gri
 row align:center gap:(shared::gap_md(size)) grow:1 shrink:1 min_width:0 a11y:hidden
     row_leading kept:led size:size
         children leading
-    text "{label.get()}" spans:(matched()) grow:1 shrink:1 min_width:0 text_wrap:(places.text_wrap()) font_size:(size.text_scale())em color:(ink()) clip:(Clip::both())
+    text "{label.get()}" spans:(matched()) grow:1 shrink:1 min_width:0 text_wrap:(places.text_wrap()) max_lines:(places.max_lines()) ellipsis font_size:(size.text_scale())em color:(ink())
     if let Some(detail) = detail
         row_detail text:detail size:size
     children trailing

@@ -386,6 +386,11 @@ impl RowPlaces {
         }
     }
 
+    /// The most lines a row's text is drawn on, ending in an ellipsis where it is cut: one, and as many as it takes for rows that wrap.
+    pub(crate) fn max_lines(&self) -> Option<std::num::NonZeroU16> {
+        (!self.wraps.get()).then_some(std::num::NonZeroU16::MIN)
+    }
+
     /// Where row `index` starts below the first row's top, and how tall it is, built or not: a measured row not yet built stands at the estimate.
     pub(crate) fn span(&self, index: usize) -> (f32, f32) {
         (self.top(index) - self.header, self.height_of(index))

@@ -195,7 +195,7 @@ row role:(role) reached_by:reach toggled:toggle expanded:expanded has_popup:(bra
         children leading
     if found_inside
         view quiet with:(path)
-    text "{label.get()}" spans:(matched()) grow:1 min_width:0 text_wrap:nowrap font_size:(size.text_scale())em
+    text "{label.get()}" spans:(matched()) grow:1 shrink:1 min_width:0 text_wrap:nowrap max_lines:1 ellipsis font_size:(size.text_scale())em
     if let Some(detail) = detail
         view quiet with:(detail)
     if let Some(keys) = keys

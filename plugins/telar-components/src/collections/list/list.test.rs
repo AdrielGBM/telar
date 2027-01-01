@@ -2451,3 +2451,26 @@ fn a_filter_tag_in_an_action_is_a_cell_of_the_grid() {
     assert_eq!(pinned.toggled, Some(telar::Toggled::On));
     assert!(mounted.chosen().is_empty());
 }
+
+const LONG: &str = "A label that says far more than a list this narrow has the room to draw on one line";
+
+#[test]
+fn a_label_and_a_heading_with_no_room_end_in_an_ellipsis() {
+    let declared = |_: RwSignal<Vec<Declared>>| -> Rows<String> {
+        let held: Rows<String> = telar::__markup::markup(|rows| {
+            let long = ItemProps::props().key("long".to_string()).label(LONG);
+            MarkupCall::call(rows, long.build(), item)
+        });
+        let heading = format!("Over: {LONG}");
+        let group = crate::GroupProps::props().label(heading).children(held).build();
+        telar::__markup::markup(move |rows| MarkupCall::call(rows, group.clone(), crate::group))
+    };
+    let mounted = Mounted::declared(Vec::new(), 200.0, Selection::from(signal(None)), declared);
+    let drawn = mounted.tree.commands();
+    for line in [LONG.to_string(), format!("Over: {LONG}")] {
+        assert!(
+            crate::test_support::cut_with_an_ellipsis(&drawn, &line, 240.0),
+            "{line}"
+        );
+    }
+}

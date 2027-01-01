@@ -218,8 +218,8 @@ captioned size:size label:caption placement:label_placement note:label_note trac
                     on_press:(|_| opener.toggle()) on_key:(|key: &Key| opener.on_key(key)) consumes_keys:(opener.keys()) ringed_by_frame:true track_focus_id:focus
                     align:center min_height:(shared::control_height(size)) grow:1 min_width:0
                     color:(if held().is_some() { $text.ink } else { $text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA) })
-                // The choice is one line, cut at the frame's edge rather than broken to make room.
-                text "{shown()}" min_width:0 clip:(Clip::x()) text_wrap:nowrap font_size:(size.text_scale())em
+                // The choice is one line, cut short at the frame's edge rather than broken to make room.
+                text "{shown()}" min_width:0 text_wrap:nowrap max_lines:1 ellipsis font_size:(size.text_scale())em
             dropped_list dropping:dropping dropped:dropped landing:(opener.landing) modal:true control:focus frame:frame
         children trailing slot:"trailing"
         row slot:"trailing" color:($text.ink.with_alpha($text.ink.a * shared::QUIET_ALPHA))

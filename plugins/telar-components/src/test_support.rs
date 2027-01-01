@@ -509,6 +509,21 @@ pub(crate) fn find_text(cmds: &[telar::DrawCommand], needle: &str) -> bool {
         .any(|c| matches!(c, telar::DrawCommand::Text { text, .. } if text.as_ref() == needle))
 }
 
+/// Whether `cmds` draw `line` on one line that stops short of `right`, ending in an ellipsis where that cuts it.
+pub(crate) fn cut_with_an_ellipsis(cmds: &[telar::DrawCommand], line: &str, right: f32) -> bool {
+    cmds.iter().any(|command| match command {
+        telar::DrawCommand::Text {
+            text, rect, style, ..
+        } if text.as_ref() == line => {
+            let one_line = style
+                .clamp
+                .is_some_and(|clamp| clamp.ellipsis && clamp.max.get() == 1);
+            one_line && rect.x + rect.width <= right
+        }
+        _ => false,
+    })
+}
+
 /// The paint each icon `cmds` draw is inked in: its artwork's fills and strokes.
 pub(crate) fn icon_inks(cmds: &[telar::DrawCommand]) -> Vec<telar::Paint> {
     cmds.iter()

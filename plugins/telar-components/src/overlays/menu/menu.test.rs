@@ -2620,3 +2620,29 @@ fn an_open_menu_shows_the_keys_a_person_gives_a_command_as_they_are_given() {
     settle(&tree);
     assert!(shows("Ctrl+Z"));
 }
+
+#[test]
+fn a_row_wider_than_the_window_ends_in_an_ellipsis() {
+    const LONG: &str = "A row of a menu that says more than the whole window has room for, as a name somebody else wrote can, all of it on the one line every row of a menu is drawn on, however long it goes on for";
+    crate::test_support::fresh_layout_runtime();
+    telar::focus::clear();
+    let item = menu(
+        MenuProps::props()
+            .trigger(crate::test_support::menu_trigger("Actions"))
+            .children(labelled(&[LONG]))
+            .build(),
+    )
+    .unwrap();
+    lay_out_in_window(item.layout_node());
+    let mut tree = ComponentList::new(item);
+    settle(&tree);
+    let trigger = exposed(telar::focus::Role::Button).expect("the trigger");
+    telar::focus::request(trigger);
+    route(&mut tree, &named(NamedKey::Enter));
+    settle(&tree);
+    assert!(crate::test_support::cut_with_an_ellipsis(
+        &tree.commands(),
+        LONG,
+        800.0
+    ));
+}
