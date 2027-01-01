@@ -1,6 +1,6 @@
 [logic]
 use telar::preview::Layout;
-use telar::{Clip, OwnerCell, Rect, Template, modifiers};
+use telar::{Clip, OwnerCell, Rect, ScrollDelta, Template, modifiers};
 use telar_components::{
     ButtonProps, ContextMenuProps, GroupProps, ItemProps, ItemToggle, MenuProps,
     SeparatorProps, SubmenuProps, ToolbarProps, button, context_menu, group, item, menu,
@@ -21,8 +21,6 @@ use crate::strings::{self, CANVAS_TOOLS, MORE_TOOLS};
 const HEADER_PAD: f32 = WORKBENCH_GRID * 1.5;
 /// The least the preview's name keeps beside the tools before they fold into one menu.
 const TITLE_ROOM: f32 = WORKBENCH_GRID * 12.0;
-/// How far the wheel turns, in px, for one step of zoom: a notch of a mouse wheel, which a trackpad reaches by many smaller ones.
-const WHEEL_STEP: f32 = 60.0;
 
 /// A preview on its canvas, under a header naming it with what acts on it: the canvas's size, the marks and the canvas's own actions as a toolbar, then the size and zoom of a framed preview and the theme mode behind a menu, which takes in the toolbar too where the header has no room for it.
 ///
@@ -63,8 +61,9 @@ let zoom = move |_: f32, dy: f32| {
         return;
     }
     let total = turned.get() + dy;
-    let steps = (total / WHEEL_STEP).trunc();
-    turned.update(|turned| *turned = total - steps * WHEEL_STEP);
+    let steps = (total / ScrollDelta::NOTCH_PIXELS).trunc();
+    // What is past a step is let go, since a wheel whose notch is a little longer would add up to a step nobody turned.
+    turned.update(|turned| *turned = if steps == 0.0 { total } else { 0.0 });
     for _ in 0..steps.abs() as u32 {
         settings.update(|settings| {
             settings.zoom = match steps > 0.0 {

@@ -18,6 +18,16 @@ fn a_document_s_wheel_is_the_gesture_in_the_unit_the_device_reported() {
 }
 
 #[test]
+fn a_notch_of_a_wheel_scrolls_the_pixels_a_notch_is_said_to() {
+    let notch = ScrollDelta::NOTCH_PIXELS;
+    assert_eq!(ScrollDelta::of_notches(0.0, 1.0).pixels(), (0.0, notch));
+    assert_eq!(
+        ScrollDelta::of_notches(-2.0, 0.5).pixels(),
+        (-2.0 * notch, 0.5 * notch)
+    );
+}
+
+#[test]
 fn a_reported_count_of_no_press_is_none_and_one_past_the_last_is_the_last() {
     assert_eq!(PressCount::from_reported(0), None);
     assert_eq!(PressCount::from_reported(-1), None);

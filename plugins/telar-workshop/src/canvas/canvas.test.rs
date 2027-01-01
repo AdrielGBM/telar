@@ -6,17 +6,17 @@ use telar::preview::host::PAGE_PADDING;
 use telar::preview::{ArgValue, Layout, PreviewContext, PreviewEntry};
 use telar::testing::{Scoped, center, damage, find_text, mount, moved, press, release, route};
 use telar::{
-    Color, ComponentList, DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle, Rect,
-    RectStyle, Role, ShapeStyle, Size, SizeDimension, SourceOpener, StyledContainer, Text,
-    TextStyle, Uri, UriOpener, box_item, peek_dismiss_depth, relayout_if_dirty,
-    reset_layout_runtime, set_source_opener, set_uri_opener, signal,
+    Color, ComponentList, Delivery, DrawCommand, Event, LayoutError, LayoutItem, LayoutStyle,
+    ModifiersState, Rect, RectStyle, Role, ScrollDelta, ShapeStyle, Size, SizeDimension,
+    SourceOpener, StyledContainer, Text, TextStyle, Uri, UriOpener, box_item, peek_dismiss_depth,
+    relayout_if_dirty, reset_layout_runtime, set_source_opener, set_uri_opener, signal,
 };
 use telar_components::{DialogProps, dialog};
 
 use super::HEADER_HEIGHT;
 use super::canvas_area::{CanvasAreaProps, canvas_area};
 use super::frame::{BORDER, HANDLE, STAGE_MARGIN, VIEWPORT_MIN, clamp_viewport};
-use crate::settings::CanvasSize;
+use crate::settings::{CanvasSize, Zoom};
 use crate::state::WorkshopState;
 use crate::test_support::{Drawn, drawn};
 
@@ -695,4 +695,84 @@ fn a_custom_size_gives_way_to_a_narrower_stage_and_comes_back() {
     resize_window(&mut tree, WIDTH);
     let frame = canvas_rect(&tree, "preview body");
     assert_eq!((frame.width, frame.height), (658.0, 418.0));
+}
+
+/// The wheel turned `delta` over the middle of the stage.
+fn wheel(tree: &mut ComponentList, delta: ScrollDelta) {
+    let (x, y) = center(canvas_rect(tree, "preview body"));
+    send(
+        tree,
+        Event::Scrolled {
+            delta,
+            x,
+            y,
+            delivery: Delivery::Direct,
+        },
+    );
+}
+
+fn holding_ctrl() -> (WorkshopState, Scoped<ComponentList>) {
+    let (state, mut tree) = mounted(vec![PreviewEntry::new(
+        "fake--box--zoomed",
+        "box",
+        "Zoomed",
+        body,
+    )]);
+    send(
+        &mut tree,
+        Event::ModifiersChanged {
+            modifiers: ModifiersState {
+                is_ctrl: true,
+                ..ModifiersState::default()
+            },
+        },
+    );
+    (state, tree)
+}
+
+/// A notch of the wheel is one step of zoom however far the platform says it scrolled: what a window reports, and a browser, in the hundred pixels most of them move or a little more.
+#[test]
+fn a_notch_of_the_wheel_is_one_step_of_zoom_wherever_it_is_turned() {
+    let notches = [
+        ("a window", ScrollDelta::of_notches(0.0, 1.0)),
+        ("a browser", ScrollDelta::of_document_wheel(0.0, -100.0, 0)),
+        (
+            "a browser that moves further",
+            ScrollDelta::of_document_wheel(0.0, -120.0, 0),
+        ),
+    ];
+    for (platform, notch) in notches {
+        let (state, mut tree) = holding_ctrl();
+        state
+            .canvas_settings()
+            .update(|settings| settings.zoom = Zoom::Percent(25));
+        for expected in [50, 75, 100, 150, 200] {
+            wheel(&mut tree, notch.clone());
+            assert_eq!(
+                state.canvas_settings().get().zoom,
+                Zoom::Percent(expected),
+                "{platform}"
+            );
+        }
+    }
+}
+
+#[test]
+fn two_notches_told_at_once_are_two_steps_and_a_turn_back_undoes_them() {
+    let (state, mut tree) = holding_ctrl();
+    wheel(&mut tree, ScrollDelta::of_notches(0.0, 2.0));
+    assert_eq!(state.canvas_settings().get().zoom, Zoom::Percent(200));
+    wheel(&mut tree, ScrollDelta::of_notches(0.0, -2.0));
+    assert_eq!(state.canvas_settings().get().zoom, Zoom::Percent(100));
+}
+
+#[test]
+fn a_trackpad_s_small_moves_add_up_to_a_step_of_zoom() {
+    let (state, mut tree) = holding_ctrl();
+    for _ in 0..9 {
+        wheel(&mut tree, ScrollDelta::Pixels { x: 0.0, y: 10.0 });
+    }
+    assert_eq!(state.canvas_settings().get().zoom, Zoom::Fit);
+    wheel(&mut tree, ScrollDelta::Pixels { x: 0.0, y: 10.0 });
+    assert_eq!(state.canvas_settings().get().zoom, Zoom::Percent(150));
 }

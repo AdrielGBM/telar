@@ -24,13 +24,24 @@ pub enum ScrollDelta {
 }
 
 impl ScrollDelta {
-    /// This delta in pixels, whichever unit the platform reported it in.
-    ///
-    /// The conversion was written out at three call sites, each with the same bare `20.0` and a comment promising the copies agreed — which is a promise no comment can keep. A line is what a mouse wheel notch is worth, and it is one number for the whole runtime rather than a per-widget choice.
+    /// How many pixels a notch of a mouse wheel scrolls in a window, as far as browsers commonly move for one: what a handler that answers each notch counts its pixels against.
+    pub const NOTCH_PIXELS: f32 = 100.0;
+
+    const LINE_PIXELS: f32 = 20.0;
+
+    /// A wheel turned by `x` and `y` notches, each worth [`NOTCH_PIXELS`](Self::NOTCH_PIXELS).
+    pub fn of_notches(x: f32, y: f32) -> Self {
+        const LINES: f32 = ScrollDelta::NOTCH_PIXELS / ScrollDelta::LINE_PIXELS;
+        ScrollDelta::Lines {
+            x: x * LINES,
+            y: y * LINES,
+        }
+    }
+
+    /// This delta in pixels, whichever unit the platform reported it in: a line is worth the same throughout the runtime.
     pub fn pixels(&self) -> (f32, f32) {
-        const PIXELS_PER_LINE: f32 = 20.0;
         match self {
-            ScrollDelta::Lines { x, y } => (x * PIXELS_PER_LINE, y * PIXELS_PER_LINE),
+            ScrollDelta::Lines { x, y } => (x * Self::LINE_PIXELS, y * Self::LINE_PIXELS),
             ScrollDelta::Pixels { x, y } => (*x, *y),
         }
     }

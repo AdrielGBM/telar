@@ -110,12 +110,6 @@ pub fn map_modifiers(mods: &Modifiers) -> platform_core::ModifiersState {
 #[path = "map.test.rs"]
 mod tests;
 
-// What a mapped winit `WindowEvent` means at the platform level, decoupled from how it is applied. Keeping the mapping here and the application at the call site lets the single- and multi-window runners share one translation.
-/// Lines one detent of a mouse wheel is worth.
-///
-/// Every winit backend reports a notch as one line, and one line is a fifth of what a browser moves for the same flick of the finger — which is what turning a wheel here felt like against any other window on the screen. The number is the browsers' hundred pixels over the runtime's twenty-pixel line.
-const LINES_PER_NOTCH: f32 = 5.0;
-
 /// What a mapped window event means at the platform level, apart from how it is applied.
 pub enum SurfaceIntent {
     /// Deliver this platform event to the handler.
@@ -287,10 +281,8 @@ pub fn map_window_event(
                 return SurfaceIntent::Event(Event::ScrollEnded { x, y });
             }
             let scroll_delta = match delta {
-                MouseScrollDelta::LineDelta(x, y) => ScrollDelta::Lines {
-                    x: x * LINES_PER_NOTCH,
-                    y: y * LINES_PER_NOTCH,
-                },
+                // Every backend reports a notch as one line.
+                MouseScrollDelta::LineDelta(x, y) => ScrollDelta::of_notches(x, y),
                 MouseScrollDelta::PixelDelta(pos) => ScrollDelta::Pixels {
                     x: (pos.x / *scale_factor) as f32,
                     y: (pos.y / *scale_factor) as f32,

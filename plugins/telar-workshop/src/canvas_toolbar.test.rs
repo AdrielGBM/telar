@@ -771,7 +771,8 @@ fn the_wheel_with_ctrl_held_over_the_canvas_zooms_it() {
     assert_eq!(canvas.width, 400.0);
     let at = center(canvas);
 
-    wheel(&mut workshop, at, 60.0);
+    let notch = telar::ScrollDelta::NOTCH_PIXELS;
+    wheel(&mut workshop, at, notch);
     assert_eq!(
         workshop.canvas_rect("env").width,
         400.0,
@@ -779,13 +780,13 @@ fn the_wheel_with_ctrl_held_over_the_canvas_zooms_it() {
     );
 
     hold_ctrl(&mut workshop, true);
-    wheel(&mut workshop, at, 30.0);
+    wheel(&mut workshop, at, notch / 2.0);
     assert_eq!(
         workshop.canvas_rect("env").width,
         400.0,
         "half a notch is not a step"
     );
-    wheel(&mut workshop, at, 30.0);
+    wheel(&mut workshop, at, notch / 2.0);
     assert_eq!(workshop.canvas_rect("env").width, 600.0);
     assert!(workshop.draws("400 × 300 · 150%"));
     hold_ctrl(&mut workshop, false);
