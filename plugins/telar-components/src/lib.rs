@@ -316,6 +316,7 @@ pub use collections::reorder_zones::reorder_zones::{
 pub use collections::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use collections::rows_handle::RowsHandle;
 pub use collections::table::cell_ranges::{CellRange, CellRanges, CellSpan};
+pub use collections::table::column_pins::ColumnPins;
 pub use collections::table::content::{
     CellProps, CellValue, ColumnWidth, MIN_COLUMN_WIDTH, RowContent, TableColumnProps,
     TableContent, TableRowProps, cell, table_column, table_row,

@@ -34,6 +34,9 @@ pub(crate) const ADDED: &str = "added";
 pub(crate) const CELLS_BY: &str = "cells_by";
 pub(crate) const COLOR_FORMAT: &str = "color_format";
 pub(crate) const COLUMN_MOVED: &str = "column_moved";
+pub(crate) const COLUMN_PINNED_TO_END: &str = "column_pinned_to_end";
+pub(crate) const COLUMN_PINNED_TO_START: &str = "column_pinned_to_start";
+pub(crate) const COLUMN_UNPINNED: &str = "column_unpinned";
 pub(crate) const COLUMNS: &str = "columns";
 pub(crate) const CONTEXT_MENU: &str = "context_menu";
 pub(crate) const COPIED: &str = "copied";
@@ -100,6 +103,8 @@ pub(crate) const PAUSE: &str = "pause";
 pub(crate) const PAGE: &str = "page";
 pub(crate) const PAGINATION: &str = "pagination";
 pub(crate) const PERIOD: &str = "period";
+pub(crate) const PIN_TO_END: &str = "pin_to_end";
+pub(crate) const PIN_TO_START: &str = "pin_to_start";
 pub(crate) const PLAY: &str = "play";
 pub(crate) const POSITION_OF: &str = "position_of";
 pub(crate) const PRESETS: &str = "presets";
@@ -161,6 +166,7 @@ pub(crate) const TITLED_MESSAGE: &str = "titled_message";
 pub(crate) const TITLED_NOTICE: &str = "titled_notice";
 pub(crate) const TOGGLE_SIDEBAR: &str = "toggle_sidebar";
 pub(crate) const TOO_LONG: &str = "too_long";
+pub(crate) const UNPIN: &str = "unpin";
 pub(crate) const UNSAVED_CHANGES: &str = "unsaved_changes";
 pub(crate) const UPLOAD_FAILED: &str = "upload_failed";
 pub(crate) const UPLOADING: &str = "uploading";
@@ -415,6 +421,114 @@ static CATALOG: Catalog = Catalog {
                     Message::Format(&[
                         Part::Arg("label"),
                         Part::Lit(", columna "),
+                        Part::Arg("position"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: COLUMN_PINNED_TO_END,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("ثُبِّت العمود "),
+                        Part::Arg("label"),
+                        Part::Lit(" في النهاية، العمود "),
+                        Part::Arg("position"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(" pinned to the end, column "),
+                        Part::Arg("position"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(", fijada al final, columna "),
+                        Part::Arg("position"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: COLUMN_PINNED_TO_START,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("ثُبِّت العمود "),
+                        Part::Arg("label"),
+                        Part::Lit(" في البداية، العمود "),
+                        Part::Arg("position"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(" pinned to the start, column "),
+                        Part::Arg("position"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(", fijada al inicio, columna "),
+                        Part::Arg("position"),
+                        Part::Lit(" de "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+            ],
+        },
+        Entry {
+            key: COLUMN_UNPINNED,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("أُلغي تثبيت العمود "),
+                        Part::Arg("label"),
+                        Part::Lit("، العمود "),
+                        Part::Arg("position"),
+                        Part::Lit(" من "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(" unpinned, column "),
+                        Part::Arg("position"),
+                        Part::Lit(" of "),
+                        Part::Arg("count"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Arg("label"),
+                        Part::Lit(", sin fijar, columna "),
                         Part::Arg("position"),
                         Part::Lit(" de "),
                         Part::Arg("count"),
@@ -1305,6 +1419,22 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("ص/م")),
                 (locale_tag!("en"), Message::Plain("AM/PM")),
                 (locale_tag!("es"), Message::Plain("a. m./p. m.")),
+            ],
+        },
+        Entry {
+            key: PIN_TO_END,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تثبيت في النهاية")),
+                (locale_tag!("en"), Message::Plain("Pin to end")),
+                (locale_tag!("es"), Message::Plain("Fijar al final")),
+            ],
+        },
+        Entry {
+            key: PIN_TO_START,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تثبيت في البداية")),
+                (locale_tag!("en"), Message::Plain("Pin to start")),
+                (locale_tag!("es"), Message::Plain("Fijar al inicio")),
             ],
         },
         Entry {
@@ -2271,6 +2401,14 @@ static CATALOG: Catalog = Catalog {
                         Part::Lit(" caracteres."),
                     ]),
                 ),
+            ],
+        },
+        Entry {
+            key: UNPIN,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("إلغاء التثبيت")),
+                (locale_tag!("en"), Message::Plain("Unpin")),
+                (locale_tag!("es"), Message::Plain("Dejar de fijar")),
             ],
         },
         Entry {

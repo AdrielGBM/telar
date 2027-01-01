@@ -363,7 +363,7 @@ fn handle(
         }))
         .build();
     props.label = Some(match edge {
-        ResizeEdge::End => Reactive::of(|| strings::text(VIEWPORT_WIDTH)),
+        ResizeEdge::Start | ResizeEdge::End => Reactive::of(|| strings::text(VIEWPORT_WIDTH)),
         ResizeEdge::Bottom => Reactive::of(|| strings::text(VIEWPORT_HEIGHT)),
     });
     resize_handle(props)

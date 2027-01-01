@@ -17,6 +17,7 @@ use telar::{
 use crate::collections::table::cell_choice::{CellChoice, cell_keys};
 use crate::collections::table::cell_ranges::CellRange;
 use crate::collections::table::column_order::{Arranged, HeaderDrag};
+use crate::collections::table::column_pins::{ColumnPins, Held, Pin};
 use crate::collections::table::content::{
     ColumnDecl, ColumnWidth, Declared, ListedColumn, Nesting, TableLine,
 };
@@ -203,6 +204,8 @@ pub(crate) struct CellBox {
     pub(crate) grow: f32,
     pub(crate) shrink: f32,
     pub(crate) min_width: f32,
+    /// Where it is held while the others scroll, for a column pinned.
+    pub(crate) pin: Option<Pin>,
 }
 
 impl CellBox {
@@ -231,11 +234,12 @@ impl CellBox {
             grow,
             shrink,
             min_width,
+            pin: None,
         }
     }
 
     /// The least it is laid out at, on whole steps of the surface.
-    fn least_width(&self) -> f32 {
+    pub(crate) fn least_width(&self) -> f32 {
         layout_grid().snap_size_x(self.width.unwrap_or(self.min_width))
     }
 }
@@ -246,6 +250,18 @@ fn width_of<C: RowKey>(column: &ColumnDecl<C>, resized: &ColumnWidths<C>) -> Col
         Some(width) => ColumnWidth::Fixed(width.max(column.min_width)),
         None => column.width,
     }
+}
+
+/// The least `column` is laid out at, on whole steps of the surface: as wide as it is wherever the columns take more than the view.
+pub(crate) fn least_width_of<C: RowKey>(
+    column: &ColumnDecl<C>,
+    resized: Binding<ColumnWidths<C>>,
+) -> f32 {
+    let width = resized.with(|resized| width_of(column, resized));
+    layout_grid().snap_size_x(match width {
+        ColumnWidth::Fixed(width) => width,
+        ColumnWidth::Flex(_) => column.min_width,
+    })
 }
 
 /// What the shares of the columns still flexing are counted in: the smallest of them, where it is under 1, so that any of them together make a whole and fill what the fixed columns leave.
@@ -298,6 +314,10 @@ impl<K: 'static, C: RowKey> Column<K, C> {
         self.listed.with(|column| column.movable)
     }
 
+    pub(crate) fn is_pinnable(&self) -> bool {
+        self.listed.with(|column| column.pinnable)
+    }
+
     /// The narrowest a resize leaves it.
     pub(crate) fn min_width(&self) -> f32 {
         self.listed.with(|column| column.min_width)
@@ -306,14 +326,16 @@ impl<K: 'static, C: RowKey> Column<K, C> {
 
 pub(crate) type Columns<K, C> = Memo<Vec<Leased<Column<K, C>>>>;
 
-/// The columns `arranged`, in order, in a table of `size` whose columns were resized to `widths`.
+/// The columns `arranged`, in order, in a table of `size`, read in `direction`, whose columns were resized to `widths`, those pinned held as `held` says.
 pub(crate) fn columns_of<K: RowKey, C: RowKey>(
     arranged: Arranged<K, C>,
     widths: Binding<ColumnWidths<C>>,
     size: ControlSize,
+    held: Memo<Held>,
+    direction: Memo<Direction>,
 ) -> Columns<K, C> {
     lease_rows(
-        move || arranged.with(|columns| columns.to_vec()),
+        move || arranged.with(|arranged| arranged.columns.to_vec()),
         |column| Column::<K, C>::identity_of(column),
         move |listed| {
             let (key, align, wraps, heads_rows) = listed.with(|column| {
@@ -323,8 +345,9 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
             let shown = key.clone();
             let last = Cell::new(None);
             let cell = memo(move || {
-                let now = arranged.with(|columns| {
-                    let at = columns.iter().position(|column| column.key == shown)?;
+                let now = arranged.with(|arranged| {
+                    let columns = &arranged.columns;
+                    let at = arranged.place(&shown)?;
                     let width = widths.with(|resized| match width_of(&columns[at], resized) {
                         ColumnWidth::Flex(share) => {
                             let all = columns.iter().map(|column| width_of(column, resized));
@@ -333,7 +356,11 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
                         fixed => fixed,
                     });
                     let after = at + 1 < columns.len();
-                    Some(CellBox::of(&columns[at], width, at > 0, after, size))
+                    let lane = || bar_lane(direction.get());
+                    Some(CellBox {
+                        pin: Pin::of(arranged, at, held.get(), widths, lane),
+                        ..CellBox::of(&columns[at], width, at > 0, after, size)
+                    })
                 });
                 last.set(now.or(last.get()));
                 last.get().expect("a column is laid out while it is shown")
@@ -371,6 +398,21 @@ pub(crate) fn least_width<K: RowKey, C: RowKey>(columns: Columns<K, C>) -> Memo<
 /// How wide the lane is that the scroll draws its vertical bar in.
 fn bar_width() -> f32 {
     ScrollbarStyle::default().width
+}
+
+/// The space a row's cells stop short of its edges by, clear of the lane the scroll draws its vertical bar in, on the right in either direction, so the bar never covers the last column or takes the press meant for its splitter, and the row's wash still runs under it.
+fn bar_lane(direction: Direction) -> BarLane {
+    let width = bar_width();
+    match direction {
+        Direction::Ltr => BarLane {
+            start: 0.0,
+            end: width,
+        },
+        Direction::Rtl => BarLane {
+            start: width,
+            end: 0.0,
+        },
+    }
 }
 
 /// Keeps the cursor of `grid` on a column while those of `columns` change under it: when the one it rests on goes, it moves to the next of those that followed it and are still shown, else to the nearest before it.
@@ -510,6 +552,12 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) grid: Option<Grid<K, C>>,
     /// The order the person put the columns in, by key, which tells the caller of each change written through it: theirs.
     pub(crate) order: Binding<Vec<C>>,
+    /// The columns the person pinned at either edge, by key, which tells the caller of each change written through it: theirs.
+    pub(crate) pins: Binding<ColumnPins<C>>,
+    /// Whether a column is pinned, or one was while the table stood.
+    pub(crate) pinned: Memo<bool>,
+    /// The columns in the order they stand in.
+    pub(crate) arranged: Arranged<K, C>,
     /// The headers, as the pointer carries one.
     pub(crate) header_drag: OwnerCell<Rc<HeaderDrag<C>>>,
     /// What a reader is told of what the person did.
@@ -553,19 +601,9 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.places.size()
     }
 
-    /// The space a row's cells stop short of its edges by, clear of the lane the scroll draws its vertical bar in, on the right in either direction, so the bar never covers the last column or takes the press meant for its splitter, and the row's wash still runs under it.
+    /// The space a row's cells stop short of its edges by.
     pub(crate) fn bar_lane(&self) -> BarLane {
-        let width = bar_width();
-        match self.direction.get() {
-            Direction::Ltr => BarLane {
-                start: 0.0,
-                end: width,
-            },
-            Direction::Rtl => BarLane {
-                start: width,
-                end: 0.0,
-            },
-        }
+        bar_lane(self.direction.get())
     }
 
     /// The keys of the rows built wherever the view is: in a grid that of the row the keys act on, and in a table, whose reader walks only the rows that exist, every one.
@@ -719,7 +757,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         })
     }
 
-    /// Scrolls the least distance across that brings the cell `at` into view, once it is built; its row's place brings it into view down.
+    /// Scrolls the least distance across that brings the cell `at` into view, clear of the columns pinned at its edges and once it is built; its row's place brings it into view down.
     pub(crate) fn reveal_across(&self, at: &GridCell<K, C>) {
         let Some(cell) = self
             .grid()
@@ -730,13 +768,14 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         else {
             return;
         };
-        self.reveal_span(cell.peek());
+        self.reveal_span(&at.column, cell.peek());
     }
 
-    /// Scrolls the least distance across that brings what is laid out at `cell` into view, and nothing down.
-    pub(crate) fn reveal_span(&self, cell: Rect) {
+    /// Scrolls the least distance across that brings into view what of `column` is laid out at `cell`, unless it is held in view, and nothing down.
+    pub(crate) fn reveal_span(&self, column: &C, cell: Rect) {
         let viewport = self.places.viewport();
-        if viewport.rect().peek().height <= 0.0 {
+        let held = untrack(|| self.pin_of(column)).is_some();
+        if held || viewport.rect().peek().height <= 0.0 {
             return;
         }
         let (_, y) = viewport.peek_offset();
@@ -794,7 +833,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// Whether the header of `column` answers the context menu with one of its own, followed.
     pub(crate) fn has_menu(&self, column: &Column<K, C>) -> bool {
-        self.cells.is_some() || column.is_sortable() || column.is_movable()
+        self.cells.is_some() || column.is_sortable() || column.is_movable() || column.is_pinnable()
     }
 
     /// The column a header's menu was asked for on, while it is shown, followed.

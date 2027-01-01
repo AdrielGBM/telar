@@ -122,6 +122,9 @@ pub struct TableColumnProps<C: RowKey> {
     /// Whether the person moves it among the others, by dragging its header or from its header's menu: see [`TableProps::order`](crate::TableProps::order). Off by default: it stays where it is, though others may be moved past it.
     #[props(default)]
     pub movable: bool,
+    /// Whether the person pins it at either edge of the table, where it stays while the others scroll, from its header's menu: see [`TableProps::pinned`](crate::TableProps::pinned). Off by default: the application alone pins it.
+    #[props(default)]
+    pub pinnable: bool,
     /// Whether its cells name their rows: a reader going down another column hears each row called by what this one says, and the row itself is named by it. Of several columns that do, a row is named by all of them, in the order they stand.
     #[props(default)]
     pub heads_rows: bool,
@@ -773,6 +776,7 @@ pub struct ColumnDecl<C: RowKey> {
     pub(crate) sortable: bool,
     pub(crate) resizable: bool,
     pub(crate) movable: bool,
+    pub(crate) pinnable: bool,
     pub(crate) min_width: f32,
     pub(crate) wrap: bool,
     pub(crate) heads_rows: bool,
@@ -1183,6 +1187,7 @@ impl<K: RowKey, C: RowKey> TablePart<K, C> for TableColumnProps<C> {
                 sortable: self.sortable,
                 resizable: self.resizable,
                 movable: self.movable,
+                pinnable: self.pinnable,
                 min_width: self.narrowest,
                 wrap: self.wrap,
                 heads_rows: self.heads_rows,

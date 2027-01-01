@@ -1,5 +1,5 @@
 [logic]
-use crate::{CellRanges, TableProps, TableSort, strings};
+use crate::{CellRanges, ColumnPins, TableProps, TableSort, strings};
 use std::collections::HashSet;
 use telar::preview::by_role;
 use telar::{Align, Key, NamedKey, Role, SortDirection};
@@ -379,6 +379,47 @@ if headers != ["Kind", "Size", "Name"] {
     )));
 }
 canvas.secondary_click(header("Name"))?;
+canvas.expect_accessible()?;
+
+[preview "Columns pinned" args(pinned:signal(ColumnPins { start: vec![FileColumn::Name], end: Vec::new() })) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Table" pinned:pinned selection:(signal(Some(String::from("file-3")))) on_pinned_change:(|_| {}) width:420 height:320
+    table_column key:FileColumn::Name label:"Name" fixed:120.0 heads_rows sortable pinnable
+    table_column key:FileColumn::Kind label:"Kind" fixed:420.0 sortable pinnable
+    table_column key:FileColumn::Size label:"Size" fixed:80.0 align:(Align::End) sortable pinnable
+    for file in files() key file.id.clone()
+        table_row
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:(format!("{} of the project, kept with the others", $file.kind))
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
+
+[play]
+let header = |name: &str| by_role(Role::ColumnHeader).named(name);
+let outward = if canvas.direction().is_rtl() {
+    -1.0
+} else {
+    1.0
+};
+let to_end = canvas.within(|| strings::text(strings::PIN_TO_END));
+canvas.scroll(by_role(Role::Grid), 200.0 * outward, 0.0)?;
+canvas.secondary_click(header("Size"))?;
+canvas.click(by_role(Role::MenuItem).named(to_end))?;
+canvas.expect_action("on_pinned_change", 1)?;
+canvas.scroll(by_role(Role::Grid), -110.0 * outward, 0.0)?;
+let across = |canvas: &mut telar::preview::Play, name: &str| {
+    canvas
+        .find_all(&header(name))
+        .first()
+        .map(|header| header.rect)
+};
+let (Some(name), Some(size)) = (across(canvas, "Name"), across(canvas, "Size")) else {
+    return Err(telar::preview::PlayError::new("a pinned header is gone"));
+};
+if (size.x - name.x).abs() > 420.0 {
+    return Err(telar::preview::PlayError::new(format!(
+        "pinned, the headers stand at {name:?} and {size:?}"
+    )));
+}
+canvas.hover(by_role(Role::RowHeader).named("file_037.toml"))?;
 canvas.expect_accessible()?;
 
 [preview "A page at a time" signals(page:1, pages:1) layout:padded tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]

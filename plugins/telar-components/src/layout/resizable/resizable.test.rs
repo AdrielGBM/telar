@@ -11,7 +11,7 @@ use telar::{
 
 use crate::layout::resizable::resizable::{ResizableProps, ResizeEdges, resizable};
 use crate::layout::resizable::resize_handle::{
-    ResizableTokens, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
+    ResizableTokens, ResizeEdge, ResizeGrowth, ResizeHandleProps, SizeEdit, resize_handle,
 };
 
 const WIDTH: f32 = 800.0;
@@ -447,6 +447,35 @@ fn a_lone_handle_writes_sizes_within_its_limits_at_its_scale() {
     assert_eq!(asked.get(), Some(Size::new(120.0, 80.0)));
     drag(&mut tree, center(width_handle()), (-300.0, 0.0));
     assert_eq!(asked.get(), Some(Size::new(60.0, 80.0)));
+}
+
+/// Moves the handle on the start edge of a content read in `direction` away from it by 30 px, `out` across, then a step with the key `wider`.
+fn widens_from_its_start(direction: Direction, out: f64, wider: NamedKey) {
+    telar::set_direction(direction);
+    let size = signal(Size::new(100.0, 80.0));
+    let mut tree = lone_handle(
+        ResizeHandleProps::props()
+            .edge(ResizeEdge::Start)
+            .content_size(size)
+            .edits(SizeEdit::new(size, |size: &mut Size, asked| *size = asked))
+            .build(),
+    );
+    drag(&mut tree, center(width_handle()), (out, 0.0));
+    assert_eq!(size.peek(), Size::new(130.0, 80.0));
+    focus::request(splitter(Axis::Vertical).id);
+    key(&mut tree, wider);
+    assert_eq!(size.peek(), Size::new(146.0, 80.0));
+    telar::set_direction(Direction::Ltr);
+}
+
+#[test]
+fn a_handle_on_the_start_edge_widens_the_content_away_from_its_end() {
+    widens_from_its_start(Direction::Ltr, -30.0, NamedKey::ArrowLeft);
+}
+
+#[test]
+fn right_to_left_a_handle_on_the_start_edge_widens_the_content_to_the_right() {
+    widens_from_its_start(Direction::Rtl, 30.0, NamedKey::ArrowRight);
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -11,24 +11,27 @@ use telar::{
     untrack,
 };
 
+use crate::collections::table::column_pins::{Arrangement, ColumnPins};
 use crate::collections::table::content::{Declared, ListedColumn};
 use crate::collections::table::table_state::{Column, Table};
 use crate::shared::rows::RowKey;
 use crate::strings;
 
 /// The columns of a table in the order they stand in.
-pub(crate) type Arranged<K, C> = Memo<ListedColumns<K, C>>;
+pub(crate) type Arranged<K, C> = Memo<Arrangement<K, C>>;
 
-type ListedColumns<K, C> = Rc<[Rc<ListedColumn<K, C>>]>;
+pub(crate) type ListedColumns<K, C> = Rc<[Rc<ListedColumn<K, C>>]>;
 
-/// The columns of `listed` in `order`, those it leaves out after them as they are declared, or the very columns listed while it names none.
+/// The columns of `listed` in `order`, those it leaves out after them as they are declared, and those `pins` names at the edge it holds them at, or the very columns listed while neither names any.
 pub(crate) fn arranged<K: RowKey, C: RowKey>(
     listed: Memo<Declared<K, C>>,
     order: Binding<Vec<C>>,
+    pins: Binding<ColumnPins<C>>,
 ) -> Arranged<K, C> {
     memo(move || {
         let columns = listed.with(|listed| Rc::clone(&listed.columns));
-        order.with(|order| arrange(columns, order))
+        let columns = order.with(|order| arrange(columns, order));
+        pins.with(|pins| Arrangement::of(columns, pins))
     })
 }
 
@@ -122,6 +125,11 @@ impl<C: RowKey> HeaderDrag<C> {
         headers.get(column).map(RwSignal::get).unwrap_or_default()
     }
 
+    /// Brings the header of `column` into view once it is laid out where it went.
+    pub(crate) fn seek(&self, column: C) {
+        self.sought.replace(Some(column));
+    }
+
     /// Whether `column` is the one moved from its menu and not seen since, forgetting it.
     pub(crate) fn takes_sight_of(&self, column: &C) -> bool {
         let mut sought = self.sought.borrow_mut();
@@ -130,9 +138,10 @@ impl<C: RowKey> HeaderDrag<C> {
 }
 
 impl<K: RowKey, C: RowKey> Table<K, C> {
-    fn shown_columns(&self) -> Vec<C> {
-        let columns = self.columns.peek();
-        columns.iter().map(|column| column.key.clone()).collect()
+    /// The columns as the last write leaves them, which those shown follow only once what wrote it is done.
+    fn arranged_now(&self) -> Arrangement<K, C> {
+        let columns = arrange(self.listed.peek().columns, &self.order.peek());
+        self.pins.peek_with(|pins| Arrangement::of(columns, pins))
     }
 
     /// Whether any of its columns can be moved.
@@ -141,31 +150,52 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.columns.with(|columns| columns.iter().any(movable))
     }
 
-    /// Moves `column` to the gap `to` among the columns, telling a reader where it then stands; `false`, and nothing, where it stands beside that gap.
+    /// Moves `column` to the gap `to` among the columns, telling a reader where it then stands; `false`, and nothing, where it stands beside that gap, or those it stands among end short of it: a pinned column moves among those pinned at its edge.
     fn move_column(&self, column: &C, to: usize) -> bool {
-        let shown = self.shown_columns();
-        let listed = self.listed.peek();
-        let declared = listed.columns.iter().map(|column| &column.key);
-        let full = in_full(&self.order.peek(), declared);
-        let Some(order) = moved(full, &shown, column, to) else {
+        let now = self.arranged_now();
+        let Some(at) = now.place(column) else {
             return false;
         };
-        self.order.set(order);
-        self.say_where(column);
+        let among = now.beside(at);
+        if !(among.start..=among.end).contains(&to) {
+            return false;
+        }
+        let beside = now.columns[among.clone()].iter();
+        let beside = Vec::from_iter(beside.map(|column| column.key.clone()));
+        let move_in = |full| moved(full, &beside, column, to - among.start);
+        match now.edge(at) {
+            Some(edge) => {
+                let mut pins = self.pins.peek();
+                let side = pins.at_mut(edge);
+                let Some(order) = move_in(side.clone()) else {
+                    return false;
+                };
+                *side = order;
+                self.pins.set(pins);
+            }
+            None => {
+                let listed = self.listed.peek();
+                let declared = listed.columns.iter().map(|column| &column.key);
+                let Some(order) = move_in(in_full(&self.order.peek(), declared)) else {
+                    return false;
+                };
+                self.order.set(order);
+            }
+        }
+        self.say_where(column, strings::COLUMN_MOVED);
         true
     }
 
-    /// Tells a reader where `column` stands now: the header keeps the cursor wherever it goes, so nothing else says it.
-    fn say_where(&self, column: &C) {
-        // Worked out from the order written, which the columns shown follow only once what wrote it is done.
-        let columns = arrange(self.listed.peek().columns, &self.order.peek());
-        let Some(at) = columns.iter().position(|shown| shown.key == *column) else {
+    /// Tells a reader, as `words` put it, where `column` stands now: the header keeps the cursor wherever it goes, so nothing else says it.
+    pub(crate) fn say_where(&self, column: &C, words: &str) {
+        let now = self.arranged_now();
+        let Some(at) = now.place(column) else {
             return;
         };
-        let label = untrack(|| columns[at].label.get());
-        let (position, count) = ((at + 1).to_string(), columns.len().to_string());
+        let label = untrack(|| now.columns[at].label.get());
+        let (position, count) = ((at + 1).to_string(), now.columns.len().to_string());
         let words = strings::text_with(
-            strings::COLUMN_MOVED,
+            words,
             &[
                 ("label", &label),
                 ("position", &position),
@@ -175,13 +205,14 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.said.update(|said| said.say(words));
     }
 
-    /// The gap next to the one `column` stands in, the `way` asked for, `None` at that end of the columns, followed.
+    /// The gap next to the one `column` stands in, the `way` asked for, `None` at that end of those it is moved among, followed.
     fn gap_beside(&self, column: &C, way: MoveWay) -> Option<usize> {
-        self.columns.with(|columns| {
-            let at = columns.iter().position(|shown| shown.key == *column)?;
+        self.arranged.with(|arranged| {
+            let at = arranged.place(column)?;
+            let among = arranged.beside(at);
             match way {
-                MoveWay::Before => at.checked_sub(1),
-                MoveWay::After => (at + 1 < columns.len()).then_some(at + 2),
+                MoveWay::Before => (at > among.start).then(|| at - 1),
+                MoveWay::After => (at + 1 < among.end).then_some(at + 2),
             }
         })
     }
@@ -205,7 +236,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         };
         let gap = untrack(|| self.gap_beside(&column, way));
         if gap.is_some_and(|to| self.move_column(&column, to)) {
-            self.header_drag.get().sought.replace(Some(column));
+            self.header_drag.get().seek(column);
         }
     }
 
@@ -235,6 +266,26 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             .unwrap_or_default()
     }
 
+    /// Where the pointer finds each header, in order: those that scroll only where no pinned one covers them.
+    fn headers_reached(&self) -> Vec<Rect> {
+        let (drag, between) = (self.header_drag.get(), self.between_pins());
+        let (left, right) = (between.x, between.x + between.width);
+        self.columns.with(|columns| {
+            let reached = columns.iter().map(|column| {
+                let laid = drag.laid(&column.key);
+                if column.cell.get().pin.is_some() {
+                    return laid;
+                }
+                let (from, to) = (
+                    laid.x.clamp(left, right),
+                    (laid.x + laid.width).clamp(left, right),
+                );
+                Rect::new(from, laid.y, to - from, laid.height)
+            });
+            reached.collect()
+        })
+    }
+
     /// Registers `header`, the row the headers are in, as where a column dragged lands between two others.
     pub(crate) fn takes_columns(&self, header: NodeId) {
         let Some(bounds) = layout_signal(header) else {
@@ -244,13 +295,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         drag.row.set(Some(bounds));
         let layout = move |bounds: ReadSignal<Rect>| AreaLayout {
             bounds: bounds.get(),
-            items: table.columns.with(|columns| {
-                let drag = table.header_drag.get();
-                columns
-                    .iter()
-                    .map(|column| drag.laid(&column.key))
-                    .collect()
-            }),
+            items: table.headers_reached(),
         };
         let area = DropArea::new(
             header,
@@ -266,27 +311,29 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// Whether `column` would move by landing at `place`.
     fn takes(&self, column: &C, place: DropPlace<usize>) -> bool {
-        let at = self
-            .shown_columns()
-            .iter()
-            .position(|shown| shown == column);
-        match (place, at) {
-            (DropPlace::Between(gap), Some(at)) => gap != at && gap != at + 1,
+        let now = self.arranged_now();
+        match (place, now.place(column)) {
+            (DropPlace::Between(gap), Some(at)) => {
+                let among = now.beside(at);
+                (among.start..=among.end).contains(&gap) && gap != at && gap != at + 1
+            }
             _ => false,
         }
     }
 
-    /// Which edge of the header of `column` the column dragged would land on, followed: the start of the one it would stand before, or the end of the last.
+    /// Which edge of the header of `column` the column dragged would land on, followed: the start of the one it would stand before, or the end of the last it is moved among.
     pub(crate) fn lands_on(&self, column: &C) -> Option<LineEnd> {
         let drag = self.header_drag.get();
         let DropPlace::Between(gap) = drag.session.place_in(drag.area.get()?)? else {
             return None;
         };
-        self.columns.with(|columns| {
-            let at = columns.iter().position(|shown| shown.key == *column)?;
+        let carried = drag.session.carried()?;
+        self.arranged.with(|arranged| {
+            let at = arranged.place(column)?;
+            let among = arranged.beside(arranged.place(&carried)?);
             match gap {
-                _ if gap == at => Some(LineEnd::Start),
-                _ if gap == at + 1 && gap == columns.len() => Some(LineEnd::End),
+                _ if gap == at + 1 && gap == among.end => Some(LineEnd::End),
+                _ if gap == at && gap < among.end => Some(LineEnd::Start),
                 _ => None,
             }
         })

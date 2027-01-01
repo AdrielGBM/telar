@@ -30,6 +30,7 @@ let drawn = memo(move || {
     (
         table.wraps.get(),
         table.heading.with(|columns| !columns.is_empty()),
+        table.pinned.get(),
         // Rows that open unfold as they come, and those of another page do not.
         table
             .nests
@@ -66,7 +67,7 @@ col role:(label.map(|_| Role::Table)) a11y_label:(label.map(|label| label.get())
     row role:(if is_tree { Role::TreeRow } else { Role::Row }) positioned:(placed()) track_node_id:header sticky inset_top:0 align:center shrink:0 height:(table.row_height)
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end) fill:(shared::surface()) surface:(Some(ruled))
         for column in $columns key column.identity()
-            match (table.has_menu(&column.peek()), column.peek().is_movable()) as built key *built
+            match (table.has_menu(&column.peek()), column.peek().is_movable(), table.pinned.get()) as built key *built
                 _
                     column_header table:table column:(column.peek())
     match $drawn as drawn key *drawn

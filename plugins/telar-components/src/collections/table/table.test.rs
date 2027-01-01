@@ -39,6 +39,7 @@ struct Col {
     sortable: bool,
     resizable: bool,
     movable: bool,
+    pinnable: bool,
     narrowest: Option<f32>,
     wrap: bool,
     heads_rows: bool,
@@ -54,6 +55,7 @@ impl Col {
             sortable: false,
             resizable: false,
             movable: false,
+            pinnable: false,
             narrowest: None,
             wrap: false,
             heads_rows: false,
@@ -90,6 +92,11 @@ impl Col {
         self
     }
 
+    fn pinnable(mut self) -> Self {
+        self.pinnable = true;
+        self
+    }
+
     fn narrowest(mut self, width: f32) -> Self {
         self.narrowest = Some(width);
         self
@@ -113,6 +120,7 @@ impl Col {
             .sortable(self.sortable)
             .resizable(self.resizable)
             .movable(self.movable)
+            .pinnable(self.pinnable)
             .narrowest(self.narrowest.unwrap_or(MIN_COLUMN_WIDTH))
             .wrap(self.wrap)
             .heads_rows(self.heads_rows);
@@ -3510,3 +3518,6 @@ mod cells;
 
 #[path = "table.column_order.test.rs"]
 mod column_order;
+
+#[path = "table.column_pins.test.rs"]
+mod column_pins;

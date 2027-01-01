@@ -36,12 +36,14 @@ pub struct ResizableTokens {
     pub active: Option<Color>,
 }
 
-/// Where a [`resize_handle`] sits on the content it resizes, and so what it resizes. Either is a splitter, focusable and stepped with the keys.
+/// Where a [`resize_handle`] sits on the content it resizes, and so what it resizes. Each is a splitter, focusable and stepped with the keys.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, telar::PreviewArg)]
 pub enum ResizeEdge {
     /// The inline end, the right in a left-to-right layout and the left in a right-to-left one: the width.
     #[default]
     End,
+    /// The inline start, across from it: the width of content whose end stays where it is, as what stands against the end of its parent does.
+    Start,
     /// The bottom: the height.
     Bottom,
 }
@@ -50,7 +52,7 @@ impl ResizeEdge {
     fn along(self, size: Size) -> f32 {
         match self {
             Self::Bottom => size.height,
-            Self::End => size.width,
+            Self::Start | Self::End => size.width,
         }
     }
 
@@ -58,21 +60,29 @@ impl ResizeEdge {
     fn resized(self, size: Size, length: f32) -> Size {
         match self {
             Self::Bottom => Size::new(size.width, length),
-            Self::End => Size::new(length, size.height),
+            Self::Start | Self::End => Size::new(length, size.height),
+        }
+    }
+
+    /// Which way along x a wider content takes this edge: `1.0` for the right, `-1.0` for the left.
+    fn outward(self, direction: Direction) -> f32 {
+        match (self, direction) {
+            (Self::Start, Direction::Ltr) | (Self::End | Self::Bottom, Direction::Rtl) => -1.0,
+            (Self::Start, Direction::Rtl) | (Self::End | Self::Bottom, Direction::Ltr) => 1.0,
         }
     }
 
     /// The way a splitter on this edge runs.
     fn orientation(self) -> Axis {
         match self {
-            Self::End => Axis::Vertical,
+            Self::Start | Self::End => Axis::Vertical,
             Self::Bottom => Axis::Horizontal,
         }
     }
 
     fn cursor(self) -> Cursor {
         match self {
-            Self::End => Cursor::EwResize,
+            Self::Start | Self::End => Cursor::EwResize,
             Self::Bottom => Cursor::NsResize,
         }
     }
@@ -80,12 +90,12 @@ impl ResizeEdge {
     fn default_label(self) -> &'static str {
         match self {
             Self::Bottom => strings::RESIZE_HEIGHT,
-            Self::End => strings::RESIZE_WIDTH,
+            Self::Start | Self::End => strings::RESIZE_WIDTH,
         }
     }
 
     fn width(self, thickness: f32) -> Option<f32> {
-        (self == Self::End).then_some(thickness)
+        (self != Self::Bottom).then_some(thickness)
     }
 
     fn height(self, thickness: f32) -> Option<f32> {
@@ -96,7 +106,7 @@ impl ResizeEdge {
     fn runs(self) -> Axis {
         match self {
             Self::Bottom => Axis::Horizontal,
-            Self::End => Axis::Vertical,
+            Self::Start | Self::End => Axis::Vertical,
         }
     }
 }
@@ -234,9 +244,11 @@ impl Target {
         let reach = self.growth.factor() / self.scale.get();
         let (dx, dy) = grab.travel(pointer);
         let (from, rect) = (grab.from, grab.rect);
+        let dx = dx * edge.outward(direction);
         match edge {
+            ResizeEdge::Start => (Size::new(from.width + dx * reach, from.height), false),
             ResizeEdge::End => {
-                let width = from.width + dx * outward(direction) * reach;
+                let width = from.width + dx * reach;
                 let height = corner.and_then(|corner| {
                     let bottom = rect.y + rect.height - corner;
                     match at_corner(edge, rect, grab.origin, corner, direction) {
@@ -259,7 +271,7 @@ impl Target {
                 };
                 let width = corner.and_then(|corner| {
                     match at_corner(edge, rect, grab.origin, corner, direction) {
-                        true => Some(from.width + dx * outward(direction) * reach),
+                        true => Some(from.width + dx * reach),
                         false => past(end).map(|past| from.width + past * reach),
                     }
                 });
@@ -276,7 +288,9 @@ impl Target {
         let now = self.size.get();
         match edge {
             ResizeEdge::Bottom => Size::new(now.width, now.height + steps * self.step),
-            ResizeEdge::End => Size::new(now.width + steps * self.step, now.height),
+            ResizeEdge::Start | ResizeEdge::End => {
+                Size::new(now.width + steps * self.step, now.height)
+            }
         }
     }
 
@@ -289,14 +303,18 @@ impl Target {
     ) -> Option<Size> {
         let now = self.size.get();
         let step = self.step * step_factor(held);
-        let across = step * outward(direction);
+        let across = step * edge.outward(direction);
         let along = |value: f32| match edge {
             ResizeEdge::Bottom => Size::new(now.width, value),
-            ResizeEdge::End => Size::new(value, now.height),
+            ResizeEdge::Start | ResizeEdge::End => Size::new(value, now.height),
         };
         match (edge, named) {
-            (ResizeEdge::End, NamedKey::ArrowRight) => Some(along(now.width + across)),
-            (ResizeEdge::End, NamedKey::ArrowLeft) => Some(along(now.width - across)),
+            (ResizeEdge::Start | ResizeEdge::End, NamedKey::ArrowRight) => {
+                Some(along(now.width + across))
+            }
+            (ResizeEdge::Start | ResizeEdge::End, NamedKey::ArrowLeft) => {
+                Some(along(now.width - across))
+            }
             (ResizeEdge::Bottom, NamedKey::ArrowDown) => Some(along(now.height + step)),
             (ResizeEdge::Bottom, NamedKey::ArrowUp) => Some(along(now.height - step)),
             (_, NamedKey::Home) => Some(along(f32::NEG_INFINITY)),
@@ -318,6 +336,7 @@ fn at_corner(
     direction: Direction,
 ) -> bool {
     match (edge, direction) {
+        (ResizeEdge::Start, _) => false,
         (ResizeEdge::End, _) => at.y >= rect.y + rect.height - CORNER_REACH,
         (ResizeEdge::Bottom, Direction::Ltr) => {
             rect.x + rect.width + extent - at.x <= CORNER_REACH
@@ -331,13 +350,6 @@ fn past(by: f32) -> Option<f32> {
     (by > 0.0).then_some(by)
 }
 
-fn outward(direction: Direction) -> f32 {
-    match direction {
-        Direction::Ltr => 1.0,
-        Direction::Rtl => -1.0,
-    }
-}
-
 /// The rule an edge handle draws down its middle: lit under the pointer or while dragged, and at rest drawn only where it also divides what is on either side of it.
 pub(crate) fn rule_fill(lit: bool, divider: bool, tokens: &ResizableTokens) -> Option<Color> {
     match (lit, divider) {
@@ -347,7 +359,7 @@ pub(crate) fn rule_fill(lit: bool, divider: bool, tokens: &ResizableTokens) -> O
     }
 }
 
-/// One edge handle of a [`resizable`](crate::resizable), for content whose size is kept elsewhere, such as a canvas its settings size or a column of a table, and laid out by its caller: [`End`](ResizeEdge::End) after the content in a row, whose height it spans; [`Bottom`](ResizeEdge::Bottom) under the content, whose width it spans. Content resized both ways hands its two handles one [`ResizeCorner`] and lays the end handle past the content's bottom, over the corner the two meet at. Every drag is a [`Transaction`] on what [`edits`](Self::edits) writes into, so Escape puts it back whole.
+/// One edge handle of a [`resizable`](crate::resizable), for content whose size is kept elsewhere, such as a canvas its settings size or a column of a table, and laid out by its caller: [`End`](ResizeEdge::End) after the content in a row, whose height it spans, and [`Start`](ResizeEdge::Start) before it; [`Bottom`](ResizeEdge::Bottom) under the content, whose width it spans. Content resized both ways hands its two handles one [`ResizeCorner`] and lays the end handle past the content's bottom, over the corner the two meet at. Every drag is a [`Transaction`] on what [`edits`](Self::edits) writes into, so Escape puts it back whole.
 #[props(former(size = content_size, on_resize = "write `edits:`, a `SizeEdit` over the size", on_start = "write `edits:`, through a `Transaction`", on_end = "write `edits:`, through a `Transaction`"))]
 pub struct Props<T: Clone + PartialEq + 'static> {
     #[props(default)]
@@ -373,7 +385,7 @@ pub struct Props<T: Clone + PartialEq + 'static> {
     /// One unscaled arrow-key step, in units of size, 16 by default; Shift makes it larger. A step that is not above zero is an error when the handle is built.
     #[props(default = DEFAULT_STEP)]
     pub step: f32,
-    /// The corner this handle shares with the other edge of content resized both ways: see [`ResizeCorner`]. `None` (the default) resizes this edge's way alone.
+    /// The corner this handle shares with the other edge of content resized both ways: see [`ResizeCorner`]. Only the end and the bottom edges meet at one. `None` (the default) resizes this edge's way alone.
     #[props(some, default)]
     pub corner: Option<ResizeCorner>,
     /// Whether the content is folded down to [`collapsed_size`](Self::collapsed_size), bound to a signal or a part of a value one holds, for content its handle folds: a press on it or Enter folds and unfolds the content, a drag past halfway from [`min`](Self::min) down to what stays of it folds it, until the drag comes back past that point, and an arrow unfolds it. Folded, it keeps the size it had before the stroke, which unfolding brings back. `None` (the default) only resizes.
@@ -592,11 +604,11 @@ let style = props.style;
 box role:splitter track_node_id:handle oriented:(edge.orientation()) a11y_label:(name()) valued:(reading()) on_step:(move |direction| stepped(direction)) on_key:(move |key: &Key| keys(key))
         axis:(edge.runs())
         width:(edge.width(thick())) height:(edge.height(thick())) shrink:0 min_width:0
-        surface:(style.clone()) track_rect:own hit_outset_end:(edge.width(reach.get()).unwrap_or(0.0)) hit_outset_bottom:(edge.height(reach.get()).unwrap_or(0.0))
+        surface:(style.clone()) track_rect:own hit_outset_start:((edge == ResizeEdge::Start).then(|| reach.get()).unwrap_or(0.0)) hit_outset_end:((edge == ResizeEdge::End).then(|| reach.get()).unwrap_or(0.0)) hit_outset_bottom:(edge.height(reach.get()).unwrap_or(0.0))
         cursor:(Reactive::of(cursor)) drag_threshold:(telar::DRAG_THRESHOLD) drag_transaction:transaction
         on_hover:(move |now| left(now)) on_pointer_move:(move |x, y| pointed(x, y))
         on_drag:(move |x, y| drag(x, y)) on_drag_end:(move |_x, _y| let_go()) on_drag_cancel:(move || called_off()) on_press:toggle
-    if edge == ResizeEdge::End
+    if edge.runs() == Axis::Vertical
         box a11y:hidden absolute radius:(BorderRadius::FULL) inset_top:(round()) inset_bottom:(rule_short()) inset_start:(rule_from()) width:(rule())
                 fill:(rule_fill(lit(), $divider, &$tokens))
     else

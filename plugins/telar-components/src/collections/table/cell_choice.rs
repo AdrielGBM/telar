@@ -509,8 +509,12 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         };
         let nearest = columns
             .iter()
-            .filter_map(|column| Some((&column.key, away(&column.key)?)))
-            .min_by(|one, other| one.1.total_cmp(&other.1))?;
+            .filter_map(|column| {
+                let scrolls = column.cell.peek().pin.is_none();
+                Some((&column.key, away(&column.key)?, scrolls))
+            })
+            // A column held in view is drawn over those scrolled under it.
+            .min_by(|one, other| one.1.total_cmp(&other.1).then(one.2.cmp(&other.2)))?;
         Some(GridCell {
             row: Line::Entry(rows[row].id.clone()),
             column: nearest.0.clone(),

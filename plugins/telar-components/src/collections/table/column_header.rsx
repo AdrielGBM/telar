@@ -1,5 +1,7 @@
 [logic]
 use crate::collections::table::column_order::LineEnd;
+use crate::collections::table::column_pins::Pin;
+use crate::collections::table::pin_ground::{PinGroundProps, pin_ground};
 use crate::collections::table::table_state::{Column, Sorted, Table, TableTokens};
 use crate::layout::resizable::resize_handle::{
     ResizableTokens, ResizeEdge, ResizeHandleProps, SizeEdit, resize_handle,
@@ -17,7 +19,7 @@ use telar::{
 
 /// The header of a column of a table, named by the column's label alone, so a reader does not hear its splitter's name in it too: in a grid a cell the cursor rests on, in a table a cell holding the button that sorts by it where it is sortable.
 ///
-/// Where it has a menu of its own, a secondary press, a long press or the context-menu key on it opens that. A column that can be moved is carried by its header, which shows the line a column carried would land on where that is beside it. On its inline-end edge stands the splitter a drag or a key step resizes the column by, where a canceled drag gives the widths back as they were before it, so a flexible column it took hold of flexes again; or, on a column not resized from there, the same rule drawn and not said, since a rule a reader heard would stand among the row's cells.
+/// Where it has a menu of its own, a secondary press, a long press or the context-menu key on it opens that. A column that can be moved is carried by its header, which shows the line a column carried would land on where that is beside it. On its inline-end edge, or its inline-start one while it is pinned at the end, stands the splitter a drag or a key step resizes the column by, where a canceled drag gives the widths back as they were before it, so a flexible column it took hold of flexes again; or, on a column not resized from there, the same rule drawn and not said, since a rule a reader heard would stand among the row's cells.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -115,12 +117,13 @@ let reach = move || table.reach(&at);
 let laid = signal(Rect::default());
 let drag = table.header_drag.get();
 drag.track(&column.key, laid);
-if untrack(|| column.is_movable()) {
+let sought = untrack(|| column.is_movable() || column.is_pinnable());
+if sought {
     let (key, drag) = (column.key.clone(), drag.clone());
     effect(move || {
         let laid = laid.get();
         if drag.takes_sight_of(&key) {
-            table.reveal_span(laid);
+            table.reveal_span(&key, laid);
         }
     });
 }
@@ -132,6 +135,14 @@ let carried = {
     let column = column.clone();
     move || table.carried(&column)
 };
+let ground = untrack(|| table.pinned.get()).then(|| column.clone());
+// The end of a column pinned there stays against the table's, so it widens from its start.
+let from_start = memo(move || place.get().pin.is_some_and(|pin| pin.edge == LineEnd::End));
+// The line along a pinned column's inner edge stands where its rule would.
+let divides = memo(move || {
+    let place = place.get();
+    place.divides && table.lined_edge(place.pin) != Some(LineEnd::Start)
+});
 let edits = {
     let key = column.key.clone();
     SizeEdit::new(table.widths, move |widths, size| {
@@ -145,12 +156,16 @@ if table.grid.is_some()
             on_press:press on_double_press:double_press on_context_menu:asks_at commands:asks_from_keyboard radius:(TableTokens::current().radius())
             align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
+            sticky:(place.get().pin.is_some()) inset_start:(Pin::inset(place.get().pin, LineEnd::Start)) inset_end:(Pin::inset(place.get().pin, LineEnd::End))
+        view ground
         view words
         view edge
 else
     row role:columnheader a11y_label:$label sorted:$leads described:$follows track_rect:laid drag_item:(carried()) on_context_menu:asks_at commands:asks_from_keyboard
             align:center justify:(justify) height:(table.row_height) pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
+            sticky:(place.get().pin.is_some()) inset_start:(Pin::inset(place.get().pin, LineEnd::Start)) inset_end:(Pin::inset(place.get().pin, LineEnd::End))
+        view ground
         if $sortable
             row role:button track_focus_id:sorter a11y_label:$label on_press:(move |_| sort()) align:center min_width:0 shrink:1
                     radius:(TableTokens::current().radius()) hover_style(fill:(shared::hover_wash()))
@@ -158,6 +173,10 @@ else
         else
             view words
         view edge
+
+[view "ground"]
+if let Some(column) = ground
+    pin_ground table:table column:column heads:true
 
 [view "words"]
 text "{$label}" shrink:1 min_width:0 text_wrap:nowrap clip:(Clip::both()) font_size:(size.text_scale())em font_weight:(shared::strong_weight())
@@ -168,11 +187,15 @@ if $sorted.is_some()
             text "{$ordinal}" font_size:(size.text_scale() * shared::CAPTION_RATIO)em font_weight:(shared::strong_weight())
 
 [view "edge"]
-if $resizable
-    row absolute inset_top:(shared::gap_sm(size)) inset_bottom:(shared::gap_sm(size)) inset_end:0
-        resize_handle edge:(ResizeEdge::End) content_size:(Size::new($laid.width, 0.0)) edits:edits.clone() min:($narrowest) divider:($place.divides)
+if $resizable && $from_start
+    row absolute inset_top:(shared::gap_sm(size)) inset_bottom:(shared::gap_sm(size)) inset_start:0
+        resize_handle edge:(ResizeEdge::Start) content_size:(Size::new($laid.width, 0.0)) edits:edits.clone() min:($narrowest)
                 label:(strings::text_with(strings::RESIZE_COLUMN, &[("label", &$label)]))
-else if $place.divides
+else if $resizable
+    row absolute inset_top:(shared::gap_sm(size)) inset_bottom:(shared::gap_sm(size)) inset_end:0
+        resize_handle edge:(ResizeEdge::End) content_size:(Size::new($laid.width, 0.0)) edits:edits.clone() min:($narrowest) divider:$divides
+                label:(strings::text_with(strings::RESIZE_COLUMN, &[("label", &$label)]))
+else if $divides
     row absolute inset_top:(shared::gap_sm(size)) inset_bottom:(shared::gap_sm(size)) inset_end:0
         col align:center width:(ResizableTokens::current().thickness())
             box grow:1 width:(ResizableTokens::current().rule_width()) fill:(ResizableTokens::current().rule()) radius:full

@@ -6,7 +6,7 @@ use crate::collections::table::table_cell::{TableCellProps, table_cell};
 use crate::collections::table::table_state::{Table, TableTokens};
 use crate::shared::collection::GridCell;
 use crate::shared::rows::{Line, RowKey};
-use telar::Role;
+use telar::{Role, untrack};
 
 /// A row of a table, or of a grid, whose rows are chosen and washed under the pointer unless its cells are chosen instead: a cell for each column, saying where it stands among the rows as they are ordered now.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
@@ -29,6 +29,9 @@ let wash = {
     let id = id.clone();
     move |hovered: bool| table.wash(&id, hovered)
 };
+// A cell held over those that scroll is washed by itself, and hears what hovers the row.
+let hovered = untrack(|| table.pinned.get()).then(|| signal(false));
+let hovers = hovered.map(|hovered| Handler::from(move |over: bool| hovered.set(over)));
 let selected = table.cells.is_none().then(|| {
     let id = id.clone();
     Reactive::of(move || table.grid().selection().is_selected(&id))
@@ -41,8 +44,8 @@ let name = {
         false => None,
     }
 };
-let is_tree = telar::untrack(|| table.is_tree());
-let opened = telar::untrack(|| row.opens()).then(|| {
+let is_tree = untrack(|| table.is_tree());
+let opened = untrack(|| row.opens()).then(|| {
     let id = id.clone();
     Reactive::of(move || table.is_open(&id))
 });
@@ -57,12 +60,12 @@ let reach = move || {
 
 [view]
 if is_tree
-    row role:(Role::TreeRow) reached_by:(reach.clone()) a11y_label:(name()) positioned:$place toggled:selected expanded:opened align:(align) shrink:0 height:(height)
+    row role:(Role::TreeRow) on_hover:hovers reached_by:(reach.clone()) a11y_label:(name()) positioned:$place toggled:selected expanded:opened align:(align) shrink:0 height:(height)
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
             fill:(wash(false)) radius:(TableTokens::current().radius()) hover_style(fill:(wash(true)))
         view cells
 else if table.grid.is_some()
-    row role:row reached_by:reach a11y_label:(name()) positioned:$place toggled:selected align:(align) shrink:0 height:(height)
+    row role:row on_hover:hovers reached_by:reach a11y_label:(name()) positioned:$place toggled:selected align:(align) shrink:0 height:(height)
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
             fill:(wash(false)) radius:(TableTokens::current().radius()) hover_style(fill:(wash(true)))
         view cells
@@ -75,4 +78,4 @@ for column in $columns key column.identity()
     let shown = row.shown_in(&column.peek().key)
     match $shown as shown key shown.as_ref().map(|cell| cell.id())
         shown
-            table_cell table:table row:(Rc::clone(&row)) column:(column.peek()) cell:(shown.peek())
+            table_cell table:table row:(Rc::clone(&row)) column:(column.peek()) cell:(shown.peek()) hovered:hovered
