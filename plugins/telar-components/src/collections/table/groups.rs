@@ -4,13 +4,14 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use telar::{Memo, memo};
+use telar::{Memo, after_settle, memo, untrack};
 
 use crate::collections::table::aggregate::Aggregate;
 use crate::collections::table::content::{CellValue, Declared, TableLine};
 use crate::collections::table::pipeline::{Lines, SortValue};
-use crate::collections::table::table_state::TableSort;
+use crate::collections::table::table_state::{Table, TableSort};
 use crate::shared::rows::RowKey;
+use crate::strings;
 
 /// Which group of a [`table`](crate::table)'s rows, by what its rows hold in each column they are grouped by, the outermost first: what its [`collapsed_groups`](crate::TableProps::collapsed_groups) names them by. What holds nothing, a blank text and a number that is none are one value.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -184,6 +185,56 @@ impl<K: RowKey, C: RowKey> Order<'_, K, C> {
     }
 }
 
+/// `columns` without those named again, which group nothing more.
+fn named_once<C: RowKey>(columns: &[C]) -> Vec<C> {
+    let mut named = Vec::with_capacity(columns.len());
+    for column in columns {
+        if !named.contains(column) {
+            named.push(column.clone());
+        }
+    }
+    named
+}
+
+impl<K: RowKey, C: RowKey> Table<K, C> {
+    /// Whether the rows can be grouped by the column a header's menu was asked for on, followed.
+    pub(crate) fn asked_groups(&self) -> bool {
+        self.asked_column()
+            .is_some_and(|column| column.is_groupable())
+    }
+
+    /// Whether the rows are grouped by the column a header's menu was asked for on, followed.
+    pub(crate) fn groups_by_asked(&self) -> bool {
+        let asked = self.asked_about.get();
+        asked.is_some_and(|asked| self.grouped_by.with(|columns| columns.contains(&asked)))
+    }
+
+    /// Gathers the rows by the column a header's menu was asked for on too, inside the groups there are, or no longer by it, telling a reader which.
+    pub(crate) fn group_by_asked(&self, groups: bool) {
+        let Some(column) = untrack(|| self.asked_column()) else {
+            return;
+        };
+        let mut columns = self.grouped_by.peek_with(|columns| named_once(columns));
+        columns.retain(|other| *other != column.key);
+        if groups {
+            columns.push(column.key.clone());
+        }
+        let (label, level) = (untrack(|| column.label()), columns.len().to_string());
+        let words = match groups {
+            true => {
+                strings::text_with(strings::GROUPED_BY, &[("label", &label), ("level", &level)])
+            }
+            false => strings::text_with(strings::NO_LONGER_GROUPED_BY, &[("label", &label)]),
+        };
+        let table = *self;
+        // The first groups build the grid anew, which hands the keyboard on only once the closing menu has given it back.
+        after_settle(move || {
+            table.grouped_by.set(columns);
+            table.said.update(|said| said.say(words));
+        });
+    }
+}
+
 /// The rows of `ordered` gathered by what they hold in each of `groups`, one inside another, in the order their first rows are listed or as `sort` puts what each group comes to; none while `groups` names no column.
 pub(crate) fn grouped<K: RowKey, C: RowKey>(
     listed: Memo<Declared<K, C>>,
@@ -191,15 +242,7 @@ pub(crate) fn grouped<K: RowKey, C: RowKey>(
     groups: impl Fn() -> Vec<C> + 'static,
     sort: impl Fn() -> Vec<TableSort<C>> + 'static,
 ) -> Memo<Groups<K, C>> {
-    let columns = memo(move || {
-        let mut named = Vec::new();
-        for column in groups() {
-            if !named.contains(&column) {
-                named.push(column);
-            }
-        }
-        named
-    });
+    let columns = memo(move || named_once(&groups()));
     memo(move || {
         columns.with(|columns| {
             if columns.is_empty() {

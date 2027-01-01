@@ -45,7 +45,7 @@ use telar::{
 ///
 /// A grid handed [`cell_selection`](Self::cell_selection) or [`on_cell_selection_change`](Self::on_cell_selection_change) chooses cells rather than rows, in ranges. A press chooses the cell under it, one dragged by the mouse every cell from there to the pointer, scrolling as it goes past an edge; Shift with a press stretches the last range to it, and Ctrl (Command on a Mac) adds the cell, or the range dragged from it, or takes it away where it was chosen. A finger held on a cell starts a range that dragging it stretches, while one that moves at once scrolls; lifted without moving, it asks for the [`context_menu`](crate::context_menu) around the table. The arrows choose the cell they reach, and with Shift, as Home, End, Page Up and Page Down do with it, stretch the range, with Ctrl too to the first or the last row or column; Ctrl+A chooses every cell, Ctrl+Space the column, Shift+Space the row, and Escape leaves the cursor's cell alone. The menu of every header chooses its column. Copied, the way a field's text is or by a menu's [`EditCommand::Copy`](telar::EditCommand), they go to the clipboard as spreadsheets take them: the [`text`](crate::CellProps::text) of each, whether or not its row is in view, a tab between one and the next and a row to a line, in the order both are shown; quoted where that text holds a tab, a line break or a quote, and with a blank line between one range and the next. While none is chosen, the cursor's cell is copied. The text is copied as it is written: a spreadsheet takes one that begins with `=`, `+`, `-` or `@` for a formula, so a table that shows what strangers wrote decides what such a cell says. Each cell says whether it is chosen, and a reader hears how many rows and columns a range takes once it settles.
 ///
-/// Its rows are gathered under what they hold in the columns [`groups`](Self::groups) names, each group under a row that says what its rows hold, how many they are and what their cells come to in every column with an [`aggregate`](crate::TableColumnProps::aggregate), worked out again as they change: a press, Enter or Space on that row, or the arrows along the line, shut and open it, a row whose value changes goes to its new group with the cursor on it, and a shut group is opened for a row in it to be brought into view. A group's row is never chosen, by a range of cells neither, nor activated, and counts as one of a page's.
+/// Its rows are gathered under what they hold in the columns [`groups`](Self::groups) names, each group under a row that says what its rows hold, how many they are and what their cells come to in every column with an [`aggregate`](crate::TableColumnProps::aggregate), worked out again as they change: a press, Enter or Space on that row, or the arrows along the line, shut and open it, a row whose value changes goes to its new group with the cursor on it, and a shut group is opened for a row in it to be brought into view. The menu of a [groupable](crate::TableColumnProps::groupable) column's header groups them by it too, inside the groups there are, or stops, the cursor staying on that header and a reader told which. A group's row is never chosen, by a range of cells neither, nor activated, and counts as one of a page's.
 ///
 /// [`totals`](Self::totals) adds a last row that says what every row comes to in those columns, at the bottom of the view while the others scroll under it.
 ///
@@ -92,9 +92,12 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// Runs with the keys of the rows open each time the person opens or shuts one. A change written through `expanded` by the app does not run it.
     #[props(some, default)]
     pub on_expanded_change: Option<Handler<fn(HashSet<K>)>>,
-    /// The columns the rows are gathered by, by key, the outermost first: the rows that hold one value in the first stand under a row of their own that says it and how many they are, inside it those that hold one value in the second, and so on. What a cell holds is its [`value`](crate::CellProps::value), and a column need not be shown to group by it; the rows that hold nothing in it are one group, the last. The others stand in the order their first rows are listed, or as the rows are [sorted](Self::sort): by what they hold, where it is by the column they are groups of, and by what its [`aggregate`](crate::TableColumnProps::aggregate) comes to in each where it is by another. Empty (the default) groups nothing.
-    #[props(into, default)]
-    pub groups: Reactive<Vec<C>>,
+    /// The columns the rows are gathered by, by key, the outermost first, a signal or a part of a value one holds, which the menu of a [groupable](crate::TableColumnProps::groupable) one's header sets, adding it as the innermost or taking it out from among them: the rows that hold one value in the first stand under a row of their own that says it and how many they are, inside it those that hold one value in the second, and so on. What a cell holds is its [`value`](crate::CellProps::value), and a column need not be shown to group by it; the rows that hold nothing in it are one group, the last. The others stand in the order their first rows are listed, or as the rows are [sorted](Self::sort): by what they hold, where it is by the column they are groups of, and by what its [`aggregate`](crate::TableColumnProps::aggregate) comes to in each where it is by another. Empty groups nothing. `None` (the default) is a table that keeps its own, starting with none.
+    #[props(some, into, default)]
+    pub groups: Option<Binding<Vec<C>>>,
+    /// Runs with the columns the rows are grouped by, the outermost first, each time the person groups them by one or stops. A change written through `groups` by the app does not run it.
+    #[props(some, default)]
+    pub on_groups_change: Option<Handler<fn(Vec<C>)>>,
     /// The groups shut, by what their rows hold: a signal or a part of a value one holds, which a press or a key on a group's row sets. One no group is now is kept for when it is again. `None` (the default) is a table that keeps its own, starting with every group open.
     #[props(some, into, default)]
     pub collapsed_groups: Option<Binding<HashSet<GroupPath<C>>>>,
@@ -199,8 +202,11 @@ let sorts = move || match sort_rows {
     false => Vec::new(),
 };
 let top = ordered(listed, sorts);
-let gathers = props.groups;
-let groups = grouped(listed, top, move || gathers.get(), sorts);
+let grouped_by = shared::heard(
+    props.groups.unwrap_or_else(|| signal(Vec::new()).into()),
+    props.on_groups_change,
+);
+let groups = grouped(listed, top, move || grouped_by.get(), sorts);
 let nests = latched(move || {
     groups.with(|groups| groups.top().is_some())
         || listed.with(|listed| listed.rows.iter().any(|row| row.opens()))
@@ -303,6 +309,7 @@ let table = Table {
     rows,
     all,
     expanded: open,
+    grouped_by,
     groups,
     collapsed,
     totals,

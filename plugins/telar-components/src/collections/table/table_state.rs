@@ -312,6 +312,10 @@ impl<K: 'static, C: RowKey> Column<K, C> {
         self.listed.with(|column| column.pinnable)
     }
 
+    pub(crate) fn is_groupable(&self) -> bool {
+        self.listed.with(|column| column.groupable)
+    }
+
     /// What `held`, what its cells in some rows hold, comes to, as the column says it: blank where it comes to nothing, or the column sums nothing up.
     pub(crate) fn said_of(&self, held: Vec<CellValue>) -> String {
         self.listed.with(|column| {
@@ -555,6 +559,8 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) paging: Option<Paging>,
     /// Whether a column's cells may run onto more lines than one, or one's have while the table stood: rows once measured stay so.
     pub(crate) wraps: Memo<bool>,
+    /// The columns its rows are gathered by, the outermost first.
+    pub(crate) grouped_by: Binding<Vec<C>>,
     /// The groups its rows are gathered in, `None` inside while they are in none.
     pub(crate) groups: Memo<Groups<K, C>>,
     /// Those shut.
@@ -906,7 +912,11 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// Whether the header of `column` answers the context menu with one of its own, followed.
     pub(crate) fn has_menu(&self, column: &Column<K, C>) -> bool {
-        self.cells.is_some() || column.is_sortable() || column.is_movable() || column.is_pinnable()
+        self.cells.is_some()
+            || column.is_sortable()
+            || column.is_movable()
+            || column.is_pinnable()
+            || column.is_groupable()
     }
 
     /// The column a header's menu was asked for on, while it is shown, followed.

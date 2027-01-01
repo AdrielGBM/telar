@@ -66,7 +66,9 @@ pub(crate) const GO_TO_SLIDE: &str = "go_to_slide";
 pub(crate) const GO_TO_NEXT_PAGE: &str = "go_to_next_page";
 pub(crate) const GO_TO_PREVIOUS_PAGE: &str = "go_to_previous_page";
 pub(crate) const GREEN: &str = "green";
+pub(crate) const GROUP_BY_COLUMN: &str = "group_by_column";
 pub(crate) const GROUP_OF_ROWS: &str = "group_of_rows";
+pub(crate) const GROUPED_BY: &str = "grouped_by";
 pub(crate) const HEX: &str = "hex";
 pub(crate) const HIDE_PASSWORD: &str = "hide_password";
 pub(crate) const HOUR: &str = "hour";
@@ -90,6 +92,7 @@ pub(crate) const NEXT: &str = "next";
 pub(crate) const NEXT_MONTH: &str = "next_month";
 pub(crate) const NEXT_YEAR: &str = "next_year";
 pub(crate) const NEXT_YEARS: &str = "next_years";
+pub(crate) const NO_LONGER_GROUPED_BY: &str = "no_longer_grouped_by";
 pub(crate) const NO_RESULTS: &str = "no_results";
 pub(crate) const NO_SUCH_DATE: &str = "no_such_date";
 pub(crate) const NO_SUCH_TIME: &str = "no_such_time";
@@ -133,6 +136,7 @@ pub(crate) const SORT_PLACE_DESCENDING: &str = "sort_place_descending";
 pub(crate) const SORT_ASCENDING: &str = "sort_ascending";
 pub(crate) const SORT_DESCENDING: &str = "sort_descending";
 pub(crate) const ADD_TO_SORT: &str = "add_to_sort";
+pub(crate) const STOP_GROUPING: &str = "stop_grouping";
 pub(crate) const STOP_SORTING: &str = "stop_sorting";
 pub(crate) const RESIZE_HEIGHT: &str = "resize_height";
 pub(crate) const RESIZE_WIDTH: &str = "resize_width";
@@ -964,6 +968,17 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: GROUP_BY_COLUMN,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تجميع حسب هذا العمود")),
+                (locale_tag!("en"), Message::Plain("Group by this column")),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Agrupar por esta columna"),
+                ),
+            ],
+        },
+        Entry {
             key: GROUP_OF_ROWS,
             messages: &[
                 (
@@ -977,6 +992,38 @@ static CATALOG: Catalog = Catalog {
                 (
                     locale_tag!("es"),
                     Message::Format(&[Part::Arg("name"), Part::Lit(", "), Part::Arg("rows")]),
+                ),
+            ],
+        },
+        Entry {
+            key: GROUPED_BY,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[
+                        Part::Lit("مُجمَّع حسب "),
+                        Part::Arg("label"),
+                        Part::Lit("، المستوى "),
+                        Part::Arg("level"),
+                    ]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[
+                        Part::Lit("Grouped by "),
+                        Part::Arg("label"),
+                        Part::Lit(", level "),
+                        Part::Arg("level"),
+                    ]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[
+                        Part::Lit("Agrupado por "),
+                        Part::Arg("label"),
+                        Part::Lit(", nivel "),
+                        Part::Arg("level"),
+                    ]),
                 ),
             ],
         },
@@ -1249,6 +1296,23 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("لم يتم اختيار ملف")),
                 (locale_tag!("en"), Message::Plain("No file chosen")),
                 (locale_tag!("es"), Message::Plain("Ningún archivo elegido")),
+            ],
+        },
+        Entry {
+            key: NO_LONGER_GROUPED_BY,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("لم يعد مُجمَّعًا حسب "), Part::Arg("label")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("No longer grouped by "), Part::Arg("label")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Ya no se agrupa por "), Part::Arg("label")]),
+                ),
             ],
         },
         Entry {
@@ -2152,6 +2216,23 @@ static CATALOG: Catalog = Catalog {
                         Part::Lit(" de "),
                         Part::Arg("count"),
                     ]),
+                ),
+            ],
+        },
+        Entry {
+            key: STOP_GROUPING,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Plain("إيقاف التجميع حسب هذا العمود"),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Plain("Stop grouping by this column"),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Plain("Dejar de agrupar por esta columna"),
                 ),
             ],
         },

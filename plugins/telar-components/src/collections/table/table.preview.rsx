@@ -588,7 +588,7 @@ canvas.expect(by_role(Role::Button).named("Archive"))?;
 canvas.expect_accessible()?;
 
 [preview "Rows in groups" tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
-table label:"Files" on_activate:(|_| {}) groups:(vec![FileColumn::Kind]) width:420 height:320
+table label:"Files" on_activate:(|_| {}) groups:(signal(vec![FileColumn::Kind])) width:420 height:320
     table_column key:FileColumn::Name label:"Name" flex:1.0 sortable
     table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable aggregate:(Aggregate::Sum) aggregate_text:total_text
     for file in files().into_iter().take(12).collect::<Vec<_>>() key file.id.clone()

@@ -25,6 +25,7 @@ struct Gathered {
     stage: Stage,
     files: RwSignal<Vec<Kept>>,
     groups: RwSignal<Vec<&'static str>>,
+    heard: Rc<RefCell<Vec<Vec<&'static str>>>>,
     shut: RwSignal<HashSet<Path>>,
     sort: RwSignal<Vec<TableSort<&'static str>>>,
     chosen: RwSignal<Vec<Arc<str>>>,
@@ -36,7 +37,8 @@ fn of_files(files: RwSignal<Vec<Kept>>) -> TableContent<Arc<str>, &'static str> 
     markup(move |table| {
         for (key, label) in [("name", "Name"), ("kind", "Kind"), ("year", "Year")] {
             let column = TableColumnProps::props().key(key).label(label);
-            MarkupCall::call(table, column.sortable(true).build(), table_column)?;
+            let column = column.sortable(key != "year").groupable(key != "name");
+            MarkupCall::call(table, column.build(), table_column)?;
         }
         let size = TableColumnProps::props()
             .key("size")
@@ -92,11 +94,14 @@ impl Gathered {
         let (shut, sort) = (signal(HashSet::new()), signal(Vec::new()));
         let (chosen, page, handle) = (signal(Vec::new()), signal(1), RowsHandle::new());
         let goes = handle;
+        let heard = Rc::<RefCell<Vec<Vec<_>>>>::default();
+        let hears = Rc::clone(&heard);
         let stage = Stage::new(move || {
             telar::set_direction(direction);
             let props = TableProps::props()
                 .children(of_files(files))
                 .groups(groups)
+                .on_groups_change(move |groups| hears.borrow_mut().push(groups))
                 .collapsed_groups(shut)
                 .sort(sort)
                 .handle(goes)
@@ -114,6 +119,7 @@ impl Gathered {
             stage,
             files,
             groups,
+            heard,
             shut,
             sort,
             chosen,
@@ -147,6 +153,18 @@ impl Gathered {
             .next_back()
             .map(|cell| cell.name.clone())
             .unwrap_or_default()
+    }
+
+    fn status(&self) -> String {
+        let said = self.stage.names(Role::Status).into_iter();
+        said.filter(|said| !said.is_empty()).collect()
+    }
+
+    /// The rows of the menu of `column`'s header about groups, the menu left open.
+    fn offered(&mut self, column: &str) -> Vec<String> {
+        self.stage.secondary_click(Role::ColumnHeader, column);
+        let rows = self.stage.names(Role::MenuItem).into_iter();
+        rows.filter(|row| row.contains("roup")).collect()
     }
 
     fn at(&self) -> String {
@@ -345,4 +363,125 @@ fn a_group_s_row_stands_on_whole_cells_on_a_terminal() {
         }
         assert_eq!(table.lines()[0], "Music, 3 rows");
     });
+}
+
+const GROUP: &str = "Group by this column";
+const STOP: &str = "Stop grouping by this column";
+
+/// A header's menu groups the rows by its column inside the groups there are, and stops grouping by it wherever it stands among them, the keyboard staying on the header, still shown; the application hears the columns and a reader what changed.
+#[test]
+fn the_menu_of_a_header_groups_by_its_column() {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        let mut table = Gathered::new(&[], true, direction, None);
+        for (column, offered, lines, said) in [
+            (
+                "Kind",
+                GROUP,
+                ["Music, 3 rows", "waltz"],
+                "Grouped by Kind, level 1",
+            ),
+            (
+                "Year",
+                GROUP,
+                ["Music, 3 rows", "2001, 2 rows"],
+                "Grouped by Year, level 2",
+            ),
+            (
+                "Kind",
+                STOP,
+                ["2001, 4 rows", "waltz"],
+                "No longer grouped by Kind",
+            ),
+            ("Year", STOP, ["waltz", "plan"], "No longer grouped by Year"),
+        ] {
+            assert_eq!(table.offered(column), [offered]);
+            table.stage.click(Role::MenuItem, offered);
+            assert_eq!(table.lines()[..2], lines);
+            assert_eq!(table.status(), said);
+            let header = (Role::ColumnHeader, column.to_string());
+            assert_eq!(table.stage.at(), Some(header));
+        }
+        let heard = [vec!["kind"], vec!["kind", "year"], vec!["year"], vec![]];
+        assert_eq!(*table.heard.borrow(), heard);
+    }
+}
+
+/// From the keyboard alone: the menu of the header under the cursor groups the rows, and the arrows go on from that header to the first group.
+#[test]
+fn the_keyboard_groups_the_rows_from_a_header_and_walks_on() {
+    let mut table = Gathered::by(&[]);
+    table.stage.focus(Role::Grid);
+    for key in [
+        NamedKey::ArrowUp,
+        NamedKey::ArrowRight,
+        NamedKey::ContextMenu,
+        NamedKey::End,
+    ] {
+        table.stage.key(key);
+    }
+    assert_eq!(table.at(), GROUP);
+    table.stage.key(NamedKey::Enter);
+    assert_eq!(table.groups.peek(), ["kind"]);
+    assert_eq!(table.at(), "Kind");
+    table.stage.key(NamedKey::ArrowLeft);
+    table.stage.key(NamedKey::ArrowDown);
+    assert_eq!(table.at(), "Music, 3 rows");
+}
+
+/// In a table that is read the menu groups the rows too, and gives the keyboard back to the button of its header.
+#[test]
+fn the_menu_groups_the_rows_of_a_table_that_is_read() {
+    let mut table = Gathered::new(&[], false, Direction::Ltr, None);
+    assert_eq!(table.offered("Kind"), [GROUP]);
+    table.stage.click(Role::MenuItem, GROUP);
+    assert_eq!(table.lines()[0], "Music, 3 rows");
+    assert_eq!(table.stage.at(), Some((Role::Button, "Kind".to_string())));
+    assert_eq!(table.offered("Kind"), [STOP]);
+}
+
+/// Only a column that says so offers to group by it.
+#[test]
+fn a_column_that_is_not_groupable_does_not_offer_it() {
+    let mut table = Gathered::by(&["kind"]);
+    assert_eq!(table.offered("Size"), Vec::<String>::new());
+}
+
+/// Rows grouped or ungrouped by the application take the cursor with them, and from a group's row that goes, to a row still there.
+#[test]
+fn the_cursor_stays_on_a_row_as_the_application_groups_them() {
+    let mut table = Gathered::by(&["kind"]);
+    table.stage.click(Role::GridCell, "march");
+    for groups in [vec!["kind", "year"], vec![], vec!["year"]] {
+        table.groups.set(groups);
+        table.stage.settle();
+        assert_eq!(table.at(), "march");
+    }
+    table.stage.click(Role::RowHeader, "2001, 4 rows");
+    table.stage.key(NamedKey::Enter);
+    assert_eq!(table.at(), "2001, 4 rows");
+    table.groups.set(vec![]);
+    table.stage.settle();
+    assert!(table.lines().contains(&table.at()), "{}", table.at());
+    assert!(
+        table.heard.borrow().is_empty(),
+        "the application wrote them"
+    );
+}
+
+/// A table handed no `groups` keeps its own, and tells what they become.
+#[test]
+fn a_table_keeps_its_own_groups() {
+    let heard = Rc::<RefCell<Vec<Vec<&str>>>>::default();
+    let hears = Rc::clone(&heard);
+    let mut stage = Stage::new(move || {
+        let props = TableProps::props()
+            .children(of_files(signal(kept())))
+            .on_groups_change(move |groups| hears.borrow_mut().push(groups))
+            .label("Files");
+        table(props.build()).expect("the table builds")
+    });
+    stage.secondary_click(Role::ColumnHeader, "Year");
+    stage.click(Role::MenuItem, GROUP);
+    assert_eq!(*heard.borrow(), [["year"]]);
+    assert!(stage.names(Role::Row).contains(&"2001, 4 rows".to_string()));
 }
