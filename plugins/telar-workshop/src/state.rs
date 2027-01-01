@@ -248,9 +248,7 @@ impl WorkshopState {
 
     /// Keeps the groups open outside a search to what the sidebar shows while nothing is searched. A search opens groups for as long as it lasts: clearing it brings back the groups open before it, with those holding each preview selected during it.
     fn rest_beside_search(&self) {
-        let (search, selection) = (self.search, self.selection);
-        let (expanded, rested) = (self.expanded, self.rested);
-        let entries = Rc::clone(&self.entries);
+        let (search, expanded, rested) = (self.search, self.expanded, self.rested);
         let searching = move || search.peek_with(|query| !query.trim().is_empty());
         effect(move || {
             let open = expanded.get();
@@ -258,18 +256,9 @@ impl WorkshopState {
                 rested.set_if_changed(open);
             }
         });
-        effect(move || {
-            let Some(id) = selection.get() else {
-                return;
-            };
-            if !searching() {
-                return;
-            }
-            let holding = groups_holding(&entries, &id);
-            if !rested.peek_with(|open| holding.iter().all(|id| open.contains(id))) {
-                rested.update(|open| open.extend(holding));
-            }
-        });
+        if let Some(id) = self.selection.peek().filter(|_| searching()) {
+            open_all(rested, groups_holding(&self.entries, &id));
+        }
         let was_searching = Cell::new(searching());
         effect(move || {
             let now = search.with(|query| !query.trim().is_empty());
@@ -311,13 +300,29 @@ impl WorkshopState {
         self.entries.iter().find(|entry| *entry.id == *id).copied()
     }
 
-    /// Selects the preview `id` names, and answers whether one does; an id no preview has leaves the selection as it was.
+    /// Selects the preview `id` names, opening the groups the sidebar lists it in, and answers whether one does; an id no preview has leaves the selection as it was, and the one selected already leaves the groups too.
     pub(crate) fn select(&self, id: &str) -> bool {
         let listed = self.entries.iter().any(|entry| entry.id == id);
         if listed && self.selection.peek().as_deref() != Some(id) {
-            self.selection.set(Some(Arc::from(id)));
+            batch(|| {
+                self.selection.set(Some(Arc::from(id)));
+                self.open_groups_of(id);
+            });
         }
         listed
+    }
+
+    /// [Selects](Self::select) the preview `id` as someone who asked for it by name, which opens the groups it is listed in though it was selected already.
+    pub(crate) fn find(&self, id: &str) {
+        if self.select(id) {
+            self.open_groups_of(id);
+        }
+    }
+
+    fn open_groups_of(&self, id: &str) {
+        let holding = groups_holding(&self.entries, id);
+        open_all(self.rested, holding.clone());
+        open_all(self.expanded, holding);
     }
 
     /// [Selects](Self::select) the preview `id` from the sidebar, shutting its drawer so the canvas showing the preview is in view.
@@ -329,7 +334,7 @@ impl WorkshopState {
         listed
     }
 
-    /// The groups of the sidebar that are open, by the id the sidebar gives each. On a first run only the groups holding the selection are; a search opens the groups holding its matches for as long as it lasts.
+    /// The groups of the sidebar that are open, by the id the sidebar gives each. On a first run only the groups holding the selection are; a preview selected later opens those holding it and leaves the rest as they are, and a search opens the groups holding its matches for as long as it lasts.
     pub(crate) fn expanded(&self) -> RwSignal<HashSet<Arc<str>>> {
         self.expanded
     }
@@ -584,6 +589,12 @@ impl WorkshopState {
 
 fn nothing() -> Result<Box<dyn LayoutItem>, LayoutError> {
     Ok(box_item(Container::new(LayoutStyle::new(), Vec::new())?))
+}
+
+fn open_all(open: OpenGroups, groups: Vec<Arc<str>>) {
+    if !open.peek_with(|open| groups.iter().all(|group| open.contains(group))) {
+        open.update(|open| open.extend(groups));
+    }
 }
 
 fn route_of(entry: &PreviewEntry, view: ViewMode, chrome: bool) -> WorkshopRoute {

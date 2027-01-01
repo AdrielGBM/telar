@@ -836,3 +836,83 @@ fn the_host_keeps_no_chord_that_would_run_nothing() {
         "which types it"
     );
 }
+
+fn grouped_entries() -> Vec<PreviewEntry> {
+    let names: [&'static str; 30] = std::array::from_fn(|at| -> &'static str {
+        Box::leak(format!("Variant {at:02}").into_boxed_str())
+    });
+    let mut entries = entries();
+    entries.extend(
+        names.map(|name| PreviewEntry::new(name, "table", name, blank).title("Collections/Table")),
+    );
+    entries
+        .push(PreviewEntry::new("dialog--open", "dialog", "Open", blank).title("Overlays/Dialog"));
+    entries
+}
+
+impl Workshop {
+    fn row(&self, name: &str) -> Option<AccessNode> {
+        self.nodes()
+            .into_iter()
+            .find(|node| node.role == Role::Button && node.name == name)
+    }
+
+    fn is_open(&self, group: &str) -> bool {
+        self.row(group)
+            .unwrap_or_else(|| panic!("no group named {group:?}"))
+            .expanded
+            .expect("a group says whether it is open")
+    }
+
+    fn choose(&mut self, typed: &str) {
+        self.type_text("/");
+        self.type_text(typed);
+        self.key(NamedKey::Enter);
+        settle(&self.tree);
+    }
+}
+
+/// A preview chosen anywhere but in the list shows in it: the groups it is in open and its row comes into view, while the other groups stay as they were left.
+#[test]
+fn a_preview_chosen_from_the_command_menu_or_a_chord_shows_in_the_list() {
+    let mut workshop = Workshop::open(grouped_entries());
+    workshop.state().select("button--primary");
+    settle(&workshop.tree);
+    assert!(workshop.is_open("Inputs") && !workshop.is_open("Collections"));
+    assert!(!workshop.is_open("Overlays"));
+
+    workshop.choose("Variant 29");
+    assert_eq!(workshop.selected(), "Variant 29");
+    let row = workshop.row("Variant 29").expect("its groups opened");
+    assert!(
+        row.rect.y >= 0.0 && row.rect.y + row.rect.height <= HEIGHT as f32,
+        "its row is scrolled to: {:?}",
+        row.rect
+    );
+    assert!(!workshop.is_open("Overlays"), "no other group opened");
+
+    workshop.click(Role::Button, "Inputs");
+    workshop.alt_arrow(NamedKey::ArrowDown);
+    assert_eq!(workshop.selected(), "button--primary");
+    assert!(workshop.row("Primary").is_some(), "a chord opens them too");
+}
+
+/// Shutting the groups over the preview shown is the person's: nothing but choosing a preview there opens them again.
+#[test]
+fn a_group_shut_over_the_preview_shown_stays_shut_until_one_in_it_is_chosen() {
+    let mut workshop = Workshop::open(grouped_entries());
+    workshop.state().select("button--primary");
+    settle(&workshop.tree);
+    workshop.click(Role::Button, "Inputs");
+    workshop.choose("Dialog Open");
+    assert_eq!(workshop.selected(), "dialog--open");
+    assert!(!workshop.is_open("Inputs"));
+    workshop.choose("Inputs Button Primary");
+    assert!(workshop.row("Primary").is_some());
+    workshop.click(Role::Button, "Inputs");
+    workshop.choose("Inputs Button Primary");
+    assert!(
+        workshop.row("Primary").is_some(),
+        "choosing the one shown already shows it too"
+    );
+}

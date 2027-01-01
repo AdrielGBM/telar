@@ -584,7 +584,7 @@ line that adds it, `cargo add -p <package> telar-workshop --optional`; `--list` 
   desktop it is the window's title bar: the window opens without the system's decorations, the bar moves it and a
   double-click maximizes it, minimize, maximize and close sit at its end, and the window's borders resize it.
 - **Sidebar.** Search over the groups, components and previews, with a badge on a preview whose snapshot
-  failed. Groups are listed alphabetically, and a component's previews in the order they are written. The button
+  failed. The groups of a preview open as it is selected, from wherever it is. Groups are listed alphabetically, and a component's previews in the order they are written. The button
   at the start of the top bar shows and hides it; below 900 px it opens as a drawer.
 - **Canvas.** One preview, mounted alone on a surface of its own, with its size, device frame, zoom, rulers, grid,
   outline and measure.

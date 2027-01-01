@@ -22,7 +22,7 @@ let activate = {
     let state = state.clone();
     move |found: Found| {
         if let Found::Preview(id) = found {
-            state.select(id);
+            state.find(id);
         }
     }
 };
