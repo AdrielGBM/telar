@@ -211,15 +211,16 @@ pub(crate) fn build_web_site(
         &images::local_crates(&resolved.workspace_root, &resolved.name.clone())?,
     )?;
     ship_icon_notice(&staging, &package_root)?;
-    match host {
-        WebHost::Static if release => assets::precompress(&staging)?,
-        WebHost::Static => {}
-        WebHost::CloudflarePages => {
-            cloudflare::write_host_files(&staging, &site, &pages)?;
+    match cloudflare_product(host) {
+        None if release => assets::precompress(&staging)?,
+        None => {}
+        Some(product) => {
+            cloudflare::write_host_files(&staging, &site, &pages, product)?;
             for (file, len) in cloudflare::oversized(&staging)? {
                 eprintln!(
-                    "[cargo-telar] warning: {file} is {:.1} MiB, and Cloudflare Pages serves no file over {} MiB",
+                    "[cargo-telar] warning: {file} is {:.1} MiB, and {} serves no file over {} MiB",
                     len as f64 / (1024.0 * 1024.0),
+                    product.name(),
                     cloudflare::MAX_FILE_BYTES / (1024 * 1024)
                 );
             }
@@ -257,10 +258,20 @@ fn reserved_paths(pages: &SitePlan, host: WebHost) -> Vec<&'static str> {
         SitePlan::Prerendered => reserved.extend([prerender::NOT_FOUND_FILE, SITEMAP_FILE]),
         SitePlan::Addresses(_) => reserved.push(prerender::NOT_FOUND_FILE),
     }
-    if host == WebHost::CloudflarePages {
-        reserved.extend([cloudflare::WORKER_FILE, cloudflare::ROUTES_FILE]);
-    }
+    reserved.extend(
+        cloudflare_product(host)
+            .into_iter()
+            .flat_map(cloudflare::Product::reserved),
+    );
     reserved
+}
+
+fn cloudflare_product(host: WebHost) -> Option<cloudflare::Product> {
+    match host {
+        WebHost::Static => None,
+        WebHost::CloudflarePages => Some(cloudflare::Product::Pages),
+        WebHost::CloudflareWorkers => Some(cloudflare::Product::Workers),
+    }
 }
 
 fn write_sitemap(out: &Path, site: &Site, pages: &SitePages) -> Result<(), String> {

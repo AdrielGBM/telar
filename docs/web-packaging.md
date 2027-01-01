@@ -20,7 +20,7 @@ origin = "https://example.com"          # the scheme and host it is served at; n
 description_key = "meta.description"    # a catalog key, read in each page's locale
 og_image = { es = "og/es.png", en = "og/en.png" }   # or one path or URL for every locale
 theme_color = { light = "#f4f4f2", dark = "#101112" } # or one color
-host = "static"               # or "cloudflare-pages"; default shown
+host = "static"               # or "cloudflare-pages", "cloudflare-workers"; default shown
 ```
 
 The two paths are relative to the package root. Every key is inherited from a workspace `telar.toml` key by
@@ -28,7 +28,7 @@ key, like the rest of `[telar]`. A project with no `[telar.web]` gets the defaul
 not exist is fine: no template means the built-in page, no public directory means nothing to copy. A path you
 **name** that does not exist is an error. So is a misspelled key, as everywhere else in `telar.toml`, and so is
 a value that cannot describe a site: an `origin` with a path, a `base` with `..` in it, an `og_image` of the
-site with no `origin` to make its URL from, or `host = "cloudflare-pages"` under a `base` other than `/`.
+site with no `origin` to make its URL from, or a Cloudflare `host` under a `base` other than `/`.
 
 The keys after `public` describe the site rather than the build; see [Describing the site](#describing-the-site)
 and [Host profiles](#host-profiles).
@@ -48,7 +48,8 @@ and [Host profiles](#host-profiles).
 | `asset-manifest.json` | Logical path → hashed path for every hashed file. |
 | everything from `web/public/` | Copied as is, at the same relative path. |
 | `*.br`, `*.gz` | Release builds for `host = "static"` only: precompressed copies (see below). |
-| `_headers`, `_redirects`, `_worker.js`, `_routes.json` | `host = "cloudflare-pages"` only; see [Host profiles](#host-profiles). |
+| `_headers`, `_redirects`, `_worker.js` | `host = "cloudflare-pages"` and `"cloudflare-workers"` only; see [Host profiles](#host-profiles). |
+| `_routes.json`, `.assetsignore` | Beside `_worker.js`, the first under `cloudflare-pages` and the second under `cloudflare-workers`. |
 
 The output directory is assembled beside `web/` and swapped in whole, so it only ever holds one build:
 nothing from a previous build is left behind, and a server reading it mid-build sees the last complete one.
@@ -176,9 +177,9 @@ as `.well-known/`. These files are reached by URLs something outside the build a
 hashed and they are not in the manifest; serve them with ordinary revalidating cache headers.
 
 A public file cannot replace something the build writes: `index.html`, `asset-manifest.json`, a hashed
-file, and with `--prerender` `404.html` and `sitemap.xml`, or under `cloudflare-pages` `_worker.js` and
+file, and with `--prerender` `404.html` and `sitemap.xml`, or under a Cloudflare host `_worker.js` and, for Pages,
 `_routes.json`, of the same name is an error naming the file to move. A page `--prerender` writes at the path
-of a public file is one too. `_headers` and `_redirects` are the exception: the profile extends them.
+of a public file is one too. `_headers`, `_redirects` and `.assetsignore` are the exception: the profile extends them.
 
 ## Describing the site
 
@@ -221,7 +222,7 @@ writes `index.html` as the page that sends a reader to theirs:
   browser's tag read with its case folded and `_` as `-`, as a `LocaleTag` reads it), then the first locale
   with the same language; the base locale when nothing matches. It then
   `location.replace`s to that locale's root, keeping the query and the fragment, so the root leaves no entry
-  in the history. The script is the rule written once in JavaScript and shared with the Cloudflare Pages
+  in the history. The script is the rule written once in JavaScript and shared with the Cloudflare
   worker below; a test runs both against `negotiate_locale` itself.
 - **Without scripts**, a `<noscript>` refresh goes to the base locale's root, and the page lists a link to
   every locale's root, labeled with that root's title in its own language.
@@ -291,6 +292,44 @@ The worker can only read `Accept-Language`. A reader who chose another locale in
 `localStorage`, see [docs/user-preferences.md](user-preferences.md)) is still sent to the negotiated one at
 `/`; their choice holds from the first page they open from there.
 
+### `cloudflare-workers`
+
+Cloudflare Workers with [static assets](https://developers.cloudflare.com/workers/static-assets/), deployed from the
+output directory with `wrangler deploy`. It reads the same `_headers` and `_redirects`, answers `/` with the same
+worker, compresses at the same edge and serves the same 25 MiB at most, so everything above holds but for two files:
+
+- **`_routes.json`** is not written: Workers does not read it. Which requests reach the worker is said in the project's
+  `wrangler` file.
+- **`.assetsignore`** is, when there is a worker: every file of the directory is uploaded to be served, and this one
+  leaves `_worker.js` out. One in the public directory is kept, with that line after its own.
+
+What Pages keeps in its dashboard, Workers reads from a file in the project's root. It is the project's: it names the
+account's own things, such as domains, and the build neither writes nor reads it. For a site whose addresses carry a
+locale:
+
+```jsonc
+// wrangler.jsonc
+{
+  "name": "my-site",
+  "compatibility_date": "2026-12-01",
+  "main": "target/telar-dist/my-site/web/_worker.js",
+  "assets": {
+    "directory": "target/telar-dist/my-site/web",
+    "binding": "ASSETS",
+    "run_worker_first": ["/"],
+    "not_found_handling": "404-page"
+  }
+}
+```
+
+- `main` is the worker, which reaches the files as `ASSETS`. `run_worker_first` hands it `/`, which the negotiating
+  `index.html` would answer otherwise; every other file is served without it.
+- `not_found_handling = "404-page"` answers an address with no file with `404.html`. Without it Workers answers with
+  nothing at all, where Pages serves the page on its own.
+- A site whose addresses carry no locale has no worker: leave out `main`, `binding` and `run_worker_first`.
+
+`wrangler dev` serves the output on this machine as Workers would.
+
 ## The workshop as a site
 
 `cargo telar preview --export <DIR> --target web` exports the component workshop (see
@@ -319,8 +358,8 @@ What a host does with them:
   address without it as it moves. GitHub Pages, Netlify and Cloudflare Pages answer any other address with
   `404.html`; nginx needs `error_page 404 /404.html;` (under `base`, its path there) and Caddy a `handle_errors` that
   serves it. The export is a release build, so it carries `.br` and `.gz` copies of the pages like every other file.
-- **`cloudflare-pages`**: `_headers` revalidates each directory of pages with one rule (`/preview/*`, `/matrix/*`,
-  `/docs/*`), so the export fits Pages' 100 rules however many previews there are. No worker and no redirects are
+- **`cloudflare-pages`** and **`cloudflare-workers`**: `_headers` revalidates each directory of pages with one rule (`/preview/*`, `/matrix/*`,
+  `/docs/*`), so the export fits Cloudflare's 100 rules however many previews there are. No worker and no redirects are
   written: the addresses carry no locale.
 
 ## Precompression

@@ -1,10 +1,10 @@
-//! `host = "cloudflare-pages"`: the files Cloudflare Pages reads beside the site, written from what the build knows about it.
+//! `host = "cloudflare-pages"` and `host = "cloudflare-workers"`: the files Cloudflare reads beside the site, written from what the build knows about it.
 //!
 //! - `_headers`: hashed files are cached for good, pages are revalidated, and `/` varies by `Accept-Language`.
 //! - `_redirects`: an address naming no locale goes to the base locale's page.
-//! - `_worker.js` with `_routes.json`: `/` answers with a redirect to the locale `Accept-Language` negotiates to, by the same rule as the page standing there. Only `/` reaches the worker; everything else is served as a file.
+//! - `_worker.js`: `/` answers with a redirect to the locale `Accept-Language` negotiates to, by the same rule as the page standing there. Only `/` is the worker's to answer; everything else is served as a file. Pages reads that from `_routes.json`, and Workers from the `wrangler` file of the project, where `.assetsignore` keeps the worker itself from being served.
 //!
-//! A `_headers` or `_redirects` of the project's own, from the public directory, is kept, and what the build derives is written after it: Pages applies every matching header rule, and the first matching redirect, so the project's own redirects win.
+//! A `_headers`, `_redirects` or `.assetsignore` of the project's own, from the public directory, is kept, and what the build derives is written after it: Cloudflare applies every matching header rule, and the first matching redirect, so the project's own redirects win.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -21,8 +21,33 @@ pub(crate) const HEADERS_FILE: &str = "_headers";
 pub(crate) const REDIRECTS_FILE: &str = "_redirects";
 pub(crate) const WORKER_FILE: &str = "_worker.js";
 pub(crate) const ROUTES_FILE: &str = "_routes.json";
+pub(crate) const IGNORE_FILE: &str = ".assetsignore";
 
-/// The largest file Pages serves.
+/// Which of Cloudflare's hosts a site is written for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Product {
+    Pages,
+    Workers,
+}
+
+impl Product {
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Pages => "Cloudflare Pages",
+            Self::Workers => "Cloudflare Workers",
+        }
+    }
+
+    /// The files the build writes for it that a public file may not stand in for.
+    pub(crate) fn reserved(self) -> &'static [&'static str] {
+        match self {
+            Self::Pages => &[WORKER_FILE, ROUTES_FILE],
+            Self::Workers => &[WORKER_FILE],
+        }
+    }
+}
+
+/// The largest file either serves.
 pub(crate) const MAX_FILE_BYTES: u64 = 25 * 1024 * 1024;
 
 const MAX_HEADER_RULES: usize = 100;
@@ -31,8 +56,13 @@ const MAX_REDIRECTS: usize = 2100;
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 const REVALIDATE: &str = "no-cache";
 
-/// Writes the files Pages reads into `out`, the finished output.
-pub(crate) fn write_host_files(out: &Path, site: &Site, pages: &SitePages) -> Result<(), String> {
+/// Writes the files `product` reads into `out`, the finished output.
+pub(crate) fn write_host_files(
+    out: &Path,
+    site: &Site,
+    pages: &SitePages,
+    product: Product,
+) -> Result<(), String> {
     let manifest: BTreeMap<String, String> = {
         let path = out.join(MANIFEST_FILE);
         let raw =
@@ -42,35 +72,38 @@ pub(crate) fn write_host_files(out: &Path, site: &Site, pages: &SitePages) -> Re
     };
     let images = out.join(telar_baker::WEB_IMAGES_DIR).is_dir();
     let headers = headers(site, pages, manifest.values(), images);
-    extend(
-        out,
+    let rules = extend(out, HEADERS_FILE, &headers)?;
+    within(
         HEADERS_FILE,
-        &headers,
+        rules,
         MAX_HEADER_RULES,
         "header rules",
+        product,
     )?;
-    extend(
-        out,
-        REDIRECTS_FILE,
-        &redirects(site, pages),
-        MAX_REDIRECTS,
-        "redirects",
-    )?;
+    let rules = extend(out, REDIRECTS_FILE, &redirects(site, pages))?;
+    within(REDIRECTS_FILE, rules, MAX_REDIRECTS, "redirects", product)?;
     if let Some(base_locale) = &pages.base_locale {
         write_new(
             &out.join(WORKER_FILE),
             worker(site, &pages.locales, base_locale).as_bytes(),
         )?;
-        let routes = format!(
-            "{{\"version\":1,\"include\":[{}],\"exclude\":[]}}\n",
-            serde_json::Value::from(site.base())
-        );
-        write_new(&out.join(ROUTES_FILE), routes.as_bytes())?;
+        match product {
+            Product::Pages => {
+                let routes = format!(
+                    "{{\"version\":1,\"include\":[{}],\"exclude\":[]}}\n",
+                    serde_json::Value::from(site.base())
+                );
+                write_new(&out.join(ROUTES_FILE), routes.as_bytes())?;
+            }
+            Product::Workers => {
+                extend(out, IGNORE_FILE, &format!("/{WORKER_FILE}\n"))?;
+            }
+        }
     }
     Ok(())
 }
 
-/// Every file of `out` larger than Pages serves, with its size.
+/// Every file of `out` larger than Cloudflare serves, with its size.
 pub(crate) fn oversized(out: &Path) -> Result<Vec<(String, u64)>, String> {
     let mut found = Vec::new();
     for file in files_under(out)? {
@@ -85,7 +118,7 @@ pub(crate) fn oversized(out: &Path) -> Result<Vec<(String, u64)>, String> {
     Ok(found)
 }
 
-/// The rules, as `_headers` spells them. A page rule never matches a hashed file, since Pages joins every matching rule's values and `no-cache, …, immutable` would mean neither.
+/// The rules, as `_headers` spells them. A page rule never matches a hashed file, since Cloudflare joins every matching rule's values and `no-cache, …, immutable` would mean neither.
 fn headers<'a>(
     site: &Site,
     pages: &SitePages,
@@ -230,35 +263,44 @@ export default {{
     )
 }
 
-/// Writes `derived` into `out/<name>` after whatever the public directory put there, refusing a file Pages would cut short.
-fn extend(out: &Path, name: &str, derived: &str, limit: usize, what: &str) -> Result<(), String> {
+/// Writes `derived` into `out/<name>` after whatever the public directory put there, and says how many rules the file holds.
+fn extend(out: &Path, name: &str, derived: &str) -> Result<usize, String> {
     let path = out.join(name);
-    let own = match std::fs::read_to_string(&path) {
+    let mut content = match std::fs::read_to_string(&path) {
         Ok(own) => own,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(format!("could not read {}: {e}", path.display())),
     };
-    if own.is_empty() && derived.is_empty() {
-        return Ok(());
+    if content.is_empty() && derived.is_empty() {
+        return Ok(0);
     }
-    let mut content = own;
     if !content.is_empty() && !content.ends_with('\n') {
         content.push('\n');
     }
     content.push_str(derived);
-    let count = content
-        .lines()
-        .filter(|line| {
-            let line = line.trim_end();
-            !line.is_empty() && !line.starts_with([' ', '\t', '#'])
-        })
-        .count();
-    if count > limit {
-        return Err(format!(
-            "{name} would hold {count} {what}, and Cloudflare Pages reads at most {limit}"
-        ));
+    std::fs::write(&path, &content)
+        .map_err(|e| format!("could not write {}: {e}", path.display()))?;
+    let rules = content.lines().map(str::trim_end);
+    Ok(rules
+        .filter(|line| !line.is_empty() && !line.starts_with([' ', '\t', '#']))
+        .count())
+}
+
+/// Refuses a file `product` would cut short.
+fn within(
+    name: &str,
+    count: usize,
+    limit: usize,
+    what: &str,
+    product: Product,
+) -> Result<(), String> {
+    match count > limit {
+        true => Err(format!(
+            "{name} would hold {count} {what}, and {} reads at most {limit}",
+            product.name()
+        )),
+        false => Ok(()),
     }
-    std::fs::write(&path, content).map_err(|e| format!("could not write {}: {e}", path.display()))
 }
 
 #[cfg(test)]

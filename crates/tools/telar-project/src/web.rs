@@ -16,6 +16,27 @@ pub enum WebHost {
     Static,
     /// Cloudflare Pages: `_headers`, `_redirects`, and a worker answering `/`; no precompressed copies, since the edge compresses.
     CloudflarePages,
+    /// Cloudflare Workers with static assets: what Pages reads, but for how the worker is told apart from the files, which the project's `wrangler` file says.
+    CloudflareWorkers,
+}
+
+impl WebHost {
+    /// The word `host` is written as.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Static => "static",
+            Self::CloudflarePages => "cloudflare-pages",
+            Self::CloudflareWorkers => "cloudflare-workers",
+        }
+    }
+
+    /// Whether the host serves a site at the root of its domain and nowhere else.
+    fn serves_at_root(self) -> bool {
+        match self {
+            Self::Static => false,
+            Self::CloudflarePages | Self::CloudflareWorkers => true,
+        }
+    }
 }
 
 /// The picture a link preview shows: one for every locale, or one per locale.
@@ -125,9 +146,10 @@ impl WebSection {
                 "`[telar.web] og_image` names \"{image}\", a file of the site, but a link preview needs its full URL; set `origin`"
             ));
         }
-        if self.host() == WebHost::CloudflarePages && self.base_path() != "/" {
+        if self.host().serves_at_root() && self.base_path() != "/" {
             problems.push(format!(
-                "`[telar.web] host = \"cloudflare-pages\"` serves the site at the root of its domain, so `base = \"{}\"` cannot be where it is",
+                "`[telar.web] host = \"{}\"` serves the site at the root of its domain, so `base = \"{}\"` cannot be where it is",
+                self.host().as_str(),
                 self.base.as_deref().unwrap_or_default()
             ));
         }

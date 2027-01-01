@@ -135,10 +135,15 @@ fn the_host_is_static_unless_named() {
 }
 
 #[test]
-fn cloudflare_pages_serves_the_site_at_the_root() {
-    let problems = web("host = \"cloudflare-pages\"\nbase = \"/docs/\"").problems();
-    assert!(
-        problems.len() == 1 && problems[0].contains("cloudflare-pages"),
-        "{problems:?}"
-    );
+fn cloudflare_serves_the_site_at_the_root() {
+    for host in [WebHost::CloudflarePages, WebHost::CloudflareWorkers] {
+        let named = host.as_str();
+        let table = web(&format!("host = \"{named}\"\nbase = \"/docs/\""));
+        assert_eq!(table.host(), host);
+        let problems = table.problems();
+        assert!(
+            problems.len() == 1 && problems[0].contains(named),
+            "{problems:?}"
+        );
+    }
 }
