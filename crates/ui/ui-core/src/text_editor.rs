@@ -697,7 +697,7 @@ impl Editor {
         let drawn_caret: Rc<Cell<Option<ImeTarget>>> = Rc::default();
         focus::provide_ime_target(id, {
             let drawn_caret = Rc::clone(&drawn_caret);
-            move || crate::ime_target::placed(node, drawn_caret.get()?)
+            move || drawn_caret.get()
         });
         let mut input = InputHandle::new();
         input.answer(node, rect, Answering::Operated);

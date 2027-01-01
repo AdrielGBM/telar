@@ -773,7 +773,7 @@ fn a_fixed_layer_moved_out_of_a_hidden_outlet_is_drawn_and_counted_where_it_stan
     relayout_if_dirty();
     let covered = Rc::new(Cell::new((0.0, 0.0)));
     let seeing = Rc::clone(&covered);
-    effect(move || seeing.set(crate::arrival_margin::covered_by_layers()));
+    effect(move || seeing.set(crate::arrival_margin::covered_strips()));
     assert!(!drawn(&tree, bar), "hidden with the outlet it stands in");
     assert_eq!(covered.get(), (0.0, 0.0), "and covers no edge");
 

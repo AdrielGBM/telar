@@ -17,7 +17,7 @@ use crate::scroll_viewports::{PrimaryClaim, claim_primary};
 /// - web-dom: the document's own scroll. The page grows with the content, the browser scrolls it and shows its own bar, and the scroll events the window reports become this page's offset.
 /// - web canvas, desktop, Android, TUI and headless: a scroll area like any other, drawn at the offset inside a surface the size of the window.
 ///
-/// Its [arrival margin](ScrollViewport::arrival_margin) is the strip along its top and bottom that the bars of the layers fixed over the surface cover, unless one is declared with [`arrival_margin`](Self::arrival_margin): an anchor arrived at, a selection followed or a control focused stops short of it, so it is not left under the bar.
+/// Its [arrival margin](ScrollViewport::arrival_margin) is the strip along its top and bottom that the bars of the layers fixed over the surface cover, or that the [system keeps](crate::use_safe_area_insets) where that reaches further in, unless one is declared with [`arrival_margin`](Self::arrival_margin): an anchor arrived at, a selection followed or a control focused stops short of it, so it is not left under the bar.
 ///
 /// While it is shown, and no newer page is, a platform can read and move it through [`platform_core::primary_scroll_offset`] and [`platform_core::scroll_primary_to`], which is how a location adapter keeps a scroll position per history entry, and the tree reads it reactively from anywhere through [`use_primary_scroll`](crate::use_primary_scroll).
 pub struct ScrollPage {
@@ -60,7 +60,7 @@ impl ScrollPage {
         let rect = viewport.rect();
         scroll_area.follow_arrival_margin(move || {
             crate::arrival_margin::arrival_within(
-                crate::arrival_margin::covered_by_layers(),
+                crate::arrival_margin::covered_strips(),
                 crate::context::use_surface_size(),
                 rect.get(),
             )

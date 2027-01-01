@@ -8,7 +8,7 @@ pub const SYSTEM_PREFERENCES: Page = Page {
         platform/system_preferences/reported(ReportedProps) "As the platform reports them" =>
             "use_color_scheme, use_system_reduced_motion, use_system_high_contrast and use_preferred_locales read what the system says; negotiate_locale picks the best of the languages the app ships.";
         platform/system_preferences/safe_area(SafeAreaProps) "The safe area" =>
-            "use_safe_area_insets reads how much of each edge the system keeps for its bars, a notch or rounded corners: the window insets on Android, the page's safe-area insets when it draws to the edges, zero on a desktop window and in a terminal.";
+            "use_safe_area_insets reads how much of each edge the system keeps for its bars, a notch, rounded corners or the on-screen keyboard: the window insets on Android, the page's safe-area insets when it draws to the edges, zero on a desktop window and in a terminal.";
         platform/system_preferences/kept_choice(KeptChoiceProps) "A choice the application keeps" =>
             "Stored ties a key, a type and a version in one constant, and its signal starts from what the last run left. It is written once it rests, so dragging the slider writes once.";
         platform/system_preferences/chosen_scheme(ChosenSchemeProps) "A scheme the person chooses" =>

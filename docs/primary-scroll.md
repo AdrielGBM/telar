@@ -131,6 +131,9 @@ let top = page.viewport().arrival_margin().top;                          // read
   way, `LayoutScrollArea::arrival_margin(|| …)` or `scroll arrival_margin:"40 0 0"` in a view (the CSS
   shorthand, or `arrival_margin_top:40` and its siblings for one edge, the two along the line being `_start` and
   `_end`, which follow the direction the scroll reads in), for a header stuck over its own top.
+- **What the system keeps.** The strips along the top and bottom that the system keeps for itself
+  (`use_safe_area_insets()`: its bars, a notch, the on-screen keyboard) count as a bar over them would, so a page
+  drawn to the edges of the screen brings a control above the keyboard too.
 - **Kept to the page.** A page kept clear of a notch (`keep_to_safe_area`) already starts below part of a bar
   that spans the notch too, so the margin is only the part of the bar over the page itself.
 - **The place under the bar.** An anchor followed lands with its top edge on the bar's bottom edge, so

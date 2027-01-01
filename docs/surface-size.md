@@ -148,14 +148,21 @@ Code that sizes text by measuring it itself — the way a fit had to be written 
 
 ## The safe area
 
-Part of a surface can belong to the system: a phone's status and navigation bars, a notch, rounded corners, a
-browser's own chrome over a page drawn to its edges. `use_safe_area_insets()` says how far in from each edge, in
-logical units, reactively, per surface; `ScrollPage::keep_to_safe_area()` pads the page by it as it moves, and
-anything else can pad or place itself by the value.
+Part of a surface can belong to the system: a phone's status and navigation bars, a notch, rounded corners, the
+on-screen keyboard while it is up, a browser's own chrome over a page drawn to its edges. `use_safe_area_insets()`
+says how far in from each edge, in logical units, reactively, per surface; `ScrollPage::keep_to_safe_area()` pads the
+page by it as it moves, and anything else can pad or place itself by the value. A dialog, a drawer, a menu and anything
+else drawn in an overlay stays inside it by itself, and a dialog left with too little room to keep its title and its
+answers in view around its body scrolls whole.
+
+When a view loses room under the control that holds the keyboard, as it does when the on-screen keyboard comes up, the
+control is scrolled back into view; of an editor taller than the room left, the line its caret is on. A control the
+person had scrolled away from stays where they left it. Only a scroll can do this, so a field outside of one has to be
+placed by the safe area to stay clear of the keyboard.
 
 | Target | The safe area is |
 | --- | --- |
-| Android | The decor view's root `WindowInsets`: the system bars and the display cutout (API 30), the system-window insets below that. Read on resume, on every resize and with the preferences poll, so bars that show or hide are followed. |
+| Android | The decor view's root `WindowInsets`: the system bars, the display cutout and the soft keyboard (API 30), the system-window insets below that, which count the same. Read on resume, on every resize and each time the system says they changed, which the app's `TelarActivity` tells; in another native activity, only on the first two. |
 | Web | CSS `env(safe-area-inset-*)`, read on each resize. Non-zero only where the page is drawn to the edges (`viewport-fit=cover`, which the built-in template asks for) on a device that keeps any. |
 | Desktop, terminal, headless | Zero: the window manager keeps its decorations outside the surface. |
 

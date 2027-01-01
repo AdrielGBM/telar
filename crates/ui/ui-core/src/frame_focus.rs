@@ -84,7 +84,7 @@ impl FrameFocus {
             let inside = Rc::clone(&inside);
             move || {
                 let (input, placement) = inside.ime_target()?;
-                nested_ime_target(surface, node, placement, input)
+                nested_ime_target(surface, placement, input)
             }
         });
         let scope = root_scope();
@@ -183,19 +183,17 @@ fn follow_outer_focus(id: FocusId, inside: Rc<dyn Inside>) {
     });
 }
 
-/// `inside`, the caret of a field in a surface drawn in the box at `node` through `placement`, as the surface around shows it.
+/// `inside`, the caret of a field in a surface drawn in a box through `placement`, in that box's own coordinates.
 fn nested_ime_target(
     surface: SurfaceKey,
-    node: NodeId,
     placement: Transform,
     inside: ImeTarget,
 ) -> Option<ImeTarget> {
-    let input = ImeTarget {
+    Some(ImeTarget {
         field: crate::accessibility::qualify(surface, inside.field)?,
         caret: renderer_core::transform_clip_rect(placement, inside.caret),
         ..inside
-    };
-    crate::ime_target::placed(node, input)
+    })
 }
 
 #[cfg(test)]

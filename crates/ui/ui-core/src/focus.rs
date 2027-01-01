@@ -824,7 +824,7 @@ fn reveal_focused(id: FocusId) {
 }
 
 /// The bounds of the words of the link `id`, in the space its paragraph is laid out in; `None` for a control with a box of its own, and for a link drawn nowhere.
-fn words_of(id: FocusId) -> Option<Rect> {
+pub(crate) fn words_of(id: FocusId) -> Option<Rect> {
     let link = with_focus_ref(|s| s.entry(id).and_then(|e| e.among_words.clone()))?;
     link.rects().into_iter().reduce(Rect::union)
 }
@@ -969,6 +969,7 @@ fn guard_focus() {
                 reactive_core::after_settle(move || take_stranded(id));
             }
         });
+        crate::focus_in_view::follow();
     });
     with_focus(|s| s.guard_installed = true);
 }
@@ -1600,7 +1601,7 @@ pub(crate) fn delegate_keyboard(id: FocusId, keyboard: Rc<dyn Keyboard>) {
     });
 }
 
-/// Says where the caret of the widget `id` names is, as `source` answers when it is asked: what [`crate::peek_ime_target`] reports while `id` holds focus.
+/// Says where in its own box the caret of the widget `id` names is, as `source` answers when it is asked: what [`crate::peek_ime_target`] reports while `id` holds focus.
 pub(crate) fn provide_ime_target(
     id: FocusId,
     source: impl Fn() -> Option<platform_core::ImeTarget> + 'static,
@@ -1613,12 +1614,18 @@ pub(crate) fn provide_ime_target(
     });
 }
 
-/// What the focused widget said about its caret through [`provide_ime_target`], read without subscribing.
-pub(crate) fn focused_ime_target() -> Option<ImeTargetSource> {
+/// What the focused widget said about its caret through [`provide_ime_target`], with the node it stands on, read without subscribing.
+pub(crate) fn focused_ime_target() -> Option<(NodeId, ImeTargetSource)> {
     with_focus_ref(|s| {
-        let id = s.focused.peek()?;
-        s.entry(id).and_then(|e| e.ime_target.clone())
+        let entry = s.entry(s.focused.peek()?)?;
+        Some((entry.node?, entry.ime_target.clone()?))
     })
+}
+
+/// The caret of the widget `id` names as it last drew it, in the coordinates of its own box; `None` while it draws none.
+pub(crate) fn caret_in(id: FocusId) -> Option<Rect> {
+    let source = with_focus_ref(|s| s.entry(id).and_then(|e| e.ime_target.clone()))?;
+    source().map(|target| target.caret)
 }
 
 // Cloned out of the slot: the answer is asked in another world, or across a library boundary.

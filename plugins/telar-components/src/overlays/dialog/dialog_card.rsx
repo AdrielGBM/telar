@@ -6,7 +6,10 @@ use crate::shared::{self, IconContent};
 use crate::strings;
 use telar::{BorderRadius, ControlSize, Point, Rect, Tone, Transition};
 
-/// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `header`, which stays put, its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls.
+/// The fewest controls' heights of its body a card keeps in view between what stays put over and under it, room for a field with its label.
+const BODY_LINES: f32 = 3.0;
+
+/// The card a [`dialog`](crate::dialog) and a [`drawer`](crate::drawer) hold what they show on, so the two draw and behave alike: its `title` beside a Close, a `description` under them when it has one, its `icon` on a tile before both when it has one, then its `header`, which stays put, its `children`, which scroll when the card is too short for them, and last its `footer`, which stays in view while the body scrolls. A card too short to keep a few lines of its body between the two, as on a phone lying on its side with its keyboard up, scrolls all of it together instead, unless it `rests_short`.
 ///
 /// It is what a reader hears as the dialog, named by its `title` and described by its `description`, and it takes the keyboard as it is built where its `initial_focus` says: onto the first control of its header, else of its body, else of its footer, else onto the card itself, or onto the card at once, unless a control it holds is marked `autofocus`. Where it stands and how large it is are its call's to say.
 pub(crate) struct Props {
@@ -86,6 +89,9 @@ pub(crate) struct Props {
     /// Kept at how tall the card would be laid out to hold everything it holds with its body unscrolled, whatever height it is laid out at now: for a drawer resting short of its whole panel. `None` (the default) keeps nothing.
     #[props(some, default)]
     pub whole: Option<RwSignal<f32>>,
+    /// Whether the card is a panel a stroke up or down moves between heights of its own, some too short for what it holds: the stroke is then the panel's over all but the body, so nothing else of it scrolls.
+    #[props(default)]
+    pub rests_short: bool,
     /// How the card arrives as its dialog opens and leaves as it closes. `None` (the default) plays nothing of its own, for a card shown on a frame that arrives and leaves for it.
     #[props(some, default)]
     pub presence: Option<Transition>,
@@ -121,42 +127,44 @@ let close_label = {
             .map_or_else(|| strings::text(strings::CLOSE), |label| label.get())
     }
 };
-let card = signal(Rect::default());
 let top = signal(Rect::default());
 let head = signal(Rect::default());
 let held = signal(Rect::default());
 let foot = signal(Rect::default());
-if let Some(whole) = props.whole {
-    let (pad, clear) = (props.pad, props.clear);
+let around_body = {
     let has_head = props.header.is_handed();
     let (has_body, has_foot) = (props.children.is_handed(), props.footer.is_handed());
-    effect(move || {
-        let card = card.get();
-        let top = top.get();
+    memo(move || {
         let gap = shared::gap_lg(size);
         let header = match has_head {
             true => gap + head.get().height,
-            false => 0.0,
-        };
-        let body = match has_body {
-            true => gap + held.get().height,
             false => 0.0,
         };
         let footer = match has_foot {
             true => gap + foot.get().height,
             false => 0.0,
         };
-        let laid = top.y + top.height - card.y
-            + header
-            + body
-            + footer
-            + pad.get()
-            + clear.get().bottom;
-        if card.height > 0.0 && whole.peek() != laid {
+        let above_body = match has_body {
+            true => gap,
+            false => 0.0,
+        };
+        top.get().height + header + above_body + footer
+    })
+};
+if let Some(whole) = props.whole {
+    let (pad, clear) = (props.pad, props.clear);
+    effect(move || {
+        let clear = clear.get();
+        let laid = around_body.get() + held.get().height + pad.get() * 2.0 + clear.top + clear.bottom;
+        if top.get().height > 0.0 && whole.peek() != laid {
             whole.set(laid);
         }
     });
 }
+let least = memo(move || {
+    let body = held.get().height.min(BODY_LINES * shared::control_height(size));
+    around_body.get() + body
+});
 let close_pressed = props
     .on_close
     .map(|close| Handler::from(move |_: Press| close.run()));
@@ -165,7 +173,7 @@ let close_pressed = props
 if props.bare
     col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
             pad_start:($props.clear.start) pad_end:($props.clear.end)
-            role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description) autofocus:(panel_first) track_rect:card
+            role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description) autofocus:(panel_first)
         view held
 else
     col gap:(shared::gap_lg(size)) pad_top:($props.pad + $props.clear.top) pad_bottom:($props.pad + $props.clear.bottom)
@@ -176,12 +184,22 @@ else
             surface:(style.clone()) role:(kind.role()) takes_focus a11y_label:$props.title described:($props.description)
             translate_x:($props.shift.x) translate_y:($props.shift.y)
             drag_threshold:(telar::DRAG_THRESHOLD) on_drag:props.on_drag on_drag_end:props.on_drag_end on_drag_cancel:props.on_drag_cancel
-            presence:(presence) on_arrived:props.on_arrived autofocus:(panel_first) track_rect:card
+            presence:(presence) on_arrived:props.on_arrived autofocus:(panel_first)
         view held
 
 [view "held"]
 if props.handle.is_handed() && !props.handle_last
     children props.handle
+if props.rests_short
+    view parts
+else
+    scroll shrink:1 pad_y:$room margin_top:(-$room) margin_bottom:(-$room) a11y_label:$props.title
+        col height:100% min_height:$least gap:(shared::gap_lg(size))
+            view parts
+if props.handle.is_handed() && props.handle_last
+    children props.handle
+
+[view "parts"]
 col gap:(shared::gap_sm(size)) pad_x:$props.pad track_rect:top
     row align:start gap:(shared::gap_lg(size))
         if let Some(icon) = props.icon.clone()
@@ -205,5 +223,3 @@ if props.children.is_handed()
 if props.footer.is_handed()
     row justify:end wrap gap:(shared::gap_md(size)) pad_x:$props.pad autofocus:fallback track_rect:foot
         children props.footer
-if props.handle.is_handed() && props.handle_last
-    children props.handle

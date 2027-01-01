@@ -129,6 +129,8 @@ pub(crate) enum UserEvent {
     Frame,
     /// The device gained a network or lost the one it had, told on a thread of the system's.
     Connection(Connection),
+    /// The system keeps another part of the window for itself, told on the activity's own thread.
+    Insets,
     /// The system asked for back or for a link's address, on the activity's own thread.
     Asked(Asked),
     /// A screen reader asked for something, on Android's UI thread; the UI that answers is not `Send`.
@@ -224,7 +226,7 @@ impl<H: EventHandler<AndroidWindow>> AndroidRunner<H> {
         }
     }
 
-    /// Reports the window's safe area when it moved: the bars show and hide, the device turns, a cutout comes round to another edge.
+    /// Reports the window's safe area when it moved: the bars show and hide, the soft keyboard comes and goes, the device turns, a cutout comes round to another edge.
     fn reread_safe_area(&mut self, window: &AndroidWindow) {
         let Some(insets) = crate::insets::read(&self.app, self.scale_factor) else {
             return;
@@ -282,7 +284,6 @@ impl<H: EventHandler<AndroidWindow>> AndroidRunner<H> {
         let Some(window) = self.window.clone() else {
             return;
         };
-        self.reread_safe_area(&window);
         self.reread_pointer_hover(&window);
         self.day = LocalDay::now();
         let preferences = crate::preferences::read(&self.app, self.day.map(|day| day.date()));
@@ -363,6 +364,11 @@ impl<H: EventHandler<AndroidWindow>> ApplicationHandler<UserEvent> for AndroidRu
                         window.now(),
                         window,
                     );
+                }
+            }
+            UserEvent::Insets => {
+                if let Some(window) = self.window.clone() {
+                    self.reread_safe_area(&window);
                 }
             }
             UserEvent::Asked(asked) => self.answer(asked),
@@ -537,6 +543,12 @@ impl Platform for AndroidPlatform {
         crate::network::watch(&self.app, move |connection| {
             // Fails only once the loop has ended, when there is nobody left to tell.
             let _ = network.send_event(UserEvent::Connection(connection));
+        });
+
+        let insets = self.event_loop.create_proxy();
+        crate::insets::watch(&self.app, move || {
+            // As above.
+            let _ = insets.send_event(UserEvent::Insets);
         });
 
         let asking = self.event_loop.create_proxy();

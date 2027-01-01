@@ -1,4 +1,4 @@
-//! What every overlay over the whole window stands against: the room a dialog's card may take, which `dialog`, `drawer` and `command_menu` share, and the part of the window the system keeps for itself, its status and navigation bars, a notch, which a scrim covers and what a panel holds keeps clear of.
+//! What every overlay over the whole window stands against: the room a dialog's card may take, which `dialog`, `drawer` and `command_menu` share, and the part of the window the system keeps for itself, its status and navigation bars, a notch, the on-screen keyboard while it is up, which a scrim covers and what a panel holds keeps clear of.
 
 use telar::{
     NodeId, RwSignal, Side, Size, signal, use_direction, use_direction_at, use_safe_area_insets,

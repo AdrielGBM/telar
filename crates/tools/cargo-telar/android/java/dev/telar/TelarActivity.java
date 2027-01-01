@@ -25,7 +25,7 @@ import java.io.OutputStream;
 import java.util.Locale;
 
 /**
- * The activity a Telar app runs in: a native activity that also hands the native code what a plain native activity never hears: what the system document picker answers, what becomes of the network, back, and the links opened into it while it runs.
+ * The activity a Telar app runs in: a native activity that also hands the native code what a plain native activity never hears: what the system document picker answers, what becomes of the network, what the system keeps of the window, back, and the links opened into it while it runs.
  */
 public class TelarActivity extends NativeActivity {
     private static final String TAG = "telar";
@@ -77,6 +77,19 @@ public class TelarActivity extends NativeActivity {
 
     /** The person went back while the app answers it. Registered by the native code. */
     private static native void pressedBack();
+
+    /**
+     * Tells the native code, through {@link #insetsChanged}, each time the system keeps another part of the window for itself: its bars, a cutout, the soft keyboard. Callable from any thread.
+     */
+    public void watchInsets() {
+        runOnUiThread(() -> getWindow().getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
+            insetsChanged();
+            return view.onApplyWindowInsets(insets);
+        }));
+    }
+
+    /** What the system keeps of the window may have moved. Registered by the native code. */
+    private static native void insetsChanged();
 
     @Override
     protected void onNewIntent(Intent intent) {

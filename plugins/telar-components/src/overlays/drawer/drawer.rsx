@@ -840,7 +840,7 @@ col
                         close_button:props.close_button initial_focus:props.initial_focus on_arrived:props.on_opened
                         pad:($tokens.pad(size)) clear:(held.clear()) corners:(held.corners())
                         on_close:close close_label:props.close_label style:props.style
-                        header:props.header children:props.children footer:props.footer handle_last:(side == Side::Above) shift:(swipe.shift()) whole:whole
+                        header:props.header children:props.children footer:props.footer handle_last:(side == Side::Above) rests_short:(flow == Axis::Vertical) shift:(swipe.shift()) whole:whole
                         on_drag:(move |_x, _y| swipe.drag()) on_drag_end:(move |_x, _y| swipe.let_go())
                         on_drag_cancel:(move || swipe.give_up())
                         grow:1 shrink:1 min_width:0 min_height:0

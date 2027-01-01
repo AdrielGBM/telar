@@ -37,6 +37,7 @@ mod error_boundary;
 mod fixed_layer;
 mod fling;
 pub mod focus;
+mod focus_in_view;
 mod focus_mode;
 mod focus_ring;
 mod folds;

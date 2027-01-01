@@ -460,21 +460,26 @@ fn a_short_body_is_no_stop_of_its_own() {
     );
 }
 
-/// The body as a document has it: the box its scroll area is, if it has one, carrying its name and whether Tab stops on it.
-fn body_in_document(body: Children) -> Option<(Option<String>, bool)> {
+/// What a document says of the scroll areas of a dialog holding `body`: the name of each that has one or that Tab stops on, and whether it does.
+fn scrolls_in_document(body: Children) -> Vec<(Option<String>, bool)> {
     let document = telar::testing::on_a_document();
     let tree = open_dialog_with(body, (600.0, 400.0));
-    let body = tree.commands().iter().find_map(|command| match command {
-        DrawCommand::PushElement { element } if element.semantics.role == Role::ScrollArea => {
-            Some((
-                element.semantics.label.as_deref().map(str::to_string),
-                element.semantics.focusable.is_some_and(|f| f.tab_stop),
-            ))
-        }
-        _ => None,
-    });
+    let scrolls = tree
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::PushElement { element } if element.semantics.role == Role::ScrollArea => {
+                Some((
+                    element.semantics.label.as_deref().map(str::to_string),
+                    element.semantics.focusable.is_some_and(|f| f.tab_stop),
+                ))
+            }
+            _ => None,
+        })
+        .filter(|(name, stop)| name.is_some() || *stop)
+        .collect();
     drop(document);
-    body
+    scrolls
 }
 
 #[test]
@@ -490,8 +495,8 @@ fn a_body_that_scrolls_is_a_stop_named_after_the_dialog() {
     drop(tree);
 
     assert_eq!(
-        body_in_document(tall_body(40)),
-        Some((Some("Confirm".to_string()), true)),
+        scrolls_in_document(tall_body(40)),
+        [(Some("Confirm".to_string()), true)],
         "a document makes it a named Tab stop"
     );
 }
@@ -500,8 +505,8 @@ fn a_body_that_scrolls_is_a_stop_named_after_the_dialog() {
 fn a_body_that_fits_says_nothing_of_its_own() {
     plain_theme(None);
     assert_eq!(
-        body_in_document(text_body("Body")),
-        Some((None, false)),
+        scrolls_in_document(text_body("Body")),
+        [],
         "the dialog's name is not said a second time on the way in"
     );
 }
@@ -702,6 +707,71 @@ fn a_dialog_stands_inside_what_the_bars_leave_of_the_window() {
         })
         .collect();
     assert_eq!(scrims, vec![telar::Rect::new(0.0, 0.0, 800.0, 600.0)]);
+}
+
+/// Whether the field of a dialog and the button that answers it are wholly in the room left once the on-screen keyboard takes `keyboard` of a `width`×`height` window, with the field tapped before it comes up.
+fn field_and_answer_stay_in_view(width: u32, height: u32, keyboard: f32) -> (bool, bool) {
+    use crate::test_support::{inside, safe_area};
+    crate::test_support::fresh_layout_runtime();
+    telar::backend::set_surface_size(telar::Size::new(width as f32, height as f32));
+    let text = signal(String::new());
+    let tree = telar::testing::mount(
+        move || {
+            dialog(
+                DialogProps::props()
+                    .open(signal(true))
+                    .title("Rename")
+                    .description("The name everybody sees")
+                    .children(Children::new(move || {
+                        let above = Container::new(LayoutStyle::new().height(200.0), vec![])?;
+                        let props = crate::TextInputProps::props().label("Name").value(text);
+                        Ok(vec![box_item(above), crate::text_input(props.build())?])
+                    }))
+                    .footer(ok_button())
+                    .build(),
+            )
+            .expect("the dialog builds")
+        },
+        width,
+        height,
+    );
+    telar::testing::settle_motion();
+    relayout_if_dirty();
+    let field = telar::focus::exposed()
+        .into_iter()
+        .find(|exposed| exposed.role == Role::TextInput)
+        .expect("the dialog holds its field")
+        .id;
+    telar::focus::request(field);
+    relayout_if_dirty();
+
+    let kept = telar::Insets::new(0.0, 0.0, keyboard, 0.0);
+    telar::backend::set_safe_area_insets(kept);
+    relayout_if_dirty();
+    relayout_if_dirty();
+    let safe = safe_area(width as f32, height as f32, kept);
+    let in_view = |role, name: &str| {
+        telar::inspect::snapshot(&tree.commands())
+            .into_iter()
+            .any(|node| node.role == role && node.name == name && inside(node.rect, safe))
+    };
+    (
+        in_view(Role::TextInput, "Name"),
+        in_view(Role::Button, "OK"),
+    )
+}
+
+/// The on-screen keyboard takes its part of the window like a bar does: the card keeps to what is left, its answer in view, and its body scrolls to the field being typed into.
+#[test]
+fn a_dialog_keeps_its_field_and_its_answer_above_the_on_screen_keyboard() {
+    assert_eq!(field_and_answer_stay_in_view(412, 915, 336.0), (true, true));
+}
+
+/// On a phone lying on its side the keyboard leaves less than the title and the answer take between them: nothing stays put then, and the field typed into is what is in view.
+#[test]
+fn a_dialog_in_too_little_room_scrolls_whole_to_the_field_typed_into() {
+    let (field, _) = field_and_answer_stay_in_view(915, 412, 285.0);
+    assert!(field);
 }
 
 /// Every opening runs `on_open` once, before what the dialog holds is built, and `on_close` once as it ends, whether the person closed it or the app wrote false to its `open`.

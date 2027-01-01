@@ -1398,7 +1398,7 @@ impl ScrollViewport {
     }
 
     /// Whether the signals this viewport reads and writes are still there: not once the owner that made the scroll is disposed.
-    fn is_alive(&self) -> bool {
+    pub(crate) fn is_alive(&self) -> bool {
         self.set_x.is_alive() && self.set_y.is_alive() && self.rect.is_alive()
     }
 
