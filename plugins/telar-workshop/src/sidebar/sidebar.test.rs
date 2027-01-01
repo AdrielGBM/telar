@@ -1,13 +1,17 @@
+use std::rc::Rc;
+
 use telar::backend::{AppRuntime, LocalApp};
 use telar::preview::PreviewContext;
 use telar::testing::{
     Scoped, center, find_text, key_with, mount, named, press, release, route, texts,
 };
 use telar::{
-    AccessNode, App, ComponentList, Container, Delivery, Event, LayoutStyle, PointerSource, Rect,
-    reset_layout_runtime,
+    AccessNode, App, Children, ComponentList, Container, Delivery, Event, Key, LayoutError,
+    LayoutItem, LayoutStyle, NamedKey, PointerSource, Rect, Role, box_item, reset_layout_runtime,
 };
 
+use super::preview_list::{PreviewListProps, preview_list};
+use super::preview_search::{PreviewSearchProps, preview_search};
 use super::*;
 use crate::state::ViewMode;
 use crate::test_support::settle;
@@ -36,7 +40,9 @@ struct Workshop {
 
 impl App for Workshop {
     fn root(&self) -> Box<dyn LayoutItem> {
-        let contents = contents(&self.state);
+        let panel = Rc::new(Panel::new(&self.state));
+        panel.reveal_matches();
+        let searched = Rc::clone(&panel);
         telar_components::sidebar(
             telar_components::SidebarProps::props()
                 .label(strings::reactive(strings::PREVIEWS))
@@ -44,8 +50,12 @@ impl App for Workshop {
                 .open(self.state.sidebar_open())
                 .panel_width(self.state.sidebar_width())
                 .rail(false)
-                .header(contents.search)
-                .children(contents.previews)
+                .header(Children::one(move || {
+                    preview_search(PreviewSearchProps::props().panel(searched.clone()).build())
+                }))
+                .children(Children::one(move || {
+                    preview_list(PreviewListProps::props().panel(panel.clone()).build())
+                }))
                 .build(),
         )
         .unwrap()

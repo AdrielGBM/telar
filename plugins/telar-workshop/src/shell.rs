@@ -6,6 +6,8 @@
 //!
 //! Each region is an area: a framed surface over the backdrop, set a gap apart from its neighbors and from the window's edges.
 
+use std::rc::Rc;
+
 use telar::{
     Accessible, Axis, Children, Clip, ClippedItem, Color, CommandScope, Container, ControlSize,
     LayoutError, LayoutItem, LayoutStyle, Movable, Reactive, RectStyle, Region, Role, ShapeStyle,
@@ -21,13 +23,16 @@ use crate::canvas::canvas_area::{CanvasAreaProps, canvas_area};
 use crate::docs::docs_view::{DocsViewProps, docs_view};
 use crate::keymap::{Action, Keymap};
 use crate::matrix::matrix_view::{MatrixViewProps, matrix_view};
+use crate::panels;
 use crate::panels::panel_tabs::{PanelTabsProps, panel_tabs};
+use crate::sidebar::Panel;
+use crate::sidebar::preview_list::{PreviewListProps, preview_list};
+use crate::sidebar::preview_search::{PreviewSearchProps, preview_search};
 use crate::state::{PANEL_MAX_FRACTION, PANEL_MIN_SIZE, PanelPosition, ViewMode, WorkshopState};
 use crate::strings::{self, PANELS, PREVIEWS, RESIZE_PANELS, RESIZE_SIDEBAR, WORKSPACE};
 use crate::top_bar::Frame;
 use crate::top_bar::workshop_bar::{WorkshopBarProps, workshop_bar};
 use crate::view_switch::view_key;
-use crate::{panels, sidebar};
 
 pub(crate) fn shell(
     state: &WorkshopState,
@@ -78,7 +83,9 @@ pub(crate) fn shell_in(
 /// The canvas and the panels are built once, here, and every arrangement only places them: crossing the sidebar's breakpoint or moving the panels to another edge rebuilds the split between them, and the canvas keeps its mounted preview, its play and everything shown in it.
 fn body(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
     let regions = Regions::new(state)?;
-    let contents = sidebar::contents(state);
+    let panel = Rc::new(Panel::new(state));
+    panel.reveal_matches();
+    let searched = Rc::clone(&panel);
     let building = state.clone();
     let gap = metrics::gap_sm(ControlSize::Regular);
     let sidebar = telar_components::sidebar(
@@ -93,8 +100,12 @@ fn body(state: &WorkshopState) -> Result<Box<dyn LayoutItem>, LayoutError> {
             .style(|_: RectStyle, _: telar::Rect| {
                 workbench_card().with_fill(use_workbench_tokens().sidebar_background)
             })
-            .header(contents.search)
-            .children(contents.previews)
+            .header(Children::one(move || {
+                preview_search(PreviewSearchProps::props().panel(searched.clone()).build())
+            }))
+            .children(Children::one(move || {
+                preview_list(PreviewListProps::props().panel(panel.clone()).build())
+            }))
             .page(Children::one(move || workspace(&building, &regions, gap)))
             .build(),
     )?;

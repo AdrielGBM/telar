@@ -3,16 +3,14 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use telar::__markup::{MarkupCall, markup};
-use telar::RwSignal;
-use telar_components::{ItemProps, NoKey, Rows, SeparatorProps, TreeNode, item, separator};
+use telar_components::TreeNode;
 
 use super::model;
 use crate::canvas::states::open_in_editor;
 use crate::state::{ViewMode, WorkshopState};
 use crate::strings::{
-    self, COLLAPSE_ALL, COLLAPSE_GROUP, COPY_LINK, EXPAND_ALL, EXPAND_GROUP, OPEN_IN_EDITOR,
-    SHOW_CANVAS, SHOW_DOCS, SHOW_MATRIX,
+    COLLAPSE_ALL, COLLAPSE_GROUP, COPY_LINK, EXPAND_ALL, EXPAND_GROUP, OPEN_IN_EDITOR, SHOW_CANVAS,
+    SHOW_DOCS, SHOW_MATRIX,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,7 +25,7 @@ pub(super) enum Command {
 }
 
 impl Command {
-    fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             Self::Show(ViewMode::Canvas) => SHOW_CANVAS,
             Self::Show(ViewMode::Matrix) => SHOW_MATRIX,
@@ -42,37 +40,27 @@ impl Command {
     }
 }
 
-/// The rows the menu shows for `node`, in order, `None` standing for a separator.
+/// What the menu offers on `node`, in order, a rule between one group and the next.
 pub(super) fn commands(
     state: &WorkshopState,
     node: Option<&TreeNode<Arc<str>>>,
-) -> Vec<Option<Command>> {
-    let mut rows = match node {
+) -> Vec<Vec<Command>> {
+    let mut groups = match node {
         Some(group) if group.is_branch() => {
-            vec![
-                Some(Command::ExpandGroup),
-                Some(Command::CollapseGroup),
-                None,
-            ]
+            vec![vec![Command::ExpandGroup, Command::CollapseGroup]]
         }
         Some(preview) => {
-            let mut rows = vec![
-                Some(Command::Show(ViewMode::Canvas)),
-                Some(Command::Show(ViewMode::Matrix)),
-                Some(Command::Show(ViewMode::Docs)),
-                None,
-                Some(Command::CopyLink),
-            ];
+            let mut source = vec![Command::CopyLink];
             if written_in_a_known_file(state, &preview.id) {
-                rows.push(Some(Command::OpenInEditor));
+                source.push(Command::OpenInEditor);
             }
-            rows.push(None);
-            rows
+            let views = [ViewMode::Canvas, ViewMode::Matrix, ViewMode::Docs];
+            vec![views.map(Command::Show).to_vec(), source]
         }
         None => Vec::new(),
     };
-    rows.extend([Some(Command::ExpandAll), Some(Command::CollapseAll)]);
-    rows
+    groups.push(vec![Command::ExpandAll, Command::CollapseAll]);
+    groups
 }
 
 fn written_in_a_known_file(state: &WorkshopState, id: &str) -> bool {
@@ -121,29 +109,4 @@ pub(super) fn run(state: &WorkshopState, command: Command, node: Option<&TreeNod
 
 fn within(group: &TreeNode<Arc<str>>) -> Vec<Arc<str>> {
     TreeNode::branch_ids(std::slice::from_ref(group))
-}
-
-/// The menu's rows, about the row `asked` holds as it opens: `None` for the space under the rows.
-pub(super) fn rows(
-    state: &WorkshopState,
-    asked: RwSignal<Option<TreeNode<Arc<str>>>>,
-) -> Rows<NoKey> {
-    let state = state.clone();
-    markup(move |rows| {
-        let node = asked.peek();
-        for command in commands(&state, node.as_ref()) {
-            match command {
-                Some(command) => {
-                    let (state, node) = (state.clone(), node.clone());
-                    let row = ItemProps::props()
-                        .label(strings::reactive(command.label()))
-                        .on_press(move |_| run(&state, command, node.as_ref()))
-                        .build();
-                    MarkupCall::call(rows, row, item)?;
-                }
-                None => MarkupCall::call(rows, SeparatorProps::props().build(), separator)?,
-            }
-        }
-        Ok(())
-    })
 }
