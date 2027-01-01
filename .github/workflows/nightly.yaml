@@ -45,7 +45,8 @@ jobs:
 
   # The job above has no adapter, so the laws about what the GPU draws skip there and run here, on a software one.
   drawn:
-    runs-on: ubuntu-24.04
+    # Not 24.04: its software Vulkan paints a row above the scissor it is given.
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     env:
       PROPTEST_RNG_SEED: ${{ github.run_id }}

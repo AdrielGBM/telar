@@ -312,7 +312,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.macos && '["ubuntu-24.04", "windows-2025", "macos-15"]' || '["ubuntu-24.04", "windows-2025"]') }}
+        # Not 24.04: its software Vulkan paints a row above the scissor it is given, and the GPU tests see it.
+        os: ${{ fromJSON(inputs.macos && '["ubuntu-26.04", "windows-2025", "macos-15"]' || '["ubuntu-26.04", "windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     env:
