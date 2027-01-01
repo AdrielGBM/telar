@@ -88,6 +88,25 @@ fn a_decorative_box_is_hidden_until_it_is_named() {
     }
 }
 
+/// What an expression says of a box is followed as it reads: hidden, decorative until it is named, or read as any other.
+#[test]
+fn a_box_is_treated_as_what_its_expression_reads_now() {
+    reset_layout_runtime();
+    let treated = signal(Some(A11y::Hidden));
+    let named = letter("★")
+        .a11y(move || treated.get())
+        .a11y_label(|| "Starred");
+    let unnamed = letter("★").a11y(move || treated.get());
+    let hidden = |item: &dyn Component| as_document(|| captured(&item.view()))[0].semantics.hidden;
+    assert!(hidden(&named) && hidden(&unnamed));
+
+    treated.set(Some(A11y::Decorative));
+    assert!(!hidden(&named) && hidden(&unnamed));
+
+    treated.set(None);
+    assert!(!hidden(&named) && !hidden(&unnamed));
+}
+
 /// A box nobody annotated is exactly the element it always was.
 #[test]
 fn an_unannotated_box_says_nothing_new() {

@@ -432,7 +432,7 @@ const ACCESSIBILITY_ATTRS: &[AttrSpec] = &[
         "The language of the box and everything under it, as a BCP 47 tag (`\"ja\"`, `\"es-CL\"`); the nearest one wins. It decides how the text is shaped, broken and cased, and what language a reader speaks it in.",
     ),
     AttrSpec::keywords_or_expression("a11y", A11Y_VALUES).doc(
-        "`a11y:hidden` takes the box and everything under it out of what assistive technology is told; it is still drawn and still answers the pointer. An expression yielding an `Option<A11y>` is followed as it reads, `None` telling a reader of the box: `a11y:((!$editing).then_some(A11y::Hidden))` on words a field takes the place of.",
+        "`a11y:hidden` takes the box and everything under it out of what assistive technology is told; it is still drawn and still answers the pointer. `a11y:decorative` does for as long as the box goes by no name, for artwork that only decorates unless whoever places it names it. An expression yielding an `Option<A11y>` is followed as it reads, `None` telling a reader of the box: `a11y:((!$editing).then_some(A11y::Hidden))` on words a field takes the place of.",
     ),
     AttrSpec::flag("color_content").doc(
         "Says the colors of the box and of everything under it are what it shows, as a swatch or the area a color is picked on: a document keeps them when the reader's browser puts its own palette in place of the page's.",
@@ -530,7 +530,10 @@ pub const VIEW_RANGE_VALUES: &[(&str, &str)] = &[
 ];
 
 /// `a11y:` — how assistive technology treats the box, paired with the variant of `A11y` it is.
-pub const A11Y_VALUES: &[(&str, &str)] = &[("hidden", "A11y::Hidden")];
+pub const A11Y_VALUES: &[(&str, &str)] = &[
+    ("hidden", "A11y::Hidden"),
+    ("decorative", "A11y::Decorative"),
+];
 
 /// The key naming what assistive technology reads, on a built-in tag and a component call alike.
 pub const A11Y_LABEL_ATTR: &str = telar_project::call_keys::A11Y_LABEL;
@@ -665,7 +668,7 @@ const COMPONENT_INSTANCE_ATTRS: &[AttrSpec] = &[
         "The language of the item the component returns and everything under it, as a BCP 47 tag (`\"ja\"`, `\"es-CL\"`); the nearest one wins. It decides how the text is shaped, broken and cased, and what language a reader speaks it in, so it is never a component's own prop.",
     ),
     AttrSpec::keywords_or_expression(telar_project::call_keys::A11Y, A11Y_VALUES).doc(
-        "`a11y:hidden` takes the item the component returns, and everything under it, out of what assistive technology is told, or an expression yielding an `Option<A11y>`, followed as it reads.",
+        "`a11y:hidden` takes the item the component returns, and everything under it, out of what assistive technology is told, `a11y:decorative` does while it goes by no name, or an expression yielding an `Option<A11y>` says which, followed as it reads.",
     ),
     AttrSpec::keywords_or_expression(telar_project::call_keys::ROLE, COMPONENT_ROLE_VALUES).doc(
         "What the item the component returns is, where the component left it a plain box or a region: a landmark (`navigation`, `main`, `complementary`…), an `article`, a heading (`h1`–`h6`), a live region (`status`, `log`), an item of the list the call sits in (`listitem`), or `group`, by name or as an expression yielding one of them. A role a person operates, or one that promises what is inside the item, stays the component's to say; over a control the component made, this says nothing.",

@@ -173,16 +173,13 @@ impl ViewGen<'_> {
             crate::registry::A11Y_VALUES,
             self.theme_access,
         ) {
+            Ok(crate::style::Spelled::Keyword("A11y::Decorative")) => {
+                ".a11y_decorative()".to_string()
+            }
             Ok(crate::style::Spelled::Keyword(_)) => ".a11y_hidden()".to_string(),
             Ok(crate::style::Spelled::Expression(read)) => {
-                let read = format!(
-                    "move || {} == Some(::telar::A11y::Hidden)",
-                    crate::style::declared(&read)
-                );
-                format!(
-                    ".a11y_hidden_while({})",
-                    self.owning(&[value.trim()], &read)
-                )
+                let read = format!("move || {}", crate::style::declared(&read));
+                format!(".a11y({})", self.owning(&[value.trim()], &read))
             }
             // The key's own check already refuses the word.
             Err(_) => String::new(),

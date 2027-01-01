@@ -1858,9 +1858,13 @@ fn a_box_is_left_out_of_what_a_reader_is_told_by_a_word_or_while_an_expression_s
     assert!(always.contains(".a11y_hidden()"), "{always}");
     let read = transpiled("box a11y:((!$open).then_some(A11y::Hidden))\n    text \"x\"\n");
     assert!(
-        read.contains(".a11y_hidden_while(")
-            && read.contains(".declared() == Some(::telar::A11y::Hidden)"),
+        read.contains(".a11y({") && read.contains(".then_some(A11y::Hidden)"),
         "{read}"
+    );
+    let named_by_its_caller = transpiled("box a11y:decorative\n    text \"x\"\n");
+    assert!(
+        named_by_its_caller.contains(".a11y_decorative()"),
+        "{named_by_its_caller}"
     );
     let mistyped = transpiled("box a11y:hiden\n    text \"x\"\n");
     assert!(mistyped.contains("compile_error!"), "{mistyped}");

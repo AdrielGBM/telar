@@ -245,6 +245,8 @@ impl Announcement {
 pub enum A11y {
     /// Left out of what it is told, with everything under it: still drawn, and still answering the pointer.
     Hidden,
+    /// Left out with everything under it for as long as it goes by no name: artwork that only decorates unless whoever places it names it.
+    Decorative,
 }
 
 /// The annotations every widget with a layout node takes. See the module docs.
@@ -375,10 +377,16 @@ pub trait Accessible: LayoutItem + Sized {
         self
     }
 
-    /// [`a11y_hidden`](Self::a11y_hidden) while `hidden` reads true: what only repeats the control around it, until it holds a control of its own, as a row's label a field takes the place of.
-    fn a11y_hidden_while(self, hidden: impl Fn() -> bool + 'static) -> Self {
+    /// How assistive technology treats this box, followed as `treated` reads, `None` telling a reader of it: what only repeats the control around it is [`A11y::Hidden`] until it holds a control of its own, as a row's label a field takes the place of.
+    fn a11y(self, treated: impl Fn() -> Option<A11y> + 'static) -> Self {
+        let decorated = std::cell::Cell::new(false);
         follow(self.layout_node(), move |annotation| {
-            annotation.hidden = hidden();
+            let treated = treated();
+            annotation.hidden = treated == Some(A11y::Hidden);
+            let decorates = treated == Some(A11y::Decorative);
+            if decorated.replace(decorates) || decorates {
+                annotation.decorative = decorates;
+            }
         });
         self
     }
