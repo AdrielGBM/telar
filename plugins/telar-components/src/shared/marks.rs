@@ -29,6 +29,10 @@ pub enum Mark {
     ChevronForward,
     /// A chevron pointing toward the start of the line: what leads back.
     ChevronBack,
+    /// An arrow pointing down: what runs from the greatest to the least, as rows sorted so do.
+    ArrowDown,
+    /// An arrow pointing up: what runs from the least to the greatest.
+    ArrowUp,
     /// Two strokes crossing diagonally: what dismisses or removes.
     Close,
     /// A tick: what is chosen, or on.
@@ -101,6 +105,8 @@ impl Mark {
             Self::ChevronUp => telar::icon!("lucide:chevron-up"),
             Self::ChevronForward => telar::icon!("lucide:chevron-right"),
             Self::ChevronBack => telar::icon!("lucide:chevron-left"),
+            Self::ArrowDown => telar::icon!("lucide:arrow-down"),
+            Self::ArrowUp => telar::icon!("lucide:arrow-up"),
             Self::Close => telar::icon!("lucide:x"),
             Self::Check => telar::icon!("lucide:check"),
             Self::Dash | Self::Minimize => telar::icon!("lucide:minus"),

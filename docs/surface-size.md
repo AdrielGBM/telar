@@ -199,6 +199,10 @@ whenever what it reads changes. That is the
 and no registry entry. It also has the same cost as a theme switch: one relayout when a threshold is
 crossed, and none for each pixel of the resize.
 
+A component that stands another way where there is little width asks the theme's `breakpoint_narrow`, 640 by default, so
+they all change at once: a dialog's `narrow_form`, a carousel's `narrow_per_view`, and a table's `narrow:` places, which
+draw each row as one of a list rather than scroll it sideways.
+
 ## Where each target gets its size
 
 | Target | Source | Units |

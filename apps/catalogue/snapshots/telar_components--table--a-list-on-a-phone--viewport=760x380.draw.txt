@@ -1,0 +1,258 @@
+frame 760x380 lang=en
+element group
+  rect 0,0 760x380 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element grid
+            clip 0,0 760x380
+              matrix 1,0,0,1,0,0
+                element group
+                  element group
+                    element group
+                      element row
+                        element rowheader
+                          element group
+                            clip 8,36 67x36
+                              matrix 1,0,0,1,8,36
+                                text 0,10 67x16.8 "report.pdf" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 330,36 27x36
+                              matrix 1,0,0,1,330,36
+                                text 0,10 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 499,36 44x36
+                              matrix 1,0,0,1,499,36
+                                text 0,10 44x16.8 "Mar 21" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 686,36 58x36
+                              matrix 1,0,0,1,686,36
+                                text 0,10 58x16.8 "120.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element row
+                        element rowheader
+                          element group
+                            clip 8,72 89x36
+                              matrix 1,0,0,1,8,72
+                                text 0,10 89x16.8 "minutes.docx" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 330,72 68x36
+                              matrix 1,0,0,1,330,72
+                                text 0,10 68.06x16.8 "Document" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 499,72 47x36
+                              matrix 1,0,0,1,499,72
+                                text 0,10 47.09x16.8 "Mar 20" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 692,72 52x36
+                              matrix 1,0,0,1,692,72
+                                text 0,10 52x16.8 "36.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element row
+                        rect 0,108 760x36 fill=#00000014 radius=6
+                        element rowheader
+                          element group
+                            clip 8,108 54x36
+                              matrix 1,0,0,1,8,108
+                                text 0,10 54.47x16.8 "plan.pdf" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          rect 326,108 169x36 border=2 border-color=#171a2eff radius=6
+                          rect 328,110 165x32 border=1 border-color=#ffffffff radius=4
+                          element group
+                            clip 330,108 27x36
+                              matrix 1,0,0,1,330,108
+                                text 0,10 27.31x16.8 "PDF" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 499,108 44x36
+                              matrix 1,0,0,1,499,108
+                                text 0,10 44.08x16.8 "Mar 18" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 700,108 44x36
+                              matrix 1,0,0,1,700,108
+                                text 0,10 44.13x16.8 "2.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element row
+                        element rowheader
+                          element group
+                            clip 8,144 305x36
+                              matrix 1,0,0,1,8,144
+                                text 0,10 305x16.8 "a photograph of the harbor taken at dawn.png" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 330,144 41x36
+                              matrix 1,0,0,1,330,144
+                                text 0,10 41x16.8 "Image" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 499,144 44x36
+                              matrix 1,0,0,1,499,144
+                                text 0,10 44x16.8 "Mar 12" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                        element gridcell
+                          element group
+                            clip 683,144 61x36
+                              matrix 1,0,0,1,683,144
+                                text 0,10 61.2x16.8 "840.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff wrap=none lang=en
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element row
+                    rect 0,0 760x36 fill=#ffffffff border=0,0,1,0 border-color=#dbdeedff
+                    element columnheader
+                      element group
+                        clip 8,0 40x36
+                          matrix 1,0,0,1,8,0
+                            text 0,10 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            rect 321,4 2x28 fill=#dbdeedff radius=1
+                          end
+                        end
+                      end
+                    end
+                    element columnheader
+                      element group
+                        clip 330,0 31x36
+                          matrix 1,0,0,1,330,0
+                            text 0,10 31x16.8 "Kind" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            rect 490,4 2x28 fill=#dbdeedff radius=1
+                          end
+                        end
+                      end
+                    end
+                    element columnheader
+                      element group
+                        clip 499,0 61x36
+                          matrix 1,0,0,1,499,0
+                            text 0,10 61.27x16.8 "Changed" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,564,10
+                            matrix 1,0,0,1,0,0
+                              path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                      end
+                      element group
+                        element group
+                          element group
+                            rect 659,4 2x28 fill=#dbdeedff radius=1
+                          end
+                        end
+                      end
+                    end
+                    element columnheader
+                      element group
+                        clip 715,0 29x36
+                          matrix 1,0,0,1,715,0
+                            text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#171a2eff wrap=none lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+          end
+          element group
+          end
+          element status
+          end
+        end
+        element group
+          element status
+          end
+        end
+      end
+    end
+  end
+end

@@ -22,16 +22,21 @@ pub(crate) type Arranged<K, C> = Memo<Arrangement<K, C>>;
 
 pub(crate) type ListedColumns<K, C> = Rc<[Rc<ListedColumn<K, C>>]>;
 
-/// The columns of `listed` in `order`, those it leaves out after them as they are declared, and those `pins` names at the edge it holds them at, or the very columns listed while neither names any.
+/// The columns of `listed` in `order`, those it leaves out after them as they are declared, and those `pins` names at the edge it holds them at, or the very columns listed while neither names any; as a list shows them where `as_list` says so.
 pub(crate) fn arranged<K: RowKey, C: RowKey>(
     listed: Memo<Declared<K, C>>,
     order: Binding<Vec<C>>,
     pins: Binding<ColumnPins<C>>,
+    as_list: Memo<bool>,
 ) -> Arranged<K, C> {
     memo(move || {
         let columns = listed.with(|listed| Rc::clone(&listed.columns));
         let columns = order.with(|order| arrange(columns, order));
-        pins.with(|pins| Arrangement::of(columns, pins))
+        let columns = pins.with(|pins| Arrangement::of(columns, pins));
+        match as_list.get() {
+            true => columns.as_list(),
+            false => columns,
+        }
     })
 }
 
@@ -147,7 +152,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     /// Whether any of its columns can be moved.
     pub(crate) fn moves_columns(&self) -> bool {
         let movable = |column: &Leased<Column<K, C>>| column.is_movable();
-        self.columns.with(|columns| columns.iter().any(movable))
+        !self.as_list.get() && self.columns.with(|columns| columns.iter().any(movable))
     }
 
     /// Moves `column` to the gap `to` among the columns, telling a reader where it then stands; `false`, and nothing, where it stands beside that gap, or those it stands among end short of it: a pinned column moves among those pinned at its edge.

@@ -8,6 +8,8 @@ use telar::__markup::Leased;
 use telar::{Axis, Binding, Direction, Memo, Rect, memo};
 
 use crate::collections::table::column_order::{Arranged, LineEnd, ListedColumns};
+use crate::collections::table::content::NarrowPlace;
+use crate::collections::table::list_form::ListPlace;
 use crate::collections::table::table_state::{
     Column, ColumnWidths, Table, bar_lane, least_width_of,
 };
@@ -73,6 +75,8 @@ pub(crate) struct Arrangement<K: 'static, C: RowKey> {
     start: usize,
     /// How many are pinned at the end.
     end: usize,
+    /// How many of them the rows of a list show, the first ones, `None` in a table drawn as columns, which shows all.
+    listed: Option<usize>,
 }
 
 impl<K, C: RowKey> Clone for Arrangement<K, C> {
@@ -86,7 +90,8 @@ impl<K, C: RowKey> Clone for Arrangement<K, C> {
 
 impl<K, C: RowKey> PartialEq for Arrangement<K, C> {
     fn eq(&self, other: &Self) -> bool {
-        (self.start, self.end) == (other.start, other.end) && self.columns == other.columns
+        (self.start, self.end, self.listed) == (other.start, other.end, other.listed)
+            && self.columns == other.columns
     }
 }
 
@@ -105,6 +110,7 @@ impl<K: RowKey, C: RowKey> Arrangement<K, C> {
                 columns,
                 start: 0,
                 end: 0,
+                listed: None,
             };
         }
         let between = (0..columns.len()).filter(|at| !held.contains(at));
@@ -114,7 +120,45 @@ impl<K: RowKey, C: RowKey> Arrangement<K, C> {
             columns: places.map(|at| Rc::clone(&columns[at])).collect(),
             start: start.len(),
             end: end.len(),
+            listed: None,
         }
+    }
+
+    /// The same columns as the rows of a list show them: what the row is, its details and what stands at its end, then those it does not show. Where none says it stands anywhere, the first is what the row is.
+    pub(crate) fn as_list(&self) -> Self {
+        let standing = |place: Option<NarrowPlace>| {
+            self.columns
+                .iter()
+                .filter(move |column| column.narrow == place)
+        };
+        let main = standing(Some(NarrowPlace::Main));
+        let details = standing(Some(NarrowPlace::Details));
+        let end = standing(Some(NarrowPlace::End));
+        let shown = main.chain(details).chain(end);
+        let columns = Vec::from_iter(shown.chain(standing(None)).cloned());
+        let shown = columns.len() - standing(None).count();
+        Self {
+            listed: Some(shown.max(columns.len().min(1))),
+            columns: columns.into(),
+            start: 0,
+            end: 0,
+        }
+    }
+
+    /// Where in the row of a list the column at `at` stands, `None` in a table drawn as columns.
+    pub(crate) fn list_place(&self, at: usize) -> Option<ListPlace> {
+        let shown = self.listed?;
+        Some(match self.columns[at].narrow {
+            _ if at >= shown => ListPlace::Unseen,
+            Some(NarrowPlace::Main) | None => ListPlace::Main,
+            Some(NarrowPlace::Details) => ListPlace::Details,
+            Some(NarrowPlace::End) => ListPlace::End,
+        })
+    }
+
+    /// How many of its columns are drawn, the first ones.
+    pub(crate) fn shown(&self) -> usize {
+        self.listed.unwrap_or(self.columns.len())
     }
 
     pub(crate) fn place(&self, column: &C) -> Option<usize> {

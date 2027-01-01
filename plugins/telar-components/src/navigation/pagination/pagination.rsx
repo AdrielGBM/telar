@@ -175,7 +175,7 @@ let next_words = {
             .map_or_else(|| strings::text(strings::NEXT), Reactive::get)
     }
 };
-let narrow = move || use_surface_width() < use_theme_tokens().breakpoint_narrow();
+let narrow = shared::surface_is_narrow;
 let arrows = props.parts != PaginationParts::Numbers;
 let numbers = props.parts != PaginationParts::Arrows && total.is_some();
 let previous_held: RwSignal<Option<FocusId>> = signal(None);

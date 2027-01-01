@@ -20,12 +20,18 @@ pub(crate) struct Props {
     /// What keys run while the keyboard is on the rows, beside those the rows keep themselves.
     #[props(default)]
     pub commands: Vec<CommandTable>,
+    /// What stands over the rows while `has_over`, whether or not there are any.
+    #[props(default)]
+    pub over: Children,
+    /// Whether `over` stands there now.
+    #[props(default = Reactive::constant(false))]
+    pub has_over: Reactive<bool>,
     /// What scrolls the rows.
     #[props(default)]
     pub children: Children,
 }
 
-let nothing = props.nothing;
+let (nothing, over, has_over) = (props.nothing, props.over, props.has_over);
 let kept = props.kept;
 let height = move || match nothing.get() {
     true => SizeDimension::Px(kept),
@@ -34,6 +40,8 @@ let height = move || match nothing.get() {
 
 [view]
 col grow:1 min_height:0
+    if $has_over
+        children over
     col min_height:0 height:(height()) grow:(if $nothing { 0.0 } else { 1.0 }) shrink:(if $nothing { 0.0 } else { 1.0 }) commands:(props.commands.clone())
         children props.children
     empty_place nothing:nothing

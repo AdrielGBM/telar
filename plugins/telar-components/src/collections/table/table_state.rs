@@ -22,6 +22,7 @@ use crate::collections::table::content::{
     CellValue, ColumnDecl, ColumnWidth, Declared, LineKey, ListedColumn, Nesting, TableLine,
 };
 use crate::collections::table::groups::{GroupPath, Groups};
+use crate::collections::table::list_form::{ListColumns, ListPlace};
 use crate::collections::table::paging::Paging;
 use crate::layout::resizable::resize_handle::ResizableTokens;
 use crate::overlays::menu::asked_menu::AskedMenu;
@@ -232,6 +233,25 @@ impl CellBox {
         }
     }
 
+    /// A cell of a column standing at `place` in the row of a list of `size`, its words `ring` clear of the cursor's ring on either side: as wide as what it shows but for what the row is, which has the room the others leave, and giving up its room before what stands at the row's end.
+    fn listed(place: ListPlace, size: ControlSize, ring: f32) -> Self {
+        let pad_start = match place {
+            ListPlace::End => ring.max(TableTokens::current().pad_x(size)),
+            ListPlace::Main | ListPlace::Details | ListPlace::Unseen => ring,
+        };
+        Self {
+            pad_start,
+            pad_end: ring,
+            divides: false,
+            width: None,
+            basis: None,
+            grow: if place == ListPlace::Main { 1.0 } else { 0.0 },
+            shrink: if place == ListPlace::End { 0.0 } else { 1.0 },
+            min_width: 0.0,
+            pin: None,
+        }
+    }
+
     /// The least it is laid out at, on whole steps of the surface.
     pub(crate) fn least_width(&self) -> f32 {
         layout_grid().snap_size_x(self.width.unwrap_or(self.min_width))
@@ -360,6 +380,11 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
                 let now = arranged.with(|arranged| {
                     let columns = &arranged.columns;
                     let at = arranged.place(&shown)?;
+                    if let Some(place) = arranged.list_place(at) {
+                        let placed = columns[at].narrow.is_some();
+                        let ring = if placed { shared::gap_sm(size) } else { 0.0 };
+                        return Some(CellBox::listed(place, size, ring));
+                    }
                     let width = widths.with(|resized| match width_of(&columns[at], resized) {
                         ColumnWidth::Flex(share) => {
                             let all = columns.iter().map(|column| width_of(column, resized));
@@ -386,6 +411,17 @@ pub(crate) fn columns_of<K: RowKey, C: RowKey>(
             }
         },
     )
+}
+
+/// Those of `every` column, in the order `arranged`, that are drawn.
+pub(crate) fn shown_of<K: RowKey, C: RowKey>(
+    every: Columns<K, C>,
+    arranged: Arranged<K, C>,
+) -> Columns<K, C> {
+    memo(move || {
+        let shown = arranged.with(|arranged| arranged.shown());
+        every.with(|every| every[..shown.min(every.len())].to_vec())
+    })
 }
 
 /// The columns whose cells name their rows, by key and in order.
@@ -542,7 +578,14 @@ impl<K: RowKey, C: RowKey> Counted<K, C> {
 /// A table as its rows, its header and its keys use it.
 pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) listed: Memo<Declared<K, C>>,
+    /// The columns drawn.
     pub(crate) columns: Columns<K, C>,
+    /// Every column, those a list hears and does not draw after the others.
+    pub(crate) every: Columns<K, C>,
+    /// Whether it is drawn as a list, as a narrow surface has one that asked for it.
+    pub(crate) as_list: Memo<bool>,
+    /// The columns by where they stand in the rows of a list.
+    pub(crate) list: ListColumns<K, C>,
     pub(crate) counted: Memo<Counted<K, C>>,
     /// The columns whose cells name their rows, by key and in order.
     pub(crate) heading: Memo<Vec<C>>,
@@ -565,6 +608,8 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) groups: Memo<Groups<K, C>>,
     /// Those shut.
     pub(crate) collapsed: Binding<HashSet<GroupPath<C>>>,
+    /// Whether a last row sums up the others while there are any.
+    pub(crate) sums_up: bool,
     /// The last row, where the table has one and rows to sum up.
     pub(crate) totals: Memo<Option<Rc<TableLine<K, C>>>>,
     /// Whether a row holds something to show under it, or one has while the table stood: its rows, no longer alike in height, are then measured each.
@@ -632,7 +677,10 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     /// How much of the bottom of the view the totals are held over, which what is brought into view stops short of, followed.
     pub(crate) fn footer_height(&self) -> f32 {
         match self.totals.with(Option::is_some) {
-            true => self.row_height,
+            true => match self.as_list.get() {
+                true => self.list_row_height(),
+                false => self.row_height,
+            },
             false => 0.0,
         }
     }
@@ -773,6 +821,17 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.grid().shows_cursor(at).then(shared::focus_ring)
     }
 
+    /// Where the header stands, before every row. `None` in a grid whose rows open, whose rows say how deep they are and where among those beside them, which it is neither.
+    pub(crate) fn header_place(&self) -> Option<SetPosition> {
+        (!self.is_tree()).then(|| line_place(0, self.counted.with(|counted| counted.total)))
+    }
+
+    /// Which way `column` sorts the rows, where it orders them before any other: a document may say it of one header at a time.
+    pub(crate) fn leading_sort(&self, column: &C) -> Option<SortDirection> {
+        let first = self.sorted_by(column).filter(|sorted| sorted.place == 1);
+        first.map(|sorted| sorted.direction)
+    }
+
     /// Where the row `id` stands among the rows as they are ordered now, its header counted first, or in a grid whose rows open among those beside it and how deep: worked out again as the rows change, and heard by the row only where it moved or their number changed. A row no longer among them stays where it last stood.
     pub(crate) fn place_of(&self, id: LineKey<K, C>) -> Memo<SetPosition> {
         let (counted, nests, nested) = (self.counted, self.nests, self.grid.is_some());
@@ -880,26 +939,28 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.sort.with(|sort| !sort.is_empty())
     }
 
-    /// Which way the column a header's menu was asked for on sorts the rows, `None` while it does not, as a value that can be written: see [`sort_in`].
-    pub(crate) fn asked_direction(&self) -> Binding<Option<SortDirection>> {
-        let about = self.asked_about;
+    /// Which way the column `about` names sorts the rows, `None` while it does not, as a value that can be written: see [`sort_in`].
+    pub(crate) fn direction_of(
+        &self,
+        about: Reactive<Option<C>>,
+    ) -> Binding<Option<SortDirection>> {
         self.sort.bind(
             move |sort| {
-                let asked =
-                    |sort: &&TableSort<C>| about.with(|about| about.as_ref() == Some(&sort.column));
-                sort.iter().find(asked).map(|sort| sort.direction)
+                let column = about.get()?;
+                let sort = sort.iter().find(|sort| sort.column == column);
+                sort.map(|sort| sort.direction)
             },
             move |sort, direction| {
-                if let Some(column) = about.peek() {
+                if let Some(column) = untrack(|| about.get()) {
                     *sort = sort_in(sort, &column, direction);
                 }
             },
         )
     }
 
-    /// Sorts the rows by the column a header's menu was asked for on too, ascending, after those they are sorted by.
-    pub(crate) fn add_asked_to_sort(&self) {
-        let Some(column) = self.asked_about.peek() else {
+    /// Sorts the rows by the column `about` names too, ascending, after those they are sorted by.
+    pub(crate) fn add_to_sort(&self, about: Reactive<Option<C>>) {
+        let Some(column) = untrack(|| about.get()) else {
             return;
         };
         self.sort.update(|sort| {
@@ -919,16 +980,22 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             || column.is_groupable()
     }
 
-    /// The column a header's menu was asked for on, while it is shown, followed.
-    pub(crate) fn asked_column(&self) -> Option<Leased<Column<K, C>>> {
-        let about = self.asked_about.get()?;
-        self.columns
-            .with(|columns| columns.iter().find(|column| column.key == about).cloned())
+    /// The column `about` names, while the table has it, followed.
+    pub(crate) fn column(&self, about: Reactive<Option<C>>) -> Option<Leased<Column<K, C>>> {
+        let about = about.get()?;
+        self.every
+            .with(|every| every.iter().find(|column| column.key == about).cloned())
     }
 
-    /// Whether the column a header's menu was asked for on sorts the rows, followed.
-    pub(crate) fn asked_sorts(&self) -> bool {
-        self.asked_column()
+    /// The column a header's menu was asked for on, while the table has it, followed.
+    pub(crate) fn asked_column(&self) -> Option<Leased<Column<K, C>>> {
+        let about = self.asked_about;
+        self.column(Reactive::of(move || about.get()))
+    }
+
+    /// Whether the column `about` names sorts the rows, followed.
+    pub(crate) fn can_sort_by(&self, about: Reactive<Option<C>>) -> bool {
+        self.column(about)
             .is_some_and(|column| column.is_sortable())
     }
 
@@ -1084,10 +1151,20 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         let grid = self.grid();
         let rows = grid.entries();
         let acting = self.acting_row(&rows).map_or(Line::Head, Line::Entry);
+        let as_list = self.as_list.peek();
+        if as_list && rows.is_empty() {
+            return false;
+        }
+        // The rows of a list go round from the last to the first, with no header between them.
+        let step = |line: Line, onward: bool| match rows.step_line(line, onward) {
+            Line::Head if as_list => rows.step_line(Line::Head, onward),
+            to => to,
+        };
         let place = |at: &CellAt<K, C>| columns.iter().position(|column| column.key == at.column);
         let (line, column) = grid
             .cursor()
             .and_then(|at| Some((rows.line_of(&at)?, place(&at)?)))
+            .filter(|(line, _)| !(as_list && *line == Line::Head))
             .unwrap_or((acting, 0));
         let cursor = grid.cursor();
         if self.controls.act(cursor.as_ref(), key) {
@@ -1152,13 +1229,17 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
                     self.go_along(&rows, line, column, onward, width)
                 }
                 Some(KeyNavMove::Next) if column + 1 < width => (line, column + 1),
-                Some(KeyNavMove::Next) => (rows.step_line(line, true), 0),
+                Some(KeyNavMove::Next) => (step(line, true), 0),
                 Some(KeyNavMove::Previous) if column > 0 => (line, column - 1),
-                Some(KeyNavMove::Previous) => (rows.step_line(line, false), width - 1),
-                Some(KeyNavMove::NextRow) => (rows.step_line(line, true), column),
-                Some(KeyNavMove::PreviousRow) => (rows.step_line(line, false), column),
+                Some(KeyNavMove::Previous) => (step(line, false), width - 1),
+                Some(KeyNavMove::NextRow) => (step(line, true), column),
+                Some(KeyNavMove::PreviousRow) => (step(line, false), column),
                 _ => return false,
             },
+        };
+        let to = match to {
+            Line::Head if as_list => rows.first().map_or(to, Line::Entry),
+            _ => to,
         };
         let ranging = multiple && modifiers.is_shift;
         // A row opened or shut on the way is listed anew.

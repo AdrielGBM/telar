@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use telar::{Memo, memo, untrack};
+use telar::{Memo, Reactive, memo, untrack};
 
 use crate::collections::table::aggregate::Aggregate;
 use crate::collections::table::content::{CellValue, Declared, TableLine};
@@ -197,21 +197,21 @@ fn named_once<C: RowKey>(columns: &[C]) -> Vec<C> {
 }
 
 impl<K: RowKey, C: RowKey> Table<K, C> {
-    /// Whether the rows can be grouped by the column a header's menu was asked for on, followed.
-    pub(crate) fn asked_groups(&self) -> bool {
-        self.asked_column()
+    /// Whether the rows can be grouped by the column `about` names, followed.
+    pub(crate) fn can_group_by(&self, about: Reactive<Option<C>>) -> bool {
+        self.column(about)
             .is_some_and(|column| column.is_groupable())
     }
 
-    /// Whether the rows are grouped by the column a header's menu was asked for on, followed.
-    pub(crate) fn groups_by_asked(&self) -> bool {
-        let asked = self.asked_about.get();
-        asked.is_some_and(|asked| self.grouped_by.with(|columns| columns.contains(&asked)))
+    /// Whether the rows are grouped by the column `about` names, followed.
+    pub(crate) fn groups_by(&self, about: Reactive<Option<C>>) -> bool {
+        let about = about.get();
+        about.is_some_and(|about| self.grouped_by.with(|columns| columns.contains(&about)))
     }
 
-    /// Gathers the rows by the column a header's menu was asked for on too, inside the groups there are, or no longer by it, telling a reader which.
-    pub(crate) fn group_by_asked(&self, groups: bool) {
-        let Some(column) = untrack(|| self.asked_column()) else {
+    /// Gathers the rows by the column `about` names too, inside the groups there are, or no longer by it, telling a reader which.
+    pub(crate) fn group_by(&self, about: Reactive<Option<C>>, groups: bool) {
+        let Some(column) = untrack(|| self.column(about)) else {
             return;
         };
         let mut columns = self.grouped_by.peek_with(|columns| named_once(columns));

@@ -225,3 +225,52 @@ fn a_loop_item_writing_two_rows_with_no_key_of_their_own_is_refused() {
         refusal(&content)
     );
 }
+
+/// Columns standing on a narrow surface where `places` say, over one row that draws itself there while `drawn`.
+fn placed(
+    places: &'static [(Named, NarrowPlace)],
+    drawn: bool,
+) -> TableContent<&'static str, Named> {
+    markup(move |table| {
+        for &(key, place) in places {
+            let column = TableColumnProps::props().key(key).label(key);
+            MarkupCall::call(table, column.narrow(place).build(), table_column)?;
+        }
+        let row = TableRowProps::props()
+            .key("a")
+            .children(cells(&[("name", "One")]));
+        match drawn {
+            true => {
+                let card = Children::new(|| Ok(Vec::new()));
+                MarkupCall::call(table, row.narrow(card).build(), table_row)
+            }
+            false => MarkupCall::call(table, row.build(), table_row),
+        }
+    })
+}
+
+#[test]
+fn columns_of_a_list_say_what_the_row_is_once_and_what_ends_it_at_most_once() {
+    use NarrowPlace::{Details, End, Main};
+    for places in [
+        &[("name", Main), ("kind", Details), ("day", Details)][..],
+        &[("name", Main), ("size", End)],
+    ] {
+        assert!(placed(places, false).flatten().is_ok());
+    }
+    for (places, said) in [
+        (&[("name", Main), ("kind", Main)][..], "\"kind\""),
+        (&[("name", Main), ("day", End), ("size", End)], "\"size\""),
+        (&[("day", Details), ("size", End)], "NarrowPlace::Main"),
+    ] {
+        let refused = refusal(&placed(places, false));
+        assert!(refused.contains(said), "{refused}");
+    }
+}
+
+#[test]
+fn a_row_that_draws_itself_is_refused_where_the_columns_say_what_stands_where() {
+    let refused = refusal(&placed(&[("name", NarrowPlace::Main)], true));
+    assert!(refused.contains("\"One\""), "{refused}");
+    assert!(placed(&[], true).flatten().is_ok());
+}

@@ -1679,6 +1679,45 @@ fn a_named_box_keeps_its_place() {
     assert_eq!(nodes[0].position, Some(placed(4, 9)));
 }
 
+/// A row that draws its cells on more lines than one, as a list on a phone does, still reads them in the order of its columns, which is how a reader knows the column of each.
+#[test]
+fn the_cells_of_a_row_are_read_in_the_order_of_its_columns_wherever_each_stands() {
+    use crate::annotation::Accessible;
+    reset_layout_runtime();
+    focus::clear();
+    let cell = |text, top: f32| {
+        let style = LayoutStyle::new()
+            .absolute()
+            .inset_top(top)
+            .width(60.0)
+            .height(16.0);
+        StyledContainer::new(style, |_r| RectStyle::default(), vec![])
+            .unwrap()
+            .role(Role::Cell)
+            .a11y_label(move || text)
+    };
+    let cells = [("name", 20.0), ("kind", 40.0), ("size", 10.0)];
+    let cells = cells.map(|(text, top)| box_item(cell(text, top)) as Box<dyn LayoutItem>);
+    let row = StyledContainer::new(
+        LayoutStyle::new().height(60.0),
+        |_r| RectStyle::default(),
+        Vec::from(cells),
+    )
+    .unwrap()
+    .role(Role::Row);
+    let root = Container::new(LayoutStyle::new().flex_column(), vec![box_item(row)]).unwrap();
+
+    let nodes = snapshot_of(root);
+    assert_eq!(
+        held(&nodes, Some(0)),
+        [
+            (Role::Cell, "name"),
+            (Role::Cell, "kind"),
+            (Role::Cell, "size")
+        ]
+    );
+}
+
 /// What the node at `parent` holds, or the window for `None`, by role and name in reading order.
 fn held(nodes: &[AccessNode], parent: Option<usize>) -> Vec<(Role, &str)> {
     platform_core::accessibility::children_of(nodes, parent)

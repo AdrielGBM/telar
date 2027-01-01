@@ -1,0 +1,463 @@
+frame 360x420 dir=rtl lang=ar
+element group
+  rect 0,0 360x420 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,146,12
+                text 0,8 206x16.8 "Files" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    element button
+                      rect 16,12 122x32 fill=#171a2e0a border=1.5 border-color=#171a2eff radius=10
+                      element group
+                        matrix 1,0,0,1,48,12
+                          text 0,8 78.19x16.8 "ترتيب: Size" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                        end
+                      end
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,28,20
+                            matrix 1,0,0,1,0,0
+                              path M3.83,8.5 L8.5,3.83 L13.17,8.5 M8.5,13.17 L8.5,3.83 stroke=1 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            rect 0,56 360x1 fill=#dbdeedff
+          end
+        end
+        element group
+          element grid
+            clip 0,57 360x363
+              matrix 1,0,0,1,0,57
+                element group
+                  element row
+                    clip 359,-1 1x1
+                      element columnheader
+                      end
+                      element columnheader
+                      end
+                      element columnheader
+                      end
+                      element columnheader
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              element rowheader
+                                element group
+                                  clip 296,6 56x17
+                                    matrix 1,0,0,1,296,6
+                                      text 0,0 56.39x16.8 "plan.pdf" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element gridcell
+                                element group
+                                  clip 329,27 23x15
+                                    matrix 1,0,0,1,329,27
+                                      text 0,0 23.22x14.28 "PDF" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  matrix 1,0,0,1,320,27
+                                    text 0,0 4x14.28 "·" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 278,27 37x15
+                                    matrix 1,0,0,1,278,27
+                                      text 0,0 37.47x14.28 "Mar 18" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              clip 16,16 44x16
+                                matrix 1,0,0,1,16,16
+                                  text 0,0 44.13x16.8 "2.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,47 352x1 fill=#dbdeedff
+                          end
+                        end
+                      end
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              element rowheader
+                                element group
+                                  clip 260,54 92x17
+                                    matrix 1,0,0,1,260,54
+                                      text 0,0 92x16.8 "minutes.docx" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element gridcell
+                                element group
+                                  clip 294,75 58x15
+                                    matrix 1,0,0,1,294,75
+                                      text 0,0 58x14.28 "Document" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  matrix 1,0,0,1,286,75
+                                    text 0,0 3.44x14.28 "·" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 241,75 40x15
+                                    matrix 1,0,0,1,241,75
+                                      text 0,0 40.03x14.28 "Mar 20" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              clip 16,64 52x16
+                                matrix 1,0,0,1,16,64
+                                  text 0,0 52x16.8 "36.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,95 352x1 fill=#dbdeedff
+                          end
+                        end
+                      end
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              element rowheader
+                                element group
+                                  clip 283,102 69x17
+                                    matrix 1,0,0,1,283,102
+                                      text 0,0 69x16.8 "report.pdf" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element gridcell
+                                element group
+                                  clip 329,123 23x15
+                                    matrix 1,0,0,1,329,123
+                                      text 0,0 23.22x14.28 "PDF" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  matrix 1,0,0,1,320,123
+                                    text 0,0 4x14.28 "·" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 278,123 37x15
+                                    matrix 1,0,0,1,278,123
+                                      text 0,0 37.36x14.28 "Mar 21" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              clip 16,112 58x16
+                                matrix 1,0,0,1,16,112
+                                  text 0,0 58x16.8 "120.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,143 352x1 fill=#dbdeedff
+                          end
+                        end
+                      end
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              element rowheader
+                                element group
+                                  clip 89,150 263x17
+                                    matrix 1,0,0,1,89,150
+                                      text 0,0 263x16.8 "a photograph of the harbor taken at dawn.png" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element gridcell
+                                element group
+                                  clip 317,171 35x15
+                                    matrix 1,0,0,1,317,171
+                                      text 0,0 35x14.28 "Image" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  matrix 1,0,0,1,309,171
+                                    text 0,0 3.44x14.28 "·" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 267,171 37x15
+                                    matrix 1,0,0,1,267,171
+                                      text 0,0 37.36x14.28 "Mar 12" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              clip 16,160 61x16
+                                matrix 1,0,0,1,16,160
+                                  text 0,0 61.2x16.8 "840.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,191 352x1 fill=#dbdeedff
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+          end
+          element group
+          end
+          element status
+          end
+        end
+        element group
+          element status
+          end
+        end
+      end
+    end
+  end
+end
+element group
+  element group
+    element group
+      element group
+        rect 0,0 360x420 fill=#00000080
+      end
+      element group
+        element group
+          rect 0,252 360x168 fill=#ffffffff border=1 border-color=#dbdeedff radius=16,16,0,0
+          element group
+            element group
+              element group
+                rect 163,258 35x4 fill=#616680ff radius=2
+              end
+            end
+          end
+          element group
+            element group
+              element group
+                element menu
+                  clip 4,272 352x144
+                    matrix 1,0,0,1,4,272
+                      element group
+                        element group
+                          element group
+                            element menuitem
+                              element group
+                              end
+                              element group
+                                element group
+                                end
+                              end
+                              element group
+                                matrix 1,0,0,1,32,0
+                                  text 0,10 288x16.8 "Name" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,8,10
+                                    matrix -1,0,0,1,16,0
+                                      matrix 1,0,0,1,0,0
+                                        path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#616680ff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element menuitem
+                              element group
+                              end
+                              element group
+                                element group
+                                end
+                              end
+                              element group
+                                matrix 1,0,0,1,32,36
+                                  text 0,10 288x16.8 "Kind" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,8,46
+                                    matrix -1,0,0,1,16,0
+                                      matrix 1,0,0,1,0,0
+                                        path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#616680ff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element menuitem
+                              element group
+                              end
+                              element group
+                                element group
+                                end
+                              end
+                              element group
+                                matrix 1,0,0,1,32,72
+                                  text 0,10 288x16.8 "Changed" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,8,82
+                                    matrix -1,0,0,1,16,0
+                                      matrix 1,0,0,1,0,0
+                                        path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#616680ff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element menuitem
+                              element group
+                              end
+                              element group
+                                element group
+                                  element drawing
+                                    matrix 1,0,0,1,328,118
+                                      matrix 1,0,0,1,0,0
+                                        path M3.83,8.5 L8.5,3.83 L13.17,8.5 M8.5,13.17 L8.5,3.83 stroke=1 stroke-color=#171a2eff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                matrix 1,0,0,1,32,108
+                                  text 0,10 288x16.8 "Size" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                              element group
+                                element drawing
+                                  matrix 1,0,0,1,8,118
+                                    matrix -1,0,0,1,16,0
+                                      matrix 1,0,0,1,0,0
+                                        path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#616680ff cap=round join=round
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+                element group
+                end
+                element group
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    element group
+    end
+  end
+end

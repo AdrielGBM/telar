@@ -1080,6 +1080,16 @@ A reader is told once they are copied.
 | Desktop | AccessKit `Table`, its rows, `RowHeader`s and `Cell`s, with the row and column counts and indexes a grid has. |
 | Terminal | `Plans, table`, then each row's cells by their words. |
 
+On a surface narrower than the theme's `breakpoint_narrow`, a `table` whose columns take a `narrow:` place, or whose
+rows draw themselves in a `narrow` slot, is drawn as a list and is still the table or the grid it was. Each row holds a
+cell for each column, those drawn first and then the others, which are heard and not seen, and the `columnheader`s are
+there in the same order, saying which way the rows are sorted, though no header is drawn. Since there is none to press,
+a button before the rows opens the menu of every column the rows can be sorted or grouped by; it is named by the first
+they are sorted by ("Sort: Size") and described by all of them and which way each goes. The cursor of a grid walks the
+cells that are drawn, never one that is not, nor the headers. The keyboard stays in the table as the surface crosses
+the breakpoint: on the same row and cell, on the row's first where the list does not draw that one, and from a control
+of the header on the button, and back.
+
 ## Rows that hold an action or a link
 
 A row a person chooses holds nothing else a reader can press: an `option` or a `treeitem` takes no control inside
@@ -1424,7 +1434,8 @@ Siblings are in reading order, by where they show — line by line, each line fr
 them, the left in left-to-right content and the right in right-to-left, and of two at the same corner the larger
 first — except that a box held at the edge of a scrolled view (`sticky`) is read where the flow puts it rather than
 where it shows. A box said to read in another direction than the box around it (`dir:`) is read as one piece where
-it stands among its siblings, and what it holds along its own direction. A table's header row is read before the
+it stands among its siblings, and what it holds along its own direction. The cells of a row are read in the order of
+its columns however many lines they are drawn on, which is how a reader tells the column of each. A table's header row is read before the
 rows built above the view and the rows scrolled under it, as the document reads it.
 
 The snapshot is laid out in logical pixels and a reader works in the screen's own, so the window node scales the

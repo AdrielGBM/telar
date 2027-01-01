@@ -322,7 +322,7 @@ pub use collections::table::aggregate::Aggregate;
 pub use collections::table::cell_ranges::{CellRange, CellRanges, CellSpan};
 pub use collections::table::column_pins::ColumnPins;
 pub use collections::table::content::{
-    CellProps, CellValue, ColumnWidth, MIN_COLUMN_WIDTH, RowContent, TableColumnProps,
+    CellProps, CellValue, ColumnWidth, MIN_COLUMN_WIDTH, NarrowPlace, RowContent, TableColumnProps,
     TableContent, TableRowPanelProps, TableRowProps, cell, table_column, table_row,
     table_row_panel,
 };

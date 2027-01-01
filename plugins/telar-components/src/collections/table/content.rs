@@ -144,6 +144,17 @@ values!(f32, i8, i16, i32, i64, u8, u16, u32, u64, usize, isize => |number| Cell
 values!(Arc<str> => CellValue::Text);
 values!(String, &'static str => |text| CellValue::Text(Arc::from(text)));
 
+/// Where a column's cells stand in the row of a table drawn as a list on a narrow surface: see [`TableColumnProps::narrow`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, telar::PreviewArg)]
+pub enum NarrowPlace {
+    /// What the row is: its first line, in strong text, after the mark that opens a row holding others, and on more lines where its column [wraps](TableColumnProps::wrap). One column of a list stands there.
+    Main,
+    /// On the line under it, quiet, after those of the columns before this one that stand there too.
+    Details,
+    /// At the row's end, in the middle of its height: the one value read down the list. One column at most stands there.
+    End,
+}
+
 /// One column of a [`table`](crate::table): its header, its width, where its cells sit, and whether it sorts the rows and is resized.
 ///
 /// `C` is what the caller names its columns by, an enum of them or anything that compares and hashes, so a cell, the sort and the widths name a column the compiler knows.
@@ -194,6 +205,9 @@ pub struct TableColumnProps<C: RowKey> {
     /// Whether its cells may run onto more lines than one: their text wraps at the column's width instead of being cut off where the cell ends, and what a cell draws is given the height it asks for, the row growing to hold its tallest cell. A table with such a column measures each row as it is built; one without stands every row at [`TableTokens::row_height`](crate::TableTokens::row_height).
     #[props(default)]
     pub wrap: bool,
+    /// Where its cells stand on a surface narrower than the theme's `breakpoint_narrow`, which draws the table as a list once any of its columns has a place there: see [`table`](crate::table#on-a-narrow-surface). `None` (the default) is not drawn there while others are, though a reader still hears its cell in every row.
+    #[props(some, default)]
+    pub narrow: Option<NarrowPlace>,
 }
 
 /// A column of a [`table`](crate::table), written in its markup: the table lists it from its props and draws its header and its cells, so it is never built where it is written, and it does not compile anywhere else. An `if` around it shows it only while its condition holds, the cells naming it with it.
@@ -212,6 +226,9 @@ pub struct TableRowProps<C: RowKey, R: RowKey, K: Clone + 'static = Unkeyed> {
     /// Whether the row opens before it holds any row, as one whose rows are fetched once it is [open](crate::TableProps::expanded) does. Off by default: a row opens while it holds others.
     #[props(into, default)]
     pub expandable: Reactive<bool>,
+    /// What draws the row, from edge to edge and as tall as it asks to be, on a surface narrower than the theme's `breakpoint_narrow`, in place of its cells: a card. A table any of whose rows has one is drawn as a list there, and none of its columns then says where it stands ([`narrow`](TableColumnProps::narrow)). A reader still hears the row's cells, what is drawn standing in the first column's, and a control in it is worked as one a cell draws is. Nothing (the default) draws the cells.
+    #[props(default)]
+    pub narrow: Children,
     /// Its cells, one at most per column, in any order: a column none of them names is blank in this row, and a cell naming a column that is not shown is not drawn. After them, what it opens to show, a [`table_row_panel`] at most and rows, each a `table_row` written here or in a `for … key` loop, which are listed only while it is open.
     #[props(default)]
     pub children: RowContent<R, C>,
@@ -490,7 +507,8 @@ impl<K: RowKey, C: RowKey> RowPart<K, C> for CellProps<C> {
 
 impl<K: RowKey, C: RowKey> RowPart<K, C> for TableRowProps<C, K, K> {
     fn declare(self, sink: &mut RowSink<K, C>) -> Result<(), LayoutError> {
-        sink.0.push(row(self.key, self.expandable, &self.children)?);
+        sink.0
+            .push(row(self.key, self.expandable, self.narrow, &self.children)?);
         Ok(())
     }
 }
@@ -943,6 +961,7 @@ pub struct ColumnDecl<C: RowKey> {
     pub(crate) heads_rows: bool,
     pub(crate) aggregate: Option<Aggregate>,
     pub(crate) aggregate_text: Option<Handler<fn(CellValue) -> String>>,
+    pub(crate) narrow: Option<NarrowPlace>,
 }
 
 /// One column as it is listed. Equal where one declaration made both.
@@ -971,6 +990,8 @@ pub struct RowDecl<K: 'static, C: RowKey> {
     id: K,
     cells: Rc<RowCells<K, C>>,
     expandable: Reactive<bool>,
+    /// What draws the row in a table drawn as a list.
+    narrow: Option<Children>,
     inside: Option<RowsInside<K, C>>,
     panel: Option<Memo<PanelNow>>,
     /// What its cells hold, by their column: kept as what they sort it by is.
@@ -1153,6 +1174,11 @@ impl<K: RowKey, C: RowKey> TableLine<K, C> {
             })
     }
 
+    /// What draws it in a table drawn as a list, for a row that draws itself there.
+    pub(crate) fn drawn_narrow(&self) -> Option<&Children> {
+        self.declared()?.narrow.as_ref()
+    }
+
     /// Whether it is a row that holds something to show under it, open or not.
     pub(crate) fn has_panel(&self) -> bool {
         let shows = |now: &PanelNow| matches!(now, Ok(Some(_)));
@@ -1331,7 +1357,7 @@ impl<K: RowKey, C: RowKey> PartialEq for Declared<K, C> {
 }
 
 impl<K: RowKey, C: RowKey> TableContent<K, C> {
-    /// The columns and the rows as their markup declares them now, refused where they break what a table holds: two columns or two rows sharing a key, and two cells of a row in one column.
+    /// The columns and the rows as their markup declares them now, refused where they break what a table holds: two columns or two rows sharing a key, two cells of a row in one column, and a place on a narrow surface that says two things.
     pub(crate) fn flatten(&self) -> Result<Declared<K, C>, Refused> {
         let mut listing = Listing {
             columns: Vec::new(),
@@ -1392,6 +1418,7 @@ impl<K, C: RowKey> From<Rc<RowDecl<K, C>>> for RowEntry<K, C> {
 fn row<K: RowKey, C: RowKey, D: From<Rc<RowDecl<K, C>>>>(
     id: K,
     expandable: Reactive<bool>,
+    narrow: Children,
     content: &RowContent<K, C>,
 ) -> Result<Piece<D>, LayoutError> {
     let pieces: Rc<[RowPiece<K, C>]> = match &content.0 {
@@ -1402,6 +1429,7 @@ fn row<K: RowKey, C: RowKey, D: From<Rc<RowDecl<K, C>>>>(
         id,
         cells: Rc::new(RowCells::of(&pieces)?),
         expandable,
+        narrow: Some(narrow).filter(Children::is_handed),
         inside: RowsInside::of(&pieces),
         panel: panel_of(&pieces),
         held: RefCell::default(),
@@ -1421,7 +1449,7 @@ fn refused<T>(why: String) -> Result<T, Refused> {
     Err(Refused::new(why))
 }
 
-/// Refuses `row` of a table of `columns` where two of its cells stand in one of them, it holds more than one thing to show under it, or where its markup is refused.
+/// Refuses `row` of a table of `columns` where two of its cells stand in one of them, it holds more than one thing to show under it, it draws itself on a narrow surface where they say what stands where, or where its markup is refused.
 pub(crate) fn check_cells<K: RowKey, C: RowKey>(
     columns: &[Rc<ListedColumn<K, C>>],
     row: &TableLine<K, C>,
@@ -1430,6 +1458,12 @@ pub(crate) fn check_cells<K: RowKey, C: RowKey>(
         return Ok(());
     };
     row.panel_line()?;
+    if declared.narrow.is_some() && columns.iter().any(|column| column.narrow.is_some()) {
+        return refused(format!(
+            "the row saying \"{}\" draws itself on a narrow surface, where the columns say what stands where: write its `narrow` slot, or the columns' `narrow:`, not both",
+            untrack(|| row.first_text())
+        ));
+    }
     declared.cells.with(|now| {
         if let Some(refused) = &now.refused {
             return Err(refused.clone());
@@ -1447,6 +1481,33 @@ pub(crate) fn check_cells<K: RowKey, C: RowKey>(
             untrack(|| row.first_text())
         ))
     })
+}
+
+/// Refuses `columns` of which some stand in the row of a list and none, or more than one, is what the row is, or more than one stands at its end.
+fn check_places<K: RowKey, C: RowKey>(columns: &[Rc<ListedColumn<K, C>>]) -> Result<(), Refused> {
+    let second = |place: NarrowPlace| {
+        let mut standing = columns.iter().filter(|column| column.narrow == Some(place));
+        standing.nth(1)
+    };
+    for (place, named) in [(NarrowPlace::Main, "Main"), (NarrowPlace::End, "End")] {
+        if let Some(column) = second(place) {
+            return refused(format!(
+                "two columns stand at `NarrowPlace::{named}`, the second of them labeled \"{}\": one at most does",
+                untrack(|| column.label.get())
+            ));
+        }
+    }
+    let placed = columns.iter().find(|column| column.narrow.is_some());
+    let has_main = columns
+        .iter()
+        .any(|column| column.narrow == Some(NarrowPlace::Main));
+    match placed.filter(|_| !has_main) {
+        Some(column) => refused(format!(
+            "the column labeled \"{}\" has a place on a narrow surface and none is what the row is: write `narrow:(NarrowPlace::Main)` on the one that names it",
+            untrack(|| column.label.get())
+        )),
+        None => Ok(()),
+    }
 }
 
 /// Refuses `row` where its key, as `keys` holds those of the rows before it, is one of them, else adds it.
@@ -1505,6 +1566,7 @@ impl<K: RowKey, C: RowKey> Listing<K, C> {
                 ));
             }
         }
+        check_places(&self.columns)?;
         let mut keys = HashSet::with_capacity(self.rows.len());
         for row in &self.rows {
             check_key(&mut keys, &row.id, row)?;
@@ -1551,6 +1613,7 @@ impl<K: RowKey, C: RowKey> TablePart<K, C> for TableColumnProps<C> {
                 heads_rows: self.heads_rows,
                 aggregate: self.aggregate,
                 aggregate_text: self.aggregate_text,
+                narrow: self.narrow,
             }))));
         Ok(())
     }
@@ -1558,7 +1621,8 @@ impl<K: RowKey, C: RowKey> TablePart<K, C> for TableColumnProps<C> {
 
 impl<K: RowKey, C: RowKey> TablePart<K, C> for TableRowProps<C, K, K> {
     fn declare(self, sink: &mut TableSink<K, C>) -> Result<(), LayoutError> {
-        sink.0.push(row(self.key, self.expandable, &self.children)?);
+        sink.0
+            .push(row(self.key, self.expandable, self.narrow, &self.children)?);
         Ok(())
     }
 }
@@ -1590,7 +1654,7 @@ impl<K: RowKey, C: RowKey, Key, D: From<Rc<RowDecl<K, C>>>> LoopPart<K, C, Key, 
 {
     fn declare(self, rows: &mut LoopRows<K, C, Key, D>) -> Result<(), LayoutError> {
         rows.pieces
-            .push(row(self.key, self.expandable, &self.children)?);
+            .push(row(self.key, self.expandable, self.narrow, &self.children)?);
         Ok(())
     }
 }
@@ -1604,7 +1668,8 @@ impl<K: RowKey, C: RowKey, D: From<Rc<RowDecl<K, C>>>> LoopPart<K, C, K, D>
                 "a loop's item wrote a second `table_row` with no key of its own, and the loop's key names only one: write `key:` on it",
             )));
         };
-        rows.pieces.push(row(key, self.expandable, &self.children)?);
+        rows.pieces
+            .push(row(key, self.expandable, self.narrow, &self.children)?);
         Ok(())
     }
 }
@@ -1713,7 +1778,7 @@ impl<K: RowKey, C: RowKey, D: From<Rc<RowDecl<K, C>>>> LoopBranchPart<K, C, D>
     fn declare(self, branch: &mut LoopBranch<K, C, D>) -> Result<(), LayoutError> {
         branch
             .pieces
-            .push(row(self.key, self.expandable, &self.children)?);
+            .push(row(self.key, self.expandable, self.narrow, &self.children)?);
         Ok(())
     }
 }

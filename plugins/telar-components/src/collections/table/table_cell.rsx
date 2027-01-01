@@ -30,8 +30,11 @@ pub(crate) struct Props<K: RowKey, C: RowKey> {
 }
 
 let (table, column, row) = (props.table, props.column, props.row);
-let (size, places) = (table.size(), table.places);
-let (wraps, place) = (column.wraps, column.cell);
+let (size, heights) = (table.size(), table.cell_heights());
+let place = column.cell;
+let is_listed = table.as_list.peek();
+// In a list only what the row is has lines to itself.
+let wraps = column.wraps && (!is_listed || untrack(|| table.leads(&column.key)));
 let at = Rc::new(GridCell {
     row: Line::Entry(row.id.clone()),
     column: column.key.clone(),
@@ -123,12 +126,16 @@ let role = match heads {
     true => Role::RowHeader,
     false => Role::Cell,
 };
+let (clip, lines) = match is_listed {
+    true => (Clip::default(), Some(std::num::NonZeroU16::MIN)),
+    false => (Clip::both(), None),
+};
 
 [view]
 if table.grid.is_some() && heads
     row role:rowheader reached_by:reach a11y_label:(name()) keyboard_cursor:(ring()) track_focus_id:held on_press:press on_double_press:double_press
             toggled:chosen fill:(fill()) radius:(radius())
-            align:center justify:(justify) height:(places.height()) min_height:(places.min_height()) pad_y:(places.pad_y())
+            align:center justify:(justify) height:(heights.height) min_height:(heights.min_height) pad_y:(heights.pad_y)
             pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
             sticky:(place.get().pin.is_some()) inset_start:(Pin::inset(place.get().pin, LineEnd::Start)) inset_end:(Pin::inset(place.get().pin, LineEnd::End))
@@ -136,14 +143,14 @@ if table.grid.is_some() && heads
 else if table.grid.is_some()
     row role:gridcell reached_by:reach a11y_label:(name()) keyboard_cursor:(ring()) track_focus_id:held on_press:press on_double_press:double_press
             toggled:chosen fill:(fill()) radius:(radius())
-            align:center justify:(justify) height:(places.height()) min_height:(places.min_height()) pad_y:(places.pad_y())
+            align:center justify:(justify) height:(heights.height) min_height:(heights.min_height) pad_y:(heights.pad_y)
             pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
             sticky:(place.get().pin.is_some()) inset_start:(Pin::inset(place.get().pin, LineEnd::Start)) inset_end:(Pin::inset(place.get().pin, LineEnd::End))
         view shown
 else
     row role:(role) a11y_label:(name())
-            align:center justify:(justify) height:(places.height()) min_height:(places.min_height()) pad_y:(places.pad_y())
+            align:center justify:(justify) height:(heights.height) min_height:(heights.min_height) pad_y:(heights.pad_y)
             pad_start:(place.get().pad_start) pad_end:(place.get().pad_end)
             width:(place.get().width) basis:(place.get().basis) grow:(place.get().grow) shrink:(place.get().shrink) min_width:(place.get().min_width)
             sticky:(place.get().pin.is_some()) inset_start:(Pin::inset(place.get().pin, LineEnd::Start)) inset_end:(Pin::inset(place.get().pin, LineEnd::End))
@@ -160,4 +167,4 @@ if let Some(content) = content
 else if wraps
     text "{said()}" grow:1 shrink:1 min_width:0 text_wrap:wrap text_align:(across) font_size:(size.text_scale())em
 else
-    text "{said()}" shrink:1 min_width:0 text_wrap:nowrap clip:(Clip::both()) font_size:(size.text_scale())em
+    text "{said()}" shrink:1 min_width:0 text_wrap:nowrap clip:(clip) max_lines:(lines) ellipsis font_size:(size.text_scale())em

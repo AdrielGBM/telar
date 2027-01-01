@@ -59,11 +59,10 @@ let point = Reactive::of(move || match sorted.get().map(|sorted| sorted.directio
     Some(SortDirection::Descending) => Mark::ChevronDown,
     _ => Mark::ChevronUp,
 });
-// A document may say it of one header at a time, the one that orders the rows before the rest.
-let leads = Reactive::of(move || {
-    let first = sorted.get().filter(|sorted| sorted.place == 1);
-    first.map(|sorted| sorted.direction)
-});
+let leads = {
+    let key = column.key.clone();
+    Reactive::of(move || table.leading_sort(&key).filter(|_| sortable.get()))
+};
 let follows = Reactive::of(move || sorted.get().and_then(Sorted::described));
 let ordinal = Reactive::of(move || {
     let several = sorted.get().filter(|sorted| sorted.count > 1);

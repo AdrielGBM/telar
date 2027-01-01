@@ -1,6 +1,8 @@
 //! Where a panel stands: floating while the surface is wide, beside the control it opened from or, for a dialog, centered over the page, and while it is narrow on a sheet, a drawer's panel pinned below over a scrim. [`Presentation::now`] says which for every `popover`, `select`, `color_input`, `menu`, `context_menu`, submenu and held `hover_card` alike, and for a `dialog` that becomes a drawer when narrow, and [`standing`](crate::shared::standing) moves a panel that is open from one to the other as the surface crosses the theme's `breakpoint_narrow`.
 
-use telar::{use_context, use_surface_width, use_theme_tokens};
+use telar::use_context;
+
+use crate::shared::surface_is_narrow;
 
 /// How a panel stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -14,7 +16,7 @@ pub(crate) enum Presentation {
 impl Presentation {
     /// How a panel that follows the surface's width stands now: on a sheet while the surface is narrower than the theme's `breakpoint_narrow`, else floating. Read reactively, so a panel open as the surface is resized across it changes its stand.
     pub(crate) fn now() -> Self {
-        match use_surface_width() < use_theme_tokens().breakpoint_narrow() {
+        match surface_is_narrow() {
             true => Self::Sheet,
             false => Self::Floating,
         }

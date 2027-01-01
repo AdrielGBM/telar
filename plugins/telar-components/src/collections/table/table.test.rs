@@ -3525,6 +3525,9 @@ mod column_pins;
 #[path = "table.details.test.rs"]
 mod details;
 
+#[path = "table.narrow.test.rs"]
+mod narrow;
+
 #[path = "table.groups.test.rs"]
 mod groups;
 

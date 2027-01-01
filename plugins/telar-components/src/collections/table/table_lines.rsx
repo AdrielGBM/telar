@@ -1,8 +1,9 @@
 [logic]
 use crate::collections::table::column_header::{ColumnHeaderProps, column_header};
+use crate::collections::table::list_header::{ListHeaderProps, list_header};
 use crate::collections::table::table_row_line::{TableRowLineProps, table_row_line};
 use crate::collections::table::table_rows::{TableRowsProps, table_rows};
-use crate::collections::table::table_state::{Table, bar_lane, line_place};
+use crate::collections::table::table_state::{Table, bar_lane};
 use crate::shared;
 use crate::shared::rows::RowKey;
 use telar::{Border, NodeId, Role, ShapeStyle, Side};
@@ -18,19 +19,17 @@ pub(crate) struct Props<K: RowKey, C: RowKey> {
 
 let (table, label) = (props.table, props.label);
 let columns = table.columns;
-let is_tree = memo(move || table.is_tree());
+let form = memo(move || (table.is_tree(), table.as_list.get()));
 let header: RwSignal<Option<NodeId>> = signal(None);
 effect(move || {
     if let Some(header) = header.get() {
         table.takes_columns(header);
     }
 });
-// Its rows say how deep they are and where among those beside them, which the header is neither.
-let placed = move || {
-    (!is_tree.get()).then(|| line_place(0, table.counted.with(|counted| counted.total)))
-};
 let drawn = memo(move || {
     (
+        table.as_list.get(),
+        table.list.details.with(|details| !details.is_empty()),
         table.wraps.get(),
         table.details.get(),
         table.heading.with(|columns| !columns.is_empty()),
@@ -71,9 +70,11 @@ let holds = move || {
 
 [view]
 col role:(label.map(|_| Role::Table)) a11y_label:(label.map(|label| label.get())) min_width:(table.least_width.get())
-    match $is_tree as is_tree key *is_tree
-        is_tree
-            row role:(if is_tree.peek() { Role::TreeRow } else { Role::Row }) positioned:(placed()) track_node_id:header sticky inset_top:0 align:center shrink:0 height:(table.row_height)
+    match $form as form key *form
+        (_, true)
+            list_header table:table
+        (is_tree, false)
+            row role:(if is_tree.peek() { Role::TreeRow } else { Role::Row }) positioned:(table.header_place()) track_node_id:header sticky inset_top:0 align:center shrink:0 height:(table.row_height)
                     pad_end:(bar_lane()) fill:(shared::surface()) surface:(Some(ruled_below))
                 for column in $columns key column.identity()
                     match (table.has_menu(&column.peek()), column.peek().is_movable(), table.pinned.get()) as built key *built

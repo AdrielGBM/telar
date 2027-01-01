@@ -17,7 +17,7 @@ pub(crate) struct Props<K: RowKey, C: RowKey> {
 }
 
 let (table, row) = (props.table, props.row);
-let (size, line) = (table.size(), table.places.line_height());
+let (size, line) = (table.size(), table.mark_height());
 let (icon, gap) = (shared::icon_size(size), shared::gap_sm(size));
 let level = table.level_of(row.id.clone());
 let indent = TableTokens::current().indent(size);
@@ -42,7 +42,7 @@ let mark = row_mark(size, open);
 [view]
 row shrink:0 align:center pad_start:(level.get().saturating_sub(1) as f32 * indent) pad_end:(gap)
     if !$opens
-        row width:(icon) height:(line) shrink:0
+        row width:(icon) height:(icon) shrink:0
     else if table.grid.is_some()
         row role:group a11y:hidden on_press:(toggle.clone()) width:(icon) height:(line) shrink:0 align:center justify:center
             children mark

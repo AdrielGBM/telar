@@ -66,6 +66,7 @@ pub(crate) const GO_TO_SLIDE: &str = "go_to_slide";
 pub(crate) const GO_TO_NEXT_PAGE: &str = "go_to_next_page";
 pub(crate) const GO_TO_PREVIOUS_PAGE: &str = "go_to_previous_page";
 pub(crate) const GREEN: &str = "green";
+pub(crate) const GROUP: &str = "group";
 pub(crate) const GROUP_BY_COLUMN: &str = "group_by_column";
 pub(crate) const GROUP_OF_ROWS: &str = "group_of_rows";
 pub(crate) const GROUPED_BY: &str = "grouped_by";
@@ -133,6 +134,8 @@ pub(crate) const SORTED_ASCENDING: &str = "sorted_ascending";
 pub(crate) const SORTED_DESCENDING: &str = "sorted_descending";
 pub(crate) const SORT_PLACE_ASCENDING: &str = "sort_place_ascending";
 pub(crate) const SORT_PLACE_DESCENDING: &str = "sort_place_descending";
+pub(crate) const SORT: &str = "sort";
+pub(crate) const SORT_BY: &str = "sort_by";
 pub(crate) const SORT_ASCENDING: &str = "sort_ascending";
 pub(crate) const SORT_DESCENDING: &str = "sort_descending";
 pub(crate) const ADD_TO_SORT: &str = "add_to_sort";
@@ -965,6 +968,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("أخضر")),
                 (locale_tag!("en"), Message::Plain("Green")),
                 (locale_tag!("es"), Message::Plain("Verde")),
+            ],
+        },
+        Entry {
+            key: GROUP,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تجميع")),
+                (locale_tag!("en"), Message::Plain("Group")),
+                (locale_tag!("es"), Message::Plain("Agrupar")),
             ],
         },
         Entry {
@@ -2024,11 +2035,36 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: SORT,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("ترتيب")),
+                (locale_tag!("en"), Message::Plain("Sort")),
+                (locale_tag!("es"), Message::Plain("Ordenar")),
+            ],
+        },
+        Entry {
             key: SORT_ASCENDING,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("ترتيب تصاعدي")),
                 (locale_tag!("en"), Message::Plain("Sort ascending")),
                 (locale_tag!("es"), Message::Plain("Orden ascendente")),
+            ],
+        },
+        Entry {
+            key: SORT_BY,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Lit("ترتيب: "), Part::Arg("label")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Lit("Sort: "), Part::Arg("label")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Lit("Ordenar: "), Part::Arg("label")]),
+                ),
             ],
         },
         Entry {

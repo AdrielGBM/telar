@@ -6,9 +6,10 @@ use std::time::Duration;
 use telar::{
     Align, Announcement, AtDisposal, Axis, Binding, Handler, MemberId, Members, Membership, Memo,
     NodeId, OwnerCell, Pace, RwSignal, batch, effect, layout_signal, memo, signal, untrack,
-    use_reduced_motion, use_surface_width, use_theme_tokens,
+    use_reduced_motion,
 };
 
+use crate::shared::surface_is_narrow;
 use crate::strings;
 
 /// Two places along the track closer than this are one, as a scroll that snaps takes them.
@@ -516,9 +517,7 @@ fn per_view(arrangement: &Arrangement) -> usize {
     if arrangement.fade {
         return 1;
     }
-    let narrow = arrangement
-        .narrow_per_view
-        .filter(|_| use_surface_width() < use_theme_tokens().breakpoint_narrow());
+    let narrow = arrangement.narrow_per_view.filter(|_| surface_is_narrow());
     narrow.unwrap_or(arrangement.per_view).max(1)
 }
 

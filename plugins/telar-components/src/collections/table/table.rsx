@@ -8,12 +8,14 @@ use crate::collections::table::column_pins::{ColumnPins, Held};
 use crate::collections::table::content::{TableContent, TableLine};
 use crate::collections::table::groups::{GroupPath, grouped};
 use crate::collections::table::header_menu::{HeaderMenuProps, header_menu};
+use crate::collections::table::list_bar::{ListBarProps, list_bar};
+use crate::collections::table::list_form::{ListColumns, drawn_as_list, keep_the_keyboard};
 use crate::collections::table::paging::Paging;
 use crate::collections::table::pipeline::{Opening, ended_by, expanded, ordered};
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
     ColumnWidths, Counted, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
-    follow_the_page, heading_of, latched, least_width, sort_words,
+    follow_the_page, heading_of, latched, least_width, shown_of, sort_words,
 };
 use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
 use crate::overlays::menu::asked_menu::AskedMenu;
@@ -53,6 +55,23 @@ use telar::{
 /// Every row stands at [`TableTokens::row_height`](crate::TableTokens::row_height), unless a column [wraps](crate::TableColumnProps::wrap): then each row is as tall as its tallest cell.
 ///
 /// Its content is refused where it breaks what a table holds, as the markup's author is told: two columns or two rows sharing a key, and two cells of a row in one column. Content that comes to break it later leaves the table as it was, and the log says why.
+///
+/// # On a narrow surface
+///
+/// On a surface narrower than the theme's `breakpoint_narrow`, its columns do not all fit and the table scrolls sideways. One whose columns say where they stand there, with [`narrow`](crate::TableColumnProps::narrow), is drawn as a list instead: each row says what it is in strong text, over its details on one line, those that say nothing left out, with one value at its end and a rule under it. The columns given no place are not drawn, and nor is the header.
+///
+/// ```text
+/// table_column key:FileColumn::Name label:"Name" sortable narrow:(NarrowPlace::Main)
+/// table_column key:FileColumn::Kind label:"Kind" sortable narrow:(NarrowPlace::Details)
+/// table_column key:FileColumn::Size label:"Size" sortable narrow:(NarrowPlace::End)
+/// table_column key:FileColumn::Owner label:"Owner"
+/// ```
+///
+/// A row that holds a [`narrow`](crate::TableRowProps::narrow) slot draws itself there instead, edge to edge: a card, say. Its columns then say no places, and a row without the slot shows its first column alone.
+///
+/// Over the rows, where a column can be sorted or grouped by, stand the table's label and a button that says what the rows are sorted by and which way. It opens a menu of those columns, drawn in the rows or not, each holding what its header's menu does.
+///
+/// It is the same table, and its rows are chosen, opened, grouped, paged, summed up and activated as they are on a wide surface. Going from one to the other keeps what is chosen and open, the row at the top of the view or the one the keyboard is on, and the keyboard itself. In a grid the arrows across walk the cells a row draws, and those up and down go from the last row to the first with no header between. To a reader every row still has a cell for each column, in the order they are drawn and then those that are not, under headers that say which way they are sorted. What needs a header to hold has no place there: resizing, moving and pinning columns, whose widths, order and pins are as they were once the surface is wide again.
 #[props(former(columns = "write a `table_column` for each", rows = "write a `table_row` for each, in a `for` with a `key`", on_sort = on_sort_change, selection_mode = "bind `selection:` to a `Selection::One` or a `Selection::Many`", selected = selection, selected_rows = selection, on_select = "write `on_change:`, or `on_activate:` for Enter and a double press", on_selection_change = on_change, empty_label = "write an `empty_state slot:\"empty\"`", color = "the theme decides it"))]
 pub struct Props<K: RowKey, C: RowKey> {
     /// The columns and the rows.
@@ -184,18 +203,18 @@ let pins = shared::heard(
         .unwrap_or_else(|| signal(ColumnPins::default()).into()),
     props.on_pinned_change,
 );
-let arranged = arranged(listed, order, pins);
+let as_list = drawn_as_list(listed);
+let arranged = arranged(listed, order, pins, as_list);
 let row_height = TableTokens::current().row_height(size);
 let view: RwSignal<Option<ScrollViewport>> = signal(None);
-let places = RowPlaces::fixed(view, size, row_height)
-    .under_header(row_height)
-    .over_footer(if props.totals { row_height } else { 0.0 });
+let places = RowPlaces::fixed(view, size, row_height);
 let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
 let held = Held::of(arranged, widths, places);
-let columns = columns_of(arranged, widths, size, held);
+let every = columns_of(arranged, widths, size, held);
+let columns = shown_of(every, arranged);
 let pinned = latched(move || held.get() != Held::default());
-let sort = sort.on_set(move |sort| said.update(|said| said.say(sort_words(columns, &sort))));
+let sort = sort.on_set(move |sort| said.update(|said| said.say(sort_words(every, &sort))));
 let sorts = move || match sort_rows {
     true => sort.get(),
     false => Vec::new(),
@@ -277,13 +296,7 @@ let counted = memo(move || {
         total,
     }
 });
-let wraps = latched(move || columns.with(|columns| columns.iter().any(|column| column.wraps)));
-if wraps.peek() {
-    places.wrap();
-}
-if details.peek() {
-    places.measure();
-}
+let wraps = latched(move || every.with(|every| every.iter().any(|column| column.wraps)));
 let grid = walked.then(|| {
     CollectionState::starting(
         move || lines.get(),
@@ -302,8 +315,11 @@ let cells = chooses_cells.then(|| {
 let table = Table {
     listed,
     columns,
+    every,
+    as_list,
+    list: ListColumns::of(every, arranged),
     counted,
-    heading: heading_of(columns),
+    heading: heading_of(every),
     least_width: least_width(columns),
     rows,
     all,
@@ -311,6 +327,7 @@ let table = Table {
     grouped_by,
     groups,
     collapsed,
+    sums_up,
     totals,
     nests,
     paging,
@@ -333,7 +350,10 @@ let table = Table {
     row_height,
     direction,
 };
+// Before the scroll is built, so a row asked for meanwhile is sought among rows that already stand so.
+table.stand_rows();
 follow_the_page(table);
+keep_the_keyboard(table, host);
 places.led_by(props.handle, move |key| table.sought(key));
 let list: RwSignal<Option<FocusId>> = signal(None);
 if let Some(grid) = grid {
@@ -347,11 +367,12 @@ let nothing = Reactive::of(move || rows.with(|rows| rows.is_empty()));
 let label = props.label;
 
 [view]
-rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone()) commands:(table.commands()) track_node_id:host
+rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone()) commands:(table.commands()) has_over:(Reactive::of(move || table.is_ordered_from_over_it())) track_node_id:host
+    list_bar slot:"over" table:table label:label host:host
     if let Some(grid) = grid
         scroll grow:1 role:(if table.is_tree() { Role::TreeGrid } else { Role::Grid }) reserve_bar multiselectable:(table.chooses_several()) a11y_label:$label
                 consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
-                focus_ring:(None) active_descendant:(grid.cursor_control())
+                focus_ring:(if $as_list { grid.own_ring() } else { None }) active_descendant:(grid.cursor_control())
                 track_viewport:view track_focus_id:list arrival_margin_bottom:(table.footer_height()) arrival_margin_start:(table.covered().start) arrival_margin_end:(table.covered().end)
             table_lines table:table
     else

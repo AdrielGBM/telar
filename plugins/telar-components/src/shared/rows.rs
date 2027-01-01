@@ -105,6 +105,21 @@ impl<K: Clone + Eq + Hash + 'static> BuiltRows<K> {
     }
 }
 
+/// How tall the rows of a list stand, and what is held over them.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Stance {
+    /// How tall a row on one line is, and the least any other the cursor stops on is.
+    pub(crate) row_height: f32,
+    /// How tall the header held at the top of the view is.
+    pub(crate) header: f32,
+    /// How tall the footer held at the bottom of the view is. What brings a row into view stops clear of it by the [arrival margin](ScrollViewport::arrival_margin) of the scroll.
+    pub(crate) footer: f32,
+    /// Whether each row stands at the height it was measured at rather than at the row height.
+    pub(crate) measured: bool,
+    /// Whether a row may run onto more lines than one, growing to hold them.
+    pub(crate) wraps: bool,
+}
+
 /// Where the rows of a list that builds only those on screen stand in its scroll, built or not: each at the list's row height, or, for rows that may differ, each at the height it was measured at once built and at the row height until then.
 ///
 /// Fixed rows are exact: every row stands where multiplying puts it, built or not, so a page or a reveal lands where it says and the scrollbar never moves under the reader, with nothing to watch or remember. Measured rows know a row's height only once it is built, so a page over rows not yet built is counted at the row height and the scrollbar moves as rows are measured, and each built row is watched; a tree or a table measures only when its rows can be taller than one line, and a list always does, since the rules between its rows are not a row tall.
@@ -114,17 +129,11 @@ pub(crate) struct RowPlaces {
     view: RwSignal<Option<ScrollViewport>>,
     /// The size of the list the rows are drawn at, which a wrapping row's padding follows.
     size: ControlSize,
-    row_height: f32,
-    header: f32,
-    footer: f32,
-    /// Whether each row stands at the height it was measured at rather than at the row height.
-    measured: OwnerCell<bool>,
+    stance: OwnerCell<Stance>,
     /// Made as they are first asked for, once the scroll is built, beside the box of that scroll: one built anew holds others.
     rows: OwnerCell<Option<(NodeId, VirtualRows<()>)>>,
     /// What the list is built under, which its places go with rather than with the loop of rows that first asks for them.
     owner: Option<OwnerId>,
-    /// Whether a row may run onto more lines than one, growing to hold them.
-    wraps: OwnerCell<bool>,
     /// How the rows the list gains or loses next to each other come and go.
     runs: RunMotion,
 }
@@ -136,16 +145,25 @@ impl RowPlaces {
         size: ControlSize,
         row_height: f32,
     ) -> Self {
+        let stance = Stance {
+            row_height,
+            ..Stance::default()
+        };
+        Self::standing(view, size, stance)
+    }
+
+    /// Rows in a list of `size` standing as `stance` says in the scroll `view` receives as it is built.
+    pub(crate) fn standing(
+        view: RwSignal<Option<ScrollViewport>>,
+        size: ControlSize,
+        stance: Stance,
+    ) -> Self {
         Self {
             view,
             size,
-            row_height,
-            header: 0.0,
-            footer: 0.0,
-            measured: OwnerCell::new(false),
+            stance: OwnerCell::new(stance),
             rows: OwnerCell::new(None),
             owner: owner_in_force(),
-            wraps: OwnerCell::new(false),
             runs: RunMotion::Instant,
         }
     }
@@ -170,47 +188,48 @@ impl RowPlaces {
         row_height: f32,
         wraps: bool,
     ) -> Self {
-        Self {
-            measured: OwnerCell::new(true),
-            wraps: OwnerCell::new(wraps),
-            ..Self::fixed(view, size, row_height)
-        }
+        let stance = Stance {
+            row_height,
+            measured: true,
+            wraps,
+            ..Stance::default()
+        };
+        Self::standing(view, size, stance)
     }
 
-    /// Makes rows on one line wrap from now on, each measured as those that wrap are: for a list whose loop of rows is built again right after, which stays where it was scrolled to since a row not yet measured counts as tall as it stood. Rows that wrap already stay as they are.
-    pub(crate) fn wrap(&self) {
-        if self.wraps.get() {
+    /// Stands the rows as `stance` says from now on, for a list whose loop of rows is built again right after: rows that stand so already stay as they are. The view goes on showing what it showed, the row at its top, or where the keyboard's row `held` is in view, that one as far down as it was.
+    pub(crate) fn stand(&self, stance: Stance, held: Option<usize>) {
+        let before = self.stance.get();
+        if before == stance {
             return;
         }
-        self.wraps.update(|wraps| *wraps = true);
-        self.measured.update(|measured| *measured = true);
+        // Rows that only come to be measured count as tall as they stood until they are, and move nothing.
+        let moves = (before.row_height, before.header) != (stance.row_height, stance.header);
+        let built = moves && telar::untrack(|| self.is_built());
+        let shown = built.then(|| self.shown(held)).flatten();
+        self.stance.update(|now| *now = stance);
         self.rows.update(|rows| *rows = None);
-    }
-
-    /// Measures each row from now on, those on one line still at the row height: for a list that comes to hold something taller among them, whose loop of rows is built again right after. Rows measured already stay as they are.
-    pub(crate) fn measure(&self) {
-        if self.measured.get() {
-            return;
-        }
-        self.measured.update(|measured| *measured = true);
-        self.rows.update(|rows| *rows = None);
-    }
-
-    /// Rows under a header `height` px tall held at the top of the view: a table's column headings.
-    pub(crate) fn under_header(self, height: f32) -> Self {
-        Self {
-            rows: OwnerCell::new(None),
-            header: height,
-            ..self
+        if let Some((row, align, margin)) = shown {
+            self.rows().go_to_index(row, align, margin);
         }
     }
 
-    /// Rows over a footer `height` px tall held at the bottom of the view: a table's totals. What brings a row into view stops clear of it by the [arrival margin](ScrollViewport::arrival_margin) of the scroll.
-    pub(crate) fn over_footer(self, height: f32) -> Self {
-        Self {
-            rows: OwnerCell::new(None),
-            footer: height,
-            ..self
+    /// The row that keeps the view where it is as the rows come to stand another way, and where in the view it is, `None` where nothing needs to be brought anywhere.
+    fn shown(&self, held: Option<usize>) -> Option<(usize, RowAlign, f32)> {
+        let (_, scrolled) = self.viewport().peek_offset();
+        let stance = self.stance.get();
+        let top = scrolled + stance.header;
+        let end = scrolled + self.viewport().rect().peek().height - stance.footer;
+        let in_view = |row: &usize| {
+            let start = self.top(*row);
+            start + WHOLE_SLACK >= top && start + self.height_of(*row) <= end + WHOLE_SLACK
+        };
+        let held = held.filter(in_view);
+        match (held, scrolled > 0.0) {
+            (Some(row), true) => Some((row, RowAlign::Start, self.top(row) - top)),
+            (Some(row), false) => Some((row, RowAlign::Nearest, 0.0)),
+            (None, true) => Some((self.rows().row_at(top), RowAlign::Start, 0.0)),
+            (None, false) => None,
         }
     }
 
@@ -239,12 +258,13 @@ impl RowPlaces {
         if let Some((_, rows)) = self.rows.get().filter(|(within, _)| *within == scroll) {
             return rows;
         }
-        let rows = with_owner(self.owner, || match self.measured.get() {
-            true => VirtualRows::measured(viewport, self.row_height),
-            false => VirtualRows::fixed(viewport, self.row_height),
+        let stance = self.stance.get();
+        let rows = with_owner(self.owner, || match stance.measured {
+            true => VirtualRows::measured(viewport, stance.row_height),
+            false => VirtualRows::fixed(viewport, stance.row_height),
         });
-        let rows = match self.header > 0.0 {
-            true => rows.under_header(self.header),
+        let rows = match stance.header > 0.0 {
+            true => rows.under_header(stance.header),
             false => rows,
         };
         self.rows
@@ -259,17 +279,19 @@ impl RowPlaces {
 
     /// How tall a row stands, for rows on one line: exactly the list's row height. `None` for rows that wrap, which stand at least as tall as it ([`min_height`](Self::min_height)) and grow to hold what runs onto more lines, kept off the row's top and bottom edges by [`pad_y`](Self::pad_y).
     pub(crate) fn height(&self) -> Option<f32> {
-        (!self.wraps.get()).then_some(self.row_height)
+        let stance = self.stance.get();
+        (!stance.wraps).then_some(stance.row_height)
     }
 
     /// The least a row stands at, for rows that wrap.
     pub(crate) fn min_height(&self) -> Option<f32> {
-        self.wraps.get().then_some(self.row_height)
+        let stance = self.stance.get();
+        stance.wraps.then_some(stance.row_height)
     }
 
     /// The space between a row's top and bottom edges and what it says, for rows that wrap: the step between rows.
     pub(crate) fn pad_y(&self) -> f32 {
-        match self.wraps.get() {
+        match self.stance.get().wraps {
             false => 0.0,
             true => shared::gap_sm(self.size),
         }
@@ -282,7 +304,7 @@ impl RowPlaces {
 
     /// How far past the edges of the view rows are built, so a step of the wheel or of the cursor finds them there.
     pub(crate) fn overscan(&self) -> f32 {
-        OVERSCAN * self.row_height
+        OVERSCAN * self.stance.get().row_height
     }
 
     /// Scrolls the least distance down or up that brings row `index` fully into view below the header, built or not.
@@ -298,9 +320,10 @@ impl RowPlaces {
     /// The row of `count` in view nearest `y` in what the scroll holds, clear of the header and the footer held over them. `None` while there are none.
     pub(crate) fn in_view_at(&self, y: f32, count: usize) -> Option<usize> {
         let viewport = self.viewport();
+        let Stance { header, footer, .. } = self.stance.get();
         let (_, top) = viewport.peek_offset();
-        let end = top + viewport.rect().peek().height - self.footer - WHOLE_SLACK;
-        let at = self.rows().row_at(y.min(end).max(top + self.header));
+        let end = top + viewport.rect().peek().height - footer - WHOLE_SLACK;
+        let at = self.rows().row_at(y.min(end).max(top + header));
         Some(at.min(count.checked_sub(1)?))
     }
 
@@ -337,10 +360,11 @@ impl RowPlaces {
     /// Where Page Down (`forward`) or Page Up takes the cursor from `from` among `count` rows: on by as many rows as the view shows whole between the header and the footer, counting a row not yet built at the row height, and at least one. Going up from a row a page or less below the header reaches the header, and a list without one stops at its first row; `None` while there are no rows.
     pub(crate) fn page(&self, from: Line, count: usize, forward: bool) -> Option<Line> {
         let last = count.checked_sub(1)?;
-        let view = self.viewport().rect().peek().height - self.header - self.footer;
+        let Stance { header, footer, .. } = self.stance.get();
+        let view = self.viewport().rect().peek().height - header - footer;
         if forward {
             let reach = match from {
-                Line::Head => self.header,
+                Line::Head => header,
                 Line::Entry(at) => self.top(at) + self.height_of(at),
             } + view;
             let at = self.rows().row_at(reach);
@@ -357,7 +381,7 @@ impl RowPlaces {
         let from = from.min(last);
         let reach = self.top(from) - view;
         if from == 0 || reach <= 0.0 {
-            return Some(match self.header > 0.0 {
+            return Some(match header > 0.0 {
                 true => Line::Head,
                 false => Line::Entry(0),
             });
@@ -372,15 +396,16 @@ impl RowPlaces {
 
     /// How tall a one-line row's content stands: the whole row for rows on one line, and for rows that wrap what [`pad_y`](Self::pad_y) leaves of it.
     pub(crate) fn line_height(&self) -> f32 {
-        match self.wraps.get() {
-            false => self.row_height,
-            true => (self.row_height - shared::gap_sm(self.size) * 2.0).max(0.0),
+        let stance = self.stance.get();
+        match stance.wraps {
+            false => stance.row_height,
+            true => (stance.row_height - shared::gap_sm(self.size) * 2.0).max(0.0),
         }
     }
 
     /// How a row's text breaks: onto more lines for rows that wrap, which grow to hold them, and on one line cut off where the row ends otherwise.
     pub(crate) fn text_wrap(&self) -> telar::TextWrap {
-        match self.wraps.get() {
+        match self.stance.get().wraps {
             true => telar::TextWrap::Wrap,
             false => telar::TextWrap::NoWrap,
         }
@@ -388,12 +413,15 @@ impl RowPlaces {
 
     /// The most lines a row's text is drawn on, ending in an ellipsis where it is cut: one, and as many as it takes for rows that wrap.
     pub(crate) fn max_lines(&self) -> Option<std::num::NonZeroU16> {
-        (!self.wraps.get()).then_some(std::num::NonZeroU16::MIN)
+        (!self.stance.get().wraps).then_some(std::num::NonZeroU16::MIN)
     }
 
     /// Where row `index` starts below the first row's top, and how tall it is, built or not: a measured row not yet built stands at the estimate.
     pub(crate) fn span(&self, index: usize) -> (f32, f32) {
-        (self.top(index) - self.header, self.height_of(index))
+        (
+            self.top(index) - self.stance.get().header,
+            self.height_of(index),
+        )
     }
 
     fn top(&self, index: usize) -> f32 {

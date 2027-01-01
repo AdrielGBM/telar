@@ -848,7 +848,7 @@ impl Found {
     }
 }
 
-/// Joins `found` into a tree and lists it in reading order: each node in the nearest node around it, siblings by where they fall, and a node that says nothing itself kept only while it holds one that does. Answers with the place in the list each of `found` took, `None` for one left out, and that of the nearest node around each of `anchors`, a box of the frame.
+/// Joins `found` into a tree and lists it in reading order: each node in the nearest node around it, siblings by where they fall, the cells of a row by the columns they are in wherever each is drawn, and a node that says nothing itself kept only while it holds one that does. Answers with the place in the list each of `found` took, `None` for one left out, and that of the nearest node around each of `anchors`, a box of the frame.
 fn arrange(
     found: Vec<Found>,
     reading: &Reading,
@@ -936,6 +936,12 @@ fn arrange(
     turns.sort(&mut roots, None, &leaves, reading);
     for (parent, siblings) in children.iter_mut().enumerate() {
         turns.sort(siblings, found[parent].holds, &leaves, reading);
+        let is_row = matches!(found[parent].node.role, Role::Row | Role::TreeRow);
+        let level = |pair: &[usize]| leaves[pair[0]].key.y == leaves[pair[1]].key.y;
+        if is_row && !siblings.windows(2).all(level) {
+            let mut document = DocumentOrder::default();
+            siblings.sort_by(|&a, &b| document.compare(leaves[a].node, leaves[b].node));
+        }
     }
 
     let anchors = anchors

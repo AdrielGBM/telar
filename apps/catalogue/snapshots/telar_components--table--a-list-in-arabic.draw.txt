@@ -1,0 +1,315 @@
+frame 300x380 dir=rtl lang=ar
+element group
+  rect 0,0 300x380 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,177,12
+                text 0,8 115x16.8 "الملفات" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    element button
+                      rect 16,12 153x32 fill=#00000000 border=1.5 border-color=#171a2eff radius=10
+                      element group
+                        matrix 1,0,0,1,48,12
+                          text 0,8 109.13x16.8 "ترتيب: التاريخ" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                        end
+                      end
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,28,20
+                            matrix 1,0,0,1,0,0
+                              path M8.5,3.83 L8.5,13.17 M13.17,8.5 L8.5,13.17 L3.83,8.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            rect 0,56 300x1 fill=#dbdeedff
+          end
+        end
+        element group
+          element grid
+            clip 0,57 300x323
+              matrix 1,0,0,1,0,57
+                element group
+                  element row
+                    clip 299,-1 1x1
+                      element columnheader
+                      end
+                      element columnheader
+                      end
+                      element columnheader
+                      end
+                      element columnheader
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              element rowheader
+                                element group
+                                  clip 179,6 113x17
+                                    matrix 1,0,0,1,179,6
+                                      text 0,0 113.11x16.8 "التقرير السنوي" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element gridcell
+                                element group
+                                  clip 256,27 36x15
+                                    matrix 1,0,0,1,256,27
+                                      text 0,0 36x14.28 "مستند" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  matrix 1,0,0,1,248,27
+                                    text 0,0 3.44x14.28 "·" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 196,27 47x15
+                                    matrix 1,0,0,1,196,27
+                                      text 0,0 47x14.28 "٢١ مارس" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              clip 16,16 58x16
+                                matrix 1,0,0,1,16,16
+                                  text 0,0 58x16.8 "120.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,47 292x1 fill=#dbdeedff
+                          end
+                        end
+                      end
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              element rowheader
+                                element group
+                                  clip 196,54 96x17
+                                    matrix 1,0,0,1,196,54
+                                      text 0,0 96.25x16.8 "محضر الاجتماع" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element gridcell
+                                element group
+                                  clip 256,75 36x15
+                                    matrix 1,0,0,1,256,75
+                                      text 0,0 36x14.28 "مستند" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  matrix 1,0,0,1,248,75
+                                    text 0,0 3.44x14.28 "·" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 196,75 47x15
+                                    matrix 1,0,0,1,196,75
+                                      text 0,0 47x14.28 "٢٠ مارس" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              clip 16,64 52x16
+                                matrix 1,0,0,1,16,64
+                                  text 0,0 52x16.8 "36.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,95 292x1 fill=#dbdeedff
+                          end
+                        end
+                      end
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              element rowheader
+                                element group
+                                  clip 221,102 71x17
+                                    matrix 1,0,0,1,221,102
+                                      text 0,0 71x16.8 "خطة العمل" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element gridcell
+                                element group
+                                  clip 263,123 29x15
+                                    matrix 1,0,0,1,263,123
+                                      text 0,0 29x14.28 "جدول" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  matrix 1,0,0,1,255,123
+                                    text 0,0 3.44x14.28 "·" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 204,123 46x15
+                                    matrix 1,0,0,1,204,123
+                                      text 0,0 46.34x14.28 "١٨ مارس" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              clip 16,112 44x16
+                                matrix 1,0,0,1,16,112
+                                  text 0,0 44.13x16.8 "2.4 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,143 292x1 fill=#dbdeedff
+                          end
+                        end
+                      end
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element group
+                              element rowheader
+                                element group
+                                  clip 204,150 88x17
+                                    matrix 1,0,0,1,204,150
+                                      text 0,0 88x16.8 "صورة المرفأ" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                            element group
+                              element gridcell
+                                element group
+                                  clip 263,171 29x15
+                                    matrix 1,0,0,1,263,171
+                                      text 0,0 29x14.28 "صورة" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element group
+                                element group
+                                  matrix 1,0,0,1,255,171
+                                    text 0,0 3.44x14.28 "·" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 204,171 46x15
+                                    matrix 1,0,0,1,204,171
+                                      text 0,0 46.34x14.28 "١٢ مارس" size=11.9 family=sans-serif weight=400 color=#616680ff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element gridcell
+                            element group
+                              clip 16,160 61x16
+                                matrix 1,0,0,1,16,160
+                                  text 0,0 61.2x16.8 "840.0 KB" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            rect 0,191 292x1 fill=#dbdeedff
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+          end
+          element group
+          end
+          element status
+          end
+        end
+        element group
+          element status
+          end
+        end
+      end
+    end
+  end
+end

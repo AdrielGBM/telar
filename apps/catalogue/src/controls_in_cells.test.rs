@@ -13,11 +13,12 @@ use telar::{
     WindowRoot, box_item, focus, signal,
 };
 use telar_components::{
-    ButtonProps, CardProps, CheckboxProps, ComboboxProps, FieldProps, ItemProps, ListProps,
-    NumberInputProps, SelectProps, SliderProps, SwitchProps, TabProps, TabsAppearance, TabsProps,
-    TagProps, TextInputProps, ToggleGroupProps, ToggleItemProps, button, card, checkbox, combobox,
-    field, item, list, number_input, select, slider, switch, tab, tabs, tag, text_input,
-    toggle_group, toggle_item,
+    ButtonProps, CardProps, CellProps, CheckboxProps, ComboboxProps, FieldProps, ItemProps,
+    ListProps, NarrowPlace, NumberInputProps, SelectProps, SliderProps, SwitchProps, TabProps,
+    TableColumnProps, TableProps, TableRowProps, TabsAppearance, TabsProps, TagProps,
+    TextInputProps, ToggleGroupProps, ToggleItemProps, button, card, checkbox, combobox, field,
+    item, list, number_input, select, slider, switch, tab, table, table_column, table_row, tabs,
+    tag, text_input, toggle_group, toggle_item,
 };
 
 type Built = Result<Box<dyn LayoutItem>, LayoutError>;
@@ -408,4 +409,69 @@ fn rows_of_a_list_stand_against_each_other_and_keep_their_own_actions() {
     terminal.click("Cut");
     terminal.click("Copy");
     assert_eq!(*pressed.borrow(), ["Cut", "Copy"]);
+}
+
+/// A terminal this narrow draws a table whose columns say where they stand as a list: two lines to a row, its value at its end, under a button that orders them.
+#[test]
+fn a_table_is_a_list_of_rows_of_two_lines_under_what_orders_them() {
+    use telar::__markup::{MarkupCall, markup};
+    let chosen = signal(None::<&'static str>);
+    let mut terminal = Terminal::new(move || {
+        let files = markup(|files| {
+            for (key, narrow) in [
+                ("Name", NarrowPlace::Main),
+                ("Kind", NarrowPlace::Details),
+                ("Day", NarrowPlace::Details),
+                ("Size", NarrowPlace::End),
+            ] {
+                let column = TableColumnProps::props().key(key).label(key);
+                let column = column.sortable(true).narrow(narrow).build();
+                MarkupCall::call(files, column, table_column)?;
+            }
+            for (name, kind, day, size) in [
+                ("main.rs", "Rust", "Monday", "12 KB"),
+                ("icon.png", "Image", "Friday", "3 KB"),
+            ] {
+                let cells = markup(move |cells| {
+                    for (column, text) in
+                        [("Name", name), ("Kind", kind), ("Day", day), ("Size", size)]
+                    {
+                        let said = CellProps::props().column(column).text(text);
+                        MarkupCall::call(cells, said.build(), telar_components::cell)?;
+                    }
+                    Ok(())
+                });
+                let row = TableRowProps::props().key(name).children(cells);
+                MarkupCall::call(files, row.build(), table_row)?;
+            }
+            Ok(())
+        });
+        let files = TableProps::props()
+            .children(files)
+            .selection(chosen)
+            .label("Files");
+        Ok(box_item(Container::new(
+            LayoutStyle::new()
+                .flex_column()
+                .width(f32::from(COLS) * CellSize::default().width())
+                .height(f32::from(ROWS) * CellSize::default().height()),
+            vec![table(files.build())?],
+        )?))
+    });
+    terminal.tree.commands();
+    let shown = terminal.rows().join("\n");
+    let at = |text: &str| terminal.at(text);
+    assert_eq!(at("Files").1, at("Sort").1, "{shown}");
+    let (name, name_row) = at("main.rs");
+    let (details, details_row) = at("Rust · Monday");
+    assert_eq!((details, details_row), (name, name_row + 1), "{shown}");
+    assert!(at("12 KB").0 > name + 20, "{shown}");
+    assert!(at("icon.png").1 > details_row, "{shown}");
+    assert!(
+        !shown.contains("Kind") && !shown.contains("Size"),
+        "{shown}"
+    );
+
+    terminal.click("Image · Friday");
+    assert_eq!(chosen.get(), Some("icon.png"));
 }

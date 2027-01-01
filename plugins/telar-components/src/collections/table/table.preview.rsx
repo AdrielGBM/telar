@@ -1,5 +1,7 @@
 [logic]
-use crate::{Aggregate, CellRanges, CellValue, ColumnPins, TableProps, TableSort, strings};
+use crate::{
+    Aggregate, CellRanges, CellValue, ColumnPins, NarrowPlace, TableProps, TableSort, strings,
+};
 use std::collections::HashSet;
 use telar::preview::by_role;
 use telar::{Align, ControlSize, Key, NamedKey, Role, SortDirection};
@@ -203,6 +205,70 @@ fn plans() -> Vec<Plan> {
             price: 6,
         },
     ]
+}
+
+/// A document someone keeps, and the day of the year it last changed.
+#[derive(Clone, Copy, PartialEq)]
+struct Document {
+    name: &'static str,
+    kind: &'static str,
+    changed: &'static str,
+    day: u32,
+    bytes: u32,
+}
+
+/// What a table of documents shows of each.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum DocumentColumn {
+    Name,
+    Kind,
+    Changed,
+    Size,
+}
+
+fn documents() -> Vec<Document> {
+    let document = |name, kind, (changed, day), bytes| Document {
+        name,
+        kind,
+        changed,
+        day,
+        bytes,
+    };
+    vec![
+        document("report.pdf", "PDF", ("Mar 21", 80), 120_000),
+        document("minutes.docx", "Document", ("Mar 20", 79), 36_000),
+        document("plan.pdf", "PDF", ("Mar 18", 77), 2_400),
+        document(
+            "a photograph of the harbor taken at dawn.png",
+            "Image",
+            ("Mar 12", 71),
+            840_000,
+        ),
+    ]
+}
+
+/// The same documents as someone who reads Arabic keeps them.
+fn arabic_documents() -> Vec<Document> {
+    let of = |at: usize, name, kind, changed| Document {
+        name,
+        kind,
+        changed,
+        ..documents()[at]
+    };
+    vec![
+        of(0, "التقرير السنوي", "مستند", "٢١ مارس"),
+        of(1, "محضر الاجتماع", "مستند", "٢٠ مارس"),
+        of(2, "خطة العمل", "جدول", "١٨ مارس"),
+        of(3, "صورة المرفأ", "صورة", "١٢ مارس"),
+    ]
+}
+
+/// Sorted by when each changed, the last first.
+fn newest_first() -> Vec<TableSort<DocumentColumn>> {
+    vec![TableSort {
+        column: DocumentColumn::Changed,
+        direction: SortDirection::Descending,
+    }]
 }
 
 [previews "Collections/Table" layout:centered props:(TableProps<String, FileColumn>)]
@@ -718,6 +784,116 @@ canvas.expect_accessible()?;
 canvas.click(yearly)?;
 canvas.expect_absent(team_yearly)?;
 canvas.expect(by_role(Role::Cell).named("Team"))?;
+
+[preview "A list on a phone" args(chosen:signal(vec!["minutes.docx".to_string()]), by:signal(newest_first())) viewport:300x380 layout:fullscreen tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)]) (viewport:[300x380 760x380])]]
+table label:"Files" selection:chosen sort:by
+    table_column key:DocumentColumn::Name label:"Name" flex:2.0 heads_rows sortable narrow:(NarrowPlace::Main)
+    table_column key:DocumentColumn::Kind label:"Kind" sortable groupable narrow:(NarrowPlace::Details)
+    table_column key:DocumentColumn::Changed label:"Changed" flex:1.0 sortable narrow:(NarrowPlace::Details)
+    table_column key:DocumentColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable narrow:(NarrowPlace::End)
+    for document in documents() key document.name.to_string()
+        table_row
+            cell column:DocumentColumn::Name text:($document.name)
+            cell column:DocumentColumn::Kind text:($document.kind)
+            cell column:DocumentColumn::Changed text:($document.changed) value:($document.day)
+            cell column:DocumentColumn::Size text:(size_text($document.bytes)) value:($document.bytes)
+
+[play]
+let plan = by_role(Role::Row).named("plan.pdf");
+canvas.expect(by_role(Role::Grid).named("Files"))?;
+canvas.click(plan.clone())?;
+canvas.expect_toggled(plan.clone(), true)?;
+canvas.press(Key::Named(NamedKey::ArrowDown))?;
+canvas.press(Key::Named(NamedKey::ArrowUp))?;
+canvas.expect_toggled(plan, true)?;
+canvas.expect_accessible()?;
+
+[preview "A list in Arabic" args(by:signal(newest_first())) viewport:300x380 layout:fullscreen dir:rtl locale:ar]
+table label:"الملفات" on_activate:(|_| {}) sort:by
+    table_column key:DocumentColumn::Name label:"الاسم" heads_rows sortable narrow:(NarrowPlace::Main)
+    table_column key:DocumentColumn::Kind label:"النوع" sortable narrow:(NarrowPlace::Details)
+    table_column key:DocumentColumn::Changed label:"التاريخ" sortable narrow:(NarrowPlace::Details)
+    table_column key:DocumentColumn::Size label:"الحجم" align:(Align::End) sortable narrow:(NarrowPlace::End)
+    for document in arabic_documents() key document.name.to_string()
+        table_row
+            cell column:DocumentColumn::Name text:($document.name)
+            cell column:DocumentColumn::Kind text:($document.kind)
+            cell column:DocumentColumn::Changed text:($document.changed) value:($document.day)
+            cell column:DocumentColumn::Size text:(size_text($document.bytes)) value:($document.bytes)
+
+[preview "What orders a list" args(by:signal(newest_first())) viewport:360x420 layout:fullscreen tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Files" on_activate:(|_| {}) sort:by
+    table_column key:DocumentColumn::Name label:"Name" flex:2.0 heads_rows sortable narrow:(NarrowPlace::Main)
+    table_column key:DocumentColumn::Kind label:"Kind" sortable groupable narrow:(NarrowPlace::Details)
+    table_column key:DocumentColumn::Changed label:"Changed" flex:1.0 sortable narrow:(NarrowPlace::Details)
+    table_column key:DocumentColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable narrow:(NarrowPlace::End)
+    for document in documents() key document.name.to_string()
+        table_row
+            cell column:DocumentColumn::Name text:($document.name)
+            cell column:DocumentColumn::Kind text:($document.kind)
+            cell column:DocumentColumn::Changed text:($document.changed) value:($document.day)
+            cell column:DocumentColumn::Size text:(size_text($document.bytes)) value:($document.bytes)
+
+[play]
+let words = |canvas: &mut telar::preview::Play, label: &str| {
+    canvas.within(|| strings::text_with(strings::SORT_BY, &[("label", label)]))
+};
+let (onward, _) = canvas.line_arrows();
+let changed = words(canvas, "Changed");
+canvas.click(by_role(Role::Button).named(changed))?;
+canvas.expect(by_role(Role::MenuItem).named("Kind"))?;
+canvas.press(Key::Named(NamedKey::End))?;
+canvas.press(Key::Named(onward))?;
+let ascending = canvas.within(|| strings::text(strings::SORT_ASCENDING));
+canvas.click(by_role(Role::MenuItemRadio).named(ascending))?;
+let size = words(canvas, "Size");
+canvas.click(by_role(Role::Button).named(size))?;
+canvas.expect(by_role(Role::MenuItem).named("Kind"))?;
+canvas.expect_accessible()?;
+
+[preview "A list in groups" viewport:300x460 layout:fullscreen tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Files" on_activate:(|_| {}) groups:(signal(vec![DocumentColumn::Kind])) totals
+    table_column key:DocumentColumn::Name label:"Name" flex:2.0 heads_rows sortable narrow:(NarrowPlace::Main)
+    table_column key:DocumentColumn::Kind label:"Kind" sortable groupable narrow:(NarrowPlace::Details)
+    table_column key:DocumentColumn::Changed label:"Changed" flex:1.0 sortable narrow:(NarrowPlace::Details)
+    table_column key:DocumentColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable narrow:(NarrowPlace::End) aggregate:Aggregate::Sum aggregate_text:total_text
+    for document in documents() key document.name.to_string()
+        table_row
+            cell column:DocumentColumn::Name text:($document.name)
+            cell column:DocumentColumn::Kind text:($document.kind)
+            cell column:DocumentColumn::Changed text:($document.changed) value:($document.day)
+            cell column:DocumentColumn::Size text:(size_text($document.bytes)) value:($document.bytes)
+
+[play]
+canvas.expect(by_role(Role::TreeGrid).named("Files"))?;
+canvas.expect(by_role(Role::TreeRow).named("plan.pdf"))?;
+canvas.expect_accessible()?;
+
+[preview "A list of cards" viewport:300x460 layout:fullscreen tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Files" on_activate:(|_| {}) sort:(signal(newest_first()))
+    table_column key:DocumentColumn::Name label:"Name" flex:2.0 heads_rows sortable
+    table_column key:DocumentColumn::Kind label:"Kind" sortable
+    table_column key:DocumentColumn::Changed label:"Changed" sortable
+    table_column key:DocumentColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable
+    for document in documents() key document.name.to_string()
+        table_row
+            cell column:DocumentColumn::Name text:($document.name)
+            cell column:DocumentColumn::Kind text:($document.kind)
+            cell column:DocumentColumn::Changed text:($document.changed) value:($document.day)
+            cell column:DocumentColumn::Size text:(size_text($document.bytes)) value:($document.bytes)
+            col slot:"narrow" grow:1 min_width:0 pad_x:12 pad_y:6
+                col gap:8 pad:12 radius:10 stroke:$theme.border
+                    row gap:8 align:center
+                        text "{$document.name}" grow:1 shrink:1 min_width:0 max_lines:1 ellipsis font_weight:$theme.font_weight_strong
+                        tag label:($document.kind)
+                    row gap:8 align:center
+                        text "{$document.changed} · {size_text($document.bytes)}" grow:1 color:$theme.muted
+                        button label:"Share" variant:outline size:(ControlSize::Small)
+
+[play]
+canvas.expect(by_role(Role::Grid).named("Files"))?;
+canvas.expect(by_role(Role::Button).named("Share").nth(0))?;
+canvas.expect_accessible()?;
 
 [preview "Empty" matrix:themes]
 table label:"Files" width:420 height:320

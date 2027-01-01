@@ -42,7 +42,7 @@ use telar::{
     AlignItems, AnyCommand, BODY_TEXT_CONTRAST, Binding, BorderRadius, BoxText, Color, Container,
     Handler, IconName, KeySequence, LayoutError, LayoutItem, LayoutStyle, NON_TEXT_CONTRAST,
     NodeId, Reactive, Rect, RwSignal, TextStyle, Tone, box_item, effect, layout_grid, memo,
-    on_cleanup, use_theme_tokens,
+    on_cleanup, use_surface_width, use_theme_tokens,
 };
 
 pub(crate) use intent::Intent;
@@ -332,6 +332,11 @@ fn away_from(fill: Color, ink: Color, step: f32) -> Color {
 /// Weight of text that stands out from the body around it: a title, a heading, a matched run.
 pub fn strong_weight() -> u16 {
     use_theme_tokens().font_weight_strong()
+}
+
+/// Whether the surface is narrower than the theme's `breakpoint_narrow`, read reactively: what every component that stands another way on a phone asks.
+pub(crate) fn surface_is_narrow() -> bool {
+    use_surface_width() < use_theme_tokens().breakpoint_narrow()
 }
 
 /// Base spacing unit from the theme at `size`, which is the whole of how a component gets smaller or larger: the unit underneath its proportions moves.

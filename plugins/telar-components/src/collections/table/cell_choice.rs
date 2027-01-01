@@ -530,14 +530,21 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         let row = self.places.in_view_at(y, rows.len())?;
         let built = self.grid().built();
         let columns = self.columns.peek();
+        // The cells of a list stand under no header, and some over others.
+        let as_list = self.as_list.peek();
         let away = |column: &C| {
-            let head = GridCell {
-                row: Line::Head,
+            let cell = GridCell {
+                row: match as_list {
+                    true => Line::Entry(rows[row].id.clone()),
+                    false => Line::Head,
+                },
                 column: column.clone(),
             };
-            let node = telar::focus::node_of(untrack(|| built.get(&head))?)?;
-            let head = layout_signal(node)?.peek();
-            Some((head.x - x).max(x - head.x - head.width).max(0.0))
+            let node = telar::focus::node_of(untrack(|| built.get(&cell))?)?;
+            let cell = layout_signal(node)?.peek();
+            let across = (cell.x - x).max(x - cell.x - cell.width).max(0.0);
+            let down = (cell.y - y).max(y - cell.y - cell.height).max(0.0);
+            Some(across.hypot(if as_list { down } else { 0.0 }))
         };
         let nearest = columns
             .iter()

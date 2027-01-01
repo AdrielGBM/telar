@@ -5,7 +5,7 @@ use crate::collections::table::table_state::Table;
 use crate::shared::rows::RowKey;
 use telar::RunMotion;
 
-/// The rows of a table: in a grid only those on screen and the one the keys act on, and in a table every one of them, since its reader walks only the rows that exist. Built again only as a first column wraps, which makes rows of one height into rows measured each, as what a first row shows under it does, as a first row opens, which gives each a place for the mark that opens it, as a first column is pinned, whose cells then stand on a ground of their own, and as the first column that names the rows comes or the last one goes.
+/// The rows of a table: in a grid only those on screen and the one the keys act on, and in a table every one of them, since its reader walks only the rows that exist. Built again only as a first column wraps, which makes rows of one height into rows measured each, as what a first row shows under it does, as a first row opens, which gives each a place for the mark that opens it, as a first column is pinned, whose cells then stand on a ground of their own, as the first column that names the rows comes or the last one goes, and as the table comes to be drawn as a list or as columns.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -13,12 +13,7 @@ pub(crate) struct Props<K: RowKey, C: RowKey> {
 
 let table = props.table;
 let places = table.places;
-if table.wraps.peek() {
-    places.wrap();
-}
-if table.details.peek() {
-    places.measure();
-}
+table.stand_rows();
 let runs = match table.nests.peek() {
     true => places.unfolding().runs(),
     false => RunMotion::Instant,

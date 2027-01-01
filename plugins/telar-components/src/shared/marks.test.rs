@@ -497,11 +497,13 @@ fn every_mark_stands_in_the_square_of_its_icon_size_mapped_or_not() {
     );
 }
 
-const MARKS: [Mark; 35] = [
+const MARKS: [Mark; 37] = [
     Mark::ChevronDown,
     Mark::ChevronUp,
     Mark::ChevronForward,
     Mark::ChevronBack,
+    Mark::ArrowDown,
+    Mark::ArrowUp,
     Mark::Close,
     Mark::Check,
     Mark::Dash,

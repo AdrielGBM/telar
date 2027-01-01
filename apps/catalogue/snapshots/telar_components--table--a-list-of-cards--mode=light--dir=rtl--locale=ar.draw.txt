@@ -1,0 +1,319 @@
+frame 300x460 dir=rtl lang=ar
+element group
+  rect 0,0 300x460 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              matrix 1,0,0,1,178,12
+                text 0,8 114x16.8 "Files" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true wrap=none lang=ar
+              end
+            end
+            element group
+              element group
+                element group
+                  element group
+                    element button
+                      rect 16,12 154x32 fill=#00000000 border=1.5 border-color=#171a2eff radius=10
+                      element group
+                        matrix 1,0,0,1,48,12
+                          text 0,8 110.08x16.8 "ترتيب: Changed" size=14 family=sans-serif weight=400 color=#171a2eff dir=rtl wrap=none lang=ar
+                        end
+                      end
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,28,20
+                            matrix 1,0,0,1,0,0
+                              path M8.5,3.83 L8.5,13.17 M13.17,8.5 L8.5,13.17 L3.83,8.5 stroke=1 stroke-color=#171a2eff cap=round join=round
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+            rect 0,56 300x1 fill=#dbdeedff
+          end
+        end
+        element group
+          element grid
+            clip 0,57 300x403
+              matrix 1,0,0,1,0,57
+                element group
+                  element row
+                    clip 299,-1 1x1
+                      element columnheader
+                      end
+                      element columnheader
+                      end
+                      element columnheader
+                      end
+                      element columnheader
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element rowheader
+                              element group
+                                element group
+                                  element group
+                                    rect 12,6 276x80 border=1 border-color=#dbdeedff radius=10
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,71,18
+                                          text 0,4 205x16.8 "report.pdf" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=ar
+                                        end
+                                      end
+                                      element group
+                                        rect 24,18 39x24 fill=#4261edff border=1 border-color=#00000000 radius=6
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,32,18
+                                              text 0,5 23.22x14.28 "PDF" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                                            end
+                                          end
+                                        end
+                                        element group
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,84,50
+                                          text 0,4 192.45x16.8 "Mar 21 · 120.0 KB" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                        end
+                                      end
+                                      element button
+                                        rect 24,50 52x24 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                                        element group
+                                          matrix 1,0,0,1,33,50
+                                            text 0,5 34x14.7 "Share" size=12.25 family=sans-serif weight=400 color=#4059d8ff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element cell
+                          end
+                          element cell
+                          end
+                          element cell
+                          end
+                          element group
+                          end
+                        end
+                      end
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element rowheader
+                              element group
+                                element group
+                                  element group
+                                    rect 12,98 276x80 border=1 border-color=#dbdeedff radius=10
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,106,110
+                                          text 0,4 170.14x16.8 "minutes.docx" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=ar
+                                        end
+                                      end
+                                      element group
+                                        rect 24,110 74x24 fill=#4261edff border=1 border-color=#00000000 radius=6
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,32,110
+                                              text 0,5 58x14.28 "Document" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                                            end
+                                          end
+                                        end
+                                        element group
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,84,142
+                                          text 0,4 192.45x16.8 "Mar 20 · 36.0 KB" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                        end
+                                      end
+                                      element button
+                                        rect 24,142 52x24 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                                        element group
+                                          matrix 1,0,0,1,33,142
+                                            text 0,5 34x14.7 "Share" size=12.25 family=sans-serif weight=400 color=#4059d8ff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element cell
+                          end
+                          element cell
+                          end
+                          element cell
+                          end
+                          element group
+                          end
+                        end
+                      end
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element rowheader
+                              element group
+                                element group
+                                  element group
+                                    rect 12,190 276x80 border=1 border-color=#dbdeedff radius=10
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,71,202
+                                          text 0,4 205x16.8 "plan.pdf" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=ar
+                                        end
+                                      end
+                                      element group
+                                        rect 24,202 39x24 fill=#4261edff border=1 border-color=#00000000 radius=6
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,32,202
+                                              text 0,5 23.22x14.28 "PDF" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                                            end
+                                          end
+                                        end
+                                        element group
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,84,234
+                                          text 0,4 192.45x16.8 "Mar 18 · 2.4 KB" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                        end
+                                      end
+                                      element button
+                                        rect 24,234 52x24 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                                        element group
+                                          matrix 1,0,0,1,33,234
+                                            text 0,5 34x14.7 "Share" size=12.25 family=sans-serif weight=400 color=#4059d8ff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element cell
+                          end
+                          element cell
+                          end
+                          element cell
+                          end
+                          element group
+                          end
+                        end
+                      end
+                      element row
+                        element group
+                          element group
+                          end
+                          element group
+                            element rowheader
+                              element group
+                                element group
+                                  element group
+                                    rect 12,282 276x80 border=1 border-color=#dbdeedff radius=10
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,83,294
+                                          text 0,4 193.45x16.8 "a photograph of the harbor taken at dawn.png" size=14 family=sans-serif weight=600 color=#171a2eff dir=rtl clamp=1 ellipsis=true lang=ar
+                                        end
+                                      end
+                                      element group
+                                        rect 24,294 51x24 fill=#4261edff border=1 border-color=#00000000 radius=6
+                                        element group
+                                          element group
+                                            matrix 1,0,0,1,32,294
+                                              text 0,5 35x14.28 "Image" size=11.9 family=sans-serif weight=400 color=#ffffffff dir=rtl wrap=none lang=ar
+                                            end
+                                          end
+                                        end
+                                        element group
+                                        end
+                                      end
+                                    end
+                                    element group
+                                      element group
+                                        matrix 1,0,0,1,84,326
+                                          text 0,4 192.45x16.8 "Mar 12 · 840.0 KB" size=14 family=sans-serif weight=400 color=#616680ff dir=rtl lang=ar
+                                        end
+                                      end
+                                      element button
+                                        rect 24,326 52x24 fill=#00000000 border=1.5 border-color=#4261edff radius=10
+                                        element group
+                                          matrix 1,0,0,1,33,326
+                                            text 0,5 34x14.7 "Share" size=12.25 family=sans-serif weight=400 color=#4059d8ff dir=rtl wrap=none lang=ar
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element cell
+                          end
+                          element cell
+                          end
+                          element cell
+                          end
+                          element group
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+          element group
+          end
+          element group
+          end
+          element status
+          end
+        end
+        element group
+          element status
+          end
+        end
+      end
+    end
+  end
+end
