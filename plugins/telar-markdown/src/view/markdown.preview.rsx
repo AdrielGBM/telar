@@ -1,8 +1,10 @@
 [logic]
+use crate::document::Picture;
 use crate::handed::{Citation, CodeBlock};
 use crate::strings;
+use std::sync::Arc;
 use telar::preview::{by_role, by_text};
-use telar::{ControlSize, HeadingLevel, Link, LinkTarget, Role};
+use telar::{ControlSize, HeadingLevel, ImageData, ImageSource, Link, LinkTarget, Role};
 use telar_components::{
     ButtonProps, HoverCardProps, HoverTokens, LinkProps, button, hover_card, link, metrics,
 };
@@ -24,6 +26,44 @@ const STRANGER: &str = "Pay at [atlas.example](https://atlas.example.invalid/pay
 const SOURCES: &str = "The bridge opened in 1931 [the archive](https://archive.example/bridge), a year after the road did [a survey of the valley](https://survey.example/roads), and both were widened once [the archive](https://archive.example/bridge).[^late]\n\n[^late]: Work stopped for a winter.\n";
 
 const CHART: &str = "Exports by format:\n\n```chart\nPNG 60\nSVG 30\nPDF 10\n```\n\n```rust\nlet scale = 2;\n```\n";
+
+const PICTURES: &str = "![A sunset over the bay](https://img.example/sunset.png)\n\nThe one on its way keeps a place, with its words in it:\n\n![The bay at noon, from the tower](https://img.example/later.png)\n\nOne that cannot be had is a link: ![the bay at night](https://img.example/gone.png). Among words, ![a sun](https://img.example/sun.png) stands on the line, as does ![one on its way](https://img.example/later.png).\n\n[![The bay, in full](https://img.example/sunset.png)](https://photos.example/bay)\n";
+
+const ARABIC_PICTURES: &str = "![غروب الشمس فوق الخليج](https://img.example/sunset.png)\n\nتحتفظ الصورة القادمة بمكانها:\n\n![الخليج ظهرًا من البرج](https://img.example/later.png)\n\nوما لا يمكن جلبه رابط: ![الخليج ليلًا](https://img.example/gone.png). وبين الكلمات ![شمس](https://img.example/sun.png) تقف على السطر، وكذلك ![صورة قادمة](https://img.example/later.png).\n";
+
+/// A sun going down over water, `width` by `height`, worked out rather than fetched.
+fn sunset(width: u32, height: u32) -> ImageSource {
+    let middle = (width as f32 * 0.6, height as f32 * 0.55);
+    let pixels = (0..width * height).flat_map(|at| {
+        let (x, y) = ((at % width) as f32, (at / width) as f32);
+        let down = y / height as f32;
+        let from_sun = (x - middle.0).hypot(y - middle.1);
+        if from_sun < height as f32 * 0.2 {
+            [255, 214, 102, 255]
+        } else if down < 0.7 {
+            [
+                (60.0 + 220.0 * down) as u8,
+                (70.0 + 80.0 * down) as u8,
+                140,
+                255,
+            ]
+        } else {
+            [34, 62, 96, 255]
+        }
+    });
+    let picture = ImageData::new(pixels.collect(), width, height);
+    ImageSource::Ready(Arc::new(picture.expect("every pixel is written")))
+}
+
+/// Where the picture of an address stands: here, on its way, or not to be had.
+fn standing(picture: Picture) -> ImageSource {
+    match &*picture.address {
+        "https://img.example/sunset.png" => sunset(300, 120),
+        "https://img.example/sun.png" => sunset(36, 24),
+        "https://img.example/later.png" => ImageSource::Loading,
+        _ => ImageSource::Failed,
+    }
+}
 
 /// The place a citation goes to, as an application names it.
 fn site_of(cited: &Citation) -> String {
@@ -59,7 +99,7 @@ fn whole() -> usize {
 }
 
 [previews "Display/Markdown" layout:padded]
-A Markdown text drawn with the catalog's pieces: a chat's reply, a note, a page of help. It takes the ink, the face and the size of the text around it, each of its blocks stays while it is there, and it can be read while it is still being written. Raw HTML is shown as it is written and no picture is fetched.
+A Markdown text drawn with the catalog's pieces: a chat's reply, a note, a page of help. It takes the ink, the face and the size of the text around it, each of its blocks stays while it is there, and it can be read while it is still being written. Raw HTML is shown as it is written, and no picture is fetched unless the application says where it is.
 
 [preview "Default" matrix:(mode (dir locale):[(ltr en) (rtl ar)])]
 col width:420
@@ -126,6 +166,25 @@ col width:520
 [play]
 canvas.expect(by_role(Role::Link(Link::default())).named("atlas.example/pay"))?;
 canvas.expect_absent(by_role(Role::Link(Link::default())).named("run this"))?;
+canvas.expect_accessible()?;
+
+[preview "Pictures" matrix:themes viewport:560x720]
+col width:420
+    markdown source:PICTURES image_source:standing
+
+[play]
+canvas.expect(by_role(Role::Drawing).named("A sunset over the bay"))?;
+canvas.expect(by_role(Role::Drawing).named("The bay at noon, from the tower"))?;
+canvas.expect(by_role(Role::Link(Link::default())).named("the bay at night"))?;
+canvas.expect(by_role(Role::Link(Link::default())).named("The bay, in full"))?;
+canvas.expect_accessible()?;
+
+[preview "Pictures right to left" matrix:((dir locale):[(rtl ar)]) viewport:560x480]
+col width:420
+    markdown source:ARABIC_PICTURES image_source:standing
+
+[play]
+canvas.expect(by_role(Role::Drawing).named("غروب الشمس فوق الخليج"))?;
 canvas.expect_accessible()?;
 
 [preview "Citations" matrix:themes viewport:720x240]

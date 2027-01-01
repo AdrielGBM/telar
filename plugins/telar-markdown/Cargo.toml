@@ -33,7 +33,7 @@ unicase = { version = "2.10.0" }
 web-time = { workspace = true }
 
 [dev-dependencies]
-telar = { workspace = true, features = ["previews"] }
+telar = { workspace = true, features = ["async-assets", "previews"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 test-generated = { workspace = true }

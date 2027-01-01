@@ -79,9 +79,11 @@ fn runs(words: &Words, drawing: &Drawing) -> Vec<FormattedRun> {
             words: cited.copied(),
             within: link(&cited.destination).into_iter().collect(),
         },
-        Piece::Leaves { .. } | Piece::Reference { .. } => FormattedRun::default(),
+        Piece::Leaves { .. } | Piece::Reference { .. } | Piece::Pictured { .. } => {
+            FormattedRun::default()
+        }
     };
-    let runs = pieces(words, drawing).into_iter().map(run);
+    let runs = pieces(words, drawing, |_| false).into_iter().map(run);
     runs.filter(|run| !run.words.is_empty()).collect()
 }
 

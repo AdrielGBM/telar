@@ -7,11 +7,11 @@ use std::sync::Arc;
 use telar::focus::SetPosition;
 use telar::{
     Children, Color, ControlSize, Declared, Destination, Direction, FontStyle, Handler,
-    HeadingLevel, LinkTarget, Memo, NodeId, ReadSignal, Template, use_theme_tokens,
+    HeadingLevel, ImageSource, LinkTarget, Memo, NodeId, ReadSignal, Template, use_theme_tokens,
 };
 use telar_components::{Grammars, metrics};
 
-use crate::document::{BlockKind, Blocks, Held, Link, Marks, TaskMarker};
+use crate::document::{BlockKind, Blocks, Held, Link, Marks, Picture, TaskMarker};
 use crate::handed::{Citation, CodeBlock, FOOTNOTE};
 use crate::view::outline::{Outline, words_of};
 
@@ -35,6 +35,9 @@ pub struct MarkdownTokens {
     /// Width of the bar of a quote. `None` is twice [`border_width_strong`](telar_components::metrics::border_width_strong).
     #[token(or = || metrics::border_width_strong() * 2.0)]
     pub quote_bar: Option<f32>,
+    /// The least height of the place a picture alone in its paragraph will take, while it is on its way. `None` is four times [`control_height`](telar_components::metrics::control_height).
+    #[token(or = || metrics::control_height(ControlSize::Regular) * 4.0)]
+    pub picture_height: Option<f32>,
     /// How large a code among words is drawn, times the words around it, since a monospace face looks larger than another at the same size. `None` is `0.9`.
     #[token(or = || 0.9)]
     pub code_scale: Option<f32>,
@@ -117,6 +120,23 @@ impl Resolve {
     }
 }
 
+/// Where the application has the pictures of a text, for one that fetches them.
+#[derive(Clone, Copy)]
+pub(crate) struct Pictures(pub(crate) Option<Handler<fn(Picture) -> ImageSource>>);
+
+impl Pictures {
+    /// Where `picture` stands, followed: not to be had where the application fetches none.
+    pub(crate) fn source(self, picture: &Picture) -> ImageSource {
+        self.0
+            .map_or(ImageSource::Failed, |source| source.run(picture.clone()))
+    }
+
+    /// Whether `picture` is drawn, here or on its way, and not its words in its place.
+    pub(crate) fn draw(self, picture: &Picture) -> bool {
+        self.source(picture) != ImageSource::Failed
+    }
+}
+
 /// What a document is drawn with, wherever in it.
 #[derive(Clone)]
 pub(crate) struct Drawing {
@@ -130,6 +150,7 @@ pub(crate) struct Drawing {
     /// Whether the rows its blocks stand in are the places on the page, which they are built or not, and not the boxes in them.
     pub(crate) in_rows: bool,
     pub(crate) resolve: Resolve,
+    pub(crate) pictures: Pictures,
     pub(crate) citations: Citations,
     pub(crate) fences: Fences,
     pub(crate) on_task: Option<Handler<fn(TaskMarker)>>,

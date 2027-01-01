@@ -564,6 +564,9 @@ impl AssetTransport for Bundle {
 }
 ```
 
+A text written in Markdown can name pictures too, and its author chose their addresses: see
+[its pictures](../plugins/telar-markdown/README.md#pictures) before fetching them.
+
 ## Keeping bytes
 
 A `ByteStore` is where bytes are kept, under a `StoreKey` that says what kind of thing they are and which one. An

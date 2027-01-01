@@ -1,9 +1,9 @@
 [logic]
 use crate::MarkdownDocument;
-use crate::document::{Block, BlockKind, Link, TaskMarker};
+use crate::document::{Block, BlockKind, Link, Picture, TaskMarker};
 use crate::handed::{Citation, CodeBlock};
 use crate::view::blocks::{BlocksProps, blocks};
-use crate::view::drawing::{Citations, Drawing, Fences, MarkdownTokens, Resolve};
+use crate::view::drawing::{Citations, Drawing, Fences, MarkdownTokens, Pictures, Resolve};
 use crate::view::in_view::{BlocksInViewProps, blocks_in_view};
 use crate::view::notes::{NotesProps, notes};
 use crate::view::outline::Outline;
@@ -11,7 +11,7 @@ use crate::view::telling::Teller;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
-use telar::{Destination, use_scroll_viewport};
+use telar::{Destination, ImageSource, use_scroll_viewport};
 use telar_components::Grammars;
 
 /// A Markdown text drawn with the catalog's pieces: a chat's reply, a note, a page of help, what a person wrote.
@@ -19,7 +19,7 @@ use telar_components::Grammars;
 /// Each block is drawn as what it is and stays while it is there, so a text that grows, or is edited, keeps the reader's place and what they selected, and only what changed is drawn again. It takes the ink, the face and the size of the text around it, and the width it is given.
 ///
 /// - **What it is drawn with**: titles, paragraphs, quotes and lists, a [`table`](telar_components::table) that scrolls sideways once its columns have no more room to give, a [`code_view`](telar_components::code_view) for a block of code, a [`checkbox`](telar_components::checkbox) for a task. An alert is a quote in its tone, under its name. Footnotes stand at the end, each with a link back to the words that refer to it.
-/// - **Raw HTML** is shown as it is written, never interpreted, and a picture is a link to it: nothing is fetched because a text names it. A link whose words read as an address of another place than the one it goes to has that place written after them.
+/// - **Raw HTML** is shown as it is written, never interpreted, and a picture is a link to it unless [`image_source`](MarkdownProps::image_source) says where it is: nothing is fetched because a text names it. A link whose words read as an address of another place than the one it goes to has that place written after them.
 /// - **Direction**: each block reads in that of its first letter that has one, and in that of the page where none does. Code reads left to right.
 /// - **To a reader** it is a document: titles at their level, lists of so many items, tables with their headers, quotes and alerts by their name. The marks of a list are drawn and not heard, and no selection takes them.
 pub struct Props {
@@ -51,6 +51,11 @@ pub struct Props {
     /// Says where a link or a picture goes, asked before its address is read: the page of the application a relative path is, a route of its own. `None`, from it or in its place, leaves the address to be read: a title of the text where `anchors` is on, or an outside address of a scheme the application [opens](telar::UriSchemes). What goes nowhere is drawn as words. An answer that joins the address to one of the application's own still follows what the text wrote, which may name another host.
     #[props(some, default)]
     pub resolve: Option<Handler<fn(Link) -> Option<Destination>>>,
+    /// Says where each picture of the text stands, and with it that pictures are drawn: on its way, here, or [`Failed`](ImageSource::Failed), which leaves it the words that describe it and a link to it. `None` (the default) leaves every one so, and asks nobody for any. It is called as a picture is drawn, once its address has arrived whole, and what it reads is followed, so the state an [`AssetLoader`](telar::AssetLoader) answers is enough and only the picture is drawn again as it arrives. It is asked again as the text around the picture changes, so what it answers from keeps what it fetched.
+    ///
+    /// **Asking for a picture tells whoever holds it that the text is being read, and from where, and its address can carry out whatever the text's author put in it.** So it answers `Failed` for a host the application does not trust.
+    #[props(some, default)]
+    pub image_source: Option<Handler<fn(Picture) -> ImageSource>>,
     /// Drawn among the words in place of a link that is a source of what they say, on the line of the word before it: a site's name in a badge, a number with a card over it. It is handed the [`Citation`], which follows what the text says while the piece stays, so a card opened over one is still open as the next arrive. A copy takes the link's words.
     #[props(default)]
     pub citation: Template<Memo<Citation>>,
@@ -102,6 +107,7 @@ let drawing = Drawing {
     anchors,
     in_rows: false,
     resolve,
+    pictures: Pictures(props.image_source),
     citations,
     fences: Fences {
         template: props.code_block,

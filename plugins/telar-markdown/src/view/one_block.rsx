@@ -4,6 +4,7 @@ use crate::view::code_block::{CodeBlockProps, code_block};
 use crate::view::data_table::{DataTableProps, data_table};
 use crate::view::drawing::{Drawing, MarkdownTokens, direction};
 use crate::view::list_items::{ListItemsProps, list_items};
+use crate::view::picture_box::{PictureBoxProps, picture_box};
 use crate::view::quoted::{QuotedProps, quoted};
 use crate::view::words::{ParagraphProps, paragraph, words_for};
 use std::rc::Rc;
@@ -51,7 +52,10 @@ col align:stretch min_width:0 dir:(direction(&$block.kind))
         BlockKind::Table { columns, head, rows }
             data_table columns:$columns head:$head rows:$rows drawing:(drawing.clone())
         BlockKind::Picture(picture)
-            paragraph words:(words_for(&$picture)) drawing:(drawing.clone())
+            if $picture.link.is_none() && drawing.pictures.draw(&$picture)
+                picture_box picture:$picture drawing:(drawing.clone())
+            else
+                paragraph words:(words_for(&$picture)) drawing:(drawing.clone())
         BlockKind::Footnote { .. }
         BlockKind::Rule
             separator

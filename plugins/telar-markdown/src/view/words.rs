@@ -16,6 +16,7 @@ use crate::handed::Citation;
 use crate::view::citation_mark::{CitationMarkProps, citation_mark};
 use crate::view::drawing::{Drawing, declared};
 use crate::view::external_mark::{ExternalMarkProps, external_mark};
+use crate::view::picture_box::{PictureBoxProps, picture_box};
 use crate::view::reference_mark::{ReferenceMarkProps, reference_mark};
 use crate::view::true_address::{HELD, elsewhere};
 
@@ -35,6 +36,11 @@ pub(crate) enum Piece {
         cited: Citation,
         note: Option<usize>,
     },
+    /// A picture drawn among the words, and where it goes, for one that is a link.
+    Pictured {
+        picture: Picture,
+        to: Option<Destination>,
+    },
     /// The number of a footnote, and whether its note goes back to it.
     Reference { number: usize, is_first: bool },
 }
@@ -47,12 +53,17 @@ impl Piece {
             Self::Leaves { .. } => (1, 0),
             Self::Reference { number, .. } => (2, *number),
             Self::Cites { .. } => (3, 0),
+            Self::Pictured { .. } => (4, 0),
         }
     }
 }
 
-/// `words` cut into what is drawn alike.
-pub(crate) fn pieces(words: &Words, drawing: &Drawing) -> Vec<Piece> {
+/// `words` cut into what is drawn alike, the pictures among them that `draws` takes drawn.
+pub(crate) fn pieces(
+    words: &Words,
+    drawing: &Drawing,
+    draws: impl Fn(&Picture) -> bool,
+) -> Vec<Piece> {
     let mut pieces = Vec::with_capacity(words.runs.len());
     for (place, run) in words.runs.iter().enumerate() {
         let to = link_of(run.held.as_ref()).and_then(|link| drawing.destination(&link));
@@ -84,6 +95,10 @@ pub(crate) fn pieces(words: &Words, drawing: &Drawing) -> Vec<Piece> {
                 },
                 None => Piece::Reference { number, is_first },
             },
+            (None, Some(Held::Picture(picture))) if draws(picture) => Piece::Pictured {
+                to: to.filter(|_| picture.link.is_some()),
+                picture: picture.clone(),
+            },
             (None, Some(Held::Picture(picture))) if said.is_empty() => Piece::Said {
                 text: picture.address.to_string(),
                 marks: run.marks,
@@ -105,6 +120,7 @@ fn with_marks(pieces: Vec<Piece>) -> Vec<Piece> {
         .iter()
         .map(|piece| match piece {
             Piece::Said { text, .. } => text.as_str(),
+            Piece::Pictured { picture, .. } => stands_for(picture),
             _ => HELD,
         })
         .collect();
@@ -114,6 +130,7 @@ fn with_marks(pieces: Vec<Piece>) -> Vec<Piece> {
     for piece in pieces {
         let (length, to) = match &piece {
             Piece::Said { text, to, .. } => (text.len(), to.as_ref()),
+            Piece::Pictured { picture, to } => (stands_for(picture).len(), to.as_ref()),
             _ => (HELD.len(), None),
         };
         let uri = to.and_then(|to| match to {
@@ -134,6 +151,14 @@ fn with_marks(pieces: Vec<Piece>) -> Vec<Piece> {
     marked
 }
 
+/// What a picture drawn is read as, where its words are looked at for an address.
+fn stands_for(picture: &Picture) -> &str {
+    match &*picture.description {
+        "" => HELD,
+        words => words,
+    }
+}
+
 fn mark_of(text: &str, (uri, words): (Uri, Range<usize>)) -> Piece {
     Piece::Leaves {
         elsewhere: elsewhere(text, words, &uri),
@@ -149,7 +174,8 @@ fn link_of(held: Option<&Held>) -> Option<Link> {
     }
 }
 
-fn link_to(picture: &Picture) -> Link {
+/// Where `picture` goes as its words.
+pub(crate) fn link_to(picture: &Picture) -> Link {
     picture.link.clone().unwrap_or_else(|| Link {
         address: Arc::clone(&picture.address),
         title: picture.title.clone(),
@@ -201,7 +227,9 @@ pub(crate) fn paragraph(props: ParagraphProps) -> Result<Box<dyn LayoutItem>, La
     } = props;
     let held = drawing.clone();
     let source = move || {
-        let pieces = pieces(&words.get(), &drawing);
+        let pieces = pieces(&words.get(), &drawing, |picture| {
+            drawing.pictures.draw(picture)
+        });
         pieces.into_iter().enumerate().collect::<Vec<_>>()
     };
     let runs = TextRun::each(
@@ -284,6 +312,17 @@ fn run(piece: ReadSignal<(usize, Piece)>, drawing: &Drawing) -> Result<Vec<TextR
                 }))
                 .drawing(drawing.clone());
             TextRun::holding(citation_mark(props.build())?)
+        }
+        Piece::Pictured { picture, .. } => {
+            let now = memo(move || match piece.get().1 {
+                Piece::Pictured { picture, .. } => picture,
+                _ => picture.clone(),
+            });
+            let props = PictureBoxProps::props()
+                .picture(now)
+                .among_words(true)
+                .drawing(drawing.clone());
+            TextRun::holding(picture_box(props.build())?)
         }
         Piece::Reference { number, .. } => {
             let props = ReferenceMarkProps::props()

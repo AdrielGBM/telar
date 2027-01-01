@@ -18,6 +18,7 @@ pub(crate) const FOOTNOTES: &str = "footnotes";
 pub(crate) const IMPORTANT: &str = "important";
 pub(crate) const LINES: &str = "lines";
 pub(crate) const NOTE: &str = "note";
+pub(crate) const PICTURE: &str = "picture";
 pub(crate) const QUOTE: &str = "quote";
 pub(crate) const ROWS: &str = "rows";
 pub(crate) const TABLE: &str = "table";
@@ -231,6 +232,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("ملاحظة")),
                 (locale_tag!("en"), Message::Plain("Note")),
                 (locale_tag!("es"), Message::Plain("Nota")),
+            ],
+        },
+        Entry {
+            key: PICTURE,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("صورة")),
+                (locale_tag!("en"), Message::Plain("Picture")),
+                (locale_tag!("es"), Message::Plain("Imagen")),
             ],
         },
         Entry {

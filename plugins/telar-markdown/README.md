@@ -44,7 +44,8 @@ letters would take away, and what is already drawn stays as it was. Colors, face
 - `virtualized:true` builds only the blocks the `scroll` around it shows, for a text of hundreds of pages. A copy still
   takes all of it and a link reaches any title; a reader and the find of a browser meet only what is built.
 - `anchors:true` makes each title a place on the page, reached by its words (`#getting-started`).
-- A picture is a link to it, named by its description: showing one would fetch an address the text chose.
+- A picture is a link to it, named by its description, until `image_source:` says where it is: see
+  [Pictures](#pictures).
 
 Each block takes the direction of its own words, so Arabic and English share a text.
 
@@ -118,6 +119,72 @@ Emphasis beside Chinese, Japanese and Korean words is read though no space parts
 Not read, and shown as it is written: front matter, attributes on titles, math, definition lists and wiki links.
 Quotes and dashes are left as they were typed.
 
+## Pictures
+
+`image_source:` is asked where each picture of the text stands, and answers with an `ImageSource`:
+
+| It answers | What is drawn |
+| --- | --- |
+| `Loading` | the place it will take, with the words that describe it |
+| `Ready` | the picture at its own size, or as wide as there is room for, named by those words |
+| `Failed` | the words and a link to it, as with no `image_source` at all |
+
+What it reads is followed, so the state of an [`AssetLoader`](../../docs/remote-data.md#pictures-icons-and-other-files)
+is enough: it asks once for a picture drawn in several places, and only the picture is drawn again as it arrives. What
+the reader was reading stays where it was when one arrives above it.
+
+```rust,ignore
+const TRUSTED: &str = "https://images.example.com/";
+
+let pictures: AssetLoader<Arc<ImageData>> = AssetLoader::new(
+    Rc::new(HttpTransport::new("https://images.example.com/{name}")),
+    None,
+    Arc::new(ImageDecoder),
+);
+let image_source = move |picture: Picture| match picture.address.strip_prefix(TRUSTED) {
+    Some(name) => pictures.get(name).into(),
+    None => ImageSource::Failed,
+};
+```
+
+```rsx
+[logic]
+use telar::ImageSource;
+use telar_markdown::document::Picture;
+
+fn image_source(_: Picture) -> ImageSource {
+    ImageSource::Loading
+}
+
+let reply = signal(String::new());
+let writing = signal(true);
+
+[view]
+markdown source:$reply streaming:$writing image_source:image_source
+```
+
+`HttpTransport` escapes the name it is given, so an address with a query, or one that is escaped already, wants a
+transport of the application's own.
+
+Make the loader once, outside what is drawn again: it holds what it fetched. A picture is asked about as it is drawn,
+so one still being written is not until its address is whole, one a `virtualized` text has out of view is not, and copying
+the text asks for nothing: a picture is copied as its words, linked to it.
+
+### What asking for one costs
+
+The address was chosen by whoever wrote the text, and asking for it is a message to whoever holds it:
+
+- **It says that the text was read**, when, and from which network address, as an email that counts who opened it does.
+- **It can carry out what the text knows.** A model that was shown a private document, and then a page that tells it to,
+  can write a picture whose address holds the document's words. Drawing the picture sends them, with nobody pressing
+  anything.
+- **It reaches what the reader's machine reaches**, a server of their own network included.
+
+So answer `Failed` for every host but those you trust to hold none of this against the reader, and compare the whole
+beginning of the address, scheme and slash included: `https://images.example.com.other.example/` begins with the host's
+name too. A host that answers a request by sending it elsewhere, or that writes down what it is asked for where others
+read it, is not one to trust. A link costs none of this until it is pressed, which is why it is what a picture is otherwise.
+
 ## Drawing a piece your own way
 
 Three pieces of a document can be the application's: each is handed what the text says, and follows it while the text
@@ -164,7 +231,8 @@ markdown source:$reply streaming:$writing is_own_code_block:(|info| info.starts_
   after them, in the text and not in a card, so it is seen without hovering and heard. Letters of other alphabets that
   look like Latin ones, marks that turn the order of the letters around and names of a host written in the part before
   an `@` are all told apart. A link whose words are no address keeps them alone.
-- **Nothing is fetched.** A picture is its address and the words that describe it, drawn as a link.
+- **Nothing is fetched** unless the application hands an `image_source`. A picture is its address and the words that
+  describe it, drawn as a link. [What fetching one costs](#what-asking-for-one-costs) is for the application to weigh.
 - **A text cannot exhaust the stack.** Lists and quotes nested past 16 levels are read as plain words.
 
 Keep it on the same version as `telar` — the same lockstep `telar` and `telar-macros` already have, and for

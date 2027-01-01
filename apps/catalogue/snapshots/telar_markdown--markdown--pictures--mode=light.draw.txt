@@ -1,0 +1,128 @@
+frame 560x720 lang=en
+element group
+  rect 0,0 560x720 fill=#ffffffff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element group
+                element group
+                  element group
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,16,16
+                          image 0,0 300x120 source=300x120
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,148
+                    text 0,0 420x16.8 "The one on its way keeps a place, with its words in it:" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..55[]
+                  end
+                end
+              end
+              element group
+                element group
+                  element group
+                    element drawing
+                      element group
+                        rect 16,177 420x128 fill=#171a2e1a
+                      end
+                      element group
+                        matrix 1,0,0,1,120,177
+                          text 0,56 212.27x16.8 "The bay at noon, from the tower" size=14 family=sans-serif weight=400 color=#616680ff align=center clamp=3 ellipsis=true lang=en
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,317
+                    text 0,0 420x44.6 "One that cannot be had is a link: the bay at night￼. Among words, ￼ stands on the line, as does ￼." size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..34[] span=34..50[color=#4261edff underline=font underline-offset=font] span=50..53[] box=15x12@12 span=53..68[] span=68..71[] box=36x24@24 span=71..100[] span=100..103[] box=101.52x16.8@13.49 span=103..104[]
+                  end
+                  element group
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,338,318
+                          matrix 1,0,0,1,0,0
+                            path M8,1.5 L11.5,1.5 L11.5,5 M5.39,7.61 L11.5,1.5 M9.5,7.06 L9.5,10.39 C9.5,11 9.05,11.5 8.5,11.5 L2.61,11.5 C2,11.5 1.5,11 1.5,10.39 L1.5,4.5 C1.5,3.95 2,3.5 2.61,3.5 L5.94,3.5 stroke=1 stroke-color=#4261edff cap=round join=round
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element group
+                        element drawing
+                          matrix 1,0,0,1,65,334
+                            image 0,0 36x24 source=36x24
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element drawing
+                        element group
+                          rect 285,345 101x16 fill=#171a2e1a
+                        end
+                        element group
+                          matrix 1,0,0,1,288,345
+                            text 0,0 95.52x16.8 "one on its way" size=14 family=sans-serif weight=400 color=#616680ff align=center clamp=3 ellipsis=true lang=en
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+              element group
+                element group
+                  matrix 1,0,0,1,16,373
+                    text 0,0 420x123.8 "￼￼" size=14 family=sans-serif weight=400 color=#171a2eff lang=en span=0..3[] box=300x120@120 span=3..6[] box=15x12@12
+                  end
+                  element group
+                    element link
+                      element group
+                        element group
+                          element group
+                            element drawing
+                              matrix 1,0,0,1,16,374
+                                image 0,0 300x120 source=300x120
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                  element group
+                    element group
+                      element drawing
+                        matrix 1,0,0,1,319,482
+                          matrix 1,0,0,1,0,0
+                            path M8,1.5 L11.5,1.5 L11.5,5 M5.39,7.61 L11.5,1.5 M9.5,7.06 L9.5,10.39 C9.5,11 9.05,11.5 8.5,11.5 L2.61,11.5 C2,11.5 1.5,11 1.5,10.39 L1.5,4.5 C1.5,3.95 2,3.5 2.61,3.5 L5.94,3.5 stroke=1 stroke-color=#4261edff cap=round join=round
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end

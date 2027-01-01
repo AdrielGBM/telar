@@ -422,6 +422,9 @@ mod telling;
 #[path = "markdown.in_view.test.rs"]
 mod in_view;
 
+#[path = "markdown.pictures.test.rs"]
+mod pictures;
+
 #[test]
 fn all_of_a_text_selected_is_copied_as_what_its_marks_say() {
     let source = "# Plan **now**\n\nSome *new* ~~old~~ `a < b` [site](https://example.com).\n\n3. One\n4. Two\n\n   - Inner\n\n> [!TIP]\n> Try it\n\n```sh\nls\n\npwd\n```\n\n| Name | Size |\n| --- | ---: |\n| **Logo** | |\n\nمرحبا\n";
