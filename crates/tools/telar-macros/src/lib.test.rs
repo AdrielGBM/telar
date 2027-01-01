@@ -104,6 +104,7 @@ fn oops() -> telar_project::BuildFailure {
         source: Some(telar_project::FailedSource {
             path: file.to_string(),
             hash: Some(telar_project::content_hash(b"[view]\ntext \"oops\n")),
+            broke: None,
         }),
         message: format!("src/{file}:{line}: unterminated string literal"),
     };

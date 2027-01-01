@@ -5,8 +5,8 @@ mod artifact;
 use std::path::{Path, PathBuf};
 
 pub use artifact::{
-    BUILD_ARTIFACT_FORMAT, BuildEntry, BuildFailure, BuildIndex, BuildRequest, FailedSource,
-    Refusal, StaleBuild, check_build_index, clear_build_failure, read_build_failure,
+    BUILD_ARTIFACT_FORMAT, BrokenLine, BuildEntry, BuildFailure, BuildIndex, BuildRequest,
+    FailedSource, Refusal, StaleBuild, check_build_index, clear_build_failure, read_build_failure,
     read_build_index, refused_count, write_build_failure, write_build_index,
 };
 

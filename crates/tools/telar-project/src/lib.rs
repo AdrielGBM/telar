@@ -49,9 +49,10 @@ pub use assets::{
     write_generated,
 };
 pub use build::{
-    BUILD_ARTIFACT_FORMAT, BuildEntry, BuildFailure, BuildFlavor, BuildIndex, BuildRequest,
-    FailedSource, Refusal, StaleBuild, check_build_index, clear_build_failure, generated_dir,
-    read_build_failure, read_build_index, refused_count, write_build_failure, write_build_index,
+    BUILD_ARTIFACT_FORMAT, BrokenLine, BuildEntry, BuildFailure, BuildFlavor, BuildIndex,
+    BuildRequest, FailedSource, Refusal, StaleBuild, check_build_index, clear_build_failure,
+    generated_dir, read_build_failure, read_build_index, refused_count, write_build_failure,
+    write_build_index,
 };
 pub use cargo_manifest::{CargoManifest, TargetKind};
 pub use catalog::{

@@ -247,6 +247,7 @@ fn a_recorded_failure_is_forgotten_when_cleared() {
             source: Some(telar_project::FailedSource {
                 path: "a.rsx".to_string(),
                 hash: Some("h".to_string()),
+                broke: None,
             }),
             message: "boom".to_string(),
         }],

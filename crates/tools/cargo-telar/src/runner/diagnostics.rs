@@ -2,7 +2,7 @@
 //!
 //! A `.rsx` compiles to `<crate>/.telar/build/<rel>.rs` (or `build-hot` under `cargo telar dev`), so every rustc error past the parse stage names a file the author never wrote and a line they never typed. The transpiler writes a per-line source map beside each generated file; this reads it back.
 //!
-//! Parse errors do not need any of this: the macro reports them as `compile_error!("<file>:<line>: …")`, so the text already names the `.rsx`. It is the errors *after* transpiling — a wrong type, an unresolved name, a component called with the wrong arity — that lose their origin, and those are exactly the ones a person writing `.rsx` hits most.
+//! A `.rsx` that did not parse has no generated file to map back from: the macro refuses its package, and rustc places that on the macro's own call. Its place is the one the transpile recorded beside the files it could not write.
 //!
 //! Shared by `cargo telar check` and the `cargo telar dev` rebuild loop, which is the point: the mapping was built, tested and then wired only into the command almost nobody runs, while the loop everybody lives in printed raw paths into `.telar/`.
 //!
@@ -333,6 +333,13 @@ pub(crate) fn collect(reader: impl BufRead, workspace_root: &Path) -> Report {
         let text = str_field(message, "message");
         if text.ends_with(NOTHING_WIRED) {
             unwired.insert(package);
+            let broken = broken_views(&value, &text);
+            if !broken.is_empty() {
+                for view in broken {
+                    report.push(view);
+                }
+                continue;
+            }
         }
         let rendered = str_field(message, "rendered");
 
@@ -502,6 +509,41 @@ fn glob_candidates(message: &serde_json::Value) -> Vec<String> {
         }
     }
     candidates
+}
+
+/// The `.rsx` lines that left a package refused with `text` unwired, as its last transpile recorded them; none when it was refused for anything else, or for a file as a whole.
+fn broken_views(message: &serde_json::Value, text: &str) -> Vec<Projected> {
+    let manifest = str_field(message, "manifest_path");
+    let Some(package) = Path::new(&manifest).parent() else {
+        return Vec::new();
+    };
+    let sources = package.join("src");
+    telar_project::BuildFlavor::ALL
+        .into_iter()
+        .filter_map(|flavor| telar_project::read_build_failure(package, flavor))
+        .find_map(|failure| {
+            failure
+                .standing(&sources)
+                .into_iter()
+                .map(|refusal| {
+                    let source = refusal.source.as_ref()?;
+                    let broke = source.broke.as_ref()?;
+                    text.contains(&refusal.message).then(|| Projected {
+                        source: sources.join(&source.path),
+                        line: broke.line,
+                        underline: None,
+                        level: "error".to_string(),
+                        message: broke.reason.clone(),
+                        notes: vec![Note {
+                            level: "note".to_string(),
+                            message: NOTHING_WIRED.to_string(),
+                        }],
+                    })
+                })
+                .collect::<Option<Vec<_>>>()
+                .filter(|broken| !broken.is_empty())
+        })
+        .unwrap_or_default()
 }
 
 /// The text a span underlines on its first line. rustc's highlight columns are 1-based and count characters.

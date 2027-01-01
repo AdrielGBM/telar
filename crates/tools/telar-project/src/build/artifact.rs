@@ -304,6 +304,18 @@ pub struct FailedSource {
     pub path: String,
     /// Content hash of the file when it failed, or `None` when it could not be read. How a failure the author has since fixed is told apart from one still standing.
     pub hash: Option<String>,
+    /// Where in the file it stopped, or `None` for a refusal of the file as a whole. Absent in a record written before the key existed.
+    #[serde(default)]
+    pub broke: Option<BrokenLine>,
+}
+
+/// The line of a source a transpile stopped at.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BrokenLine {
+    /// 1-based.
+    pub line: usize,
+    /// What was objected to there, its place left out.
+    pub reason: String,
 }
 
 impl BuildFailure {

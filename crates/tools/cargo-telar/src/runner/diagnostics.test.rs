@@ -333,6 +333,64 @@ fn a_package_that_wired_nothing_is_reported_by_its_first_error_alone() {
     assert!(text.contains("mismatched types"), "{text}");
 }
 
+/// A view that does not parse leaves rustc nothing to point at but the macro that wires the package, so the app's report opens the view, at the line it broke.
+#[test]
+fn a_view_that_does_not_parse_is_reported_at_the_line_it_broke() {
+    let broken = "[view]\ncol\n    text \"oops\n";
+    let root = fake_package("unparsed", broken, "", SourceMap::default());
+    let sources = root.join("src");
+    let writer = telar_project::ArtifactWriter::for_this_build("test", "0.0.0");
+    let refused = telar_transpiler::transpile_package(&telar_transpiler::PackageOptions {
+        src_dir: &sources,
+        theme_type: None,
+        assets: None,
+        prelude: &[],
+        library: false,
+        flavor: telar_project::BuildFlavor::Hot,
+    })
+    .expect_err("it does not parse")
+    .to_build_failure(&sources, &writer);
+    telar_project::write_build_failure(&root, telar_project::BuildFlavor::Hot, &refused).unwrap();
+    let said: Vec<&str> = refused
+        .refused
+        .iter()
+        .map(|one| one.message.as_str())
+        .collect();
+    let message = format!("rsx: {}\n{NOTHING_WIRED}", said.join("\n"));
+    let stream = serde_json::json!({
+        "reason": "compiler-message",
+        "package_id": "app",
+        "manifest_path": root.join("Cargo.toml"),
+        "message": {
+            "level": "error",
+            "message": message,
+            "rendered": format!("error: {message}\n --> src/lib.rs:1:1\n"),
+            "spans": [{
+                "file_name": "src/lib.rs",
+                "line_start": 1,
+                "line_end": 1,
+                "column_start": 1,
+                "column_end": 20,
+                "is_primary": true,
+            }],
+        },
+    })
+    .to_string();
+
+    let report = collect(stream.as_bytes(), &root).build_report();
+
+    let [error] = report.errors.as_slice() else {
+        panic!("one error: {report:?}");
+    };
+    let at = error.at.as_ref().expect("a place");
+    assert!(points_at(&at.file, "src/home.rsx"), "{report:?}");
+    assert_eq!(at.line, 3, "{report:?}");
+    let excerpt = error.excerpt.as_ref().expect("the lines around it");
+    assert!(excerpt.lines.iter().any(|line| line.contains("oops")));
+    assert!(!report.text.contains("lib.rs"), "{}", report.text);
+    std::fs::remove_dir_all(&root).ok();
+}
+
 /// An error in hand-written Rust is placed where rustc placed it, in its columns, and a warning is not one of the app's errors.
 #[test]
 fn the_app_s_report_places_a_hand_written_error_where_rustc_did() {

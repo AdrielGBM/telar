@@ -108,6 +108,16 @@ impl PackageError {
         }
     }
 
+    fn broken_line(&self) -> Option<telar_project::BrokenLine> {
+        match self {
+            Self::Parse { line, message, .. } => Some(telar_project::BrokenLine {
+                line: *line,
+                reason: message.clone(),
+            }),
+            Self::Read { .. } | Self::Codegen { .. } | Self::Write { .. } => None,
+        }
+    }
+
     /// The record the macro reads when no artifact can be produced, taken against the source as it is now.
     fn to_refusal(&self, src_dir: &Path) -> telar_project::Refusal {
         let path = self.path();
@@ -117,6 +127,7 @@ impl PackageError {
                 hash: std::fs::read(path)
                     .ok()
                     .map(|bytes| telar_project::content_hash(&bytes)),
+                broke: self.broken_line(),
             }),
             message: self.to_string(),
         }
