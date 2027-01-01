@@ -4,15 +4,12 @@
 
 telar::rsx_modules!();
 
-mod commands;
-
 use std::cell::Cell;
 use std::rc::Rc;
 
 use telar::preview::PreviewEntry;
-use telar::{Commands, Direction, LayoutError, LayoutItem, RwSignal, signal};
+use telar::{CommandSet, Commands, DeclaredCommand, Direction, RwSignal, signal};
 
-use self::help::{HelpProps, help};
 use crate::canvas_toolbar::locales;
 use crate::settings::{Zoom, mode_choices};
 use crate::sidebar::listed;
@@ -171,8 +168,10 @@ pub(crate) enum Action {
 #[derive(Clone)]
 pub(crate) struct Keymap {
     state: WorkshopState,
-    commands: RwSignal<bool>,
-    shortcuts: RwSignal<bool>,
+    /// Whether the command menu is open.
+    pub(crate) commands: RwSignal<bool>,
+    /// Whether the shortcuts overlay is open.
+    pub(crate) shortcuts: RwSignal<bool>,
     /// Whether the sidebar was open and the panels folded before the canvas went fullscreen, to put them back as they were.
     before_fullscreen: Rc<Cell<Option<(bool, bool)>>>,
 }
@@ -185,12 +184,6 @@ impl Keymap {
             shortcuts: signal(false),
             before_fullscreen: Rc::default(),
         }
-    }
-
-    /// The command menu and the shortcuts overlay, each drawn over the workshop while open, for the shell to place.
-    pub(crate) fn overlays(&self) -> Result<Vec<Box<dyn LayoutItem>>, LayoutError> {
-        let shortcuts = help(HelpProps::props().open(self.shortcuts).build())?;
-        Ok(vec![commands::menu(self)?, shortcuts])
     }
 
     pub(crate) fn run(&self, action: Action) {
@@ -298,6 +291,23 @@ impl Keymap {
         sidebar.set(shown_sidebar);
         panels.set(shown_panels);
     }
+}
+
+/// What a row of the command menu stands for.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Found {
+    Preview(&'static str),
+    Action(Action),
+}
+
+/// Every action but the one that opens the command menu, in order, those of a group together under what it is called.
+fn grouped_actions() -> Vec<(String, Vec<Action>)> {
+    let mut actions = Action::all();
+    actions.retain(|action| *action != Action::Find);
+    actions
+        .chunk_by(|one, next| one.group() == next.group())
+        .map(|held| (held[0].group().unwrap_or_default(), held.to_vec()))
+        .collect()
 }
 
 fn same_component(a: &PreviewEntry, b: &PreviewEntry) -> bool {

@@ -21,6 +21,8 @@ use telar_devtools::{use_workbench_tokens, workbench_card, workbench_fill};
 
 use crate::canvas::canvas_area::{CanvasAreaProps, canvas_area};
 use crate::docs::docs_view::{DocsViewProps, docs_view};
+use crate::keymap::help::{HelpProps, help};
+use crate::keymap::workshop_commands::{WorkshopCommandsProps, workshop_commands};
 use crate::keymap::{Action, Keymap};
 use crate::matrix::matrix_view::{MatrixViewProps, matrix_view};
 use crate::panels;
@@ -58,7 +60,13 @@ pub(crate) fn shell_in(
         )?,
         body(state)?,
     ];
-    regions.extend(keymap.overlays()?);
+    regions.push(workshop_commands(
+        WorkshopCommandsProps::props()
+            .state(state.clone())
+            .open(keymap.commands)
+            .build(),
+    )?);
+    regions.push(help(HelpProps::props().open(keymap.shortcuts).build())?);
     if frame == Frame::Own {
         regions.push(window_edges(WindowEdgesProps::props().build())?);
     }
