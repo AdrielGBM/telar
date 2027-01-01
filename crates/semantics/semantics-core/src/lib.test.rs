@@ -457,11 +457,13 @@ fn the_shortcut_of_a_control_is_part_of_what_it_says() {
 }
 
 #[test]
-fn a_grid_s_rows_and_cells_are_chosen_and_its_headers_say_the_sort() {
+fn a_grid_s_rows_and_cells_are_chosen_its_headers_among_them_and_those_say_the_sort() {
     assert_eq!(Role::Row.toggle_kind(), Some(ToggleKind::Selected));
     assert_eq!(Role::GridCell.toggle_kind(), Some(ToggleKind::Selected));
     assert_eq!(Role::Grid.toggle_kind(), None);
-    assert_eq!(Role::ColumnHeader.toggle_kind(), None);
+    for header in [Role::RowHeader, Role::ColumnHeader] {
+        assert_eq!(header.toggle_kind(), Some(ToggleKind::Selected));
+    }
     assert_eq!(Role::parse("grid"), Some(Role::Grid));
     assert_eq!(Role::parse("gridcell"), Some(Role::GridCell));
     assert_eq!(Role::parse("treegrid"), Some(Role::TreeGrid));

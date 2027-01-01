@@ -8,7 +8,7 @@ use crate::shared::collection::GridCell;
 use crate::shared::rows::{Line, RowKey};
 use telar::Role;
 
-/// A row of a table, or of a grid, whose rows are chosen and washed under the pointer: a cell for each column, saying where it stands among the rows as they are ordered now.
+/// A row of a table, or of a grid, whose rows are chosen and washed under the pointer unless its cells are chosen instead: a cell for each column, saying where it stands among the rows as they are ordered now.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -29,10 +29,10 @@ let wash = {
     let id = id.clone();
     move |hovered: bool| table.wash(&id, hovered)
 };
-let selected = {
+let selected = table.cells.is_none().then(|| {
     let id = id.clone();
-    move || table.grid().selection().is_selected(&id)
-};
+    Reactive::of(move || table.grid().selection().is_selected(&id))
+});
 let headed = !table.heading.peek().is_empty();
 let name = {
     let row = Rc::clone(&row);
@@ -57,12 +57,12 @@ let reach = move || {
 
 [view]
 if is_tree
-    row role:(Role::TreeRow) reached_by:(reach.clone()) a11y_label:(name()) positioned:$place toggled:(selected()) expanded:opened align:(align) shrink:0 height:(height)
+    row role:(Role::TreeRow) reached_by:(reach.clone()) a11y_label:(name()) positioned:$place toggled:selected expanded:opened align:(align) shrink:0 height:(height)
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
             fill:(wash(false)) radius:(TableTokens::current().radius()) hover_style(fill:(wash(true)))
         view cells
 else if table.grid.is_some()
-    row role:row reached_by:reach a11y_label:(name()) positioned:$place toggled:(selected()) align:(align) shrink:0 height:(height)
+    row role:row reached_by:reach a11y_label:(name()) positioned:$place toggled:selected align:(align) shrink:0 height:(height)
             pad_start:(table.bar_lane().start) pad_end:(table.bar_lane().end)
             fill:(wash(false)) radius:(TableTokens::current().radius()) hover_style(fill:(wash(true)))
         view cells

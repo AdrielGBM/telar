@@ -31,7 +31,9 @@ pub(crate) const CHOOSE_ONE: &str = "choose_one";
 pub(crate) const CLEAR: &str = "clear";
 pub(crate) const CLOSE: &str = "close";
 pub(crate) const ADDED: &str = "added";
+pub(crate) const CELLS_BY: &str = "cells_by";
 pub(crate) const COLOR_FORMAT: &str = "color_format";
+pub(crate) const COLUMNS: &str = "columns";
 pub(crate) const CONTEXT_MENU: &str = "context_menu";
 pub(crate) const COPIED: &str = "copied";
 pub(crate) const COPY: &str = "copy";
@@ -87,7 +89,9 @@ pub(crate) const NO_SUCH_TIME: &str = "no_such_time";
 pub(crate) const NOTHING_TO_SHOW: &str = "nothing_to_show";
 pub(crate) const NOTICE: &str = "notice";
 pub(crate) const NOTIFICATIONS: &str = "notifications";
+pub(crate) const ONE_COLUMN: &str = "one_column";
 pub(crate) const ONE_OF: &str = "one_of";
+pub(crate) const ONE_ROW: &str = "one_row";
 pub(crate) const OPACITY: &str = "opacity";
 pub(crate) const PAUSE: &str = "pause";
 pub(crate) const PAGE: &str = "page";
@@ -124,6 +128,7 @@ pub(crate) const RESIZE_HEIGHT: &str = "resize_height";
 pub(crate) const RESIZE_WIDTH: &str = "resize_width";
 pub(crate) const RESTORE: &str = "restore";
 pub(crate) const RETRY_FILE: &str = "retry_file";
+pub(crate) const ROWS: &str = "rows";
 pub(crate) const SATURATION: &str = "saturation";
 pub(crate) const SATURATION_BRIGHTNESS: &str = "saturation_brightness";
 pub(crate) const SAVE: &str = "save";
@@ -132,6 +137,7 @@ pub(crate) const SEARCH_COMMANDS: &str = "search_commands";
 pub(crate) const SEARCH_LIST: &str = "search_list";
 pub(crate) const SECOND: &str = "second";
 pub(crate) const SELECT: &str = "select";
+pub(crate) const SELECT_COLUMN: &str = "select_column";
 pub(crate) const SHOW_PASSWORD: &str = "show_password";
 pub(crate) const SHOW_PATH: &str = "show_path";
 pub(crate) const SKIP: &str = "skip";
@@ -213,6 +219,23 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("عرض شرائح")),
                 (locale_tag!("en"), Message::Plain("carousel")),
                 (locale_tag!("es"), Message::Plain("carrusel")),
+            ],
+        },
+        Entry {
+            key: CELLS_BY,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("rows"), Part::Lit(" في "), Part::Arg("columns")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("rows"), Part::Lit(" by "), Part::Arg("columns")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("rows"), Part::Lit(" por "), Part::Arg("columns")]),
+                ),
             ],
         },
         Entry {
@@ -359,6 +382,23 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("التنسيق")),
                 (locale_tag!("en"), Message::Plain("Format")),
                 (locale_tag!("es"), Message::Plain("Formato")),
+            ],
+        },
+        Entry {
+            key: COLUMNS,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" من الأعمدة")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" columns")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" columnas")]),
+                ),
             ],
         },
         Entry {
@@ -1120,6 +1160,14 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: ONE_COLUMN,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("عمود واحد")),
+                (locale_tag!("en"), Message::Plain("1 column")),
+                (locale_tag!("es"), Message::Plain("1 columna")),
+            ],
+        },
+        Entry {
             key: ONE_OF,
             messages: &[
                 (
@@ -1146,6 +1194,14 @@ static CATALOG: Catalog = Catalog {
                         Part::Arg("count"),
                     ]),
                 ),
+            ],
+        },
+        Entry {
+            key: ONE_ROW,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("صف واحد")),
+                (locale_tag!("en"), Message::Plain("1 row")),
+                (locale_tag!("es"), Message::Plain("1 fila")),
             ],
         },
         Entry {
@@ -1492,6 +1548,23 @@ static CATALOG: Catalog = Catalog {
             ],
         },
         Entry {
+            key: ROWS,
+            messages: &[
+                (
+                    locale_tag!("ar"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" من الصفوف")]),
+                ),
+                (
+                    locale_tag!("en"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" rows")]),
+                ),
+                (
+                    locale_tag!("es"),
+                    Message::Format(&[Part::Arg("count"), Part::Lit(" filas")]),
+                ),
+            ],
+        },
+        Entry {
             key: SATURATION,
             messages: &[
                 (locale_tag!("ar"), Message::Plain("التشبع")),
@@ -1562,6 +1635,14 @@ static CATALOG: Catalog = Catalog {
                 (locale_tag!("ar"), Message::Plain("اختر")),
                 (locale_tag!("en"), Message::Plain("Select")),
                 (locale_tag!("es"), Message::Plain("Seleccionar")),
+            ],
+        },
+        Entry {
+            key: SELECT_COLUMN,
+            messages: &[
+                (locale_tag!("ar"), Message::Plain("تحديد العمود")),
+                (locale_tag!("en"), Message::Plain("Select column")),
+                (locale_tag!("es"), Message::Plain("Seleccionar columna")),
             ],
         },
         Entry {

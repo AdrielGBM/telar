@@ -1038,7 +1038,8 @@ end.
 ## Tables read and tables walked
 
 A `table` is one of two things to a reader, decided by what its caller hands it. Handed a `selection`, an
-`on_change` or an `on_activate`, its rows are things a person chooses or acts on, so it is a `grid`: one Tab stop
+`on_change` or an `on_activate`, its rows are things a person chooses or acts on, and handed a `cell_selection` or an
+`on_cell_selection_change` its cells are, so it is a `grid`: one Tab stop
 whose cursor walks from cell to cell, each a `gridcell`, building only the rows on screen and the cursor's. Handed
 none of them, it is a `table` a reader walks with its own table commands: no Tab stop of its own, each cell a `cell`
 read as the words it shows, and every row built, since those commands reach only rows that exist and a reader moving
@@ -1048,6 +1049,20 @@ its own, and the header says which way the rows are sorted (`aria-sort`, `sorted
 In either one, the column whose cells say what each row is about takes `heads_rows`: its cells are `rowheader`s, which
 a reader going down another column reads before each value, and the row is named by them. A table with no such column
 names no row, and a reader hears each value under its column alone.
+
+Where cells are chosen, each says whether it is, a row's header included, and no row does; the grid says several can be.
+A reader is told how large a range is once it settles, "3 rows by 2 columns", and not at each cell it grows by. What a
+pointer does to them the keyboard and a finger do too:
+
+| | Mouse | Keyboard | Finger |
+| --- | --- | --- | --- |
+| One cell | A press | The arrows, or Space | A tap |
+| A range | A drag, or Shift with a press | Shift with the arrows, Home, End, Page Up and Page Down; with the primary modifier too, to an edge | Held on a cell, then dragged; one that moves at once scrolls |
+| Another range, or one taken away | The primary modifier with a press or a drag | | |
+| A column | "Select column" in its header's menu | Ctrl+Space, or that menu | That menu, from the header held |
+| A row | | Shift+Space | |
+| Every cell | | The primary modifier with A | |
+| The cursor's cell alone | A press | Escape | A tap |
 
 | Target | A table read rather than walked |
 | --- | --- |

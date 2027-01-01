@@ -4,7 +4,7 @@ use crate::collections::table::table_rows::{TableRowsProps, table_rows};
 use crate::collections::table::table_state::{Table, line_place};
 use crate::shared;
 use crate::shared::rows::RowKey;
-use telar::{Border, Role, ShapeStyle, untrack};
+use telar::{Border, NodeId, Role, ShapeStyle, untrack};
 
 /// The header of a table, one cell naming each column, held at the top of the view while the rows scroll under it, on an opaque surface they cannot show through, and the rows.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
@@ -42,6 +42,19 @@ let ruled = Handler::from(|style: RectStyle, _: Rect| {
     ))
 });
 
+// A stroke that chooses cells is heard on the rows alone: one begun on the header is the header's.
+let area: RwSignal<Option<NodeId>> = signal(None);
+let drags = move || {
+    if let Some(within) = area.peek() {
+        table.drag_cells(within);
+    }
+};
+let holds = move || {
+    if let Some(within) = area.peek() {
+        table.hold_cells(within);
+    }
+};
+
 [view]
 col role:(label.map(|_| Role::Table)) a11y_label:(label.map(|label| label.get())) min_width:(table.least_width.get())
     row role:(if is_tree { Role::TreeRow } else { Role::Row }) positioned:(placed()) sticky inset_top:0 align:center shrink:0 height:(table.row_height)
@@ -52,4 +65,8 @@ col role:(label.map(|_| Role::Table)) a11y_label:(label.map(|label| label.get())
                     column_header table:table column:(column.peek())
     match $drawn as drawn key *drawn
         _
-            table_rows table:table
+            if table.cells.is_some()
+                col track_node_id:area on_press_within:drags on_long_press:holds
+                    table_rows table:table
+            else
+                table_rows table:table

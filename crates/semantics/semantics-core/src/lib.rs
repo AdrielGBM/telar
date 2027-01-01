@@ -428,7 +428,9 @@ impl Role {
             | Self::Option
             | Self::Row
             | Self::TreeRow
-            | Self::GridCell => Some(ToggleKind::Selected),
+            | Self::GridCell
+            | Self::RowHeader
+            | Self::ColumnHeader => Some(ToggleKind::Selected),
             Self::Disclosure => Some(ToggleKind::Expanded),
             _ => None,
         }

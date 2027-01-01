@@ -1,5 +1,5 @@
 [logic]
-use crate::{TableProps, TableSort, strings};
+use crate::{CellRanges, TableProps, TableSort, strings};
 use std::collections::HashSet;
 use telar::preview::by_role;
 use telar::{Align, Key, NamedKey, Role, SortDirection};
@@ -487,6 +487,35 @@ canvas.expect_absent(cover.clone())?;
 canvas.click(by_role(Role::Button).named("images"))?;
 canvas.expect(cover)?;
 canvas.expect_expanded(by_role(Role::Button).named("images"), true)?;
+canvas.expect_accessible()?;
+
+[preview "Cells chosen" args(chosen:signal(CellRanges::default())) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table cell_selection:chosen label:"Files" width:420 height:320
+    table_column key:FileColumn::Name label:"Name" flex:2.0 heads_rows sortable
+    table_column key:FileColumn::Kind label:"Kind" sortable
+    table_column key:FileColumn::Size label:"Size" fixed:88.0 align:(Align::End) sortable
+    for file in files() key file.id.clone()
+        table_row
+            cell column:FileColumn::Name text:($file.name.clone())
+            cell column:FileColumn::Kind text:($file.kind)
+            cell column:FileColumn::Size text:(size_text($file.bytes)) value:($file.bytes)
+
+[play]
+let name = |name: &'static str| by_role(Role::RowHeader).named(name);
+let kind = |kind: &'static str| by_role(Role::GridCell).named(kind).nth(0);
+let (onward, _) = canvas.line_arrows();
+canvas.expect(by_role(Role::Grid).named("Files"))?;
+canvas.drag(name("file_037.toml"), 0.0, 72.0)?;
+canvas.expect_toggled(name("file_074.md"), true)?;
+canvas.expect_toggled(name("file_111.png"), true)?;
+canvas.expect_toggled(name("file_148.rsx"), false)?;
+canvas.press_with(Key::Named(onward), "Shift")?;
+canvas.expect_toggled(kind("Image"), true)?;
+canvas.click_with(kind("Markdown"), "Mod")?;
+canvas.expect_toggled(kind("Markdown"), false)?;
+canvas.click_with(name("file_185.rs"), "Mod")?;
+canvas.expect_toggled(name("file_185.rs"), true)?;
+canvas.expect_toggled(name("file_037.toml"), true)?;
 canvas.expect_accessible()?;
 
 [preview "Rows under an if in a loop" signals(yearly:false) layout:padded tags:[stateful]]

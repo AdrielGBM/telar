@@ -14,6 +14,8 @@ use telar::{
     layout_grid, layout_signal, memo, untrack,
 };
 
+use crate::collections::table::cell_choice::{CellChoice, cell_keys};
+use crate::collections::table::cell_ranges::CellRange;
 use crate::collections::table::content::{
     ColumnDecl, ColumnWidth, Declared, ListedColumn, Nesting, TableLine,
 };
@@ -128,6 +130,14 @@ fn sort_in<C: RowKey>(
             next
         }
     }
+}
+
+/// The wash of a row or a cell of a grid, at the theme's strengths: the selection's while it is chosen, else the pointer's while it is `hovered`.
+pub(crate) fn wash(selected: bool, hovered: bool) -> Option<Color> {
+    row_fill(
+        &Reactive::default_to(|| Tone::Ink),
+        RowState { selected, hovered },
+    )
 }
 
 /// Whether `holds` has read true, and from then on for as long as its owner stands: for what a table takes on as its content first asks for it and keeps.
@@ -495,6 +505,8 @@ pub(crate) struct Table<K: RowKey, C: RowKey> {
     pub(crate) places: RowPlaces,
     /// The cursor, the selection and activation of a table its caller made a grid.
     pub(crate) grid: Option<Grid<K, C>>,
+    /// The cells chosen of a grid whose cells are, rather than its rows.
+    pub(crate) cells: Option<CellChoice<K, C>>,
     /// The cells that hold controls.
     pub(crate) controls: HeldControls<GridCell<K, C>>,
     /// What the rows are sorted by, which tells a reader and the caller of each change written through it: the person's.
@@ -635,15 +647,12 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         }
     }
 
-    /// What the row `id` of a grid is washed with, at the theme's strengths: the selection's wash while it is chosen, else the pointer's while `hovered`.
+    /// What the row `id` of a grid is washed with, at the theme's strengths: the selection's wash while it is chosen, else the pointer's while `hovered`, and nothing where cells are chosen rather than rows.
     pub(crate) fn wash(&self, id: &K, hovered: bool) -> Option<Color> {
-        row_fill(
-            &Reactive::default_to(|| Tone::Ink),
-            RowState {
-                selected: self.grid().selection().is_selected(id),
-                hovered,
-            },
-        )
+        if self.cells.is_some() {
+            return None;
+        }
+        wash(self.grid().selection().is_selected(id), hovered)
     }
 
     /// The keyboard's ring on the cell `at` of a grid while the cursor rests there.
@@ -702,7 +711,7 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
     }
 
     /// Scrolls the least distance across that brings the cell `at` into view, once it is built; its row's place brings it into view down.
-    fn reveal_across(&self, at: &GridCell<K, C>) {
+    pub(crate) fn reveal_across(&self, at: &GridCell<K, C>) {
         let viewport = self.places.viewport();
         if viewport.rect().peek().height <= 0.0 {
             return;
@@ -772,7 +781,26 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
 
     /// Whether the header of `column` answers the context menu with one of its own, followed.
     pub(crate) fn has_menu(&self, column: &Column<K, C>) -> bool {
-        column.is_sortable()
+        self.cells.is_some() || column.is_sortable()
+    }
+
+    /// Whether the column a header's menu was asked for on sorts the rows, followed.
+    pub(crate) fn asked_sorts(&self) -> bool {
+        let about = self.asked_about.get();
+        self.columns.with(|columns| {
+            let asked = columns
+                .iter()
+                .find(|column| about.as_ref() == Some(&column.key));
+            asked.is_some_and(|column| column.is_sortable())
+        })
+    }
+
+    /// Chooses every cell of the column a header's menu was asked for on, in `cells`.
+    pub(crate) fn choose_asked_column(&self, cells: CellChoice<K, C>) {
+        if let Some(column) = self.asked_about.peek() {
+            cells.only(CellRange::column(&column));
+            cells.say_size_now();
+        }
     }
 
     /// Opens the menu of the header of `column` as `place` says it was asked for.
@@ -836,17 +864,29 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         self.press(&at, by);
     }
 
+    /// Whether several of its rows, or of its cells, can be chosen.
+    pub(crate) fn chooses_several(&self) -> bool {
+        self.cells.is_some() || self.grid().selection().is_multiple()
+    }
+
     /// The keys the grid keeps with its cursor where it is.
     pub(crate) fn keys(&self) -> ConsumedKeys {
         let grid = self.grid();
-        grid_keys(grid.selection().is_multiple()) | self.controls.kept(grid.cursor().as_ref())
+        let of_cells = self.cells.map_or(ConsumedKeys::EMPTY, |_| cell_keys());
+        grid_keys(self.chooses_several()) | of_cells | self.controls.kept(grid.cursor().as_ref())
     }
 
-    /// What a press on the cell `at` of a grid does: anywhere but on the header chooses its row as the modifiers held say, activating it on a double press.
+    /// What a press on the cell `at` of a grid does: anywhere but on the header chooses its row, or the cell itself where cells are chosen, as the modifiers held say, activating the row on a double press.
     pub(crate) fn press(&self, at: &GridCell<K, C>, by: PressedBy) {
-        let grid = self.grid();
+        let (grid, on) = (self.grid(), self.grid().cursor());
+        if self.cells.is_some_and(|cells| cells.ends_stroke(at, by)) {
+            return;
+        }
         grid.press(at, by, |rows, index, gesture| {
-            let chosen = grid.choose(rows, index, gesture);
+            let chosen = match self.cells {
+                Some(cells) => cells.press(at, on.as_ref(), telar::modifiers()),
+                None => grid.choose(rows, index, gesture),
+            };
             grid.put_cursor(at);
             chosen
         });
@@ -894,6 +934,11 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
             .unwrap_or((acting, 0));
         let cursor = grid.cursor();
         if self.controls.act(cursor.as_ref(), key) {
+            return true;
+        }
+        if let Some(cells) = self.cells
+            && self.cell_key(cells, key, &rows, (line, column), direction)
+        {
             return true;
         }
         let modifiers = telar::modifiers();
@@ -958,6 +1003,9 @@ impl<K: RowKey, C: RowKey> Table<K, C> {
         grid.walk_line(&rows, to, column, line.entry(), ranging);
         if let Some(at) = grid.cursor() {
             self.reveal_across(&at);
+            if let Some(cells) = self.cells {
+                cells.follow(&at);
+            }
         }
         true
     }

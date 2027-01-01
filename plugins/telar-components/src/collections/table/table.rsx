@@ -1,6 +1,8 @@
 [logic]
 use crate::EmptyContent;
 use crate::collections::rows_handle::RowsHandle;
+use crate::collections::table::cell_choice::CellChoice;
+use crate::collections::table::cell_ranges::CellRanges;
 use crate::collections::table::content::TableContent;
 use crate::collections::table::header_menu::{HeaderMenuProps, header_menu};
 use crate::collections::table::paging::Paging;
@@ -34,8 +36,10 @@ use telar::{
 ///
 /// What it is to a reader follows what the caller hands it:
 ///
-/// - **A table**, read with a reader's own table commands, while it takes none of [`selection`](Self::selection), [`on_change`](Self::on_change) and [`on_activate`](Self::on_activate). Every row is built, since those commands walk only rows that exist and a reader moving through a table tells the application nothing, so it suits rows of a modest number. A sortable header holds a button that sorts by it, a Tab stop of its own.
+/// - **A table**, read with a reader's own table commands, while it takes none of [`selection`](Self::selection), [`on_change`](Self::on_change), [`cell_selection`](Self::cell_selection), [`on_cell_selection_change`](Self::on_cell_selection_change) and [`on_activate`](Self::on_activate). Every row is built, since those commands walk only rows that exist and a reader moving through a table tells the application nothing, so it suits rows of a modest number. A sortable header holds a button that sorts by it, a Tab stop of its own.
 /// - **A grid**, one Tab stop walked cell by cell, once it takes any of them. It builds only the rows on screen and the row of the keyboard's cursor, so thousands of rows cost what a screenful does. The arrows, Home and End move along a row, Ctrl with them to the table's corners, Page Up and Page Down by a screenful; Enter, Space or a press on a row's cell chooses the row, and on a sortable column's header sorts by it, after the others with Shift. Bound to a [`Selection::Many`], the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter on a row, or a second press on it soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
+///
+/// A grid handed [`cell_selection`](Self::cell_selection) or [`on_cell_selection_change`](Self::on_cell_selection_change) chooses cells rather than rows, in ranges. A press chooses the cell under it, one dragged by the mouse every cell from there to the pointer, scrolling as it goes past an edge; Shift with a press stretches the last range to it, and Ctrl (Command on a Mac) adds the cell, or the range dragged from it, or takes it away where it was chosen. A finger held on a cell starts a range that dragging it stretches, while one that moves at once scrolls; lifted without moving, it asks for the [`context_menu`](crate::context_menu) around the table. The arrows choose the cell they reach, and with Shift, as Home, End, Page Up and Page Down do with it, stretch the range, with Ctrl too to the first or the last row or column; Ctrl+A chooses every cell, Ctrl+Space the column, Shift+Space the row, and Escape leaves the cursor's cell alone. The menu of every header chooses its column. Each cell says whether it is chosen, and a reader hears how many rows and columns a range takes once it settles.
 ///
 /// A [`table_row`](crate::table_row) that holds more of them after its cells opens to show them and shuts again, as [`expanded`](Self::expanded) says, with a mark at the start of its first cell: a press there opens or shuts it, and in a grid, which a reader then hears as a tree of rows saying how deep each is, so does the arrow toward the end on the first cell, and the one toward the start shuts it or goes up to the row it is inside. In a table that is read the mark is a button, a Tab stop that says whether the row is open. The rows inside another are sorted among themselves, counted in the page they are shown on, and chosen apart from it.
 ///
@@ -92,6 +96,12 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// Runs with the rows chosen, by key, each time the person changes which are: one at most in a [`Selection::One`], in the order they were chosen in a [`Selection::Many`]. A change written through `selection` by the app does not run it. Makes the table a grid.
     #[props(some, default)]
     pub on_change: Option<Handler<fn(Vec<K>)>>,
+    /// The cells chosen, in ranges that stay on the rows and the columns at their corners wherever those move: a signal or a part of a value one holds. Makes the table a grid whose cells are chosen rather than its rows, so it is not written beside [`selection`](Self::selection) or [`on_change`](Self::on_change). `None` (the default) chooses rows, unless [`on_cell_selection_change`](Self::on_cell_selection_change) is handed, which chooses cells the table keeps itself.
+    #[props(some, into, default, excludes(selection, on_change))]
+    pub cell_selection: Option<Binding<CellRanges<K, C>>>,
+    /// Runs with the cells chosen each time the person changes which are, as a range is stretched too. A change written through `cell_selection` by the app does not run it. Makes the table a grid whose cells are chosen.
+    #[props(some, default, excludes(selection, on_change))]
+    pub on_cell_selection_change: Option<Handler<fn(CellRanges<K, C>)>>,
     /// Fired with the key of a row acted on: Enter on one of its cells, or a second press on it soon after a first, each choosing it alone. Makes the table a grid. The header is never activated: Enter or a press there sorts.
     #[props(some, default)]
     pub on_activate: Option<Handler<fn(K)>>,
@@ -114,7 +124,10 @@ if props.page_size.is_none() && (props.page.is_some() || props.track_pages.is_so
 }
 let listed = props.children.declared()?;
 let (selection, on_change, on_activate) = (props.selection, props.on_change, props.on_activate);
-let walked = selection.is_some() || on_change.is_some() || on_activate.is_some();
+let (cell_selection, on_cells) = (props.cell_selection, props.on_cell_selection_change);
+let chooses_cells = cell_selection.is_some() || on_cells.is_some();
+let walked =
+    chooses_cells || selection.is_some() || on_change.is_some() || on_activate.is_some();
 let (size, sort_rows) = (props.size, props.sort_rows);
 let sort = shared::heard(
     props.sort.unwrap_or_else(|| signal(Vec::new()).into()),
@@ -193,6 +206,10 @@ let grid = walked.then(|| {
     )
     .part_of(move || all.get())
 });
+let cells = chooses_cells.then(|| {
+    let ranges = cell_selection.unwrap_or_else(|| signal(CellRanges::default()).into());
+    CellChoice::new(shared::heard(ranges, on_cells), all, columns, said)
+});
 let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
 let table = Table {
@@ -209,6 +226,7 @@ let table = Table {
     wraps,
     places,
     grid,
+    cells,
     controls: HeldControls::new(),
     sort,
     header_menu: AskedMenu::new(None, None),
@@ -254,7 +272,7 @@ rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone
     if let Some(grid) = grid
         match $drawn_as_tree as is_tree key *is_tree
             is_tree
-                scroll grow:1 role:(if is_tree.peek() { Role::TreeGrid } else { Role::Grid }) reserve_bar multiselectable:(grid.selection().is_multiple()) a11y_label:$label
+                scroll grow:1 role:(if is_tree.peek() { Role::TreeGrid } else { Role::Grid }) reserve_bar multiselectable:(table.chooses_several()) a11y_label:$label
                         consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
                         focus_ring:(None) active_descendant:(grid.cursor_control())
                         track_viewport:view track_focus_id:list

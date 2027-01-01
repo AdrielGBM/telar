@@ -274,6 +274,15 @@ impl RowPlaces {
         self.rows().rekeyed()
     }
 
+    /// The row of `count` in view nearest `y` in what the scroll holds, below the header held over them. `None` while there are none.
+    pub(crate) fn in_view_at(&self, y: f32, count: usize) -> Option<usize> {
+        let viewport = self.viewport();
+        let (_, top) = viewport.peek_offset();
+        let end = top + viewport.rect().peek().height - WHOLE_SLACK;
+        let at = self.rows().row_at(y.min(end).max(top + self.header));
+        Some(at.min(count.checked_sub(1)?))
+    }
+
     /// Scrolls the rows back to where they start, once they are built.
     pub(crate) fn go_to_top(&self) {
         if telar::untrack(|| self.is_built()) {

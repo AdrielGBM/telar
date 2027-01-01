@@ -3490,3 +3490,6 @@ mod header_menu;
 
 #[path = "table.open_rows.test.rs"]
 mod open_rows;
+
+#[path = "table.cells.test.rs"]
+mod cells;

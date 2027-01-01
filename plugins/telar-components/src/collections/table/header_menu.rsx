@@ -1,6 +1,7 @@
 [logic]
 use crate::collections::list::item::{ItemProps, ItemToggle, item};
 use crate::collections::table::table_state::Table;
+use crate::layout::separator::separator::{SeparatorProps, separator};
 use crate::overlays::menu::asked_menu::{AskedMenuProps, asked_menu};
 use crate::shared::rows::RowKey;
 use crate::strings;
@@ -13,9 +14,10 @@ enum HeaderRow {
     Descending,
     Add,
     Stop,
+    Choose,
 }
 
-/// The menu of the header it was asked for on: each way its column can sort the rows, the one it does checked, and then, where others sort them and it does not, adding it after them, or where it does, no longer sorting by it.
+/// The menu of the header it was asked for on: for a column that sorts the rows, each way it can, the one it does checked, and then, where others sort them and it does not, adding it after them, or where it does, no longer sorting by it; and where cells are chosen, choosing all of its.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -29,9 +31,14 @@ let way = move |direction| table.asked_direction().is(Some(direction));
 
 [view]
 asked_menu asked:table.header_menu owner:host size:size
-    item key:HeaderRow::Ascending size:size label:(strings::text(strings::SORT_ASCENDING)) toggle:(ItemToggle::Radio) selected:(way(SortDirection::Ascending))
-    item key:HeaderRow::Descending size:size label:(strings::text(strings::SORT_DESCENDING)) toggle:(ItemToggle::Radio) selected:(way(SortDirection::Descending))
-    if table.asked_direction().get().is_some()
-        item key:HeaderRow::Stop size:size label:(strings::text(strings::STOP_SORTING)) on_press:(move |_| table.asked_direction().set(None))
-    else if table.is_sorted()
-        item key:HeaderRow::Add size:size label:(strings::text(strings::ADD_TO_SORT)) on_press:(move |_| table.add_asked_to_sort())
+    if table.asked_sorts()
+        item key:HeaderRow::Ascending size:size label:(strings::text(strings::SORT_ASCENDING)) toggle:(ItemToggle::Radio) selected:(way(SortDirection::Ascending))
+        item key:HeaderRow::Descending size:size label:(strings::text(strings::SORT_DESCENDING)) toggle:(ItemToggle::Radio) selected:(way(SortDirection::Descending))
+        if table.asked_direction().get().is_some()
+            item key:HeaderRow::Stop size:size label:(strings::text(strings::STOP_SORTING)) on_press:(move |_| table.asked_direction().set(None))
+        else if table.is_sorted()
+            item key:HeaderRow::Add size:size label:(strings::text(strings::ADD_TO_SORT)) on_press:(move |_| table.add_asked_to_sort())
+        if table.cells.is_some()
+            separator
+    if let Some(cells) = table.cells
+        item key:HeaderRow::Choose size:size label:(strings::text(strings::SELECT_COLUMN)) on_press:(move |_| table.choose_asked_column(cells))
