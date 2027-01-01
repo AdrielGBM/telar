@@ -15,6 +15,29 @@ use telar::{
 use crate::shared::collection::{Collection, CollectionState, Ends, Entry, RowCell, RowPart, Stop};
 use crate::shared::rows::RowKey;
 
+/// What the arrow along a row does in a grid whose rows open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AcrossRow {
+    /// Opens the row, the cursor staying on its first cell.
+    Open,
+    /// Shuts it.
+    Shut,
+    /// Goes to the cell beside.
+    Step,
+    /// Goes up to the row it is inside.
+    Climb,
+}
+
+/// What the arrow `onward`, toward where a line reads on, or back does from a cell of a row that is `open` or not, `None` for one that does not open: on the `first` cell, where the row's mark stands, it opens a shut row and shuts an open one before it goes anywhere.
+pub(crate) fn across_row(onward: bool, first: bool, open: Option<bool>) -> AcrossRow {
+    match (onward, first, open) {
+        (true, true, Some(false)) => AcrossRow::Open,
+        (false, true, Some(true)) => AcrossRow::Shut,
+        (false, true, _) => AcrossRow::Climb,
+        (true, _, _) | (false, false, _) => AcrossRow::Step,
+    }
+}
+
 /// A list or a tree whose rows are walked cell by cell, the state its cursor keeps.
 pub(crate) trait CellRows<E: Entry>: Copy + 'static {
     /// The cursor, the selection and the built cells of the rows.

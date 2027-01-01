@@ -12,9 +12,9 @@ use telar::{
     reset_layout_runtime, signal,
 };
 use telar_components::{
-    CellProps, Cells, GroupProps, ItemProps, ListProps, RowsHandle, Selection, TableColumnProps,
-    TableProps, TableRowProps, TreeNode, TreeViewProps, cell, group, item, list, table,
-    table_column, table_row, tree_view,
+    CellProps, GroupProps, ItemProps, ListProps, RowContent, RowsHandle, Selection,
+    TableColumnProps, TableProps, TableRowProps, TreeNode, TreeViewProps, cell, group, item, list,
+    table, table_column, table_row, tree_view,
 };
 
 const SURFACE: Size = Size::new(800.0, 600.0);
@@ -108,7 +108,7 @@ fn gridded(handle: RowsHandle<usize>) -> Box<dyn LayoutItem> {
             move || ids.get(),
             |id: &usize| *id,
             |rows, id| {
-                let cells: Cells<_> = markup(move |cells| {
+                let cells: RowContent<_, _> = markup(move |cells| {
                     for (at, column) in COLUMNS.into_iter().enumerate() {
                         let said = Reactive::of(move || (id.get() + at).to_string());
                         let props = CellProps::props().column(column).text(said);

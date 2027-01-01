@@ -1,14 +1,19 @@
-//! What a [`table`](crate::table)'s rows go through between its markup and its view, each stage a memo over the one before: listed as they are declared, then ordered. A stage with nothing to do hands on the very list it was given.
+//! What a [`table`](crate::table)'s rows go through between its markup and its view, each stage a memo over the one before: listed as they are declared, then ordered, then those inside the open ones listed among them. A stage with nothing to do hands on the very list it was given.
 
 use std::cmp::Ordering;
+use std::collections::HashSet;
+use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use telar::i18n::{CollationKey, collation_key};
-use telar::{Memo, SortDirection, memo};
+use telar::{Binding, LayoutError, Memo, SortDirection, memo};
 
-use crate::collections::table::content::{CellValue, Declared, TableLine};
+use crate::collections::table::content::{
+    CellValue, Declared, ListedColumn, Nesting, TableLine, check_cells, check_key,
+};
 use crate::collections::table::table_state::TableSort;
 use crate::shared::collection::Collection;
+use crate::shared::declaring::{Refused, last_listed};
 use crate::shared::rows::RowKey;
 
 pub(crate) type Lines<K, C> = Collection<Rc<TableLine<K, C>>>;
@@ -110,6 +115,71 @@ pub(crate) fn ordered<K: RowKey, C: RowKey>(
 ) -> Memo<Lines<K, C>> {
     let valued = memo(move || Valued::of(listed.with(|listed| listed.rows.clone()), sort()));
     memo(move || valued.with(Valued::ordered))
+}
+
+/// The rows of `listed` in `ordered`'s order, and after each that is `open` those inside it, in the order `sort` puts them in among themselves, to any depth; `ordered` itself while none of the rows `nests`. Refused, as [`last_listed`] says, where the rows inside break what a table holds.
+pub(crate) fn expanded<K: RowKey, C: RowKey>(
+    listed: Memo<Declared<K, C>>,
+    ordered: Memo<Lines<K, C>>,
+    sort: impl Fn() -> Vec<TableSort<C>> + 'static,
+    nests: Memo<bool>,
+    open: Binding<HashSet<K>>,
+) -> Result<Memo<Lines<K, C>>, LayoutError> {
+    last_listed(move || {
+        let top = ordered.get();
+        if !nests.get() {
+            return Ok(top);
+        }
+        let columns = listed.with(|listed| Rc::clone(&listed.columns));
+        open.with(|open| {
+            let mut opened = Opened {
+                open,
+                sort: sort(),
+                columns: &columns,
+                keys: HashSet::with_capacity(top.len()),
+                lines: Vec::with_capacity(top.len()),
+            };
+            opened.list(&top, None, NonZeroU32::MIN)?;
+            Ok(Collection::new(opened.lines))
+        })
+    })
+}
+
+/// The rows of a table, those inside the open ones among them, as far as they are listed.
+struct Opened<'a, K: RowKey, C: RowKey> {
+    open: &'a HashSet<K>,
+    sort: Vec<TableSort<C>>,
+    columns: &'a [Rc<ListedColumn<K, C>>],
+    keys: HashSet<K>,
+    lines: Vec<Rc<TableLine<K, C>>>,
+}
+
+impl<K: RowKey, C: RowKey> Opened<'_, K, C> {
+    fn list(
+        &mut self,
+        rows: &Lines<K, C>,
+        parent: Option<&Rc<TableLine<K, C>>>,
+        level: NonZeroU32,
+    ) -> Result<(), Refused> {
+        for (at, row) in rows.iter().enumerate() {
+            check_key(&mut self.keys, row.id.clone(), row)?;
+            if parent.is_some() {
+                check_cells(self.columns, row)?;
+            }
+            let line = Rc::new(row.nested(Nesting {
+                level,
+                parent: parent.cloned(),
+                at,
+                among: rows.len(),
+            }));
+            self.lines.push(Rc::clone(&line));
+            if self.open.contains(&line.id) && line.opens() {
+                let inside = Valued::of(line.rows_inside()?, self.sort.clone()).ordered();
+                self.list(&inside, Some(&line), level.saturating_add(1))?;
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

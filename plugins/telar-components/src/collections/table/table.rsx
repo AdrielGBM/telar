@@ -4,11 +4,11 @@ use crate::collections::rows_handle::RowsHandle;
 use crate::collections::table::content::TableContent;
 use crate::collections::table::header_menu::{HeaderMenuProps, header_menu};
 use crate::collections::table::paging::Paging;
-use crate::collections::table::pipeline::ordered;
+use crate::collections::table::pipeline::{expanded, ordered};
 use crate::collections::table::table_lines::{TableLinesProps, table_lines};
 use crate::collections::table::table_state::{
     ColumnWidths, Counted, Table, TableSort, TableTokens, columns_of, follow_a_removed_column,
-    follow_the_page, heading_of, least_width, sort_words,
+    follow_the_page, heading_of, latched, least_width, sort_words,
 };
 use crate::feedback::empty_state::rows_or_empty::{RowsOrEmptyProps, rows_or_empty};
 use crate::overlays::menu::asked_menu::AskedMenu;
@@ -18,9 +18,11 @@ use crate::shared::row_cells::HeldControls;
 use crate::shared::rows::{RowKey, RowPlaces};
 use crate::shared::selection::{RowSelection, Selection};
 use std::cell::Cell;
+use std::collections::HashSet;
+use std::rc::Rc;
 use telar::focus::FocusId;
 use telar::{
-    Announcement, Binding, ControlSize, Direction, Key, NodeId, ScrollViewport,
+    Announcement, Binding, ControlSize, Direction, Key, NodeId, Role, ScrollViewport,
     use_direction_at,
 };
 
@@ -34,6 +36,8 @@ use telar::{
 ///
 /// - **A table**, read with a reader's own table commands, while it takes none of [`selection`](Self::selection), [`on_change`](Self::on_change) and [`on_activate`](Self::on_activate). Every row is built, since those commands walk only rows that exist and a reader moving through a table tells the application nothing, so it suits rows of a modest number. A sortable header holds a button that sorts by it, a Tab stop of its own.
 /// - **A grid**, one Tab stop walked cell by cell, once it takes any of them. It builds only the rows on screen and the row of the keyboard's cursor, so thousands of rows cost what a screenful does. The arrows, Home and End move along a row, Ctrl with them to the table's corners, Page Up and Page Down by a screenful; Enter, Space or a press on a row's cell chooses the row, and on a sortable column's header sorts by it, after the others with Shift. Bound to a [`Selection::Many`], the grid says it takes several rows, each row says whether it is one of them, and Shift, Ctrl (Command on a Mac) and Space choose them as [`Selection::Many`] says. Enter on a row, or a second press on it soon after the first, activates it as well, telling [`on_activate`](Self::on_activate).
+///
+/// A [`table_row`](crate::table_row) that holds more of them after its cells opens to show them and shuts again, as [`expanded`](Self::expanded) says, with a mark at the start of its first cell: a press there opens or shuts it, and in a grid, which a reader then hears as a tree of rows saying how deep each is, so does the arrow toward the end on the first cell, and the one toward the start shuts it or goes up to the row it is inside. In a table that is read the mark is a button, a Tab stop that says whether the row is open. The rows inside another are sorted among themselves, counted in the page they are shown on, and chosen apart from it.
 ///
 /// Every row stands at [`TableTokens::row_height`](crate::TableTokens::row_height), unless a column [wraps](crate::TableColumnProps::wrap): then each row is as tall as its tallest cell.
 ///
@@ -70,6 +74,12 @@ pub struct Props<K: RowKey, C: RowKey> {
     /// How many rows there are in all, for a table that holds a part of them. `None` (the default) is what the table holds, or, with [`rows_before`](Self::rows_before), a number nobody knows, as where a server only says whether there are more, which a reader is told as one.
     #[props(some, into, default, excludes(page_size))]
     pub rows_total: Option<Reactive<usize>>,
+    /// The rows open, by key, of those that hold rows: a signal or a part of a value one holds, which a press or a key on such a row sets. A row shut takes those open inside it with it, and a key no row has opens nothing. `None` (the default) is a table that keeps its own, starting with every row shut.
+    #[props(some, into, default)]
+    pub expanded: Option<Binding<HashSet<K>>>,
+    /// Runs with the keys of the rows open each time the person opens or shuts one. A change written through `expanded` by the app does not run it.
+    #[props(some, default)]
+    pub on_expanded_change: Option<Handler<fn(HashSet<K>)>>,
     /// The widths of the columns resized, a signal or a part of a value one holds, which a drag or a key on a splitter sets. `None` (the default) is a table that keeps its own, starting with every column at its own width.
     #[props(some, into, default)]
     pub widths: Option<Binding<ColumnWidths<C>>>,
@@ -119,10 +129,19 @@ let widths = shared::heard(
 );
 let columns = columns_of(listed, widths, size);
 let sort = sort.on_set(move |sort| said.update(|said| said.say(sort_words(columns, &sort))));
-let all = ordered(listed, move || match sort_rows {
+let sorts = move || match sort_rows {
     true => sort.get(),
     false => Vec::new(),
-});
+};
+let top = ordered(listed, sorts);
+let nests = latched(move || listed.with(|listed| listed.rows.iter().any(|row| row.opens())));
+let open = shared::heard(
+    props
+        .expanded
+        .unwrap_or_else(|| signal(HashSet::new()).into()),
+    props.on_expanded_change,
+);
+let all = expanded(listed, top, sorts, nests, open)?;
 let paging = props
     .page_size
     .map(|size| Paging::new(props.page, size, all));
@@ -133,15 +152,22 @@ if let Some((pages, paging)) = props.track_pages.zip(paging) {
 let (rows_before, rows_total) = (props.rows_before, props.rows_total);
 let counted = memo(move || {
     let rows = rows.get();
+    let by_level = walked && nests.get();
+    let held = match (paging, by_level) {
+        (_, true) => top.with(|rows| rows.len()),
+        (Some(_), false) => all.with(|rows| rows.len()),
+        (None, false) => rows.len(),
+    };
     let before = match (paging, rows_before) {
+        (Some(_), _) if by_level => 0,
         (Some(paging), _) => paging.before(),
         (None, Some(before)) => before.get(),
         (None, None) => 0,
     };
     let total = match (paging, rows_total) {
-        (Some(_), _) => Some(all.with(|rows| rows.len())),
-        (None, Some(total)) => Some(total.get().max(before + rows.len())),
-        (None, None) => rows_before.is_none().then(|| rows.len()),
+        (Some(_), _) => Some(held),
+        (None, Some(total)) => Some(total.get().max(before + held)),
+        (None, None) => rows_before.is_none().then_some(held),
     };
     Counted {
         rows,
@@ -149,14 +175,7 @@ let counted = memo(move || {
         total,
     }
 });
-let wraps = {
-    let wrapped = Cell::new(false);
-    memo(move || {
-        let wraps = columns.with(|columns| columns.iter().any(|column| column.wraps));
-        wrapped.set(wrapped.get() || wraps);
-        wrapped.get()
-    })
-};
+let wraps = latched(move || columns.with(|columns| columns.iter().any(|column| column.wraps)));
 let row_height = TableTokens::current().row_height(size);
 let view: RwSignal<Option<ScrollViewport>> = signal(None);
 let places = RowPlaces::fixed(view, size, row_height).under_header(row_height);
@@ -177,12 +196,15 @@ let grid = walked.then(|| {
 let host: RwSignal<Option<NodeId>> = signal(None);
 let direction = memo(move || host.get().map_or(Direction::Ltr, use_direction_at));
 let table = Table {
+    listed,
     columns,
     counted,
     heading: heading_of(columns),
     least_width: least_width(columns),
     rows,
     all,
+    expanded: open,
+    nests,
     paging,
     wraps,
     places,
@@ -198,9 +220,30 @@ let table = Table {
 follow_the_page(table);
 places.led_by(props.handle, move |key| table.sought(key));
 let list: RwSignal<Option<FocusId>> = signal(None);
+let drawn_as_tree = signal(table.is_tree());
+let handed_over = Rc::new(Cell::new(false));
+effect({
+    let handed_over = Rc::clone(&handed_over);
+    move || {
+        if !table.is_tree() || drawn_as_tree.peek() {
+            return;
+        }
+        // A scroll is the control it was built as, so a grid whose rows come to open is built anew where it stood.
+        handed_over.set(table.grid().holds_focus());
+        let stood = places.viewport().peek_offset();
+        drawn_as_tree.set(true);
+        places.viewport().scroll_to(stood.0, stood.1);
+    }
+});
 if let Some(grid) = grid {
     follow_a_removed_column(columns, grid);
-    effect(move || grid.set_keyboard(list.get().map(KeyboardOn::Rows)));
+    effect(move || {
+        let list = list.get();
+        grid.set_keyboard(list.map(KeyboardOn::Rows));
+        if list.is_some() && handed_over.replace(false) {
+            grid.take_focus();
+        }
+    });
 }
 let on_key = move |key: &Key| table.on_key(key, direction.peek());
 let nothing = Reactive::of(move || rows.with(|rows| rows.is_empty()));
@@ -209,11 +252,13 @@ let label = props.label;
 [view]
 rows_or_empty size:size nothing:nothing kept:row_height empty:(props.empty.clone()) commands:(table.commands()) track_node_id:host
     if let Some(grid) = grid
-        scroll grow:1 role:grid reserve_bar multiselectable:(grid.selection().is_multiple()) a11y_label:$label
-                consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
-                focus_ring:(None) active_descendant:(grid.cursor_control())
-                track_viewport:view track_focus_id:list
-            table_lines table:table
+        match $drawn_as_tree as is_tree key *is_tree
+            is_tree
+                scroll grow:1 role:(if is_tree.peek() { Role::TreeGrid } else { Role::Grid }) reserve_bar multiselectable:(grid.selection().is_multiple()) a11y_label:$label
+                        consumes_keys:(table.keys()) on_key:(move |key: &Key| on_key(key)) on_focus:(move |now: bool| if now { grid.seed_cursor() })
+                        focus_ring:(None) active_descendant:(grid.cursor_control())
+                        track_viewport:view track_focus_id:list
+                    table_lines table:table
     else
         scroll grow:1 reserve_bar a11y_label:$label track_viewport:view
             table_lines table:table label:label

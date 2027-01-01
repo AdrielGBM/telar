@@ -1,5 +1,6 @@
 [logic]
 use crate::{TableProps, TableSort, strings};
+use std::collections::HashSet;
 use telar::preview::by_role;
 use telar::{Align, Key, NamedKey, Role, SortDirection};
 
@@ -40,6 +41,37 @@ fn matching(query: &str) -> Vec<File> {
         .into_iter()
         .filter(|file| file.name.contains(query))
         .collect()
+}
+
+/// A folder of the project and the files in it, or a file beside them, which holds none.
+#[derive(Clone, PartialEq)]
+struct Folder {
+    name: &'static str,
+    bytes: u32,
+    files: Vec<(&'static str, u32)>,
+}
+
+fn folders() -> Vec<Folder> {
+    let folder = |name, files: &[(&'static str, u32)]| Folder {
+        name,
+        bytes: files.iter().map(|(_, bytes)| bytes).sum(),
+        files: files.to_vec(),
+    };
+    vec![
+        folder(
+            "views",
+            &[
+                ("home.rsx", 9_420),
+                ("account.rsx", 14_100),
+                ("search.rsx", 6_050),
+            ],
+        ),
+        Folder {
+            bytes: 2_310,
+            ..folder("readme.md", &[])
+        },
+        folder("images", &[("logo.png", 38_200), ("cover.png", 84_700)]),
+    ]
 }
 
 /// `bytes` as a reader would say the size of a file.
@@ -407,6 +439,54 @@ if first(canvas) != ["Team", "Studio", "Starter"] {
         first(canvas)
     )));
 }
+canvas.expect_accessible()?;
+
+[preview "Rows that open" signals(open:HashSet::from([String::from("views")])) tags:[stateful] matrix:[(mode (dir locale):[(ltr en) (rtl ar)])]]
+table label:"Project" on_activate:(|_| {}) expanded:open width:420 height:260
+    table_column key:FileColumn::Name label:"Name" flex:1.0 heads_rows sortable
+    table_column key:FileColumn::Size label:"Size" fixed:96.0 align:(Align::End) sortable
+    for folder in folders() key folder.name.to_string()
+        table_row
+            cell column:FileColumn::Name text:($folder.name)
+            cell column:FileColumn::Size text:(size_text($folder.bytes)) value:($folder.bytes)
+            for file in $folder.files.clone() key file.0.to_string()
+                table_row
+                    cell column:FileColumn::Name text:($file.0)
+                    cell column:FileColumn::Size text:(size_text($file.1)) value:($file.1)
+
+[play]
+let row = |name: &'static str| by_role(Role::RowHeader).named(name);
+let (onward, back) = canvas.line_arrows();
+canvas.expect(by_role(Role::TreeGrid).named("Project"))?;
+canvas.click(row("images"))?;
+canvas.press(Key::Named(onward))?;
+canvas.expect(row("cover.png"))?;
+canvas.click(row("home.rsx"))?;
+canvas.press(Key::Named(back.clone()))?;
+canvas.expect_cursor(row("views"))?;
+canvas.press(Key::Named(back))?;
+canvas.expect_absent(row("home.rsx"))?;
+canvas.expect_accessible()?;
+
+[preview "Rows that open, read as a table" tags:[stateful]]
+table label:"Project" width:420 height:260
+    table_column key:FileColumn::Name label:"Name" flex:1.0 heads_rows
+    table_column key:FileColumn::Size label:"Size" fixed:96.0 align:(Align::End)
+    for folder in folders() key folder.name.to_string()
+        table_row
+            cell column:FileColumn::Name text:($folder.name)
+            cell column:FileColumn::Size text:(size_text($folder.bytes))
+            for file in $folder.files.clone() key file.0.to_string()
+                table_row
+                    cell column:FileColumn::Name text:($file.0)
+                    cell column:FileColumn::Size text:(size_text($file.1))
+
+[play]
+let cover = by_role(Role::RowHeader).named("cover.png");
+canvas.expect_absent(cover.clone())?;
+canvas.click(by_role(Role::Button).named("images"))?;
+canvas.expect(cover)?;
+canvas.expect_expanded(by_role(Role::Button).named("images"), true)?;
 canvas.expect_accessible()?;
 
 [preview "Rows under an if in a loop" signals(yearly:false) layout:padded tags:[stateful]]

@@ -2,6 +2,7 @@
 use std::rc::Rc;
 
 use crate::collections::table::content::{DeclaredCell, TableLine};
+use crate::collections::table::row_opener::{RowOpenerProps, row_opener};
 use crate::collections::table::table_state::{Column, Table, TableTokens};
 use crate::shared::collection::GridCell;
 use crate::shared::row_cells::{CellContent, cell_content};
@@ -10,7 +11,7 @@ use telar::__markup::Leased;
 use telar::focus::FocusId;
 use telar::{Align, Clip, JustifyContent, Press, Role, TextAlign};
 
-/// A cell of a row of a table, read rather than operated, or of a grid, ringed while the keyboard's cursor is on it and pressed like the row it is in. It draws what its declaration holds, named by its text, as a reader would otherwise hear whatever it draws, or else that text, on as many lines as its width needs where its column wraps; nothing, where the row has no cell in its column. A control in it is pressed from the grid with the cursor on it, or worked once the cell is entered, and stays a Tab stop of its own in a table read.
+/// A cell of a row of a table, read rather than operated, or of a grid, ringed while the keyboard's cursor is on it and pressed like the row it is in. It draws what its declaration holds, named by its text, as a reader would otherwise hear whatever it draws, or else that text, on as many lines as its width needs where its column wraps; nothing, where the row has no cell in its column. In the first column of a table whose rows open it stands under the row's own, set in by how deep the row is, after the mark that opens the row or the place one without leaves for it. A control in it is pressed from the grid with the cursor on it, or worked once the cell is entered, and stays a Tab stop of its own in a table read.
 pub(crate) struct Props<K: RowKey, C: RowKey> {
     /// The table.
     pub table: Table<K, C>,
@@ -37,7 +38,12 @@ let drawn = cell
     .map(|cell| cell.children)
     .filter(Children::is_handed);
 let is_drawn = drawn.is_some();
-let name = move || is_drawn.then(&said);
+let nests = table.nests.peek();
+let leads = {
+    let column = column.clone();
+    memo(move || nests && table.leads(&column.key))
+};
+let name = move || (is_drawn || leads.get()).then(&said);
 let content = match (drawn, table.grid) {
     (Some(drawn), Some(grid)) => Some(cell_content(grid, table.controls, &at, &drawn)?),
     (Some(drawn), None) => Some(CellContent {
@@ -108,6 +114,9 @@ else
         view shown
 
 [view "shown"]
+if nests
+    if $leads
+        row_opener table:table row:(Rc::clone(&row))
 if let Some(content) = content
     children content
 else if wraps

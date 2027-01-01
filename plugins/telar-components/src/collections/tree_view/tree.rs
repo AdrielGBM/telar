@@ -23,7 +23,7 @@ use super::tree_names::{Draft, NamedNode, TreeNames};
 use crate::overlays::menu::context_menu::{ContextMenuContext, MenuPlace, focused_rect};
 use crate::shared;
 use crate::shared::collection::{Collection, CollectionState, Ends, Entry, RowCell, RowPart};
-use crate::shared::row_cells::{ActionColumns, CellRows, corner_keys};
+use crate::shared::row_cells::{AcrossRow, ActionColumns, CellRows, across_row, corner_keys};
 use crate::shared::rows::{Line, RowKey, RowState, row_fill, selects_all};
 use crate::shared::selection::{Gesture, every_key};
 use telar::{Binding, BoxText, ControlSize};
@@ -1147,6 +1147,10 @@ impl<K: RowKey> Tree<K> {
         };
         let columns = self.columns;
         let here = at.or_else(|| rows.first());
+        let open = |i: usize| {
+            let node = &rows[i].node;
+            node.is_branch().then(|| self.is_open(&node.id))
+        };
         let edge = |last: bool| {
             here.and_then(|i| Some((i, columns.edge(&rows[i], last)?)))
                 .or_else(|| columns.corner(rows, last))
@@ -1176,11 +1180,12 @@ impl<K: RowKey> Tree<K> {
                     return true;
                 };
                 let node = &rows[i].node;
-                if part == RowPart::Content && node.is_branch() && !self.is_open(&node.id) {
-                    walk(Some((i, RowPart::Content)));
-                    self.open(&node.id);
-                } else {
-                    walk(columns.beside(&rows[i], part, true).map(|next| (i, next)));
+                match across_row(true, part == RowPart::Content, open(i)) {
+                    AcrossRow::Open => {
+                        walk(Some((i, RowPart::Content)));
+                        self.open(&node.id);
+                    }
+                    _ => walk(columns.beside(&rows[i], part, true).map(|next| (i, next))),
                 }
             }
             Key::Named(named) if *named == shuts => {
@@ -1188,21 +1193,22 @@ impl<K: RowKey> Tree<K> {
                     return true;
                 };
                 let row = &rows[i];
-                if let Some(back) = columns.beside(row, part, false) {
-                    walk(Some((i, back)));
-                } else if part == RowPart::Content
-                    && row.node.is_branch()
-                    && self.is_open(&row.node.id)
-                {
-                    walk(Some((i, RowPart::Content)));
-                    self.shut(&row.node);
-                } else {
-                    let parent = row.parent.filter(|&parent| !rows[parent].node.disabled);
-                    let climbed = match part {
-                        RowPart::Content => Some(parent.unwrap_or(i)),
-                        RowPart::Action(_) => parent,
-                    };
-                    walk(climbed.map(|to| (to, RowPart::Content)));
+                let back = columns.beside(row, part, false);
+                let open = open(i).filter(|_| part == RowPart::Content);
+                match across_row(false, back.is_none(), open) {
+                    AcrossRow::Shut => {
+                        walk(Some((i, RowPart::Content)));
+                        self.shut(&row.node);
+                    }
+                    AcrossRow::Climb => {
+                        let parent = row.parent.filter(|&parent| !rows[parent].node.disabled);
+                        let climbed = match part {
+                            RowPart::Content => Some(parent.unwrap_or(i)),
+                            RowPart::Action(_) => parent,
+                        };
+                        walk(climbed.map(|to| (to, RowPart::Content)));
+                    }
+                    AcrossRow::Open | AcrossRow::Step => walk(back.map(|back| (i, back))),
                 }
             }
             Key::Named(NamedKey::Space) if self.state.is_searching() => {

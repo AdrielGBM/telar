@@ -1,0 +1,218 @@
+frame 800x600 dir=rtl lang=ar
+element group
+  rect 0,0 800x600 fill=#1c1f29ff
+  element group
+    element group
+      element group
+        element group
+          element group
+            element group
+              element treegrid
+                clip 190,170 420x260
+                  matrix 1,0,0,1,190,170
+                    element group
+                      element group
+                        element group
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  rect 96,36 316x36 border=2 border-color=#ebedf5ff radius=6
+                                  rect 98,38 312x32 border=1 border-color=#1c1f29ff radius=4
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,388,46
+                                          matrix -1,0,0,1,16,0
+                                            matrix 1,0,0,1,0,0
+                                              path M6.5,12.5 L10.5,8.5 L6.5,4.5 stroke=1 stroke-color=#ebedf5b3 cap=round join=round
+                                            end
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 346,36 38x36
+                                      matrix 1,0,0,1,346,36
+                                        text 0,10 38.02x16.8 "views" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 8,36 52x36
+                                      matrix 1,0,0,1,8,36
+                                        text 0,10 52x16.8 "29.6 KB" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                    end
+                                  end
+                                  element group
+                                    clip 309,72 75x36
+                                      matrix 1,0,0,1,309,72
+                                        text 0,10 75.08x16.8 "readme.md" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 8,72 43x36
+                                      matrix 1,0,0,1,8,72
+                                        text 0,10 43.36x16.8 "2.3 KB" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element row
+                                element rowheader
+                                  element group
+                                    element group
+                                      element drawing
+                                        matrix 1,0,0,1,388,118
+                                          matrix 1,0,0,1,0,0
+                                            path M4.5,6.5 L8.5,10.5 L12.5,6.5 stroke=1 stroke-color=#ebedf5b3 cap=round join=round
+                                          end
+                                        end
+                                      end
+                                    end
+                                  end
+                                  element group
+                                    clip 336,108 48x36
+                                      matrix 1,0,0,1,336,108
+                                        text 0,10 48x16.8 "images" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
+                                element gridcell
+                                  element group
+                                    clip 8,108 58x36
+                                      matrix 1,0,0,1,8,108
+                                        text 0,10 58x16.8 "122.9 KB" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                      end
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element row
+                              element rowheader
+                                element group
+                                  element group
+                                  end
+                                end
+                                element group
+                                  clip 310,144 58x36
+                                    matrix 1,0,0,1,310,144
+                                      text 0,10 58.23x16.8 "logo.png" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 8,144 52x36
+                                    matrix 1,0,0,1,8,144
+                                      text 0,10 52.08x16.8 "38.2 KB" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                          element group
+                            element row
+                              element rowheader
+                                element group
+                                  element group
+                                  end
+                                end
+                                element group
+                                  clip 302,180 66x36
+                                    matrix 1,0,0,1,302,180
+                                      text 0,10 66x16.8 "cover.png" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                              element gridcell
+                                element group
+                                  clip 8,180 52x36
+                                    matrix 1,0,0,1,8,180
+                                      text 0,10 52x16.8 "84.7 KB" size=14 family=sans-serif weight=400 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                                    end
+                                  end
+                                end
+                              end
+                            end
+                          end
+                        end
+                      end
+                      element row
+                        rect 0,0 420x36 fill=#1c1f29ff border=0,0,1,0 border-color=#3d4252ff
+                        element columnheader
+                          element group
+                            clip 364,0 40x36
+                              matrix 1,0,0,1,364,0
+                                text 0,10 40x16.8 "Name" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                              end
+                            end
+                          end
+                          element group
+                            element group
+                              element group
+                                rect 99,4 2x28 fill=#3d4252ff radius=1
+                              end
+                            end
+                          end
+                        end
+                        element columnheader
+                          element group
+                            clip 8,0 29x36
+                              matrix 1,0,0,1,8,0
+                                text 0,10 29x16.8 "Size" size=14 family=sans-serif weight=600 color=#ebedf5ff dir=rtl wrap=none lang=ar
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+            element group
+            end
+            element status
+            end
+          end
+          element group
+            element status
+            end
+          end
+        end
+      end
+    end
+  end
+end

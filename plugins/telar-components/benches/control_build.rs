@@ -10,7 +10,7 @@ use telar::{
     relayout_if_dirty, signal,
 };
 use telar_components::{
-    ButtonProps, CellProps, Cells, TableColumnProps, TableContent, TableProps, TableRowProps,
+    ButtonProps, CellProps, RowContent, TableColumnProps, TableContent, TableProps, TableRowProps,
     button, cell, table, table_column, table_row,
 };
 
@@ -46,7 +46,7 @@ fn rows(count: usize) -> Box<dyn LayoutItem> {
             move || ids.get(),
             |id: &usize| *id,
             |rows, id| {
-                let cells: Cells<_> = markup(move |cells| {
+                let cells: RowContent<_, _> = markup(move |cells| {
                     for (at, column) in COLUMNS.into_iter().enumerate() {
                         let said = Reactive::of(move || (id.get() + at).to_string());
                         let props = CellProps::props().column(column).text(said);

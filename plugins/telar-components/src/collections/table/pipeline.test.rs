@@ -1,11 +1,12 @@
 use std::cell::RefCell;
+use std::collections::HashSet;
 
 use telar::__markup::{MarkupCall, MarkupEach, markup};
 use telar::testing::scoped;
 use telar::{Reactive, RwSignal, signal};
 
 use super::*;
-use crate::collections::table::content::{Cells, TableContent};
+use crate::collections::table::content::{RowContent, TableContent};
 use crate::{CellProps, TableColumnProps, TableRowProps, cell, table_column, table_row};
 
 type Named = &'static str;
@@ -35,7 +36,7 @@ impl Watched {
                 |(key, _)| *key,
                 move |rows, row| {
                     let told = Rc::clone(&told);
-                    let cells: Cells<Named> = markup(move |cells| {
+                    let cells: RowContent<_, Named> = markup(move |cells| {
                         for (at, column) in ["name", "size"].into_iter().enumerate() {
                             let told = Rc::clone(&told);
                             let said = Reactive::of(move || {
@@ -200,5 +201,89 @@ fn words_are_in_the_order_of_the_language_in_force() {
         telar::set_locale(telar::locale_tag!("es"));
         assert_eq!(watched.order(), ["file 9", "file 10", "nz", "ñandú", "oso"]);
         telar::set_locale(telar::locale_tag!("en"));
+    });
+}
+
+/// A folder of `inside`, which tells `declared` of each row written for what is in it, and the rows listed of a table that holds it alone while those of `open` are.
+fn folder_of(
+    inside: RwSignal<Vec<Named>>,
+    open: RwSignal<HashSet<Named>>,
+    declared: Rc<RefCell<Vec<Named>>>,
+) -> Memo<Lines<Named, Named>> {
+    let named = |name: Reactive<String>| CellProps::props().column("name").text(name).build();
+    let content: TableContent<Named, Named> = markup(move |table| {
+        let column = TableColumnProps::props().key("name").label("name");
+        MarkupCall::call(table, column.build(), table_column)?;
+        let declared = Rc::clone(&declared);
+        let held: RowContent<Named, Named> = markup(move |row| {
+            MarkupCall::call(row, named(Reactive::of(|| "folder".to_string())), cell)?;
+            let declared = Rc::clone(&declared);
+            MarkupEach::each(
+                row,
+                move || inside.get(),
+                |name| *name,
+                move |rows, name| {
+                    declared.borrow_mut().push(name.peek());
+                    let held = markup(move |row| {
+                        let name = Reactive::of(move || name.get().to_string());
+                        MarkupCall::call(row, named(name), cell)
+                    });
+                    let row = TableRowProps::props().children(held).build();
+                    MarkupCall::call(rows, row, table_row)
+                },
+                0.0,
+            )
+        });
+        let row = TableRowProps::props().key("folder").children(held);
+        MarkupCall::call(table, row.build(), table_row)
+    });
+    let listed = content.declared().expect("the rows are declared");
+    let nests = memo(move || listed.with(|listed| listed.rows.iter().any(|row| row.opens())));
+    expanded(
+        listed,
+        ordered(listed, Vec::new),
+        Vec::new,
+        nests,
+        open.into(),
+    )
+    .expect("the rows are listed")
+}
+
+fn keys_of(rows: Memo<Lines<Named, Named>>) -> Vec<Named> {
+    rows.with(|rows| rows.iter().map(|row| row.id).collect())
+}
+
+/// A shut row costs what one row does however many it holds: the first of them alone is written, to know that it opens.
+#[test]
+fn the_rows_inside_a_shut_one_are_not_written_until_it_opens() {
+    let _held = scoped(|| {
+        let (inside, open) = (signal(vec!["a", "b", "c"]), signal(HashSet::new()));
+        let declared: Rc<RefCell<Vec<Named>>> = Rc::default();
+        let rows = folder_of(inside, open, Rc::clone(&declared));
+        assert_eq!(keys_of(rows), ["folder"]);
+        assert!(rows.with(|rows| rows[0].opens()));
+        inside.update(|inside| inside.push("d"));
+        assert_eq!(keys_of(rows), ["folder"]);
+        assert_eq!(declared.take(), ["a"]);
+        open.set(HashSet::from(["folder"]));
+        assert_eq!(keys_of(rows), ["folder", "a", "b", "c", "d"]);
+        assert_eq!(declared.take(), ["a", "b", "c", "d"]);
+        inside.set(Vec::new());
+        assert_eq!(keys_of(rows), ["folder"]);
+        assert!(rows.with(|rows| !rows[0].opens()), "it holds no more rows");
+    });
+}
+
+/// Two rows of one key could not be told apart, whatever each is inside: the table stays as it was.
+#[test]
+fn a_row_inside_one_of_its_own_key_is_not_listed() {
+    let _held = scoped(|| {
+        let (inside, open) = (signal(vec!["a", "folder"]), signal(HashSet::new()));
+        let rows = folder_of(inside, open, Rc::default());
+        assert_eq!(keys_of(rows), ["folder"]);
+        open.set(HashSet::from(["folder"]));
+        assert_eq!(keys_of(rows), ["folder"]);
+        inside.set(vec!["a", "b"]);
+        assert_eq!(keys_of(rows), ["folder", "a", "b"]);
     });
 }

@@ -49,7 +49,7 @@ fn schemas() -> Vec<&'static PropsSchema> {
         OptionProps::<&'static str>::schema(),
         SubmenuProps::<&'static str>::schema(),
         TableColumnProps::<&'static str>::schema(),
-        TableRowProps::<&'static str>::schema(),
+        TableRowProps::<&'static str, &'static str>::schema(),
         AccessibilityPanelProps::schema(),
         FailurePanelProps::schema(),
         InspectionMarksProps::schema(),

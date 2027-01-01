@@ -950,6 +950,11 @@ rows is told so with `rows_before` and `rows_total`.
 Any other role says none of them. `tree_view` says it for its rows, `list` for its options or its grid's rows, `table`
 for its rows, its header row first, and `code_view` for its lines, a list whose items are its rows.
 
+A `table` whose rows hold others is a `treegrid` once a cursor walks it: each row says how deep it is, its place among
+the rows beside it and whether it is open, and its header row, which is none of them, says no place. Read with a
+reader's own table commands it stays a `table`, every row shown counted among them all, and the mark that opens a row is
+a button named as its row is that says `aria-expanded`.
+
 A `group` with a `label` in a `list`, a `select`, a `combobox`, a `menu`, a `context_menu` or the `command_menu` is
 a group named by its label around its rows, and each row counts its place among the group's rows alone (`2 of 3`
 inside `Darken, group`). The heading drawn over the rows is not read a second time, and no row is described by it.

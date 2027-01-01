@@ -10,7 +10,7 @@ fn column(key: Named) -> TableColumnProps<Named> {
 }
 
 /// A cell for each of `texts`, by the key of its column.
-fn cells(texts: &'static [(Named, &'static str)]) -> Cells<Named> {
+fn cells(texts: &'static [(Named, &'static str)]) -> RowContent<&'static str, Named> {
     markup(move |cells| {
         for &(column, text) in texts {
             let props = CellProps::props().column(column).text(text);
@@ -23,7 +23,7 @@ fn cells(texts: &'static [(Named, &'static str)]) -> Cells<Named> {
 fn keyed(
     key: &'static str,
     texts: &'static [(Named, &'static str)],
-) -> TableRowProps<Named, &'static str> {
+) -> TableRowProps<Named, &'static str, &'static str> {
     TableRowProps::props()
         .key(key)
         .children(cells(texts))

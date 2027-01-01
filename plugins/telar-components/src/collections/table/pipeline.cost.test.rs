@@ -7,7 +7,7 @@ use telar::testing::scoped;
 use telar::{Reactive, RwSignal, signal};
 
 use super::*;
-use crate::collections::table::content::{Cells, TableContent};
+use crate::collections::table::content::{RowContent, TableContent};
 use crate::{CellProps, TableColumnProps, TableRowProps, cell, table_column, table_row};
 
 const COLUMNS: usize = 8;
@@ -47,7 +47,7 @@ fn listed(records: RwSignal<Vec<Record>>) -> TableContent<usize, usize> {
             move || records.get(),
             |record: &Record| record.id,
             |rows, record| {
-                let cells: Cells<usize> = markup(move |cells| {
+                let cells: RowContent<_, usize> = markup(move |cells| {
                     for at in 0..COLUMNS {
                         let said =
                             Reactive::of(move || record.with(|record| record.said[at].clone()));

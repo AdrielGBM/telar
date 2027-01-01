@@ -292,7 +292,7 @@ impl<E: Entry> Collection<E> {
         }
     }
 
-    /// Where the cursor goes in `now` when the entry it rested on in `self`, `gone`, is no longer listed: on the first entry that followed it under the same parent and still stands, else the last that preceded it, else the first of that parent's now.
+    /// Where the cursor goes in `now` when the entry it rested on in `self`, `gone`, is no longer listed: on the first entry that followed it under the same parent and still stands, else the last that preceded it, else the first of that parent's now, else, with none of them left, as in a branch shut over it, the nearest entry above it that still stands.
     fn successor(&self, now: &Self, gone: &E::Key) -> Option<usize> {
         let was = self.position(gone)?;
         let parent = self[was].parent();
@@ -312,6 +312,10 @@ impl<E: Entry> Collection<E> {
             .or_else(|| {
                 now.iter()
                     .position(|entry| sibling(entry) && entry.is_stop())
+            })
+            .or_else(|| {
+                let over = |entry: &E| self.position(entry.parent()?).map(|at| &self[at]);
+                std::iter::successors(over(&self[was]), |entry| over(entry)).find_map(standing)
             })
     }
 

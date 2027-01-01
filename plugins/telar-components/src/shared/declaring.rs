@@ -1,5 +1,6 @@
 //! What the markup of a component that lists its rows itself declares, a list's, a menu's or a table's: written down once, as [`Piece`]s, and followed from then on, so a row stays the one it is while what it says changes.
 
+use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::hash::Hash;
 use std::rc::Rc;
@@ -234,6 +235,12 @@ impl<D> Within<D> {
             _block: block.clone(),
             _outer: self.clone(),
         })))
+    }
+
+    /// What holds them, for a row that lasts as long and says nothing of what they declare.
+    pub(crate) fn held(&self) -> Option<Rc<dyn Any>> {
+        let held = self.0.clone()?;
+        Some(held)
     }
 }
 

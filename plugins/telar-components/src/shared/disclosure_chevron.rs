@@ -61,6 +61,19 @@ fn mark_place(
     Ok(box_item(place))
 }
 
+/// The mark at the start of a row that opens rows of its own, a tree's or a table's: a chevron pointing down while it is `open` and the way the line reads on while it is shut, in a quiet shade of the ink around it.
+pub(crate) fn row_mark(size: ControlSize, open: Reactive<bool>) -> Children {
+    Children::one(move || {
+        let point = move || match open.get() {
+            true => Mark::ChevronDown,
+            false => Mark::ChevronForward,
+        };
+        drawn_mark(size, MarkBeside::Control, point, |text| {
+            text.color.faded(QUIET_ALPHA)
+        })
+    })
+}
+
 /// What a component draws to say something opens: what a call hands its `open_mark` slot, built from whether that is `open` and set where such a mark stands, or the component's `own` mark, `quiet` or not, where the call hands none. A slot handed and building nothing takes no room.
 pub(crate) fn open_mark_or(
     open_mark: Template<Reactive<bool>>,

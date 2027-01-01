@@ -9,7 +9,7 @@ use crate::controls::checkbox::checkbox_box::{CheckboxBoxProps, checkbox_box};
 use crate::overlays::menu::context_menu::MenuPlace;
 use crate::shared;
 use crate::shared::collection::RowCell;
-use crate::shared::disclosure_chevron::open_mark_or;
+use crate::shared::disclosure_chevron::{open_mark_or, row_mark};
 use crate::shared::rows::RowKey;
 use crate::strings;
 use crate::{SpinnerProps, spinner};
@@ -121,18 +121,7 @@ let carried = move || {
 };
 let held: RwSignal<Option<FocusId>> = signal(None);
 state.built().track(stop.clone(), held);
-let mark = {
-    let own = Children::one(move || {
-        let point = move || match open.get() {
-            true => shared::Mark::ChevronDown,
-            false => shared::Mark::ChevronForward,
-        };
-        shared::drawn_mark(size, shared::MarkBeside::Control, point, |text| {
-            text.color.faded(shared::QUIET_ALPHA)
-        })
-    });
-    open_mark_or(tree.open_mark, open, true, own)
-};
+let mark = open_mark_or(tree.open_mark, open, true, row_mark(size, open));
 
 [view]
 if tree.is_grid()

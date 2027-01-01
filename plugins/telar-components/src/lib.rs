@@ -316,8 +316,8 @@ pub use collections::reorder_zones::reorder_zones::{
 pub use collections::reorderable::reorderable::{ReorderableProps, reorderable};
 pub use collections::rows_handle::RowsHandle;
 pub use collections::table::content::{
-    CellProps, CellValue, Cells, ColumnWidth, MIN_COLUMN_WIDTH, TableColumnProps, TableContent,
-    TableRowProps, cell, table_column, table_row,
+    CellProps, CellValue, ColumnWidth, MIN_COLUMN_WIDTH, RowContent, TableColumnProps,
+    TableContent, TableRowProps, cell, table_column, table_row,
 };
 pub use collections::table::table::{TableProps, table};
 pub use collections::table::table_state::{ColumnWidths, TableSort, TableTokens};
@@ -473,7 +473,7 @@ pub use shared::{IconContent, Mark, MarkBeside, MarkProps, MarkTokens, mark};
 pub mod markup {
     pub use crate::collections::reorder_zones::reorder_zones::{ReorderPart, ReorderSink};
     pub use crate::collections::table::content::{
-        CellsSink, LoopBranch, LoopBranchPart, LoopPart, LoopRows, TablePart, TableSink,
+        LoopBranch, LoopBranchPart, LoopPart, LoopRows, RowPart, RowSink, TablePart, TableSink,
     };
     pub use crate::feedback::empty_state::host::EmptySink;
     pub use crate::shared::declared_rows::{

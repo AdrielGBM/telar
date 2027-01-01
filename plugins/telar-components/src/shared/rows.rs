@@ -5,7 +5,7 @@ use std::hash::Hash;
 use std::rc::Rc;
 
 use telar::{
-    Chord, Key, OwnerCell, OwnerId, RowAlign, RunMotion, RwSignal, ScrollViewport, Sought,
+    Chord, Key, NodeId, OwnerCell, OwnerId, RowAlign, RunMotion, RwSignal, ScrollViewport, Sought,
     VirtualRows, chord_pressed, effect, focus::FocusId, on_cleanup, owner_in_force, signal,
     with_owner,
 };
@@ -112,8 +112,8 @@ pub(crate) struct RowPlaces {
     header: f32,
     /// Whether each row stands at the height it was measured at rather than at the row height.
     measured: OwnerCell<bool>,
-    /// Made as they are first asked for, once the scroll is built.
-    rows: OwnerCell<Option<VirtualRows<()>>>,
+    /// Made as they are first asked for, once the scroll is built, beside the box of that scroll: one built anew holds others.
+    rows: OwnerCell<Option<(NodeId, VirtualRows<()>)>>,
     /// What the list is built under, which its places go with rather than with the loop of rows that first asks for them.
     owner: Option<OwnerId>,
     /// Whether a row may run onto more lines than one, growing to hold them.
@@ -208,10 +208,11 @@ impl RowPlaces {
     }
 
     fn rows(&self) -> VirtualRows<()> {
-        if let Some(rows) = self.rows.get() {
+        let viewport = self.viewport();
+        let scroll = viewport.area();
+        if let Some((_, rows)) = self.rows.get().filter(|(within, _)| *within == scroll) {
             return rows;
         }
-        let viewport = self.viewport();
         let rows = with_owner(self.owner, || match self.measured.get() {
             true => VirtualRows::measured(viewport, self.row_height),
             false => VirtualRows::fixed(viewport, self.row_height),
@@ -220,7 +221,8 @@ impl RowPlaces {
             true => rows.under_header(self.header),
             false => rows,
         };
-        self.rows.update(|held| *held = Some(rows.clone()));
+        self.rows
+            .update(|held| *held = Some((scroll, rows.clone())));
         rows
     }
 

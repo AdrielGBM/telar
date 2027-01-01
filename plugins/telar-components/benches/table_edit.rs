@@ -7,8 +7,8 @@ use telar::__markup::{MarkupCall, MarkupEach, markup};
 use telar::testing::{lay_out, scoped};
 use telar::{ComponentList, Reactive, RwSignal, Size, SortDirection, relayout_if_dirty, signal};
 use telar_components::{
-    CellProps, Cells, TableColumnProps, TableContent, TableProps, TableRowProps, TableSort, cell,
-    table, table_column, table_row,
+    CellProps, RowContent, TableColumnProps, TableContent, TableProps, TableRowProps, TableSort,
+    cell, table, table_column, table_row,
 };
 
 const SURFACE: Size = Size::new(800.0, 600.0);
@@ -40,7 +40,7 @@ fn listed(assets: RwSignal<Vec<Asset>>) -> TableContent<usize, &'static str> {
             move || assets.get(),
             |asset: &Asset| asset.id,
             |rows, asset| {
-                let cells: Cells<_> = markup(move |cells| {
+                let cells: RowContent<_, _> = markup(move |cells| {
                     for (at, column) in COLUMNS.into_iter().enumerate() {
                         let said = Reactive::of(move || asset.with(|asset| asset.said[at].clone()));
                         let props = CellProps::props().column(column).text(said);

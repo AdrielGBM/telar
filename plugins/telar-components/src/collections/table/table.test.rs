@@ -13,8 +13,8 @@ use telar::{
 use super::*;
 use crate::collections::rows_handle::RowsHandle;
 use crate::collections::table::content::{
-    CellProps, CellValue, Cells, MIN_COLUMN_WIDTH, TableColumnProps, TableContent, TableRowProps,
-    TableSink, cell, table_column, table_row as row_decl,
+    CellProps, CellValue, MIN_COLUMN_WIDTH, RowContent, TableColumnProps, TableContent,
+    TableRowProps, TableSink, cell, table_column, table_row as row_decl,
 };
 use crate::collections::table::table::{TableProps, table};
 use crate::shared::selection::Selection;
@@ -138,7 +138,7 @@ fn content(
             |row: &Row| row.0.clone(),
             move |table, row| {
                 let named = named.clone();
-                let cells: Cells<_> = markup(move |cells| {
+                let cells: RowContent<_, _> = markup(move |cells| {
                     for (at, &column) in named.iter().enumerate() {
                         let text = Reactive::of(move || row.with(|row| row.1[at].clone()));
                         let props = CellProps::props().column(column).text(text);
@@ -321,7 +321,7 @@ impl Mounted {
     }
 }
 
-fn cells_of(texts: Vec<String>) -> Cells<&'static str> {
+fn cells_of(texts: Vec<String>) -> RowContent<Arc<str>, &'static str> {
     markup(move |cells| {
         for (column, text) in FILE_COLUMNS.into_iter().zip(&texts) {
             let props = CellProps::props().column(column).text(text.clone());
@@ -1864,7 +1864,7 @@ fn a_cell_drawing_something_of_its_own_is_read_by_its_text_and_sorted_by_what_it
             .build();
         MarkupCall::call(table, size, table_column)?;
         for (key, shown, bytes) in [("a", "1.2 MB", 1_200_000u32), ("b", "900 KB", 900_000)] {
-            let cells: Cells<_> = markup(move |cells| {
+            let cells: RowContent<_, _> = markup(move |cells| {
                 let drawn = Children::one(move || {
                     let text =
                         Text::declaring(move || format!("[{shown}]"), LayoutStyle::new(), |t| t)?;
@@ -2196,7 +2196,7 @@ fn an_edit_in_another_column_sorts_nothing_again() {
         }
         for (key, bytes) in [("a", 2u32), ("b", 1)] {
             let asked = counted.clone();
-            let cells: Cells<_> = markup(move |cells| {
+            let cells: RowContent<_, _> = markup(move |cells| {
                 let named = match key {
                     "a" => Reactive::of(move || name.get()),
                     _ => Reactive::constant(String::from("Two")),
@@ -2246,7 +2246,7 @@ fn a_cell_drawing_a_field_keeps_what_is_typed_while_its_text_changes() {
     let named = signal(String::from("Note"));
     let rows: TableContent<Arc<str>, &'static str> = markup(move |table| {
         Col::new("note", "Note").declare(table)?;
-        let cells: Cells<_> = markup(move |cells| {
+        let cells: RowContent<_, _> = markup(move |cells| {
             let field = Children::one(move || {
                 crate::text_input(
                     crate::TextInputProps::props()
@@ -2429,7 +2429,7 @@ fn a_cell_stands_under_the_column_it_names() {
         for column in &columns() {
             column.declare(table)?;
         }
-        let cells: Cells<_> = markup(move |cells| {
+        let cells: RowContent<_, _> = markup(move |cells| {
             let said =
                 |column, text: &'static str| CellProps::props().column(column).text(text).build();
             MarkupCall::call(cells, said("kind", "Text"), cell)?;
@@ -2527,7 +2527,7 @@ fn a_control_in_a_cell_keeps_the_keyboard_while_other_columns_change() {
             },
         )?;
         Col::new("note", "Note").declare(table)?;
-        let cells: Cells<_> = markup(move |cells| {
+        let cells: RowContent<_, _> = markup(move |cells| {
             let field = Children::one(|| {
                 crate::text_input(
                     crate::TextInputProps::props()
@@ -2792,7 +2792,7 @@ fn a_row_headed_by_several_columns_is_named_by_them_in_order_and_by_what_they_sa
                 _ => column.heads_rows().declare(table)?,
             }
         }
-        let cells: Cells<&'static str> = markup(move |cells| {
+        let cells: RowContent<_, &'static str> = markup(move |cells| {
             let named = CellProps::props().column("first");
             MarkupCall::call(cells, named.text(first).build(), cell)?;
             for (column, text) in [("last", "Lovelace"), ("role", "Engineer")] {
@@ -3193,7 +3193,7 @@ fn holding(
             column.declare(table)?;
         }
         let held = held.clone();
-        let cells: Cells<&'static str> = markup(move |cells| {
+        let cells: RowContent<_, &'static str> = markup(move |cells| {
             let held = held.clone();
             for (column, text) in [("name", "beta.txt"), ("size", "Acts"), ("kind", "Text")] {
                 let props = CellProps::props().column(column).text(text);
@@ -3426,6 +3426,11 @@ impl Stage {
         telar::inspect::snapshot(&self.tree.commands())
     }
 
+    fn names(&self, role: Role) -> Vec<String> {
+        let nodes = self.read().into_iter().filter(|node| node.role == role);
+        nodes.map(|node| node.name).collect()
+    }
+
     fn node(&self, role: Role, name: &str) -> AccessNode {
         self.read()
             .into_iter()
@@ -3482,3 +3487,6 @@ impl Stage {
 
 #[path = "table.header_menu.test.rs"]
 mod header_menu;
+
+#[path = "table.open_rows.test.rs"]
+mod open_rows;
